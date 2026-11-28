@@ -1553,6 +1553,7 @@ void declareFile(ref Ctx c, for FileId file) {
                     declIndex: d,
                     access: accessOf(e.value.modifiers),
                     modifiers: i64(e.value.modifiers),
+                    extensible: e.value.extensible,
                 })
                 if addType(ref c, from: file, at: e.value.name, as: errorSetTypeOf(sym)) {
                     c.modules[module].errorSets.append(sym)

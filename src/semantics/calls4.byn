@@ -6,17 +6,20 @@ import parser
 
 /// Reports a non-exhaustive `switch`. Expressions must always be exhaustive; statements only over finite types
 /// (`bool`, error sets, enums, their optionals). Returns whether every value is covered. A null pattern or guard is -1.
+/// `caught` is a `catch switch`, the word BYN2412 names.
 bool checkExhaustive(
     ref Binder b,
     through ref Ctx c,
     at TextSpan span,
     as Type type,
     by in List<(BPattern, BExpr)> arms,
-    bool statement
+    bool statement,
+    bool caught = false
 ) {
     return true if isError(type)
     let domain = t39Domain(ref c, for: type)
     var covered = List<string>()
+    var named = List<ErrorSetId>()
     for arm in arms {
         let pattern = arm.item1
         let guard = arm.item2
@@ -45,8 +48,49 @@ bool checkExhaustive(
             }
             return true
         }
+        if hasSyntax(in c, for: pattern, by: syntaxErrorSet) {
+            named.append(t39ArmSet(ref c, for: pattern))
+        }
         collect(ref c, for: pattern, as: type, to: ref covered)
     }
+    // Spec 026 R5-R7: an extensible set needs `_`, `default:` or an arm naming the set; naming every case is not enough.
+    // Its cases are left out of BYN2410, which still checks the closed members of a composition.
+    let unwrapped = unwrap(ref c, for: type)
+    var open = List<string>()
+    var openKeys = List<string>()
+    if isExtensibleError(ref c, for: type) {
+        if kindOf(unwrapped) == .errorSet {
+            if !listContains(in named, by: typeIndex(unwrapped)) {
+                open.append(typeDisplay(ref c, by: unwrapped))
+            }
+        } else if c.errorUnionTypes[typeIndex(unwrapped)].extensible {
+            open.append(typeDisplay(ref c, by: unwrapped))
+        } else {
+            var sets = List<ErrorSetId>()
+            for s in c.errorUnionTypes[typeIndex(unwrapped)].sets {
+                sets.append(s)
+            }
+            for set in sets {
+                continue if !c.errorSets[set].extensible || listContains(in named, by: set)
+                open.append(displayNameAmong(ref c, by: set, for: in sets))
+                for v in copyIds(in c.errorSets[set].variants) {
+                    openKeys.append(t39VariantKey(ref c, for: v, as: type))
+                }
+            }
+        }
+    }
+    for name in open {
+        report(
+            ref b,
+            through: ref c,
+            for: .extensibleNeedsFallback,
+            at: span,
+            by: (name, caught ? "catch switch" : "switch", "", "", ""),
+            label: $"no `_ => …` or `{name} e => …` arm",
+            help: $"`{name}` may gain cases in a later version",
+        )
+    }
+    return false if open.length > 0 && openKeys.length == 0
     var hasDomain = false
     var all = true
     var hasSome = false
@@ -54,7 +98,7 @@ bool checkExhaustive(
     if (domain is { } dom) {
         hasDomain = true
         for k in dom {
-            if !listContainsString(in covered, by: k) {
+            if !listContainsString(in covered, by: k) && !listContainsString(in openKeys, by: k) {
                 all = false
                 missing.append(k == t39Some ? "a value" : k)
             }
@@ -63,10 +107,9 @@ bool checkExhaustive(
             }
         }
     }
-    return true if hasDomain && all
+    return open.length == 0 if hasDomain && all
     return false if statement && (!hasDomain || hasSome)
     // A set none of whose variants is handled is named once, as the `catch switch` arm that would cover it.
-    let unwrapped = unwrap(ref c, for: type)
     if kindOf(unwrapped) == .errorUnion && c.errorUnionTypes[typeIndex(unwrapped)].sets.length > 1 && hasDomain {
         var sets = List<ErrorSetId>()
         for s in c.errorUnionTypes[typeIndex(unwrapped)].sets {
@@ -138,6 +181,18 @@ bool checkExhaustive(
 }
 
 const t39Some: string = "\0some"
+
+/// The set a set arm (bindErrorSetPattern) names, from its first case; -1 for a set with no cases.
+ErrorSetId t39ArmSet(ref Ctx c, for BPattern p) {
+    var at = p
+    while boundKind(at) == .binaryPattern {
+        at = c.bBinaryPatterns[boundIndex(at)].left
+    }
+    return -1 if boundKind(at) != .constantPattern
+    let value = c.bConstantPatterns[boundIndex(at)].value
+    return -1 if boundKind(value) != .errorVariant
+    return c.errorVariants[c.bErrorVariants[boundIndex(value)].variant].set
+}
 
 /// `string.Join(", ", xs)`.
 string t39Join(in List<string> xs) {

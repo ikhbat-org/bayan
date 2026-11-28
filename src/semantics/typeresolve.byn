@@ -855,7 +855,7 @@ Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl d
         let text = t8Text(in c, from: r.file, at: decl.name)
         report(ref c, for: .emptyErrorSet, from: r.file, at: decl.name, by: (text, "", "", "", ""))
     }
-    return errorUnionOf(ref c, for: in sets, as: in excluded)
+    return errorUnionOf(ref c, for: in sets, as: in excluded, by: decl.extensible)
 }
 
 /// One `effect` alias of the module: its name and the names it lists.
