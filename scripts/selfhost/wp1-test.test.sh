@@ -35,6 +35,11 @@ w1=$(cat "tmp/wp1/$sha.out"); wl=$(WIN_HOST=wlt1 WIN_THREADS=2 w feat/x "$F"); w
 badth=$(WIN_THREADS=x w feat/x "$F")
 w feat/x "$F" > /dev/null; rm -f "$aux/ssh-args"; tmo=$(CACHE_KEEP=1 BAYAN_TEST_TIMEOUT_MS=90000 w feat/x "$F"); tmoa=$(cat "$aux/ssh-args" 2>/dev/null || true)
 badtmo=$(BAYAN_TEST_TIMEOUT_MS=9s w feat/x "$F")
+# script:<path> [arg...] runs that script in place of scripts/test.sh and passes on its exit code, with no `test: all passed` line;
+# a bad path or argument, or an argument after a test.sh part, is refused
+printf 'preflight: memory-gate PASS 1s\n' > "$aux/ssh-out"; scr=$(w feat/x script:scripts/release/preflight.sh --host local); scra=$(cat "$aux/ssh-args")
+badsp=$(w feat/x script:scripts/../x.sh); badsa=$(w feat/x script:scripts/a.sh "a'b"); argpart=$(w feat/x "$F" --host)
+printf 'test: all passed\n' > "$aux/ssh-out"
 # wlt1 runs under its Performance plan and goes back to Balanced after; wp1 and an empty WIN_PERF_SCHEME never switch; a live holder
 # keeps the plan (no switch back); a scheme with a quote is refused
 rm -f "$aux/ssh-power"; WIN_HOST=wlt1 w feat/x scripts > /dev/null; pwl=$(cat "$aux/ssh-power" 2>/dev/null || true)
@@ -110,6 +115,11 @@ has "$wl" "rc=0" || fail "a wlt1 run failed" "$wl"
 has "$badth" "wp1-test: bad WIN_THREADS x (a positive integer)" && has "$badth" "rc=2" || fail "a bad WIN_THREADS was not refused" "$badth"
 has "$tmo" "rc=0" && [[ $tmoa == *"\$env:BAYAN_TEST_TIMEOUT_MS = '90000';"* ]] || fail "a non-default BAYAN_TEST_TIMEOUT_MS hit the default's cache or did not reach the remote env ('$tmoa')" "$tmo"
 has "$badtmo" "wp1-test: bad BAYAN_TEST_TIMEOUT_MS 9s (milliseconds)" && has "$badtmo" "rc=2" || fail "a bad BAYAN_TEST_TIMEOUT_MS was not refused" "$badtmo"
+has "$scr" "rc=0" && [[ $scra == *"BAYAN_EXE=\$exe bash scripts/release/preflight.sh --host local'; exit"* && $scra != *scripts/test.sh* ]] \
+  || fail "a script:<path> part did not run the script with its arguments in place of scripts/test.sh ('$scra')" "$scr"
+has "$badsp" "wp1-test: bad script path scripts/../x.sh (a .sh under scripts/)" && has "$badsp" "rc=2" || fail "a script path with .. was not refused" "$badsp"
+has "$badsa" "wp1-test: bad script argument 'a'b' (letters, digits and ._/=:- only)" && has "$badsa" "rc=2" || fail "a script argument with a quote was not refused" "$badsa"
+has "$argpart" "wp1-test: arguments follow only a script:<path> part" && has "$argpart" "rc=2" || fail "an argument after a test.sh part was not refused" "$argpart"
 [ "$pwl" = "$(printf 'wlt1 powercfg /setactive ae098e76-5b05-4954-be35-3c535b591fce\nwlt1 powercfg /setactive SCHEME_BALANCED')" ] || fail "wlt1 did not run under Performance and go back to Balanced ('$pwl')" "$wl"
 [ -z "$pwnone" ] || fail "wp1 or an empty WIN_PERF_SCHEME switched the power plan ('$pwnone')" "$good"
 [ "$pwheld" = "wlt1 powercfg /setactive ae098e76-5b05-4954-be35-3c535b591fce" ] && [ $pruned = 1 ] || fail "a live holder did not keep the plan, or a dead holder was not pruned ('$pwheld')" "$wl"
