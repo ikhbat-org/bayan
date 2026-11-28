@@ -53,7 +53,7 @@ for i in 1 2 3 4 5 6; do grep -qxF "l028 $i/6 3 900000 1800 $z" "$LOG" || fail "
 # --host wp1 with a stub runner on a git branch in the scratch tree.
 (cd "$f" && git init -q -b rel && git config user.email t@t && git config user.name t && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")
 sha="$(git -C "$f" rev-parse HEAD)"
-printf '#!/bin/bash\necho "$*" > "$LOG.args"\nmkdir -p tmp/wp1; printf "sha: x\\npreflight: memory-gate PASS 3s\\npreflight: l028-1 FAIL 4s\\nexit $RC\\n" > "tmp/wp1/%s.out"\nexit $RC\n' "$sha" > "$tmp/runner"
+printf '#!/bin/bash\necho "$*" > "$LOG.args"\nmkdir -p tmp/wp1; printf "sha: x\\npreflight: memory-gate PASS 3s\\npreflight: l028-1 FAIL 4s\\nexit $RC\\n" > "tmp/wp1/%s.script.out"\nexit $RC\n' "$sha" > "$tmp/runner"
 chmod +x "$tmp/runner"
 out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --dry-run)" || fail "--dry-run (wp1) failed"
 [ "$(echo "$out" | head -1)" = "wp1: $tmp/runner rel script:scripts/release/preflight.sh --host local" ] || fail "the wp1 dry run does not name the runner call: $out"
@@ -62,6 +62,9 @@ rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release
 [ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "the default host did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
 [ "$(echo "$out" | sed -n 1,2p)" = "$(printf 'preflight: memory-gate PASS 3s\npreflight: l028-1 FAIL 4s')" ] || fail "the remote step lines were not printed: $out"
 echo "$out" | sed -n 3p | grep -qE '^preflight: wp1 PASS [0-9]+s$' || fail "no wp1 PASS line: $out"
+printf '#!/bin/bash\nmkdir -p tmp/wp1; printf "cached: c\\nsha: x\\npreflight: memory-gate PASS 3s\\nexit 0\\n" > "tmp/wp1/%s.script.out"\n' "$sha" > "$tmp/cached"; chmod +x "$tmp/cached"
+out="$(cd "$f" && PREFLIGHT_WP1="$tmp/cached" "$BASH" scripts/release/preflight.sh)" || fail "a cached pass failed: $out"
+echo "$out" | grep -qE '^preflight: wp1 PASS [0-9]+s \(cached: ' || fail "a cached pass was not marked cached: $out"
 rc=0; out="$(cd "$f" && RC=1 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
 [ $rc = 1 ] && echo "$out" | grep -qE '^preflight: wp1 FAIL [0-9]+s \(exit 1; ' || fail "a failing runner did not exit 1 with a FAIL line (exit $rc): $out"
 git -C "$f" checkout -q --detach
