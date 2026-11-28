@@ -45,7 +45,8 @@ EOF
           | xargs -0 rm -f || true
       fi
       printf '%s' "$zig_gone" | while IFS= read -r zig_e; do
-        if [ -n "$zig_e" ]; then rm -rf "${zig_o:?}/$zig_e"; fi
+        # a file a running zig holds (Windows) stays for the next trim; it must not fail the caller under set -e
+        if [ -n "$zig_e" ]; then rm -rf "${zig_o:?}/$zig_e" 2>/dev/null || true; fi
       done
     fi
   fi
