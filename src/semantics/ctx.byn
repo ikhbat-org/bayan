@@ -238,6 +238,8 @@ public struct StateData {
 public struct ErrorUnionData {
     public List<ErrorSetId> sets
     public List<VariantId>  excluded
+    /// A composition marked `union error extensible` (spec 026 R3); its members keep their own mark.
+    public bool             extensible = false
 }
 
 // ── The checker's state ──────────────────────────────────────────────────────

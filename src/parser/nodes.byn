@@ -389,6 +389,8 @@ public struct ErrorEnumDecl {
     public List<ErrorVariant>    variants
     public string?               doc        = null
     public List<AttributeSyntax> attributes = []
+    /// `union error extensible Name { … }`.
+    public bool                  extensible = false
 }
 
 /// `union error Name = A, B except .c`.
@@ -402,6 +404,8 @@ public struct ErrorSetDecl {
     public List<TextSpan>        exceptNames = []
     public string?               doc         = null
     public List<AttributeSyntax> attributes  = []
+    /// `union error extensible Name = A, B`.
+    public bool                  extensible  = false
 }
 
 /// A member; `args` is `null` without parentheses.

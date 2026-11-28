@@ -593,14 +593,22 @@ public Type internState(ref Ctx c, by StructId s, for in List<VariantId> states)
     return makeType(.state, at: id)
 }
 
-/// The C# `ErrorUnionType.Of`: one set and no exclusions returns the set itself.
-public Type errorUnionOf(ref Ctx c, for in List<ErrorSetId> sets, as in List<VariantId> excluded) uses alloc {
-    return errorSetTypeOf(sets[0]) if sets.length == 1 && excluded.length == 0
-    let key = $"{joinIds(in sets)}|{joinIds(in excluded)}"
+/// The C# `ErrorUnionType.Of`: one set and no exclusions returns the set itself. A composition marked `extensible`
+/// is its own type, so the mark stays off its members and off the same sets composed unmarked (spec 026 R3).
+public Type errorUnionOf(
+    ref Ctx c,
+    for in List<ErrorSetId> sets,
+    as in List<VariantId> excluded,
+    by bool extensible = false
+) uses alloc {
+    return errorSetTypeOf(sets[0]) if sets.length == 1 && excluded.length == 0 && !extensible
+    let key = $"{joinIds(in sets)}|{joinIds(in excluded)}{extensible ? "|extensible" : ""}"
     let found = c.errorUnionIntern.tryGet(at: key)
     return makeType(.errorUnion, at: found) if found is not null
     let id = c.errorUnionTypes.length
-    c.errorUnionTypes.append(ErrorUnionData { sets: copyIds(in sets), excluded: copyIds(in excluded) })
+    c.errorUnionTypes.append(
+        ErrorUnionData { sets: copyIds(in sets), excluded: copyIds(in excluded), extensible: extensible },
+    )
     c.errorUnionIntern[key] = id
     return makeType(.errorUnion, at: id)
 }

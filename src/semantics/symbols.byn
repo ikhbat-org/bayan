@@ -299,6 +299,8 @@ public struct ErrorSetSymbol {
     public List<VariantId> variants    = []
     /// For `ValidationError<T>`, that `T`; -1 when absent.
     public Type            of          = -1
+    /// Marked `union error extensible` (spec 026 R1): a `switch` over it needs a fallback arm.
+    public bool            extensible  = false
 }
 
 public struct ErrorVariantSymbol {
@@ -752,6 +754,19 @@ public VariantId findErrorVariant(ref Ctx c, by ErrorSetId e, for string name) {
         return v if c.errorVariants[v].name == name
     }
     return -1
+}
+
+/// Whether error type `t` (or its optional) is extensible (spec 026 R3): a marked set, a marked composition, or a
+/// composition with at least one extensible member, with or without `except`.
+public bool isExtensibleError(ref Ctx c, for Type t) {
+    let u = kindOf(t) == .optional ? c.optionalTypes[typeIndex(t)] : t
+    return c.errorSets[typeIndex(u)].extensible if kindOf(u) == .errorSet
+    return false if kindOf(u) != .errorUnion
+    return true if c.errorUnionTypes[typeIndex(u)].extensible
+    for s in c.errorUnionTypes[typeIndex(u)].sets {
+        return true if c.errorSets[s].extensible
+    }
+    return false
 }
 
 /// The C# `EnumSymbol.Find`, or -1.

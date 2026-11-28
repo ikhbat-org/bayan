@@ -150,7 +150,8 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         decl = Decl.structDecl(Owned(move d))
     } else if kind == .unionKeyword && p.peek(1) == .errorKeyword && isName(p.peek(2))
             || kind == .errorKeyword
-            && (p.peek(1) == .enumKeyword || p.peek(1) == .unionKeyword || p.peek(1) == .setKeyword) {
+            && (p.peek(1) == .enumKeyword || p.peek(1) == .unionKeyword || p.peek(1) == .setKeyword)
+            || kind == .extensibleKeyword && p.peek(1) == .unionKeyword && p.peek(2) == .errorKeyword {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         decl = parseErrorUnion(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
     } else if kind == .enumKeyword && topLevel {
