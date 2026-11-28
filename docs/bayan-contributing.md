@@ -115,6 +115,8 @@ The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/w
 
 Pushes to `dev` or `main` run `scripts/ci/pre-push.sh <sha>` through git's pre-push hook: the hook checks the pushed commit out under `tmp/pre-push/`, runs the script tests there, and refuses the push if they fail (`--no-verify` bypasses it once). By hand: `scripts/ci/pre-push.sh HEAD`; a tree that already passed is skipped.
 
+Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
+
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
 
 ## Writing docs
