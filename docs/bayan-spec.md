@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.4.1 (matches `bayan --version`)
-Revisions applied: 0001–0024
+Revisions applied: 0001–0025
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -459,7 +459,11 @@ public enum Planet(f64 mass, f64 radius) {
 - Generated: `length`, `values`, `name`, `parse` (perfect hash), `fromOrdinal` (returns `T?`), `ordinal`.
 - `EnumMap<T, V>` (inline array).
 - Associated data must be constant.
-- `enum open` allows unknown values (C interop only). Public enums and error sets are closed unless marked `extensible`, which forces callers to include a fallback case (not in 0.4: neither `open` nor `extensible` is parsed).
+- `enum open` allows unknown values (C interop only). Public enums are closed unless marked `extensible`, which forces callers to include a fallback case (not in 0.4: neither `enum open` nor `extensible` on an enum is parsed).
+- **Extensible error sets.** `union error extensible Name { … }` and `union error extensible Name = A, B except .c` mark an error set that may gain cases; leading modifiers stay in front (`public union error extensible IoError { … }`), and `extensible union error Name` is BYN1044. A set composed from at least one extensible set is extensible without the mark. A `switch` or `catch switch` over an extensible set needs a fallback arm for each extensible set the subject is or is composed from: `_`, `default:` in a statement `switch`, or a set arm naming the set (`IoError e => …`). Naming every case that exists today is not enough; a missing fallback is BYN2412, reported instead of BYN2410 for that set. The rule applies in every package, the declaring one included. The other `catch` forms, `try`, `fails` and `==` are not checked.
+  - Mark a set that mirrors something outside the program: the operating system now; network, process and database conditions later. The built-in `IoError` is extensible; `Utf8Error`, `ParseError` and the other built-in sets are closed, and a user set is closed unless marked.
+  - A closed public set gains a case only at a minor version, listed as breaking in `CHANGELOG.md`; this binds the built-in sets and is the convention for packages. An extensible set may gain a case in any release, and the changelog names the case.
+  - New conditions do not arrive as `other(detail)` with a platform code: the meaning would move into numbers that differ by platform (17 is `EEXIST` on Linux and macOS and nothing a reader can name), the checker cannot catch a wrong number, a caller that needs "already exists" as a named branch (the wave-brief lock, Q1140) cannot have one, and promoting a code to a real case later makes every `.other(17)` test silently stop matching. `other` stays as the case for conditions not yet modelled.
 - No cast from integer to enum.
 - **No flags construct.** `Set<T>` of a payload-free union with at most 64 cases is guaranteed to be a single bitmask. `Set` supports `|`, `&`, `-`, `contains`, `containsAll`, `.bits` (`u64`) and `T.tryFromBits(bits)` (fails on bits matching no case) (not in 0.4).
 
@@ -1414,7 +1418,8 @@ let resp = signUp(form) catch switch {
 - Variants are namespaced by their set (`EmailError.invalid` ≠ `UrlError.invalid`); an ambiguous `.invalid` is an error.
 - Call sites: `try f()` propagates; `f() catch value`; `f() catch return …`; `f() catch switch { … }` (exhaustive; each arm is a pattern over the error union and binds its own name, `DbError e => …`); `f() catch (Set.variant) …` handles some and propagates the rest (which must appear in the caller's `fails`). There is no `catch (e)`.
 - `f() catch { … }` runs a block when `f` fails. On a `void` call the block may complete normally. When `f` returns a value, the block has no value to give, so it must not complete normally: it ends in `return`, `break`, `continue`, a panic or another `never` expression (`let n = parse(s) catch { return -1 }`), and a block that can fall through is BYN2611. A brace body of comma-separated `name: value` fields is a target-typed struct literal, not a block: `f() catch { x: 1 }` gives that struct value. `catch {}` is an empty block, so an empty struct handler names its type: `f() catch P{}`.
-- Built-in error sets: `IoError` (codes 1–11; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Millis after, string stdout, string stderr)` 11) and `Utf8Error` (`invalidSequence`, code 12, from `string(bytes)`, §3.2); user error variants are numbered from 13.
+- Built-in error sets, numbered first in declaration order: `IoError`, which is extensible (§3.13) (codes 1–11; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Millis after, string stdout, string stderr)` 11), `Utf8Error` (`invalidSequence`, code 12, from `string(bytes)`, §3.2) and `ParseError` (`badDigit` 13, `overflow` 14); user error variants are numbered from 15.
+- The number of an error case is not part of the language: no expression reads it, it is not the process exit code, and it may differ between two compiler versions; adding a case to a built-in set shifts every later number. What is promised: case names, payload shapes, and the exit code given by `@exitCode` (1 when absent). C code that links the runtime uses the `BYN_IO_*` names from `bayan-rt.h` with the runtime of the same compiler version, and `BYN_RUNTIME_VERSION` is bumped by every change that moves a built-in code.
 - Payloads: `union error ParseError` with cases `badDigit(Bytes at)` and `overflow`, one per line (§3.14).
 - **`try` covers the entire expression to its right**, down to the lowest-precedence operator. Applying it to a sub-expression requires parentheses (`(try f()) + g()`); the diagnostic suggests where (BYN1054).
 - Debug builds record **error return traces**.
