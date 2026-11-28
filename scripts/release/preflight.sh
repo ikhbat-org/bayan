@@ -12,7 +12,7 @@
 # tmp/release-preflight/<step>.log.
 # --host wp1 runs `preflight.sh --host local` on wp1 through scripts/selfhost/wp1-test.sh (script:scripts/release/preflight.sh): the
 # current branch's commit, not the working tree, so commit first. It prints the remote step lines from wp1-test.sh's record
-# (tmp/<WIN_HOST, default wp1>/<sha>.out), then `preflight: wp1 PASS|FAIL <seconds>s`. wp1 runs Git Bash, where memory-gate.sh's
+# (tmp/<WIN_HOST, default wp1>/<sha>.script.out), then `preflight: wp1 PASS|FAIL <seconds>s`. wp1 runs Git Bash, where memory-gate.sh's
 # bound blocks are pending (Windows), so it is not a Linux run of them. PREFLIGHT_WP1 replaces the wp1-test.sh command (tests).
 # --dry-run prints the steps and their commands and runs nothing.
 # Exit 1 when any step fails, 2 on a usage error. bash 3.2.
@@ -54,12 +54,14 @@ if [ "$host" = wp1 ]; then
     exit 0
   fi
   mkdir -p tmp/release-preflight; log=tmp/release-preflight/wp1.log
-  rec="tmp/${WIN_HOST:-wp1}/$(git rev-parse HEAD).out"; rm -f "$rec"  # an earlier run's record must not stand for this one
+  rec="tmp/${WIN_HOST:-wp1}/$(git rev-parse HEAD).script.out"; rm -f "$rec"  # an earlier run's record must not stand for this one
   t0=$(date +%s)
   $run "$br" script:scripts/release/preflight.sh --host local > "$log" 2>&1; rc=$?
   t=$(( $(date +%s) - t0 ))
   [ -f "$rec" ] && grep '^preflight: ' "$rec" | grep -v '^preflight: wp1 '
-  if [ $rc = 0 ]; then echo "preflight: wp1 PASS ${t}s"; exit 0; fi
+  # wp1-test.sh replays a pass of the same tree from its cache without running wp1; say so
+  how=""; [ -f "$rec" ] && grep -q "^cached: " "$rec" && how=" (cached: this tree passed before, wp1 not run)"
+  if [ $rc = 0 ]; then echo "preflight: wp1 PASS ${t}s$how"; exit 0; fi
   echo "preflight: wp1 FAIL ${t}s (exit $rc; $log, $rec)"; exit 1
 fi
 
