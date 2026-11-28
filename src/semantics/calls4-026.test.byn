@@ -1,0 +1,125 @@
+// Spec 026 T4: BYN2412 for a `switch` or `catch switch` over an extensible set with no fallback arm, once, with no
+// BYN2410 for that set; `_`, `default:` and a set arm satisfy it; the closed members of a composition and closed sets
+// are still checked by BYN2410; the other `catch` forms are not checked. The helpers are ctx-t29.test.byn's. The
+// expected text is the output of the self-hosted checker at the commit that added the test.
+
+test "calls4 026: an extensible set needs a fallback arm" {
+    let text = """
+        union error extensible Fault {
+            a
+            b
+        }
+
+        union error Closed {
+            x
+            y
+        }
+
+        union error Both = Fault, Closed
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 parse(i64 n) fails Fault {
+            fail .a if n == 0
+            return n
+        }
+
+        i64 both(i64 n) fails Both {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 shut(i64 n) fails Closed {
+            fail .x if n == 0
+            return n
+        }
+
+        i64 every(i64 n) => parse(n) catch switch {
+            Fault.a => 1,
+            Fault.b => 2,
+        }
+
+        i64 discard(i64 n) => parse(n) catch switch {
+            Fault.a => 1,
+            _ => 2,
+        }
+
+        i64 named(i64 n) => parse(n) catch switch {
+            Fault.a => 1,
+            Fault e => 2,
+        }
+
+        i64 value(Fault f) => f switch {
+            .a => 1,
+            .b => 2,
+        }
+
+        void statement(Fault f) {
+            switch f {
+                case .a: print("a")
+                case .b: print("b")
+            }
+            switch f {
+                case .a: print("a")
+                default: print("rest")
+            }
+        }
+
+        i64 bothEvery(i64 n) => both(n) catch switch {
+            Fault.a => 1,
+            Fault.b => 2,
+            Closed.x => 3,
+            Closed.y => 4,
+        }
+
+        i64 bothMissing(i64 n) => both(n) catch switch {
+            Fault e => 1,
+            Closed.x => 2,
+        }
+
+        i64 closed(i64 n) => shut(n) catch switch {
+            Closed.x => 1,
+        }
+
+        i64 closedEvery(i64 n) => shut(n) catch switch {
+            Closed.x => 1,
+            Closed.y => 2,
+        }
+
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 markedEvery(i64 n) => marked(n) catch switch {
+            Closed.x => 1,
+            Closed.y => 2,
+            Other.z => 3,
+        }
+
+        i64 markedDiscard(i64 n) => marked(n) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
+        i64 plain(i64 n) => parse(n) catch 0
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN2412 `Fault` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Fault` is extensible, so this `switch` needs a fallback arm
+        BYN2412 `Fault` is extensible, so this `switch` needs a fallback arm
+        BYN2412 `Fault` is extensible, so this `catch switch` needs a fallback arm
+        BYN2410 `switch` does not handle every `Fault | Closed`
+        BYN2410 `switch` does not handle every `Closed`
+        BYN2412 `Closed | Other` is extensible, so this `catch switch` needs a fallback arm
+
+        """
+    assert t29s2bDiags(in c) == expected
+}

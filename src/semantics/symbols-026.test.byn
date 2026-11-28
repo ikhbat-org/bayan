@@ -1,0 +1,59 @@
+// Spec 026 T3: the `extensible` mark on an error set and on a composition, inherited from any marked member with or
+// without `except`, kept off the members of a marked composition of closed sets; a private marked set is accepted
+// with no diagnostic. The helpers are ctx-t29.test.byn's. The expected text is the output of the self-hosted checker
+// at the commit that added the test.
+
+test "symbols 026: the extensible mark and its inheritance" {
+    let text = """
+        public union error extensible Fault {
+            a
+            b
+        }
+
+        union error extensible Hidden {
+            c
+        }
+
+        union error Closed {
+            d
+            e
+        }
+
+        union error Other {
+            f
+        }
+
+        union error Mixed = Fault, Closed
+        union error Narrowed = Fault, Closed except .a
+        union error Plain = Closed, Other
+        union error extensible Marked = Closed, Other
+        union error extensible One = Closed
+
+        void main() {}
+        """
+    var c = t29s2bCompile(text)
+    var sb = StrBuf()
+    for s in 0..c.errorSets.length {
+        let name = c.errorSets[s].name
+        if name is "Fault" or "Hidden" or "Closed" or "Other" {
+            sb.append($"{name} {isExtensibleError(ref c, for: errorSetTypeOf(s))}\n")
+        }
+    }
+    for a in 0..c.aliases.length {
+        sb.append($"{c.aliases[a].name} {isExtensibleError(ref c, for: c.aliases[a].target)}\n")
+    }
+    sb.append(t29s2bDiags(in c))
+    let expected = """
+        Fault true
+        Hidden true
+        Closed false
+        Other false
+        Mixed true
+        Narrowed true
+        Plain false
+        Marked true
+        One true
+
+        """
+    assert sb.finish() == expected
+}
