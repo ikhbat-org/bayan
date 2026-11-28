@@ -57,53 +57,8 @@ case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole n
 
 os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
 mkdir -p "$root/tmp"
-# Every part shares one zig cache unless the caller names one: the driver puts zig's cache under each BAYAN_CACHE when
-# ZIG_GLOBAL_CACHE_DIR is unset (T17d), and the per-case caches of the golden runner then rebuild libc and compiler_rt
-# per case, past the 300 s limit on windows-latest (ci run 44276585184, 2026-11-18).
-if [ -n "${ZIG_GLOBAL_CACHE_DIR:-}" ]; then
-  export ZIG_GLOBAL_CACHE_DIR
-else
-  export ZIG_GLOBAL_CACHE_DIR="$root/tmp/zig-global"
-  # When its o/ holds more than 2000 entries, it trims to the newest 1500 plus any written in the last 10 minutes (a concurrent
-  # zig cc), as the driver trims its own (zigCacheEntries, zigCacheMinAge in src/driver/cache.byn, keeping limit - limit/4).
-  # A caller's directory is the caller's to trim.
-  # Only entries holding nothing but main/bayan-rt objects go, as zigDriverObject: zig's toolchain pieces (libcompiler_rt.a, libc,
-  # crt) are built once and read by every later link through h/, so removing one fails that link with FileNotFound.
-  # A manifest in h/ names its inputs, not its o/ entry, so a hit on one whose entry is gone fails FileNotFound; a manifest gone
-  # is only a miss. So before any o/ entry goes, every manifest naming main.c or bayan-rt.c goes, as zigTrimEntries does.
-  zig_o="$ZIG_GLOBAL_CACHE_DIR/o"
-  zig_h="$ZIG_GLOBAL_CACHE_DIR/h"
-  if [ -d "$zig_o" ] && [ $(( $(ls -A "$zig_o" | wc -l) )) -gt 2000 ]; then
-    zig_keep=$(( 1500 + $(find "$zig_o" -mindepth 1 -maxdepth 1 -mmin -10 | wc -l) ))
-    zig_gone=""
-    while IFS= read -r e; do
-      [ -d "$zig_o/$e" ] && [ ! -L "$zig_o/$e" ] || continue
-      zig_other=$(ls -A "$zig_o/$e" | grep -cvxE 'main\.o|main\.obj|bayan-rt\.o|bayan-rt\.obj')
-      [ "$zig_other" = 0 ] && [ -n "$(ls -A "$zig_o/$e")" ] && zig_gone="$zig_gone$e
-"
-    done <<EOF
-$(ls -At "$zig_o" | tail -n +$((zig_keep + 1)))
-EOF
-    if [ -n "$zig_gone" ]; then
-      if [ -d "$zig_h" ]; then
-        # A whole file name, as zigNamesBytes: after / \ or a space, before a line end, NUL or EOF (zig 0.17 ends a path
-        # with NUL, so tr makes it a line end), so zig's own gccmain.c, dllmain.c, __libc_start_main.c and main.c.o stay.
-        # LC_ALL=C: under a UTF-8 locale BSD tr stops at the first byte that is not UTF-8, and a manifest holds such bytes.
-        # One batched grep -H -o captures the file name, the match and one trailing byte; tr turns NUL/CR into LF so only
-        # whole-name matches end the line at .c.
-        find "$zig_h" -type f -exec env LC_ALL=C grep -H -o -a -E '[/\\ ](main|bayan-rt)\.c.?' {} + \
-          | LC_ALL=C tr '\000\r' '\n\n' \
-          | LC_ALL=C sed -n -E 's#:[/\\ ](main|bayan-rt)\.c$##p' \
-          | LC_ALL=C sort -u \
-          | LC_ALL=C tr '\n' '\0' \
-          | xargs -0 rm -f
-      fi
-      printf '%s' "$zig_gone" | while IFS= read -r e; do
-        [ -n "$e" ] && rm -rf "${zig_o:?}/$e"
-      done
-    fi
-  fi
-fi
+# Every part shares one zig cache unless the caller names one (scripts/ci/env.sh, which also trims it).
+. "$root/scripts/ci/env.sh"
 logs="$(mktemp -d "$root/tmp/test.XXXXXX")" || exit 2
 failed=""
 

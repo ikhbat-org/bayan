@@ -33,7 +33,7 @@ case "$*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 1 ;; esac
 exit 0
 STUB
 chmod +x "$tmp/bin/dotnet"
-w="$tmp/w"; mkdir -p "$w/scripts/release"; cp "$gate" "$w/scripts/release/"
+w="$tmp/w"; mkdir -p "$w/scripts/release" "$w/scripts/ci"; cp "$gate" "$w/scripts/release/"; cp "$root/scripts/ci/env.sh" "$w/scripts/ci/"
 printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\nexit 0\n' > "$w/scripts/pinned-bayan.test.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
 # the block pending when PENDING is set and a failed block when RANFAIL is set.
