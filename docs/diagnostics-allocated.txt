@@ -20,3 +20,4 @@ retired BYN2113 RecursiveStruct Superseded by BYN2761 since M21, which names the
 retired BYN2224 InterpolationNotAllowed `$"…"` is an expression anywhere since M14 (docs/diagnostics/BYN2224.md); the descriptor stays.
 retired BYN2707 RecursiveUnion Superseded by BYN2761 since M21 (docs/diagnostics/BYN2707.md); the descriptor stays.
 reserved BYN2116 RefThisOnOperator Not reported yet: operator declarations are spec-only (spec §2); the code is reserved for when they arrive (docs/diagnostics/BYN2116.md).
+plan BYN2412 - Error: `{0}` is extensible, so this `{1}` needs a fallback arm. Spec 026 R6; revision 0025; docs/bayan-spec.md §3.13.
