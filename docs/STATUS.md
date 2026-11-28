@@ -110,7 +110,7 @@ Keywords whose status is not `built`; every keyword is in the generated table be
 |---|---|---|---|
 | `flags` | SPEC §2.4 (:127 says not a keyword) | rejected | `Keywords.cs:10`; contextual; used as a name in `parse/contextual-keywords.byn`; no teaching error: `flags Perm { … }` is BYN1012 and BYN1005 in `bayan 0.3.0`; AUDIT A13 |
 | `open` | SPEC §2.4, §3.12 | spec-only | `Keywords.cs:10`; contextual; `enum open Colour { … }` is BYN1001 in `bayan 0.3.0`; SPEC §3.12 tagged (not in 0.3) |
-| `extensible` | SPEC §2.4, §3.12, §3.13 (rev 0025) | spec-only | `Keywords.cs:11`; contextual; used as a name in `parse/contextual-keywords.byn`; `union error extensible Fault { … }` is BYN1001 in `bayan 0.3.0`; spec 026 builds it on error sets (BYN2412); enums and unions are spec 023 item #6 |
+| `extensible` | SPEC §2.4, §3.12, §3.13 (rev 0025) | partial (spec 026 in progress) | `Keywords.cs:11`; contextual; used as a name in `parse/contextual-keywords.byn`; error sets: built, spec 026 in progress until T11 (`union error extensible`, BYN2412); enums and unions: spec-only, spec 023 item #6 |
 | `delegate` | SPEC §2.4 (:127, not a keyword) | rejected | `Keywords.cs:12`; teaching error at `Parser.cs:554`; `diag/input-delegate-semicolon.byn:3` |
 | `derivation` | SPEC §2.4; SPEC §5.3 (not in 0.3) | spec-only | `Keywords.cs:13`; contextual; used only as a name in `parse/contextual-keywords.byn` |
 | `attribute` | SPEC §2.4, §4.4 | spec-only | `Keywords.cs:13`; contextual; used as a name in `parse/contextual-keywords.byn`; `struct attribute Route { … }` is BYN1001 in `bayan 0.3.0` |
