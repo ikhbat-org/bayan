@@ -1,0 +1,12 @@
+// Spec 026 R5, R6: a statement `switch` over an extensible set needs `default:`, `_` or `Fault e`.
+union error extensible Fault {
+    a
+    b
+}
+
+void describe(Fault f) {
+    switch f {
+        case .a: print("a")
+        case .b: print("b")
+    }
+}
