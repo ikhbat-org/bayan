@@ -38,6 +38,14 @@ left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zi
 # Sourced again, nothing more goes: 1502 is under the threshold.
 (unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh") || fail "a third source failed"
 [ "$(ls -A "$z/o" | wc -l | tr -d ' ')" = 1502 ] || fail "a second trim removed more entries"
+# An entry rm cannot remove (a file a running zig holds) does not fail a caller under set -e; the rest of the trim still runs.
+mkdir -p "$tmp/fake2/scripts/ci"; cp "$env_sh" "$tmp/fake2/scripts/ci/"; l="$tmp/fake2/tmp/zig-global"; mkdir -p "$l/o"
+(cd "$l/o" && seq 1 2001 | xargs mkdir && seq 1 2001 | sed 's#$#/main.o#' | xargs touch && touch -t 202001010000 * && touch -t 201901010000 1)
+chmod 555 "$l/o/1"
+got="$(set -euo pipefail; unset ZIG_GLOBAL_CACHE_DIR; . "$tmp/fake2/scripts/ci/env.sh"; echo after)" || got="failed"
+chmod 755 "$l/o/1"
+[ "$got" = after ] || fail "an entry rm could not remove failed the caller under set -e: $got"
+[ "$(ls -A "$l/o" | wc -l | tr -d ' ')" = 1501 ] || fail "the trim stopped at the entry it could not remove: $(ls -A "$l/o" | wc -l | tr -d ' ') left"
 (export ZIG_GLOBAL_CACHE_DIR="$tmp/own"; . "$env_sh") || fail "sourcing with a caller's cache failed"
 [ "$(ls -A "$tmp/own/o" | wc -l | tr -d ' ')" = 2001 ] || fail "a caller-set ZIG_GLOBAL_CACHE_DIR was trimmed"
 echo "env.test: ok"
