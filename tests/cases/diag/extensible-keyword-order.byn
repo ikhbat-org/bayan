@@ -1,0 +1,7 @@
+extensible union error Fault {
+    a
+}
+
+public extensible union error Other {
+    b
+}

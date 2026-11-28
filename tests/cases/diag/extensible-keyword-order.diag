@@ -1,0 +1,17 @@
+error BYN1044: `extensible union error` is an input form; write `union error extensible`
+
+  1 │ extensible union error Fault {
+    │ ^^^^^^^^^^^^^^^^^^^^^^ the input form
+    │
+  help: put the kind first: `union error extensible`
+    │ 1 │ union error extensible Fault {
+    │   │ ++++++++++++++++++++++
+
+error BYN1044: `extensible union error` is an input form; write `union error extensible`
+
+  5 │ public extensible union error Other {
+    │        ^^^^^^^^^^^^^^^^^^^^^^ the input form
+    │
+  help: put the kind first: `union error extensible`
+    │ 5 │ public union error extensible Other {
+    │   │        ++++++++++++++++++++++
