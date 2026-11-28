@@ -49,7 +49,7 @@ git merge -q --no-ff fix/x -m "Merge fix/x"
 check "hand merge of a stale branch" "$b4" 1 "regenerates bootstrap/"
 edit bootstrap/bayan.c
 b5=$(git rev-parse HEAD)
-# a stale side line committed earlier than the main line's regeneration: by date the regeneration is last, by topology it is not
+# a stale side line dated before the main line's regeneration, merged by hand
 git switch -q -c fix/y "$b5"
 GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/a.byn
 git switch -q dev

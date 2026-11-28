@@ -10,7 +10,7 @@ set -uo pipefail
 base="$(git rev-parse --verify -q "$1^{commit}")" || { echo "bootstrap-fresh: unknown commit '$1'" >&2; exit 2; }
 sha="$(git rev-parse --verify -q "$2^{commit}")" || { echo "bootstrap-fresh: unknown commit '$2'" >&2; exit 2; }
 # a regeneration is any commit to bootstrap/: land.sh copies the runtime there too, and commits no bayan.c when the emitted C
-# is unchanged (f81a9bd2a); *.test.byn files are not built into the driver. Order is by topology, not by commit date.
+# is unchanged (f81a9bd2a); *.test.byn files are not built into the driver.
 spec=(src/ runtime/ ":!src/tests" ":!runtime/tests" ":(exclude,glob)**/*.test.byn")
 boot="$(git rev-list -1 "$base..$sha" -- bootstrap/)"
 src="$(git rev-list -1 "${boot:-$base}..$sha" -- "${spec[@]}")"
