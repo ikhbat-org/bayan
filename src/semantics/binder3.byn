@@ -1285,6 +1285,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
                 as: valueType,
                 by: in arms,
                 statement: true,
+                caught: false,
             )
         }
     }
