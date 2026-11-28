@@ -17,6 +17,12 @@ test "calls4 026: an extensible set needs a fallback arm" {
 
         union error Both = Fault, Closed
 
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
         i64 parse(i64 n) fails Fault {
             fail .a if n == 0
             return n
@@ -84,6 +90,22 @@ test "calls4 026: an extensible set needs a fallback arm" {
             Closed.y => 2,
         }
 
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 markedEvery(i64 n) => marked(n) catch switch {
+            Closed.x => 1,
+            Closed.y => 2,
+            Other.z => 3,
+        }
+
+        i64 markedDiscard(i64 n) => marked(n) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
         i64 plain(i64 n) => parse(n) catch 0
 
         void main() {}
@@ -96,6 +118,7 @@ test "calls4 026: an extensible set needs a fallback arm" {
         BYN2412 `Fault` is extensible, so this `catch switch` needs a fallback arm
         BYN2410 `switch` does not handle every `Fault | Closed`
         BYN2410 `switch` does not handle every `Closed`
+        BYN2412 `Closed | Other` is extensible, so this `catch switch` needs a fallback arm
 
         """
     assert t29s2bDiags(in c) == expected

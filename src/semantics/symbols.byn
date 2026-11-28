@@ -194,6 +194,8 @@ public struct FunctionSymbol {
     public Type              returnType     = -1
     public List<ErrorSetId>  errorSets      = []
     public List<VariantId>   excludedErrors = []
+    /// The `fails` clause names a composition marked `union error extensible` (spec 026 R3).
+    public bool              extensibleErrors = false
     public bool              hasFails       = false
     public bool              infersErrors   = false
     public BuiltinFunction   builtin        = .none
