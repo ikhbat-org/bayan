@@ -470,6 +470,7 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
             as: valueType,
             by: in cases,
             statement: false,
+            caught: caughtValue,
         )
     }
     return recordSyntaxNode(
@@ -1532,7 +1533,7 @@ BPattern bindErrorSetPattern(
             for: addBindPattern(ref c, from: BBindPattern { span: span, inputType: input, local: local }),
             from: syntax,
         )
-        return recordNodeSyntaxOf(
+        let named = recordNodeSyntaxOf(
             ref c,
             for: addBinaryPattern(
                 ref c,
@@ -1540,7 +1541,10 @@ BPattern bindErrorSetPattern(
             ),
             from: syntax,
         )
+        setSyntaxFlags(ref c, for: named, to: syntaxErrorSet)
+        return named
     }
+    setSyntaxFlags(ref c, for: tested, to: syntaxErrorSet)
     return tested
 }
 
