@@ -37,7 +37,9 @@ w feat/x "$F" > /dev/null; rm -f "$aux/ssh-args"; tmo=$(CACHE_KEEP=1 BAYAN_TEST_
 badtmo=$(BAYAN_TEST_TIMEOUT_MS=9s w feat/x "$F")
 # script:<path> [arg...] runs that script in place of scripts/test.sh and passes on its exit code, with no `test: all passed` line;
 # a bad path or argument, or an argument after a test.sh part, is refused
+tout0=$(cat "tmp/wp1/$sha.out")
 printf 'preflight: memory-gate PASS 1s\n' > "$aux/ssh-out"; scr=$(w feat/x script:scripts/release/preflight.sh --host local); scra=$(cat "$aux/ssh-args")
+[ "$(cat "tmp/wp1/$sha.out")" = "$tout0" ] && grep -qx 'preflight: memory-gate PASS 1s' "tmp/wp1/$sha.script.out" && sown=1 || sown=0
 badsp=$(w feat/x script:scripts/../x.sh); badsa=$(w feat/x script:scripts/a.sh "a'b"); argpart=$(w feat/x "$F" --host)
 printf 'test: all passed\n' > "$aux/ssh-out"
 # wlt1 runs under its Performance plan and goes back to Balanced after; wp1 and an empty WIN_PERF_SCHEME never switch; a live holder
@@ -117,6 +119,7 @@ has "$tmo" "rc=0" && [[ $tmoa == *"\$env:BAYAN_TEST_TIMEOUT_MS = '90000';"* ]] |
 has "$badtmo" "wp1-test: bad BAYAN_TEST_TIMEOUT_MS 9s (milliseconds)" && has "$badtmo" "rc=2" || fail "a bad BAYAN_TEST_TIMEOUT_MS was not refused" "$badtmo"
 has "$scr" "rc=0" && [[ $scra == *"BAYAN_EXE=\$exe bash scripts/release/preflight.sh --host local'; exit"* && $scra != *scripts/test.sh* ]] \
   || fail "a script:<path> part did not run the script with its arguments in place of scripts/test.sh ('$scra')" "$scr"
+[ $sown = 1 ] || fail "a script: run replaced tmp/wp1/<sha>.out or wrote no <sha>.script.out" "$scr"
 has "$badsp" "wp1-test: bad script path scripts/../x.sh (a .sh under scripts/)" && has "$badsp" "rc=2" || fail "a script path with .. was not refused" "$badsp"
 has "$badsa" "wp1-test: bad script argument 'a'b' (letters, digits and ._/=:- only)" && has "$badsa" "rc=2" || fail "a script argument with a quote was not refused" "$badsa"
 has "$argpart" "wp1-test: arguments follow only a script:<path> part" && has "$argpart" "rc=2" || fail "an argument after a test.sh part was not refused" "$argpart"
