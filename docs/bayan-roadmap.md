@@ -1,8 +1,8 @@
 # Bayān roadmap
 
-Version: 0.4.1 (matches `bayan --version`)
+Version: 0.4.2 (matches `bayan --version`)
 
-State of `dev` at 6fae880df, 2026-11-27. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 9fa89d84c, 2026-11-28. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -17,6 +17,7 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.3.2 | 2026-11-16 | `v0.3.2` | shipped | `CHANGELOG.md` `[0.3.2]` |
 | 0.4.0 | 2026-11-24 | `v0.4.0` | tagged; the GitHub release stays a draft | `CHANGELOG.md` `[0.4.0]` |
 | 0.4.1 | 2026-11-27 | `v0.4.1` | prerelease | `CHANGELOG.md` `[0.4.1]` |
+| 0.4.2 | 2026-11-28 | `v0.4.2` | cut; the owner tags and pushes | `CHANGELOG.md` `[0.4.2]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -80,22 +81,36 @@ Source: `CHANGELOG.md` `[0.4.0]`, `docs/specs/019-dotnet-exit/019-tasks.md`. 019
 
 Source: `CHANGELOG.md` `[0.4.1]`, `docs/misc/2026-11-25-v0.4.0-audit.md`, `docs/plans/2026-11-25-019-audit-040-highs.md`. 15 of the audit's 20 HIGH findings (region, ownership, effects, typestate, `fail` narrowing, raw strings, evals sandbox) and a batch of its MEDIUMs are fixed. The five open HIGHs (07 #3, 07 #4, 09 #1, 09 #3, 10 #2) are the first item of 0.4.2.
 
+### 0.4.2: the last five 0.4.0 audit HIGHs
+
+Source: `CHANGELOG.md` `[0.4.2]`. All 20 audit HIGHs are now fixed. Each of the five fixed here has a regression golden that fails on 0.4.1:
+
+| HIGH | What broke | Golden |
+|---|---|---|
+| 07 #3 | a mutable `Span` wrote through a `let` | `diag/span-let-write`, `diag/span-arg-not-a-place` |
+| 07 #4 | `requires` field checks missed `ref`/`out` and nested fields | `diag/checked-field-write-indirect`, `diag/field-write-outside-indirect` |
+| 09 #1 | string-to-bytes evaluated its operand twice | `run/string-to-bytes-once` |
+| 09 #3 | compound assignment through `xs[i].f` evaluated twice | `run/compound-assign-target-once` |
+| 10 #2 | `bayan run` started a stale binary | `run/script-run-moved-panic` (path), `cli/SelfhostDefaultT9Tests/AScriptThatImportsAModuleOfItsOwnRunsTheEditedModule-script-imports` (import); the `--package` part has a `cache.byn` test block, no golden |
+
+Also in 0.4.2: short `bayan --help` and `bayan help <command>`, `bayan parse` syntax check, laws L031 and L038 enacted.
+
 ## Next releases
 
 The order below follows the sources where they give one and the dependencies where they do not. Nothing here has a calendar date. The syntax freeze of revision 0023 is over: it ended when 019a landed on `dev` at e57839016, 2026-11-23 (spec 019 R29; `docs/revisions/0023-syntax-freeze-provisional-sections.md`).
 
 | Order | Item | State today | Source |
 |---|---|---|---|
-| 0 | 0.4.2, the five open 0.4.0 audit HIGHs | Reproduced on `dev` 6fae880df, 2026-11-27; designs in progress | `docs/misc/2026-11-25-v0.4.0-audit.md` (HIGH rows 07 #3, 07 #4, 09 #1, 09 #3, 10 #2), `CHANGELOG.md` `[0.4.1]` Known limits |
+| 0 | 0.4.2, the five open 0.4.0 audit HIGHs | **Done in 0.4.2** (2026-11-28): all five fixed, each with a regression golden that fails on 0.4.1 (see the 0.4.2 section above) | `docs/misc/2026-11-25-v0.4.0-audit.md` (HIGH rows 07 #3, 07 #4, 09 #1, 09 #3, 10 #2), `CHANGELOG.md` `[0.4.1]` Known limits |
 | 1 | Revision 0024, numeric conversions | text written and applied (rev 0024); implementation not started | `docs/revisions/0024-numeric-conversions-and-dec.md`, `docs/bayan-spec.md` line 8, `docs/decisions/2026-11-14-004-answered-questions.md` Questions 1274, `docs/plans/2026-11-12-008-release-prep-and-process.md` |
 | 2 | Plan 015, Q31 memory follow-ups | Phases A, B and D are merged into `dev`; phase C (emit arena) is deferred by the user. Left open: the LOWs below | `docs/plans/2026-11-14-015-q31-followups.md`, `docs/bayan-progress-log.md` (2026-11-14), `work/todo.md` lines 776–800 |
 | 3 | Spec 019, the .NET exit, in two parts | **Done with the removal commit 493d3fd78 (`chore(019b): remove the C# compiler`, 2026-11-24).** 019a landed on `dev` at e57839016, 2026-11-23 (`dotnet test` no longer runs on `dev`; the syntax freeze of revision 0023 is over); 019b archived the C# compiler as the tag `csharp-final` and removed it. **019a**: C# test outputs become goldens, the language server moves to Bayān, CI builds from `bootstrap/bayan.c`. **019b**: the C# compiler is archived (an annotated tag `csharp-final` and a decision doc with the restore command, removal in its own commit) and stays frozen for diverse double-compiling. Estimate 4–7 weeks for both | `docs/specs/019-dotnet-exit/019-spec.md`, `019-plan.md`, `019-tasks.md`; `docs/bayan-milestones.md` (Target: zero dependencies), `docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md` (proposed) |
-| 3b | Spec 023, catch-up | Draft. Brings the self-hosted compiler, std and tooling up to the spec; phases 1–4 are needed for 0.4. Runs alongside sabk after 019a | `docs/specs/023-spec-catch-up/023-spec.md` |
-| 4 | Spec 020, test-result cache | Approved; 0 of 27 tasks ticked. Build now with a thin adaptor if cheap, otherwise after 019 | `docs/specs/020-test-result-cache/020-spec.md` (Open questions, item 4), `020-tasks.md` |
+| 3b | Spec 023, catch-up | Spec approved (2026-11-16/17), plan drafted, tasks not written. Brings the self-hosted compiler, std and tooling up to the spec; phases 1–4 are needed for 0.4. Runs alongside sabk after 019a | `docs/specs/023-spec-catch-up/023-spec.md` |
+| 4 | Spec 020, test-result cache | Approved (hybrid, 2026-11-28); 0 of 31 tasks ticked; task 1 (go/no-go measurement) is next | `docs/specs/020-test-result-cache/020-spec.md` (Decisions 1–8, Open question 1), `020-tasks.md` |
 | 5 | Sabk, native debug backend (`bayan build --backend native`) | Sabk phase 1 started (spec 024), 2026-11-17: arm64 encoder, Mach-O writer, SIR, linear-scan allocator and soundness checker under `src/sabk/`, tested end to end on arm64 macOS; nothing in the driver or emitter calls it yet. Scheduled by the user 2026-11-16 to run in parallel with spec 023 (catch-up). `c` stays the default path; LLVM stays for release builds | `docs/plans/2026-11-05-005-parking-lot.md` (B04), `docs/bayan-milestones.md` (Target: zero dependencies) |
-| 6 | Spec 015, tooling ports | 15 of 17 tasks ticked; T15 (the Q1140 lock around `q-ranges.tsv` and `IoError.alreadyExists`; `guard-checks`, `coverage-gate` and `wave-brief` are ported) and T17 (`replay`) open. 012 is done, so the original wait is over | `docs/specs/015-tooling/015-tasks.md`, `docs/decisions/2026-11-02-002-tooling-port-rules.md` |
+| 6 | Spec 015, tooling ports | 15 of 17 tasks ticked; T15 (the Q1140 lock around `q-ranges.tsv` and `IoError.alreadyExists`; `guard-checks`, `coverage-gate` and `wave-brief` are ported) and T17 (`replay`) open. 012 is done, so the original wait is over | `docs/specs/015-tooling/015-tasks.md`, `docs/decisions/2026-11-02-002-tooling-port-rules.md` (its shell rule superseded by `docs/decisions/2026-11-28-012-scripts-speed-interop-hardening-wasm.md`: new scripts are Bayān) |
 | 7 | Round-4 design work, A1 and A2 addenda | 42 inventory rows open and 2 open as conflicts. Batches 1–8 landed as revisions 0019–0023; the rest wait for evidence or a user decision | `docs/bayan-design-round-4-inventory.md`, `docs/revisions/0019-round-4-batches-1-8-consistency.md`, `docs/revisions/a2-lessons-mid-flight.md`, `docs/revisions/0016-addendum-a1-midflight.md`, `docs/revisions/0017-addendum-a2-diagnostic-codes.md` |
-| 8 | Concurrency, `scope` and `spawn` | Design confirmed, spec removed from §13 by revision 0023 (placeholder). Spec and runtime not written; `async` and `await` stay reserved in the lexer | `docs/bayan-concurrency.md`, `docs/misc/2026-11-04-design-inputs-review.md`, `work/todo.md` (A12) |
+| 8 | Concurrency, `scope` and `spawn` | Design confirmed, removed from §13 by revision 0023 (placeholder). Spec 027 written (draft, with plan and tasks); runtime not written; `async` and `await` stay reserved in the lexer | `docs/bayan-concurrency.md`, `docs/specs/027-concurrency/`, `docs/misc/2026-11-04-design-inputs-review.md`, `work/todo.md` (A12) |
 | 9 | Std items the spec tags as after v0.1 | `std.regex` (task T14 of spec 015), `std.text` members (`words`, `graphemes`, `normalized`, `Base64`), `matches(re)` and `replaced(re, by:)` | `docs/bayan-spec.md` §15.4 and the lines "After v0.1", `docs/revisions/0011-regex-after-v0-1-and-validation-error-instantiations.md` |
 | 10 | Release plans v0.2a, v0.2b, v0.3, v0.4 | Written 2026-11-05, gated on round 4 (v0.2a, v0.2b) and on toolchain phase 2 (v0.4). Their version labels predate the 0.2.0 and 0.3.0 numbering | `docs/plans/2026-11-05-001-v0.2a-loop.md` to `-004-v0.4-interop.md` |
 
@@ -120,7 +135,7 @@ Slots: "(proposed)" marks a dependency-order proposal. A slot without it comes f
 |---|---|---|---|---|---|
 | 015 | Tooling | decided (2026-11-02); ports wait for 012 (S1) | T12–T15, T17 of 17 | 012 (done); `std.regex` (T14) before T15; `Io.run` streaming (Q1141) before T17 | After spec 019 (proposed) |
 | 019 | .NET exit | approved (text drafted 2026-11-17, owner to review) | 78 of 78 tasks | 0.3.0 tag | After 0.3.0 (`docs/decisions/2026-11-14-004-answered-questions.md`) |
-| 020 | Test-result cache | approved | 27 of 27 tasks | Task 1 measures the per-unit process cost; 019 | After spec 019 (proposed; `docs/specs/020-test-result-cache/020-spec.md` line 97 leaves the timing to task 1) |
+| 020 | Test-result cache | approved | 31 of 31 tasks | Task 1 measures key cost and reusable share per host and gates the rest | Task 1 go/no-go next (`docs/specs/020-test-result-cache/020-spec.md` decision 4) |
 | 011 | Self-hosted emitter | draft (rev 3) | T16, the batch mutation run for `tests/quality-baseline.json` | mutation CI (disabled) | No slot |
 | 012 | Self-hosted bootstrap | approved | T22, the driver batch mutation; parked by the user 2026-11-06 | mutation CI (disabled) | No slot |
 | 001 | Self-hosted lexer | implemented (laws L001–L004 await enactment) (`docs/specs/001-self-hosted-lexer/001-spec.md` line 2) | T25, T27, T29, T31: prove L001–L004 via /prove, all unticked (`docs/specs/001-self-hosted-lexer/001-tasks.md` lines 49, 51, 53, 55). The laws are enacted (`docs/laws/001-lexer-equivalence.md` and 002–004 say `status: enacted`), though T24, T26, T28, T30 are unticked | T25 needs T21, T27 needs T21, T29 needs T16, T31 needs T13 | no slot |

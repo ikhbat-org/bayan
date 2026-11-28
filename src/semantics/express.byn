@@ -136,6 +136,10 @@ BExpr convert(
             or .typeRef
     }
     let vt = exprType(in c, for: value)
+    // A `Span` passed as a writable `Span` argument can change the local it views, so that local is written (BYN2311).
+    if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
+        markSpanViewed(ref c, for: value)
+    }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
     let at = nodeSpan(in c, for: value)
@@ -212,6 +216,17 @@ BExpr convert(
             from: value,
         ) if kind == .nullToOptional
         if kind == .toDynRef && kindOf(target) == .dynRef && !c.dynRefTypes[typeIndex(target)].readOnly {
+            let _ = checkWritable(
+                ref b,
+                through: ref c,
+                for: value,
+                at: span,
+                by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
+            )
+        }
+        if kind is .listToSpan or .arrayToSpan
+                && kindOf(target) == .span
+                && !c.spanTypes[typeIndex(target)].readOnly {
             let _ = checkWritable(
                 ref b,
                 through: ref c,
