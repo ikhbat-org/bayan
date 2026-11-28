@@ -670,6 +670,13 @@ string goldenCliT9Value(string value, at string repo, for string host = "") uses
 /// The PATH separator of `host`: `;` on Windows, else `:`.
 string goldenCliPathSeparator(string host) => host.startsWith("windows-") ? ";" : ":"
 
+/// A T9 case's `ZIG_GLOBAL_CACHE_DIR`: `set` when it is non-empty, else `<repo>/tmp/zig-global` as scripts/test.sh exports it, so
+/// the driver never makes `<cache>/zig` (cache.byn `zigCacheEnv`) and `clean --cache` prints the same lines however the runner started.
+void goldenCliZigCache(ref Map<string, string?> env, from string? set) uses alloc, fs {
+    let value = set ?? ""
+    env["ZIG_GLOBAL_CACHE_DIR"] = value != "" ? value : Path.combine(Path.fullPath("tmp"), "zig-global")
+}
+
 /// SelfhostDefaultT9Tests.cs:834-842 `Bayan`'s env for the step case `dir` run in `cwd`: the cache below it, BAYAN_CC unset, then the case's `env`.
 Map<string, string?> goldenCliT9Env(string dir, for string scratch, at string cwd) uses alloc, env, fs {
     var env = goldenEnv()
@@ -679,6 +686,7 @@ Map<string, string?> goldenCliT9Env(string dir, for string scratch, at string cw
     env["GIT_CEILING_DIRECTORIES"] = Path.directoryName(scratch) ?? scratch
     env["BAYAN_CACHE"] = Path.combine(cwd, "cache")
     env["BAYAN_CC"] = null
+    goldenCliZigCache(ref env, from: Env.get("ZIG_GLOBAL_CACHE_DIR"))
     for line in goldenCliLines(Path.combine(dir, "env")) {
         let at = goldenOffset(line, for: "=")
         if at < 0 {
@@ -1653,6 +1661,7 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
         // SelfhostDefaultT9Tests.cs:813-814 `Bayan`: the cache below the working directory, BAYAN_CC unset
         env["BAYAN_CACHE"] = Path.combine(cwd, "cache")
         env["BAYAN_CC"] = null
+        goldenCliZigCache(ref env, from: Env.get("ZIG_GLOBAL_CACHE_DIR"))
     }
     var bin = scratch
     let gitBin = $"{scratch}-bin"
@@ -3626,4 +3635,15 @@ test "the T9 step that spoils the cached program writes `program.exe` for a wind
     deleteWorkDir(root)
     assert(windows == "" && exe)
     assert(macos == "" && bare)
+}
+
+test "a T9 case gets the runner's ZIG_GLOBAL_CACHE_DIR when set, else <repo>/tmp/zig-global, never none (release 0.4.2 dry run, rt-clean-2)" {
+    var env: Map<string, string?> = []
+    goldenCliZigCache(ref env, from: "/z")
+    assert(env["ZIG_GLOBAL_CACHE_DIR"] == "/z")
+    let pinned = Path.combine(Path.fullPath("tmp"), "zig-global")
+    goldenCliZigCache(ref env, from: null)
+    assert(env["ZIG_GLOBAL_CACHE_DIR"] == pinned)
+    goldenCliZigCache(ref env, from: "")
+    assert(env["ZIG_GLOBAL_CACHE_DIR"] == pinned)
 }
