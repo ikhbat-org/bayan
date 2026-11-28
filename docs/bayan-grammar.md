@@ -1,6 +1,6 @@
 # Bayān grammar guide
 
-Version: 0.4.1 (matches `bayan --version`)
+Version: 0.4.2 (matches `bayan --version`)
 Revisions applied: 0001–0024
 
 How to name things the way the standard library does. This is the developer-facing companion to [SPEC §5](bayan-spec.md) (naming and morphology). SPEC §5.2 holds the full pattern table and contracts; this guide tells you which pattern to pick.
@@ -165,7 +165,7 @@ Arabic puts the head first and its modifiers after. Bayan follows the same order
 | Declaration | The kind, then modifiers | `struct unique File`, `type distinct Sku = string`, `union error ShipError` |
 | Local binding | `let` or `var`, then the name, then the type | `let w: Grams = 0g` |
 
-The declarations themselves (fields, parameters, return types, payloads) keep the type first, as in C#:
+The declarations themselves (fields, parameters, return types, payloads) keep the type first:
 
 ```csharp
 struct Item {
