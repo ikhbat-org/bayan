@@ -9,7 +9,7 @@
 # BAYAN_EXE, and passes on its exit code alone (no `test: all passed` line; WIN_THREADS does not apply). The path is a .sh under
 # scripts/ and each argument is letters, digits and ._/=:- only, as both go inside PowerShell and bash quotes.
 # The remote checks the clone's HEAD is the sha resolved here, else exit 4 (the branch moved before the bundle was made).
-# Writes tmp/wp1/<sha>.out: branch, sha, part (on the `filter:` line preflight.sh reads) and the remote command, then the run's output, then `exit <code>`.
+# Writes tmp/wp1/<sha>.out (tmp/wp1/<sha>.script.out for a script: part): branch, sha, part (on the `filter:` line scripts/selfhost/preflight.sh reads) and the remote command, then the run's output, then `exit <code>`.
 # A pass is cached in tmp/wp1/cache/<tree hash>-<part hash>.out (the commit's tree, so an identical tree on another commit hits too): a later
 # run of the same tree and part copies it to tmp/wp1/<sha>.out under a `cached:` line, prints which cached result it used, and does not touch wp1.
 # Exits with the run's code, or 1 when the output lacks scripts/test.sh's `test: all passed` line.
@@ -48,6 +48,8 @@ IDLE=${WIN_IDLE_SCHEME:-SCHEME_BALANCED}
 for x in "$PERF" "$IDLE"; do case $x in *[!A-Za-z0-9_-]*) echo "wp1-test: bad power scheme $x"; exit 2;; esac; done
 SHA=$(git rev-parse --verify -q "$BR^{commit}") || { echo "wp1-test: no branch $BR"; exit 2; }
 S=${SHA:0:8}; R=C:/home/code/extrode.com/bayan/tmp; OUT=tmp/$H/$SHA.out
+# a script: run keeps its own record, so it never replaces the test.sh record scripts/selfhost/preflight.sh reads
+[ -z "$RUN" ] || OUT=tmp/$H/$SHA.script.out
 mkdir -p "tmp/$H/cache"
 TREE=$(git rev-parse "$SHA^{tree}"); CACHE=tmp/$H/cache/$TREE-$(printf '%s' "$KEY" | shasum | cut -c1-16).out
 if [ -f "$CACHE" ]; then

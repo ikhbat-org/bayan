@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/bootstrap-fresh.sh in a scratch repo under tmp/: no compiler change passes; a src/ or runtime/ change with
 # no later bootstrap/bayan.c commit fails and names the commit; one commit changing both passes; a regeneration before a later
-# src/ change fails; a src/tests or runtime/tests change alone passes; a --no-ff merge of a stale branch fails; bad args exit 2.
+# src/ change fails; a src/tests or runtime/tests change alone passes; a runtime change with its bootstrap/ copy
+# passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails; bad args exit 2.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
@@ -35,12 +36,26 @@ check "regen then runtime change" "$b2" 1 "changes src/ or runtime/"
 b3=$(git rev-parse HEAD)
 edit src/tests/x.cs runtime/tests/t.c
 check "tests only" "$b3" 0
+edit runtime/bayan-rt.c bootstrap/bayan-rt.c
+check "runtime change with its bootstrap copy, bayan.c unchanged" "$b3" 0
+b3=$(git rev-parse HEAD)
+edit src/driver/x.test.byn
+check "a .test.byn file only" "$b3" 0
 b4=$(git rev-parse HEAD)
 git switch -q -c fix/x
 edit src/driver/a.byn
 git switch -q dev
 git merge -q --no-ff fix/x -m "Merge fix/x"
-check "hand merge of a stale branch" "$b4" 1 "regenerates bootstrap/bayan.c"
+check "hand merge of a stale branch" "$b4" 1 "regenerates bootstrap/"
+edit bootstrap/bayan.c
+b5=$(git rev-parse HEAD)
+# a stale side line dated before the main line's regeneration, merged by hand
+git switch -q -c fix/y "$b5"
+GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/a.byn
+git switch -q dev
+edit src/driver/b.byn bootstrap/bayan.c
+git merge -q --no-ff fix/y -m "Merge fix/y"
+check "an older stale side line" "$b5" 1 "changes src/"
 rc=0; bash "$bf" HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "one arg: exit $rc, wanted 2"
 rc=0; bash "$bf" nosuch HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "unknown commit: exit $rc, wanted 2"
 echo "bootstrap-fresh.test: ok"
