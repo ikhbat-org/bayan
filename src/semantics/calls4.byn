@@ -58,6 +58,8 @@ bool checkExhaustive(
     let unwrapped = unwrap(ref c, for: type)
     var open = List<string>()
     var openKeys = List<string>()
+    // A marked composition cannot be named as an arm pattern (spec 026 OQ6), so its label offers only `_`.
+    var whole = false
     if isExtensibleError(ref c, for: type) {
         if kindOf(unwrapped) == .errorSet {
             if !listContains(in named, by: typeIndex(unwrapped)) {
@@ -65,6 +67,7 @@ bool checkExhaustive(
             }
         } else if c.errorUnionTypes[typeIndex(unwrapped)].extensible {
             open.append(typeDisplay(ref c, by: unwrapped))
+            whole = true
         } else {
             var sets = List<ErrorSetId>()
             for s in c.errorUnionTypes[typeIndex(unwrapped)].sets {
@@ -86,7 +89,7 @@ bool checkExhaustive(
             for: .extensibleNeedsFallback,
             at: span,
             by: (name, caught ? "catch switch" : "switch", "", "", ""),
-            label: $"no `_ => …` or `{name} e => …` arm",
+            label: whole ? "no `_ => …` arm" : $"no `_ => …` or `{name} e => …` arm",
             help: $"`{name}` may gain cases in a later version",
         )
     }

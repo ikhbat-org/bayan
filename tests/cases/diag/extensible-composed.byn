@@ -1,0 +1,23 @@
+// Spec 026 R3, R5, R7: a composition inherits the mark from `Fault`; BYN2412 names `Fault` and BYN2410 is not reported.
+union error extensible Fault {
+    a
+}
+
+union error Closed {
+    x
+    y
+}
+
+union error Both = Fault, Closed
+
+i64 parse(i64 n) fails Both {
+    fail Fault.a if n == 0
+    fail Closed.x if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    Fault.a => 1,
+    Closed.x => 2,
+    Closed.y => 3,
+}
