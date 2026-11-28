@@ -1,0 +1,19 @@
+// Spec 026 R5, R6: a `catch switch` over an extensible set that names every case still needs a fallback arm.
+union error extensible Fault {
+    a
+    b
+    c
+}
+
+i64 parse(i64 n) fails Fault {
+    fail .a if n == 0
+    fail .b if n < 0
+    fail .c if n > 99
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    .a => 1,
+    .b => 2,
+    .c => 3,
+}
