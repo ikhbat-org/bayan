@@ -14,7 +14,7 @@ bool checkExhaustive(
     as Type type,
     by in List<(BPattern, BExpr)> arms,
     bool statement,
-    bool caught
+    bool caught = false
 ) {
     return true if isError(type)
     let domain = t39Domain(ref c, for: type)
