@@ -4,7 +4,10 @@
 # Bundles <branch> into tmp/wp1/<short sha>.bundle, copies it to wp1:/C:/home/code/extrode.com/bayan/tmp/ (scp), and over ssh
 # clones it there into tmp/<short sha> (replacing the one an earlier run made) and runs, under Git Bash (WIN_BASH, default C:\home\apps\Git\bin\bash.exe),
 # `bash scripts/bootstrap-build.sh` then `bash scripts/test.sh --only <part>` with BAYAN_EXE set to the stage-1 binary bootstrap-build printed.
-# <part> is a scripts/test.sh part: golden, bayan, parity, scripts or runtime (anything else exits 2).
+# <part> is a scripts/test.sh part: golden, bayan, parity, scripts or runtime (anything else exits 2), or script:<path> with
+# any arguments after it (scripts/release/preflight.sh): `bash <path> <arg>...` runs in place of scripts/test.sh, with the same
+# BAYAN_EXE, and passes on its exit code alone (no `test: all passed` line; WIN_THREADS does not apply). The path is a .sh under
+# scripts/ and each argument is letters, digits and ._/=:- only, as both go inside PowerShell and bash quotes.
 # The remote checks the clone's HEAD is the sha resolved here, else exit 4 (the branch moved before the bundle was made).
 # Writes tmp/wp1/<sha>.out: branch, sha, part (on the `filter:` line preflight.sh reads) and the remote command, then the run's output, then `exit <code>`.
 # A pass is cached in tmp/wp1/cache/<tree hash>-<part hash>.out (the commit's tree, so an identical tree on another commit hits too): a later
@@ -24,11 +27,19 @@
 # WIN_CC sets CC for the remote run (e.g. 'zig cc'); unset, the remote run unsets CC, since wp1's user environment points CC at a
 # removed tdm-gcc (2026-11-18), and bootstrap-build.sh then picks cc or zig.
 set -u
-[ $# = 2 ] || { echo "usage: wp1-test.sh <branch> <part>"; exit 2; }
-BR=$1; FILT=$2; H=${WIN_HOST:-wp1}; WB=${WIN_BASH:-'C:\home\apps\Git\bin\bash.exe'}
+[ $# -ge 2 ] || { echo "usage: wp1-test.sh <branch> <part>"; echo "       wp1-test.sh <branch> script:<path> [<arg>...]"; exit 2; }
+BR=$1; FILT=$2; shift 2; H=${WIN_HOST:-wp1}; WB=${WIN_BASH:-'C:\home\apps\Git\bin\bash.exe'}
 case $H in ''|*[!A-Za-z0-9_-]*) echo "wp1-test: bad WIN_HOST $H"; exit 2;; esac
 case ${WIN_THREADS-1} in ''|*[!0-9]*|0) echo "wp1-test: bad WIN_THREADS ${WIN_THREADS-} (a positive integer)"; exit 2;; esac
-case $FILT in golden|bayan|parity|scripts|runtime) :;; *) echo "wp1-test: bad part $FILT (golden, bayan, parity, scripts, runtime)"; exit 2;; esac
+RUN=""
+case $FILT in
+  golden|bayan|parity|scripts|runtime) [ $# = 0 ] || { echo "wp1-test: arguments follow only a script:<path> part"; exit 2; } ;;
+  script:scripts/*.sh) RUN=${FILT#script:}
+    case $RUN in *[!A-Za-z0-9._/-]*|*..*) echo "wp1-test: bad script path $RUN (a .sh under scripts/)"; exit 2;; esac
+    for a in "$@"; do case $a in ''|*[!A-Za-z0-9._/=:-]*) echo "wp1-test: bad script argument '$a' (letters, digits and ._/=:- only)"; exit 2;; esac; done
+    [ $# = 0 ] || { FILT="$FILT $*"; RUN="$RUN $*"; } ;;
+  *) echo "wp1-test: bad part $FILT (golden, bayan, parity, scripts, runtime)"; exit 2;;
+esac
 TMO=${BAYAN_TEST_TIMEOUT_MS:-300000}
 case $TMO in *[!0-9]*) echo "wp1-test: bad BAYAN_TEST_TIMEOUT_MS $TMO (milliseconds)"; exit 2;; esac
 KEY=$FILT; [ "$TMO" = 300000 ] || KEY="$FILT timeout $TMO"
@@ -54,9 +65,10 @@ if [ -n "${WIN_CC:-}" ]; then
   CCX="export CC=''$WIN_CC''; "
 fi
 XTRA=""; [ -z "${WIN_THREADS:-}" ] || XTRA=" --jobs $WIN_THREADS"
+TST="scripts/test.sh --only $FILT$XTRA"; [ -z "$RUN" ] || TST=$RUN
 CMD="$PRE""Set-Location '$R'; if (Test-Path '$S') { if (-not (Test-Path '$S.wp1-test')) { Write-Output 'wp1-test: $R/$S exists and wp1-test.sh did not create it'; exit 3 }; Remove-Item -Recurse -Force '$S' }; \
 New-Item -ItemType File -Force '$S.wp1-test' | Out-Null; git clone -q -b $BR $S.bundle $S; if (\$LASTEXITCODE) { exit \$LASTEXITCODE }; \
-Set-Location '$S'; if ((git rev-parse HEAD) -ne '$SHA') { Write-Output 'wp1-test: $BR moved after $SHA was resolved; the clone is not $SHA'; exit 4 }; \$env:BAYAN_TEST_TIME_SCALE = '${BAYAN_TEST_TIME_SCALE:-3}'; \$env:BAYAN_TEST_TIMEOUT_MS = '$TMO'; & '$WB' -c '${CCX}exe=\$(bash scripts/bootstrap-build.sh) || exit 1; BAYAN_EXE=\$exe bash scripts/test.sh --only $FILT$XTRA'; exit \$LASTEXITCODE"
+Set-Location '$S'; if ((git rev-parse HEAD) -ne '$SHA') { Write-Output 'wp1-test: $BR moved after $SHA was resolved; the clone is not $SHA'; exit 4 }; \$env:BAYAN_TEST_TIME_SCALE = '${BAYAN_TEST_TIME_SCALE:-3}'; \$env:BAYAN_TEST_TIMEOUT_MS = '$TMO'; & '$WB' -c '${CCX}exe=\$(bash scripts/bootstrap-build.sh) || exit 1; BAYAN_EXE=\$exe bash $TST'; exit \$LASTEXITCODE"
 printf 'branch: %s\nsha: %s\nfilter: %s\ncommand: ssh %s "%s"\n' "$BR" "$SHA" "$FILT" "$H" "$CMD" > "$OUT"
 scp -q "tmp/$H/$S.bundle" "$H:/$R/" >> "$OUT" 2>&1; rc=$?
 # Holders live in the main checkout's tmp/ (shared by every worktree, as the host is); one older than 12 h or with a dead pid is
@@ -71,5 +83,5 @@ if [ $rc = 0 ] && [ -n "$PERF" ]; then mkdir -p "$HD"; : > "$HD/$$"; trap perf_o
 echo "exit $rc" >> "$OUT"
 tail -4 "$OUT"
 [ $rc = 0 ] || exit $rc
-grep -qx 'test: all passed' "$OUT" || { echo "wp1-test: the run did not report 'test: all passed' ($OUT)"; exit 1; }
+[ -n "$RUN" ] || grep -qx 'test: all passed' "$OUT" || { echo "wp1-test: the run did not report 'test: all passed' ($OUT)"; exit 1; }
 cp "$OUT" "$CACHE"

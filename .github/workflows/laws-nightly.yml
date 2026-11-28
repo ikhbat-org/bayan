@@ -115,6 +115,8 @@ jobs:
           BAYAN_CC_TIMEOUT_S: 1800
         run: |
           mkdir -p tmp
+          # The zig cache scripts/test.sh and memory-gate.sh share: the check: line runs the golden tree outside test.sh.
+          . scripts/ci/env.sh
           check="$(sed -n 's/^check: //p' docs/laws/028-*.md)"
           [ -n "$check" ] || { echo "L028: no check: line"; exit 1; }
           bash -c "$check" 2>&1 | tee tmp/ci-l028.log; exit "${PIPESTATUS[0]}"

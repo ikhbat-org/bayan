@@ -24,7 +24,7 @@ esac
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # One zig cache for every case, as scripts/test.sh: unset, the driver puts it under each case's BAYAN_CACHE and the shard
 # rebuilds libc and compiler_rt per case (release dry run 46162921184: the ubuntu bound hit 1790 s of its 1800 s).
-export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$PWD/tmp/zig-global}"
+. scripts/ci/env.sh
 failed=()
 mkdir -p tmp/memory-gate; log="$(mktemp tmp/memory-gate/out.XXXXXX)"
 trap 'rm -f "$log"' EXIT
