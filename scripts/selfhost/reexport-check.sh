@@ -31,7 +31,8 @@
 # The work dir is removed when the run passes and kept, and named, otherwise. Exit 0 when every compared file matches, 1 when
 # one does not, the export run fails or no .NET is on PATH (nothing is checked then: never a pass), 2 on a usage error or an
 # export head not in the clone. Tests only: REEXPORT_DOTNET replaces `dotnet`, REEXPORT_RUNNER the golden runner
-# the replay builds from src/driver, REEXPORT_COMPARE=<work dir> runs step 4 alone on a kept work dir's sel and land/cases. bash 3.2.
+# the replay builds from src/driver, REEXPORT_COMPARE=<work dir> runs step 4 alone on a kept work dir's sel and land/cases, REEXPORT_SLICE=<seed> prints
+# a flat kind's weekly slice of stdin (pick, below). bash 3.2.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
@@ -49,6 +50,20 @@ while [ $# -gt 0 ]; do
 done
 n=0; [ $full = 0 ] || n=$((n + 1)); [ -z "$seed" ] || n=$((n + 1)); [ -z "$picked" ] || n=$((n + 1))
 [ $n -le 1 ] || usage
+
+# pick <seed> < inputs: a flat kind's weekly slice, the 20 inputs (lines) with the lowest hash of "<seed> <line>", printed in
+# input order. Each line's rank depends on its own text alone, so a new input changes the slice only when it ranks among the
+# 20 (one input out, itself in) and a removed one only when it was in it. The hash: h = (h * 131 + byte) mod 4294967291 over
+# the bytes (LC_ALL=C), below 2^53 at every step, so awk's doubles keep it exact on every awk.
+pick() {
+  LC_ALL=C awk -v seed="$1" '
+    BEGIN { for (i = 1; i < 256; i++) o[sprintf("%c", i)] = i }
+    { s = seed " " $0; h = 0; for (i = 1; i <= length(s); i++) h = (h * 131 + o[substr(s, i, 1)]) % 4294967291
+      print h "\t" NR "\t" $0 }' |
+    LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2n | head -n 20 | LC_ALL=C sort -t "$(printf '\t')" -k2,2n | cut -f3-
+}
+# tests only: REEXPORT_SLICE=<seed> prints pick's slice of stdin and exits
+if [ -n "${REEXPORT_SLICE:-}" ]; then pick "$REEXPORT_SLICE"; exit 0; fi
 
 cases=tests/cases; tab="$(printf '\t')"
 [ -f "$cases/FREEZE.tsv" ] && [ -f "$cases/EXPORT.tsv" ] || { echo "reexport-check: no $cases/FREEZE.tsv or EXPORT.tsv" >&2; exit 2; }
@@ -233,15 +248,12 @@ else
     [ "$k" -gt 0 ] || { echo "reexport-check: $kind has no weekly class (each is over 2,000 cases; --full or --class checks it)" >> "$w/nokind"; continue; }
     grep "^$kind/" "$w/small" | sed -n "$((h % k + 1))p" >> "$w/sel"
   done
-  # the weekly replay: per kind one replayed class, number 1 + (cksum of "S replay kind") mod n; per flat kind a slice of $slice inputs
-  # from number 1 + (that cksum) mod n of its sorted inputs, wrapping
-  slice=20
+  # the weekly replay: per kind one replayed class, number 1 + (cksum of "S replay kind") mod n; per flat kind the slice (pick, above)
   for kind in $(sed 's|/.*||' "$w/ryes" | uniq); do
     h=$(printf '%s replay %s' "$seed" "$kind" | cksum | cut -d' ' -f1)
     if grep -qxF "$kind" "$w/ryes"; then
-      k=$(wc -l < "$w/flat/$kind" | tr -d ' '); [ "$k" -gt 0 ] || continue
-      awk -v s=$((h % k)) -v z=$slice -v k="$k" '{ l[NR - 1] = $0 } END { for (i = 0; i < z && i < k; i++) print l[(s + i) % k] }' \
-        "$w/flat/$kind" > "$w/slice.$kind"
+      [ -s "$w/flat/$kind" ] || continue
+      pick "$seed" < "$w/flat/$kind" > "$w/slice.$kind"
       echo "flat/$kind" >> "$w/rsel"
     else
       k=$(grep -c "^$kind/" "$w/ryes"); grep "^$kind/" "$w/ryes" | sed -n "$((h % k + 1))p" >> "$w/rsel"
