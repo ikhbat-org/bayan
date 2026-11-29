@@ -193,6 +193,12 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.effectDecl(Owned(move d))
+    } else if kind == .unitKeyword && topLevel && isName(p.peek(1)) {
+        rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
+        var d = parseUnit(ref p, at: start, by: modifiers)
+        d.doc = doc
+        d.attributes = move attributes
+        decl = Decl.unitDecl(Owned(move d))
     } else if kind == .testKeyword && topLevel && modifiers == modifierNone {
         var d = parseTest(ref p, at: start)
         d.doc = doc
