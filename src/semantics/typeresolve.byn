@@ -198,10 +198,24 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             let result = resolve(ref c, through: in r, for: in f.value.returnKeyword, allowVoid: true)
             var failed = false
             var failSets = List<ErrorSetId>()
+            var marked = List<string>()
+            var markedSets = List<ErrorSetId>()
             if (f.value.failsKeyword is { } clause) {
                 for e in clause.errors {
                     let t = resolve(ref c, through: in r, for: in e)
                     if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
+                        if kindOf(t) == .errorUnion {
+                            for name in copyStrings(in c.errorUnionTypes[typeIndex(t)].marked) {
+                                if !listContainsString(in marked, by: name) {
+                                    marked.append(name)
+                                }
+                            }
+                            for set in copyIds(in c.errorUnionTypes[typeIndex(t)].markedSets) {
+                                if !listContains(in markedSets, by: set) {
+                                    markedSets.append(set)
+                                }
+                            }
+                        }
                         let sets = t8SetsOf(ref c, for: t)
                         for set in sets {
                             if !listContains(in failSets, by: set) {
@@ -235,12 +249,14 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             }
             return failed
                 || isError(result)
-                || badParameter ? errorType() : internFunction(
+                || badParameter ? errorType() : internMarkedFunction(
                     ref c,
                     for: in parameters,
                     to: result,
                     by: in failSets,
                     as: in effects,
+                    from: in marked,
+                    through: in markedSets,
                 )
         case .namedType(let n):
             return resolveNamed(ref c, through: in r, for: in n.value)

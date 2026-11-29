@@ -35,7 +35,7 @@ for s in $shas; do rels="$rels tmp/w020/$s.bundle"; done
 for rel in $rels; do
   p="$repo/$rel"
   if [ ! -e "$p" ]; then printf 'skip:  %s is gone\n' "$rel"; continue; fi
-  if git -C "$repo" ls-files --error-unmatch -- "$rel" >/dev/null 2>&1; then
+  if git -C "$(dirname "$p")" ls-files --error-unmatch -- "$(basename "$p")" >/dev/null 2>&1; then
     printf 'refuse: %s is tracked by git. Propose it as a commit instead. Left alone.\n' "$rel"; failed=1; continue
   fi
   if [ $execute = 1 ]; then
@@ -59,7 +59,7 @@ for t in "$stray" $w/chore-ci-preflight $w/chore-golden-split $w/chore-laws-tidy
          $w/fix-review-2026-11-29-3 $w/fix-script-tests-env $w/worker-byn026-t2t4 $w/worker-byn026-t2t4b \
          $w/worker-byn026-t5t7 $w/worker-byn026-t8t9 $w/worker-f026-fix-c; do
   [ -e "$t" ] || { printf 'skip:  %s is gone\n' "$t"; continue; }
-  br=$(git -C "$t" branch --show-current)
+  br=$(git -C "$t" branch --show-current 2>/dev/null) || { echo "keep:  $t is not a git worktree"; continue; }
   if [ -n "$(git -C "$t" status --porcelain)" ]; then
     echo "keep:  $t has modified or untracked files"
   elif ! git -C "$repo" merge-base --is-ancestor "$br" dev; then
@@ -87,7 +87,8 @@ fi
 if [ $execute = 1 ] && [ $remote = 1 ]; then
   t='C:\home\code\extrode.com\bayan\tmp\'
   ssh wlt1 "Remove-Item -Force -ErrorAction SilentlyContinue ${t}unit-times.sh,${t}unit-times.tsv,${t}unit-times.tsv.last,${t}unit-times-redo.tsv,${t}units.tsv,${t}units-now.tsv" 2>&1 | grep -v "post-quantum\|store now\|pq.html" || true
-  echo "removed wlt1 unit-timing files"
+  left=$(ssh wlt1 "(Get-ChildItem -ErrorAction SilentlyContinue ${t}unit-times*,${t}units.tsv,${t}units-now.tsv).Count" 2>/dev/null | tr -d "\r" || echo unreachable)
+  [ "$left" = 0 ] && echo "removed wlt1 unit-timing files" || { echo "wlt1: still present or unreachable: $left"; failed=1; }
 else
   echo "would remove on wlt1: tmp/unit-times.sh, tmp/unit-times.tsv(.last), tmp/unit-times-redo.tsv, tmp/units.tsv, tmp/units-now.tsv"
 fi

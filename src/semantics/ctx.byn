@@ -220,6 +220,10 @@ public struct FunctionData {
     public Type             ret
     public List<ErrorSetId> errorSets
     public List<string>     effects
+    /// The marked compositions the `fails` clause names or is composed from, as `FunctionSymbol.markedErrors` (spec 026 R3).
+    public List<string>     marked = []
+    /// The sets `marked` covers.
+    public List<ErrorSetId> markedSets = []
 }
 
 /// The value and error of a `Result<T, E>`.

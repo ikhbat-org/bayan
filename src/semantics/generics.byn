@@ -1465,6 +1465,8 @@ FuncId invokeSymbol(ref Ctx c, for Type type) {
         hasFails: c.functionTypes[data].errorSets.length > 0,
         parameters: move parameters,
         errorSets: copyIds(in c.functionTypes[data].errorSets),
+        markedErrors: copyStrings(in c.functionTypes[data].marked),
+        markedErrorSets: copyIds(in c.functionTypes[data].markedSets),
     })
     c.invokeSymbols[type] = invoke
     return invoke

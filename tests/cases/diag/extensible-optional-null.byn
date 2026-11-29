@@ -1,0 +1,24 @@
+// Spec 026 R7: BYN2412 leaves the rest of the subject to BYN2410, so a `Fault?` switch with no `null` arm is still
+// not covered (review 2026-11-29-4 item 2).
+union error extensible Fault {
+    a
+    b
+}
+
+void statement(Fault? f) {
+    switch f {
+        case .a: print("a")
+        case .b: print("b")
+    }
+}
+
+i64 expression(Fault? f) => f switch {
+    Fault.a => 1,
+    Fault.b => 2,
+}
+
+i64 withNull(Fault? f) => f switch {
+    Fault.a => 1,
+    Fault.b => 2,
+    null => 0,
+}
