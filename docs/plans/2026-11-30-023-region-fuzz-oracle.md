@@ -19,7 +19,7 @@ Review loops on `src/semantics/region.byn` and `region2.byn` keep finding HIGHs.
 ## Steps (one commit series each, merged to dev after each passes)
 1. **Generator** (done 2026-11-30) — `tools/fuzz/region-gen.byn`: `--seed`, `--count`, `--out <dir>`; writes `.byn` programs. Done when 1,000 generated cases from a fixed seed check with no diagnostic outside the region/borrow codes, the same seed gives byte-identical output, and test blocks cover the PRNG and each construct.
 2. **Metamorphic runner** (done 2026-11-30) — `tools/fuzz/region-meta.byn`: applies the relations above, compares normalized diagnostics, prints seed + relation on divergence. Done when it runs ≥1,000 cases per batch in under a minute on mb1 and a planted bug (one break in `region.byn`) is caught.
-3. **ASan harness + reduction** — compiles accepted cases into one `main()`, runs under ASan/UBSan; adds `ASAN_POISON_MEMORY_REGION` on arena reset in a debug runtime build if arenas do not free; AST ddmin on failures. Done when a planted soundness break is caught and reduced to ≤20 lines.
+3. **ASan harness + reduction** (done 2026-11-30) — compiles accepted cases into one `main()`, runs under ASan/UBSan; adds `ASAN_POISON_MEMORY_REGION` on arena reset in a debug runtime build if arenas do not free; AST ddmin on failures. Done when a planted soundness break is caught and reduced to ≤20 lines.
 4. Findings → `work/todo.md` or fix branches; reduced cases → `diag/` with expected output from the fixed compiler.
 
 ## Risks
