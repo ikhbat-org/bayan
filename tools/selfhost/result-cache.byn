@@ -1018,26 +1018,37 @@ string storeDir() uses env, alloc {
 }
 
 /// Whether `dir`, a store directory, is at or inside the checkout `root` (R21: a store never is, so it is never copied
-/// with one, never committed, never wiped by a checkout): the real path when it exists, else the same comparison on the
-/// path with its `.` and `..` segments cleaned, so a not-yet-made store is judged by where it would be.
+/// with one, never committed, never wiped by a checkout): the path with its `.` and `..` segments cleaned, its deepest
+/// existing ancestor resolved to its real path (symlinks included) and the missing rest appended, so a not-yet-made
+/// store is judged by where it would be. A root that cannot be resolved counts as inside: the guard refuses on error.
 bool insideCheckout(string root, for string dir) uses fs, alloc {
-    let top = Fs.realPath(root) catch { return false }
-    let real = Fs.realPath(dir) catch {
-        var stack = List<string>()
-        for segment in Path.fullPath(dir).parts(by: "/") {
-            continue if segment == "" || segment == "."
-            if segment == ".." {
-                if stack.length > 0 { stack.remove(at: stack.length - 1) }
-                continue
-            }
-            stack.append($"{segment}")
+    let top = Fs.realPath(root) catch { return true }
+    var stack = List<string>()
+    for segment in Path.fullPath(dir).parts(by: "/") {
+        continue if segment == "" || segment == "."
+        if segment == ".." {
+            if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            continue
+        }
+        stack.append($"{segment}")
+    }
+    var keep = stack.length
+    while keep >= 0 {
+        var head = StrBuf()
+        for i in 0..keep { head.append($"/{stack[i]}") }
+        let prefix = keep == 0 ? "/" : head.finish()
+        let found = Fs.realPath(prefix) catch {
+            keep -= 1
+            continue
         }
         var text = StrBuf()
-        for segment in stack { text.append($"/{segment}") }
-        let cleaned = stack.length == 0 ? "/" : text.finish()
-        return cleaned == top || cleaned.startsWith($"{top}/")
+        text.append(found == "/" ? "" : found)
+        for i in keep..stack.length { text.append($"/{stack[i]}") }
+        let joined = text.finish()
+        let path = joined == "" ? "/" : joined
+        return path == top || path.startsWith($"{top}/")
     }
-    return real == top || real.startsWith($"{top}/")
+    return true
 }
 
 /// Whether `dir` is a directory that can be listed (`present`), one whose listing is refused (`denied`), or none of
@@ -2205,6 +2216,21 @@ test "a store inside the checkout is refused with exit 2 and nothing is made (R2
     assert(r.exitCode == 2)
     assert(stripped(r.stdout) == $"lookup: {inside} is inside the checkout; the result store lives outside it (R21)")
     assert(!Fs.fileExists(inside) && !listable(inside))
+}
+
+test "a not-yet-made store reached through a symlink into the checkout is inside it, and an unresolvable root refuses (R21)" {
+    let base = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "r21-link"))
+    fresh(base)
+    let repo = Path.combine(base, "repo")
+    Io.createDirectory(repo) catch { panic($"cannot make {repo}") }
+    var why = ""
+    let link: List<string> = ["-s", repo, Path.combine(base, "ln")]
+    let _ = output("ln", by: link, at: base, from: "", to: ref why)
+    assert(why == "")
+    assert(insideCheckout(repo, for: Path.combine(Path.combine(base, "ln"), "store")))
+    assert(insideCheckout(repo, for: Path.combine(Path.combine(Path.combine(base, "ln"), "a"), "b")))
+    assert(!insideCheckout(repo, for: Path.combine(base, "store")))
+    assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
 }
 
 test "the same tree at two absolute paths stores and hits one entry" {
