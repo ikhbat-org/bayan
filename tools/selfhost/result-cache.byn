@@ -1,0 +1,310 @@
+#!/usr/bin/env bayan
+// The 020 result-cache file guard (spec 020 T4, R13): proves a release, the nightly full tier, the laws gate and every
+// law proof, the pre-push gate and any merge to `main` cannot switch result reuse on. It scans, from a repo root, every
+// `.github/workflows/*.yml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
+// every `docs/laws/*.md`; it fails (naming file and line) on any assignment of `BAYAN_RESULT_CACHE` to `on` in any of
+// them, and on `record` anywhere except the nightly full-tier workflow. That workflow is `.github/workflows/result-cache-nightly.yml`
+// — the file spec 020 T15 adds (the existing laws-nightly.yml runs the laws gate, which records nothing, and the bench/llm
+// nightlies are not the full tier) — identified by its basename. It also fails when one of the seven gate scripts of
+// criterion 1 (the release entry scripts release.yml, cut.sh and preflight.sh run, plus the pre-push laws gate) exists and
+// lacks `export BAYAN_RESULT_CACHE=off`. The other sub-commands arrive in T5 on; `main` only runs the guard and prints
+// failures, one per line, exit 1 when any.
+// Run the guard test with `bayan test tools/selfhost/result-cache.byn` from the repo root.
+// Usage: bayan run tools/selfhost/result-cache.byn -- [root]
+
+const varName: string = "BAYAN_RESULT_CACHE"
+const nightlyWorkflow: string = "result-cache-nightly.yml"
+
+/// The repo-relative paths of the criterion 1 gate scripts: the four release.yml runs directly (package, memory-gate,
+/// refuse-draft, editor-gate — the last through editor-gate.yml), the two release entry scripts (cut.sh, preflight.sh),
+/// and the pre-push laws gate.
+const gateScripts: string[7] = [
+    "scripts/release/package.sh",
+    "scripts/release/memory-gate.sh",
+    "scripts/release/refuse-draft.sh",
+    "scripts/release/editor-gate.sh",
+    "scripts/release/cut.sh",
+    "scripts/release/preflight.sh",
+    "scripts/selfhost/pre-push-laws.sh",
+]
+
+/// Python-style text-mode read: `\r\n` and a lone `\r` become `\n`; "" when the file is unreadable.
+string read(string path) uses fs, alloc {
+    let text = Io.readText(path) catch {
+        return ""
+    }
+    return text.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+}
+
+bool isSpace(u8 b) {
+    return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
+}
+
+/// `s.strip()`.
+string stripped(string s) uses alloc {
+    var i = 0
+    while i < s.length && isSpace(s.bytes[i]) { i += 1 }
+    var j = s.length
+    while j > i && isSpace(s.bytes[j - 1]) { j -= 1 }
+    return $"{s[i..j]}"
+}
+
+/// Every value assigned to `BAYAN_RESULT_CACHE` on `line`, in order (`A=off A=on cmd` gives both), each as `valueOf` reads it.
+List<string> valuesOf(string line) uses alloc {
+    var values = List<string>()
+    var from: i64 = 0
+    while from < line.length {
+        let at = line.position(varName, from: from) ?? -1
+        break if at < 0
+        let v = valueOf(line, at: at)
+        values.append(v) if v != ""
+        from = at + varName.length
+    }
+    return values
+}
+
+/// The value assigned to the `BAYAN_RESULT_CACHE` that starts at byte `at` of `line`, with its quotes dropped: the token
+/// after the `=`/`:` that follows the name; "" when it is no assignment (or the name only ends another variable's).
+string valueOf(string line, at i64 at) uses alloc {
+    if at > 0 {
+        let before = line.bytes[at - 1]
+        if (before >= 'a' && before <= 'z') || (before >= 'A' && before <= 'Z') || (before >= '0' && before <= '9') || before == '_' {
+            return ""
+        }
+    }
+    var i = at + varName.length
+    while i < line.length && (line.bytes[i] == ' ' || line.bytes[i] == '\t') { i += 1 }
+    if i >= line.length { return "" }
+    if line.bytes[i] != '=' && line.bytes[i] != ':' { return "" }
+    i += 1
+    while i < line.length && (line.bytes[i] == ' ' || line.bytes[i] == '\t') { i += 1 }
+    if i >= line.length { return "" }
+    if line.bytes[i] == '"' || line.bytes[i] == '\'' {
+        i += 1
+    }
+    // the value is the word that follows: letters, digits, `_` and `-`; a quote, `;`, `)` or anything else ends it
+    // (`echo "BAYAN_RESULT_CACHE=on" >> "$GITHUB_ENV"`, `export BAYAN_RESULT_CACHE=on; cmd`)
+    var j = i
+    while j < line.length {
+        let b = line.bytes[j]
+        break if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_' || b == '-')
+        j += 1
+    }
+    return $"{line[i..j]}"
+}
+
+/// One `file:line: message` per forbidden assignment in `text`: `on` anywhere, `record` outside the nightly full-tier
+/// workflow (`allowRecord`). Lines that are only a comment (`#` first) are skipped.
+List<string> scanAssignments(string file, for string text, by bool allowRecord) uses alloc {
+    var failures = List<string>()
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        if stripped(line).startsWith("#") { continue }
+        flag(valuesOf(line), at: $"{file}:{n}", by: allowRecord, to: ref failures)
+    }
+    return failures
+}
+
+/// Appends one failure at `where` for each `on` in `values`, and each `record` unless `allowRecord`.
+void flag(List<string> values, at string where, by bool allowRecord, to ref List<string> failures) uses alloc {
+    for v in values {
+        if v == "on" {
+            failures.append($"{where}: BAYAN_RESULT_CACHE=on; R13 gates always run with reuse off")
+        } else if v == "record" && !allowRecord {
+            failures.append($"{where}: BAYAN_RESULT_CACHE=record; only the nightly full-tier workflow may record")
+        }
+    }
+}
+
+/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`.
+bool exportsOff(string text) uses alloc {
+    for line in text.parts(by: "\n") {
+        let s = stripped(line)
+        return true if s == "export BAYAN_RESULT_CACHE=off" || s.startsWith("export BAYAN_RESULT_CACHE=off ")
+    }
+    return false
+}
+
+/// One `file:line: message` per forbidden assignment on the front-matter `check:` line of the law `file`.
+List<string> scanCheckLine(string file, for string text, by bool allowRecord) uses alloc {
+    var inFront = false
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        let s = stripped(line)
+        if s == "---" {
+            if inFront { return List<string>() }
+            inFront = true
+            continue
+        }
+        if inFront && s.startsWith("check:") {
+            var failures = List<string>()
+            flag(valuesOf(s[6..s.length]), at: $"{file}:{n}", by: allowRecord, to: ref failures)
+            return failures
+        }
+    }
+    return List<string>()
+}
+
+/// The file names (not directories) in `dir`, in Io.listDir's byte order; empty when the directory is absent.
+List<string> names(string dir) uses fs, alloc {
+    var result = List<string>()
+    let listed = Io.listDir(dir) catch { return result }
+    for name in listed {
+        if Fs.fileExists(Path.combine(dir, name)) { result.append(name) }
+    }
+    return result
+}
+
+/// Every R13 failure under `root`, one message per line: file:line for a forbidden assignment, or a gate script's
+/// repo-relative path when it exists without the `off` export.
+List<string> guardScan(string root) uses fs, alloc {
+    var failures = List<string>()
+    for name in names(Path.combine(root, ".github/workflows")) {
+        if !name.endsWith(".yml") { continue }
+        let rel = $".github/workflows/{name}"
+        for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: name == nightlyWorkflow) { failures.append(f) }
+    }
+    for name in names(Path.combine(root, "scripts/release")) {
+        if !name.endsWith(".sh") { continue }
+        let rel = $"scripts/release/{name}"
+        for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: false) { failures.append(f) }
+    }
+    let prePush = "scripts/selfhost/pre-push-laws.sh"
+    for f in scanAssignments(prePush, for: read(Path.combine(root, prePush)), by: false) { failures.append(f) }
+    for name in names(Path.combine(root, "docs/laws")) {
+        if !name.endsWith(".md") { continue }
+        let rel = $"docs/laws/{name}"
+        for f in scanCheckLine(rel, for: read(Path.combine(root, rel)), by: false) { failures.append(f) }
+    }
+    for rel in gateScripts {
+        if Fs.fileExists(Path.combine(root, rel)) && !exportsOff(read(Path.combine(root, rel))) {
+            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` (R13 gate)")
+        }
+    }
+    return failures
+}
+
+/// Removes what an earlier run left and makes `dir` an empty directory.
+void fresh(string dir) uses fs, alloc, process {
+    let args: string[2] = ["-rf", dir]
+    let _ = Io.run("rm", args.span) catch {
+        Io.createDirectory(dir) catch {}
+        return
+    }
+    Io.createDirectory(dir) catch {}
+}
+
+/// Writes `text` to `dir`/`rel`, making the parents.
+void write(string dir, for string rel, as string text) uses fs, alloc {
+    let path = Path.combine(dir, rel)
+    Io.createDirectory(Path.directoryName(path) ?? ".") catch {}
+    Io.writeFile(path, text.bytes) catch { assert false }
+}
+
+/// One of `failures` contains `part`.
+bool has(List<string> failures, for string part) {
+    for f in failures {
+        if f.contains(part) { return true }
+    }
+    return false
+}
+
+/// A scratch fixture root: tmp/result-cache-t4/<name>, emptied first.
+string fixture(string name) uses fs, alloc, process {
+    let dir = Path.combine(Path.combine("tmp", "result-cache-t4"), name)
+    fresh(dir)
+    return dir
+}
+
+test "the current tree has every R13 gate forced off and no forbidden assignment" {
+    let failures = guardScan(".")
+    for f in failures { print(f) }
+    assert(failures.isEmpty)
+}
+
+test "an assignment to on in a workflow fails" {
+    let dir = fixture("workflow-on")
+    write(dir, for: ".github/workflows/ci.yml", as: "name: ci\njobs:\n  t:\n    runs-on: ubuntu-latest\n    env:\n      BAYAN_RESULT_CACHE: on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/ci.yml:6: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in a release script fails" {
+    let dir = fixture("release-on")
+    write(dir, for: "scripts/release/package.sh", as: "set -euo pipefail\nexport BAYAN_RESULT_CACHE=on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/package.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in pre-push-laws.sh fails" {
+    let dir = fixture("prepush-on")
+    write(dir, for: "scripts/selfhost/pre-push-laws.sh", as: "set -u\nexport BAYAN_RESULT_CACHE=on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in a law check line fails" {
+    let dir = fixture("law-on")
+    write(dir, for: "docs/laws/001-test.md", as: "---\nid: L001\ntitle: test\nstatus: enacted\ncheck: BAYAN_RESULT_CACHE=on bash scripts/test.sh\n---\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on"))
+}
+
+test "record in a non-nightly workflow fails" {
+    let dir = fixture("workflow-record")
+    write(dir, for: ".github/workflows/release.yml", as: "name: release\nenv:\n  BAYAN_RESULT_CACHE: record\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/release.yml:3: BAYAN_RESULT_CACHE=record"))
+}
+
+test "a gate script without the off export fails" {
+    let dir = fixture("missing-off")
+    write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "a commented-out off export counts as missing" {
+    let dir = fixture("commented-off")
+    write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n# export BAYAN_RESULT_CACHE=off\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "an on after an off on the same line fails" {
+    let dir = fixture("off-then-on")
+    write(dir, for: "scripts/selfhost/pre-push-laws.sh", as: "export BAYAN_RESULT_CACHE=off\nBAYAN_RESULT_CACHE=off BAYAN_RESULT_CACHE=on make\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "record in the nightly full-tier workflow is allowed" {
+    let dir = fixture("nightly-record")
+    write(dir, for: ".github/workflows/result-cache-nightly.yml", as: "name: result cache nightly\nenv:\n  BAYAN_RESULT_CACHE: record\n")
+    let failures = guardScan(dir)
+    assert(failures.isEmpty)
+}
+
+test "a value ended by a quote or a semicolon still fails" {
+    let dir = fixture("value-ends")
+    var text = StrBuf()
+    text.append("name: probe\njobs:\n  t:\n    steps:\n")
+    text.append("      - run: echo \"BAYAN_RESULT_CACHE=on\" >> \"$GITHUB_ENV\"\n")
+    text.append("      - run: export BAYAN_RESULT_CACHE=on; make\n")
+    text.append("      - run: echo \"BAYAN_RESULT_CACHE=record\" >> $GITHUB_ENV\n")
+    write(dir, for: ".github/workflows/probe.yml", as: text.finish())
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/probe.yml:5: BAYAN_RESULT_CACHE=on"))
+    assert(has(failures, for: ".github/workflows/probe.yml:6: BAYAN_RESULT_CACHE=on"))
+    assert(has(failures, for: ".github/workflows/probe.yml:7: BAYAN_RESULT_CACHE=record"))
+}
+
+i32 main(ReadOnlySpan<string> argv) {
+    let root = argv.length > 0 ? argv[0] : "."
+    let failures = guardScan(root)
+    for f in failures { print(f) }
+    if failures.length > 0 { return 1 }
+    return 0
+}
