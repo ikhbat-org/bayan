@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0025
+Revisions applied: 0001–0026
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -278,9 +278,13 @@ type distinct UserId = i64       // a unit without arithmetic
 ```
 
 - The unit name is the type; the symbol is the literal suffix.
-- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Millis 2500`). Converting to a coarser unit is explicit and names the rounding with a type argument: `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A typed target fills the argument in: `let billed: Minutes = duration.ceiling()`. An implicit coarser conversion is BYN3205.
-- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). **A bare literal never takes a unit, `0` included:** `let w: Grams = 0` is an error with a fix-it to `0g` (BYN3203, spec-only). Likewise for distinct types: `let id: ParcelId = 0` is an error; write `ParcelId(0)` (BYN3204).
-- A unit formats as its value plus its symbol (`524288 B`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
+- **Declarations.** A base unit is `unit Name(sym): S` or `unit Name: S`, where `S` is an integer type, signed or unsigned; any other storage type is BYN2237, and the name is `PascalCase` (BYN2008, §5.1). A scaled unit is `unit Name(sym) = N sym2` or `unit Name = N sym2`, where `N` is a positive integer constant above 1 and `sym2` is the symbol of a unit already in the family; a factor that is not, a scale that does not fit `S`, an unknown right-hand symbol or a cyclic declaration is BYN2238. A family's finest unit is always its base, and a derived unit has a symbol only when it declares one. A compound right-hand side (`unit Speed = Meters / Seconds`) is BYN2022. `unit` is a contextual keyword and stays a valid identifier elsewhere (`let unit = 1`). A unit type is a copyable value with the size and runtime representation of `S`.
+- **Literals.** A decimal integer literal followed by a visible unit symbol (`5s`, `250ms`, `4KiB`) is a value of that unit; the symbol is visible from `core`, the current module or an explicit import. An unknown symbol is BYN2239; a suffix on a hexadecimal or binary literal is BYN0011; a suffix on a float literal is BYN2240, whose help names a finer whole-number rewrite (`1.5s` → `1500ms`). A literal outside `S`'s range is BYN2203. The built-in suffixes stay reserved (§2.3): a unit that declares one of their symbols, a `core` time-unit symbol (`unit Spins(s): i64`) or a symbol another visible unit already has is BYN2241, reported at the declaration or at the import that brings the clash in; `µs` (U+00B5 and U+03BC) counts as `us`. A literal with suffix `m` when no visible unit has that symbol is BYN2242; `1d` is BYN2243.
+- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Millis 2500`). A unit `A` is finer than `B` in the same family when `A`'s scale divides `B`'s and they differ; conversion, arithmetic and rounding all use this order, so every factor is an exact integer. Two members of a branching family whose scales do not divide (`unit Two(tw) = 2 b`, `unit Three(th) = 3 b`) do not convert or combine: each converts to the base, or to any common finer member, and they meet there. Converting to a coarser unit is explicit and names the rounding with a type argument that is always written (a missing one is BYN2023): `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A target that is not a coarser unit of the receiver's family is BYN2244. An implicit coarser conversion is BYN3205; a constant conversion that overflows is BYN2204, and a runtime one traps in every build mode (§0, §17).
+- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN3205 with the rounding help, and any other operand is BYN2206. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2206). **A bare literal never takes a unit, `0` included:** `let w: Grams = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN3203). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let id: ParcelId = 0` is an error; write `ParcelId(0)` (BYN3204).
+- **Arithmetic.** Two values of one family support `+`, `-`, `==`, `!=`, `<`, `<=`, `>`, `>=`; the coarser operand converts to the finer, and `+` and `-` return the finer unit. Unary `-` needs a signed storage type. An integer scalar multiplies on either side (`3 * 250ms`, `250ms * 3`), and dividing two values of one family, after the coarser converts, yields the storage type's plain integer (`1s / 250ms` is `4`). `+=` and `-=` take a same-or-coarser right side. Multiplying two unit values, `u / n`, `%` on units and `*=` are BYN2208, as is any operator across families. All unit arithmetic is pure, never allocates, and traps on overflow and division by zero in every build mode (§0, §17).
+- A unit formats as its value plus its symbol (`524288 B`), or as its value alone when it declares none (`Cents(50)` is `50`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
+- A unit type is a `Map` key (§3.5), and a module-level `const` may hold a unit value given by a unit literal or a constant unit expression; a `const` unit array is still BYN2229.
 - Quantities are dimensionless: `i32 qty`, and `i32 × Grams → Grams`.
 - Units are erased at runtime.
 - Counts are plain `i64`: `s.length`, `s.runeCount` and collection `length`. The `Bytes` and `Runes` units apply only to slice offsets.
@@ -295,7 +299,7 @@ type distinct UserId = i64       // a unit without arithmetic
 - `ReadOnlySpan<T>`: a borrowed view whose elements cannot be assigned. `Span<T>` → `ReadOnlySpan<T>` is implicit. `string.bytes` is a `ReadOnlySpan<u8>`, so strings stay immutable and valid UTF-8. A `Span<T>` parameter never written through gets lint BYN2310 ("use `ReadOnlySpan<T>`").
 - `List<T>`, `Deque<T>`, `Map<K, V>`, `Set<T>`, `Pool<T>`, `Ring<T, const i32 N>`, `NonEmpty<T>`: standard library, allocator-backed (API: §16) (partial in 0.4: `List` and `Map` only).
 - `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
-- **`Map` keys:** an integer type, `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
+- **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
 - `xs.remove(from: start, until: end)` removes the elements in `[start, end)` and keeps the order of the rest; `xs.remove(from: start, through: end)` includes `end`; `xs.remove(at: range)` takes a range. `start > end` or `end > xs.length` panics (`slice out of range`). Like `append` and `removeLast`, they are structural modifications (§9.4 rule 5).
 - A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const names: string[2] = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
 - **Typed indices (opt-in; not in 0.4: `List<T, I>` is BYN2023 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
@@ -2148,7 +2152,7 @@ Compact input forms, expanded by `bayan format` (BYN1068): `{n:hex}`, `{n:binary
 
 ### 16.5 `std.time`
 
-> **Status:** specified, not implemented (std.time Phase 2+)
+> **Status:** specified, not implemented (the time units, `Duration` and `Uptime` are spec 028, planned for 0.5.0; the calendar types stay spec 021)
 
 The `std.time` module provides value types, units, arithmetic, clocks, zones, formatting and parsing for points on the timeline and civil calendar dates. Every type is a `Copy` value; accessors and operations are pure and never allocate.
 
@@ -2183,11 +2187,14 @@ unit Minutes(min) = 60 s
 unit Hours(h) = 60 min
 ```
 
+`core` also provides `type Duration = Nanoseconds`, with no import: a signed 64-bit copyable value whose conversions and operations are pure and never allocate. Because `Duration` is `Nanoseconds`, every coarser `core` time unit converts implicitly to `Duration`, and `Duration` converts to coarser units through the rounding methods (§3.4).
+
 The millisecond unit is `Milliseconds`. Other documents that still write `Millis` are renamed in the Phase 1b doc sweep.
 
-- **Conversion:** conversion toward finer units is implicit. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`).
+- **Conversion:** conversion toward finer units is implicit; an implicit coarser conversion is BYN3205. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`, with the type argument always written; a target that is not a coarser unit of the receiver's family is BYN2244. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`; BYN3203).
 - **Input forms:** `µs` (both U+00B5 and U+03BC) is an input form for `us`.
-- **Suffix rules:** no time unit uses `d`. Minutes use `min`; `5m` without a meters import draws help indicating minutes are `min`.
+- **Declaration clashes:** a unit that declares a `core` time-unit symbol (`unit Spins(s): i64`) is BYN2241 at the declaration, as is a unit that takes a built-in suffix symbol (`f`, `dec`, §2.3) or one that a second import already brings in.
+- **Suffix rules:** no time unit uses `d`. An unknown symbol on a literal is BYN2239; a float literal takes no unit suffix (BYN2240). Minutes use `min`: `5m` without a meters import is BYN2242, with help indicating minutes are `min`; `1d` is BYN2243.
 
 #### Calendar units
 
@@ -2228,6 +2235,8 @@ unit Years(y) = 12 mo
 | `ZonedDateTime` | ± calendar unit | `ZonedDateTime` | Civil step, then `.compatible` resolution |
 | `ZonedDateTime` | ± `Period` | `ZonedDateTime` | Civil step, then `.compatible` resolution (Q1240) |
 | `ZonedDateTime` | − `ZonedDateTime` | `Duration` | Timeline difference |
+| `Uptime` | ± time unit | `Uptime` | Exact; a coarser unit converts implicitly (finer only, §3.4) |
+| `Uptime` | − `Uptime` | `Duration` | Signed; may be negative |
 
 - **Clamping:** month steps clamp to month end: Jan 31 + `1mo` is Feb 28 (Feb 29 in a leap year), and Feb 29 + `1y` is Feb 28. Clamping is not reversible, and two steps can differ from one (Jan 31 + `1mo` is Feb 28, Feb 28 + `1mo` is Mar 28; whereas Jan 31 + `2mo` is Mar 31).
 - **Strict forms:** `tryAdded` / `trySubtracted` return `T?`, giving `null` instead of clamping or wrapping. They are the strict forms of a total operation, not the attempt form of a failing `added` (GRAMMAR item 4).
@@ -2255,10 +2264,11 @@ Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for
 
 #### Clocks
 
-- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`.
+- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6002. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
 - **No ambient zone:** `Date.now()` is a compile error (`DateHasNoNow`).
 - **Durations and serialization:** time elapsed since an `Uptime` reading is `Uptime.now() - start`, a `Duration`. `Uptime` does not mix with `Instant`, and deriving a serializer for `Uptime` is a compile error (`UptimeSerialized`).
-- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock produces a compile error.
+- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203. It has no `Display`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
+- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN4003; there is no fallback to another clock.
 - **Fakes:** `provide clock: FakeClock(at: t) { }` and `ManualClock` with `advance(by:)`.
 - **Smearing:** `Instant.now()` may be smeared or stepped across leap seconds.
 - **Sleep:** `sleep(for: duration)` uses `Uptime`; `sleep(until: Instant)` is a wall-clock deadline that re-checks after clock steps.
