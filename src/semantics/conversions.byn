@@ -171,6 +171,11 @@ Type common(ref Ctx c, for Type a, as Type b) {
     return a if isNever(b)
     return kindOf(b) == .optional ? b : -1 if kindOf(a) == .nullType
     return kindOf(a) == .optional ? a : -1 if kindOf(b) == .nullType
+    if kindOf(a) == .function && kindOf(b) == .function && sameUnmarked(ref c, by: a, as: b) {
+        // The marked side wins in either operand order, so a `catch switch` through the result still needs its
+        // fallback (spec 026 R5).
+        return c.functionTypes[typeIndex(a)].marked.length > 0 || c.functionTypes[typeIndex(a)].markedSets.length > 0 ? a : b
+    }
     if (implicit(ref c, from: a, to: b) is { } ab) {
         return b if ab != .fromNever
     }
