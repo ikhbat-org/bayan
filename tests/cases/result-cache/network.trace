@@ -1,0 +1,6 @@
+socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 3
+connect(3, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("140.82.112.3")}, 16) = 0
+close(3) = 0
+socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP) = 4
+connect(4, {sa_family=AF_INET6, sin6_port=htons(443), sin6_addr=inet_pton(AF_INET6, "2001:db8::1")}, 28) = 0
+close(4) = 0
