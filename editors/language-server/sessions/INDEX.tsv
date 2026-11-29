@@ -78,4 +78,4 @@ protocol	-	change-edits	notify-change-edits	didChange with full and ranged edits
 protocol	-	close-reload	notify-close-reload	didClose reloads from disk, drops excluded tmp/ and too-large documents, and clears not-on-disk, never-opened and untitled documents
 protocol	-	watched-files	notify-watched-files	didChangeWatchedFiles creates, changes and deletes files and folders; excluded, outside-root and symlinked paths are ignored
 protocol	-	budget-stop	notify-budget-stop	watched creates past 256 MiB of characters stop indexing; the one log line goes to stderr, which is not compared
-request	-	documentSymbol	error-union-extensible	`union error extensible Fault` is indexed as Fault, not as `extensible`; a bare `union error extensible` indexes nothing; definition, hover and workspace/symbol agree
+request	-	documentSymbol	error-union-extensible	`union error extensible Fault` is indexed as Fault, not as `extensible`; `union error extensible { … }` and a bare `union error extensible` index a set named `extensible`; definition, hover and workspace/symbol agree
