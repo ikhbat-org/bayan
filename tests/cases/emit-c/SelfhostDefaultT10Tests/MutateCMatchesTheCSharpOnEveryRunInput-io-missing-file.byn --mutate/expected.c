@@ -236,6 +236,13 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 13 "io-missing-file.byn"
             goto switch_end_1;
         }
+#line 14 "io-missing-file.byn"
+        if (true) {
+#line 14 "io-missing-file.byn"
+            t3 = BYN_STR("unknown error", 13);
+#line 14 "io-missing-file.byn"
+            goto switch_end_1;
+        }
 #line 2 "io-missing-file.byn"
         byn_panic("no switch arm matched", byn_file_0, 2);
     switch_end_1:;
@@ -245,37 +252,37 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 2 "io-missing-file.byn"
     return t1;
 }
-#line 249 "main.c"
+#line 256 "main.c"
 
 void byn_main__main(void) {
     bynt_list_u8 l0_bytes = {0};
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
-#line 17 "io-missing-file.byn"
+#line 18 "io-missing-file.byn"
     if (byn_mutant_is(1)) {
     } else {
         {
-#line 17 "io-missing-file.byn"
+#line 18 "io-missing-file.byn"
             (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("no-such-file.txt", 16)));
         }
     }
-#line 18 "io-missing-file.byn"
+#line 19 "io-missing-file.byn"
     t1 = (byn_err){ .code = bynh_io_read_file(BYN_STR("no-such-dir/file.bin", 20), &t2) };
-#line 18 "io-missing-file.byn"
+#line 19 "io-missing-file.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
-#line 18 "io-missing-file.byn"
+#line 19 "io-missing-file.byn"
         return;
     }
-#line 18 "io-missing-file.byn"
-    l0_bytes = t2;
 #line 19 "io-missing-file.byn"
+    l0_bytes = t2;
+#line 20 "io-missing-file.byn"
     if (byn_mutant_is(2)) {
     } else {
         {
-#line 19 "io-missing-file.byn"
+#line 20 "io-missing-file.byn"
             {
                 uint8_t wb[256];
-                byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
+                byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 20};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("unexpected: ", 12));
                 byn_w_i64(w, (int64_t)(l0_bytes.len));
@@ -285,7 +292,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 289 "main.c"
+#line 296 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
