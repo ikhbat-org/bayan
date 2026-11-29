@@ -4,7 +4,9 @@
 # (file and line named, exit 1), and the key cannot be computed while any row is refused (R12). This file's digest is in
 # every key (R8). Kinds:
 #   env       value: a variable name; allow-listed into the fixed environment of a recorded run, its value in the key (R4)
-#   input     value: a declared input of a part kind (T6)
+#   input     value: a path relative to the checkout (a file or a directory, walked whole) that a part reads beyond the
+#             groups every key holds (BAYAN_EXE, runtime/, lib/std/, tests/cases/ with the store entries its cases point to,
+#             src/, scripts/, tests/parity/); hashed by content into the one whole-suite key (T6, R2)
 #   root      value: `<toolchain> <os> <root>`: the toolchain (`zig`, `cc`), the `Target.os` it holds on (`*` for every os),
 #             and the root whose every file is hashed into the toolchain identity (R5): an absolute directory (hashed when it
 #             exists on the host; a toolchain with none is a key that cannot be computed), `lib_dir` (the `lib_dir` that
@@ -28,6 +30,9 @@ env	BAYAN_SNAPSHOT_FILES	src/driver/goldenprograms.byn keeps only these files of
 env	BAYAN_GOLDEN_BOUND_SHARD	src/driver/golden.byn's runner bound test block samples this shard of tests/cases
 env	PATH	src/driver/goldenexport.byn puts it into the PATH of cli cases, and every part finds its programs through it
 env	ZIG_GLOBAL_CACHE_DIR	src/driver/goldenexport.byn passes it to cli cases' zig cc; the driver trims its own zig cache when it is unset
+input	tools	scripts/bayan-tool.sh runs tools/<name>.byn for scripts/quality/coverage.sh (coverage-gate) and for the script tests that call it
+input	tests/quality-baseline.json	scripts/quality/coverage.sh ratchets the bayan part's coverage against it under --coverage
+input	tests/cases/inputs	scripts/ci/input-blobs.test.sh (scripts part) checks every tracked store file, named by a case or not, against its name (from its git blob)
 root	zig * lib_dir	zig's install directory: the lib_dir `zig env` prints holds the libc headers, compiler_rt and std sources every zig cc build reads; the executable is hashed apart
 root	cc macos /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain	the Xcode toolchain the /usr/bin/cc shim runs (clang, its resource headers, ld) when xcode-select points at Xcode
 root	cc macos /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs	the macOS SDK the Xcode clang compiles against (headers, libSystem .tbd stubs)
