@@ -1567,3 +1567,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/fuzz region gen: possible per-field borrow behaviour — assigning `b0.n` while a span of `b0.xs` is live is accepted; confirm against spec §region rules (owner question).
 - tools/fuzz/region-gen.byn fTail — always returns `b.xs.span` of a by-value parameter, so 550 of 1000 seed-1 cases are rejected with BYN3003 by fixed text; vary it so the rejection depends on the generated code (plan 023).
 - tools/fuzz/region-meta.byn — the planted stmtRegions break was caught by 1 of ~6,350 relation checks; widen the generator (statements after the last borrow use, nested blocks) so detection is not one case (plan 023 step 3 or follow-up).
+- tools/selfhost/result-cache.byn fingerprint — 65 s on mb1 (hashing both CommandLineTools and the Xcode toolchain + SDKs) vs 8.9 s on wp1 WSL; hash only the root the active `cc` resolves to, or memoise per host (spec 020 T6/T7, R5 cost).
+- tools/selfhost/result-cache.byn — `cc` found on PATH, `$CC` ignored; Linux root rows cover /usr/include but not libc libraries or binutils; hashing shells out to `sha256sum`/`shasum` (spec 020 T6).
+- tools/selfhost/result-cache.byn fingerprint — max RSS 273 MB on mb1 with per-batch arenas; find the holder before T9 runs it every suite (docs/memory-leaks.md).
