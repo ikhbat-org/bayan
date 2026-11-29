@@ -21,11 +21,35 @@
 // (path relative to the checkout, content SHA-256) pairs, the store entries the cases' `input.tsv` and `.ref` pointers
 // name (resolved now; the store itself is not walked), the `input` rows and the `fingerprint` lines. `-v` adds the driver's
 // digest, the input count and one digest per group. No absolute path inside the checkout, size or mtime is hashed.
-// The other sub-commands arrive in T7 on.
+// `store <part> <units.tsv> [root]` (T7, R7, R9, R17, R21) writes one entry for `part` when its units.tsv row (T3:
+// `<part>\t<outcome>\t<tests>\t<seconds>`) says `pass`; `fail`, `skip`, `timeout` and `crash` write nothing and print
+// why. The entry goes to `<store>/v1/parts/<part>/<entry id>.json`, staged in `<store>/v1/tmp/` and renamed in.
+// `lookup <part> [root]` (R7, R17, R20) prints `hit <part> <entry id>` or `miss <part>: <reason>`. The store is
+// `BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results`, and never a directory
+// inside the checkout (R21: exit 2). An entry is the plan's Data / interfaces Entry: version 1, the part, the tool
+// digest, the fingerprint {os, osVersion, arch, cpus, toolchain: [{name, version, root, sha256}]}, the env {name: value},
+// `inputs` — the one whole-suite
+// key itself plus the per-group digests, not a per-part input list (per-part lists are deferred, plan Approach, and
+// the key is the only field that holds what BAYAN_EXE names, R2, so an input-set digest alone would let a driver
+// change hit) — the part's own tests row (per-test timing has no source, plan Risks), `recorded` {commit, date, host},
+// and last the checksum, SHA-256 of the entry with the field empty; the entry id is SHA-256 of the part, the tool, the
+// fingerprint, the env and the inputs, from their values, so store and lookup agree without byte-identical JSON. A
+// lookup reads the part's entries newest first, one at a time, and deletes (R17, R20) each one that fails its
+// checksum, does not parse, has a version other than 1, names another part or is not the entry its id names, counting
+// it a miss with its reason; a sound entry of another key, inputs that differ by a byte included, is a plain miss.
+// A usage error and an unreadable store are exit 2; a miss and a refused outcome are exit 0.
 // Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
 //        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
 //        bayan run tools/selfhost/result-cache.byn -- key [-v] [root]
+//        bayan run tools/selfhost/result-cache.byn -- store <part> <units.tsv> [root]
+//        bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]
+
+import std.json
+
+type JsonValue = json.JsonValue
+type JsonMember = json.JsonMember
+type Json = json.Json
 
 const varName: string = "BAYAN_RESULT_CACHE"
 const nightlyWorkflow: string = "result-cache-nightly.yml"
@@ -33,6 +57,14 @@ const listsFile: string = "scripts/selfhost/result-cache.tsv"
 /// The known-failures list the suite uses (ci.yml's windows-known-failures job, scripts/ci/known-failures.py).
 const knownFailuresFile: string = "tests/windows-known-failures.txt"
 const unavailablePrefix: string = "result cache: key unavailable: "
+/// The line of the tool digest among the `fingerprint` lines; its hex is the entry's `tool` (R8).
+const toolLinePrefix: string = "tool: sha256 "
+/// The parts scripts/test.sh runs (T3's units.tsv has one row per part); a store path is built from the name.
+const partNames: string[5] = ["golden", "bayan", "parity", "scripts", "runtime"]
+/// The outcomes a units.tsv row names (T3 writes pass, fail and skip; T9's caller and a rerun can name the rest).
+const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
+/// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
+const cacheDirTag: string = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
 const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
 /// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
 /// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
@@ -813,56 +845,697 @@ void groupLines(string top, for string rel, as bool store, to ref StrBuf result,
     why = $"{trouble}" if trouble != ""
 }
 
-/// What `key` prints for the repo at `root` with the driver `exe` (R2, R8): with `verbose`, the driver's digest, the input
-/// count and one line per input group, then `key: <sha256>`, the one key every part shares. It hashes the driver's
-/// content, the value of every `env` row (`<name> unset` when unset), the groups `keyGroups` (`tests/cases` with the store
-/// entries its pointers name), the path each `input` row names, those rows, and the `fingerprint` lines (toolchain, laws,
-/// known failures, tool digest); paths are relative to the checkout, so the same tree anywhere gives the same key. One
-/// `unavailable` line when the key cannot be computed (no `BAYAN_EXE`, or what `fingerprint` refuses).
-List<string> key(string root, by string exe, as Toolchains tools, at bool verbose) uses alloc, env, fs, process {
-    return unavailable("BAYAN_EXE is not set") if exe == ""
-    return unavailable($"BAYAN_EXE={exe} is not a file") unless Fs.fileExists(exe)
+/// The entry's `fingerprint` (plan Data / interfaces, Entry) from the `fingerprint` lines `fp`: os, osVersion, arch,
+/// cpus, and one toolchain item per content hashed, its executable and each root, `root` the path hashed and `version`
+/// the toolchain's version lines joined. The `no file`, law, known-failures and tool lines have no place in that shape;
+/// the key in `inputs` hashes every line, so the entry id still covers them.
+string fingerprintJson(List<string> fp) uses alloc {
+    var members = List<JsonMember>()
+    var toolchain = List<JsonValue>()
+    var current = ""
+    var version = ""
+    for line in fp {
+        if line.startsWith("os: ") {
+            members.append(JsonMember { key: "os", value: .text(value: line[4..line.length]) })
+        } else if line.startsWith("osVersion: ") {
+            members.append(JsonMember { key: "osVersion", value: .text(value: line[11..line.length]) })
+        } else if line.startsWith("arch: ") {
+            members.append(JsonMember { key: "arch", value: .text(value: line[6..line.length]) })
+        } else if line.startsWith("cpus: ") {
+            let cpus = line[6..line.length]
+            members.append(JsonMember { key: "cpus", value: .number(value: f64(numberOf(cpus)), text: cpus) })
+        } else if line.startsWith("toolchain ") {
+            let rest = line[10..line.length]
+            let space = rest.position(" ", from: 0) ?? -1
+            continue if space < 0
+            let name = rest[0..space]
+            let what = rest[space + 1..rest.length]
+            if name != current {
+                current = name
+                version = ""
+            }
+            if what.startsWith("version: ") {
+                let v = what[9..what.length]
+                version = version == "" ? v : $"{version}\n{v}"
+                continue
+            }
+            // `exe: <path> sha256 <hex>` and `root: <dir> sha256 <hex>`, the hex 64 characters
+            let colon = what.startsWith("exe: ") ? 5 : (what.startsWith("root: ") ? 6 : -1)
+            continue if colon < 0 || what.length < colon + 72
+            var item = List<JsonMember>()
+            item.append(JsonMember { key: "name", value: .text(value: name) })
+            item.append(JsonMember { key: "version", value: .text(value: version) })
+            item.append(JsonMember { key: "root", value: .text(value: what[colon..what.length - 72]) })
+            item.append(JsonMember { key: "sha256", value: .text(value: what[what.length - 64..what.length]) })
+            toolchain.append(JsonValue.object(members: move item))
+        }
+    }
+    members.append(JsonMember { key: "toolchain", value: .list(items: move toolchain) })
+    return Json.encode(JsonValue.object(members: move members), 0) catch { panic("std.json: encoding texts and digits cannot fail") }
+}
+
+/// One key computation's whole result (T6): the one whole-suite key every part shares, and beside it the fields an entry
+/// names — the driver's digest, the env and fingerprint objects as entry JSON, the group lines and the tool line's hex,
+/// the entry's `tool`. `unavailable` with `reason` set is the key that cannot be computed (R12).
+struct KeyState {
+    string fingerprint = ""
+    string env = ""
+    List<string> groups
+    string key = ""
+    string exe = ""
+    string exeHex = ""
+    string tool = ""
+    i64 total = 0
+    bool unavailable = true
+    string reason = ""
+}
+
+/// The key of the repo at `root` with the driver `exe` (R2, R8), with every line that built it: it hashes the driver's
+/// content, the value of every `env` row (`<name> unset` when unset), the groups `keyGroups` (`tests/cases` with the
+/// store entries its pointers name), the path each `input` row names, those rows, and the `fingerprint` lines
+/// (toolchain, laws, known failures, tool digest); paths are relative to the checkout, so the same tree anywhere gives
+/// the same key. One `unavailable` state when the key cannot be computed (no `BAYAN_EXE`, or what `fingerprint`
+/// refuses).
+KeyState keyState(string root, by string exe, as Toolchains tools) uses alloc, env, fs, process {
+    var state = KeyState { groups: List<string>() }
+    if exe == "" {
+        state.reason = "BAYAN_EXE is not set"
+        return state
+    }
+    unless Fs.fileExists(exe) {
+        state.reason = $"BAYAN_EXE={exe} is not a file"
+        return state
+    }
+    state.exe = exe
     let fp = fingerprint(root, by: tools)
-    return fp if fp.length == 1 && fp[0].startsWith(unavailablePrefix)
+    if fp.length == 1 && fp[0].startsWith(unavailablePrefix) {
+        state.reason = fp[0][unavailablePrefix.length..fp[0].length]
+        return state
+    }
     var why = ""
-    let exeHex = fileDigest(exe, by: ref why)
-    return unavailable(why) if why != ""
-    let top = Fs.realPath(root) catch { return unavailable($"{root} cannot be resolved") }
+    state.exeHex = fileDigest(exe, by: ref why)
+    if why != "" {
+        state.reason = why
+        return state
+    }
+    let top = Fs.realPath(root) catch {
+        state.reason = $"{root} cannot be resolved"
+        return state
+    }
     let lists = read(Path.combine(root, listsFile))
     var text = StrBuf()
-    text.append($"bayan exe sha256 {exeHex}\n")
+    text.append($"bayan exe sha256 {state.exeHex}\n")
+    var env = List<JsonMember>()
     for row in rowsOf("env", from: lists) {
         let name = stripped(columns(row)[1])
         let value = Env.get(name)
-        text.append(value is null ? $"env {name} unset\n" : $"env {name}={value ?? ""}\n")
+        let line = value is null ? $"env {name} unset" : $"env {name}={value ?? ""}"
+        if value is null {
+            env.append(JsonMember { key: name, value: .nothing })
+        } else {
+            env.append(JsonMember { key: name, value: .text(value: value) })
+        }
+        text.append($"{line}\n")
     }
+    state.env = Json.encode(JsonValue.object(members: move env), 0) catch { panic("std.json: encoding texts cannot fail") }
     var groups = StrBuf()
-    var total: i64 = 0
     for rel in keyGroups {
-        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref total, by: ref why)
-        return unavailable(why) if why != ""
+        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref state.total, by: ref why)
+        if why != "" {
+            state.reason = why
+            return state
+        }
     }
     for row in rowsOf("input", from: lists) {
-        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref total, by: ref why)
-        return unavailable(why) if why != ""
+        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref state.total, by: ref why)
+        if why != "" {
+            state.reason = why
+            return state
+        }
         text.append($"input row: {row}\n")
     }
     let groupText = groups.finish()
+    for line in groupText.parts(by: "\n") { state.groups.append($"{line}") if line != "" }
     text.append(groupText)
+    for line in fp {
+        state.tool = line[toolLinePrefix.length..line.length] if line.startsWith(toolLinePrefix)
+    }
+    state.fingerprint = fingerprintJson(fp)
     for line in fp { text.append($"{line}\n") }
-    let hex = textDigest(text.finish(), by: ref why)
-    return unavailable(why) if why != ""
+    state.key = textDigest(text.finish(), by: ref why)
+    if why != "" {
+        state.reason = why
+        return state
+    }
+    state.unavailable = false
+    return state
+}
+
+/// What `key` prints for the repo at `root` with the driver `exe` (R2, R8): with `verbose`, the driver's digest, the input
+/// count and one line per input group, then `key: <sha256>`, the one key every part shares. One `unavailable` line when
+/// the key cannot be computed (no `BAYAN_EXE`, or what `fingerprint` refuses).
+List<string> key(string root, by string exe, as Toolchains tools, at bool verbose) uses alloc, env, fs, process {
+    let state = keyState(root, by: exe, as: tools)
+    if state.unavailable { return unavailable(state.reason) }
     var result = List<string>()
     if verbose {
-        result.append($"bayan exe: sha256 {exeHex}")
-        result.append($"inputs: {total}")
-        for line in groupText.parts(by: "\n") { result.append($"{line}") if line != "" }
+        result.append($"bayan exe: sha256 {state.exeHex}")
+        result.append($"inputs: {state.total}")
+        for line in state.groups { result.append($"{line}") }
     }
-    result.append($"key: {hex}")
+    result.append($"key: {state.key}")
     return result
 }
 
+/// The store directory (R21: on the host, outside every checkout): `$BAYAN_RESULT_CACHE_DIR`, else
+/// `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results` (an empty variable counts as unset).
+string storeDir() uses env, alloc {
+    let named = Env.get("BAYAN_RESULT_CACHE_DIR")
+    return $"{named}" if named is not null && named != ""
+    let xdg = Env.get("XDG_CACHE_HOME")
+    if xdg is not null && xdg != "" { return Path.combine($"{xdg}", "bayan-results") }
+    return Path.combine(Path.combine($"{Env.get("HOME") ?? "."}", ".cache"), "bayan-results")
+}
+
+/// Whether `dir`, a store directory, is at or inside the checkout `root` (R21: a store never is, so it is never copied
+/// with one, never committed, never wiped by a checkout): the real path when it exists, else the same comparison on the
+/// path with its `.` and `..` segments cleaned, so a not-yet-made store is judged by where it would be.
+bool insideCheckout(string root, for string dir) uses fs, alloc {
+    let top = Fs.realPath(root) catch { return false }
+    let real = Fs.realPath(dir) catch {
+        var stack = List<string>()
+        for segment in Path.fullPath(dir).parts(by: "/") {
+            continue if segment == "" || segment == "."
+            if segment == ".." {
+                if stack.length > 0 { stack.remove(at: stack.length - 1) }
+                continue
+            }
+            stack.append($"{segment}")
+        }
+        var text = StrBuf()
+        for segment in stack { text.append($"/{segment}") }
+        let cleaned = stack.length == 0 ? "/" : text.finish()
+        return cleaned == top || cleaned.startsWith($"{top}/")
+    }
+    return real == top || real.startsWith($"{top}/")
+}
+
+/// Whether `dir` is a directory that can be listed (`present`), one whose listing is refused (`denied`), or none of
+/// those, missing or not a directory (`absent`).
+string storeState(string dir) uses fs, alloc {
+    let _ = Io.listDir(dir) catch switch {
+        IoError.permissionDenied => return "denied",
+        IoError e => return "absent",
+    }
+    return "present"
+}
+
+/// Whether `part` is one of the five parts scripts/test.sh runs; a store path is built from the name.
+bool safePart(string part) {
+    for name in partNames {
+        return true if part == name
+    }
+    return false
+}
+
+/// Whether `s` is a plain non-negative whole number (the counts and seconds of a units.tsv row).
+bool digits(string s) {
+    return false if s == ""
+    for b in s.bytes {
+        return false if b < '0' || b > '9'
+    }
+    return true
+}
+
+/// The row of `part` in a units.tsv (T3: `<part>\t<outcome>\t<tests>\t<seconds>`, one row per part, the last row for a
+/// part the one a rerun wrote): `found` with the outcome when the row is sound; `refused` with the reason when it is
+/// malformed; neither when the part has no row.
+struct PartRow {
+    string outcome = ""
+    string tests = ""
+    string seconds = ""
+    bool found = false
+    bool refused = false
+    string reason = ""
+}
+
+PartRow partRow(string part, from string text) uses alloc {
+    var row = PartRow {}
+    for line in text.parts(by: "\n") {
+        let cols = columns(line)
+        continue if cols.length == 0 || cols[0] != part
+        if cols.length != 4 {
+            row.refused = true
+            row.reason = $"{cols.length} columns; a row is part, outcome, tests and seconds"
+            return row
+        }
+        var known = false
+        for o in rowOutcomes { known = known || cols[1] == o }
+        if !known {
+            row.refused = true
+            row.reason = $"unknown outcome `{cols[1]}` (pass, fail, skip, timeout, crash)"
+            return row
+        }
+        row.found = true
+        row.outcome = cols[1]
+        row.tests = cols[2]
+        row.seconds = cols[3]
+    }
+    return row
+}
+
+/// The `tests` field of an entry (plan Data / interfaces, Entry, Risks note: per-test timing has no source, so a
+/// stored pass records its part's own row — the part's name, its test count and its wall seconds).
+struct EntryTests {
+    string name = ""
+    i64 count = 0
+    i64 seconds = 0
+}
+
+/// The `recorded` field of an entry: the commit of the checkout, the UTC date and the host name.
+struct EntryRecorded {
+    string commit = ""
+    string date = ""
+    string host = ""
+}
+
+/// What `checkEntry` decided about one entry: `ok` when it is sound, `id` its entry id recomputed from its fields, and
+/// `why` the reason it was rejected (and deleted) when it is not.
+struct EntryCheck {
+    bool ok = false
+    string id = ""
+    string why = ""
+}
+
+/// `s` as a JSON string literal (Json.encode's compact, `ensure_ascii` form).
+string jsonText(string s) uses alloc {
+    return Json.encode(.text(value: s), 0) catch { panic("std.json: encoding a text cannot fail") }
+}
+
+/// The entry id (plan Data / interfaces, Entry): SHA-256 over the part, the tool, the fingerprint, the env and the
+/// inputs — the key itself plus the per-group digests — taken from the values, not the JSON bytes, so store and lookup
+/// agree without re-serializing.
+string idOf(string part, by string tool, from string fingerprint, as string env, at string keyHex, through List<string> groups, to ref string why) uses alloc, process {
+    var text = StrBuf()
+    text.append($"part {part}\n")
+    text.append($"tool {tool}\n")
+    text.append($"fingerprint {fingerprint}\n")
+    text.append($"env {env}\n")
+    text.append($"inputs key {keyHex}\n")
+    for line in groups { text.append($"inputs group {line}\n") }
+    return textDigest(text.finish(), by: ref why)
+}
+
+/// The entry text from its fields, through `recorded` (the caller appends `,"checksum":…}`): version 1, the part, the
+/// tool, the fingerprint and env objects (Json.encode's text), the inputs — the key and the per-group digests — the part's own tests
+/// row and `recorded`. One layout for store and lookup, so the checksum is judged on the fields, never on bytes.
+string entryBody(string part, by KeyState state, as EntryTests tests, at EntryRecorded recorded) uses alloc {
+    var text = StrBuf()
+    text.append("{\"version\":1,\"part\":")
+    text.append(jsonText(part))
+    text.append(",\"tool\":\"")
+    text.append(state.tool)
+    text.append("\",\"fingerprint\":")
+    text.append(state.fingerprint)
+    text.append(",\"env\":")
+    text.append(state.env)
+    text.append(",\"inputs\":{\"key\":\"")
+    text.append(state.key)
+    text.append("\",\"groups\":[")
+    var first = true
+    for line in state.groups {
+        text.append(",") unless first
+        text.append(jsonText(line))
+        first = false
+    }
+    text.append("]},\"tests\":[{\"name\":")
+    text.append(jsonText(tests.name))
+    text.append($",\"count\":{tests.count}")
+    text.append($",\"seconds\":{tests.seconds}")
+    text.append("}],\"recorded\":{\"commit\":")
+    text.append(jsonText(recorded.commit))
+    text.append(",\"date\":")
+    text.append(jsonText(recorded.date))
+    text.append(",\"host\":")
+    text.append(jsonText(recorded.host))
+    text.append("}")
+    return text.finish()
+}
+
+/// The full entry: `entryBody` plus its checksum, SHA-256 of the entry with the checksum field empty (R17: the
+/// checksum covers the whole content), which is the entry's last member.
+string entryJson(string part, by KeyState state, as EntryTests tests, at EntryRecorded recorded, to ref string why) uses alloc, process {
+    let body = entryBody(part, by: state, as: tests, at: recorded)
+    var withEmpty = StrBuf()
+    withEmpty.append(body)
+    withEmpty.append(",\"checksum\":\"\"}")
+    let sum = textDigest(withEmpty.finish(), by: ref why)
+    return "" if why != ""
+    var full = StrBuf()
+    full.append(body)
+    full.append(",\"checksum\":\"")
+    full.append(sum)
+    full.append("\"}")
+    return full.finish()
+}
+
+/// Writes the cache tag into `v1` when it is absent (docs/memory-leaks.md rule 3).
+void tagStore(string v1) uses fs, alloc {
+    let tag = Path.combine(v1, "CACHEDIR.TAG")
+    return if Fs.fileExists(tag)
+    Io.writeFile(tag, cacheDirTag.bytes) catch {}
+}
+
+/// The index of the last member named `key` in `members`, or -1.
+i64 entryIndex(ReadOnlySpan<JsonMember> members, for string key) {
+    var i = members.length - 1
+    while i >= 0 {
+        if members[i].key == key { return i }
+        i -= 1
+    }
+    return -1
+}
+
+/// The string of the last member named `key` of `members`, or "" (no sound entry has an empty string field).
+string entryText(ReadOnlySpan<JsonMember> members, for string key) uses alloc {
+    let i = entryIndex(members, for: key)
+    if i >= 0 {
+        if members[i].value is .text(let s) { return $"{s}" }
+    }
+    return ""
+}
+
+/// The whole number of the last member named `key` of `members`, or -1 (no sound entry has a negative one).
+i64 entryNumber(ReadOnlySpan<JsonMember> members, for string key) {
+    let i = entryIndex(members, for: key)
+    if i >= 0 {
+        if members[i].value is .number(let v, _) { return i64(v) }
+    }
+    return -1
+}
+
+/// The strings of the last member named `key` of `members` (every item a text; a non-text is left out, and the entry
+/// fails its checksum), or none.
+List<string> entryTexts(ReadOnlySpan<JsonMember> members, for string key) uses alloc {
+    var result = List<string>()
+    let i = entryIndex(members, for: key)
+    if i >= 0 {
+        if members[i].value is .list(let items) {
+            for item in items {
+                if item is .text(let s) { result.append($"{s}") }
+            }
+        }
+    }
+    return result
+}
+
+/// The last member named `key` of `members` written back with Json.encode, the one writer of an entry's fingerprint
+/// and env, or "" (the entry then fails its checksum).
+string entryValue(ReadOnlySpan<JsonMember> members, for string key) uses alloc {
+    let i = entryIndex(members, for: key)
+    return "" if i < 0
+    return Json.encode(members[i].value, 0) catch ""
+}
+
+/// Judges the entry `path` of the part `part` (R17, R20): it parses, its version is 1, it names `part`, its checksum
+/// covers its content (the same `entryBody` text rebuilt from its fields), and its id, recomputed from its fields, is
+/// its own file name. `ok` with the id when every check holds, else the reason it is deleted and counted a miss.
+EntryCheck checkEntry(string path, for string part) uses alloc, fs, process {
+    var check = EntryCheck {}
+    let raw = Io.readText(path) catch {
+        check.why = "cannot be read"
+        return check
+    }
+    let parsed = Json.parse(raw) catch {
+        check.why = "does not parse"
+        return check
+    }
+    let tree = (move parsed).trustUnchecked() because "an entry is data, never executed"
+    if tree is .object(let members) {
+        return checkObject(raw, from: members.span, for: part, at: path)
+    }
+    check.why = "is not a JSON object"
+    return check
+}
+
+/// The checks of `checkEntry` over the parsed entry `raw`/`members`: every field is taken from the tree and the entry
+/// is rebuilt with the one `entryBody` layout, so an altered byte that keeps the parse still fails the checksum.
+EntryCheck checkObject(string raw, from ReadOnlySpan<JsonMember> members, for string part, at string path) uses alloc, fs, process {
+    var check = EntryCheck {}
+    let version = entryNumber(members, for: "version")
+    if version != 1 {
+        check.why = version < 0 ? "has no version" : $"has version {version}"
+        return check
+    }
+    let entryPart = entryText(members, for: "part")
+    if entryPart != part {
+        check.why = entryPart == "" ? "names no part" : $"is for part {entryPart}"
+        return check
+    }
+    var state = KeyState { groups: List<string>() }
+    state.tool = entryText(members, for: "tool")
+    state.fingerprint = entryValue(members, for: "fingerprint")
+    state.env = entryValue(members, for: "env")
+    let inputsAt = entryIndex(members, for: "inputs")
+    if inputsAt >= 0 {
+        if members[inputsAt].value is .object(let inputs) {
+            state.key = entryText(inputs.span, for: "key")
+            state.groups = entryTexts(inputs.span, for: "groups")
+        }
+    }
+    // A sound entry has exactly one tests row, the part's own: the first item is read.
+    var row = EntryTests {}
+    let testsAt = entryIndex(members, for: "tests")
+    if testsAt >= 0 {
+        if members[testsAt].value is .list(let items) {
+            if items.length > 0 {
+                if items[0] is .object(let tests) {
+                    row.name = entryText(tests.span, for: "name")
+                    row.count = entryNumber(tests.span, for: "count")
+                    row.seconds = entryNumber(tests.span, for: "seconds")
+                }
+            }
+        }
+    }
+    var recorded = EntryRecorded {}
+    let recordedAt = entryIndex(members, for: "recorded")
+    if recordedAt >= 0 {
+        if members[recordedAt].value is .object(let recordedMembers) {
+            recorded.commit = entryText(recordedMembers.span, for: "commit")
+            recorded.date = entryText(recordedMembers.span, for: "date")
+            recorded.host = entryText(recordedMembers.span, for: "host")
+        }
+    }
+    var why = ""
+    let json = entryJson(entryPart, by: state, as: row, at: recorded, to: ref why)
+    if why != "" || json == "" || json != raw {
+        check.why = "fails its checksum"
+        return check
+    }
+    let id = idOf(entryPart, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
+    if why != "" {
+        check.why = "cannot be digested"
+        return check
+    }
+    check.id = id
+    if $"{id}.json" != Path.fileName(path) {
+        check.why = "is not the entry its id names"
+        return check
+    }
+    check.ok = true
+    return check
+}
+
+/// The value of the digits `s` (a plain non-negative whole number, as `digits` checks; 0 when it is not one).
+i64 numberOf(string s) {
+    var n: i64 = 0
+    for b in s.bytes {
+        return 0 if b < '0' || b > '9'
+        n = n * 10 + i64(b - '0')
+    }
+    return n
+}
+
+/// `store <part> <units.tsv>` (R7, R9): writes the entry for `part` only when its units.tsv row says `pass`; every
+/// other outcome writes nothing and prints why. One entry per part under the one whole-suite key (T6; per-part input
+/// lists are deferred, plan Approach): the entry's inputs are the key itself plus the per-group digests — the key is
+/// the only field that holds the input set and what BAYAN_EXE names (R2), so an input-set digest alone would let a
+/// driver change hit. The entry is staged in `<dir>/v1/tmp/` and renamed into `<dir>/v1/parts/<part>/` (R21: `dir` is
+/// outside the checkout, refused when it is not). A usage error and an unavailable key are exit 2; a refused outcome
+/// is exit 0.
+i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, env, fs, process {
+    unless safePart(part) {
+        lines.append($"store: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
+        return 2
+    }
+    if insideCheckout(root, for: dir) {
+        lines.append($"store: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let raw = Io.readText(units) catch {
+        lines.append($"store: cannot read {units}")
+        return 2
+    }
+    let text = raw.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+    let row = partRow(part, from: text)
+    if row.refused {
+        lines.append($"store: {units}: {part}: {row.reason}")
+        return 2
+    }
+    if !row.found {
+        lines.append($"store: {units} has no row for {part}")
+        return 2
+    }
+    if !digits(row.tests) || !digits(row.seconds) {
+        lines.append($"store: {units}: {part}: tests and seconds are whole numbers, got `{row.tests}` and `{row.seconds}`")
+        return 2
+    }
+    if row.outcome != "pass" {
+        lines.append($"{part}: {row.outcome}; only a pass is stored (R9)")
+        return 0
+    }
+    let state = keyState(root, by: exe, as: tools)
+    if state.unavailable {
+        lines.append($"{unavailablePrefix}{state.reason}")
+        return 2
+    }
+    var why = ""
+    let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
+    if why != "" {
+        lines.append($"{unavailablePrefix}{why}")
+        return 2
+    }
+    // recorded is informational: a host without git, or a failed date command, still stores the pass, its fields saying
+    // what could be had
+    var info = ""
+    let commitArgs: List<string> = ["-C", root, "rev-parse", "HEAD"]
+    let commit = output("git", by: commitArgs, at: ".", from: "", to: ref info)
+    let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+    let date = output("date", by: dateArgs, at: ".", from: "", to: ref info)
+    let host = output("hostname", by: List<string>(), at: ".", from: "", to: ref info)
+    var tests = EntryTests {}
+    tests.name = part
+    tests.count = numberOf(row.tests)
+    tests.seconds = numberOf(row.seconds)
+    var recorded = EntryRecorded {}
+    recorded.commit = commit
+    recorded.date = date
+    recorded.host = host
+    let json = entryJson(part, by: state, as: tests, at: recorded, to: ref why)
+    if why != "" || json == "" {
+        lines.append($"{unavailablePrefix}{why}")
+        return 2
+    }
+    let v1 = Path.combine(dir, "v1")
+    Io.createDirectory(v1) catch {
+        lines.append($"store: cannot make {v1}")
+        return 2
+    }
+    tagStore(v1)
+    let tmp = Path.combine(v1, "tmp")
+    Io.createDirectory(tmp) catch {
+        lines.append($"store: cannot make {tmp}")
+        return 2
+    }
+    let partsDir = Path.combine(Path.combine(v1, "parts"), part)
+    Io.createDirectory(partsDir) catch {
+        lines.append($"store: cannot make {partsDir}")
+        return 2
+    }
+    let staged = Path.combine(tmp, $"{part}.{id}.json")
+    Io.writeFile(staged, json.bytes) catch {
+        lines.append($"store: cannot write {staged}")
+        return 2
+    }
+    Fs.rename(staged, to: Path.combine(partsDir, $"{id}.json")) catch {
+        Io.remove(staged) catch {}
+        lines.append($"store: cannot move the entry into {partsDir}")
+        return 2
+    }
+    lines.append($"stored {part} {id}")
+    return 0
+}
+
+/// `lookup <part>` (R7, R17, R20): prints `hit <part> <entry id>` or `miss <part>: <reason>`. The part's entries are
+/// read newest first, one at a time (docs/memory-leaks.md: the store is streamed, never held; the tree is hashed by
+/// `keyState`'s sha256sum batches, no file's content is read here), and each one that fails its checks is deleted and
+/// counted a miss with its reason; a sound entry of another key — an input changed by one byte included (R20) — is
+/// left alone and only misses. A usage error and an unreadable store are exit 2; a miss is exit 0, the key being
+/// unavailable included.
+i32 lookupPart(string part, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, env, fs, process {
+    unless safePart(part) {
+        lines.append($"lookup: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
+        return 2
+    }
+    if insideCheckout(root, for: dir) {
+        lines.append($"lookup: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    if Fs.fileExists(dir) {
+        lines.append($"lookup: {dir} is a file, not the result store")
+        return 2
+    }
+    if storeState(dir) == "denied" {
+        lines.append($"lookup: {dir} cannot be listed; the store is unreadable")
+        return 2
+    }
+    let state = keyState(root, by: exe, as: tools)
+    if state.unavailable {
+        lines.append($"miss {part}: key unavailable: {state.reason}")
+        return 0
+    }
+    var why = ""
+    let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
+    if why != "" {
+        lines.append($"miss {part}: key unavailable: {why}")
+        return 0
+    }
+    let partDir = Path.combine(Path.combine(Path.combine(dir, "v1"), "parts"), part)
+    let listed = Io.listDir(partDir) catch switch {
+        IoError.permissionDenied => {
+            lines.append($"lookup: {partDir} cannot be listed; the store is unreadable")
+            return 2
+        },
+        IoError e => List<string>(),
+    }
+    var names = List<string>()
+    for name in listed { names.append($"{name}") if name.endsWith(".json") }
+    if names.length == 0 {
+        lines.append($"miss {part}: no entry")
+        return 0
+    }
+    // newest first (plan Data / interfaces, Lookup): one selection scan per entry, on mtimes, never holding the store
+    var reason = "no entry for the current key"
+    while names.length > 0 {
+        var best: i64 = 0
+        var newest: i64 = -1
+        for i in 0..names.length {
+            let at = (Fs.modified(Path.combine(partDir, names[i])) catch Time.fromNanos(0)).nanos
+            if at >= newest {
+                newest = at
+                best = i
+            }
+        }
+        let name = $"{names[best]}"
+        names.remove(at: best)
+        let path = Path.combine(partDir, name)
+        let check = checkEntry(path, for: part)
+        if !check.ok {
+            Io.remove(path) catch {}
+            reason = $"{name} {check.why}"
+            continue
+        }
+        if check.id == id {
+            lines.append($"hit {part} {check.id}")
+            return 0
+        }
+    }
+    lines.append($"miss {part}: {reason}")
+    return 0
+}
+
 /// Removes what an earlier run left and makes `dir` an empty directory.
+
 void fresh(string dir) uses fs, alloc, process {
     let args: string[2] = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
@@ -1357,6 +2030,279 @@ test "key: a missing BAYAN_EXE gives the unavailable line and exit 2" {
     assert(stripped(r.stdout) == $"{unavailablePrefix}BAYAN_EXE is not set")
 }
 
+/// A T7 fixture: a repo `keyFixture` makes over `shared`'s roots with a units.tsv beside it, the shared stand-in
+/// driver, and an empty store directory of the repo's own under tmp/, a sibling outside it (R21).
+struct Fixture {
+    string repo = ""
+    string store = ""
+    string exe = ""
+}
+
+Fixture t7Fixture(string name, at string shared, as string units) uses fs, alloc, process {
+    var fix = Fixture {}
+    fix.repo = keyFixture(name, at: shared)
+    write(fix.repo, for: "units.tsv", as: units)
+    fix.exe = Path.combine(shared, "bin/bayan")
+    fix.store = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), $"{name}-store"))
+    fresh(fix.store)
+    return fix
+}
+
+/// The id of a `stored <part> <id>` line (14 bytes past `stored golden ` for the part golden).
+string storedId(string line) uses alloc {
+    return $"{line[14..78]}"
+}
+
+test "store: a pass is one entry under the part and lookup hits it" {
+    let shared = keyShared("t7-shared-store")
+    let fix = t7Fixture("t7-store", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: no entry")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0].startsWith("stored golden ") && lines[0].length == 78)
+    let id = storedId(lines[0])
+    let v1 = Path.combine(fix.store, "v1")
+    let partDir = Path.combine(Path.combine(v1, "parts"), "golden")
+    let path = Path.combine(partDir, $"{id}.json")
+    assert(Fs.fileExists(path))
+    assert(Fs.fileExists(Path.combine(v1, "CACHEDIR.TAG")))
+    assert(listable(Path.combine(v1, "tmp")) && names(Path.combine(v1, "tmp")).isEmpty)
+    // the entry holds every field of the plan's Entry, the checksum last
+    let raw = read(path)
+    assert(raw.startsWith("{\"version\":1,\"part\":\"golden\",\"tool\":\""))
+    assert(raw.contains(",\"fingerprint\":{\"os\": \""))
+    assert(raw.contains(", \"toolchain\": [{\"name\": \"zig\", \"version\": \""))
+    assert(raw.contains("}]},\"env\":{"))
+    assert(raw.contains(",\"inputs\":{\"key\":\""))
+    assert(raw.contains(",\"groups\":["))
+    assert(raw.contains("]},\"tests\":[{\"name\":\"golden\",\"count\":3,\"seconds\":4}],\"recorded\":{\"commit\":"))
+    assert(raw.contains(",\"date\":\"") && raw.contains(",\"host\":\""))
+    let mark = ",\"checksum\":\""
+    let at = raw.position(mark, from: 0) ?? -1
+    assert(at >= 0 && raw.length == at + mark.length + 66)
+    for b in raw[at + mark.length..at + mark.length + 64].bytes {
+        assert((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))
+    }
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "store: fail, skip, timeout and crash write nothing, each saying why (R9)" {
+    let shared = keyShared("t7-shared-outcomes")
+    let fix = t7Fixture("t7-outcomes", at: shared, as: "bayan\tfail\t2\t3\nparity\tskip\t0\t0\nscripts\ttimeout\t1\t5\nruntime\tcrash\t0\t0\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let parts: List<string> = ["bayan", "parity", "scripts", "runtime"]
+    let outcomes: List<string> = ["fail", "skip", "timeout", "crash"]
+    for i in 0..parts.length {
+        var lines = List<string>()
+        assert(storePart(parts[i], from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        assert(lines.length == 1)
+        assert(lines[0] == $"{parts[i]}: {outcomes[i]}; only a pass is stored (R9)")
+    }
+    // nothing was written: the store has no v1 at all
+    assert(!listable(Path.combine(fix.store, "v1")))
+}
+
+test "lookup: an input changed by one byte is a miss (R20)" {
+    let shared = keyShared("t7-shared-edit")
+    let fix = t7Fixture("t7-edit", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    write(fix.repo, for: "runtime/bayan-rt.c", as: "int rT;\n")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: no entry for the current key")
+    // the entry of the earlier key is sound, so it stays for the host that still has that tree
+    assert(Fs.fileExists(Path.combine(Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "golden"), $"{id}.json")))
+}
+
+test "an entry altered, re-versioned or truncated is deleted and each is a miss (R17)" {
+    let shared = keyShared("t7-shared-corrupt")
+    let fix = t7Fixture("t7-corrupt", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let partDir = Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "golden")
+    // one byte of the recorded date: the checksum no longer covers the content
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    let path = Path.combine(partDir, $"{id}.json")
+    var raw = read(path)
+    let altered = raw.replaced("\"date\":\"2", by: "\"date\":\"3")
+    print($"the stored date did not start with 2: {raw}") if altered == raw
+    assert(altered != raw)
+    write(partDir, for: $"{id}.json", as: altered)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss golden: {id}.json fails its checksum")
+    assert(!Fs.fileExists(path))
+    // version 2, a version this tool never wrote
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    raw = read(path)
+    write(partDir, for: $"{id}.json", as: raw.replaced("\"version\":1", by: "\"version\":2"))
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss golden: {id}.json has version 2")
+    assert(!Fs.fileExists(path))
+    // twelve bytes off the end: no longer JSON
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    raw = read(path)
+    write(partDir, for: $"{id}.json", as: $"{raw[0..raw.length - 12]}")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss golden: {id}.json does not parse")
+    assert(!Fs.fileExists(path))
+}
+
+test "an entry copied into another part's folder is deleted and that part misses (R20)" {
+    let shared = keyShared("t7-shared-copied")
+    let fix = t7Fixture("t7-copied", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let goldenDir = Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "golden")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    let bayanDir = Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "bayan")
+    Io.createDirectory(bayanDir) catch { assert false }
+    let copied = Path.combine(bayanDir, $"{id}.json")
+    Fs.copy(Path.combine(goldenDir, $"{id}.json"), to: copied) catch { assert false }
+    lines = List<string>()
+    assert(lookupPart("bayan", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss bayan: {id}.json is for part golden")
+    assert(!Fs.fileExists(copied))
+    // the entry it was copied from is untouched and still hits
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "a store inside the checkout is refused with exit 2 and nothing is made (R21)" {
+    let shared = keyShared("t7-shared-inside")
+    let fix = t7Fixture("t7-inside", at: shared, as: "golden\tpass\t3\t4\n")
+    let inside = Path.combine(Path.fullPath(fix.repo), "thestore")
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: inside, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"store: {inside} is inside the checkout; the result store lives outside it (R21)")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: inside, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"lookup: {inside} is inside the checkout; the result store lives outside it (R21)")
+    assert(!Fs.fileExists(inside) && !listable(inside))
+    // through the CLI, whose store directory the environment names
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = inside
+    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
+    let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(stripped(r.stdout) == $"lookup: {inside} is inside the checkout; the result store lives outside it (R21)")
+    assert(!Fs.fileExists(inside) && !listable(inside))
+}
+
+test "the same tree at two absolute paths stores and hits one entry" {
+    let shared = keyShared("t7-shared-two")
+    let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-two-store"))
+    fresh(store)
+    let exe = Path.combine(shared, "bin/bayan")
+    let a = keyFixture("t7-two-here", at: shared)
+    write(a, for: "units.tsv", as: "golden\tpass\t3\t4\n")
+    let b = keyFixture("t7-two-there/x", at: shared)
+    write(b, for: "units.tsv", as: "golden\tpass\t3\t4\n")
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(a, "units.tsv"), at: Path.fullPath(a), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    lines = List<string>()
+    assert(lookupPart("golden", at: Path.fullPath(b), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "a usage error is exit 2 and an unreadable store is exit 2" {
+    let shared = keyShared("t7-shared-usage")
+    let fix = t7Fixture("t7-usage", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    var lines = List<string>()
+    assert(storePart("nope", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == "store: unknown part `nope` (golden, bayan, parity, scripts, runtime)")
+    lines = List<string>()
+    assert(lookupPart("nope", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == "lookup: unknown part `nope` (golden, bayan, parity, scripts, runtime)")
+    // no row for the part
+    lines = List<string>()
+    assert(storePart("parity", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"store: {units} has no row for parity")
+    // a malformed row and a non-number
+    write(fix.repo, for: "units-short.tsv", as: "golden\tpass\t3\n")
+    lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units-short.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"store: {Path.combine(fix.repo, "units-short.tsv")}: golden: 3 columns; a row is part, outcome, tests and seconds")
+    write(fix.repo, for: "units-words.tsv", as: "golden\tpass\tmany\t4\n")
+    lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units-words.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines[0].contains("tests and seconds are whole numbers"))
+    // the CLI with no part
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let noArgs: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup"]
+    let r = Io.run(exe, noArgs.span) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(stripped(r.stdout) == "usage: bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]")
+    // an unreadable store, after one sound entry makes the store exist
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let denied: List<string> = ["000", fix.store]
+    let _ = Io.run("chmod", denied.span) catch { panic("cannot run chmod") }
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"lookup: {fix.store} cannot be listed; the store is unreadable")
+    let back: List<string> = ["755", fix.store]
+    let _ = Io.run("chmod", back.span) catch { panic("cannot run chmod") }
+}
+
+test "the store directory comes from the environment and the CLI hits what store wrote" {
+    assert(Env.get("BAYAN_RESULT_CACHE_DIR") is null)
+    let home = Env.get("HOME") ?? ""
+    assert(home != "")
+    assert(storeDir() == Path.combine(Path.combine(home, ".cache"), "bayan-results"))
+    let shared = keyShared("t7-shared-envdir")
+    let fix = t7Fixture("t7-envdir", at: shared, as: "golden\tpass\t3\t4\n")
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    // the entry is stored with the driver the child also sees, so the two keys agree
+    let named = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-named"))
+    fresh(named)
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: named, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = named
+    let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 0 && stripped(r.stdout) == $"hit golden {id}")
+    // the XDG default when no directory is named
+    let xdg = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-xdg"))
+    fresh(xdg)
+    lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: Path.combine(xdg, "bayan-results"), through: Toolchains {}, to: ref lines) == 0)
+    env = Map<string, string?>()
+    env["BAYAN_RESULT_CACHE_DIR"] = null
+    env["XDG_CACHE_HOME"] = xdg
+    let x = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(x.stdout)
+    assert(x.exitCode == 0 && stripped(x.stdout) == $"hit golden {id}")
+}
+
 i32 main(ReadOnlySpan<string> argv) {
     if argv.length > 0 && argv[0] == "key" {
         let verbose = argv.length > 1 && argv[1] == "-v"
@@ -1371,6 +2317,28 @@ i32 main(ReadOnlySpan<string> argv) {
         for line in lines { print(line) }
         return 2 if lines.length == 1 && lines[0].startsWith(unavailablePrefix)
         return 0
+    }
+    if argv.length > 0 && argv[0] == "store" {
+        if argv.length < 3 {
+            print("usage: bayan run tools/selfhost/result-cache.byn -- store <part> <units.tsv> [root]")
+            return 2
+        }
+        let root = argv.length > 3 ? argv[3] : "."
+        var lines = List<string>()
+        let code = storePart(argv[1], from: argv[2], at: root, by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
+        for line in lines { print(line) }
+        return code
+    }
+    if argv.length > 0 && argv[0] == "lookup" {
+        if argv.length < 2 {
+            print("usage: bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]")
+            return 2
+        }
+        let root = argv.length > 2 ? argv[2] : "."
+        var lines = List<string>()
+        let code = lookupPart(argv[1], at: root, by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
+        for line in lines { print(line) }
+        return code
     }
     let root = argv.length > 0 ? argv[0] : "."
     var failures = guardScan(root)
