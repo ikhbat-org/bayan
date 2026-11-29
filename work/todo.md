@@ -1581,3 +1581,10 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/selfhost/result-cache.byn:885-889 — each toolchain yields one fingerprint `toolchain` item for its executable and one per root under the same name, and the first item's `root` holds the executable path; give each tool one item with its root list (spec 020 T7 gate note).
 - tools/selfhost/result-cache.byn — entry `tests` items carry `{name, count, seconds}` where 020-plan.md Data / interfaces has `{name, seconds}`; amend the plan or drop `count` (spec 020 T7 gate note).
 - src/driver/cache.byn cacheDirTag — signature text `…06886806bc55` (33 chars) differs from the CACHEDIR.TAG standard `8a477f597d28d172789f068868206bcf` that tools/selfhost/result-cache.byn writes; backup tools skip only the standard one (found in 020 T7).
+- tools/selfhost/result-cache.byn:1445-1454 — staging dir name can collide between two concurrent stores of the same key; add pid or a random suffix (review d222e4b71..14727b278).
+- tools/selfhost/result-cache.byn:1265-1267, :1523-1524 — any read error (EACCES, EMFILE) deletes a sound entry; delete only on a parse or digest mismatch (review d222e4b71..14727b278).
+- tools/selfhost/result-cache.byn:203-208, :263-266 — R13 gateScripts list is fixed, and exportsOff accepts the export anywhere in the file, not before the gate runs (review d222e4b71..14727b278).
+- tools/selfhost/result-cache.byn:246-247 — workflow scan reads only `.yml`, not `.yaml` (review d222e4b71..14727b278).
+- tools/selfhost/result-cache.byn:2272-2275 — a test assumes XDG_CACHE_HOME is unset; set or clear it in the test (review d222e4b71..14727b278).
+- tools/selfhost/result-cache.byn:2262-2268 — the chmod-000 test fails when run as root; skip it under uid 0 (review d222e4b71..14727b278).
+- src/semantics/compile.byn:1124 — the `.unitDecl` arm skips the attribute check other decls get (review d222e4b71..14727b278; spec 028).
