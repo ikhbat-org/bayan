@@ -9,6 +9,7 @@ kind: property
 scope: evals/llm/tasks/**
 proof: scripts/evals/llm-eval.test.sh
 check: bash scripts/evals/llm-eval.test.sh L048
+timeout: 1200
 ---
 
 ## Statement
