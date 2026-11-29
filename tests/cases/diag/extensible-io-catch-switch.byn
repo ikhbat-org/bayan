@@ -1,0 +1,5 @@
+// Spec 026 R11: `IoError` is extensible, so a `catch switch` over it that names cases still needs a fallback arm.
+string describe(string path) => Io.readText(path) catch switch {
+    .notFound => "not found",
+    .permissionDenied => "permission denied",
+}
