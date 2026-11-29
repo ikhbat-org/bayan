@@ -1,0 +1,1381 @@
+#!/usr/bin/env bayan
+// The 020 result-cache file guard (spec 020 T4, R13): proves a release, the nightly full tier, the laws gate and every
+// law proof, the pre-push gate and any merge to `main` cannot switch result reuse on. It scans, from a repo root, every
+// `.github/workflows/*.yml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
+// every `docs/laws/*.md`; it fails (naming file and line) on any assignment of `BAYAN_RESULT_CACHE` to `on` in any of
+// them, and on `record` anywhere except the nightly full-tier workflow. That workflow is `.github/workflows/result-cache-nightly.yml`
+// — the file spec 020 T15 adds (the existing laws-nightly.yml runs the laws gate, which records nothing, and the bench/llm
+// nightlies are not the full tier) — identified by its basename. It also fails when one of the seven gate scripts of
+// criterion 1 (the release entry scripts release.yml, cut.sh and preflight.sh run, plus the pre-push laws gate) exists and
+// lacks `export BAYAN_RESULT_CACHE=off`. With no sub-command `main` runs the guard and checks the lists file
+// scripts/selfhost/result-cache.tsv (T5: a row with an empty reason, an unknown kind or another column count than 3 is
+// refused), and prints failures, one per line, exit 1 when any.
+// `fingerprint` (T5, R5, R8, R11, R12) prints the host fingerprint (os, osVersion, arch, cpus), the toolchain identity of
+// zig and cc (version output, SHA-256 of the executable's content, SHA-256 over every file under each `root` row's
+// directory), the parts with no file, the `proof:` and `check:` lines of every enacted law, the known-failures list's
+// digest and the tool digest; every digest is of content (sha256sum), never of a name, size or mtime. When the key cannot
+// be computed it prints one line `result cache: key unavailable: <reason>` and exits 2. It never reads the program
+// cache, its compiler identity or script key (R6), or the test map (R14).
+// `key` (T6, R2, R8) prints `key: <sha256>`, the one whole-suite key every part shares (no split per class or kind): the
+// content of `$BAYAN_EXE`, the `env` rows' values, the groups `keyGroups` and what each `input` row names, as sorted
+// (path relative to the checkout, content SHA-256) pairs, the store entries the cases' `input.tsv` and `.ref` pointers
+// name (resolved now; the store itself is not walked), the `input` rows and the `fingerprint` lines. `-v` adds the driver's
+// digest, the input count and one digest per group. No absolute path inside the checkout, size or mtime is hashed.
+// The other sub-commands arrive in T7 on.
+// Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
+// Usage: bayan run tools/selfhost/result-cache.byn -- [root]
+//        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
+//        bayan run tools/selfhost/result-cache.byn -- key [-v] [root]
+
+const varName: string = "BAYAN_RESULT_CACHE"
+const nightlyWorkflow: string = "result-cache-nightly.yml"
+const listsFile: string = "scripts/selfhost/result-cache.tsv"
+/// The known-failures list the suite uses (ci.yml's windows-known-failures job, scripts/ci/known-failures.py).
+const knownFailuresFile: string = "tests/windows-known-failures.txt"
+const unavailablePrefix: string = "result cache: key unavailable: "
+const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
+/// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
+/// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
+/// script-tests.sh), pinned-bayan.sh (builds the driver when BAYAN_EXE is unset), coverage.sh and what it runs the coverage
+/// gate through (bayan-tool.sh, tools/coverage-gate.byn), and each part's runner. A fixed list, not `input` rows: `input`
+/// rows are what a part reads, checked against the nightly trace (R27), while this list is what decides an outcome, kept
+/// beside the code that reads test.sh. The script tests themselves are the scripts part's own files (`keyGroups`).
+const toolFiles: string[11] = [
+    "tools/selfhost/result-cache.byn",
+    "scripts/selfhost/result-cache.tsv",
+    "scripts/test.sh",
+    "scripts/ci/env.sh",
+    "scripts/pinned-bayan.sh",
+    "scripts/quality/coverage.sh",
+    "scripts/bayan-tool.sh",
+    "tools/coverage-gate.byn",
+    "scripts/parity/run.sh",
+    "scripts/ci/script-tests.sh",
+    "runtime/tests/run.sh",
+]
+/// The input groups of the key (R2, plan Approach 2), relative to the checkout; one key serves every part.
+const keyGroups: string[6] = ["runtime", "lib/std", "tests/cases", "src", "scripts", "tests/parity"]
+/// The input store of the exported cases; the key walks neither, and hashes what a case's pointers name in them.
+const storeDirs: string[2] = ["tests/cases/inputs/files", "tests/cases/inputs/trees"]
+/// The budgets of a toolchain root walk (docs/memory-leaks.md rule 1); past one the key cannot be computed.
+const walkFiles: i64 = 500000
+const walkDirs: i64 = 200000
+const walkBytes: i64 = 68719476736
+const walkDepth: i64 = 64
+/// Files per sha256sum call: 100 lines of digest and path stay inside the 64 KiB head `Io.run` keeps with `timeout:`.
+const hashBatch: i64 = 100
+
+/// The repo-relative paths of the criterion 1 gate scripts: the four release.yml runs directly (package, memory-gate,
+/// refuse-draft, editor-gate — the last through editor-gate.yml), the two release entry scripts (cut.sh, preflight.sh),
+/// and the pre-push laws gate.
+const gateScripts: string[7] = [
+    "scripts/release/package.sh",
+    "scripts/release/memory-gate.sh",
+    "scripts/release/refuse-draft.sh",
+    "scripts/release/editor-gate.sh",
+    "scripts/release/cut.sh",
+    "scripts/release/preflight.sh",
+    "scripts/selfhost/pre-push-laws.sh",
+]
+
+/// Python-style text-mode read: `\r\n` and a lone `\r` become `\n`; "" when the file is unreadable.
+string read(string path) uses fs, alloc {
+    let text = Io.readText(path) catch {
+        return ""
+    }
+    return text.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+}
+
+bool isSpace(u8 b) {
+    return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
+}
+
+/// `s.strip()`.
+string stripped(string s) uses alloc {
+    var i = 0
+    while i < s.length && isSpace(s.bytes[i]) { i += 1 }
+    var j = s.length
+    while j > i && isSpace(s.bytes[j - 1]) { j -= 1 }
+    return $"{s[i..j]}"
+}
+
+/// Every value assigned to `BAYAN_RESULT_CACHE` on `line`, in order (`A=off A=on cmd` gives both), each as `valueOf` reads it.
+List<string> valuesOf(string line) uses alloc {
+    var values = List<string>()
+    var from: i64 = 0
+    while from < line.length {
+        let at = line.position(varName, from: from) ?? -1
+        break if at < 0
+        let v = valueOf(line, at: at)
+        values.append(v) if v != ""
+        from = at + varName.length
+    }
+    return values
+}
+
+/// The value assigned to the `BAYAN_RESULT_CACHE` that starts at byte `at` of `line`, with its quotes dropped: the token
+/// after the `=`/`:` that follows the name; "" when it is no assignment (or the name only ends another variable's).
+string valueOf(string line, at i64 at) uses alloc {
+    if at > 0 {
+        let before = line.bytes[at - 1]
+        if (before >= 'a' && before <= 'z') || (before >= 'A' && before <= 'Z') || (before >= '0' && before <= '9') || before == '_' {
+            return ""
+        }
+    }
+    var i = at + varName.length
+    while i < line.length && (line.bytes[i] == ' ' || line.bytes[i] == '\t') { i += 1 }
+    if i >= line.length { return "" }
+    if line.bytes[i] != '=' && line.bytes[i] != ':' { return "" }
+    i += 1
+    while i < line.length && (line.bytes[i] == ' ' || line.bytes[i] == '\t') { i += 1 }
+    if i >= line.length { return "" }
+    if line.bytes[i] == '"' || line.bytes[i] == '\'' {
+        i += 1
+    }
+    // the value is the word that follows: letters, digits, `_` and `-`; a quote, `;`, `)` or anything else ends it
+    // (`echo "BAYAN_RESULT_CACHE=on" >> "$GITHUB_ENV"`, `export BAYAN_RESULT_CACHE=on; cmd`)
+    var j = i
+    while j < line.length {
+        let b = line.bytes[j]
+        break if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_' || b == '-')
+        j += 1
+    }
+    return $"{line[i..j]}"
+}
+
+/// One `file:line: message` per forbidden assignment in `text`: `on` anywhere, `record` outside the nightly full-tier
+/// workflow (`allowRecord`). Lines that are only a comment (`#` first) are skipped.
+List<string> scanAssignments(string file, for string text, by bool allowRecord) uses alloc {
+    var failures = List<string>()
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        if stripped(line).startsWith("#") { continue }
+        flag(valuesOf(line), at: $"{file}:{n}", by: allowRecord, to: ref failures)
+    }
+    return failures
+}
+
+/// Appends one failure at `where` for each `on` in `values`, and each `record` unless `allowRecord`.
+void flag(List<string> values, at string where, by bool allowRecord, to ref List<string> failures) uses alloc {
+    for v in values {
+        if v == "on" {
+            failures.append($"{where}: BAYAN_RESULT_CACHE=on; R13 gates always run with reuse off")
+        } else if v == "record" && !allowRecord {
+            failures.append($"{where}: BAYAN_RESULT_CACHE=record; only the nightly full-tier workflow may record")
+        }
+    }
+}
+
+/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`.
+bool exportsOff(string text) uses alloc {
+    for line in text.parts(by: "\n") {
+        let s = stripped(line)
+        return true if s == "export BAYAN_RESULT_CACHE=off" || s.startsWith("export BAYAN_RESULT_CACHE=off ")
+    }
+    return false
+}
+
+/// One `file:line: message` per forbidden assignment on the front-matter `check:` line of the law `file`.
+List<string> scanCheckLine(string file, for string text, by bool allowRecord) uses alloc {
+    var inFront = false
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        let s = stripped(line)
+        if s == "---" {
+            if inFront { return List<string>() }
+            inFront = true
+            continue
+        }
+        if inFront && s.startsWith("check:") {
+            var failures = List<string>()
+            flag(valuesOf(s[6..s.length]), at: $"{file}:{n}", by: allowRecord, to: ref failures)
+            return failures
+        }
+    }
+    return List<string>()
+}
+
+/// The file names (not directories) in `dir`, in Io.listDir's byte order; empty when the directory is absent.
+List<string> names(string dir) uses fs, alloc {
+    var result = List<string>()
+    let listed = Io.listDir(dir) catch { return result }
+    for name in listed {
+        if Fs.fileExists(Path.combine(dir, name)) { result.append(name) }
+    }
+    return result
+}
+
+/// Every R13 failure under `root`, one message per line: file:line for a forbidden assignment, or a gate script's
+/// repo-relative path when it exists without the `off` export.
+List<string> guardScan(string root) uses fs, alloc {
+    var failures = List<string>()
+    for name in names(Path.combine(root, ".github/workflows")) {
+        if !name.endsWith(".yml") { continue }
+        let rel = $".github/workflows/{name}"
+        for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: name == nightlyWorkflow) { failures.append(f) }
+    }
+    for name in names(Path.combine(root, "scripts/release")) {
+        if !name.endsWith(".sh") { continue }
+        let rel = $"scripts/release/{name}"
+        for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: false) { failures.append(f) }
+    }
+    let prePush = "scripts/selfhost/pre-push-laws.sh"
+    for f in scanAssignments(prePush, for: read(Path.combine(root, prePush)), by: false) { failures.append(f) }
+    for name in names(Path.combine(root, "docs/laws")) {
+        if !name.endsWith(".md") { continue }
+        let rel = $"docs/laws/{name}"
+        for f in scanCheckLine(rel, for: read(Path.combine(root, rel)), by: false) { failures.append(f) }
+    }
+    for rel in gateScripts {
+        if Fs.fileExists(Path.combine(root, rel)) && !exportsOff(read(Path.combine(root, rel))) {
+            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` (R13 gate)")
+        }
+    }
+    return failures
+}
+
+/// The tab-separated columns of the lists row `line`; none for a blank or `#` comment line.
+List<string> columns(string line) uses alloc {
+    var result = List<string>()
+    let s = stripped(line)
+    return result if s == "" || s.startsWith("#")
+    for part in line.parts(by: "\t") { result.append($"{part}") }
+    return result
+}
+
+/// The space-separated words of `s`.
+List<string> words(string s) uses alloc {
+    var result = List<string>()
+    for w in s.parts(by: " ") {
+        result.append($"{w}") if w != ""
+    }
+    return result
+}
+
+/// Whether `path` is a relative path that stays inside the checkout: not empty, not absolute, no `.` or `..` segment.
+bool inCheckout(string path) uses alloc {
+    return false if path == "" || path.startsWith("/") || path.contains("\\") || path.contains(":")
+    for segment in path.parts(by: "/") {
+        return false if segment is "" or "." or ".."
+    }
+    return true
+}
+
+/// One `file:line: message` per refused row of the lists `text`: a column count other than 3 (kind, value, reason), an
+/// unknown kind, an empty reason, a `root` value that is not `<toolchain> <os> <root>`, or an `input` value that is not a
+/// path inside the checkout.
+List<string> refusals(string file, for string text) uses alloc {
+    var failures = List<string>()
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        let cols = columns(line)
+        continue if cols.isEmpty
+        if cols.length != 3 {
+            failures.append($"{file}:{n}: {cols.length} columns; a row is kind, value and reason, tab-separated")
+            continue
+        }
+        var known = false
+        for k in rowKinds { known = known || cols[0] == k }
+        if !known {
+            failures.append($"{file}:{n}: unknown kind `{cols[0]}` (env, input, root, volatile, never, bar)")
+        } else if stripped(cols[2]) == "" {
+            failures.append($"{file}:{n}: `{cols[0]}` row without a reason; every row needs one")
+        } else if cols[0] == "root" && words(cols[1]).length != 3 {
+            failures.append($"{file}:{n}: a root row's value is `<toolchain> <os> <root>`, got `{cols[1]}`")
+        } else if cols[0] == "input" && !inCheckout(stripped(cols[1])) {
+            failures.append($"{file}:{n}: an input row's value is a path relative to the checkout, inside it, got `{cols[1]}`")
+        }
+    }
+    return failures
+}
+
+/// The lines of every `kind` row of the lists `text`, in file order.
+List<string> rowsOf(string kind, from string text) uses alloc {
+    var rows = List<string>()
+    for line in text.parts(by: "\n") {
+        let cols = columns(line)
+        rows.append($"{line}") if cols.length == 3 && cols[0] == kind
+    }
+    return rows
+}
+
+/// The first line of `s`.
+string firstLine(string s) uses alloc {
+    let at = s.position("\n", from: 0) ?? -1
+    return at < 0 ? s : $"{s[0..at]}"
+}
+
+/// The stdout of `program args`, run in `dir` with `text` on stdin, its surrounding space stripped; "" with `why` set
+/// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
+string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+        IoError e => {
+            why = $"`{program}` cannot run in {dir}: {e}"
+            return ""
+        }
+    }
+    if r.exitCode != 0 {
+        why = $"`{program}` exited {r.exitCode} in {dir}: {firstLine(stripped(r.stderr))}"
+        return ""
+    }
+    return stripped(r.stdout)
+}
+
+/// The hex digest of one `sha256sum` output line (a name with a backslash or newline in it is escaped, the line then
+/// starting with `\`); "" when it is no digest line.
+string digestOf(string row) uses alloc {
+    let start = row.startsWith("\\") ? 1 : 0
+    return "" if row.length < start + 66
+    for i in start..start + 64 {
+        let b = row.bytes[i]
+        return "" if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))
+    }
+    return "" unless row.bytes[start + 64] == ' '
+    return $"{row[start..start + 64]}"
+}
+
+/// SHA-256 of the content of the file `path`; "" with `why` set when it cannot be read.
+string fileDigest(string path, by ref string why) uses alloc, process {
+    let args: List<string> = ["--", path]
+    let hex = digestOf(output("sha256sum", by: args, at: ".", from: "", to: ref why))
+    why = $"cannot hash {path}" if why == "" && hex == ""
+    return hex
+}
+
+/// SHA-256 of `text`.
+string textDigest(string text, by ref string why) uses alloc, process {
+    let hex = digestOf(output("sha256sum", by: List<string>(), at: ".", from: text, to: ref why))
+    why = "sha256sum printed no digest for its input" if why == "" && hex == ""
+    return hex
+}
+
+/// Whether `dir` is a directory (it can be listed, or listing it is denied).
+bool listable(string dir) uses alloc, fs {
+    let _ = Io.listDir(dir) catch switch {
+        IoError.permissionDenied => return true,
+        IoError e => return false,
+    }
+    return true
+}
+
+/// A directory still to list in `rootDigest`: its path relative to the root ("" for the root) and its real path.
+struct WalkDir {
+    string rel = ""
+    string real = ""
+    i64 depth = 0
+}
+
+/// The `<rel>\t<sha256>` line of each of `files` (paths relative to `dir`), hashed by `sha256sum` in `hashBatch` files a
+/// call, so no file's content is held here; `why` set when a digest is missing.
+void digestFiles(string dir, for List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+    var start: i64 = 0
+    while start < files.length {
+        let end = start + hashBatch < files.length ? start + hashBatch : files.length
+        var digests = StrBuf()
+        var problem = StrBuf()
+        var ok = true
+        {
+            // each call's capture buffers are freed with the batch; only the digests are kept
+            using let arena = Arena()
+            provide allocator: arena {
+                var args: List<string> = ["--"]
+                for i in start..end { args.append(files[i]) }
+                var failed = ""
+                let printed = output("sha256sum", by: args, at: dir, from: "", to: ref failed)
+                ok = failed == ""
+                problem.append(failed)
+                var i = start
+                for row in printed.parts(by: "\n") {
+                    break unless ok
+                    let hex = digestOf(row)
+                    if hex == "" || i >= end {
+                        problem.append($"sha256sum printed an unexpected line in {dir}: {row}")
+                        ok = false
+                        break
+                    }
+                    digests.append($"{hex}\n")
+                    i += 1
+                }
+                if ok && i != end {
+                    problem.append($"sha256sum printed {i - start} digests for {end - start} files in {dir}")
+                    ok = false
+                }
+            }
+        }
+        let trouble = problem.finish()
+        if !ok {
+            why = $"{trouble}"
+            return
+        }
+        var i = start
+        for hex in digests.finish().parts(by: "\n") {
+            continue if hex == ""
+            lines.append($"{files[i]}\t{hex}")
+            i += 1
+        }
+        start = end
+    }
+}
+
+/// The digest of the toolchain root `dir` (R5): SHA-256 over its sorted `<relative path>\t<sha256 of content>` lines, one
+/// a file (a link to a file is hashed by its target's content), `<rel>\tlink <target>` for a link to a directory inside
+/// the root (its files are hashed under the target), `<rel>\tnot a file or directory` for anything else (a link to
+/// nothing, a socket). A link to a directory outside the root is walked under the link's path, its files hashed like the
+/// root's. An unlistable directory or an unreadable file is a key that cannot be computed, and so is
+/// crossing a walk budget (`walkFiles`, `walkDirs`, `walkBytes`, `walkDepth`; sizes count only against the budget). No
+/// directory is skipped by name: a toolchain root is not a work tree, and a skipped file would be missing from the key.
+string rootDigest(string dir, by ref string why) uses alloc, fs, process {
+    let top = Fs.realPath(dir) catch {
+        why = $"toolchain root {dir} cannot be resolved"
+        return ""
+    }
+    var files = List<string>()
+    var lines = List<string>()
+    var pending = List<WalkDir>()
+    pending.append(WalkDir { rel: "", real: top, depth: 0 })
+    var dirs: i64 = 0
+    var bytes: i64 = 0
+    while pending.length > 0 {
+        let at = pending[pending.length - 1]
+        pending.remove(at: pending.length - 1)
+        dirs += 1
+        if dirs > walkDirs {
+            why = $"toolchain root {dir}: more than {walkDirs} directories"
+            return ""
+        }
+        let names = Io.listDir(at.real) catch {
+            why = $"toolchain root {dir}: cannot list {at.real}"
+            return ""
+        }
+        for name in names {
+            let rel = at.rel == "" ? $"{name}" : $"{at.rel}/{name}"
+            let entry = Path.combine(at.real, name)
+            // a link to nothing (Fs.fileExists holds for it) has no content: it is listed like a socket or fifo
+            if (Fs.realPath(entry) catch "") == "" {
+                lines.append($"{rel}\tnot a file or directory")
+            } else if Fs.fileExists(entry) {
+                files.append(rel)
+                bytes += Fs.fileSize(entry) catch 0
+                if files.length > walkFiles || bytes > walkBytes {
+                    why = $"toolchain root {dir}: more than {walkFiles} files or {walkBytes} bytes"
+                    return ""
+                }
+            } else if listable(entry) {
+                let real = Fs.realPath(entry) catch ""
+                if real.startsWith($"{top}/") && real != entry {
+                    lines.append($"{rel}\tlink {real[top.length + 1..real.length]}")
+                } else {
+                    if at.depth >= walkDepth {
+                        why = $"toolchain root {dir}: deeper than {walkDepth} directories at {rel}"
+                        return ""
+                    }
+                    // a link out of the root (Debian's /usr/include/clang/<v>/include) is walked as if it were here
+                    pending.append(WalkDir { rel: rel, real: real, depth: at.depth + 1 })
+                }
+            } else {
+                lines.append($"{rel}\tnot a file or directory")
+            }
+        }
+    }
+    files.sort()
+    digestFiles(top, for: files, to: ref lines, by: ref why)
+    if why != "" { return "" }
+    lines.sort()
+    var text = StrBuf()
+    for line in lines { text.append($"{line}\n") }
+    return textDigest(text.finish(), by: ref why)
+}
+
+/// The `lib_dir` that `zig env` prints (ZON `.lib_dir = "…"` or JSON `"lib_dir": "…"`); "" when it names none.
+string libDirOf(string env) uses alloc {
+    let at = env.position("lib_dir", from: 0) ?? -1
+    return "" if at < 0
+    let open = env.position("\"", from: at + 8) ?? -1
+    return "" if open < 0
+    let close = env.position("\"", from: open + 1) ?? -1
+    return "" if close < 0
+    return $"{env[open + 1..close]}"
+}
+
+/// Appends the identity of the toolchain `name`, run as `command`, to `out` (R5): its version output, the SHA-256 of its
+/// executable's content, and for each `root` row of `lists` naming it on this os, the part with no file or the digest of
+/// the directory (a directory absent on this host is skipped; none left is a key that cannot be computed).
+void toolchain(string name, as string command, from string lists, to ref List<string> result, by ref string why) uses alloc, fs, process {
+    let probe: List<string> = ["-c", "command -v \"$1\"", "sh", command]
+    let exe = output("sh", by: probe, at: ".", from: "", to: ref why)
+    if why != "" || exe == "" {
+        why = $"toolchain {name}: `{command}` not found on PATH"
+        return
+    }
+    let versionArgs: List<string> = [(name == "zig" ? "version" : "--version")]
+    let version = output(exe, by: versionArgs, at: ".", from: "", to: ref why)
+    if why != "" {
+        why = $"toolchain {name}: {why}"
+        return
+    }
+    for line in version.parts(by: "\n") { result.append($"toolchain {name} version: {line}") }
+    let exeHex = fileDigest(exe, by: ref why)
+    if why != "" { return }
+    result.append($"toolchain {name} exe: {exe} sha256 {exeHex}")
+    var hashed = 0
+    for row in rowsOf("root", from: lists) {
+        let cols = columns(row)
+        let w = words(cols[1])
+        continue if w[0] != name || (w[1] != "*" && w[1] != Target.os)
+        if w[2] == "-" {
+            result.append($"toolchain {name} no file: {cols[2]}")
+            continue
+        }
+        var dir = w[2]
+        if w[2] == "lib_dir" {
+            let envArgs: List<string> = ["env"]
+            dir = libDirOf(output(exe, by: envArgs, at: ".", from: "", to: ref why))
+            if why != "" || dir == "" {
+                why = $"toolchain {name}: `{command} env` names no lib_dir"
+                return
+            }
+        }
+        continue unless listable(dir)
+        let hex = rootDigest(dir, by: ref why)
+        if why != "" { return }
+        result.append($"toolchain {name} root: {dir} sha256 {hex}")
+        hashed += 1
+    }
+    if hashed == 0 {
+        why = $"toolchain {name}: no root row of {listsFile} names a directory on this host ({Target.os})"
+    }
+}
+
+/// The `law proof:` and `law check:` lines of every `docs/laws/*.md` under `root` whose front matter (opened by `---` on
+/// its first line) says `status: enacted` (R11); a proposed or retired law is not listed.
+List<string> lawScan(string root) uses alloc, fs {
+    var result = List<string>()
+    for name in names(Path.combine(root, "docs/laws")) {
+        continue unless name.endsWith(".md")
+        let rel = $"docs/laws/{name}"
+        var status = ""
+        var proof = ""
+        var check = ""
+        var n = 0
+        for line in read(Path.combine(root, rel)).parts(by: "\n") {
+            n += 1
+            let s = stripped(line)
+            // the front matter opens on the first line (README.md shows an example further down)
+            break if n == 1 && s != "---"
+            continue if n == 1
+            break if s == "---"
+            if s.startsWith("status:") {
+                status = stripped(s[7..s.length])
+            } else if s.startsWith("proof:") {
+                proof = stripped(s[6..s.length])
+            } else if s.startsWith("check:") {
+                check = stripped(s[6..s.length])
+            }
+        }
+        continue unless status == "enacted"
+        result.append($"law proof: {proof} ({rel})") if proof != ""
+        result.append($"law check: {check} ({rel})") if check != ""
+    }
+    return result
+}
+
+/// The one line of a key that cannot be computed (R12).
+List<string> unavailable(string reason) uses alloc {
+    var result = List<string>()
+    result.append($"{unavailablePrefix}{reason}")
+    return result
+}
+
+/// The OS version: macOS product and build version (the build names the dyld shared cache's system libraries), or the
+/// Linux kernel release and version; `why` set elsewhere.
+string osVersion(by ref string why) uses alloc, process {
+    if Target.os == "macos" {
+        let product: List<string> = ["-productVersion"]
+        let build: List<string> = ["-buildVersion"]
+        let p = output("sw_vers", by: product, at: ".", from: "", to: ref why)
+        let b = output("sw_vers", by: build, at: ".", from: "", to: ref why)
+        return $"{p} {b}"
+    }
+    if Target.os == "linux" {
+        let release: List<string> = ["-r"]
+        let version: List<string> = ["-v"]
+        let r = output("uname", by: release, at: ".", from: "", to: ref why)
+        let v = output("uname", by: version, at: ".", from: "", to: ref why)
+        return $"{r} {v}"
+    }
+    why = $"no OS version on {Target.os}"
+    return ""
+}
+
+/// The commands `fingerprint` runs as the toolchains (a test names one that does not exist).
+struct Toolchains {
+    string zig = "zig"
+    string cc = "cc"
+}
+
+/// What `fingerprint` prints for the repo at `root`, with `tools` the toolchain commands; one `unavailable` line
+/// when the key cannot be computed (the lists file refused or absent, a toolchain missing, a root unreadable).
+List<string> fingerprint(string root, by Toolchains tools) uses alloc, fs, process {
+    var result = List<string>()
+    var why = ""
+    let lists = read(Path.combine(root, listsFile))
+    return unavailable($"cannot read {listsFile}") if lists == ""
+    let refused = refusals(listsFile, for: lists)
+    return unavailable(refused[0]) unless refused.isEmpty
+    result.append($"os: {Target.os}")
+    let version = osVersion(by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"osVersion: {version}")
+    result.append($"arch: {Target.arch}")
+    let ncpu: List<string> = ["_NPROCESSORS_ONLN"]
+    let cpus = output("getconf", by: ncpu, at: ".", from: "", to: ref why)
+    return unavailable(why) if why != ""
+    result.append($"cpus: {cpus}")
+    toolchain("zig", as: tools.zig, from: lists, to: ref result, by: ref why)
+    return unavailable(why) if why != ""
+    toolchain("cc", as: tools.cc, from: lists, to: ref result, by: ref why)
+    return unavailable(why) if why != ""
+    for line in lawScan(root) { result.append(line) }
+    let known = fileDigest(Path.combine(root, knownFailuresFile), by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"known failures: {knownFailuresFile} sha256 {known}")
+    var tool = StrBuf()
+    for rel in toolFiles {
+        let hex = fileDigest(Path.combine(root, rel), by: ref why)
+        return unavailable(why) if why != ""
+        tool.append($"{rel}\t{hex}\n")
+    }
+    let toolHex = textDigest(tool.finish(), by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"tool: sha256 {toolHex}")
+    return result
+}
+
+/// Appends to `files` every file under `rel` of the checkout whose real path is `top` (paths relative to it), and to `lines`
+/// a `<path>\t…` line for what has no content to hash: `absent` when `rel` does not exist, `link <target>` for a link to a
+/// directory (not walked; the target relative to the checkout inside it, else absolute), `not a file or directory` for a
+/// link to nothing, a socket or a fifo. A link to a file is a file, hashed by its target's content. No directory is skipped
+/// by name (the groups track `tmp/` and `.vs/` fixtures) except, unless `store`, the input store `storeDirs`, of which only
+/// what a pointer names is an input. Crossing a walk budget sets `why`.
+void walkGroup(string top, for string rel, as bool store, to ref List<string> files, by ref List<string> lines, through ref string why) uses alloc, fs {
+    let start = Fs.realPath(Path.combine(top, rel)) catch ""
+    if start == "" {
+        lines.append($"{rel}\tabsent")
+        return
+    }
+    if Fs.fileExists(start) {
+        files.append(rel)
+        return
+    }
+    var pending = List<WalkDir>()
+    pending.append(WalkDir { rel: rel, real: start, depth: 0 })
+    var dirs: i64 = 0
+    var bytes: i64 = 0
+    while pending.length > 0 {
+        let at = pending[pending.length - 1]
+        pending.remove(at: pending.length - 1)
+        dirs += 1
+        if dirs > walkDirs {
+            why = $"input group {rel}: more than {walkDirs} directories"
+            return
+        }
+        let names = Io.listDir(at.real) catch {
+            why = $"input group {rel}: cannot list {at.rel}"
+            return
+        }
+        for name in names {
+            let r = $"{at.rel}/{name}"
+            let entry = Path.combine(at.real, name)
+            let real = Fs.realPath(entry) catch ""
+            if real == "" {
+                lines.append($"{r}\tnot a file or directory")
+            } else if Fs.fileExists(entry) {
+                files.append(r)
+                bytes += Fs.fileSize(entry) catch 0
+                if files.length > walkFiles || bytes > walkBytes {
+                    why = $"input group {rel}: more than {walkFiles} files or {walkBytes} bytes"
+                    return
+                }
+            } else if listable(entry) {
+                var skip = false
+                for s in storeDirs { skip = skip || (!store && r == s) }
+                continue if skip
+                if real != entry {
+                    lines.append($"{r}\tlink {real.startsWith($"{top}/") ? real[top.length + 1..real.length] : real}")
+                } else if at.depth >= walkDepth {
+                    why = $"input group {rel}: deeper than {walkDepth} directories at {r}"
+                    return
+                } else {
+                    pending.append(WalkDir { rel: r, real: real, depth: at.depth + 1 })
+                }
+            } else {
+                lines.append($"{r}\tnot a file or directory")
+            }
+        }
+    }
+}
+
+/// The store path the pointer value `value` (`file:`, `file+x:` or `tree:<sha256>`, src/driver/goldenexport.byn:4) names,
+/// relative to the checkout; "" for anything else, or a name that would leave the store.
+string storePath(string value) uses alloc {
+    let colon = value.position(":", from: 0) ?? -1
+    return "" if colon < 0
+    let kind = value[0..colon]
+    let sha = value[colon + 1..value.length]
+    return "" if sha == "" || sha == "." || sha == ".." || sha.contains("/") || sha.contains("\\")
+    return $"{storeDirs[1]}/{sha}.tsv" if kind == "tree"
+    return $"{storeDirs[0]}/{sha}" if kind is "file" or "file+x"
+    return ""
+}
+
+/// Every store path the pointer files `pointers` name, each once: an `input.tsv`'s and a tree's `<name>\t<kind>:<sha256>`
+/// lines and a `<plain>.ref`'s `file:<sha256>` line (goldenCliPlace, goldenProgramInput), and the lines of every tree they
+/// reach, resolved now so that exported cases, which keep their inputs outside the class folder, key them.
+List<string> pointed(string top, for List<string> pointers) uses alloc, fs {
+    var seen = Map<string, bool>()
+    var result = List<string>()
+    var queue = List<string>()
+    for p in pointers { queue.append(p) }
+    var next: i64 = 0
+    while next < queue.length {
+        let file = queue[next]
+        next += 1
+        let pointer = file.endsWith(".ref")
+        for line in read(Path.combine(top, file)).parts(by: "\n") {
+            let tab = line.position("\t", from: 0) ?? -1
+            let value = pointer ? stripped(line) : (tab < 0 ? "" : stripped(line[tab + 1..line.length]))
+            let path = storePath(value)
+            continue if path == "" || seen.contains(path)
+            seen[path] = true
+            result.append(path)
+            queue.append(path) if path.endsWith(".tsv") && Fs.fileExists(Path.combine(top, path))
+        }
+    }
+    return result
+}
+
+/// SHA-256 over the sorted `<path>\t<sha256>` lines of `files` (relative to `top`) and the `lines` already made.
+string linesDigest(string top, for ref List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+    files.sort()
+    digestFiles(top, for: files, to: ref lines, by: ref why)
+    return "" if why != ""
+    lines.sort()
+    var text = StrBuf()
+    for line in lines { text.append($"{line}\n") }
+    return textDigest(text.finish(), by: ref why)
+}
+
+/// Appends to `result` the `group <rel>: <n> inputs sha256 <hex>` line of the input group `rel` of the checkout `top` (its real
+/// path), and for `tests/cases` (`store` false) the `group tests/cases/inputs pointed to: …` line of the store entries its
+/// pointers name (one not in the store is `<path>\tmissing`); `total` counts the inputs. Each group is walked and hashed in
+/// an arena freed before the next, so only these lines outlive it (docs/memory-leaks.md rule 6), and no file's content is
+/// held (sha256sum reads it); `why` set when the key cannot be computed.
+void groupLines(string top, for string rel, as bool store, to ref StrBuf result, at ref i64 total, by ref string why) uses alloc, fs, process {
+    var problem = StrBuf()
+    var count: i64 = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            var failed = ""
+            var files = List<string>()
+            var lines = List<string>()
+            walkGroup(top, for: rel, as: store, to: ref files, by: ref lines, through: ref failed)
+            var pointers = List<string>()
+            if !store {
+                for f in files {
+                    pointers.append(f) if Path.fileName(f) == "input.tsv" || f.endsWith(".ref")
+                }
+            }
+            let own = files.length + lines.length
+            count += own
+            let hex = failed == "" ? linesDigest(top, for: ref files, to: ref lines, by: ref failed) : ""
+            result.append($"group {rel}: {own} inputs sha256 {hex}\n") if failed == ""
+            if failed == "" && !store {
+                var stored = List<string>()
+                var missing = List<string>()
+                for path in pointed(top, for: pointers) {
+                    stored.append(path) if Fs.fileExists(Path.combine(top, path))
+                    missing.append($"{path}\tmissing") unless Fs.fileExists(Path.combine(top, path))
+                }
+                count += stored.length + missing.length
+                let n = stored.length + missing.length
+                let storeHex = linesDigest(top, for: ref stored, to: ref missing, by: ref failed)
+                result.append($"group {rel}/inputs pointed to: {n} inputs sha256 {storeHex}\n") if failed == ""
+            }
+            problem.append(failed)
+        }
+    }
+    total += count
+    let trouble = problem.finish()
+    why = $"{trouble}" if trouble != ""
+}
+
+/// What `key` prints for the repo at `root` with the driver `exe` (R2, R8): with `verbose`, the driver's digest, the input
+/// count and one line per input group, then `key: <sha256>`, the one key every part shares. It hashes the driver's
+/// content, the value of every `env` row (`<name> unset` when unset), the groups `keyGroups` (`tests/cases` with the store
+/// entries its pointers name), the path each `input` row names, those rows, and the `fingerprint` lines (toolchain, laws,
+/// known failures, tool digest); paths are relative to the checkout, so the same tree anywhere gives the same key. One
+/// `unavailable` line when the key cannot be computed (no `BAYAN_EXE`, or what `fingerprint` refuses).
+List<string> key(string root, by string exe, as Toolchains tools, at bool verbose) uses alloc, env, fs, process {
+    return unavailable("BAYAN_EXE is not set") if exe == ""
+    return unavailable($"BAYAN_EXE={exe} is not a file") unless Fs.fileExists(exe)
+    let fp = fingerprint(root, by: tools)
+    return fp if fp.length == 1 && fp[0].startsWith(unavailablePrefix)
+    var why = ""
+    let exeHex = fileDigest(exe, by: ref why)
+    return unavailable(why) if why != ""
+    let top = Fs.realPath(root) catch { return unavailable($"{root} cannot be resolved") }
+    let lists = read(Path.combine(root, listsFile))
+    var text = StrBuf()
+    text.append($"bayan exe sha256 {exeHex}\n")
+    for row in rowsOf("env", from: lists) {
+        let name = stripped(columns(row)[1])
+        let value = Env.get(name)
+        text.append(value is null ? $"env {name} unset\n" : $"env {name}={value ?? ""}\n")
+    }
+    var groups = StrBuf()
+    var total: i64 = 0
+    for rel in keyGroups {
+        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref total, by: ref why)
+        return unavailable(why) if why != ""
+    }
+    for row in rowsOf("input", from: lists) {
+        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref total, by: ref why)
+        return unavailable(why) if why != ""
+        text.append($"input row: {row}\n")
+    }
+    let groupText = groups.finish()
+    text.append(groupText)
+    for line in fp { text.append($"{line}\n") }
+    let hex = textDigest(text.finish(), by: ref why)
+    return unavailable(why) if why != ""
+    var result = List<string>()
+    if verbose {
+        result.append($"bayan exe: sha256 {exeHex}")
+        result.append($"inputs: {total}")
+        for line in groupText.parts(by: "\n") { result.append($"{line}") if line != "" }
+    }
+    result.append($"key: {hex}")
+    return result
+}
+
+/// Removes what an earlier run left and makes `dir` an empty directory.
+void fresh(string dir) uses fs, alloc, process {
+    let args: string[2] = ["-rf", dir]
+    let _ = Io.run("rm", args.span) catch {
+        Io.createDirectory(dir) catch {}
+        return
+    }
+    Io.createDirectory(dir) catch {}
+}
+
+/// Writes `text` to `dir`/`rel`, making the parents.
+void write(string dir, for string rel, as string text) uses fs, alloc {
+    let path = Path.combine(dir, rel)
+    Io.createDirectory(Path.directoryName(path) ?? ".") catch {}
+    Io.writeFile(path, text.bytes) catch { assert false }
+}
+
+/// One of `failures` contains `part`.
+bool has(List<string> failures, for string part) {
+    for f in failures {
+        if f.contains(part) { return true }
+    }
+    return false
+}
+
+/// A scratch fixture root: tmp/result-cache-t4/<name>, emptied first.
+string fixture(string name) uses fs, alloc, process {
+    let dir = Path.combine(Path.combine("tmp", "result-cache-t4"), name)
+    fresh(dir)
+    return dir
+}
+
+test "the current tree has every R13 gate forced off and no forbidden assignment" {
+    let failures = guardScan(".")
+    for f in failures { print(f) }
+    assert(failures.isEmpty)
+}
+
+test "an assignment to on in a workflow fails" {
+    let dir = fixture("workflow-on")
+    write(dir, for: ".github/workflows/ci.yml", as: "name: ci\njobs:\n  t:\n    runs-on: ubuntu-latest\n    env:\n      BAYAN_RESULT_CACHE: on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/ci.yml:6: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in a release script fails" {
+    let dir = fixture("release-on")
+    write(dir, for: "scripts/release/package.sh", as: "set -euo pipefail\nexport BAYAN_RESULT_CACHE=on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/package.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in pre-push-laws.sh fails" {
+    let dir = fixture("prepush-on")
+    write(dir, for: "scripts/selfhost/pre-push-laws.sh", as: "set -u\nexport BAYAN_RESULT_CACHE=on\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in a law check line fails" {
+    let dir = fixture("law-on")
+    write(dir, for: "docs/laws/001-test.md", as: "---\nid: L001\ntitle: test\nstatus: enacted\ncheck: BAYAN_RESULT_CACHE=on bash scripts/test.sh\n---\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on"))
+}
+
+test "record in a non-nightly workflow fails" {
+    let dir = fixture("workflow-record")
+    write(dir, for: ".github/workflows/release.yml", as: "name: release\nenv:\n  BAYAN_RESULT_CACHE: record\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/release.yml:3: BAYAN_RESULT_CACHE=record"))
+}
+
+test "a gate script without the off export fails" {
+    let dir = fixture("missing-off")
+    write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "a commented-out off export counts as missing" {
+    let dir = fixture("commented-off")
+    write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n# export BAYAN_RESULT_CACHE=off\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "an on after an off on the same line fails" {
+    let dir = fixture("off-then-on")
+    write(dir, for: "scripts/selfhost/pre-push-laws.sh", as: "export BAYAN_RESULT_CACHE=off\nBAYAN_RESULT_CACHE=off BAYAN_RESULT_CACHE=on make\n")
+    let failures = guardScan(dir)
+    assert(has(failures, for: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on"))
+}
+
+test "record in the nightly full-tier workflow is allowed" {
+    let dir = fixture("nightly-record")
+    write(dir, for: ".github/workflows/result-cache-nightly.yml", as: "name: result cache nightly\nenv:\n  BAYAN_RESULT_CACHE: record\n")
+    let failures = guardScan(dir)
+    assert(failures.isEmpty)
+}
+
+test "a value ended by a quote or a semicolon still fails" {
+    let dir = fixture("value-ends")
+    var text = StrBuf()
+    text.append("name: probe\njobs:\n  t:\n    steps:\n")
+    text.append("      - run: echo \"BAYAN_RESULT_CACHE=on\" >> \"$GITHUB_ENV\"\n")
+    text.append("      - run: export BAYAN_RESULT_CACHE=on; make\n")
+    text.append("      - run: echo \"BAYAN_RESULT_CACHE=record\" >> $GITHUB_ENV\n")
+    write(dir, for: ".github/workflows/probe.yml", as: text.finish())
+    let failures = guardScan(dir)
+    assert(has(failures, for: ".github/workflows/probe.yml:5: BAYAN_RESULT_CACHE=on"))
+    assert(has(failures, for: ".github/workflows/probe.yml:6: BAYAN_RESULT_CACHE=on"))
+    assert(has(failures, for: ".github/workflows/probe.yml:7: BAYAN_RESULT_CACHE=record"))
+}
+
+/// A good lists file for the fixtures: one row of each kind T5 fills, the toolchain roots `zigRoot` and `ccRoot`.
+string goodLists(string zigRoot, for string ccRoot) uses alloc {
+    var text = StrBuf()
+    text.append("# lists\n\n")
+    text.append("env\tPATH\tthe runner finds its programs through it\n")
+    text.append($"root\tzig * {zigRoot}\tthe fixture zig root\n")
+    text.append($"root\tcc * {ccRoot}\tthe fixture cc root\n")
+    text.append("root\tcc * -\tsome part with no file, covered by the OS version\n")
+    return text.finish()
+}
+
+/// A fixture repo under tmp/result-cache-t4/<name> that `fingerprint` can key: the lists file over two small toolchain
+/// roots, a known-failures list, the tool files and one law.
+string fingerprintFixture(string name) uses fs, alloc, process {
+    let dir = fixture(name)
+    write(dir, for: "zigroot/lib/a.h", as: "int a;\n")
+    write(dir, for: "ccroot/include/b.h", as: "int b;\n")
+    write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
+    write(dir, for: knownFailuresFile, as: "# none\n")
+    for rel in toolFiles {
+        write(dir, for: rel, as: $"// {rel}\n") unless rel == listsFile
+    }
+    write(dir, for: "docs/laws/001-a.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/a.byn\ncheck: bash a.sh\n---\n")
+    return dir
+}
+
+test "a good lists file has no refused row" {
+    let refused = refusals("x.tsv", for: goodLists("/z", for: "/c"))
+    for f in refused { print(f) }
+    assert(refused.isEmpty)
+}
+
+test "the lists file of the tree has no refused row" {
+    let text = read(listsFile)
+    assert(text != "")
+    let refused = refusals(listsFile, for: text)
+    for f in refused { print(f) }
+    assert(refused.isEmpty)
+}
+
+test "a row without a reason is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "# c\nenv\tPATH\tok\nenv\tCC\t\nenv\tHOME\t  \n")
+    assert(has(refused, for: "x.tsv:3: `env` row without a reason"))
+    assert(has(refused, for: "x.tsv:4: `env` row without a reason"))
+    assert(refused.length == 2)
+}
+
+test "a row of an unknown kind is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "env\tPATH\tok\nallow\tHOME\tit is fine\n")
+    assert(has(refused, for: "x.tsv:2: unknown kind `allow`"))
+    assert(refused.length == 1)
+}
+
+test "a row with the wrong column count is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "env\tPATH\nenv PATH reason\nenv\tPATH\tok\textra\n")
+    assert(has(refused, for: "x.tsv:1: 2 columns"))
+    assert(has(refused, for: "x.tsv:2: 1 columns"))
+    assert(has(refused, for: "x.tsv:3: 4 columns"))
+    assert(refused.length == 3)
+}
+
+test "a root row whose value is not toolchain, os and root is refused" {
+    let refused = refusals("x.tsv", for: "root\tzig /opt/zig\tzig's root\n")
+    assert(has(refused, for: "x.tsv:1: a root row's value is"))
+}
+
+test "the law scan lists an enacted law's proof and check and not a proposed or retired one" {
+    let dir = fixture("t5-laws")
+    write(dir, for: "docs/laws/001-on.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/on.byn\ncheck: bash on.sh\n---\nproof: tools/body.byn\n")
+    write(dir, for: "docs/laws/002-proposed.md", as: "---\nid: L002\nstatus: proposed\nproof: tools/proposed.byn\ncheck: bash proposed.sh\n---\n")
+    write(dir, for: "docs/laws/003-retired.md", as: "---\nid: L003\nstatus: retired\nproof: tools/retired.byn\ncheck: bash retired.sh\n---\n")
+    write(dir, for: "docs/laws/README.md", as: "# Laws\n\n---\nstatus: enacted\nproof: tools/example.byn\n---\n")
+    let lines = lawScan(dir)
+    for line in lines { print(line) }
+    assert(has(lines, for: "law proof: tools/on.byn (docs/laws/001-on.md)"))
+    assert(has(lines, for: "law check: bash on.sh (docs/laws/001-on.md)"))
+    assert(!has(lines, for: "proposed"))
+    assert(!has(lines, for: "retired"))
+    assert(!has(lines, for: "body"))
+    assert(!has(lines, for: "example"))
+    assert(lines.length == 2)
+}
+
+test "a root digest follows content and paths, not modification times" {
+    let dir = fixture("t5-root")
+    write(dir, for: "r/lib/a.h", as: "int a;\n")
+    write(dir, for: "r/b.h", as: "int b;\n")
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && first.length == 64)
+    Fs.setModified(Path.combine(dir, "r/b.h"), to: Time.fromNanos(Time.now().nanos - 3600000000000)) catch { assert false }
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) == first)
+    write(dir, for: "r/b.h", as: "int c;\n")
+    let changed = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && changed != first)
+    write(dir, for: "r/b.h", as: "int b;\n")
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) == first)
+    Fs.rename(Path.combine(dir, "r/b.h"), to: Path.combine(dir, "r/c.h")) catch { assert false }
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) != first)
+    assert(why == "")
+}
+
+test "a link to nothing under a root is listed, not hashed" {
+    let dir = fixture("t5-dangling")
+    write(dir, for: "r/a.h", as: "int a;\n")
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    let args: List<string> = ["-s", "missing.py", Path.combine(dir, "r/crashlog")]
+    let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(made.exitCode == 0)
+    let linked = rootDigest(Path.combine(dir, "r"), by: ref why)
+    print(why) if why != ""
+    assert(why == "" && linked.length == 64 && linked != first)
+}
+
+test "a link to a directory outside a root is walked and its content hashed" {
+    let dir = fixture("t5-outside")
+    write(dir, for: "r/a.h", as: "int a;\n")
+    write(dir, for: "o/b.h", as: "int b;\n")
+    let outside = Fs.realPath(Path.combine(dir, "o")) catch { panic("cannot resolve o") }
+    let args: List<string> = ["-s", outside, Path.combine(dir, "r/inc")]
+    let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(made.exitCode == 0)
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    print(why) if why != ""
+    assert(why == "" && first.length == 64)
+    write(dir, for: "o/b.h", as: "int c;\n")
+    let changed = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && changed.length == 64 && changed != first)
+}
+
+test "fingerprint of a fixture repo prints the host, both toolchains, the law, known failures and the tool digest" {
+    let dir = fingerprintFixture("t5-good")
+    let lines = fingerprint(dir, by: Toolchains {})
+    for line in lines { print(line) }
+    assert(has(lines, for: "os: "))
+    assert(has(lines, for: "osVersion: "))
+    assert(has(lines, for: "arch: "))
+    assert(has(lines, for: "cpus: "))
+    assert(has(lines, for: "toolchain zig version: "))
+    assert(has(lines, for: "toolchain zig exe: "))
+    assert(has(lines, for: "zigroot sha256 "))
+    assert(has(lines, for: "toolchain cc version: "))
+    assert(has(lines, for: "ccroot sha256 "))
+    assert(has(lines, for: "toolchain cc no file: some part with no file"))
+    assert(has(lines, for: "law proof: tools/a.byn (docs/laws/001-a.md)"))
+    assert(has(lines, for: $"known failures: {knownFailuresFile} sha256 "))
+    assert(has(lines, for: "tool: sha256 "))
+}
+
+test "a missing toolchain makes the key unavailable" {
+    let dir = fingerprintFixture("t5-no-zig")
+    let lines = fingerprint(dir, by: Toolchains { zig: "bayan-no-such-zig-t5" })
+    for line in lines { print(line) }
+    assert(lines.length == 1)
+    assert(lines[0] == $"{unavailablePrefix}toolchain zig: `bayan-no-such-zig-t5` not found on PATH")
+}
+
+test "a refused lists file makes the key unavailable" {
+    let dir = fingerprintFixture("t5-refused")
+    write(dir, for: listsFile, as: "env\tPATH\t\n")
+    let lines = fingerprint(dir, by: Toolchains {})
+    assert(lines.length == 1)
+    assert(lines[0] == $"{unavailablePrefix}{listsFile}:1: `env` row without a reason; every row needs one")
+}
+
+test "a toolchain root that cannot be read makes the key unavailable" {
+    let dir = fingerprintFixture("t5-unreadable")
+    write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
+    let file = Path.combine(dir, "zigroot/lib/a.h")
+    let args: List<string> = ["000", file]
+    let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
+    let lines = fingerprint(dir, by: Toolchains {})
+    let back: List<string> = ["644", file]
+    let _ = Io.run("chmod", back.span) catch { panic("cannot run chmod") }
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0].startsWith(unavailablePrefix))
+}
+
+test "fingerprint names neither the program cache, its identity or script key, nor the test map, and runs with no program cache" {
+    // the names are built here so this block's own text does not hold them
+    let bayan = "BAYAN"
+    let cacheVar = $"{bayan}_CACHE"
+    let source = read("tools/selfhost/result-cache.byn")
+    assert(source != "")
+    assert(!source.contains($"\"{cacheVar}\""))
+    let map = "map"
+    let compute = "Compute"
+    let build = "Build"
+    let scripts = "Scripts"
+    assert(!source.contains($"test-{map}.tsv"))
+    assert(!source.contains($"t9{compute}Identity"))
+    assert(!source.contains($"compiler{build}"))
+    assert(!source.contains($"t9{scripts}"))
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let dir = fingerprintFixture("t5-no-cache")
+    let tool = Path.fullPath(Path.combine(dir, "result-cache"))
+    let buildArgs: List<string> = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
+    let built = Io.run(exe, buildArgs.span) catch { panic($"cannot run {exe}") }
+    print(built.stderr) if built.exitCode != 0
+    assert(built.exitCode == 0)
+    let missing = Path.fullPath(Path.combine(dir, "no-cache"))
+    var env: Map<string, string?> = []
+    env[cacheVar] = missing
+    let run: List<string> = ["fingerprint", Path.fullPath(dir)]
+    let r = Io.run(tool, run.span, env: env) catch { panic($"cannot run {tool}") }
+    print(r.stdout)
+    assert(r.exitCode == 0)
+    assert(r.stdout.contains("tool: sha256 "))
+    assert(!listable(missing) && !Fs.fileExists(missing))
+}
+
+/// Appends to `named` every `.sh` path starting with `dir` on `line` (up to a space, a quote or a `)`).
+void scriptsOn(string line, from string dir, to ref List<string> named) uses alloc {
+    var from: i64 = 0
+    while from < line.length {
+        let at = line.position(dir, from: from) ?? -1
+        break if at < 0
+        var j = at
+        while j < line.length && !isSpace(line.bytes[j]) && line.bytes[j] != '"' && line.bytes[j] != ')' { j += 1 }
+        let path = $"{line[at..j]}"
+        named.append(path) if path.endsWith(".sh")
+        from = j
+    }
+}
+
+test "the tool digest lists every script scripts/test.sh runs, and each listed file exists" {
+    for rel in toolFiles {
+        print($"missing {rel}") unless Fs.fileExists(rel)
+        assert(Fs.fileExists(rel))
+    }
+    var named = List<string>()
+    for line in read("scripts/test.sh").parts(by: "\n") {
+        continue if stripped(line).startsWith("#")
+        scriptsOn(line, from: "scripts/", to: ref named)
+        scriptsOn(line, from: "runtime/", to: ref named)
+    }
+    assert(named.length >= 6)
+    for path in named {
+        var listed = false
+        for rel in toolFiles { listed = listed || rel == path }
+        print($"scripts/test.sh runs {path}, not in toolFiles") unless listed
+        assert(listed)
+    }
+}
+
+test "an input row outside the checkout is refused" {
+    let refused = refusals("x.tsv", for: "input\t/etc\tno\ninput\t../x\tno\ninput\ttools/./a\tno\ninput\ttools\tok\n")
+    assert(has(refused, for: "x.tsv:1: an input row's value"))
+    assert(has(refused, for: "x.tsv:2: an input row's value"))
+    assert(has(refused, for: "x.tsv:3: an input row's value"))
+    assert(refused.length == 3)
+}
+
+/// The toolchain roots and the stand-in driver a key fixture names, under tmp/result-cache-t4/<name>, outside every repo.
+string keyShared(string name) uses fs, alloc, process {
+    let dir = fixture(name)
+    write(dir, for: "zigroot/lib/a.h", as: "int a;\n")
+    write(dir, for: "ccroot/include/b.h", as: "int b;\n")
+    write(dir, for: "bin/bayan", as: "stand-in driver\n")
+    return Path.fullPath(dir)
+}
+
+/// A fixture repo under tmp/result-cache-t4/<name> that `key` can key, over the roots of `shared`: every group, the tool
+/// files, a law, a docs file outside every group, one `input` row, and two cases whose pointers name the store (`input.tsv`
+/// through a tree, `input.byn.ref` directly) beside a store file nothing names.
+string keyFixture(string name, at string shared) uses fs, alloc, process {
+    let dir = fixture(name)
+    var lists = StrBuf()
+    lists.append(goodLists(Path.combine(shared, "zigroot"), for: Path.combine(shared, "ccroot")))
+    lists.append("input\ttools/extra\tthe fixture's extra input\n")
+    write(dir, for: listsFile, as: lists.finish())
+    write(dir, for: knownFailuresFile, as: "# none\n")
+    for rel in toolFiles {
+        write(dir, for: rel, as: $"// {rel}\n") unless rel == listsFile
+    }
+    write(dir, for: "docs/laws/001-a.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/a.byn\ncheck: bash a.sh\n---\n")
+    write(dir, for: "docs/notes.md", as: "notes\n")
+    write(dir, for: "tools/extra/a.txt", as: "extra\n")
+    write(dir, for: "runtime/bayan-rt.c", as: "int rt;\n")
+    write(dir, for: "lib/std/core/a.byn", as: "module core\n")
+    write(dir, for: "src/driver/main.byn", as: "module driver\n")
+    write(dir, for: "scripts/other.sh", as: "true\n")
+    write(dir, for: "tests/parity/cli-x/case/args", as: "x\n")
+    write(dir, for: "tests/cases/cli/C/one/args", as: "run\n")
+    write(dir, for: "tests/cases/cli/C/one/input.tsv", as: "app\ttree:tt\n")
+    write(dir, for: "tests/cases/inputs/trees/tt.tsv", as: "main.byn\tfile:aa\nlib.byn\tfile+x:cc\n")
+    write(dir, for: "tests/cases/inputs/files/aa", as: "module app\n")
+    write(dir, for: "tests/cases/inputs/files/cc", as: "module lib\n")
+    write(dir, for: "tests/cases/lex/L/two/input.byn.ref", as: "file:bb\n")
+    write(dir, for: "tests/cases/inputs/files/bb", as: "let x = 1\n")
+    write(dir, for: "tests/cases/inputs/files/unnamed", as: "no case names this\n")
+    return dir
+}
+
+/// The `key:` line of the fixture `dir` keyed with the driver `exe`; it prints what `key` printed when it is no key.
+string keyOf(string dir, by string exe) uses alloc, env, fs, process, console {
+    let lines = key(dir, by: exe, as: Toolchains {}, at: true)
+    let last = lines[lines.length - 1]
+    if !last.startsWith("key: ") {
+        for line in lines { print(line) }
+    }
+    return last
+}
+
+test "key: editing a file an input.tsv or a .ref points to below tests/cases/inputs changes the key; an unnamed store file does not" {
+    let shared = keyShared("t6-shared-pointed")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-pointed", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: ") && first.length == 69)
+    let lines = key(dir, by: exe, as: Toolchains {}, at: true)
+    assert(has(lines, for: "group tests/cases/inputs pointed to: 4 inputs sha256 "))
+    write(dir, for: "tests/cases/inputs/files/unnamed", as: "still unnamed\n")
+    assert(keyOf(dir, by: exe) == first)
+    write(dir, for: "tests/cases/inputs/files/aa", as: "module app2\n")
+    let viaTree = keyOf(dir, by: exe)
+    assert(viaTree != first)
+    write(dir, for: "tests/cases/inputs/files/bb", as: "let x = 2\n")
+    assert(keyOf(dir, by: exe) != viaTree)
+}
+
+test "key: editing scripts/test.sh changes the key; editing docs/ does not" {
+    let shared = keyShared("t6-shared-edits")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-edits", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: "))
+    write(dir, for: "docs/notes.md", as: "other notes\n")
+    assert(keyOf(dir, by: exe) == first)
+    write(dir, for: "scripts/test.sh", as: "#!/usr/bin/env bash\nexit 0\n")
+    let edited = keyOf(dir, by: exe)
+    assert(edited.startsWith("key: ") && edited != first)
+    write(dir, for: "scripts/ci/env.sh", as: "export X=1\n")
+    assert(keyOf(dir, by: exe) != edited)
+}
+
+test "key: renaming a file inside a group changes the key" {
+    let shared = keyShared("t6-shared-rename")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-rename", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: "))
+    Fs.rename(Path.combine(dir, "src/driver/main.byn"), to: Path.combine(dir, "src/driver/other.byn")) catch { assert false }
+    let renamed = keyOf(dir, by: exe)
+    assert(renamed.startsWith("key: ") && renamed != first)
+}
+
+test "key: the same tree in two locations gives the same key" {
+    let shared = keyShared("t6-shared-moved")
+    let exe = Path.combine(shared, "bin/bayan")
+    let here = keyFixture("t6-here", at: shared)
+    let there = keyFixture("t6-moved/a/b/there", at: shared)
+    let first = keyOf(here, by: exe)
+    assert(first.startsWith("key: "))
+    assert(keyOf(there, by: exe) == first)
+}
+
+test "key: a missing BAYAN_EXE gives the unavailable line and exit 2" {
+    let shared = keyShared("t6-shared-no-exe")
+    let dir = keyFixture("t6-no-exe", at: shared)
+    let lines = key(dir, by: "", as: Toolchains {}, at: false)
+    assert(lines.length == 1 && lines[0] == $"{unavailablePrefix}BAYAN_EXE is not set")
+    let gone = key(dir, by: Path.combine(shared, "bin/none"), as: Toolchains {}, at: false)
+    assert(gone.length == 1 && gone[0].startsWith($"{unavailablePrefix}BAYAN_EXE="))
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    var env: Map<string, string?> = []
+    env["BAYAN_EXE"] = null
+    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "key", Path.fullPath(dir)]
+    let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(stripped(r.stdout) == $"{unavailablePrefix}BAYAN_EXE is not set")
+}
+
+i32 main(ReadOnlySpan<string> argv) {
+    if argv.length > 0 && argv[0] == "key" {
+        let verbose = argv.length > 1 && argv[1] == "-v"
+        let at = verbose ? 2 : 1
+        let lines = key(argv.length > at ? argv[at] : ".", by: Env.get("BAYAN_EXE") ?? "", as: Toolchains {}, at: verbose)
+        for line in lines { print(line) }
+        return 2 if lines.length == 1 && lines[0].startsWith(unavailablePrefix)
+        return 0
+    }
+    if argv.length > 0 && argv[0] == "fingerprint" {
+        let lines = fingerprint(argv.length > 1 ? argv[1] : ".", by: Toolchains {})
+        for line in lines { print(line) }
+        return 2 if lines.length == 1 && lines[0].startsWith(unavailablePrefix)
+        return 0
+    }
+    let root = argv.length > 0 ? argv[0] : "."
+    var failures = guardScan(root)
+    for f in refusals(listsFile, for: read(Path.combine(root, listsFile))) { failures.append(f) }
+    for f in failures { print(f) }
+    if failures.length > 0 { return 1 }
+    return 0
+}
