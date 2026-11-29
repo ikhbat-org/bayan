@@ -1018,19 +1018,25 @@ string storeDir() uses env, alloc {
 }
 
 /// Whether `dir`, a store directory, is at or inside the checkout `root` (R21: a store never is, so it is never copied
-/// with one, never committed, never wiped by a checkout). The path is walked segment by segment the way the OS walks
-/// it: each existing prefix is resolved to its real path (symlinks included), so a `..` after a symlink leaves the
-/// link's target, not the link; from a missing segment on, the rest is appended as written (until a `..` climbs back out
-/// of it), so a not-yet-made store is judged by where it would be. The path with its `..` removed as text counts too,
-/// since `Io.createDirectory`, `Fs.fileExists` and `Io.remove` resolve it that way: either one inside is inside. A root
-/// or working directory that cannot be resolved counts as inside: the guard refuses on error.
+/// with one, never committed, never wiped by a checkout). `dir` is judged twice, both through `physicalPath`: as
+/// written, the way `open` walks it, and with its `..` removed as text first, the way `Io.createDirectory`,
+/// `Fs.fileExists` and `Io.remove` take it before the OS walks the rest; either one inside is inside. A root or working
+/// directory that cannot be resolved counts as inside: the guard refuses on error.
 bool insideCheckout(string root, for string dir) uses fs, alloc {
     let top = Fs.realPath(root) catch { return true }
     let cwd = Fs.realPath(".") catch { return true }
     let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
+    return within(physicalPath(raw), at: top) || within(physicalPath(Path.fullPath(dir)), at: top)
+}
+
+/// The absolute `path` walked segment by segment the way the OS walks it: each existing prefix resolved to its real
+/// path (symlinks included), so a `..` after a symlink leaves the link's target, not the link; from a missing segment
+/// on, the rest appended as written until a `..` climbs back out of it, so a not-yet-made directory is placed where it
+/// would be made.
+string physicalPath(string path) uses fs, alloc {
     var stack = List<string>()
     var missingAt = -1
-    for segment in raw.parts(by: "/") {
+    for segment in path.parts(by: "/") {
         continue if segment == "" || segment == "."
         if segment == ".." {
             if stack.length > 0 { stack.remove(at: stack.length - 1) }
@@ -1048,12 +1054,12 @@ bool insideCheckout(string root, for string dir) uses fs, alloc {
             if part != "" { stack.append($"{part}") }
         }
     }
-    let lexical = Path.fullPath(dir)
-    return within(rootedPath(stack), at: top) || within(lexical, at: top) || within(lexical, at: Path.fullPath(root))
+    return rootedPath(stack)
 }
 
-/// Whether `path` is `top` or inside it.
+/// Whether `path` is `top` or inside it; every absolute path is inside `/`.
 bool within(string path, at string top) uses alloc {
+    return true if top == "/"
     return path == top || path.startsWith($"{top}/")
 }
 
@@ -2271,6 +2277,13 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     assert(why == "")
     assert(insideCheckout(repo, for: $"{repo}/out/../store"))
     assert(insideCheckout(repo, for: $"{base}/nope/../ln2/../store"))
+    Io.createDirectory(Path.combine(repo, "sub2")) catch { panic($"cannot make {repo}/sub2") }
+    let link4: List<string> = ["-s", Path.combine(repo, "sub2"), Path.combine(base, "x")]
+    let _ = output("ln", by: link4, at: base, from: "", to: ref why)
+    let link5: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(Path.combine(repo, "sub2"), "out")]
+    let _ = output("ln", by: link5, at: base, from: "", to: ref why)
+    assert(why == "")
+    assert(insideCheckout(repo, for: $"{base}/x/out/../store"))
     assert(!insideCheckout(repo, for: Path.combine(base, "store")))
     assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
 }
