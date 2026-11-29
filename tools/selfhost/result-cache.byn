@@ -15,10 +15,17 @@
 // directory), the parts with no file, the `proof:` and `check:` lines of every enacted law, the known-failures list's
 // digest and the tool digest; every digest is of content (sha256sum), never of a name, size or mtime. When the key cannot
 // be computed it prints one line `result cache: key unavailable: <reason>` and exits 2. It never reads the program
-// cache, its compiler identity or script key (R6), or the test map (R14). The other sub-commands arrive in T6 on.
+// cache, its compiler identity or script key (R6), or the test map (R14).
+// `key` (T6, R2, R8) prints `key: <sha256>`, the one whole-suite key every part shares (no split per class or kind): the
+// content of `$BAYAN_EXE`, the `env` rows' values, the groups `keyGroups` and what each `input` row names, as sorted
+// (path relative to the checkout, content SHA-256) pairs, the store entries the cases' `input.tsv` and `.ref` pointers
+// name (resolved now; the store itself is not walked), the `input` rows and the `fingerprint` lines. `-v` adds the driver's
+// digest, the input count and one digest per group. No absolute path inside the checkout, size or mtime is hashed.
+// The other sub-commands arrive in T7 on.
 // Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
 //        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
+//        bayan run tools/selfhost/result-cache.byn -- key [-v] [root]
 
 const varName: string = "BAYAN_RESULT_CACHE"
 const nightlyWorkflow: string = "result-cache-nightly.yml"
@@ -27,8 +34,29 @@ const listsFile: string = "scripts/selfhost/result-cache.tsv"
 const knownFailuresFile: string = "tests/windows-known-failures.txt"
 const unavailablePrefix: string = "result cache: key unavailable: "
 const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
-/// The files of the tool digest (R8); T6 adds every script or tool scripts/test.sh sources or calls.
-const toolFiles: string[3] = ["tools/selfhost/result-cache.byn", "scripts/selfhost/result-cache.tsv", "scripts/test.sh"]
+/// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
+/// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
+/// script-tests.sh), pinned-bayan.sh (builds the driver when BAYAN_EXE is unset), coverage.sh and what it runs the coverage
+/// gate through (bayan-tool.sh, tools/coverage-gate.byn), and each part's runner. A fixed list, not `input` rows: `input`
+/// rows are what a part reads, checked against the nightly trace (R27), while this list is what decides an outcome, kept
+/// beside the code that reads test.sh. The script tests themselves are the scripts part's own files (`keyGroups`).
+const toolFiles: string[11] = [
+    "tools/selfhost/result-cache.byn",
+    "scripts/selfhost/result-cache.tsv",
+    "scripts/test.sh",
+    "scripts/ci/env.sh",
+    "scripts/pinned-bayan.sh",
+    "scripts/quality/coverage.sh",
+    "scripts/bayan-tool.sh",
+    "tools/coverage-gate.byn",
+    "scripts/parity/run.sh",
+    "scripts/ci/script-tests.sh",
+    "runtime/tests/run.sh",
+]
+/// The input groups of the key (R2, plan Approach 2), relative to the checkout; one key serves every part.
+const keyGroups: string[6] = ["runtime", "lib/std", "tests/cases", "src", "scripts", "tests/parity"]
+/// The input store of the exported cases; the key walks neither, and hashes what a case's pointers name in them.
+const storeDirs: string[2] = ["tests/cases/inputs/files", "tests/cases/inputs/trees"]
 /// The budgets of a toolchain root walk (docs/memory-leaks.md rule 1); past one the key cannot be computed.
 const walkFiles: i64 = 500000
 const walkDirs: i64 = 200000
@@ -226,8 +254,18 @@ List<string> words(string s) uses alloc {
     return result
 }
 
+/// Whether `path` is a relative path that stays inside the checkout: not empty, not absolute, no `.` or `..` segment.
+bool inCheckout(string path) uses alloc {
+    return false if path == "" || path.startsWith("/") || path.contains("\\") || path.contains(":")
+    for segment in path.parts(by: "/") {
+        return false if segment is "" or "." or ".."
+    }
+    return true
+}
+
 /// One `file:line: message` per refused row of the lists `text`: a column count other than 3 (kind, value, reason), an
-/// unknown kind, an empty reason, or a `root` value that is not `<toolchain> <os> <root>`.
+/// unknown kind, an empty reason, a `root` value that is not `<toolchain> <os> <root>`, or an `input` value that is not a
+/// path inside the checkout.
 List<string> refusals(string file, for string text) uses alloc {
     var failures = List<string>()
     var n = 0
@@ -247,6 +285,8 @@ List<string> refusals(string file, for string text) uses alloc {
             failures.append($"{file}:{n}: `{cols[0]}` row without a reason; every row needs one")
         } else if cols[0] == "root" && words(cols[1]).length != 3 {
             failures.append($"{file}:{n}: a root row's value is `<toolchain> <os> <root>`, got `{cols[1]}`")
+        } else if cols[0] == "input" && !inCheckout(stripped(cols[1])) {
+            failures.append($"{file}:{n}: an input row's value is a path relative to the checkout, inside it, got `{cols[1]}`")
         }
     }
     return failures
@@ -614,6 +654,214 @@ List<string> fingerprint(string root, by Toolchains tools) uses alloc, fs, proce
     return result
 }
 
+/// Appends to `files` every file under `rel` of the checkout whose real path is `top` (paths relative to it), and to `lines`
+/// a `<path>\t…` line for what has no content to hash: `absent` when `rel` does not exist, `link <target>` for a link to a
+/// directory (not walked; the target relative to the checkout inside it, else absolute), `not a file or directory` for a
+/// link to nothing, a socket or a fifo. A link to a file is a file, hashed by its target's content. No directory is skipped
+/// by name (the groups track `tmp/` and `.vs/` fixtures) except, unless `store`, the input store `storeDirs`, of which only
+/// what a pointer names is an input. Crossing a walk budget sets `why`.
+void walkGroup(string top, for string rel, as bool store, to ref List<string> files, by ref List<string> lines, through ref string why) uses alloc, fs {
+    let start = Fs.realPath(Path.combine(top, rel)) catch ""
+    if start == "" {
+        lines.append($"{rel}\tabsent")
+        return
+    }
+    if Fs.fileExists(start) {
+        files.append(rel)
+        return
+    }
+    var pending = List<WalkDir>()
+    pending.append(WalkDir { rel: rel, real: start, depth: 0 })
+    var dirs: i64 = 0
+    var bytes: i64 = 0
+    while pending.length > 0 {
+        let at = pending[pending.length - 1]
+        pending.remove(at: pending.length - 1)
+        dirs += 1
+        if dirs > walkDirs {
+            why = $"input group {rel}: more than {walkDirs} directories"
+            return
+        }
+        let names = Io.listDir(at.real) catch {
+            why = $"input group {rel}: cannot list {at.rel}"
+            return
+        }
+        for name in names {
+            let r = $"{at.rel}/{name}"
+            let entry = Path.combine(at.real, name)
+            let real = Fs.realPath(entry) catch ""
+            if real == "" {
+                lines.append($"{r}\tnot a file or directory")
+            } else if Fs.fileExists(entry) {
+                files.append(r)
+                bytes += Fs.fileSize(entry) catch 0
+                if files.length > walkFiles || bytes > walkBytes {
+                    why = $"input group {rel}: more than {walkFiles} files or {walkBytes} bytes"
+                    return
+                }
+            } else if listable(entry) {
+                var skip = false
+                for s in storeDirs { skip = skip || (!store && r == s) }
+                continue if skip
+                if real != entry {
+                    lines.append($"{r}\tlink {real.startsWith($"{top}/") ? real[top.length + 1..real.length] : real}")
+                } else if at.depth >= walkDepth {
+                    why = $"input group {rel}: deeper than {walkDepth} directories at {r}"
+                    return
+                } else {
+                    pending.append(WalkDir { rel: r, real: real, depth: at.depth + 1 })
+                }
+            } else {
+                lines.append($"{r}\tnot a file or directory")
+            }
+        }
+    }
+}
+
+/// The store path the pointer value `value` (`file:`, `file+x:` or `tree:<sha256>`, src/driver/goldenexport.byn:4) names,
+/// relative to the checkout; "" for anything else, or a name that would leave the store.
+string storePath(string value) uses alloc {
+    let colon = value.position(":", from: 0) ?? -1
+    return "" if colon < 0
+    let kind = value[0..colon]
+    let sha = value[colon + 1..value.length]
+    return "" if sha == "" || sha == "." || sha == ".." || sha.contains("/") || sha.contains("\\")
+    return $"{storeDirs[1]}/{sha}.tsv" if kind == "tree"
+    return $"{storeDirs[0]}/{sha}" if kind is "file" or "file+x"
+    return ""
+}
+
+/// Every store path the pointer files `pointers` name, each once: an `input.tsv`'s and a tree's `<name>\t<kind>:<sha256>`
+/// lines and a `<plain>.ref`'s `file:<sha256>` line (goldenCliPlace, goldenProgramInput), and the lines of every tree they
+/// reach, resolved now so that exported cases, which keep their inputs outside the class folder, key them.
+List<string> pointed(string top, for List<string> pointers) uses alloc, fs {
+    var seen = Map<string, bool>()
+    var result = List<string>()
+    var queue = List<string>()
+    for p in pointers { queue.append(p) }
+    var next: i64 = 0
+    while next < queue.length {
+        let file = queue[next]
+        next += 1
+        let pointer = file.endsWith(".ref")
+        for line in read(Path.combine(top, file)).parts(by: "\n") {
+            let tab = line.position("\t", from: 0) ?? -1
+            let value = pointer ? stripped(line) : (tab < 0 ? "" : stripped(line[tab + 1..line.length]))
+            let path = storePath(value)
+            continue if path == "" || seen.contains(path)
+            seen[path] = true
+            result.append(path)
+            queue.append(path) if path.endsWith(".tsv") && Fs.fileExists(Path.combine(top, path))
+        }
+    }
+    return result
+}
+
+/// SHA-256 over the sorted `<path>\t<sha256>` lines of `files` (relative to `top`) and the `lines` already made.
+string linesDigest(string top, for ref List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+    files.sort()
+    digestFiles(top, for: files, to: ref lines, by: ref why)
+    return "" if why != ""
+    lines.sort()
+    var text = StrBuf()
+    for line in lines { text.append($"{line}\n") }
+    return textDigest(text.finish(), by: ref why)
+}
+
+/// Appends to `result` the `group <rel>: <n> inputs sha256 <hex>` line of the input group `rel` of the checkout `top` (its real
+/// path), and for `tests/cases` (`store` false) the `group tests/cases/inputs pointed to: …` line of the store entries its
+/// pointers name (one not in the store is `<path>\tmissing`); `total` counts the inputs. Each group is walked and hashed in
+/// an arena freed before the next, so only these lines outlive it (docs/memory-leaks.md rule 6), and no file's content is
+/// held (sha256sum reads it); `why` set when the key cannot be computed.
+void groupLines(string top, for string rel, as bool store, to ref StrBuf result, at ref i64 total, by ref string why) uses alloc, fs, process {
+    var problem = StrBuf()
+    var count: i64 = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            var failed = ""
+            var files = List<string>()
+            var lines = List<string>()
+            walkGroup(top, for: rel, as: store, to: ref files, by: ref lines, through: ref failed)
+            var pointers = List<string>()
+            if !store {
+                for f in files {
+                    pointers.append(f) if Path.fileName(f) == "input.tsv" || f.endsWith(".ref")
+                }
+            }
+            let own = files.length + lines.length
+            count += own
+            let hex = failed == "" ? linesDigest(top, for: ref files, to: ref lines, by: ref failed) : ""
+            result.append($"group {rel}: {own} inputs sha256 {hex}\n") if failed == ""
+            if failed == "" && !store {
+                var stored = List<string>()
+                var missing = List<string>()
+                for path in pointed(top, for: pointers) {
+                    stored.append(path) if Fs.fileExists(Path.combine(top, path))
+                    missing.append($"{path}\tmissing") unless Fs.fileExists(Path.combine(top, path))
+                }
+                count += stored.length + missing.length
+                let n = stored.length + missing.length
+                let storeHex = linesDigest(top, for: ref stored, to: ref missing, by: ref failed)
+                result.append($"group {rel}/inputs pointed to: {n} inputs sha256 {storeHex}\n") if failed == ""
+            }
+            problem.append(failed)
+        }
+    }
+    total += count
+    let trouble = problem.finish()
+    why = $"{trouble}" if trouble != ""
+}
+
+/// What `key` prints for the repo at `root` with the driver `exe` (R2, R8): with `verbose`, the driver's digest, the input
+/// count and one line per input group, then `key: <sha256>`, the one key every part shares. It hashes the driver's
+/// content, the value of every `env` row (`<name> unset` when unset), the groups `keyGroups` (`tests/cases` with the store
+/// entries its pointers name), the path each `input` row names, those rows, and the `fingerprint` lines (toolchain, laws,
+/// known failures, tool digest); paths are relative to the checkout, so the same tree anywhere gives the same key. One
+/// `unavailable` line when the key cannot be computed (no `BAYAN_EXE`, or what `fingerprint` refuses).
+List<string> key(string root, by string exe, as Toolchains tools, at bool verbose) uses alloc, env, fs, process {
+    return unavailable("BAYAN_EXE is not set") if exe == ""
+    return unavailable($"BAYAN_EXE={exe} is not a file") unless Fs.fileExists(exe)
+    let fp = fingerprint(root, by: tools)
+    return fp if fp.length == 1 && fp[0].startsWith(unavailablePrefix)
+    var why = ""
+    let exeHex = fileDigest(exe, by: ref why)
+    return unavailable(why) if why != ""
+    let top = Fs.realPath(root) catch { return unavailable($"{root} cannot be resolved") }
+    let lists = read(Path.combine(root, listsFile))
+    var text = StrBuf()
+    text.append($"bayan exe sha256 {exeHex}\n")
+    for row in rowsOf("env", from: lists) {
+        let name = stripped(columns(row)[1])
+        let value = Env.get(name)
+        text.append(value is null ? $"env {name} unset\n" : $"env {name}={value ?? ""}\n")
+    }
+    var groups = StrBuf()
+    var total: i64 = 0
+    for rel in keyGroups {
+        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref total, by: ref why)
+        return unavailable(why) if why != ""
+    }
+    for row in rowsOf("input", from: lists) {
+        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref total, by: ref why)
+        return unavailable(why) if why != ""
+        text.append($"input row: {row}\n")
+    }
+    let groupText = groups.finish()
+    text.append(groupText)
+    for line in fp { text.append($"{line}\n") }
+    let hex = textDigest(text.finish(), by: ref why)
+    return unavailable(why) if why != ""
+    var result = List<string>()
+    if verbose {
+        result.append($"bayan exe: sha256 {exeHex}")
+        result.append($"inputs: {total}")
+        for line in groupText.parts(by: "\n") { result.append($"{line}") if line != "" }
+    }
+    result.append($"key: {hex}")
+    return result
+}
+
 /// Removes what an earlier run left and makes `dir` an empty directory.
 void fresh(string dir) uses fs, alloc, process {
     let args: string[2] = ["-rf", dir]
@@ -748,8 +996,9 @@ string fingerprintFixture(string name) uses fs, alloc, process {
     write(dir, for: "ccroot/include/b.h", as: "int b;\n")
     write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
     write(dir, for: knownFailuresFile, as: "# none\n")
-    write(dir, for: "tools/selfhost/result-cache.byn", as: "// tool\n")
-    write(dir, for: "scripts/test.sh", as: "#!/usr/bin/env bash\n")
+    for rel in toolFiles {
+        write(dir, for: rel, as: $"// {rel}\n") unless rel == listsFile
+    }
     write(dir, for: "docs/laws/001-a.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/a.byn\ncheck: bash a.sh\n---\n")
     return dir
 }
@@ -943,7 +1192,180 @@ test "fingerprint names neither the program cache, its identity or script key, n
     assert(!listable(missing) && !Fs.fileExists(missing))
 }
 
+/// Appends to `named` every `.sh` path starting with `dir` on `line` (up to a space, a quote or a `)`).
+void scriptsOn(string line, from string dir, to ref List<string> named) uses alloc {
+    var from: i64 = 0
+    while from < line.length {
+        let at = line.position(dir, from: from) ?? -1
+        break if at < 0
+        var j = at
+        while j < line.length && !isSpace(line.bytes[j]) && line.bytes[j] != '"' && line.bytes[j] != ')' { j += 1 }
+        let path = $"{line[at..j]}"
+        named.append(path) if path.endsWith(".sh")
+        from = j
+    }
+}
+
+test "the tool digest lists every script scripts/test.sh runs, and each listed file exists" {
+    for rel in toolFiles {
+        print($"missing {rel}") unless Fs.fileExists(rel)
+        assert(Fs.fileExists(rel))
+    }
+    var named = List<string>()
+    for line in read("scripts/test.sh").parts(by: "\n") {
+        continue if stripped(line).startsWith("#")
+        scriptsOn(line, from: "scripts/", to: ref named)
+        scriptsOn(line, from: "runtime/", to: ref named)
+    }
+    assert(named.length >= 6)
+    for path in named {
+        var listed = false
+        for rel in toolFiles { listed = listed || rel == path }
+        print($"scripts/test.sh runs {path}, not in toolFiles") unless listed
+        assert(listed)
+    }
+}
+
+test "an input row outside the checkout is refused" {
+    let refused = refusals("x.tsv", for: "input\t/etc\tno\ninput\t../x\tno\ninput\ttools/./a\tno\ninput\ttools\tok\n")
+    assert(has(refused, for: "x.tsv:1: an input row's value"))
+    assert(has(refused, for: "x.tsv:2: an input row's value"))
+    assert(has(refused, for: "x.tsv:3: an input row's value"))
+    assert(refused.length == 3)
+}
+
+/// The toolchain roots and the stand-in driver a key fixture names, under tmp/result-cache-t4/<name>, outside every repo.
+string keyShared(string name) uses fs, alloc, process {
+    let dir = fixture(name)
+    write(dir, for: "zigroot/lib/a.h", as: "int a;\n")
+    write(dir, for: "ccroot/include/b.h", as: "int b;\n")
+    write(dir, for: "bin/bayan", as: "stand-in driver\n")
+    return Path.fullPath(dir)
+}
+
+/// A fixture repo under tmp/result-cache-t4/<name> that `key` can key, over the roots of `shared`: every group, the tool
+/// files, a law, a docs file outside every group, one `input` row, and two cases whose pointers name the store (`input.tsv`
+/// through a tree, `input.byn.ref` directly) beside a store file nothing names.
+string keyFixture(string name, at string shared) uses fs, alloc, process {
+    let dir = fixture(name)
+    var lists = StrBuf()
+    lists.append(goodLists(Path.combine(shared, "zigroot"), for: Path.combine(shared, "ccroot")))
+    lists.append("input\ttools/extra\tthe fixture's extra input\n")
+    write(dir, for: listsFile, as: lists.finish())
+    write(dir, for: knownFailuresFile, as: "# none\n")
+    for rel in toolFiles {
+        write(dir, for: rel, as: $"// {rel}\n") unless rel == listsFile
+    }
+    write(dir, for: "docs/laws/001-a.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/a.byn\ncheck: bash a.sh\n---\n")
+    write(dir, for: "docs/notes.md", as: "notes\n")
+    write(dir, for: "tools/extra/a.txt", as: "extra\n")
+    write(dir, for: "runtime/bayan-rt.c", as: "int rt;\n")
+    write(dir, for: "lib/std/core/a.byn", as: "module core\n")
+    write(dir, for: "src/driver/main.byn", as: "module driver\n")
+    write(dir, for: "scripts/other.sh", as: "true\n")
+    write(dir, for: "tests/parity/cli-x/case/args", as: "x\n")
+    write(dir, for: "tests/cases/cli/C/one/args", as: "run\n")
+    write(dir, for: "tests/cases/cli/C/one/input.tsv", as: "app\ttree:tt\n")
+    write(dir, for: "tests/cases/inputs/trees/tt.tsv", as: "main.byn\tfile:aa\nlib.byn\tfile+x:cc\n")
+    write(dir, for: "tests/cases/inputs/files/aa", as: "module app\n")
+    write(dir, for: "tests/cases/inputs/files/cc", as: "module lib\n")
+    write(dir, for: "tests/cases/lex/L/two/input.byn.ref", as: "file:bb\n")
+    write(dir, for: "tests/cases/inputs/files/bb", as: "let x = 1\n")
+    write(dir, for: "tests/cases/inputs/files/unnamed", as: "no case names this\n")
+    return dir
+}
+
+/// The `key:` line of the fixture `dir` keyed with the driver `exe`; it prints what `key` printed when it is no key.
+string keyOf(string dir, by string exe) uses alloc, env, fs, process, console {
+    let lines = key(dir, by: exe, as: Toolchains {}, at: true)
+    let last = lines[lines.length - 1]
+    if !last.startsWith("key: ") {
+        for line in lines { print(line) }
+    }
+    return last
+}
+
+test "key: editing a file an input.tsv or a .ref points to below tests/cases/inputs changes the key; an unnamed store file does not" {
+    let shared = keyShared("t6-shared-pointed")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-pointed", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: ") && first.length == 69)
+    let lines = key(dir, by: exe, as: Toolchains {}, at: true)
+    assert(has(lines, for: "group tests/cases/inputs pointed to: 4 inputs sha256 "))
+    write(dir, for: "tests/cases/inputs/files/unnamed", as: "still unnamed\n")
+    assert(keyOf(dir, by: exe) == first)
+    write(dir, for: "tests/cases/inputs/files/aa", as: "module app2\n")
+    let viaTree = keyOf(dir, by: exe)
+    assert(viaTree != first)
+    write(dir, for: "tests/cases/inputs/files/bb", as: "let x = 2\n")
+    assert(keyOf(dir, by: exe) != viaTree)
+}
+
+test "key: editing scripts/test.sh changes the key; editing docs/ does not" {
+    let shared = keyShared("t6-shared-edits")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-edits", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: "))
+    write(dir, for: "docs/notes.md", as: "other notes\n")
+    assert(keyOf(dir, by: exe) == first)
+    write(dir, for: "scripts/test.sh", as: "#!/usr/bin/env bash\nexit 0\n")
+    let edited = keyOf(dir, by: exe)
+    assert(edited.startsWith("key: ") && edited != first)
+    write(dir, for: "scripts/ci/env.sh", as: "export X=1\n")
+    assert(keyOf(dir, by: exe) != edited)
+}
+
+test "key: renaming a file inside a group changes the key" {
+    let shared = keyShared("t6-shared-rename")
+    let exe = Path.combine(shared, "bin/bayan")
+    let dir = keyFixture("t6-rename", at: shared)
+    let first = keyOf(dir, by: exe)
+    assert(first.startsWith("key: "))
+    Fs.rename(Path.combine(dir, "src/driver/main.byn"), to: Path.combine(dir, "src/driver/other.byn")) catch { assert false }
+    let renamed = keyOf(dir, by: exe)
+    assert(renamed.startsWith("key: ") && renamed != first)
+}
+
+test "key: the same tree in two locations gives the same key" {
+    let shared = keyShared("t6-shared-moved")
+    let exe = Path.combine(shared, "bin/bayan")
+    let here = keyFixture("t6-here", at: shared)
+    let there = keyFixture("t6-moved/a/b/there", at: shared)
+    let first = keyOf(here, by: exe)
+    assert(first.startsWith("key: "))
+    assert(keyOf(there, by: exe) == first)
+}
+
+test "key: a missing BAYAN_EXE gives the unavailable line and exit 2" {
+    let shared = keyShared("t6-shared-no-exe")
+    let dir = keyFixture("t6-no-exe", at: shared)
+    let lines = key(dir, by: "", as: Toolchains {}, at: false)
+    assert(lines.length == 1 && lines[0] == $"{unavailablePrefix}BAYAN_EXE is not set")
+    let gone = key(dir, by: Path.combine(shared, "bin/none"), as: Toolchains {}, at: false)
+    assert(gone.length == 1 && gone[0].startsWith($"{unavailablePrefix}BAYAN_EXE="))
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    var env: Map<string, string?> = []
+    env["BAYAN_EXE"] = null
+    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "key", Path.fullPath(dir)]
+    let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(stripped(r.stdout) == $"{unavailablePrefix}BAYAN_EXE is not set")
+}
+
 i32 main(ReadOnlySpan<string> argv) {
+    if argv.length > 0 && argv[0] == "key" {
+        let verbose = argv.length > 1 && argv[1] == "-v"
+        let at = verbose ? 2 : 1
+        let lines = key(argv.length > at ? argv[at] : ".", by: Env.get("BAYAN_EXE") ?? "", as: Toolchains {}, at: verbose)
+        for line in lines { print(line) }
+        return 2 if lines.length == 1 && lines[0].startsWith(unavailablePrefix)
+        return 0
+    }
     if argv.length > 0 && argv[0] == "fingerprint" {
         let lines = fingerprint(argv.length > 1 ? argv[1] : ".", by: Toolchains {})
         for line in lines { print(line) }
