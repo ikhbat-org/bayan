@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	921
+cases	diag	923
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14360,6 +14360,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/extensible-catch-
 file	938219885b85eff7ced1a5e2cdea842f153f3c0d	tests/cases/diag/extensible-catch-switch.diag
 file	b4d32a92fdc7de7c03c7e784164dc453655dbf0b	tests/cases/diag/extensible-closed-still-exhaustive.diag
 file	8c30690c282f4d7e7dcb89b3ab9e4ed334bf0da2	tests/cases/diag/extensible-composed.diag
+file	90a85a9018fbf4d12de9aa3e68bf6cec261e0c77	tests/cases/diag/extensible-composition-function-value.diag
 file	4bc8fc5ee39dc53f7ddf6fb829f36753386ff671	tests/cases/diag/extensible-composition-marked.diag
 file	8e4ced3d19aa3cf63366a44e375f27ff26266cc9	tests/cases/diag/extensible-composition-nested-closed.diag
 file	ef85d390a7758e8970ea3d00230b606fcd7d493c	tests/cases/diag/extensible-composition-nested.diag
@@ -14368,6 +14369,7 @@ file	53356014d77127b22802465f0acc4a528b93d06e	tests/cases/diag/extensible-compos
 file	7636a12ff14b7590051d2fa6ffec022784722cc0	tests/cases/diag/extensible-defer-failing.diag
 file	e5e7642f555796a05d1889b75860b02e98eac10d	tests/cases/diag/extensible-io-catch-switch.diag
 file	0b6c8c31eb27766b384376a0e0d104df44b51b88	tests/cases/diag/extensible-keyword-order.diag
+file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-optional-null.diag
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
 file	7b938a8217623ed7a109399e51d156973d25efd3	tests/cases/diag/extension-conformance.diag
 file	94447bfeb7f131fd04f6a636f58a45b8bdc408ac	tests/cases/diag/fail-from-infallible.diag
