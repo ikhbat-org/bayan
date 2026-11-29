@@ -1425,11 +1425,12 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
 
 /// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/prebuild-<k> for k in 0..n, putting a case in
 /// `prebuild-<its group mod n>`, its group numbered in case order. A group is what one prebuild process (`goldenPrebuildWorker`) builds for:
-/// through the driver `exe` every case is planned (`goldenProgramsCase` with `plan`, which builds nothing and names the key of each program
-/// its row of 019-export-runners.md builds), and two cases are joined when their plan keys share one, so every case that can name the same
-/// program — whatever its class, for a case line does not show its row's key inputs — lands in the one process that builds it: no program is
-/// built by two. A case naming several programs (a `parse` case of more than one expected shape) joins them all, so cases overlapping on any
-/// program are one group; a case naming none (its row builds no program, or its files cannot be read: it fails again in its worker, which
+/// through the driver `exe` every case it exports (`goldenExported`, the check `goldenPrebuildWorker` applies) is planned
+/// (`goldenProgramsCase` with `plan`, which builds nothing and names the key of each program its row of 019-export-runners.md builds), and
+/// two cases are joined when their plan keys share one, so every case that can name the same program — whatever its class, for a case line
+/// does not show its row's key inputs — lands in the one process that builds it: no program is built by two. A case naming several programs
+/// (a `parse` case of more than one expected shape) joins them all, so cases overlapping on any program are one group; a case naming none
+/// (not exported, so no prebuild builds for it; its row builds no program; or its files cannot be read: it fails again in its worker, which
 /// reports it) is a group of its own. The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole
 /// program texts, and a collision can only join groups that share no program, never split one. The program cache's write is atomic anyway —
 /// the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn), so a program two processes
