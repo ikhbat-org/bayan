@@ -577,6 +577,25 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                 at: depth,
                 to: ref sb,
             )
+        case .unitDecl(let d):
+            doc(d.value.doc, at: depth, to: ref sb)
+            attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
+            line($"Unit {mods(d.value.modifiers)}{nameText(ref p, at: d.value.name)}", at: depth, to: ref sb)
+            if (d.value.symbol is { } symbol) {
+                line($"Symbol {nameText(ref p, at: symbol)}", at: depth + 1, to: ref sb)
+            }
+            unless d.value.storageType is .none {
+                line($"Storage {typeText(in d.value.storageType, from: ref p)}", at: depth + 1, to: ref sb)
+            }
+            unless d.value.scale is .none {
+                line($"Scale {exprText(in d.value.scale, from: ref p)}", at: depth + 1, to: ref sb)
+            }
+            if (d.value.rightSymbol is { } rightSymbol) {
+                line($"Right {nameText(ref p, at: rightSymbol)}", at: depth + 1, to: ref sb)
+            }
+            unless d.value.compound is .none {
+                line($"Compound {exprText(in d.value.compound, from: ref p)}", at: depth + 1, to: ref sb)
+            }
         case .testDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
