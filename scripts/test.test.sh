@@ -3,6 +3,10 @@
 # one failing exits 1 naming it, after the parts behind it ran; --jobs reaches the golden part; --only runs one part;
 # --skip golden runs the others; --shard i/n reaches only the golden part as BAYAN_TEST_SHARD; a bad --jobs, --only, --skip
 # or --shard exits 2; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
+# units.tsv (spec 020 T3): a failing run keeps its log directory, so each units.tsv case fails one part to read its rows back: one row
+# per part in part order, tab-separated part/outcome/tests/seconds, the tests counted from the part's own output, a skip row for a
+# part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
+# uname) get that row too, under --only and under --skip.
 # No driver is built: every part is stubbed.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -114,4 +118,82 @@ rc=0; ZIG_GLOBAL_CACHE_DIR="$tmp/own-zig" "$BASH" "$s" --only runtime >/dev/null
 [ $rc = 0 ] && [ "$(ls -A "$tmp/own-zig/o" | wc -l | tr -d ' ')" = 2001 ] || fail "a caller-set ZIG_GLOBAL_CACHE_DIR was trimmed (exit $rc)"
 rc=0; "$BASH" "$s" --jobs 0 >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "--jobs 0 exited $rc, not 2"
 rc=0; "$BASH" "$s" --only nope >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "--only nope exited $rc, not 2"
+
+# units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
+# from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
+# skipped, so the run keeps its log directory and the rows can be read back; an all-pass run's directory (removed with its
+# logs) is every case above that leaves no test.* behind.
+tab="$(printf '\t')"
+printf '#!/bin/sh\necho "passed lex/a"\necho "passed lex/b"\necho "failed run/c"\nexit 1\n' > "$tmp/golden"; chmod +x "$tmp/golden"
+printf '#!/bin/sh\necho "== src/lexer"\necho "◆ 2 passed · ✗ 1 failed · 0.9s"\necho "== lib/std/core"\necho "◆ 5 passed · 1.2s"\n' > "$tmp/bayan"; chmod +x "$tmp/bayan"
+printf '#!/bin/sh\necho "PASS cli-build 4 cases"\necho "PASS cli-dist 2 cases"\n' > "$tmp/parity"; chmod +x "$tmp/parity"
+printf '#!/bin/sh\necho "== scripts/ci/env.test.sh"\necho "env.test: all passed"\necho "script-tests: 1 passed (bash 3.2.57)"\n' > "$tmp/scripts"; chmod +x "$tmp/scripts"
+printf '#!/bin/sh\necho "7 ok, 0 failed, 1 skipped"\n' > "$tmp/runtime"; chmod +x "$tmp/runtime"
+rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --skip parity --jobs 3 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing run: $out" ;; esac
+[ -f "$logs/units.tsv" ] || fail "the failing run wrote no units.tsv in $logs: $out"
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "units.tsv has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts runtime " ] || fail "units.tsv rows are not one per part in part order: $rows"
+n=0
+while IFS= read -r row; do
+  n=$((n + 1))
+  printf '%s\n' "$row" | awk -F '\t' 'NF != 4 { exit 1 }' || fail "units.tsv row $n does not have four tab-separated fields: $row"
+  printf '%s\n' "$row" | awk -F '\t' '$2 !~ /^(pass|fail|skip|timeout|crash)$/ { exit 1 }' \
+    || fail "units.tsv row $n's outcome is not pass, fail, skip, timeout or crash: $row"
+  printf '%s\n' "$row" | awk -F '\t' '$4 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/ { exit 1 }' \
+    || fail "units.tsv row $n's tests or seconds is not a whole number: $row"
+done <<<"$rows"
+grep -qx "golden${tab}fail${tab}3${tab}[0-9]*" <<<"$rows" || fail "the failing golden part has no fail row with its case count: $rows"
+grep -qx "bayan${tab}pass${tab}8${tab}[0-9]*" <<<"$rows" || fail "the bayan part's row does not count its two module summaries: $rows"
+grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part --skip left out has no skip row: $rows"
+grep -qx "scripts${tab}pass${tab}1${tab}[0-9]*" <<<"$rows" || fail "the scripts part's row does not take its count from script-tests' own line: $rows"
+grep -qx "runtime${tab}pass${tab}8${tab}[0-9]*" <<<"$rows" || fail "the runtime part's row does not sum its ok, failed and skipped: $rows"
+
+# --only leaves the other parts out with skip rows; the runtime part fails without run.sh's summary line, so its row counts the
+# ok/FAIL/skip lines of its own output.
+printf '#!/bin/sh\necho "ok io-run-posix"\necho "FAIL std-fs-cases.c: exit 3"\necho "skip cov-flush.c: no counters"\nexit 4\n' > "$tmp/runtime"; chmod +x "$tmp/runtime"
+rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --only runtime 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/runtime\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing runtime part exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "an --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+grep -qx "runtime${tab}fail${tab}3${tab}[0-9]*" <<<"$rows" || fail "the runtime part's row does not count its ok, FAIL and skip lines: $rows"
+for p in golden bayan parity scripts; do
+  grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part --only excluded has no skip row: $rows"
+done
+
+# A part skip() routes out (parity and scripts on Windows; runtime with no C compiler cannot be faked here) still gets a skip row
+# when --only excludes it or --skip leaves it out: a fake uname first in PATH makes os=windows, and with their stub variables empty
+# both route through skip(), whose guards sit before the row.
+mkdir -p "$tmp/bin"
+printf '#!/bin/sh\necho MINGW64_NT-10.0-19045\n' > "$tmp/bin/uname"; chmod +x "$tmp/bin/uname"
+rm -f "$tmp"/*.args; stub golden 1; stub bayan 0; stub runtime 0
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= "$BASH" "$s" --only golden 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "a windows --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+for p in bayan parity scripts runtime; do
+  grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --only: $rows"
+done
+rm -f "$tmp"/*.args
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts runtime " ] \
+  || fail "a windows --skip run's rows are not one per part in part order: $rows"
+grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row: $rows"
+grep -qx "scripts${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --skip: $rows"
+rm -rf "$tmp/bin"
+for p in golden bayan parity scripts runtime; do stub "$p" 0; done
+
 echo "test.test: all passed"
