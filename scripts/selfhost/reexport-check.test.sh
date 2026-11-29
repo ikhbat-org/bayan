@@ -21,6 +21,30 @@ aux="$tmp/aux"; mkdir -p "$aux"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; [ -z "${2:-}" ] || echo "$2" >&2; exit 1; }
 
+s="$root/scripts/selfhost/reexport-check.sh"
+for i in $(seq 100); do echo "golden run/c$i"; done > "$tmp/in100"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" > "$tmp/s1"
+[ "$(wc -l < "$tmp/s1" | tr -d ' ')" = 20 ] || fail "the slice: want 20 of 100 inputs" "$(cat "$tmp/s1")"
+LC_ALL=C sort "$tmp/s1" | uniq | cmp -s - <(LC_ALL=C sort "$tmp/s1") && [ -z "$(LC_ALL=C sort "$tmp/s1" | LC_ALL=C comm -23 - <(LC_ALL=C sort "$tmp/in100"))" ] \
+  || fail "the slice: want 20 distinct lines of the input" "$(cat "$tmp/s1")"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" || fail "the slice: the same seed picks other inputs"
+REEXPORT_SLICE=6 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" && fail "the slice: seeds 5 and 6 pick the same inputs"
+{ cat "$tmp/in100"; for i in $(seq 101 110); do echo "golden run/c$i"; done; } | LC_ALL=C sort > "$tmp/in110"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in110" > "$tmp/s2"
+kept=$(LC_ALL=C comm -12 <(LC_ALL=C sort "$tmp/s1") <(LC_ALL=C sort "$tmp/s2") | wc -l | tr -d ' ')
+old=$(LC_ALL=C comm -12 <(LC_ALL=C sort "$tmp/s2") <(LC_ALL=C sort "$tmp/in100") | wc -l | tr -d ' ')
+[ "$kept" = "$old" ] && [ "$kept" -ge 10 ] \
+  || fail "the slice: 10 new inputs moved it (kept $kept of 20, $old of the new slice are old inputs; each old one must be an old pick)" "$(cat "$tmp/s1" "$tmp/s2")"
+head -7 "$tmp/in100" | REEXPORT_SLICE=5 bash "$s" | cmp -s - <(head -7 "$tmp/in100") || fail "the slice: under 20 inputs, want all in input order"
+# names that differ in their last byte do not rank together: of 20 picks from c1..c100, neighbours (c<i>, c<i+1>) are about 4
+# by chance; the hash without its final mix picked 18-19
+for sd in 5 6 202647; do
+  nb=$(REEXPORT_SLICE=$sd bash "$s" < "$tmp/in100" | sed 's|golden run/c||' | awk '{ p[$1] = 1 } END { n = 0; for (k in p) if ((k + 1) in p) n++; print n }')
+  [ "$nb" -le 8 ] || fail "the slice: seed $sd picks $nb neighbour pairs of c1..c100 (want at most 8)" "$(REEXPORT_SLICE=$sd bash "$s" < "$tmp/in100")"
+done
+[ "$(REEXPORT_SLICE=5 REEXPORT_PICK=1 bash "$s" < "$tmp/in100" | wc -l | tr -d ' ')" = 1 ] || fail "pick 1: want one input"
+REEXPORT_SLICE=5 REEXPORT_PICK=1 bash "$s" < "$tmp/in110" | grep -qxF -f - "$tmp/s2" || fail "pick 1: want the slice's lowest-ranked input, one of the 20"
+
 cat > "$aux/dotnet" <<'STUB'
 #!/bin/bash
 if [ "$1 $2 $5" = "build csharp/Bayan.Cli -o" ]; then mkdir -p "$6" && cp "$AUX/bayan" "$6/bayan"; echo "build" >> "$AUX/log"; exit 0; fi
@@ -121,7 +145,7 @@ printf 'FunctionTypeTests\tsem\t1\t2\t\nDiagnosticRendererTests\tcli\t1\t1\t\nMu
     LC_ALL=C sort |
     while IFS= read -r p; do printf 'file\t%s\t%s\n' "$(git hash-object "$p")" "$p"; done
 } > tests/cases/FREEZE.tsv
-git add -A; git commit -qm tree
+git add -A; git commit -qm tree; export REEXPORT_FREEZE="$(git rev-parse HEAD)"
 run() { bash scripts/selfhost/reexport-check.sh "$@" > "$tmp/out" 2>&1 && echo 0 || echo $?; }
 all=(--class cli/ACliTests --class sem/ASemTests --class sem/BSemTests)
 
@@ -292,6 +316,13 @@ git checkout -q -- tests/cases; rm -rf tmp/reexport.*
   grep -q "differs from the frozen compiler: tests/cases/run/r.stdout (first difference: expected line 1: a)" "$tmp/out" \
   || fail "the golden replay: a failed case is not named" "$(cat "$tmp/out")"
 rm -rf tmp/reexport.*
+# a run case added after the freeze (a FREEZE.tsv row the freeze commit lacks) is no flat input: it is counted, never replayed
+printf 'n' > tests/cases/run/n.byn; printf 'n\n' > tests/cases/run/n.stdout
+printf 'file\t%s\ttests/cases/run/n.stdout\n' "$(git hash-object tests/cases/run/n.stdout)" >> tests/cases/FREEZE.tsv
+git add -A; git commit -qm late
+[ "$(GOLDEN_FAIL=run/n run "${gold[@]}")" = 0 ] && grep -q "^reexport-check: 1 FREEZE.tsv file rows were added after the freeze" "$tmp/out" \
+  || fail "a case added after the freeze: want it left out of the replay and counted" "$(cat "$tmp/out")"
+git reset -q --hard HEAD~1; rm -rf tmp/reexport.*
 
 [ "$(REEXPORT_DOTNET=$tmp/no-dotnet run "${all[@]}")" = 1 ] || fail "no dotnet: want exit 1" "$(cat "$tmp/out")"
 grep -q "no dotnet on PATH, in \$DOTNET_ROOT, /usr/local/share/dotnet or ~/.dotnet: L043 is not checked" "$tmp/out" && ! grep -q "ok in" "$tmp/out" \
