@@ -48,6 +48,7 @@
 //   UnionVariant           UnionVariant
 //   UnionDecl              UnionDecl, Decl.unionDecl
 //   TypeAliasDecl          TypeAliasDecl, Decl.typeAliasDecl
+//   UnitDecl               UnitDecl, Decl.unitDecl
 //   EffectDecl             EffectDecl, Decl.effectDecl
 //   TestDecl               TestDecl, Decl.testDecl
 //   TypeSyntax             union TypeSyntax
@@ -205,6 +206,7 @@ public union Decl {
     unionDecl(Owned<UnionDecl> node)
     typeAliasDecl(Owned<TypeAliasDecl> node)
     effectDecl(Owned<EffectDecl> node)
+    unitDecl(Owned<UnitDecl> node)
     testDecl(Owned<TestDecl> node)
     none
 }
@@ -467,6 +469,21 @@ public struct TypeAliasDecl {
     public List<RequiresRule>    requiresClauses = []
     public string?               doc             = null
     public List<AttributeSyntax> attributes      = []
+}
+
+/// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
+/// right-hand side is kept whole as the compound form (BYN2022 in the checker).
+public struct UnitDecl {
+    public TextSpan              span
+    public Modifiers             modifiers
+    public TextSpan              name
+    public TextSpan?             symbol        = null
+    public TypeSyntax            storageType   = .none
+    public Expr                  scale         = .none
+    public TextSpan?             rightSymbol   = null
+    public Expr                  compound      = .none
+    public string?               doc           = null
+    public List<AttributeSyntax> attributes    = []
 }
 
 /// `effect name = net, fs` (§14).
