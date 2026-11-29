@@ -3,8 +3,8 @@
 #   bash scripts/selfhost/reexport-check.sh [--seed S | --class <kind>/<Class> ... | --full]
 # The classes: the EXPORT.tsv rows with cases (kind `shell` aside) that export mode writes at the export head (derived from
 # that head's sources, below); the others are printed as left out and never count as checked. Default: one class per kind, picked by the seed (S, else the
-# ISO week `date -u +%G%V`): of a kind's classes of at most 2,000 EXPORT.tsv cases sorted (LC_ALL=C), number 1 + (cksum of
-# "S kind") mod n; larger classes are printed as left to --full, and a kind with none prints so. --class names classes
+# ISO week `date -u +%G%V`): of a kind's classes of at most 2,000 EXPORT.tsv cases, the one with the lowest hash of
+# "<kind>/<Class> S" (pick, below); larger classes are printed as left to --full, and a kind with none prints so. --class names classes
 # instead; --full takes them all. The chosen classes are printed first.
 # Steps, in <root>/tmp/reexport.XXXXXX (no worktree: the checkout's git state is left alone):
 #   1. `git archive` of the export head tests/cases/FREEZE.tsv names (its `export` row) into tree/;
@@ -51,19 +51,21 @@ done
 n=0; [ $full = 0 ] || n=$((n + 1)); [ -z "$seed" ] || n=$((n + 1)); [ -z "$picked" ] || n=$((n + 1))
 [ $n -le 1 ] || usage
 
-# pick <seed> < inputs: a flat kind's weekly slice, the 20 inputs (lines) with the lowest hash of "<seed> <line>", printed in
-# input order. Each line's rank depends on its own text alone, so a new input changes the slice only when it ranks among the
-# 20 (one input out, itself in) and a removed one only when it was in it. The hash: h = (h * 131 + byte) mod 4294967291 over
-# the bytes (LC_ALL=C), below 2^53 at every step, so awk's doubles keep it exact on every awk.
+# pick <seed> [n=20] < inputs: the n inputs (lines) with the lowest hash of "<line> <seed>", printed in input order; equal
+# hashes rank by text. A flat kind's weekly slice (n 20) and a kind's weekly class (n 1). Each line's rank depends on its own
+# text alone, so a new input changes the pick only when it ranks among the n (one input out, itself in) and a removed one only
+# when it was in it. The hash: h = (h * 131 + byte) mod 4294967291 over the bytes (LC_ALL=C), then twice h = (h * 1000003 + 1)
+# mod 4294967291, so inputs that differ in their last byte (run/c1 .. run/c9) do not get neighbouring ranks; below 2^53 at
+# every step, so awk's doubles keep it exact on every awk.
 pick() {
   LC_ALL=C awk -v seed="$1" '
-    BEGIN { for (i = 1; i < 256; i++) o[sprintf("%c", i)] = i }
-    { s = seed " " $0; h = 0; for (i = 1; i <= length(s); i++) h = (h * 131 + o[substr(s, i, 1)]) % 4294967291
-      print h "\t" NR "\t" $0 }' |
-    LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2n | head -n 20 | LC_ALL=C sort -t "$(printf '\t')" -k2,2n | cut -f3-
+    BEGIN { for (i = 1; i < 256; i++) o[sprintf("%c", i)] = i; p = 4294967291 }
+    { s = $0 " " seed; h = 0; for (i = 1; i <= length(s); i++) h = (h * 131 + o[substr(s, i, 1)]) % p
+      h = (h * 1000003 + 1) % p; h = (h * 1000003 + 1) % p; print h "\t" NR "\t" $0 }' |
+    LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k3 | awk -v n="${2:-20}" 'NR <= n' | LC_ALL=C sort -t "$(printf '\t')" -k2,2n | cut -f3-
 }
-# tests only: REEXPORT_SLICE=<seed> prints pick's slice of stdin and exits
-if [ -n "${REEXPORT_SLICE:-}" ]; then pick "$REEXPORT_SLICE"; exit 0; fi
+# tests only: REEXPORT_SLICE=<seed> [REEXPORT_PICK=<n>] prints pick's choice of stdin and exits
+if [ -n "${REEXPORT_SLICE:-}" ]; then pick "$REEXPORT_SLICE" "${REEXPORT_PICK:-20}"; exit 0; fi
 
 cases=tests/cases; tab="$(printf '\t')"
 [ -f "$cases/FREEZE.tsv" ] && [ -f "$cases/EXPORT.tsv" ] || { echo "reexport-check: no $cases/FREEZE.tsv or EXPORT.tsv" >&2; exit 2; }
@@ -178,6 +180,9 @@ $(awk -F'\t' '$1 == "export" { print $2 "\t" $3; exit }' "$cases/FREEZE.tsv")
 EOF
 [ -n "${sha:-}" ] || { echo "reexport-check: FREEZE.tsv has no export row" >&2; exit 2; }
 git cat-file -e "$sha^{commit}" 2> /dev/null || { echo "reexport-check: the export head $sha ($ref) is not in this clone; fetch it" >&2; exit 2; }
+# the freeze: the commit that added FREEZE.tsv (019 T20); its rows are the frozen files. Tests only: REEXPORT_FREEZE replaces it.
+freeze="${REEXPORT_FREEZE:-08fc8884bf1b597dae42ee025617f0b2ba9062b7}"
+git cat-file -e "$freeze:tests/cases/FREEZE.tsv" 2> /dev/null || { echo "reexport-check: the freeze commit $freeze is not in this clone; fetch it" >&2; exit 2; }
 
 mkdir -p tmp; w="$(mktemp -d "$root/tmp/reexport.XXXXXX")"
 awk -F'\t' 'NR > 1 && $2 != "shell" && $4 + 0 > 0 { print $2 "/" $1 }' "$cases/EXPORT.tsv" | LC_ALL=C sort -u > "$w/rows"
@@ -198,7 +203,7 @@ git grep -o -w -E "(class|record) [A-Za-z0-9_]+" "$sha" -- $src | sed "s|^$sha:|
 [ -f "$w/left" ] || : > "$w/left"
 # The replay (T59 part 2, scripts/selfhost/replay-csharp.sh): of the left-out classes and the flat kinds, ryes are the units it runs
 # through the C# CLI, rno (`<unit>\t<reason>`) the ones it does not. A flat kind's inputs (flat/<kind>) are its FREEZE.tsv rows
-# `tests/cases/<kind>/<path>.<ending>` outside the EXPORT.tsv classes, read as `<kind>/<path>.byn`.
+# `tests/cases/<kind>/<path>.<ending>` outside the EXPORT.tsv classes that the freeze has (below), read as `<kind>/<path>.byn`.
 bash scripts/selfhost/replay-csharp.sh --list > "$w/routes"
 awk -F'\t' -v left="$w/left" -v yes="$w/ryes" -v no="$w/rno" '
   BEGIN { while ((getline l < left) > 0) { L[l] = 1; order[++m] = l } }
@@ -209,19 +214,25 @@ awk -F'\t' -v left="$w/left" -v yes="$w/ryes" -v no="$w/rno" '
   }' "$w/routes"
 [ -f "$w/ryes" ] || : > "$w/ryes"; [ -f "$w/rno" ] || : > "$w/rno"
 mkdir -p "$w/flat"
+# Frozen inputs only: a flat kind reads the FREEZE.tsv rows whose path the freeze's FREEZE.tsv has (frozen), and an emit line
+# counts when its input is in the freeze's tree, so a case added since (recorded by the self-hosted compiler) is not replayed.
+git show "$freeze:tests/cases/FREEZE.tsv" | awk -F'\t' '$1 == "file" { print $3 }' > "$w/fpaths"
+git ls-tree -r --name-only "$freeze" -- tests/cases | sed 's|^tests/cases/||' > "$w/ftree"
+awk -F'\t' -v fp="$w/fpaths" -v late="$w/late" 'BEGIN { while ((getline l < fp) > 0) f[l] = 1 }
+  $1 != "file" || ($3 in f) { print; next } { n++ } END { print n + 0 > late }' "$cases/FREEZE.tsv" > "$w/frozen"
 for kind in $(grep -v / "$w/ryes"); do
   case "$kind" in
     (emit) sed -n 's/^[^ ]*  /emit /p' "$cases/emit/modes/expected.debug.sha256" "$cases/emit/exit/expected.diag.exitcode" 2> /dev/null |
-      LC_ALL=C sort -u > "$w/flat/emit"; continue ;;
+      awk -v ft="$w/ftree" 'BEGIN { while ((getline l < ft) > 0) f[l] = 1 } ($2 in f)' | LC_ALL=C sort -u > "$w/flat/emit"; continue ;;
     (run|style|new|out)
       awk -F'\t' -v k="$kind" '$1 == "file" { p = substr($3, 13); if (index(p, k "/") != 1 || p !~ /\.(stdout|stderr|exitcode|color|plain|ascii|tree|json)$/) next
-        sub(/\.[a-z]+$/, "", p); sub(/\/main$/, "", p); print "golden " p }' "$cases/FREEZE.tsv" | LC_ALL=C sort -u > "$w/flat/$kind"; continue ;;
+        sub(/\.[a-z]+$/, "", p); sub(/\/main$/, "", p); print "golden " p }' "$w/frozen" | LC_ALL=C sort -u > "$w/flat/$kind"; continue ;;
     (parse) e=ast ;; (typed) e=types ;; (diag) e=diag ;; (*) e="" ;;
   esac
   awk -F'\t' -v k="$kind" -v e="$e" -v rows="$w/rows" '
     BEGIN { while ((getline l < rows) > 0) cls[l] = 1 }
     $1 == "file" { p = substr($3, 13); n = split(p, a, "/"); if (a[1] != k || (k "/" a[2]) in cls || n < 2) next
-      if (substr(p, length(p) - length(e)) != "." e) next; print k " " substr(p, 1, length(p) - length(e)) "byn" }' "$cases/FREEZE.tsv" |
+      if (substr(p, length(p) - length(e)) != "." e) next; print k " " substr(p, 1, length(p) - length(e)) "byn" }' "$w/frozen" |
     LC_ALL=C sort > "$w/flat/$kind"
 done
 : > "$w/rsel"
@@ -244,19 +255,17 @@ else
   awk -F'\t' 'NR > 1 && $4 + 0 > 2000 { print $2 "/" $1 }' "$cases/EXPORT.tsv" | LC_ALL=C sort -u > "$w/bigrows"
   grep -vxF -f "$w/bigrows" "$w/all" > "$w/small"; grep -xF -f "$w/bigrows" "$w/all" > "$w/big"
   for kind in $(cut -d/ -f1 "$w/all" | uniq); do
-    k=$(grep -c "^$kind/" "$w/small"); h=$(printf '%s %s' "$seed" "$kind" | cksum | cut -d' ' -f1)
-    [ "$k" -gt 0 ] || { echo "reexport-check: $kind has no weekly class (each is over 2,000 cases; --full or --class checks it)" >> "$w/nokind"; continue; }
-    grep "^$kind/" "$w/small" | sed -n "$((h % k + 1))p" >> "$w/sel"
+    grep -q "^$kind/" "$w/small" || { echo "reexport-check: $kind has no weekly class (each is over 2,000 cases; --full or --class checks it)" >> "$w/nokind"; continue; }
+    grep "^$kind/" "$w/small" | pick "$seed" 1 >> "$w/sel"
   done
-  # the weekly replay: per kind one replayed class, number 1 + (cksum of "S replay kind") mod n; per flat kind the slice (pick, above)
+  # the weekly replay: per kind one replayed class (pick 1, seed "S replay"); per flat kind the slice (pick, above)
   for kind in $(sed 's|/.*||' "$w/ryes" | uniq); do
-    h=$(printf '%s replay %s' "$seed" "$kind" | cksum | cut -d' ' -f1)
     if grep -qxF "$kind" "$w/ryes"; then
       [ -s "$w/flat/$kind" ] || continue
       pick "$seed" < "$w/flat/$kind" > "$w/slice.$kind"
       echo "flat/$kind" >> "$w/rsel"
     else
-      k=$(grep -c "^$kind/" "$w/ryes"); grep "^$kind/" "$w/ryes" | sed -n "$((h % k + 1))p" >> "$w/rsel"
+      grep "^$kind/" "$w/ryes" | pick "$seed replay" 1 >> "$w/rsel"
     fi
   done
   what="seed $seed"
@@ -273,6 +282,7 @@ done < "$w/rsel"
 echo "== reexport-check: export $ref ($(echo "$sha" | cut -c1-12)), $what: $(wc -l < "$w/sel" | tr -d ' ') classes"
 [ $full = 1 ] || sed 's/^/  /' "$w/sel"
 [ ! -f "$w/nokind" ] || cat "$w/nokind"
+[ "$(cat "$w/late")" = 0 ] || echo "reexport-check: $(cat "$w/late") FREEZE.tsv file rows were added after the freeze ($(echo "$freeze" | cut -c1-12)): no flat replay input reads them"
 if [ -s "$w/big" ]; then
   echo "reexport-check: left to --full (over 2,000 cases): $(wc -l < "$w/big" | tr -d ' ') classes"
   sed 's/^/  /' "$w/big"
