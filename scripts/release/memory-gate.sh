@@ -12,6 +12,8 @@
 # owner): the release gate samples one shard, laws-nightly.yml samples the full tree every night.
 #   --full   samples the full tree, with the caller's BAYAN_TEST_TIMEOUT_MS (required: the run takes hours).
 set -uo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 
 bound_shard=1/12; bound_ms=1800000
 case "${1:-}" in

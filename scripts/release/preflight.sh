@@ -15,6 +15,8 @@
 # --dry-run prints the steps and their commands and runs nothing.
 # Exit 1 when any step fails, 2 on a usage error. bash 3.2.
 set -uo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
 
