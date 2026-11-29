@@ -29,7 +29,7 @@ bayan/
     tests/                  the runtime's C tests
   bootstrap/                bayan.c and the runtime, the C that builds the self-hosted compiler
   lib/std/                  the standard library written in Bayān
-  tools/                    lex-diff, the syntax fuzzer and other tools
+  tools/                    lex-diff and the Bayān tool scripts
   tests/                    tests both compilers share
     cases/
       lex/        *.byn → *.tokens
@@ -85,6 +85,7 @@ error BYN2104: `total` is immutable
 
 - One input per case, expected output beside it; `bash scripts/test.sh` runs all.
 - Expected files (diffs reviewed like code) and what needs a `diag/` or `run/` case: `AGENTS.md`.
+- A commit that changes expected files changes nothing else and names its cause (spec 019 R14, `scripts/ci/golden-commit-check.sh`). Writer auto-commits split themselves by the same rule (`.claude/worker.json` `splitCommand`), and `worker.js land` runs the check before merging (`prelandCommand`).
 
 ### C emission
 
