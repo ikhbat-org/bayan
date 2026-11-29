@@ -1256,7 +1256,8 @@ i32 goldenTest(
     let parallel = workers > 1 && Target.os != "windows"
     if driver != ""
             && (snap != "" && cases.length > 0 || cases.length > 1 && (parallel || cases.length > goldenWorkerBatch)) {
-        // the workers build the programs first, in processes of their own (`goldenPrebuildWorker`); one at a time (`--jobs 1`, Windows), a
+        // the workers build the programs first, in processes of their own (`goldenPrebuildWorker`): as many at once as `--jobs` asks for, one
+        // per prebuild slice (020 T2), or one at a time (`--jobs 1`, Windows); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
         goldenJobs(cases, by: exe, for: limitMs, as: parallel ? workers : 1, to: ref results, buildMs: buildMs, listed: listing)
@@ -1378,15 +1379,18 @@ void goldenPrint(in GoldenResult r) uses alloc, console {
 }
 
 // `--jobs N` (spec 019 T5, R4). The runtime runs one child at a time (`Io.run` waits; spec §13: 0.x has no thread or task), so the N at once
-// are N processes `exe test --golden-worker` that one `sh` starts and waits for, as xUnit runs test classes on up to `maxParallelThreads`
-// threads (csharp/tests/Bayan.Tests/xunit.runner.json: 4). Worker k runs the cases whose index is k modulo N, each through `goldenResult`, and
+// are N processes `exe test --golden-prebuild` and then N `exe test --golden-worker` that one `sh` starts and waits for, as xUnit runs test
+// classes on up to `maxParallelThreads` threads (csharp/tests/Bayan.Tests/xunit.runner.json: 4). The prebuild runs as N processes at once
+// (020 T2), process k with slice `k` of `N` (`goldenWritePrebuildSlices`), all waited for before any worker starts, so a case clock still
+// starts only after every build. Worker k runs the cases whose index is k modulo N, each through `goldenResult`, and
 // writes each result to a file named for its index; the parent reads them back in case order. Windows has no `sh`, so there the cases run one at
 // a time, through one worker the driver restarts itself (`goldenWorkerOne`) when there are more than `goldenWorkerBatch`. Each case keeps its own work directory under tmp/ (`goldenFlat`, the style shape, the scaffold and output fact), so two never share one.
 
-/// `sh -c` text: runs `$1 test --golden-prebuild $3 $1 $5` while it exits `goldenWorkerMore`, stderr in `$3`/err-prebuild; then starts
+/// `sh -c` text: starts `$1 test --golden-prebuild $3 <k> $2 $1 $5` for k from 0 to `$2 - 1`, in the background, stdout dropped and stderr in
+/// `$3`/err-prebuild-<k>, each started again while it exits `goldenWorkerMore`, and waits for all of them; then, every build done, starts
 /// `$1 test --golden-worker $3 <k> $2 $4` for k from 0 to `$2 - 1`, in the background, stdout dropped and stderr in `$3`/err-<k>, again while it
 /// exits `goldenWorkerMore`, and waits for all.
-const goldenWorkersScript: string = "while \"$1\" test --golden-prebuild \"$3\" \"$1\" \"$5\" >/dev/null 2>>\"$3/err-prebuild\"; [ $? -eq 75 ]; do :; done; k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-worker \"$3\" \"$k\" \"$2\" \"$4\" >/dev/null 2>>\"$3/err-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait"
+const goldenWorkersScript: string = "k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-prebuild \"$3\" \"$k\" \"$2\" \"$1\" \"$5\" >/dev/null 2>>\"$3/err-prebuild-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait; k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-worker \"$3\" \"$k\" \"$2\" \"$4\" >/dev/null 2>>\"$3/err-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait"
 
 /// A worker's (or the prebuild's) exit after `goldenWorkerBatch` cases with more left: the script starts it again, and it resumes at the index
 /// in `dir`/next-<k> (next-prebuild). A process keeps what it allocated until it ends (measured 2026-11-18: 300 reads of a 13 MB file, 3.9 GB),
@@ -1419,10 +1423,130 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
     }
 }
 
+/// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/prebuild-<k> for k in 0..n, putting a case in
+/// `prebuild-<its group mod n>`, its group numbered in case order. A group is what one prebuild process (`goldenPrebuildWorker`) builds for:
+/// through the driver `exe` every case is planned (`goldenProgramsCase` with `plan`, which builds nothing and names the key of each program
+/// its row of 019-export-runners.md builds), and two cases are joined when their plan keys share one, so every case that can name the same
+/// program — whatever its class, for a case line does not show its row's key inputs — lands in the one process that builds it: no program is
+/// built by two. A case naming several programs (a `parse` case of more than one expected shape) joins them all, so cases overlapping on any
+/// program are one group; a case naming none (its row builds no program, or its files cannot be read: it fails again in its worker, which
+/// reports it) is a group of its own. The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole
+/// program texts, and a collision can only join groups that share no program, never split one. The program cache's write is atomic anyway —
+/// the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn), so a program two processes
+/// built could not be torn — but the split is what keeps one builder per program.
+bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe) uses alloc, clock, env, fs, process {
+    return true if n <= 0
+    // like `goldenWriteSlices`: the slices are freed once written and each case's plan once its tokens are copied out, so no process holds
+    // the whole list or a program text
+    using let arena = Arena()
+    provide allocator: arena {
+        var slices = List<StrBuf>()
+        for _ in 0..n {
+            slices.append(StrBuf())
+        }
+        // the plan tokens seen, each joined to the head token of its group (`joined`, a union-find over programs), and each non-empty
+        // line's first token, or -1 when it names no program, in case order
+        var tokens = List<string>()
+        var joined = List<i64>()
+        var first = List<i64>()
+        for line in lines.parts(by: "\n") {
+            continue if line.length == 0
+            var fields: i64 = 0
+            var kind = ""
+            var input = ""
+            for f in line.parts(by: "\t") {
+                if fields == 0 {
+                    kind = f
+                } else if fields == 2 {
+                    input = f
+                }
+                fields += 1
+            }
+            var mine = List<i64>()
+            if fields >= 3 {
+                var named = StrBuf()
+                {
+                    using let inner = Arena()
+                    provide allocator: inner {
+                        for token in (goldenProgramsCase(kind, at: input, by: exe, prebuild: true, plan: true) ?? "").parts(by: "\n") {
+                            named.append($"{token}\n")
+                        }
+                    }
+                }
+                for token in named.finish().parts(by: "\n") {
+                    continue if token == ""
+                    var at: i64 = -1
+                    for t in 0..tokens.length {
+                        if tokens[t] == token {
+                            at = t
+                        }
+                    }
+                    if at < 0 {
+                        tokens.append(token)
+                        joined.append(tokens.length - 1)
+                        at = tokens.length - 1
+                    }
+                    if mine.length > 0 {
+                        // the token's group joined to the line's first one: every program the case names has one builder
+                        var root = at
+                        while joined[root] != root {
+                            root = joined[root]
+                        }
+                        var head = mine[0]
+                        while joined[head] != head {
+                            head = joined[head]
+                        }
+                        if root != head {
+                            joined[root] = head
+                        }
+                    }
+                    mine.append(at)
+                }
+            }
+            first.append(mine.length == 0 ? -1 : mine[0])
+        }
+        // the groups numbered by the first case of each; a root is never negative, so -1 - i names a case of its own
+        var seen = List<i64>()
+        var i: i64 = -1
+        for line in lines.parts(by: "\n") {
+            continue if line.length == 0
+            i += 1
+            var group: i64 = 0
+            if first[i] >= 0 {
+                var root = first[i]
+                while joined[root] != root {
+                    root = joined[root]
+                }
+                group = -1
+                for g in 0..seen.length {
+                    if seen[g] == root {
+                        group = g
+                    }
+                }
+                if group < 0 {
+                    seen.append(root)
+                    group = seen.length - 1
+                }
+            } else {
+                seen.append(-1 - i)
+                group = seen.length - 1
+            }
+            slices[group % n].append($"{line}\n")
+        }
+        var ok = true
+        for k in 0..n {
+            ok = ok && goldenWrote(Path.combine(dir, $"prebuild-{k}"), as: slices[k].finish())
+        }
+        return ok
+    }
+}
+
 /// `cases` run by `jobs` workers through the driver `exe`, each with the time limit `limitMs`, after their programs are built (each within
 /// `buildMs`): one result per case added to `results`, in case order. `listed` is the cases as their `<kind>\t<case>\t<input>` lines when the
 /// caller holds them (`goldenTest`), written as they are to `dir`/cases (the prebuild's list), and to `dir`/cases-<k> for each worker k only
-/// the lines whose index is k modulo the number of workers, so a worker holds its share alone. One worker runs with no `sh` (`goldenWorkerOne`). A case whose worker wrote no result (it could not start or stopped) fails with that worker's stderr, or naming the case it stopped on.
+/// the lines whose index is k modulo the number of workers, so a worker holds its share alone. More than one worker, and the builds run as
+/// that many prebuild processes at once (020 T2), each reading its own `dir`/prebuild-<k> (`goldenWritePrebuildSlices`), all finished before
+/// any worker starts; one worker keeps the serial `goldenPrebuildWorker` over `dir`/cases. A case whose worker wrote no result (it could not start or stopped) fails with that worker's stderr, or naming the case it stopped on.
 void goldenJobs(
     in List<GoldenCase> cases,
     by string exe,
@@ -1432,7 +1556,7 @@ void goldenJobs(
     i64 buildMs = goldenBuildLimitMs,
     string? listed = null
 )
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     let dir = Path.combine(Path.fullPath("tmp"), $"golden-jobs-{Io.monotonicNanos()}")
     deleteWorkDir(dir)
     var list = StrBuf()
@@ -1445,6 +1569,10 @@ void goldenJobs(
     let lines = listed ?? list.finish()
     var wrote = goldenWrote(Path.combine(dir, "cases"), as: lines)
     wrote = wrote && goldenWriteSlices(dir, from: lines, for: n)
+    // only the parallel prebuild reads slices; `goldenWorkerOne`'s serial one keeps `dir`/cases
+    if n > 1 {
+        wrote = wrote && goldenWritePrebuildSlices(dir, from: lines, for: n, by: exe)
+    }
     if wrote && n == 1 {
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
     } else if wrote {
@@ -1569,13 +1697,19 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
     return exitOk
 }
 
-/// `bayan test --golden-prebuild <dir> <exe> <buildMs>`: `goldenPrebuild` through the driver `exe` for the cases of `dir`/cases, at most
-/// `goldenWorkerBatch` exported ones from the index in `dir`/next-prebuild if there is one, then `goldenWorkerMore` when some are left.
-/// `exitUsage` on a bad number.
-i32 goldenPrebuildWorker(string dir, by string exe, for string limit) uses alloc, clock, env, fs, process {
+/// `bayan test --golden-prebuild <dir> <exe> <buildMs>`: slice 0 of 1, the cases of `dir`/cases, as `goldenWorkerOne` runs it. `bayan test
+/// --golden-prebuild <dir> <k> <n> <exe> <buildMs>`: slice `k` of `n`, the cases of `dir`/prebuild-<k> (`goldenWritePrebuildSlices`), the N
+/// prebuild processes of a `--jobs N` run. Both run `goldenPrebuild` through the driver `exe` for the exported cases of their slice, at most
+/// `goldenWorkerBatch` exported ones from the index in `dir`/next-prebuild (next-prebuild-<k>, slice `k` of more than one) if there is one,
+/// then `goldenWorkerMore` when some are left. `exitUsage` on a bad number.
+i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string k = "0", as string n = "1")
+        uses alloc, clock, env, fs, process {
     let buildMs = t9Digits(limit, until: 9223372036854775807) ?? return exitUsage
-    let text = Io.readText(Path.combine(dir, "cases")) catch return exitFailure
-    let next = Path.combine(dir, "next-prebuild")
+    let index = t9Digits(k, until: 2147483647) ?? return exitUsage
+    let count = t9Digits(n, until: 2147483647) ?? return exitUsage
+    return exitUsage if count == 0
+    let text = Io.readText(Path.combine(dir, count == 1 ? "cases" : $"prebuild-{index}")) catch return exitFailure
+    let next = Path.combine(dir, count == 1 ? "next-prebuild" : $"next-prebuild-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
     var i: i64 = 0
     var ran: i64 = 0
@@ -3345,6 +3479,156 @@ test "goldenWriteSlices writes one line per case with no empty line when the cas
         }
     }
     assert(ok && total == 3 && s0 == "lex\ta\ta.byn\nlex\tc\tc.byn\n" && s1 == "lex\tb\tb.byn\n")
+}
+
+test "goldenWritePrebuildSlices keeps every case that names one program in one slice, a class never split by program, and covers every case exactly once" {
+    let root = goldenPrebuildRoot("slices")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "0")
+    // two cases of one class and one of another: all three name the same `lexer` program, so all three land in one slice whatever their class
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    goldenPrebuildCase(root, for: "LexGolden-2", as: tokens)
+    let other = Path.combine(root, "cases/lex/SelfhostOtherLexerTests/LexGolden-3")
+    goldenWrite(other, for: "input.byn", as: "a\n")
+    goldenWrite(other, for: "expected.tokens", as: tokens)
+    // SelfhostLexerCaseTests builds the case's own input as its program, so this case alone names a second program
+    let own = Path.combine(root, "cases/lex/SelfhostLexerCaseTests/CaseGolden-1")
+    goldenWrite(own, for: "input.byn", as: "b\n")
+    goldenWrite(own, for: "expected.stdout", as: "")
+    let at = Path.combine(root, "cases")
+    var lines = StrBuf()
+    // the two groups interleaved, so a case's slice cannot come from its position in the listing
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n")
+    lines.append($"lex\tSelfhostLexerCaseTests/CaseGolden-1\t{own}\n")
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-2\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-2")}\n")
+    lines.append($"lex\tSelfhostOtherLexerTests/LexGolden-3\t{other}\n")
+    let text = lines.finish()
+    let ok = goldenWritePrebuildSlices(root, from: text, for: 2, by: exe)
+    let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
+    let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
+    let beyond = Io.readText(Path.combine(root, "prebuild-2")) catch "-"
+    goldenPrebuildClean(root)
+    assert(ok && beyond == "-")
+    // the shared program's group is numbered first (its case is), the own-program one second: slices 0 and 1
+    var shared = StrBuf()
+    for name in ["LexGolden-1", "LexGolden-2"] {
+        shared.append($"lex\tSelfhostLexerTests/{name}\t{Path.combine(at, $"lex/SelfhostLexerTests/{name}")}\n")
+    }
+    shared.append($"lex\tSelfhostOtherLexerTests/LexGolden-3\t{other}\n")
+    assert(s0 == shared.finish())
+    assert(s1 == $"lex\tSelfhostLexerCaseTests/CaseGolden-1\t{own}\n")
+    for line in text.parts(by: "\n") {
+        if line.length > 0 {
+            var times = 0
+            for s in [s0, s1] {
+                for kept in s.parts(by: "\n") {
+                    times += kept == line ? 1 : 0
+                }
+            }
+            assert(times == 1)
+        }
+    }
+}
+
+test "goldenWritePrebuildSlices joins a case naming two programs to the cases naming either, one group for all" {
+    let root = goldenPrebuildRoot("union")
+    let exe = goldenPrebuildFake(root, as: "echo ran", for: "0")
+    // the `parse` rows of 019-export-runners.md: `expected.ast` runs the bare `parser` program, `expected.collectors` the parser plus
+    // CollectorsProgram.byn as its main; the middle case names both, so the cases naming either share a group with it
+    goldenWrite(root, for: "cases/programs/SelfhostParserTests.CollectorsProgram.byn", as: "void collectors() {}\n")
+    for name in ["AstOnly", "CollectorsOnly"] {
+        let dir = Path.combine(root, $"cases/parse/SelfhostParserTests/{name}")
+        goldenWrite(dir, for: "input.byn", as: "a\n")
+    }
+    goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly"), for: "expected.ast", as: "ast\n")
+    goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly"), for: "expected.collectors", as: "== x\n")
+    let both = Path.combine(root, "cases/parse/SelfhostParserTests/Both")
+    goldenWrite(both, for: "input.byn", as: "a\n")
+    goldenWrite(both, for: "expected.ast", as: "ast\n")
+    goldenWrite(both, for: "expected.collectors", as: "== x\n")
+    var lines = StrBuf()
+    // the case naming one program first, the other second and both third: a split by whole key list would put the first two apart
+    lines.append($"parse\tSelfhostParserTests/AstOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly")}\n")
+    lines.append($"parse\tSelfhostParserTests/CollectorsOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly")}\n")
+    lines.append($"parse\tSelfhostParserTests/Both\t{both}\n")
+    let text = lines.finish()
+    let ok = goldenWritePrebuildSlices(root, from: text, for: 2, by: exe)
+    let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
+    let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
+    goldenPrebuildClean(root)
+    // one group, so one slice holds all three and the other holds none
+    assert(ok && s0 == text && s1 == "")
+}
+
+test "a prebuild process reads its prebuild-<k>, resumes at next-prebuild-<k>, and refuses a bad k, n or build limit" {
+    let root = goldenPrebuildRoot("worker")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "0")
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    let dir = Path.combine(root, "jobs")
+    let line = $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(root, "cases/lex/SelfhostLexerTests/LexGolden-1")}\n"
+    var list = StrBuf()
+    for _ in 0..goldenWorkerBatch + 3 {
+        list.append(line)
+    }
+    goldenWrite(dir, for: "prebuild-1", as: list.finish())
+    goldenWrite(dir, for: "next-prebuild-1", as: "2\n")
+    let first = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "1", as: "4")
+    let next = Io.readText(Path.combine(dir, "next-prebuild-1")) catch "-"
+    let second = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "1", as: "4")
+    let builds = goldenPrebuildBuilds(root).length
+    // slice 0 of 1 is the whole list, `dir`/cases, whatever slices are on disk
+    goldenWrite(dir, for: "cases", as: line)
+    let whole = goldenPrebuildWorker(dir, by: exe, for: "600000")
+    let missing = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "0", as: "2")
+    let badK = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "x", as: "4")
+    let badN = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "1", as: "0")
+    let badLimit = goldenPrebuildWorker(dir, by: exe, for: "x", at: "1", as: "4")
+    goldenPrebuildClean(root)
+    assert(first == goldenWorkerMore && next == $"{goldenWorkerBatch + 2}\n" && second == exitOk)
+    assert(builds == 1 && whole == exitOk && missing == exitFailure)
+    assert(badK == exitUsage && badN == exitUsage && badLimit == exitUsage)
+}
+
+test "the jobs script starts one prebuild process per worker and waits for all of them before any worker starts" {
+    if Target.os == "windows" {
+        todo("the script and the fake driver are `sh` scripts")
+    }
+    let root = Path.combine(Path.fullPath("tmp"), "golden-jobs-script")
+    goldenJobsFixture(root)
+    let fake = Path.combine(Path.fullPath("tmp"), "golden-jobs-script-fake")
+    deleteWorkDir(fake)
+    // the fake prebuild of slice k sleeps, then marks k done; a worker started before every prebuild ended records it. The done paths are
+    // double-quoted so the shell expands $4 and $k: single quotes would touch one file literally named `done-$4`, never `done-0..3`
+    let body = $"[ \"$1\" = version ] && {{ echo 'bayan fake'; exit 0; }}\n[ \"$2\" = --golden-prebuild ] && {{ echo \"prebuild $4\" >> '{fake}/log'; sleep 1; touch \"{fake}/done-$4\"; exit 0; }}\n[ \"$2\" = --golden-worker ] || exit 1\nfor k in 0 1 2 3; do [ -f \"{fake}/done-$k\" ] || echo \"worker $4 before prebuild $k ended\" >> '{fake}/log'; done\nawk -v d=\"$3\" -v k=\"$4\" -v n=\"$5\" '{{ i = NR - 1; if (i % n == k) {{ f = d \"/\" i; print \"passed\" > f; close(f) }} }}' \"$3/cases\""
+    let exe = goldenCliFake(fake, for: "bayan", as: body)
+    var results = List<GoldenResult>()
+    let none = List<string>()
+    let exit = goldenTest(root, by: none, for: 60000, to: ref results, jobs: 4, quiet: true, driverPath: exe)
+    let log = Io.readText(Path.combine(fake, "log")) catch "-"
+    var prebuilds = List<string>()
+    for line in goldenLines(log) {
+        if line.startsWith("prebuild ") {
+            prebuilds.append(line)
+        }
+    }
+    deleteWorkDir(root)
+    deleteWorkDir(fake)
+    assert(exit == exitOk && results.length == 5)
+    for r in results {
+        assert(r.status == "passed")
+    }
+    assert(prebuilds.length == 4)
+    for k in 0..4 {
+        var seen = false
+        for p in prebuilds {
+            seen = seen || p == $"prebuild {k}"
+        }
+        assert(seen)
+    }
+    assert(!log.contains("before prebuild"))
 }
 
 test "--jobs 8 fails the changed case naming its path and the expected and actual fourth line, the others passing" {
