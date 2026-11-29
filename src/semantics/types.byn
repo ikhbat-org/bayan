@@ -595,27 +595,34 @@ public Type internState(ref Ctx c, by StructId s, for in List<VariantId> states)
 
 /// The C# `ErrorUnionType.Of`: one set and no exclusions returns the set itself.
 public Type errorUnionOf(ref Ctx c, for in List<ErrorSetId> sets, as in List<VariantId> excluded) uses alloc {
-    return markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in List<string>())
+    let none = List<ErrorSetId>()
+    return markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in List<string>(), through: in none)
 }
 
-/// errorUnionOf carrying `marked`, the names of the compositions marked `extensible` it is or is composed from. A
-/// marked composition is its own type, so the mark stays off its members and off the same sets composed unmarked
+/// errorUnionOf carrying `marked`, the names of the compositions marked `extensible` it is or is composed from, and
+/// `markedSets`, the sets those marks cover. A marked composition is its own type, so the mark stays off its members and off the same sets composed unmarked
 /// (spec 026 R3).
 public Type markedErrorUnionOf(
     ref Ctx c,
     for in List<ErrorSetId> sets,
     as in List<VariantId> excluded,
-    by in List<string> marked
+    by in List<string> marked,
+    through in List<ErrorSetId> markedSets
 ) uses alloc {
     return errorSetTypeOf(sets[0]) if sets.length == 1 && excluded.length == 0 && marked.length == 0
     let names = marked.joined(by: ",")
-    let mark = marked.length > 0 ? $"|extensible {names}" : ""
+    let mark = marked.length > 0 ? $"|extensible {names}|{joinIds(in markedSets)}" : ""
     let key = $"{joinIds(in sets)}|{joinIds(in excluded)}{mark}"
     let found = c.errorUnionIntern.tryGet(at: key)
     return makeType(.errorUnion, at: found) if found is not null
     let id = c.errorUnionTypes.length
     c.errorUnionTypes.append(
-        ErrorUnionData { sets: copyIds(in sets), excluded: copyIds(in excluded), marked: copyStrings(in marked) },
+        ErrorUnionData {
+            sets: copyIds(in sets),
+            excluded: copyIds(in excluded),
+            marked: copyStrings(in marked),
+            markedSets: copyIds(in markedSets),
+        },
     )
     c.errorUnionIntern[key] = id
     return makeType(.errorUnion, at: id)

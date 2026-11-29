@@ -1,0 +1,35 @@
+// Spec 026 R7: a composition that inherits a mark still checks its closed members outside the mark case by case;
+// the missing `Deeper.d` arm is BYN2410 next to the BYN2412 for `Marked`.
+union error Closed {
+    a
+}
+
+union error Other {
+    b
+}
+
+union error Extra {
+    c
+}
+
+union error Deeper {
+    d
+}
+
+union error extensible Marked = Closed, Other
+
+union error Outer = Marked, Extra
+
+union error Nested = Outer, Deeper
+
+i64 parse(i64 n) fails Nested {
+    fail Closed.a if n == 0
+    fail Extra.c if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    Closed.a => 1,
+    Other.b => 2,
+    Extra.c => 3,
+}

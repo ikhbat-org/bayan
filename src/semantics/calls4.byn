@@ -58,24 +58,39 @@ bool checkExhaustive(
     let unwrapped = unwrap(ref c, for: type)
     var open = List<string>()
     var openKeys = List<string>()
-    // A marked composition cannot be named as an arm pattern (spec 026 OQ6), so its label offers only `_`.
-    var whole = false
+    // A marked composition cannot be named as an arm pattern (spec 026 OQ6), so its label offers only `_`. Every mark
+    // is named in one BYN2412; the sets outside every mark follow the per-set rules.
+    var whole = ""
     if isExtensibleError(ref c, for: type) {
         if kindOf(unwrapped) == .errorSet {
             if !listContains(in named, by: typeIndex(unwrapped)) {
                 open.append(typeDisplay(ref c, by: unwrapped))
             }
-        } else if c.errorUnionTypes[typeIndex(unwrapped)].marked.length > 0 {
-            for name in copyStrings(in c.errorUnionTypes[typeIndex(unwrapped)].marked) {
-                open.append(name)
-            }
-            whole = true
         } else {
+            let marks = copyStrings(in c.errorUnionTypes[typeIndex(unwrapped)].marked)
+            let markedSets = copyIds(in c.errorUnionTypes[typeIndex(unwrapped)].markedSets)
+            if marks.length > 0 {
+                var sb = StrBuf()
+                for i in 0..marks.length {
+                    if i > 0 {
+                        sb.append(" | ")
+                    }
+                    sb.append(marks[i])
+                }
+                whole = $"{sb.finish()}"
+                open.append(whole)
+                for set in markedSets {
+                    for v in copyIds(in c.errorSets[set].variants) {
+                        openKeys.append(t39VariantKey(ref c, for: v, as: type))
+                    }
+                }
+            }
             var sets = List<ErrorSetId>()
             for s in c.errorUnionTypes[typeIndex(unwrapped)].sets {
                 sets.append(s)
             }
             for set in sets {
+                continue if listContains(in markedSets, by: set)
                 continue if !c.errorSets[set].extensible || listContains(in named, by: set)
                 open.append(displayNameAmong(ref c, by: set, for: in sets))
                 for v in copyIds(in c.errorSets[set].variants) {
@@ -91,7 +106,7 @@ bool checkExhaustive(
             for: .extensibleNeedsFallback,
             at: span,
             by: (name, caught ? "catch switch" : "switch", "", "", ""),
-            label: whole ? "no `_ => …` arm" : $"no `_ => …` or `{name} e => …` arm",
+            label: name == whole ? "no `_ => …` arm" : $"no `_ => …` or `{name} e => …` arm",
             help: $"`{name}` may gain cases in a later version",
         )
     }
