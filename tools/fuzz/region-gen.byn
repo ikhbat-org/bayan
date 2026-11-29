@@ -1,0 +1,907 @@
+#!/usr/bin/env bayan
+// What: region/borrow fuzz generator (plan 023, step 1). Writes one type-correct program per case as
+// `<out>/case-NNNN/main.byn`, for checking region analysis against oracles.
+//
+// Usage: bayan run tools/fuzz/region-gen.byn -- --seed <u64> --count <n> --out <dir>
+//
+// Each case is a typed AST built from a scope table (locals by type and mutability), then printed. Its constructs are
+// those of tests/cases/diag borrow/region cases: struct `Box` (i64 field, List<i64> field, a `view()` borrow and a
+// `ref this` method `push`), optionally a second struct with a StrBuf field (BYN3001); locals of i64, List<i64>, Box,
+// ReadOnlySpan<i64> and string; field borrows passed to or returned from helpers; field mutation while a borrow is live;
+// `ref` parameters; `stackalloc` buffers (an i64 span, and the bytes of a StrBuf); an arena block copying a string;
+// `defer`; if/else; `for` (0-3 trips); `while` with `break if`; length-guarded indexing; and calls from each function
+// only to helpers declared before it, so none recurses.
+// Bounds: 2-4 functions (main plus 1-3 helpers), 1-2 structs, block nesting <= 3, and in every generated function
+// 3-6 local declarations (let/var, not loop variables or parameters) and 8-20 statements, counted as body lines
+// other than `{`, `}` and `} else {`. The struct methods are fixed one-line members, not generated functions.
+// Expected diagnostics are the region/borrow codes BYN3001-BYN3006 (src/semantics/codes.byn: reported from
+// src/semantics/region2.byn and, for BYN3001, declare2.byn). Case k's sub-seed is splitmix(seed ^ (k * phi)), so case
+// k is the same whatever `--count` is.
+
+const phi: u64 = 0x9E3779B97F4A7C15
+
+// ---------- SplitMix64 ----------
+
+struct Rng {
+    u64 state
+
+    u64 step(ref this) {
+        this.state = this.state +% phi
+        var z = this.state
+        z = (z ^ (z >> 30)) *% 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) *% 0x94D049BB133111EB
+        return z ^ (z >> 31)
+    }
+
+    i64 next(ref this, i64 n) => i64(this.step() % u64(n))
+
+    i64 range(ref this, i64 lo, to i64 hi) => lo + this.next(hi - lo + 1)
+
+    bool odds(ref this, i64 percent) => this.next(100) < percent
+}
+
+/// The per-case sub-seed: one SplitMix64 step from `seed xor (index * phi)`.
+u64 caseSeed(u64 seed, for i64 index) {
+    var rng = Rng { state: seed ^ (u64(index) *% phi) }
+    return rng.step()
+}
+
+List<u64> caseSeeds(u64 seed, for i64 count) uses alloc {
+    var seeds = List<u64>()
+    var i: i64 = 0
+    while i < count {
+        seeds.append(caseSeed(seed, for: i))
+        i += 1
+    }
+    return seeds
+}
+
+// ---------- Typed AST ----------
+
+const tyI64: i64 = 1
+const tyList: i64 = 2
+const tySpan: i64 = 3
+const tyBox: i64 = 4
+const tyText: i64 = 5
+const tyArena: i64 = 6
+const tyBytes: i64 = 7
+
+const eLit: i64 = 0
+const eLocal: i64 = 1
+const eField: i64 = 2
+const eSpan: i64 = 3
+const eCall: i64 = 4
+const eMethod: i64 = 5
+const eLength: i64 = 6
+const eAdd: i64 = 7
+const eIndex: i64 = 8
+
+const sDecl: i64 = 0
+const sAssign: i64 = 1
+const sSetField: i64 = 2
+const sAppend: i64 = 3
+const sPrint: i64 = 4
+const sIf: i64 = 5
+const sFor: i64 = 6
+const sWhile: i64 = 7
+const sBreak: i64 = 8
+const sDefer: i64 = 9
+const sPush: i64 = 10
+const sFill: i64 = 11
+const sArena: i64 = 12
+const sText: i64 = 13
+const sStack: i64 = 14
+const sPrintText: i64 = 15
+const sAppendItems: i64 = 16
+
+const fTotal: i64 = 0
+const fPass: i64 = 1
+const fFill: i64 = 2
+const fTail: i64 = 3
+const fMain: i64 = 4
+
+/// One expression node; `ty` is its type, `a`/`b` are operand ids into `Gen.exprs` (or -1).
+struct Expr {
+    i64    ty   = -1
+    i64    kind = -1
+    i64    num  = 0
+    string name = ""
+    i64    a    = -1
+    i64    b    = -1
+}
+
+/// One statement. `local` is a `Gen.locals` id (the declared, assigned, mutated or loop local); `aux` a second one
+/// (the arena, the StrBuf bytes, or the string assigned); `a`/`b` are expression ids; `num` is the if operator, the
+/// trip count or the Box literal's `n`; `blk`/`blk2` are `Gen.blocks` ids.
+struct Stmt {
+    i64 kind  = -1
+    i64 local = -1
+    i64 aux   = -1
+    i64 aux2  = -1
+    i64 num   = 0
+    i64 a     = -1
+    i64 b     = -1
+    i64 blk   = -1
+    i64 blk2  = -1
+}
+
+/// A block body: the range `start`..`start + len` of `Gen.items`, each a statement id.
+struct Block {
+    i64 start
+    i64 len
+}
+
+/// One scope-table entry. `mutated` decides `var` over `let`; a `fixed` local (loop variable, by-value parameter)
+/// is never assigned or mutated; a `param` is not declared in the body.
+struct Local {
+    string name
+    i64    ty
+    bool   mutated = false
+    bool   fixed   = false
+    bool   param   = false
+}
+
+/// One generated function: its kind (signature), body block, return expression (or -1), and its measured size.
+struct Func {
+    i64 kind
+    i64 body  = -1
+    i64 ret   = -1
+    i64 lines = 0
+    i64 decls = 0
+}
+
+string opText(i64 op) {
+    if op == 0 { return ">" }
+    if op == 1 { return "<" }
+    return "=="
+}
+
+string indent(i64 depth) uses alloc {
+    var s = ""
+    var i: i64 = 0
+    while i < depth {
+        s = $"{s}    "
+        i += 1
+    }
+    return s
+}
+
+struct Gen {
+    Rng         rng
+    List<Expr>  exprs   = []
+    List<Stmt>  stmts   = []
+    List<i64>   items   = []
+    List<Block> blocks  = []
+    List<Local> locals  = []
+    List<i64>   visible = []
+    List<Func>  funcs   = []
+    i64         budget  = 0
+    i64         room    = 0
+    i64         decls   = 0
+    i64         loops   = 0
+    i64         names   = 0
+    bool        withNote = false
+    bool        canTotal = false
+    bool        canPass  = false
+    bool        canFill  = false
+    bool        canTail  = false
+
+    i64 addExpr(ref this, Expr e) uses alloc {
+        this.exprs.append(e)
+        return this.exprs.length - 1
+    }
+
+    i64 addLine(ref this, Stmt s) uses alloc {
+        this.stmts.append(s)
+        return this.stmts.length - 1
+    }
+
+    /// Adds a local to the scope; a body declaration (not a parameter or loop variable) counts against `room`.
+    i64 declare(ref this, string prefix, as i64 ty) uses alloc {
+        this.locals.append(Local { name: $"{prefix}{this.names}", ty: ty })
+        this.names += 1
+        let id = this.locals.length - 1
+        this.visible.append(id)
+        this.room -= 1
+        this.decls += 1
+        return id
+    }
+
+    i64 input(ref this, string name, as i64 ty) uses alloc {
+        this.locals.append(Local { name: name, ty: ty, fixed: ty != tyList, param: true })
+        let id = this.locals.length - 1
+        this.visible.append(id)
+        return id
+    }
+
+    i64 loopVar(ref this) uses alloc {
+        this.locals.append(Local { name: $"i{this.names}", ty: tyI64, fixed: true })
+        this.names += 1
+        let id = this.locals.length - 1
+        this.visible.append(id)
+        return id
+    }
+
+    void leave(ref this, i64 saved) {
+        while this.visible.length > saved { let _ = this.visible.removeLast() }
+    }
+
+    /// Visible locals of type `ty`; `changeable` keeps only those that may be assigned or mutated.
+    List<i64> ofType(ref this, i64 ty, bool changeable) uses alloc {
+        var found = List<i64>()
+        for id in this.visible {
+            let l = this.locals[id]
+            if l.ty == ty && !(changeable && l.fixed) { found.append(id) }
+        }
+        return found
+    }
+
+    i64 pick(ref this, ReadOnlySpan<i64> ids) => ids[this.rng.next(ids.length)]
+
+    i64 localRef(ref this, i64 id) uses alloc {
+        let l = this.locals[id]
+        return this.addExpr(Expr { ty: l.ty, kind: eLocal, name: l.name, num: id })
+    }
+
+    i64 literal(ref this, i64 v) uses alloc => this.addExpr(Expr { ty: tyI64, kind: eLit, num: v })
+
+    i64 field(ref this, i64 box, for string name, as i64 ty) uses alloc {
+        let base = this.localRef(box)
+        return this.addExpr(Expr { ty: ty, kind: eField, name: name, a: base })
+    }
+
+    i64 call(ref this, string name, as i64 ty, for i64 arg) uses alloc => this.addExpr(Expr { ty: ty, kind: eCall, name: name, a: arg })
+
+    /// A `ReadOnlySpan<i64>` value: a Box field borrow (`.xs.span`, `.view()`, `tail`), a list's span or a span local,
+    /// sometimes through `pass`.
+    i64 makeSpan(ref this) uses alloc {
+        let boxes = this.ofType(tyBox, changeable: false)
+        let lists = this.ofType(tyList, changeable: false)
+        let spans = this.ofType(tySpan, changeable: false)
+        var e: i64 = -1
+        let r = this.rng.next(10)
+        if (r < 5 && boxes.length > 0) || (lists.length == 0 && spans.length == 0) {
+            let box = this.pick(boxes.span)
+            let how = this.rng.next(this.canTail ? 3 : 2)
+            if how == 0 {
+                e = this.addExpr(Expr { ty: tySpan, kind: eSpan, a: this.field(box, for: "xs", as: tyList) })
+            } else if how == 1 {
+                e = this.addExpr(Expr { ty: tySpan, kind: eMethod, name: "view", a: this.localRef(box) })
+            } else {
+                e = this.call("tail", as: tySpan, for: this.localRef(box))
+            }
+        } else if (r < 8 && lists.length > 0) || spans.length == 0 {
+            e = this.addExpr(Expr { ty: tySpan, kind: eSpan, a: this.localRef(this.pick(lists.span)) })
+        } else {
+            e = this.localRef(this.pick(spans.span))
+        }
+        if this.canPass && this.rng.odds(25) { e = this.call("pass", as: tySpan, for: e) }
+        return e
+    }
+
+    i64 makeI64(ref this, i64 depth) uses alloc {
+        let ints = this.ofType(tyI64, changeable: false)
+        let boxes = this.ofType(tyBox, changeable: false)
+        let r = this.rng.next(depth >= 2 ? 7 : 9)
+        if r == 0 || r == 1 { return this.literal(this.rng.range(0, to: 9)) }
+        if r == 2 && ints.length > 0 { return this.localRef(this.pick(ints.span)) }
+        if r == 3 && boxes.length > 0 { return this.field(this.pick(boxes.span), for: "n", as: tyI64) }
+        if r == 4 { return this.addExpr(Expr { ty: tyI64, kind: eLength, a: this.makeSpan() }) }
+        if r == 5 && this.canTotal { return this.call("total", as: tyI64, for: this.makeSpan()) }
+        if r == 6 { return this.addExpr(Expr { ty: tyI64, kind: eIndex, a: this.makeSpan(), num: this.rng.range(0, to: 3) }) }
+        if r == 7 {
+            let x = this.makeI64(depth + 1)
+            return this.addExpr(Expr { ty: tyI64, kind: eAdd, a: x, b: this.makeI64(depth + 1) })
+        }
+        if ints.length > 0 { return this.localRef(this.pick(ints.span)) }
+        return this.literal(this.rng.range(0, to: 9))
+    }
+
+    /// The left side of a condition: never a literal or a sum, which could fold it to a constant (BYN2405).
+    i64 makeTest(ref this) uses alloc {
+        let x = this.makeI64(0)
+        let k = this.exprs[x].kind
+        if k != eLit && k != eAdd { return x }
+        return this.addExpr(Expr { ty: tyI64, kind: eLength, a: this.makeSpan() })
+    }
+
+    i64 makeBox(ref this) uses alloc {
+        let id = this.declare("b", as: tyBox)
+        return this.addLine(Stmt { kind: sDecl, local: id, num: this.rng.range(0, to: 3) })
+    }
+
+    i64 makeBinding(ref this) uses alloc {
+        let r = this.rng.next(10)
+        if r < 3 {
+            let init = this.makeI64(0)
+            return this.addLine(Stmt { kind: sDecl, local: this.declare("a", as: tyI64), a: init })
+        }
+        if r < 5 { return this.addLine(Stmt { kind: sDecl, local: this.declare("l", as: tyList) }) }
+        if r < 6 { return this.makeBox() }
+        if r < 7 { return this.addLine(Stmt { kind: sDecl, local: this.declare("t", as: tyText) }) }
+        if r < 8 { return this.addLine(Stmt { kind: sStack, local: this.declare("buf", as: tySpan), num: this.rng.range(1, to: 4) }) }
+        let init = this.makeSpan()
+        return this.addLine(Stmt { kind: sDecl, local: this.declare("s", as: tySpan), a: init })
+    }
+
+    /// A list place to change: a changeable list local (or `ref` parameter) or a changeable Box's `.xs`; -1 if none.
+    i64 listPlace(ref this) uses alloc {
+        let lists = this.ofType(tyList, changeable: true)
+        let boxes = this.ofType(tyBox, changeable: true)
+        if lists.length > 0 && (boxes.length == 0 || this.rng.odds(40)) {
+            let id = this.pick(lists.span)
+            this.locals[id].mutated = true
+            return this.localRef(id)
+        }
+        if boxes.length == 0 { return -1 }
+        let box = this.pick(boxes.span)
+        this.locals[box].mutated = true
+        return this.field(box, for: "xs", as: tyList)
+    }
+
+    /// A string to assign: a visible string local or -1.
+    i64 textTarget(ref this) uses alloc {
+        let texts = this.ofType(tyText, changeable: true)
+        if texts.length == 0 || this.rng.odds(40) { return -1 }
+        let id = this.pick(texts.span)
+        this.locals[id].mutated = true
+        return id
+    }
+
+    /// One statement whose own lines (and its body's) fit in `budget`; nested blocks only below depth 3.
+    i64 makeLine(ref this, i64 depth) uses alloc {
+        let r = this.rng.next(20)
+        let nest = depth < 3
+        if r < 3 && this.room > 0 {
+            this.budget -= 1
+            return this.makeBinding()
+        }
+        if r < 6 {
+            let place = this.listPlace()
+            if place >= 0 {
+                this.budget -= 1
+                return this.addLine(Stmt { kind: sAppend, a: place, b: this.makeI64(0) })
+            }
+        }
+        if r == 6 || r == 7 {
+            let boxes = this.ofType(tyBox, changeable: true)
+            if boxes.length > 0 {
+                let box = this.pick(boxes.span)
+                this.locals[box].mutated = true
+                this.budget -= 1
+                return this.addLine(Stmt { kind: r == 6 ? sSetField : sPush, local: box, a: this.makeI64(0) })
+            }
+        }
+        if r == 8 {
+            let ints = this.ofType(tyI64, changeable: true)
+            if ints.length > 0 {
+                let id = this.pick(ints.span)
+                this.locals[id].mutated = true
+                this.budget -= 1
+                return this.addLine(Stmt { kind: sAssign, local: id, a: this.makeI64(0) })
+            }
+        }
+        if r == 9 && this.canFill {
+            let place = this.listPlace()
+            if place >= 0 {
+                this.budget -= 1
+                return this.addLine(Stmt { kind: sFill, a: place, b: this.makeI64(0) })
+            }
+        }
+        if r == 10 {
+            this.budget -= 1
+            return this.addLine(Stmt { kind: sDefer, a: this.makeI64(0) })
+        }
+        if r == 11 && this.loops > 0 {
+            this.budget -= 1
+            let x = this.makeTest()
+            return this.addLine(Stmt { kind: sBreak, num: this.rng.next(3), a: x, b: this.makeI64(0) })
+        }
+        if r == 12 {
+            let texts = this.ofType(tyText, changeable: false)
+            if texts.length > 0 {
+                this.budget -= 1
+                return this.addLine(Stmt { kind: sPrintText, local: this.pick(texts.span) })
+            }
+        }
+        if r == 13 && nest && this.budget >= 3 {
+            this.budget -= 1
+            let x = this.makeTest()
+            let y = this.makeI64(0)
+            let op = this.rng.next(3)
+            this.budget -= 1
+            let thenBlk = this.makeBlock(depth + 1)
+            this.budget += 1
+            let elseBlk = this.makeBlock(depth + 1)
+            return this.addLine(Stmt { kind: sIf, num: op, a: x, b: y, blk: thenBlk, blk2: elseBlk })
+        }
+        if r == 14 && nest && this.budget >= 2 {
+            this.budget -= 1
+            let saved = this.visible.length
+            let iv = this.loopVar()
+            this.loops += 1
+            let body = this.makeBlock(depth + 1)
+            this.loops -= 1
+            this.leave(saved)
+            return this.addLine(Stmt { kind: sFor, local: iv, num: this.rng.range(0, to: 3), blk: body })
+        }
+        if r == 15 && nest && this.budget >= 4 && this.room > 0 {
+            this.budget -= 3
+            let w = this.declare("w", as: tyI64)
+            this.locals[w].mutated = true
+            this.locals[w].fixed = true
+            this.loops += 1
+            let body = this.makeBlock(depth + 1)
+            this.loops -= 1
+            return this.addLine(Stmt { kind: sWhile, local: w, num: this.rng.range(0, to: 3), blk: body })
+        }
+        if r == 16 && nest && this.budget >= 2 && this.room > 0 {
+            // { using let arenaN = Arena()  /  <text> = "word".copy(to: arenaN) or let tN = ...  /  body }
+            this.budget -= 2
+            let saved = this.visible.length
+            let arena = this.declare("arena", as: tyArena)
+            let target = this.textTarget()
+            var fresh: i64 = -1
+            if target < 0 && this.room > 0 { fresh = this.declare("t", as: tyText) }
+            let body = this.makeShortBlock(depth + 1)
+            this.leave(saved)
+            return this.addLine(Stmt { kind: sArena, local: arena, aux: target, aux2: fresh, blk: body })
+        }
+        if r == 17 && nest && this.budget >= 4 && this.room >= 2 {
+            // { let bytesN = stackalloc u8[16]  /  var sbN = StrBuf(bytesN)  /  sbN.append("word")  /  finish }
+            this.budget -= 4
+            let saved = this.visible.length
+            let bytes = this.declare("bytes", as: tyBytes)
+            let sb = this.declare("sb", as: tyBytes)
+            let target = this.textTarget()
+            var fresh: i64 = -1
+            if target < 0 && this.room > 0 { fresh = this.declare("t", as: tyText) }
+            let body = this.makeShortBlock(depth + 1)
+            this.leave(saved)
+            return this.addLine(Stmt { kind: sText, local: bytes, aux: target, aux2: fresh, num: sb, blk: body })
+        }
+        this.budget -= 1
+        return this.addLine(Stmt { kind: sPrint, a: this.makeI64(0) })
+    }
+
+    /// A nested block of 1-3 statements in its own scope (at least one: callers reserve its line); returns its id.
+    i64 makeBlock(ref this, i64 depth) uses alloc {
+        let saved = this.visible.length
+        let n = this.rng.range(1, to: 3)
+        var ids = List<i64>()
+        while ids.length < n && (ids.length == 0 || this.budget > 0) {
+            ids.append(this.makeLine(depth))
+        }
+        this.leave(saved)
+        return this.closeBlock(ids.span)
+    }
+
+    /// A block of 0-2 statements, used where the construct's own lines already make a body.
+    i64 makeShortBlock(ref this, i64 depth) uses alloc {
+        let saved = this.visible.length
+        let n = this.rng.range(0, to: 2)
+        var ids = List<i64>()
+        while ids.length < n && this.budget > 0 {
+            ids.append(this.makeLine(depth))
+        }
+        this.leave(saved)
+        return this.closeBlock(ids.span)
+    }
+
+    i64 closeBlock(ref this, ReadOnlySpan<i64> ids) uses alloc {
+        let start = this.items.length
+        for id in ids { this.items.append(id) }
+        this.blocks.append(Block { start: start, len: ids.length })
+        return this.blocks.length - 1
+    }
+
+    /// One function of `kind`: parameters, a prelude of a Box, an i64 and a list (3 locals), then statements up to
+    /// 8-20 lines and 3-6 locals, then the return.
+    void makeBody(ref this, i64 kind) uses alloc {
+        this.visible = List<i64>()
+        this.room = this.rng.range(3, to: 6)
+        this.decls = 0
+        let target = this.rng.range(8, to: 20)
+        this.budget = target
+        let hasReturn = kind == fTotal || kind == fPass || kind == fTail
+        if hasReturn { this.budget -= 1 }
+        var params = List<i64>()
+        if kind == fTotal || kind == fPass { params.append(this.input("values", as: tySpan)) }
+        if kind == fFill {
+            params.append(this.input("items", as: tyList))
+            params.append(this.input("step", as: tyI64))
+        }
+        if kind == fTail { params.append(this.input("b", as: tyBox)) }
+        var ids = List<i64>()
+        ids.append(this.makeBox())
+        let init = this.makeI64(0)
+        ids.append(this.addLine(Stmt { kind: sDecl, local: this.declare("a", as: tyI64), a: init }))
+        ids.append(this.addLine(Stmt { kind: sDecl, local: this.declare("l", as: tyList) }))
+        this.budget -= 3
+        if kind == fFill {
+            ids.append(this.addLine(Stmt { kind: sAppendItems }))
+            this.budget -= 1
+        }
+        while this.budget > 0 {
+            ids.append(this.makeLine(1))
+        }
+        var ret: i64 = -1
+        if kind == fTotal { ret = this.makeI64(0) }
+        if kind == fPass { ret = this.rng.odds(75) ? this.localRef(params[0]) : this.makeSpan() }
+        if kind == fTail { ret = this.field(params[0], for: "xs", as: tyList) }
+        let body = this.closeBlock(ids.span)
+        this.funcs.append(Func { kind: kind, body: body, ret: ret, lines: target, decls: this.decls })
+        if kind == fTotal { this.canTotal = true }
+        if kind == fPass { this.canPass = true }
+        if kind == fFill { this.canFill = true }
+        if kind == fTail { this.canTail = true }
+    }
+
+    string exprText(ref this, i64 id) uses alloc {
+        let e = this.exprs[id]
+        switch e.kind {
+            case eLit: return $"{e.num}"
+            case eLocal: return e.name
+            case eField: return $"{this.exprText(e.a)}.{e.name}"
+            case eSpan: return $"{this.exprText(e.a)}.span"
+            case eCall: return $"{e.name}({this.exprText(e.a)})"
+            case eMethod: return $"{this.exprText(e.a)}.{e.name}()"
+            case eLength: return $"{this.exprText(e.a)}.length"
+            case eAdd: return $"({this.exprText(e.a)} + {this.exprText(e.b)})"
+            case eIndex:
+                let s = this.exprText(e.a)
+                return $"({s}.length > {e.num} ? {s}[{e.num}] : 0)"
+        }
+        return "0"
+    }
+
+    /// The text to assign: `<target> = <value>` for an outer string, `let tN = <value>` for a fresh one.
+    string textLine(ref this, i64 target, by i64 fresh, from string value) uses alloc {
+        if target >= 0 { return $"{this.locals[target].name} = {value}" }
+        if fresh >= 0 { return $"let {this.locals[fresh].name} = {value}" }
+        return $"print({value})"
+    }
+
+    void emitLine(ref this, i64 id, to ref StrBuf sb, at i64 depth) uses alloc {
+        let s = this.stmts[id]
+        let pad = indent(depth)
+        let inner = indent(depth + 1)
+        switch s.kind {
+            case sDecl:
+                let l = this.locals[s.local]
+                let kw = l.mutated ? "var" : "let"
+                switch l.ty {
+                    case tyI64: sb.append($"{pad}{kw} {l.name}: i64 = {this.exprText(s.a)}\n")
+                    case tyList: sb.append($"{pad}{kw} {l.name} = List<i64>()\n")
+                    case tyBox: sb.append($"{pad}{kw} {l.name} = Box {{ n: {s.num}, xs: List<i64>() }}\n")
+                    case tySpan: sb.append($"{pad}let {l.name} = {this.exprText(s.a)}\n")
+                    case tyText: sb.append($"{pad}{kw} {l.name} = \"\"\n")
+                }
+            case sStack: sb.append($"{pad}let {this.locals[s.local].name} = stackalloc i64[{s.num}]\n")
+            case sAssign: sb.append($"{pad}{this.locals[s.local].name} = {this.exprText(s.a)}\n")
+            case sSetField: sb.append($"{pad}{this.locals[s.local].name}.n = {this.exprText(s.a)}\n")
+            case sPush: sb.append($"{pad}{this.locals[s.local].name}.push({this.exprText(s.a)})\n")
+            case sAppend: sb.append($"{pad}{this.exprText(s.a)}.append({this.exprText(s.b)})\n")
+            case sAppendItems: sb.append($"{pad}items.append(step)\n")
+            case sFill: sb.append($"{pad}fill(ref {this.exprText(s.a)}, by: {this.exprText(s.b)})\n")
+            case sPrint: sb.append($"{pad}print($\"{{{this.exprText(s.a)}}}\")\n")
+            case sPrintText: sb.append($"{pad}print({this.locals[s.local].name})\n")
+            case sDefer: sb.append($"{pad}defer print($\"{{{this.exprText(s.a)}}}\")\n")
+            case sBreak: sb.append($"{pad}break if {this.exprText(s.a)} {opText(s.num)} {this.exprText(s.b)}\n")
+            case sIf:
+                sb.append($"{pad}if {this.exprText(s.a)} {opText(s.num)} {this.exprText(s.b)} {{\n")
+                this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
+                sb.append($"{pad}}} else {{\n")
+                this.emitBlock(this.blocks[s.blk2], to: ref sb, at: depth + 1)
+                sb.append($"{pad}}}\n")
+            case sFor:
+                sb.append($"{pad}for {this.locals[s.local].name} in 0..{s.num} {{\n")
+                this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
+                sb.append($"{pad}}}\n")
+            case sWhile:
+                let w = this.locals[s.local].name
+                sb.append($"{pad}var {w}: i64 = 0\n")
+                sb.append($"{pad}while {w} < {s.num} {{\n")
+                this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
+                sb.append($"{inner}{w} += 1\n")
+                sb.append($"{pad}}}\n")
+            case sArena:
+                let a = this.locals[s.local].name
+                sb.append($"{pad}{{\n")
+                sb.append($"{inner}using let {a} = Arena()\n")
+                sb.append($"{inner}{this.textLine(s.aux, by: s.aux2, from: $"\"word\".copy(to: {a})")}\n")
+                this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
+                sb.append($"{pad}}}\n")
+            case sText:
+                let bytes = this.locals[s.local].name
+                let buf = this.locals[s.num].name
+                sb.append($"{pad}{{\n")
+                sb.append($"{inner}let {bytes} = stackalloc u8[16]\n")
+                sb.append($"{inner}var {buf} = StrBuf({bytes})\n")
+                sb.append($"{inner}{buf}.append(\"word\")\n")
+                sb.append($"{inner}{this.textLine(s.aux, by: s.aux2, from: $"{buf}.finish()")}\n")
+                this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
+                sb.append($"{pad}}}\n")
+        }
+    }
+
+    void emitBlock(ref this, Block blk, to ref StrBuf sb, at i64 depth) uses alloc {
+        var i = blk.start
+        while i < blk.start + blk.len {
+            this.emitLine(this.items[i], to: ref sb, at: depth)
+            i += 1
+        }
+    }
+
+    void emitBody(ref this, Func f, to ref StrBuf sb) uses alloc {
+        switch f.kind {
+            case fTotal: sb.append("i64 total(ReadOnlySpan<i64> values) {\n")
+            case fPass: sb.append("ReadOnlySpan<i64> pass(ReadOnlySpan<i64> values) {\n")
+            case fFill: sb.append("void fill(ref List<i64> items, by i64 step) {\n")
+            case fTail: sb.append("ReadOnlySpan<i64> tail(Box b) {\n")
+            case fMain: sb.append("void main() {\n")
+        }
+        this.emitBlock(this.blocks[f.body], to: ref sb, at: 1)
+        if f.ret >= 0 {
+            let text = this.exprText(f.ret)
+            sb.append(f.kind == fTail ? $"    return {text}.span\n" : $"    return {text}\n")
+        }
+        sb.append("}\n")
+    }
+
+    string programText(ref this) uses alloc {
+        var sb = StrBuf(capacity: 8192)
+        sb.append("struct Box {\n    i64 n\n    List<i64> xs\n\n    ReadOnlySpan<i64> view() => xs.span\n\n")
+        sb.append("    void push(ref this, i64 v) {\n        xs.append(v)\n    }\n}\n")
+        if this.withNote { sb.append("\nstruct Note {\n    i64 id\n    StrBuf text\n}\n") }
+        for f in this.funcs {
+            sb.append("\n")
+            this.emitBody(f, to: ref sb)
+        }
+        return sb.finish()
+    }
+}
+
+// ---------- Case generator ----------
+
+/// Builds one case from its sub-seed: 1-3 helpers of distinct kinds in random order, then `main`.
+Gen buildCase(u64 sub) uses alloc {
+    var g = Gen { rng: Rng { state: sub } }
+    g.withNote = g.rng.odds(20)
+    let helpers = g.rng.range(1, to: 3)
+    var kinds = List<i64>()
+    while kinds.length < helpers {
+        let k = g.rng.next(4)
+        var seen = false
+        for x in kinds {
+            if x == k { seen = true }
+        }
+        if !seen { kinds.append(k) }
+    }
+    for k in kinds { g.makeBody(k) }
+    g.makeBody(fMain)
+    return g
+}
+
+string genCase(u64 sub) uses alloc {
+    var g = buildCase(sub)
+    return g.programText()
+}
+
+string pad4(i64 n) uses alloc {
+    var text = $"{n}"
+    while text.length < 4 {
+        text = $"0{text}"
+    }
+    return text
+}
+
+/// Best-effort `mkdir -p`; a real failure surfaces on the first case write.
+void makeDirs(string path) uses fs, alloc {
+    let full = Path.fullPath(path)
+    var current = Path.isRooted(full) ? "/" : ""
+    for part in full.parts(by: "/") {
+        if part.isEmpty { continue }
+        current = current == "/" ? $"/{part}" : $"{current}/{part}"
+        Io.createDirectory(current) catch { }
+    }
+}
+
+i32 genAll(u64 seed, for i64 count, to string outDir) uses fs, console, alloc {
+    makeDirs(outDir)
+    var idx: i64 = 0
+    while idx < count {
+        let src = genCase(caseSeed(seed, for: idx))
+        let dir = Path.combine(outDir, $"case-{pad4(idx)}")
+        Io.createDirectory(dir) catch { }
+        let path = Path.combine(dir, "main.byn")
+        Io.writeFile(path, src.bytes) catch {
+            print($"region-gen: cannot write {path} (seed {seed}, case {idx})", to: .stderr)
+            return 1
+        }
+        idx += 1
+    }
+    return 0
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
+    var seed: u64 = 0
+    var count: i64 = 100
+    var outDir = "tmp/fuzz/out"
+    var i: i64 = 0
+    while i < argv.length {
+        let a = argv[i]
+        if a == "-h" || a == "--help" {
+            print("usage: region-gen --seed <u64> --count <n> --out <dir>")
+            return 0
+        }
+        if a != "--seed" && a != "--count" && a != "--out" {
+            print($"region-gen: unknown option {a}", to: .stderr)
+            return 2
+        }
+        if i + 1 >= argv.length {
+            print($"region-gen: {a} needs a value", to: .stderr)
+            return 2
+        }
+        let v = argv[i + 1]
+        if a == "--seed" {
+            seed = u64.parse(v) catch {
+                print("region-gen: bad --seed value", to: .stderr)
+                return 2
+            }
+        } else if a == "--count" {
+            count = i64.parse(v) catch {
+                print("region-gen: bad --count value", to: .stderr)
+                return 2
+            }
+        } else {
+            outDir = v
+        }
+        i += 2
+    }
+    if count < 0 {
+        print("region-gen: --count must be >= 0", to: .stderr)
+        return 2
+    }
+    return genAll(seed, for: count, to: outDir)
+}
+
+
+// ---------- Tests ----------
+
+/// The first of seed 1's cases 0..299 whose text contains `needle`, or "".
+string sampleWith(string needle) uses alloc {
+    var k: i64 = 0
+    while k < 300 {
+        let t = genCase(caseSeed(1, for: k))
+        if t.contains(needle) { return t }
+        k += 1
+    }
+    return ""
+}
+
+bool emits(string needle) uses alloc => sampleWith(needle).length > 0
+
+test "splitmix values" {
+    var s0 = Rng { state: 0 }
+    assert s0.step() == 0xE220A8397B1DCDAF
+    var s1 = Rng { state: 1 }
+    assert s1.step() == 0x910A2DEC89025CC1
+}
+
+test "sub-seed independent of count" {
+    let few = caseSeeds(7, for: 3)
+    let many = caseSeeds(7, for: 9)
+    var i: i64 = 0
+    while i < 3 {
+        assert few[i] == many[i]
+        i += 1
+    }
+    assert genCase(few[2]) == genCase(many[2])
+}
+
+test "bounds: functions, structs, statements, locals" {
+    var k: i64 = 0
+    while k < 200 {
+        var g = buildCase(caseSeed(1, for: k))
+        assert g.funcs.length >= 2 && g.funcs.length <= 4
+        for f in g.funcs {
+            assert f.lines >= 8 && f.lines <= 20
+            assert f.decls >= 3 && f.decls <= 6
+        }
+        let t = g.programText()
+        assert t.contains("struct Box {")
+        k += 1
+    }
+}
+
+test "struct with i64 and list fields" {
+    assert emits("struct Box {\n    i64 n\n    List<i64> xs\n")
+    assert emits(" = Box { n: ")
+}
+
+test "struct with a StrBuf field" {
+    assert emits("struct Note {\n    i64 id\n    StrBuf text\n}")
+}
+
+test "i64 list span and string locals" {
+    assert emits(": i64 = ")
+    assert emits(" = List<i64>()\n")
+    assert emits(" = b")
+    assert emits(" = \"\"\n")
+}
+
+test "field borrow passed to a helper" {
+    assert emits(".xs.span)")
+    assert emits(".view())")
+}
+
+test "borrow returned from a helper" {
+    assert emits("ReadOnlySpan<i64> pass(ReadOnlySpan<i64> values) {")
+    assert emits("    return values\n")
+    assert emits("ReadOnlySpan<i64> tail(Box b) {")
+    assert emits("    return b.xs.span\n")
+}
+
+test "field mutation" {
+    assert emits(".xs.append(")
+    assert emits(".n = ")
+}
+
+test "ref parameter" {
+    assert emits("void fill(ref List<i64> items, by i64 step) {")
+    assert emits("fill(ref ")
+}
+
+test "ref this method" {
+    assert emits("    void push(ref this, i64 v) {")
+    assert emits(".push(")
+}
+
+test "if else" {
+    let t = sampleWith("} else {")
+    assert t.contains("    if ")
+}
+
+test "for range" {
+    assert emits(" in 0..")
+}
+
+test "while" {
+    assert emits(" += 1\n")
+    assert emits("    while w")
+}
+
+test "break" {
+    assert emits("break if ")
+}
+
+test "defer" {
+    assert emits("defer print(")
+}
+
+test "stackalloc" {
+    assert emits(" = stackalloc i64[")
+    assert emits(" = stackalloc u8[16]\n")
+}
+
+test "StrBuf over a stackalloc buffer" {
+    assert emits(" = StrBuf(bytes")
+    assert emits(".finish()")
+}
+
+test "arena" {
+    assert emits("using let arena")
+    assert emits("\"word\".copy(to: arena")
+}
+
+test "length-guarded index" {
+    assert emits(".length > 0 ? ")
+    assert emits("] : 0)")
+}
+
+test "helper calls" {
+    assert emits("total(")
+    assert emits("pass(")
+    assert emits("tail(")
+}
