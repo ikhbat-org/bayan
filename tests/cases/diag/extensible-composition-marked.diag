@@ -1,6 +1,6 @@
-error BYN2412: `Closed | Other` is extensible, so this `catch switch` needs a fallback arm
+error BYN2412: `Marked` is extensible, so this `catch switch` needs a fallback arm
 
   18 │ i64 handle(i64 n) => parse(n) catch switch {
      │                                     ^^^^^^ no `_ => …` arm
      │
-  help: `Closed | Other` may gain cases in a later version
+  help: `Marked` may gain cases in a later version
