@@ -90,6 +90,10 @@ test "driver t29: testCommand's golden arms and its refusals before a build" {
     t29Same(t29TestRun(["--list-cases", Path.combine(dir, "missing")]), as: "1")
     t29Same(t29TestRun(["--golden-worker", dir, "x", "1", "1"]), as: "2")
     t29Same(t29TestRun(["--golden-prebuild", dir, "exe", "x"]), as: "2")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "x", "2", "exe", "1"]), as: "2")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "0", "exe", "1"]), as: "2")
+    // slice 1 of 2 parses and reads dir/prebuild-1, which is not there
+    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "2", "exe", "1"]), as: "1")
     t29Same(t29TestRun(["--golden-case", "lex", "bad-chars", "tests/cases/lex/bad-chars.byn"]), as: "0")
     t29Same(t29TestRun(["--jobs", "2", good]), as: "2")
     t29Same(t29TestRun([Path.combine(Path.combine(dir, "bad"), "bad.byn")]), as: "1")
