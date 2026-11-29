@@ -43,3 +43,45 @@ test "ctx t29: a call whose second argument has a modifier" {
         """
     assert t29s2bDiags(in c) == expected
 }
+
+test "ctx t29: a unit entry holds its fields and both micro signs normalize" {
+    var c = t26EmptyCtx()
+    c.units.append(UnitEntry { name: "Microseconds", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "us" })
+    let us = makeType(.unitType, at: 0)
+    c.units.append(UnitEntry { name: "Milliseconds", module: 0, isPublic: true, familyRoot: us, scale: 1000, storage: prim(.i64), symbol: "ms" })
+    assert c.units[1].module == 0
+    assert c.units[1].isPublic
+    assert c.units[1].familyRoot == us
+    assert c.units[1].scale == 1000
+    assert c.units[1].storage == prim(.i64)
+    assert c.units[1].symbol == "ms"
+    assert unitNormalizeSymbol("us") == "us"
+    assert unitNormalizeSymbol("\u{00b5}s") == "us"
+    assert unitNormalizeSymbol("\u{03bc}s") == "us"
+}
+
+test "ctx t29: per-file unit symbol lookup sees core, own module and public imports" {
+    var c = t29s2bCompile("void main() {}\n")
+    c.modules.append(Mod { name: "builtin", files: List<FileId>(), cName: "builtin" })
+    c.modules.append(Mod { name: "other", files: List<FileId>() })
+    c.modules.append(Mod { name: "unrelated", files: List<FileId>() })
+    let core: ModId = c.modules.length - 3
+    let other: ModId = c.modules.length - 2
+    let unrelated: ModId = c.modules.length - 1
+    c.files[0].imports["other"] = other
+    c.units.append(UnitEntry { name: "Nanoseconds", module: core, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "ns" })
+    c.units.append(UnitEntry { name: "Grams", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "g" })
+    c.units.append(UnitEntry { name: "Kilograms", module: other, isPublic: true, familyRoot: -1, scale: 1000, storage: prim(.i64), symbol: "kg" })
+    c.units.append(UnitEntry { name: "Packets", module: other, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.u32), symbol: "pk" })
+    c.units.append(UnitEntry { name: "Pounds", module: unrelated, isPublic: true, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "lb" })
+    c.units.append(UnitEntry { name: "Microseconds", module: core, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "us" })
+    let file: FileId = 0
+    assert (unitBySymbol(ref c, from: file, for: "ns") ?? -1) == makeType(.unitType, at: 0)
+    assert (unitBySymbol(ref c, from: file, for: "g") ?? -1) == makeType(.unitType, at: 1)
+    assert (unitBySymbol(ref c, from: file, for: "kg") ?? -1) == makeType(.unitType, at: 2)
+    assert unitBySymbol(ref c, from: file, for: "pk") is null
+    assert unitBySymbol(ref c, from: file, for: "lb") is null
+    assert (unitBySymbol(ref c, from: file, for: "us") ?? -1) == makeType(.unitType, at: 5)
+    assert (unitBySymbol(ref c, from: file, for: "\u{00b5}s") ?? -1) == makeType(.unitType, at: 5)
+    assert (unitBySymbol(ref c, from: file, for: "\u{03bc}s") ?? -1) == makeType(.unitType, at: 5)
+}
