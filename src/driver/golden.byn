@@ -1425,11 +1425,12 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
 
 /// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/prebuild-<k> for k in 0..n, putting a case in
 /// `prebuild-<its group mod n>`, its group numbered in case order. A group is what one prebuild process (`goldenPrebuildWorker`) builds for:
-/// through the driver `exe` every case is planned (`goldenProgramsCase` with `plan`, which builds nothing and names the key of each program
-/// its row of 019-export-runners.md builds), and two cases are joined when their plan keys share one, so every case that can name the same
-/// program — whatever its class, for a case line does not show its row's key inputs — lands in the one process that builds it: no program is
-/// built by two. A case naming several programs (a `parse` case of more than one expected shape) joins them all, so cases overlapping on any
-/// program are one group; a case naming none (its row builds no program, or its files cannot be read: it fails again in its worker, which
+/// through the driver `exe` every case it exports (`goldenExported`, the check `goldenPrebuildWorker` applies) is planned
+/// (`goldenProgramsCase` with `plan`, which builds nothing and names the key of each program its row of 019-export-runners.md builds), and
+/// two cases are joined when their plan keys share one, so every case that can name the same program — whatever its class, for a case line
+/// does not show its row's key inputs — lands in the one process that builds it: no program is built by two. A case naming several programs
+/// (a `parse` case of more than one expected shape) joins them all, so cases overlapping on any program are one group; a case naming none
+/// (not exported, so no prebuild builds for it; its row builds no program; or its files cannot be read: it fails again in its worker, which
 /// reports it) is a group of its own. The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole
 /// program texts, and a collision can only join groups that share no program, never split one. The program cache's write is atomic anyway —
 /// the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn), so a program two processes
@@ -1463,7 +1464,7 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 fields += 1
             }
             var mine = List<i64>()
-            if fields >= 3 {
+            if fields >= 3 && goldenExported(kind, at: input) {
                 var named = StrBuf()
                 {
                     using let inner = Arena()
@@ -3641,6 +3642,32 @@ test "goldenWritePrebuildSlices joins a case naming two programs to the cases na
     goldenPrebuildClean(root)
     // one group, so one slice holds all three and the other holds none
     assert(ok && s0 == text && s1 == "")
+}
+
+test "goldenWritePrebuildSlices plans no program for a case it does not export: a diag case is a group of its own, not joined to the lexer's" {
+    let root = goldenPrebuildRoot("unexported")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "0")
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    goldenPrebuildCase(root, for: "LexGolden-2", as: tokens)
+    let at = Path.combine(root, "cases")
+    let diag = Path.combine(at, "diag/sample.byn")
+    goldenWrite(Path.combine(at, "diag"), for: "sample.byn", as: "void main() {}\n")
+    var lines = StrBuf()
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n")
+    lines.append($"diag\tsample\t{diag}\n")
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-2\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-2")}\n")
+    let ok = goldenWritePrebuildSlices(root, from: lines.finish(), for: 2, by: exe)
+    let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
+    let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
+    goldenPrebuildClean(root)
+    var lex = StrBuf()
+    for name in ["LexGolden-1", "LexGolden-2"] {
+        lex.append($"lex\tSelfhostLexerTests/{name}\t{Path.combine(at, $"lex/SelfhostLexerTests/{name}")}\n")
+    }
+    // planned as a lexer case it would join the lexer group in slice 0 and leave slice 1 empty
+    assert(ok && s0 == lex.finish() && s1 == $"diag\tsample\t{diag}\n")
 }
 
 test "a prebuild process reads its prebuild-<k>, resumes at next-prebuild-<k>, and refuses a bad k, n or build limit" {
