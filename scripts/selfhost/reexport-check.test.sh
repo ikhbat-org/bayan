@@ -21,6 +21,22 @@ aux="$tmp/aux"; mkdir -p "$aux"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; [ -z "${2:-}" ] || echo "$2" >&2; exit 1; }
 
+s="$root/scripts/selfhost/reexport-check.sh"
+for i in $(seq 100); do echo "golden run/c$i"; done > "$tmp/in100"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" > "$tmp/s1"
+[ "$(wc -l < "$tmp/s1" | tr -d ' ')" = 20 ] || fail "the slice: want 20 of 100 inputs" "$(cat "$tmp/s1")"
+LC_ALL=C sort "$tmp/s1" | uniq | cmp -s - <(LC_ALL=C sort "$tmp/s1") && [ -z "$(LC_ALL=C sort "$tmp/s1" | LC_ALL=C comm -23 - <(LC_ALL=C sort "$tmp/in100"))" ] \
+  || fail "the slice: want 20 distinct lines of the input" "$(cat "$tmp/s1")"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" || fail "the slice: the same seed picks other inputs"
+REEXPORT_SLICE=6 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" && fail "the slice: seeds 5 and 6 pick the same inputs"
+{ cat "$tmp/in100"; for i in $(seq 101 110); do echo "golden run/c$i"; done; } | LC_ALL=C sort > "$tmp/in110"
+REEXPORT_SLICE=5 bash "$s" < "$tmp/in110" > "$tmp/s2"
+kept=$(LC_ALL=C comm -12 <(LC_ALL=C sort "$tmp/s1") <(LC_ALL=C sort "$tmp/s2") | wc -l | tr -d ' ')
+old=$(LC_ALL=C comm -12 <(LC_ALL=C sort "$tmp/s2") <(LC_ALL=C sort "$tmp/in100") | wc -l | tr -d ' ')
+[ "$kept" = "$old" ] && [ "$kept" -ge 10 ] \
+  || fail "the slice: 10 new inputs moved it (kept $kept of 20, $old of the new slice are old inputs; each old one must be an old pick)" "$(cat "$tmp/s1" "$tmp/s2")"
+head -7 "$tmp/in100" | REEXPORT_SLICE=5 bash "$s" | cmp -s - <(head -7 "$tmp/in100") || fail "the slice: under 20 inputs, want all in input order"
+
 cat > "$aux/dotnet" <<'STUB'
 #!/bin/bash
 if [ "$1 $2 $5" = "build csharp/Bayan.Cli -o" ]; then mkdir -p "$6" && cp "$AUX/bayan" "$6/bayan"; echo "build" >> "$AUX/log"; exit 0; fi
