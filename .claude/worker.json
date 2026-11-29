@@ -1,0 +1,4 @@
+{
+  "splitCommand": "bash scripts/ci/golden-commit-check.sh --expected-paths",
+  "prelandCommand": "bash scripts/ci/golden-commit-check.sh \"$WORKER_BASE..$WORKER_BRANCH\""
+}

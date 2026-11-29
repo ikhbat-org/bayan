@@ -1,7 +1,7 @@
 ---
 id: L028
 title: Driver equivalence
-status: enacted
+status: retired
 release: 0.2.0
 sources: Q3, Q1223, Q1225, Q1270
 kind: property
@@ -10,6 +10,9 @@ proof: scripts/ci/bootstrap-check.sh
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases
 timeout: 1200
 ---
+
+## Retired
+Retired 2026-11-29 (owner): since 019b removed the C# CLI the statement is "every golden case matches its frozen file", which ci.yml's golden shards check on every push to dev and main (12 per OS) and L043 ties to the C# freeze. Its check ran that whole tree a second time: six laws-nightly shards per nightly and per release, and a 1,200 s local run that timed out on a loaded mb1. L001, L004, L011, L014 and L017 stay out of the laws job (BAYAN_LAWS_LEFT) for the same reason: their folders are inside ci.yml's golden shards.
 
 ## Statement
 

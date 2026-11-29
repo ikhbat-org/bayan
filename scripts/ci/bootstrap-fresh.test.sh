@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Tests scripts/ci/bootstrap-fresh.sh in a scratch repo under tmp/: no compiler change passes; a src/ or runtime/ change with
+# no later bootstrap/bayan.c commit fails and names the commit; one commit changing both passes; a regeneration before a later
+# src/ change fails; a src/tests or runtime/tests change alone passes; a runtime change with its bootstrap/ copy
+# passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails; bad args exit 2.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+fail() { echo "FAIL $1"; exit 1; }
+t="$root/tmp/bootstrap-fresh-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+bf="$root/scripts/ci/bootstrap-fresh.sh"
+edit() { for f in "$@"; do mkdir -p "$(dirname "$f")"; echo "$RANDOM$RANDOM" >> "$f"; done; git add -A; git commit -q -m "edit $*"; }
+check() { # name base exit [text]
+  rc=0; out="$(bash "$bf" "$2" HEAD 2>&1)" || rc=$?
+  [ "$rc" = "$3" ] || fail "$1: exit $rc, wanted $3: $out"
+  [ -z "${4:-}" ] || grep -q -F -e "$4" <<<"$out" || fail "$1: no '$4' in: $out"
+}
+git init -q -b dev .
+edit src/driver/a.byn runtime/bayan-rt.c bootstrap/bayan.c docs/x.md
+b0=$(git rev-parse HEAD)
+edit docs/x.md
+check "docs only" "$b0" 0
+edit src/driver/a.byn
+stale=$(git rev-parse HEAD)
+check "src without regen" "$b0" 1 "${stale:0:10} changes src/"
+edit bootstrap/bayan.c
+check "src then regen" "$b0" 0
+b1=$(git rev-parse HEAD)
+edit src/driver/a.byn bootstrap/bayan.c
+check "one commit with both" "$b1" 0
+b2=$(git rev-parse HEAD)
+edit bootstrap/bayan.c
+edit runtime/bayan-rt.c
+check "regen then runtime change" "$b2" 1 "changes src/ or runtime/"
+b3=$(git rev-parse HEAD)
+edit src/tests/x.cs runtime/tests/t.c
+check "tests only" "$b3" 0
+edit runtime/bayan-rt.c bootstrap/bayan-rt.c
+check "runtime change with its bootstrap copy, bayan.c unchanged" "$b3" 0
+b3=$(git rev-parse HEAD)
+edit src/driver/x.test.byn
+check "a .test.byn file only" "$b3" 0
+b4=$(git rev-parse HEAD)
+git switch -q -c fix/x
+edit src/driver/a.byn
+git switch -q dev
+git merge -q --no-ff fix/x -m "Merge fix/x"
+check "hand merge of a stale branch" "$b4" 1 "regenerates bootstrap/"
+edit bootstrap/bayan.c
+b5=$(git rev-parse HEAD)
+# a stale side line dated before the main line's regeneration, merged by hand
+git switch -q -c fix/y "$b5"
+GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/a.byn
+git switch -q dev
+edit src/driver/b.byn bootstrap/bayan.c
+git merge -q --no-ff fix/y -m "Merge fix/y"
+check "an older stale side line" "$b5" 1 "changes src/"
+rc=0; bash "$bf" HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "one arg: exit $rc, wanted 2"
+rc=0; bash "$bf" nosuch HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "unknown commit: exit $rc, wanted 2"
+echo "bootstrap-fresh.test: ok"
