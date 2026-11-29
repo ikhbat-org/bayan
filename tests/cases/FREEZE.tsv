@@ -5,11 +5,11 @@ cases	diag	923
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
-cases	lex	20099
+cases	lex	20100
 cases	manifest	21
 cases	new	3
 cases	out	3
-cases	parse	929
+cases	parse	930
 cases	run	391
 cases	sem	6350
 cases	style	22
@@ -47313,6 +47313,7 @@ file	1c4fb5c2e6a778fe20b14bd418c974bf9bbfd543	tests/cases/lex/shebang.tokens
 file	4a6698239b103b06d5c72ac587ceaec485d8bf00	tests/cases/lex/strings.tokens
 file	feee6afe8e02e635ff21b9d6c48b37cc134a9f75	tests/cases/lex/too-deep.tokens
 file	cc05e4c7a0e550bc9ee80741190eb6bb1145c3f2	tests/cases/lex/unexpected.tokens
+file	cfcc7abdb6bde792c4cc9cfb05cfffbd2211cf3b	tests/cases/lex/unit-suffix-micro.tokens
 file	8912dccfebeee54e472157a4a2201ee76aea1db1	tests/cases/lex/unterminated-comment.tokens
 file	22e709024e6f98acbf90287756e7d7ff14a4ecc1	tests/cases/manifest/colon-equals.diag
 file	af2154a345abc6f8ca2aaff738a8f4c0fb6970be	tests/cases/manifest/colon-missing.diag
@@ -48616,6 +48617,7 @@ file	c09aa6a86b2b2b8ecde8252fb2f2ef6a719c7724	tests/cases/parse/structs.ast
 file	2e7159738e85987bae5af88a7807e9ea5f429835	tests/cases/parse/switch.ast
 file	e58aa77802cc7855d33d1ebfc9fc15977d87e4d7	tests/cases/parse/test-cases.ast
 file	e342c803fb64eed595baaf3d5f2173ca988b44bb	tests/cases/parse/unions.ast
+file	9504784a3ed16870f14b5817f54ff783f178197a	tests/cases/parse/unit-decl.ast
 file	dd4a4f3f5803af641031e6c791bfd140168157fc	tests/cases/parse/uses-becomes.ast
 file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-uses.ast
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
