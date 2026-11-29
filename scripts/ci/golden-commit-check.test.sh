@@ -70,5 +70,10 @@ got="$(printf '%s\n' src/a.byn tests/cases/diag/x.byn tests/cases/diag/x.diag te
   tests/cases/cli/C-1/expected.golden tests/parity/cli-cli/c/expected/stderr '' | bash "$gc" --expected-paths)"
 [ "$got" = "$(printf '%s\n' tests/cases/diag/x.diag tests/cases/FREEZE.tsv tests/cases/emit/run-c.sha256 tests/cases/cli/C-1/expected.golden)" ] \
   || fail "--expected-paths printed: $got"
+got="$(printf 'src/a.byn\ntests/cases/diag/x.diag' | bash "$gc" --expected-paths)"
+[ "$got" = tests/cases/diag/x.diag ] || fail "--expected-paths dropped a last line without a newline: '$got'"
+for r in .. ..HEAD "$start.."; do
+  rc=0; bash "$gc" "$r" >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "the range '$r' (an empty side, e.g. WORKER_BASE unset) exited $rc, not 2"
+done
 rc=0; bash "$gc" --expected-paths extra < /dev/null 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "--expected-paths with an argument exit $rc"
 echo "golden-commit-check.test: ok"
