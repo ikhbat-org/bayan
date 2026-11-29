@@ -8,9 +8,11 @@
 # ~/bayan-t1-<sha> and C:/home/code/extrode.com/bayan/tmp/<sha>.bundle for each sha below, tmp/t1-remote.sh there,
 # and on wlt1 the 020 T1 timing files (tmp/unit-times.{sh,tsv,tsv.last}, tmp/unit-times-redo.tsv, tmp/units.tsv,
 # tmp/units-now.tsv). tmp/w020 notes (t1-figures.md, replay*.tsv, weights) are kept for 020 T2.
-# Worker worktrees (worker-byn026-*, worker-f026-fix-*) are not removed here: run
-# scripts/cleanup/merged-worktree-backlog.sh. worker-f026-fix-a holds 7526b37ac, a duplicate LSP fix left out of
-# feat/026 on purpose; remove that worktree by hand once you agree it is not needed.
+# Also removes finished worktrees (section 1c, branches kept): this session's merged ones, which
+# merged-worktree-backlog.sh keeps for 24 h, and the 026 writer worktrees once feat/026 is in dev. Older merged
+# worktrees holding scratch are merged-worktree-backlog.sh --execute --delete-worktree-scratch (51 on 2026-11-29; that
+# script also deletes their merged branches with git branch -d). worker-f026-fix-a holds 7526b37ac, a duplicate LSP fix
+# left out of feat/026 on purpose; it is not removed here.
 # Each local target is checked for git tracking at run time and refused if tracked.
 # usage: bash scripts/cleanup/session-2026-11-29.sh [--execute|-e] [--remove-remote]   (dry run by default)
 set -euo pipefail
@@ -49,18 +51,25 @@ if [ -e /tmp/gate026.LTW4 ]; then
   else printf 'would remove /tmp/gate026.LTW4 (%s)\n' "$(du -sh /tmp/gate026.LTW4 | cut -f1)"; fi
 fi
 
-# 1c. stray worktree: only when clean and its branch is in dev
-if [ -e "$stray" ]; then
-  if [ -n "$(git -C "$stray" status --porcelain --untracked-files=no)" ]; then
-    echo "refuse: $stray has uncommitted changes. Left alone."; failed=1
-  elif ! git -C "$repo" merge-base --is-ancestor feat/worker-repo-policy dev; then
-    echo "refuse: feat/worker-repo-policy is not in dev. Left alone."; failed=1
+# 1c. finished worktrees: the stray one, this session's merged branches (merged-worktree-backlog.sh keeps them for 24 h),
+#     and the 026 writers once feat/026 is in dev. Each only when its branch tip is in dev and it has no modified or
+#     untracked files; its ignored scratch (tmp/, out/) goes with it. Branches are kept.
+w=$repo/.worktrees
+for t in "$stray" $w/chore-ci-preflight $w/chore-golden-split $w/chore-laws-tidy $w/fix-review-2026-11-29-2 \
+         $w/fix-review-2026-11-29-3 $w/fix-script-tests-env $w/worker-byn026-t2t4 $w/worker-byn026-t2t4b \
+         $w/worker-byn026-t5t7 $w/worker-byn026-t8t9 $w/worker-f026-fix-c; do
+  [ -e "$t" ] || { printf 'skip:  %s is gone\n' "$t"; continue; }
+  br=$(git -C "$t" branch --show-current)
+  if [ -n "$(git -C "$t" status --porcelain)" ]; then
+    echo "keep:  $t has modified or untracked files"
+  elif ! git -C "$repo" merge-base --is-ancestor "$br" dev; then
+    echo "keep:  $t ($br not in dev yet)"
   elif [ $execute = 1 ]; then
-    git -C "$repo" worktree remove --force "$stray" && echo "removed worktree $stray" || failed=1
+    git -C "$repo" worktree remove --force "$t" && echo "removed worktree $t (branch $br kept)" || failed=1
   else
-    echo "would remove worktree $stray (branch feat/worker-repo-policy kept)"
+    echo "would remove worktree $t (branch $br kept)"
   fi
-fi
+done
 
 # 2. remote: wp1 WSL clones and the Windows-side bundles and script
 if [ $execute = 1 ] && [ $remote = 1 ]; then
