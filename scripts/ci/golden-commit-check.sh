@@ -31,13 +31,13 @@ is_expected() {
 }
 if [ "${1-}" = --expected-paths ]; then
   [ $# -eq 1 ] || { echo "usage: scripts/ci/golden-commit-check.sh --expected-paths < paths" >&2; exit 2; }
-  while IFS= read -r f; do
+  while IFS= read -r f || [ -n "$f" ]; do
     [ -n "$f" ] || continue
     if is_expected "$f" || [ "$f" = "$manifest" ]; then printf '%s\n' "$f"; fi
   done
   exit 0
 fi
-[ $# -ge 1 ] && [[ "$1" == *..* ]] || { echo "usage: scripts/ci/golden-commit-check.sh <base>..<head> [<ref>...]" >&2; exit 2; }
+[ $# -ge 1 ] && [[ "$1" == ?*..?* ]] || { echo "usage: scripts/ci/golden-commit-check.sh <base>..<head> [<ref>...]" >&2; exit 2; }
 range="$1"; shift
 has_cause() {
   local tok
