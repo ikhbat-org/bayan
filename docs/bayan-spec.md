@@ -264,7 +264,7 @@ void main() {
 - No stored lambdas keyed by symbol (`Map<Symbol, () -> void>` is BYN2822, §3.16): key a `Map<Symbol, i32>` and switch on the value.
 - A lambda cannot capture a `Map` (BYN2780): pass the symbol table as a parameter.
 
-### 3.4 Units and distinct types (partial in 0.4: `type distinct` only; `unit` declarations and unit suffixes are not in 0.4)
+### 3.4 Units and distinct types (partial in 0.4: `type distinct` only; the `unit` declarations and suffixes are spec 028, planned for 0.5.0)
 
 ```csharp
 unit Seconds(s): i64             // name, literal symbol, storage
@@ -272,7 +272,6 @@ unit Millis(ms) = Seconds / 1000
 unit Bytes(B): i64
 unit KiB(KiB) = 1024 B
 unit Cents: i64                  // no symbol
-unit Speed = Meters / Seconds
 
 type distinct UserId = i64       // a unit without arithmetic
 ```
