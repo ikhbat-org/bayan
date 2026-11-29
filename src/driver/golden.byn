@@ -2543,6 +2543,88 @@ List<string> goldenFailures(string root, for string kind, to ref i64 count, bool
     return failures
 }
 
+/// A directory the independent case-count walk still has to list.
+struct GoldenCountDir {
+    string path
+    string real
+}
+
+/// `t6IsSkippedDirectory` without the shared walk: dot-directories and `node_modules`/`obj` anywhere, `bin`/`dist`/`tmp`
+/// only directly under the kind directory (docs/memory-leaks.md rule 1; `.worktrees` is a dot-directory).
+bool goldenCountSkippedDir(string name, bool atRoot) =>
+    name.startsWith(".") || name.equals("node_modules", as: .caseless) || name.equals("obj", as: .caseless)
+    || (atRoot
+        && (name.equals("bin", as: .caseless)
+            || name.equals("dist", as: .caseless)
+            || name.equals("tmp", as: .caseless)))
+
+/// `t6IsByn` without the shared walk: `.byn` ends with `.byn`, ASCII-case-insensitively except on linux (Q1106).
+bool goldenCountByn(string name) {
+    return name.endsWith(".byn") if Target.os == "linux"
+    let n = name.length
+    return false if n < 4
+    let b = name.bytes
+    return b[n - 4] == 0x2e && (b[n - 3] | 0x20) == 0x62 && (b[n - 2] | 0x20) == 0x79 && (b[n - 1] | 0x20) == 0x6e
+}
+
+/// The number of `<kind>` cases `goldenDiscover` would list under `root` (the pick of `goldenBynCases`: each `*.byn`
+/// directly in `<kind>/`, and each `main.byn` below it) counted by a walk of the folder's own listing, not the runner's
+/// `bynFiles` machinery: `Io.listDir`/`Fs.*` with the skipped directories and links of docs/memory-leaks.md rule 1, and a
+/// file, byte and directory budget that stops the walk with one stderr line instead of growing past it.
+i64 goldenCountCases(string root, for string kind) uses alloc, console, fs {
+    let dir = Path.combine(root, kind)
+    let real = Fs.realPath(dir) catch return 0
+    let fileBudget: i64 = 10000
+    let byteBudget: i64 = 16777216
+    let dirBudget: i64 = 10000
+    var count: i64 = 0
+    var files: i64 = 0
+    var bytes: i64 = 0
+    var dirs: i64 = 0
+    var pending = List<GoldenCountDir>()
+    pending.append(GoldenCountDir { path: dir, real: real })
+    while pending.length > 0 {
+        let at = pending[pending.length - 1]
+        pending.remove(at: pending.length - 1)
+        let names = Io.listDir(at.real) catch continue
+        for name in names {
+            let path = Path.combine(at.path, name)
+            let entry = Path.combine(at.real, name)
+            if Fs.fileExists(entry) {
+                files += 1
+                if files > fileBudget {
+                    Io.stderr.write($"bayan: golden {kind} count: more than {fileBudget} files, stopped early\n")
+                    return count
+                }
+                continue unless goldenCountByn(name)
+                continue if (Fs.realPath(entry) catch "") != entry
+                let size = Fs.fileSize(entry) catch continue
+                bytes += size
+                if bytes > byteBudget {
+                    Io.stderr.write($"bayan: golden {kind} count: more than {byteBudget} bytes, stopped early\n")
+                    return count
+                }
+                let rel = goldenSlashed(Path.relative(dir, to: path))
+                if name == "main.byn" && rel != "main.byn" {
+                    count += 1
+                } else if !rel.contains("/") {
+                    count += 1
+                }
+            } else {
+                dirs += 1
+                if dirs > dirBudget {
+                    Io.stderr.write($"bayan: golden {kind} count: more than {dirBudget} directories, stopped early\n")
+                    return count
+                }
+                continue if goldenCountSkippedDir(name, atRoot: at.path == dir)
+                continue if (Fs.realPath(entry) catch "") != entry
+                pending.append(GoldenCountDir { path: path, real: entry })
+            }
+        }
+    }
+    return count
+}
+
 /// Writes `text` to `root`/`rel`, creating the directories above it.
 void goldenWrite(string root, for string rel, as string text) uses alloc, fs {
     let path = Path.combine(root, rel)
@@ -2562,13 +2644,13 @@ test "lex, parse and typed cases pass over tests/cases" {
 test "diag, manifest and diag-json cases pass over tests/cases" {
     var count: i64 = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "diag", to: ref count).length == 0)
-    assert(count == 921)
+    assert(count > 0 && count == goldenCountCases(Path.fullPath("tests/cases"), for: "diag"))
     count = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "manifest", to: ref count).length == 0)
-    assert(count == 21)
+    assert(count > 0 && count == goldenCountCases(Path.fullPath("tests/cases"), for: "manifest"))
     count = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "diag-json", to: ref count).length == 0)
-    assert(count == 2)
+    assert(count > 0 && count == goldenCountCases(Path.fullPath("tests/cases"), for: "diag-json"))
 }
 
 /// `chmod <mode> <path>`; false when it cannot run or fails.
