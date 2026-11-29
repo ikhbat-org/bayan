@@ -5,8 +5,14 @@
 //
 // Usage: bayan run tools/fuzz/region-gen.byn -- --seed <u64> --count <n> --out <dir>
 //        bayan run tools/fuzz/region-gen.byn -- --seed <u64> --count <n> --out <dir> --relation <name|all>
-//            [--batch <n>] [--first <i>]
+//            [--batch <n>] [--first <i>] [--keep <i,j,...>] [--drop <units>] [--canon]
+//        bayan run tools/fuzz/region-gen.byn -- --seed <u64> --first <i> --units
 //        bayan run tools/fuzz/region-gen.byn -- -h
+//
+// Step 3 (tools/fuzz/region-meta.byn --asan): `--relation orig` writes the generated forms only; `--keep` limits each
+// batch to the listed cases and gives its `main` a call of each (after an `@case <i>` line on stderr); `--units` prints
+// case `--first`'s droppable units (statements `s<id>`, helpers `f<index>`, Box members `mn`, `mview`, `mpush`,
+// `mbox`), `--drop` leaves the listed ones out and `--canon` renames helpers f0, f1, ... and locals v0, v1, ... .
 //
 // Relation mode: cases first..first+count-1 in batches of `--batch` (default 100) go to
 // `<out>/batch-NNNN/<orig|relation>/main.byn`, one module each, names suffixed by case index (`main7`, `Box7`) and an
@@ -253,6 +259,13 @@ struct Gen {
     List<i64>    order    = []
     List<i64>    mapLines = []
     List<string> mapFuncs = []
+    // Reduction (plan 023 step 3): `dropped` statements, `droppedFuncs` (`funcs` indices) and `droppedMembers` (Box's
+    // `n`, `view`, `push`, or `box` for the whole struct) are left out when printing; `canonFuncs` (by kind, empty:
+    // off) names the printed helpers f0, f1, ... in top-level order.
+    List<i64>    dropped        = []
+    List<i64>    droppedFuncs   = []
+    List<string> droppedMembers = []
+    List<string> canonFuncs     = []
 
     i64 addExpr(ref this, Expr e) uses alloc {
         this.exprs.append(e)
@@ -606,7 +619,17 @@ struct Gen {
         if kind == fTail { this.canTail = true }
     }
 
-    string nameOf(ref this, i64 kind) uses alloc => $"{kindName(kind, renamed: this.renamed)}{this.suffix}"
+    string nameOf(ref this, i64 kind) uses alloc {
+        if this.canonFuncs.length > 0 && kind != fMain { return this.canonFuncs[kind] }
+        return $"{kindName(kind, renamed: this.renamed)}{this.suffix}"
+    }
+
+    bool hasMember(ref this, string name) {
+        for m in this.droppedMembers {
+            if m == name { return false }
+        }
+        return true
+    }
 
     string boxName(ref this) uses alloc => $"Box{this.suffix}"
 
@@ -650,7 +673,9 @@ struct Gen {
                 switch l.ty {
                     case tyI64: sb.append($"{pad}{kw} {l.name}: i64 = {this.exprText(s.a)}\n")
                     case tyList: sb.append($"{pad}{kw} {l.name} = List<i64>()\n")
-                    case tyBox: sb.append($"{pad}{kw} {l.name} = {this.boxName()} {{ n: {s.num}, xs: List<i64>() }}\n")
+                    case tyBox:
+                        let n = this.hasMember("n") ? $"n: {s.num}, " : ""
+                        sb.append($"{pad}{kw} {l.name} = {this.boxName()} {{ {n}xs: List<i64>() }}\n")
                     case tySpan: sb.append($"{pad}let {l.name} = {this.exprText(s.a)}\n")
                     case tyText: sb.append($"{pad}{kw} {l.name} = \"\"\n")
                 }
@@ -710,7 +735,7 @@ struct Gen {
     void emitBlock(ref this, Block blk, to ref StrBuf sb, at i64 depth) uses alloc {
         var i = blk.start
         while i < blk.start + blk.len {
-            this.emitLine(this.items[i], to: ref sb, at: depth)
+            if !holds(this.dropped.span, for: this.items[i]) { this.emitLine(this.items[i], to: ref sb, at: depth) }
             i += 1
         }
     }
@@ -802,6 +827,7 @@ struct Gen {
         var sb = StrBuf(capacity: 8192)
         var line: i64 = 0
         for x in order {
+            if (x < 0 && !this.hasMember("box")) || (x >= 0 && holds(this.droppedFuncs.span, for: x)) { continue }
             if line > 0 {
                 sb.append("\n")
                 line += 1
@@ -809,8 +835,12 @@ struct Gen {
             this.mapLines.append(line + 1)
             var part = StrBuf(capacity: 4096)
             if x < 0 {
-                part.append($"struct {this.boxName()} {{\n    i64 n\n    List<i64> xs\n\n    ReadOnlySpan<i64> view() => xs.span\n\n")
-                part.append("    void push(ref this, i64 v) {\n        xs.append(v)\n    }\n}\n")
+                part.append($"struct {this.boxName()} {{\n")
+                if this.hasMember("n") { part.append("    i64 n\n") }
+                part.append("    List<i64> xs\n")
+                if this.hasMember("view") { part.append("\n    ReadOnlySpan<i64> view() => xs.span\n") }
+                if this.hasMember("push") { part.append("\n    void push(ref this, i64 v) {\n        xs.append(v)\n    }\n") }
+                part.append("}\n")
                 this.mapFuncs.append("Box")
             } else {
                 let f = this.funcs[x]
@@ -1164,6 +1194,90 @@ struct Gen {
         if name == "outline" { return this.moveOut() }
         return false
     }
+
+    // ---------- Reduction (plan 023 step 3): units ddmin drops, and canonical names ----------
+
+    /// The units a reduction may drop, in its phase order: `s<id>` per statement (each function's, in print order),
+    /// then `f<index>` per helper, then the Box members `mn`, `mview`, `mpush` and `mbox` (the struct).
+    List<string> units() uses alloc {
+        var all = List<string>()
+        for f in this.funcs {
+            var ids = List<i64>()
+            this.innerOf(f.body, to: ref ids)
+            for id in ids { all.append($"s{id}") }
+        }
+        var i: i64 = 0
+        while i < this.funcs.length {
+            if this.funcs[i].kind != fMain { all.append($"f{i}") }
+            i += 1
+        }
+        for m in ["mn", "mview", "mpush", "mbox"] { all.append(m) }
+        return all
+    }
+
+    /// Leaves out every unit of `list` (comma-separated, as `units` names them); false on a unit it does not know.
+    bool drop(ref this, string list) uses alloc {
+        if list == "" { return true }
+        for u in list.parts(by: ",") {
+            if u.length < 2 { return false }
+            let rest = u[1..]
+            if u.startsWith("m") {
+                if rest != "n" && rest != "view" && rest != "push" && rest != "box" { return false }
+                this.droppedMembers.append(rest)
+                continue
+            }
+            let n = i64.parse(rest) catch { return false }
+            if u.startsWith("s") && n >= 0 && n < this.stmts.length {
+                this.dropped.append(n)
+            } else if u.startsWith("f") && n >= 0 && n < this.funcs.length && this.funcs[n].kind != fMain {
+                this.droppedFuncs.append(n)
+            } else {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// Canonical names: helpers f0, f1, ... in top-level order and locals v0, v1, ... in order of first appearance,
+    /// found by printing once with each local as a `zq<id>zq` placeholder.
+    void normalizeNames(ref this) uses alloc {
+        var funcNames = List<string>()
+        for _ in 0..6 { funcNames.append("") }
+        var next: i64 = 0
+        var i: i64 = 0
+        while i < this.funcs.length {
+            let k = this.funcs[i].kind
+            if k != fMain && !holds(this.droppedFuncs.span, for: i) {
+                funcNames[k] = $"f{next}"
+                next += 1
+            }
+            i += 1
+        }
+        this.canonFuncs = move funcNames
+        i = 0
+        while i < this.locals.length {
+            this.locals[i].name = $"zq{i}zq"
+            i += 1
+        }
+        let text = this.programText()
+        var seen = List<i64>()
+        var rest = text
+        while true {
+            let at = rest.position("zq") ?? -1
+            if at < 0 { break }
+            let tail = rest[at + 2..]
+            let end = tail.position("zq") ?? -1
+            if end < 0 { break }
+            let id = i64.parse(tail[..end]) catch { break }
+            if !holds(seen.span, for: id) { seen.append(id) }
+            rest = tail[end + 2..]
+        }
+        i = 0
+        while i < seen.length {
+            this.locals[seen[i]].name = $"v{i}"
+            i += 1
+        }
+    }
 }
 
 // ---------- Case generator ----------
@@ -1242,6 +1356,24 @@ struct Options {
     i64    batch    = 100
     string outDir   = "tmp/fuzz/out"
     string relation = ""
+    // Step 3: `keep` (comma-separated case indices, "" for all) limits a batch to those cases and makes its `main` call
+    // each one's entry after an `@case <i>` line on stderr; `drop` (units, see `Gen.units`) and `canon` shape a single
+    // case for reduction; `units` prints the first case's units instead of writing anything.
+    string keep     = ""
+    string drop     = ""
+    bool   canon    = false
+    bool   units    = false
+}
+
+/// The case indices of a comma-separated `list`.
+List<i64> indexList(string list) uses alloc {
+    var found = List<i64>()
+    if list == "" { return found }
+    for part in list.parts(by: ",") {
+        let n = i64.parse(part) catch { continue }
+        found.append(n)
+    }
+    return found
 }
 
 /// One batch module: cases `from`..`until` (one relation applied, or none for `orig`), each name suffixed by its case
@@ -1249,13 +1381,22 @@ struct Options {
 /// declaration; a case the relation cannot apply to is left out.
 string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref StrBuf map) uses alloc {
     let suffixed = o.batch > 1
+    let keep = indexList(o.keep)
+    var entries = List<i64>()
     var sb = StrBuf(capacity: 65536)
     var line: i64 = 0
     var idx = lo
     while idx < hi {
+        if keep.length > 0 && !holds(keep.span, for: idx) {
+            idx += 1
+            continue
+        }
         var g = buildCase(caseSeed(o.seed, for: idx))
         if suffixed { g.suffix = $"{idx}" }
         if name == "orig" || g.relate(name) {
+            if name == "orig" && !g.drop(o.drop) { return "" }
+            if o.canon { g.normalizeNames() }
+            entries.append(idx)
             let text = g.programText()
             if line > 0 {
                 sb.append("\n")
@@ -1271,7 +1412,13 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
         }
         idx += 1
     }
-    if suffixed { sb.append("\nvoid main() {\n}\n") }
+    if suffixed && keep.length > 0 {
+        sb.append("\nvoid main() {\n")
+        for e in entries { sb.append($"    print(\"@case {e}\", to: .stderr)\n    main{e}()\n") }
+        sb.append("}\n")
+    } else if suffixed {
+        sb.append("\nvoid main() {\n}\n")
+    }
     return sb.finish()
 }
 
@@ -1316,9 +1463,24 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
     while i < argv.length {
         let a = argv[i]
         if a == "-h" || a == "--help" {
-            print("usage: region-gen --seed <u64> --count <n> --out <dir> [--relation <name|all> [--batch <n>] [--first <n>]]")
+            print("usage: region-gen --seed <u64> --count <n> --out <dir> [--relation <name|all|orig> [--batch <n>] [--first <n>]")
+            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]]")
             print($"relations: {relationNames}")
             return 0
+        }
+        if a == "--canon" || a == "--units" {
+            if a == "--canon" { o.canon = true } else { o.units = true }
+            i += 1
+            continue
+        }
+        if a == "--keep" || a == "--drop" {
+            if i + 1 >= argv.length {
+                print($"region-gen: {a} needs a value", to: .stderr)
+                return 2
+            }
+            if a == "--keep" { o.keep = argv[i + 1] } else { o.drop = argv[i + 1] }
+            i += 2
+            continue
         }
         if a != "--seed" && a != "--count" && a != "--out" && a != "--relation" && a != "--batch" && a != "--first" {
             print($"region-gen: unknown option {a}", to: .stderr)
@@ -1347,12 +1509,12 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             if a == "--batch" { o.batch = n }
             if a == "--first" { o.first = n }
         } else if a == "--relation" {
-            var known = v == "all"
+            var known = v == "all" || v == "orig"
             for r in relationNames.parts(by: ",") {
                 if r == v { known = true }
             }
             if !known {
-                print($"region-gen: unknown relation {v} (one of {relationNames}, or all)", to: .stderr)
+                print($"region-gen: unknown relation {v} (one of {relationNames}, all or orig)", to: .stderr)
                 return 2
             }
             o.relation = v
@@ -1360,6 +1522,17 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             o.outDir = v
         }
         i += 2
+    }
+    if o.units || o.drop != "" {
+        var g = buildCase(caseSeed(o.seed, for: o.first))
+        if !g.drop(o.drop) {
+            print($"region-gen: unknown unit in --drop {o.drop}", to: .stderr)
+            return 2
+        }
+        if o.units {
+            for u in g.units() { print(u) }
+            return 0
+        }
     }
     if o.relation != "" { return genBatches(o) }
     return genAll(o.seed, for: o.count, to: o.outDir)
@@ -1625,4 +1798,27 @@ test "batch module: suffixed names, one entry point, a map per case" {
     assert t.endsWith("\nvoid main() {\n}\n")
     let m = map.finish()
     assert m.startsWith("1 0 Box\n") && m.contains(" 2 main\n")
+}
+
+test "reduction: units, drops and canonical names" {
+    var g = fixedModel(tangled: false)
+    let units = g.units()
+    assert units.length == 11 && units[0] == "s0" && units[5] == "s6" && units[6] == "s5" && units[7] == "mn" && units[10] == "mbox"
+    assert !g.drop("s99") && !g.drop("mzz") && !g.drop("f0")
+    assert g.drop("s1,s3,mview,mpush")
+    g.normalizeNames()
+    let t = g.programText()
+    assert t.startsWith("struct Box {\n    i64 n\n    List<i64> xs\n}\n")
+    assert t.contains("void main() {\n    var v0 = List<i64>()\n    let v1: i64 = 4\n    print($\"{v1}\")\n    for v2 in 0..2 {\n")
+    var h = fixedModel(tangled: false)
+    assert h.drop("mbox,mn")
+    assert h.programText().startsWith("void main() {\n")
+}
+
+test "batch module with --keep calls each kept case" {
+    let o = Options { seed: 1, count: 3, batch: 3, keep: "0,2" }
+    var map = StrBuf(capacity: 1024)
+    let t = batchText(o, from: 0, until: 3, for: "orig", to: ref map)
+    assert t.contains("void main0() {") && !t.contains("void main1() {") && t.contains("void main2() {")
+    assert t.endsWith("\nvoid main() {\n    print(\"@case 0\", to: .stderr)\n    main0()\n    print(\"@case 2\", to: .stderr)\n    main2()\n}\n")
 }
