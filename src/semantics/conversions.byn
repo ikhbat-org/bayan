@@ -79,7 +79,29 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return .identity if c.errorUnionTypes[u].sets.length == 0
             || listContains(in c.errorUnionTypes[u].sets, by: typeIndex(a))
     }
+    return .identity if kindOf(a) == .function && kindOf(t) == .function && sameUnmarked(ref c, by: a, as: t)
     return null
+}
+
+/// Function types `a` and `b` differ at most in the marked compositions of their `fails` clauses (spec 026 R3): the
+/// mark changes what a `catch switch` through the value must cover, not what the value is.
+bool sameUnmarked(ref Ctx c, by Type a, as Type b) {
+    let fa = typeIndex(a)
+    let fb = typeIndex(b)
+    return false if c.functionTypes[fa].ret != c.functionTypes[fb].ret
+    return false if c.functionTypes[fa].parameters.length != c.functionTypes[fb].parameters.length
+    return false if c.functionTypes[fa].errorSets.length != c.functionTypes[fb].errorSets.length
+    return false if c.functionTypes[fa].effects.length != c.functionTypes[fb].effects.length
+    for i in 0..c.functionTypes[fa].parameters.length {
+        return false if c.functionTypes[fa].parameters[i] != c.functionTypes[fb].parameters[i]
+    }
+    for i in 0..c.functionTypes[fa].errorSets.length {
+        return false if c.functionTypes[fa].errorSets[i] != c.functionTypes[fb].errorSets[i]
+    }
+    for i in 0..c.functionTypes[fa].effects.length {
+        return false if c.functionTypes[fa].effects[i] != c.functionTypes[fb].effects[i]
+    }
+    return true
 }
 
 /// `toFunction` when module function `fn` named as a value is a `t`: its parameter types, return type and

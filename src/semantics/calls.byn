@@ -1005,12 +1005,16 @@ FuncId t20Instantiate(
                     types.append(c.locals[x].type)
                 }
                 let sets = copyIds(in c.functions[named].errorSets)
-                type = internFunction(
+                let marked = copyStrings(in c.functions[named].markedErrors)
+                let markedSets = copyIds(in c.functions[named].markedErrorSets)
+                type = internMarkedFunction(
                     ref c,
                     for: in types,
                     to: c.functions[named].returnType,
                     by: in sets,
                     as: in List<string>(),
+                    from: in marked,
+                    through: in markedSets,
                 )
             }
         }
