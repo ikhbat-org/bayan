@@ -63,7 +63,7 @@ pick() {
   LC_ALL=C awk -v seed="$1" '
     BEGIN { for (i = 1; i < 256; i++) o[sprintf("%c", i)] = i; p = 4294967291 }
     { s = $0 " " seed; h = 0; for (i = 1; i <= length(s); i++) h = (h * 131 + o[substr(s, i, 1)]) % p
-      h = (h * 1000003 + 1) % p; h = (h * 1000003 + 1) % p; print h "\t" NR "\t" $0 }' |
+      h = (h * 1000003 + 1) % p; h = (h * 1000003 + 1) % p; printf "%.0f\t%d\t%s\n", h, NR, $0 }' |
     LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k3 | awk -v n="${2:-20}" 'NR <= n' | LC_ALL=C sort -t "$(printf '\t')" -k2,2n | cut -f3-
 }
 # tests only: REEXPORT_SLICE=<seed> [REEXPORT_PICK=<n>] prints pick's choice of stdin and exits

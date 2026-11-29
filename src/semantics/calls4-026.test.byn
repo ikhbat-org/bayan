@@ -123,3 +123,294 @@ test "calls4 026: an extensible set needs a fallback arm" {
         """
     assert t29s2bDiags(in c) == expected
 }
+
+test "calls4 026: a function type keeps the mark of a marked composition" {
+    let text = """
+        union error extensible Fault {
+            a
+        }
+
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 parse(i64 n) fails Fault {
+            fail .a if n == 0
+            return n
+        }
+
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 single(i64 n) {
+            let f: i64 -> i64 fails Fault = parse
+            return f(n) catch switch {
+                Fault.a => 1,
+            }
+        }
+
+        i64 named(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            return f(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        i64 lambda(i64 n) {
+            let f: i64 -> i64 fails Marked = x => try marked(x)
+            return f(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        i64 discard(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            return f(n) catch switch {
+                Closed.x => 1,
+                _ => 2,
+            }
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN2412 `Fault` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+
+        """
+    assert t29s2bDiags(in c) == expected
+}
+
+test "calls4 026: BYN2412 leaves a missing null arm to BYN2410" {
+    let text = """
+        union error extensible Fault {
+            a
+            b
+        }
+
+        void statement(Fault? f) {
+            switch f {
+                case .a: print("a")
+                case .b: print("b")
+            }
+        }
+
+        i64 expression(Fault? f) => f switch {
+            Fault.a => 1,
+            Fault.b => 2,
+        }
+
+        i64 withNull(Fault? f) => f switch {
+            Fault.a => 1,
+            null => 0,
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN2412 `Fault` is extensible, so this `switch` needs a fallback arm
+        BYN2410 `switch` does not handle every `Fault?`
+        BYN2412 `Fault` is extensible, so this `switch` needs a fallback arm
+        BYN2410 `switch` does not handle every `Fault?`
+        BYN2412 `Fault` is extensible, so this `switch` needs a fallback arm
+
+        """
+    assert t29s2bDiags(in c) == expected
+}
+
+test "calls4 026: a marked and an unmarked function type convert to each other" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 plain(i64 n) fails Closed, Other {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 widen(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            let g: i64 -> i64 fails Closed, Other = f
+            return g(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        i64 narrow(i64 n) {
+            let g: i64 -> i64 fails Closed, Other = plain
+            let f: i64 -> i64 fails Marked = g
+            return f(n) catch switch {
+                Closed.x => 1,
+                _ => 2,
+            }
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == ""
+}
+
+test "calls4 026: a module function converts to a nested marked or unmarked function type" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 unmarked(i64 -> i64 fails Closed, Other h) => h(1) catch switch {
+            Closed.x => 1,
+            Other.z => 2,
+        }
+
+        i64 marked(i64 -> i64 fails Marked h) => h(1) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
+        i64 toMarked(i64 n) {
+            let f: (i64 -> i64 fails Marked) -> i64 = unmarked
+            return 0
+        }
+
+        i64 toPlain(i64 n) {
+            let g: (i64 -> i64 fails Closed, Other) -> i64 = marked
+            return 0
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == ""
+}
+
+test "calls4 026: a marked and an unmarked function type convert to each other nested" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 unmarked(i64 -> i64 fails Closed, Other h) => h(1) catch switch {
+            Closed.x => 1,
+            Other.z => 2,
+        }
+
+        i64 marked(i64 -> i64 fails Marked h) => h(1) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
+        i64 use((i64 -> i64 fails Marked) -> i64 k) => 0
+
+        i64 plain(i64 n) {
+            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
+            let g: (i64 -> i64 fails Marked) -> i64 = f
+            return 0
+        }
+
+        i64 argument(i64 n) {
+            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
+            return use(f)
+        }
+
+        i64 reverse(i64 n) {
+            let f: (i64 -> i64 fails Marked) -> i64 = marked
+            let g: (i64 -> i64 fails Closed, Other) -> i64 = f
+            return 0
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == ""
+}
+
+test "calls4 026: a conditional over a marked and an unmarked function type keeps the mark in either order" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 plain(i64 n) fails Closed, Other {
+            fail Other.z if n == 0
+            return n
+        }
+
+        i64 markedFirst(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            let g: i64 -> i64 fails Closed, Other = plain
+            let k = n > 0 ? f : g
+            return k(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        i64 plainFirst(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            let g: i64 -> i64 fails Closed, Other = plain
+            let k = n > 0 ? g : f
+            return k(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+
+        """
+    assert t29s2bDiags(in c) == expected
+}

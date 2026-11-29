@@ -550,17 +550,49 @@ public Type internFunction(
     by in List<ErrorSetId> errorSets,
     as in List<string> effects
 ) uses alloc {
+    let none = List<ErrorSetId>()
+    return internMarkedFunction(
+        ref c,
+        for: in parameters,
+        to: ret,
+        by: in errorSets,
+        as: in effects,
+        from: in List<string>(),
+        through: in none,
+    )
+}
+
+/// internFunction carrying the marked compositions of its `fails` clause and the sets they cover (spec 026 R3), so a
+/// call through the value needs the same fallback arm as a call to a function declared with that clause.
+public Type internMarkedFunction(
+    ref Ctx c,
+    for in List<Type> parameters,
+    to Type ret,
+    by in List<ErrorSetId> errorSets,
+    as in List<string> effects,
+    from in List<string> marked,
+    through in List<ErrorSetId> markedSets
+) uses alloc {
     var sortedFails = copyIds(in errorSets)
     sortedFails.sort()
     var sortedUses = copyStrings(in effects)
     sortedUses.sort()
-    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}"
+    let names = marked.joined(by: ",")
+    let mark = marked.length > 0 ? $";extensible {names}|{joinIds(in markedSets)}" : ""
+    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}"
     let found = c.functionIntern.tryGet(at: key)
     return makeType(.function, at: found) if found is not null
     let id = c.functionTypes.length
     var params = copyIds(in parameters)
     c.functionTypes.append(
-        FunctionData { parameters: move params, ret: ret, errorSets: move sortedFails, effects: move sortedUses },
+        FunctionData {
+            parameters: move params,
+            ret: ret,
+            errorSets: move sortedFails,
+            effects: move sortedUses,
+            marked: copyStrings(in marked),
+            markedSets: copyIds(in markedSets),
+        },
     )
     c.functionIntern[key] = id
     return makeType(.function, at: id)
