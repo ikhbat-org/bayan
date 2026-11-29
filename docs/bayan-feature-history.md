@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0024
+Revisions applied: 0001–0025
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -107,6 +107,8 @@ Design sources:
     Why: version the spec and fix the snapshot audit's findings.
   - `0024-numeric-conversions-and-dec.md`: §3.1 `dec` representation (96-bit integer and scale 0..=28), scale preservation, rounding, overflow, conversions, `dec.fromF64(x, digits: n)` and `dec.tryParse`.
     Why: `dec` had only one table row, and .NET 11 changed decimal/float conversions.
+  - `0025-extensible-error-sets.md`: §3.13, `union error extensible`, the fallback arm rule (BYN2412), which sets to mark, closed sets grow only at a minor version, and `other(code)` rejected for new conditions; `extensible` on enums stays `(not in 0.4)`.
+    Why: a switch over `IoError` broke whenever the set gained a case, and the `extensible` marker §3.13 promised was never parsed.
 
 ### §4. Declarations and modules
 
@@ -189,7 +191,9 @@ Design sources:
 - From: first spec; round 2 §5, §6, §15; round 3 §18 (`try` covers the whole expression to its right).
 - Built: 0.1.0. M5 errors: `Result<T, E>`, error-handling goldens (`CHANGELOG.md` [0.1.0]; milestones M5); named payloads and `catch switch` (round 3).
   No status tag.
-- Changes: no revision names §8.
+- Changes:
+  - `0025-extensible-error-sets.md`: `IoError` is extensible, `ParseError` is 13 and 14, user variants are numbered from 15, and what is and is not promised about error code numbers.
+    Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 11b3ca88).
 
 ### §9. Memory
 

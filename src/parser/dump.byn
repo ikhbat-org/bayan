@@ -449,7 +449,11 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .errorEnumDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
-            line($"ErrorEnum {mods(d.value.modifiers)}{nameText(ref p, at: d.value.name)}", at: depth, to: ref sb)
+            line(
+                $"ErrorEnum {mods(d.value.modifiers)}{(d.value.extensible ? "extensible " : "")}{nameText(ref p, at: d.value.name)}",
+                at: depth,
+                to: ref sb,
+            )
             for v in d.value.variants {
                 var variantHead = StrBuf()
                 variantHead.append($"Variant {nameText(ref p, at: v.name)}")
@@ -476,7 +480,7 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             for m in d.value.members {
                 members.append(typeText(in m, from: ref p))
             }
-            var head = $"ErrorSet {mods(d.value.modifiers)}{nameText(ref p, at: d.value.name)} = {members.joined(by: ", ")}"
+            var head = $"ErrorSet {mods(d.value.modifiers)}{(d.value.extensible ? "extensible " : "")}{nameText(ref p, at: d.value.name)} = {members.joined(by: ", ")}"
             unless d.value.exceptNames.isEmpty {
                 var exceptParts = List<string>()
                 for n in d.value.exceptNames {

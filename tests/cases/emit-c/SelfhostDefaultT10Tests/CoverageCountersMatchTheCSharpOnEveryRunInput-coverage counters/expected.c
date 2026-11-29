@@ -2331,10 +2331,10 @@ count 67 statements 12 branches 0 errors 5
 66 line io-list-dir.byn 22:5 - - - -
 == io-missing-file.byn
 count 4 statements 4 branches 0 errors 0
-0 line io-missing-file.byn 17:5 - - - -
-1 line io-missing-file.byn 18:5 - - - -
-2 line io-missing-file.byn 18:59 - - - -
-3 line io-missing-file.byn 19:5 - - - -
+0 line io-missing-file.byn 18:5 - - - -
+1 line io-missing-file.byn 19:5 - - - -
+2 line io-missing-file.byn 19:59 - - - -
+3 line io-missing-file.byn 20:5 - - - -
 == io-random-u64.byn
 count 5 statements 3 branches 1 errors 0
 0 line io-random-u64.byn 3:5 - - - -

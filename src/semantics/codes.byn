@@ -116,6 +116,7 @@ enum SemaCode {
     duplicateDefault
     nonExhaustive
     patternMismatch
+    extensibleNeedsFallback
     tryInDefer
     unhandledFailure
     undeclaredError
@@ -394,6 +395,7 @@ string codeText(SemaCode code) => code switch {
     .duplicateDefault            => "BYN2409",
     .nonExhaustive               => "BYN2410",
     .patternMismatch             => "BYN2411",
+    .extensibleNeedsFallback     => "BYN2412",
     .tryInDefer                  => "BYN2601",
     .unhandledFailure            => "BYN2602",
     .undeclaredError             => "BYN2603",
@@ -671,6 +673,7 @@ string messageFormat(SemaCode code) => code switch {
     .duplicateDefault => "`switch` has more than one `default` section",
     .nonExhaustive => "`switch` does not handle every `{0}`",
     .patternMismatch => "{0} cannot match `{1}`",
+    .extensibleNeedsFallback => "`{0}` is extensible, so this `{1}` needs a fallback arm",
     .tryInDefer => "`try` is not allowed in `defer`",
     .unhandledFailure => "`{0}` can fail; handle the error or pass it on",
     .undeclaredError => "`{0}` is not in the `fails` clause of `{1}`",
