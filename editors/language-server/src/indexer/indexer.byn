@@ -446,6 +446,9 @@ public struct Indexer {
                 isError = isWord(line[j], as: "error")
                 j += 1
             }
+            if isError && wordAt(line, at: j, as: "extensible") {
+                j += 1
+            }
             return if !identAt(line, at: j)
             var kind: SymbolKind = .interfaceType
             if equalsAscii(w, to: "struct") {
