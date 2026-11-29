@@ -252,6 +252,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 4 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[2], for: args[3])
     }
+    // `--golden-prebuild <dir> <k> <n> <exe> <buildMs>`: prebuild slice `k` of `n`, the N at once of `--jobs N`; golden.byn.
+    if args.length == 6 && args[0] == "--golden-prebuild" {
+        return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
+    }
     let o = t11ParseBuildOptions(in args) ?? return exitUsage
     // A cases directory (spec 019 T4): each golden case is one test with the time limit of a test block; golden.byn.
     if goldenIsCasesDir(o.path) {
