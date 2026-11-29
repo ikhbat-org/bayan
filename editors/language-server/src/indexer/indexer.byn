@@ -446,7 +446,8 @@ public struct Indexer {
                 isError = isWord(line[j], as: "error")
                 j += 1
             }
-            if isError && wordAt(line, at: j, as: "extensible") {
+            // `union error extensible { … }` declares a set named `extensible`.
+            if isError && wordAt(line, at: j, as: "extensible") && identAt(line, at: j + 1) {
                 j += 1
             }
             return if !identAt(line, at: j)

@@ -664,6 +664,11 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
                             c.functions[fn].markedErrors.append(name)
                         }
                     }
+                    for set in copyIds(in c.errorUnionTypes[typeIndex(t)].markedSets) {
+                        if !listContains(in c.functions[fn].markedErrorSets, by: set) {
+                            c.functions[fn].markedErrorSets.append(set)
+                        }
+                    }
                 } else {
                     sets.append(typeIndex(t))
                 }
