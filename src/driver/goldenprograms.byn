@@ -21,7 +21,8 @@
 import std.encoding
 
 /// A case of an exported class: its directory, class and name, the cases directory over it, its scratch directory, the driver, whether it only
-/// builds its programs (`goldenPrebuild`) and their build limit.
+/// builds its programs (`goldenPrebuild`) and their build limit. With `plan` it names its programs' keys instead: `goldenProgram` returns each
+/// one and builds nothing, the prebuild's split (golden.byn) asking for them.
 struct GoldenExportCase {
     string dir
     string cls
@@ -31,6 +32,7 @@ struct GoldenExportCase {
     string exe
     bool   prebuild = false
     i64    buildMs  = goldenBuildLimitMs
+    bool   plan     = false
 }
 
 /// The time limit of one program build (T17b2c), apart from a case's: the C# harness built its programs untimed, outside any test's limit.
@@ -132,6 +134,9 @@ string goldenProgramText(string path, through ref string failure) uses alloc, fs
 /// src/<`addAs`> when `file`. Built once through `exe` within `buildMs` and kept (see the head of this file), a build past it kept as a `failed`
 /// file too, so it is not retried; its path, or empty with `failure` set. `goldenPrebuild` builds them before any case runs (T17b2c); a case
 /// that finds its program unbuilt (`--golden-case`, a test block) builds it here. Its file is named for `host` (the host's target when null).
+/// With `plan` nothing is built: what comes back is the plan key, the parts of the cache key below that vary between the cases of one run (the
+/// driver's bytes, the package sources and a recording's kept files are the same for all of them), so two cases whose plan keys are equal name
+/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) groups its cases by it.
 string goldenProgram(
     string pkg,
     by string exe,
@@ -141,7 +146,8 @@ string goldenProgram(
     string addAs = "",
     bool file = false,
     i64 buildMs = goldenBuildLimitMs,
-    string? host = null
+    string? host = null,
+    bool plan = false
 )
         uses alloc, clock, env, fs, process {
     let src = Path.fullPath("src")
@@ -152,6 +158,8 @@ string goldenProgram(
     let mainText = main == "-" ? "" : goldenProgramText(main, through: ref failure)
     let addText = goldenProgramText(add, through: ref failure)
     return "" if failure != ""
+    // the plan key: the cache key's varying parts (the doc above says why they are enough), not the key itself
+    return $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}" if plan
     // the driver's bytes, not its path: scripts/test.sh copies it to a fresh directory each run
     let driver = t9HashFile(exe) catch exe
     var key = StrBuf()
@@ -999,7 +1007,8 @@ const goldenProgramT18Other: string = "const oc: i32 = 1\n\nvoid hiddenFn() {\n}
 
 /// A `sem` case with a `section` file: GenSem(`input.byn`) with `args` (none for the classes whose C# call passed none) in the scratch
 /// directory, its `input/` placed there as the repo paths `args` name (SelfhostSemanticsHarness.cs:392-426), the section compared.
-void goldenProgramGenSem(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramGenSem(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
     let prog = goldenProgram(
         "semantics",
@@ -1007,7 +1016,9 @@ void goldenProgramGenSem(GoldenExportCase k, to ref List<string> failures) uses 
         through: ref failure,
         main: goldenProgramInput(k.dir, for: "input.byn"),
         buildMs: k.buildMs,
+        plan: k.plan,
     )
+    plan.append(prog) if k.plan && prog != ""
     goldenProgramTree(k.dir, from: k.cases, to: k.scratch, through: ref failure)
     if k.cls == "SelfhostSemanticsT18Tests" {
         // SelfhostSemanticsT18Tests.cs:446-450 `WriteOther`: the module `other` the world imports, written before the run; the export
@@ -1115,9 +1126,11 @@ string goldenProgramPlace(
 
 /// The `bayan-check` rows of `sem` (SemanticsTests SameAsCli and GoldenAgrees, Parity, T10's unreadable package, T40's two): the program
 /// with `main.byn` (SelfhostSemanticsTests.cs:31-45 `Built`) run on the case's arguments in the scratch directory.
-void goldenProgramBayanCheck(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramBayanCheck(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
-    let prog = goldenProgram("semantics", by: k.exe, through: ref failure, buildMs: k.buildMs)
+    let prog = goldenProgram("semantics", by: k.exe, through: ref failure, buildMs: k.buildMs, plan: k.plan)
+    plan.append(prog) if k.plan && prog != ""
     var cli = goldenArgLines(Path.combine(k.dir, "args"))
     let tree = goldenProgramPlace(k.dir, by: ref cli, from: k.cases, to: k.scratch, through: ref failure)
     if failure != "" {
@@ -1214,7 +1227,8 @@ void goldenProgramChmod(string mode, for ref List<string> paths) uses alloc, pro
 /// `program` line>) run with no arguments exits 0 with an empty stderr; its stdout split at LF with the empty lines dropped holds `total`
 /// lines, and lines [start, start+count) (`range`: start, then count) are `expected.lines`. A failure names the `section` label and the
 /// first differing line.
-void goldenProgramRange(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramRange(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     let file = goldenCliLines(Path.combine(k.dir, "program"))
     let range = goldenCliLines(Path.combine(k.dir, "range"))
     let total = goldenCliLines(Path.combine(k.dir, "total"))
@@ -1229,7 +1243,8 @@ void goldenProgramRange(GoldenExportCase k, to ref List<string> failures) uses a
     }
     var failure = ""
     let main = goldenProgramSource(k.cases, for: file[0], through: ref failure)
-    let prog = goldenProgram("semantics", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs)
+    let prog = goldenProgram("semantics", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs, plan: k.plan)
+    plan.append(prog) if k.plan && prog != ""
     if failure != "" {
         failures.append($"{k.dir}\n{failure}")
         return
@@ -1281,13 +1296,14 @@ void goldenProgramRange(GoldenExportCase k, to ref List<string> failures) uses a
 }
 
 /// A `sem` case: a line range with a `range` file, GenSem with a `section` file, else a `bayan-check` row.
-void goldenProgramSem(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramSem(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     if Fs.fileExists(Path.combine(k.dir, "range")) {
-        goldenProgramRange(k, to: ref failures)
+        goldenProgramRange(k, to: ref failures, through: ref plan)
     } else if Fs.fileExists(Path.combine(k.dir, "section")) {
-        goldenProgramGenSem(k, to: ref failures)
+        goldenProgramGenSem(k, to: ref failures, through: ref plan)
     } else if Fs.fileExists(Path.combine(k.dir, "args")) {
-        goldenProgramBayanCheck(k, to: ref failures)
+        goldenProgramBayanCheck(k, to: ref failures, through: ref plan)
     } else {
         failures.append(
             $"{k.dir}\nno row of 019-export-runners.md runs a `sem` case of {k.cls} without `section` or `args`",
@@ -1402,7 +1418,8 @@ string goldenProgramOriginal(string dir, for string plain) uses alloc, fs {
 
 /// An `emit-c` case. Its plain input (under the name the C# ran it on, `goldenProgramOriginal`) and `input/` are placed in the scratch
 /// directory, which `args` uses, and the program runs there.
-void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
     let plain = goldenProgramPlain(k.dir)
     let original = goldenProgramOriginal(k.dir, for: plain)
@@ -1454,7 +1471,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
         }
         args.append(original)
         let main = goldenProgramSource(k.cases, for: "SelfhostEmitterT7Tests.byn", through: ref failure)
-        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs)
+        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
     } else if k.cls == "SelfhostEmitterT21Tests" {
         // SelfhostEmitterT21Tests.cs:136-143: GenSem with the T21 main on the input's path (`+` for the all-expression mode), its section
         let dash = goldenOffset(k.name, for: "-")
@@ -1462,7 +1480,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
         joined = $"{plus ? "+" : ""}{plain != "" ? original : "input"}"
         args.append(joined)
         let main = goldenProgramSource(k.cases, for: "SelfhostEmitterT21Tests.byn", through: ref failure)
-        prog = goldenProgram("semantics", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs)
+        prog = goldenProgram("semantics", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
     } else if k.cls == "SelfhostEmitterT22Tests" {
         // SelfhostEmitterT22Tests.cs:270-271: `shapes <path>`, stdout as the C# lines; a case with `args` (the locals tests) runs on them
         // alone (:158 `Compare`)
@@ -1475,7 +1494,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
             args.append(original)
         }
         let main = goldenProgramSource(k.cases, for: "SelfhostEmitterT22Tests.byn", through: ref failure)
-        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs)
+        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
     } else if sections
             || k.cls == "SelfhostDefaultT10Tests"
             && !harness
@@ -1487,7 +1507,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
             args.append(a)
         }
         let main = goldenProgramSource(k.cases, for: $"{k.cls}.byn", through: ref failure)
-        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs)
+        prog = goldenProgram("emitter", by: k.exe, through: ref failure, main: main, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
     } else if harness || k.cls is "SelfhostDefaultT10Tests" or "SelfhostEmitterParityTests" {
         // bayan-emit (SelfhostEmitterHarness.cs:29-42): the C# CLI arguments as it takes them
         for a in goldenProgramEmitExtra(k.name, at: k.scratch) {
@@ -1496,7 +1517,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
         for a in goldenProgramEmitArgs(ref cli) {
             args.append(a)
         }
-        prog = goldenProgram("emitter", by: k.exe, through: ref failure, buildMs: k.buildMs)
+        prog = goldenProgram("emitter", by: k.exe, through: ref failure, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
     } else {
         failures.append($"{k.dir}\nno row of 019-export-runners.md runs an `emit-c` case of {k.cls}")
         return
@@ -1562,7 +1584,8 @@ void goldenProgramEmit(GoldenExportCase k, to ref List<string> failures) uses al
 }
 
 /// A `parse` case: its plain input in the scratch directory, the class's program run on it there (019-export-runners.md, "parse").
-void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
     var plain = goldenProgramPlain(k.dir)
     if plain != "" {
@@ -1588,7 +1611,9 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses a
             add: goldenProgramInput(k.dir, for: plain),
             addAs: $"parser/t{n}-test.byn",
             buildMs: k.buildMs,
+            plan: k.plan,
         )
+        plan.append(prog) if k.plan && prog != ""
         if failure != "" {
             failures.append($"{k.dir}\n{failure}")
             return
@@ -1610,7 +1635,9 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses a
             add: main,
             addAs: $"parser/t{n}-test.byn",
             buildMs: k.buildMs,
+            plan: k.plan,
         )
+        plan.append(prog) if k.plan && prog != ""
         if failure != "" {
             failures.append($"{k.dir}\n{failure}")
             return
@@ -1642,7 +1669,8 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses a
     if Fs.fileExists(Path.combine(k.dir, "expected.ast")) {
         // ParserTests:501-512, :545-555, :138, :552, :599; ParserO3:42-45: bayan-parse on the input, stdout and exit
         ran = true
-        let prog = goldenProgram("parser", by: k.exe, through: ref failure, buildMs: k.buildMs)
+        let prog = goldenProgram("parser", by: k.exe, through: ref failure, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
         var args = List<string>()
         args.append(plain)
         if failure == "" {
@@ -1664,7 +1692,8 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses a
     if Fs.fileExists(Path.combine(k.dir, "expected.codes")) {
         // ParserTests:632-649: `--codes`, exit 0, as many lines as the C# codes, each a code of them with its message
         ran = true
-        let prog = goldenProgram("parser", by: k.exe, through: ref failure, buildMs: k.buildMs)
+        let prog = goldenProgram("parser", by: k.exe, through: ref failure, buildMs: k.buildMs, plan: k.plan)
+        plan.append(prog) if k.plan && prog != ""
         var args = List<string>()
         args.append("--codes")
         if failure == "" {
@@ -1700,7 +1729,9 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures) uses a
             add: main,
             addAs: $"parser/{words[1]}",
             buildMs: k.buildMs,
+            plan: k.plan,
         )
+        plan.append(prog) if k.plan && prog != ""
         var args = List<string>()
         args.append(plain)
         if failure == "" {
@@ -1784,7 +1815,7 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
 }
 
 /// A `lex` case (019-export-runners.md, "lex"): bayan-lex on the input path or on stdin with `--json`, or LexerCaseTests' program.
-void goldenProgramLex(GoldenExportCase k, to ref List<string> failures) uses alloc, clock, env, fs, process {
+void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan) uses alloc, clock, env, fs, process {
     var failure = ""
     let plain = goldenProgramPlain(k.dir)
     if plain != "" {
@@ -1800,7 +1831,9 @@ void goldenProgramLex(GoldenExportCase k, to ref List<string> failures) uses all
             addAs: "t-case.byn",
             file: true,
             buildMs: k.buildMs,
+            plan: k.plan,
         )
+        plan.append(prog) if k.plan && prog != ""
         if failure != "" {
             failures.append($"{k.dir}\n{failure}")
             return
@@ -1811,7 +1844,8 @@ void goldenProgramLex(GoldenExportCase k, to ref List<string> failures) uses all
         goldenCliCheck(k.dir, for: "expected.stdout", as: goldenLf(o.stdout), to: ref failures)
         return
     }
-    let prog = goldenProgram("lexer", by: k.exe, through: ref failure, buildMs: k.buildMs)
+    let prog = goldenProgram("lexer", by: k.exe, through: ref failure, buildMs: k.buildMs, plan: k.plan)
+    plan.append(prog) if k.plan && prog != ""
     if failure != "" {
         failures.append($"{k.dir}\n{failure}")
         return
@@ -1889,12 +1923,16 @@ string goldenProgramShared(string dir, for string key, at string scratch, by str
 
 /// The exported case directory `dir` of `kind` through the driver `exe` (spec 019 T17b2b): null when it passes, else the failures, each
 /// naming its expected file and first differing line. With `prebuild` it only builds the programs the case needs, each within `buildMs`.
+/// With `plan` nothing is built or run: what comes back is the case's programs named instead — the plan key of each one (`goldenProgram`),
+/// hashed by `t9Hash`, one per line — for the prebuild's split (`goldenWritePrebuildSlices`, golden.byn); empty when the case names none or
+/// cannot be planned, its failure reported where it really runs. A hash collision can only name two programs alike, never one program twice.
 string? goldenProgramsCase(
     string kind,
     at string dir,
     by string exe,
     bool prebuild = false,
-    i64 buildMs = goldenBuildLimitMs
+    i64 buildMs = goldenBuildLimitMs,
+    bool plan = false
 )
         uses alloc, clock, env, fs, process {
     let classDir = Path.directoryName(dir) ?? ""
@@ -1902,9 +1940,13 @@ string? goldenProgramsCase(
     let name = Path.fileName(dir)
     let scratch = goldenProgramScratch(cls, for: name)
     let other = goldenProgramClaim(scratch, for: $"{cls}_{name}")
-    return goldenProgramShared(dir, for: $"{cls}_{name}", at: scratch, by: other) if other != ""
+    if other != "" {
+        return "" if plan
+        return goldenProgramShared(dir, for: $"{cls}_{name}", at: scratch, by: other)
+    }
     if !goldenFresh(scratch) {
         let _ = goldenProgramRelease(scratch, for: $"{cls}_{name}")
+        return "" if plan
         return $"{dir}\ncannot create {scratch}"
     }
     let k = GoldenExportCase {
@@ -1916,23 +1958,36 @@ string? goldenProgramsCase(
         exe: exe,
         prebuild: prebuild,
         buildMs: buildMs,
+        plan: plan,
     }
     var failures = List<string>()
+    var keys = List<string>()
     switch kind {
         case "sem":
-            goldenProgramSem(k, to: ref failures)
+            goldenProgramSem(k, to: ref failures, through: ref keys)
         case "emit-c":
-            goldenProgramEmit(k, to: ref failures)
+            goldenProgramEmit(k, to: ref failures, through: ref keys)
         case "parse":
-            goldenProgramParse(k, to: ref failures)
+            goldenProgramParse(k, to: ref failures, through: ref keys)
         default:
-            goldenProgramLex(k, to: ref failures)
+            goldenProgramLex(k, to: ref failures, through: ref keys)
     }
     // a recording's runs read their inputs here at replay time (replay.py)
     if (Env.get("BAYAN_SNAPSHOT") ?? "") == "" {
         deleteWorkDir(scratch)
     }
     let late = goldenProgramRelease(scratch, for: $"{cls}_{name}")
+    if plan {
+        // the keys hashed, so the caller holds tokens, not whole program texts; the scratch above is gone, the plan leaves nothing built
+        var named = StrBuf()
+        var i: i64 = 0
+        for key in keys {
+            named.append(i == 0 ? "" : "\n")
+            named.append(t9Hash(key))
+            i += 1
+        }
+        return named.finish()
+    }
     if late != "" {
         failures.append(goldenProgramShared(dir, for: $"{cls}_{name}", at: scratch, by: late))
     }
@@ -1944,8 +1999,10 @@ string? goldenProgramsCase(
     return text
 }
 
-/// The programs the exported cases of `cases` need, built through `exe` within `buildMs` one after another in this process before any case
-/// clock starts (T17b2c): a case never waits on a build, and two workers never build one program at once. What fails is each case's to report.
+/// The programs the exported cases of `cases` need, built through `exe` within `buildMs` before any case clock starts (T17b2c): a case never
+/// waits on a build. Under `--jobs N` (020 T2) the builds are not this one process but N `--golden-prebuild` ones, each over its own slice of
+/// the cases, grouped by the programs each case names (`goldenWritePrebuildSlices`, golden.byn, which says why no program lands in two slices).
+/// What fails is each case's to report.
 void goldenPrebuild(ref List<GoldenCase> cases, by string exe, i64 buildMs = goldenBuildLimitMs)
         uses alloc, clock, env, fs, process {
     for c in cases {
@@ -2890,6 +2947,38 @@ test "with --jobs 4 and five cases needing one cold program, build is invoked on
     goldenPrebuildClean(root)
     assert(builds == 1)
     assert(exit == exitOk && results.length == 5)
+    for r in results {
+        assert(r.status == "passed")
+    }
+}
+
+test "with --jobs 2 and two classes sharing one cold program, one prebuild process builds it once, every case passing" {
+    let root = goldenPrebuildRoot("shared")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    // the classes' lex cases name the same program (the `lexer` package with its kept main), and the plan-keyed split puts both classes in
+    // one slice, so one prebuild process builds it once: no program is built by two (020 T2)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "3")
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    goldenPrebuildCase(root, for: "LexGolden-2", as: tokens)
+    let other = Path.combine(root, "cases/lex/SelfhostOtherLexerTests/LexGolden-3")
+    goldenWrite(other, for: "input.byn", as: "a\n")
+    goldenWrite(other, for: "expected.tokens", as: tokens)
+    var results = List<GoldenResult>()
+    let none = List<string>()
+    let exit = goldenTest(
+        Path.combine(root, "cases"),
+        by: none,
+        for: 30000,
+        to: ref results,
+        jobs: 2,
+        quiet: true,
+        driverPath: exe,
+    )
+    let entries = goldenPrebuildBuilds(root)
+    goldenPrebuildClean(root)
+    assert(entries.length == 1)
+    assert(exit == exitOk && results.length == 3)
     for r in results {
         assert(r.status == "passed")
     }
