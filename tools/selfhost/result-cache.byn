@@ -22,8 +22,8 @@
 // name (resolved now; the store itself is not walked), the `input` rows and the `fingerprint` lines. `-v` adds the driver's
 // digest, the input count and one digest per group. No absolute path inside the checkout, size or mtime is hashed.
 // `store <part> <units.tsv> [root]` (T7, R7, R9, R17, R21) writes one entry for `part` when its units.tsv row (T3:
-// `<part>\t<outcome>\t<tests>\t<seconds>`) says `pass`; `fail`, `skip`, `timeout` and `crash` write nothing and print
-// why. The entry goes to `<store>/v1/parts/<part>/<entry id>.json`, staged in `<store>/v1/tmp/` and renamed in.
+// `<part>\t<outcome>\t<tests>\t<seconds>`) says `pass`; `fail`, `skip`, `timeout` and `crash` write no entry, print
+// why and are recorded against the key (admission, below). The entry goes to `<store>/v1/parts/<part>/<entry id>.json`, staged in `<store>/v1/tmp/` and renamed in.
 // `lookup <part> [root]` (R7, R17, R20) prints `hit <part> <entry id>` or `miss <part>: <reason>`. The store is
 // `BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results`, and never a directory
 // inside the checkout (R21: exit 2). An entry is the plan's Data / interfaces Entry: version 1, the part, the tool
@@ -38,13 +38,22 @@
 // checksum, does not parse, has a version other than 1, names another part or is not the entry its id names, counting
 // it a miss with its reason; a sound entry of another key, inputs that differ by a byte included, is a plain miss.
 // A usage error and an unreadable store are exit 2; a miss and a refused outcome are exit 0.
-// Admission and barring (T8, R10, R11): `<store>/v1/state.json` (staged in v1/tmp, renamed in) has one line per part:
-// the key of its recorded passes, their count, and a bar with reason and date. A stored pass of the recorded key adds
-// one, of another key starts again at 1; a sound entry of the current key hits only at 3 or more, else
-// `miss <part>: not admitted (<n> of 3 passes)`. A non-pass row for a part with a pass of the same key bars it
-// (`outcome differs for the same key`) and deletes its entries; a barred part never hits and is never stored until
-// `admit <part> [root]` drops its state line. A `never` or `bar` row of the lists file naming the part bars it on every
-// lookup and store with the row's reason; `admit` does not clear a row.
+// Admission and barring (T8, R10, R11): `<store>/v1/state.json` (staged in v1/tmp under a name of the process's own,
+// renamed in) has one line per (part, key), at most 8 a part: the key's pass count, `failed` when a run of it had
+// another outcome, and its entry id; a barred part has instead one bar line with reason and date. A stored pass of a key
+// adds one to that key's count, and a sound entry of the current key hits only at 3 or more passes of it, else
+// `miss <part>: not admitted (<n> of 3 passes)`. A ninth key drops the least recently used one (its entry's mtime, the
+// entries' use; a key whose entry is gone first) with its entry. A non-pass sets its key's `failed`; a non-pass of a key
+// with a pass, or a pass of a key with `failed`, bars the part (`outcome differs for the same key`) and deletes its
+// entries; a barred part never hits and is never stored until `admit <part> [root]` drops its state lines. A `never` or
+// `bar` row of the lists file naming the part bars it on every lookup and store with the row's reason; `admit` does
+// not clear a row.
+// The lock (R10, R11, R22): store, admit, evict and clean hold `<store>/v1/state.lock` over their read-modify-write of
+// the state and the entries (lookup writes no state and takes none). It is made with `mkdir`, which fails when it
+// exists (the builtins have no exclusive create); a waiter retries for 60 s, then exits 2 naming the lock; a lock older
+// than 10 minutes is a killed command's, removed once with a printed line.
+// Links (R21): every command refuses, exit 2 naming the path, a store whose `v1`, `v1/parts` or `v1/parts/<part>` is a
+// symlink, and judges the real path of `<store>/v1` with the inside-the-checkout guard too.
 // Bounds (T8, R22): `BAYAN_RESULT_CACHE_MAX_MB` (default 512; 0 or not a whole number is exit 2) caps the bytes of all
 // entries. Use is the entry's mtime: a store writes it, a hit sets it to now. After each store the part keeps its 8
 // most recently used entries and the store is evicted least recently used first down to the cap; every store removes
@@ -93,6 +102,10 @@ const partEntries: i64 = 8
 const defaultCapMb: i64 = 512
 /// Staging in `v1/tmp` older than this (24 h, in nanoseconds) is a killed store's and is swept.
 const stagingAge: i64 = 86400000000000
+/// How long a command waits for `v1/state.lock` held by another (60 s), and the age past which the lock is a killed
+/// command's and is removed (10 min), in nanoseconds.
+const lockWait: i64 = 60000000000
+const lockStale: i64 = 600000000000
 const differsReason: string = "outcome differs for the same key"
 /// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
 /// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
@@ -1057,6 +1070,29 @@ bool insideCheckout(string root, for string dir) uses fs, alloc {
     return within(physicalPath(raw), at: top) || within(physicalPath(Path.fullPath(dir)), at: top)
 }
 
+/// Whether `path` is a symlink: its real path is not its folder's real path and its name (the builtins have no
+/// lstat), or it cannot be resolved and still exists (a link to nothing). A missing path is no link.
+bool isLink(string path) uses alloc, fs {
+    let real = Fs.realPath(path) catch { return Fs.fileExists(path) }
+    let folder = Fs.realPath(Path.directoryName(Path.fullPath(path)) ?? "/") catch { return false }
+    return real != Path.combine(folder, Path.fileName(path))
+}
+
+/// Why the store `dir` is refused for its links, or "" (R21): every command deletes or writes below `<dir>/v1`, so
+/// `<dir>/v1`, `<dir>/v1/parts` and each `<dir>/v1/parts/<part>` is never a symlink (a linked v1 would let `clean`
+/// empty whatever it names, a checkout included), and the real path of `<dir>/v1` is judged by the R21 guard too.
+string linkedStore(string root, for string dir) uses alloc, fs {
+    let v1 = Path.combine(dir, "v1")
+    let partsDir = Path.combine(v1, "parts")
+    var paths: List<string> = [v1, partsDir]
+    for part in partNames { paths.append(Path.combine(partsDir, part)) }
+    for path in paths {
+        return $"{path} is a symlink; the result store holds no link (R21)" if isLink(path)
+    }
+    return $"{v1} is inside the checkout; the result store lives outside it (R21)" if insideCheckout(root, for: v1)
+    return ""
+}
+
 /// The absolute `path` walked segment by segment the way the OS walks it: each existing prefix resolved to its real
 /// path (symlinks included), so a `..` after a symlink leaves the link's target, not the link; from a missing segment
 /// on, the rest appended as written until a `..` climbs back out of it, so a not-yet-made directory is placed where it
@@ -1416,13 +1452,15 @@ i64 numberOf(string s) {
 }
 
 /// `store <part> <units.tsv>` (R7, R9): writes the entry for `part` only when its units.tsv row says `pass`; every
-/// other outcome writes nothing and prints why. One entry per part under the one whole-suite key (T6; per-part input
+/// other outcome writes no entry, prints why and records its key's `failed` in the state. One entry per part under the
+/// one whole-suite key (T6; per-part input
 /// lists are deferred, plan Approach): the entry's inputs are the key itself plus the per-group digests — the key is
 /// the only field that holds the input set and what BAYAN_EXE names (R2), so an input-set digest alone would let a
 /// driver change hit. The entry is staged in `<dir>/v1/tmp/` and renamed into `<dir>/v1/parts/<part>/` (R21: `dir` is
-/// outside the checkout, refused when it is not). A usage error and an unavailable key are exit 2; a refused outcome
-/// is exit 0.
-i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
+/// outside the checkout and holds no link, refused when it does). The state's read-modify-write holds
+/// `<dir>/v1/state.lock` (`storeLocked`). A usage error, an unavailable key and a lock not had are exit 2; a refused
+/// outcome is exit 0.
+i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process, random {
     unless safePart(part) {
         lines.append($"store: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
         return 2
@@ -1437,6 +1475,11 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
     }
     if insideCheckout(root, for: dir) {
         lines.append($"store: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"store: {linked}")
         return 2
     }
     var why = ""
@@ -1470,30 +1513,60 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
     }
     let v1 = Path.combine(dir, "v1")
     sweepStaging(Path.combine(v1, "tmp"))
+    let early = readState(v1, to: ref why)
+    if why != "" {
+        lines.append($"store: {why}")
+        return 2
+    }
+    let earlyBar = barIndex(early, for: part)
+    if earlyBar >= 0 {
+        lines.append($"{part}: barred: {early[earlyBar].reason}; not stored (R11)")
+        return 0
+    }
+    // the key hashes the tree, so it is had before the lock, which is held only for the state's read-modify-write
+    let state = keyState(root, by: exe, as: tools)
+    if row.outcome != "pass" {
+        lines.append($"{part}: {row.outcome}; only a pass is stored (R9)")
+        return 0 if state.unavailable
+    } else if state.unavailable {
+        lines.append($"{unavailablePrefix}{state.reason}")
+        return 2
+    }
+    let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
+    if why != "" {
+        lines.append($"{unavailablePrefix}{why}")
+        return row.outcome == "pass" ? 2 : 0
+    }
+    Io.createDirectory(v1) catch {
+        lines.append($"store: cannot make {v1}")
+        return 2
+    }
+    unless takeLock(v1, as: "store", to: ref lines) { return 2 }
+    defer releaseLock(v1)
+    return storeLocked(part, from: row, at: root, by: state, as: id, through: v1, until: cap, to: ref lines)
+}
+
+/// The part of `store` that holds `<v1>/state.lock` (R10, R11): the state is read again under the lock, a part barred
+/// since is not stored, and an outcome that differs from one recorded for the same key, in either order, bars the
+/// part and removes its entries. A non-pass sets its key's `failed`; a pass writes the entry and adds one to its key's
+/// count. The part keeps at most `partEntries` keys, dropped least recently used with their entries (`dropKeys`).
+i32 storeLocked(string part, from PartRow row, at string root, by KeyState state, as string id, through string v1, until i64 cap, to ref List<string> lines) uses alloc, clock, fs, process, random {
+    var why = ""
     var parts = readState(v1, to: ref why)
     if why != "" {
         lines.append($"store: {why}")
         return 2
     }
-    let at = stateIndex(parts, for: part)
-    if at >= 0 && parts[at].barred {
-        lines.append($"{part}: barred: {parts[at].reason}; not stored (R11)")
+    let barAt = barIndex(parts, for: part)
+    if barAt >= 0 {
+        lines.append($"{part}: barred: {parts[barAt].reason}; not stored (R11)")
         return 0
     }
-    if row.outcome != "pass" {
-        lines.append($"{part}: {row.outcome}; only a pass is stored (R9)")
-        // a recorded pass of the same key and now another outcome: the part is flaky, so it is barred and its entries go
-        return 0 if at < 0 || parts[at].passes < 1
-        let now = keyState(root, by: exe, as: tools)
-        return 0 if now.unavailable || now.key != parts[at].key
-        var info = ""
-        let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
-        parts[at].barred = true
-        parts[at].reason = differsReason
-        parts[at].date = output("date", by: dateArgs, at: ".", from: "", to: ref info)
-        parts[at].passes = 0
-        let partDir = Path.combine(Path.combine(v1, "parts"), part)
-        for name in entryNames(partDir) { Io.remove(Path.combine(partDir, name)) catch {} }
+    let partsDir = Path.combine(Path.combine(v1, "parts"), part)
+    let at = keyIndex(parts, for: part, at: state.key)
+    // a pass and another outcome of the same key, whichever came first: the part is flaky, so it is barred (R10)
+    if at >= 0 && (row.outcome == "pass" ? parts[at].failed : parts[at].passes > 0) {
+        barPart(ref parts, for: part, at: partsDir)
         writeState(v1, for: parts, to: ref why)
         if why != "" {
             lines.append($"store: {why}")
@@ -1502,15 +1575,19 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"{part}: barred: {differsReason}")
         return 0
     }
-    let state = keyState(root, by: exe, as: tools)
-    if state.unavailable {
-        lines.append($"{unavailablePrefix}{state.reason}")
-        return 2
-    }
-    let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
-    if why != "" {
-        lines.append($"{unavailablePrefix}{why}")
-        return 2
+    if row.outcome != "pass" {
+        if at < 0 {
+            parts.append(PartState { part: part, key: state.key, entry: id, failed: true })
+        } else {
+            parts[at].failed = true
+        }
+        dropKeys(ref parts, for: part, at: partsDir, as: state.key, to: ref lines)
+        writeState(v1, for: parts, to: ref why)
+        if why != "" {
+            lines.append($"store: {why}")
+            return 2
+        }
+        return 0
     }
     // recorded is informational: a host without git, or a failed date command, still stores the pass, its fields saying
     // what could be had
@@ -1543,7 +1620,6 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"store: cannot make {tmp}")
         return 2
     }
-    let partsDir = Path.combine(Path.combine(v1, "parts"), part)
     Io.createDirectory(partsDir) catch {
         lines.append($"store: cannot make {partsDir}")
         return 2
@@ -1559,21 +1635,19 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         return 2
     }
     lines.append($"stored {part} {id}")
-    // the admission count (R10): one more pass of the recorded key, or the first of a new one
+    // the admission count (R10): one more pass of this key, or the first of a new one
     if at < 0 {
-        parts.append(PartState { part: part, key: state.key, passes: 1 })
-    } else if parts[at].key == state.key {
-        parts[at].passes += 1
+        parts.append(PartState { part: part, key: state.key, entry: id, passes: 1 })
     } else {
-        parts[at].key = state.key
-        parts[at].passes = 1
+        parts[at].passes += 1
     }
+    trimPart(partsDir, for: part, to: ref lines)
+    dropKeys(ref parts, for: part, at: partsDir, as: state.key, to: ref lines)
     writeState(v1, for: parts, to: ref why)
     if why != "" {
         lines.append($"store: {why}")
         return 2
     }
-    trimPart(partsDir, for: part, to: ref lines)
     evictStore(v1, until: cap, to: ref lines)
     return 0
 }
@@ -1601,6 +1675,11 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         lines.append($"lookup: {dir} is inside the checkout; the result store lives outside it (R21)")
         return 2
     }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"lookup: {linked}")
+        return 2
+    }
     if Fs.fileExists(dir) {
         lines.append($"lookup: {dir} is a file, not the result store")
         return 2
@@ -1620,9 +1699,9 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         lines.append($"lookup: {why}")
         return 2
     }
-    let stateAt = stateIndex(parts, for: part)
-    if stateAt >= 0 && parts[stateAt].barred {
-        lines.append($"miss {part}: barred: {parts[stateAt].reason}")
+    let barAt = barIndex(parts, for: part)
+    if barAt >= 0 {
+        lines.append($"miss {part}: barred: {parts[barAt].reason}")
         return 0
     }
     let state = keyState(root, by: exe, as: tools)
@@ -1672,7 +1751,8 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         }
         if check.id == id {
             // a sound entry of the current key still hits only once the part is admitted (R10)
-            let passes = stateAt >= 0 && parts[stateAt].key == state.key ? parts[stateAt].passes : 0
+            let keyAt = keyIndex(parts, for: part, at: state.key)
+            let passes = keyAt >= 0 ? parts[keyAt].passes : 0
             if passes < admitPasses {
                 lines.append($"miss {part}: not admitted ({passes} of {admitPasses} passes)")
                 return 0
@@ -1687,11 +1767,15 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
     return 0
 }
 
-/// One part's line of `<dir>/v1/state.json` (R10, R11): the key of its recorded passes and how many there were, and its
-/// bar with reason and date. A part with no line has no pass and no bar.
+/// One line of `<dir>/v1/state.json` (R10, R11). A key line, one per (part, key) and at most `partEntries` a part, holds
+/// that key's recorded passes, `failed` when a run of it had another outcome, and the id of the entry its passes store.
+/// A bar line (`barred`, no key) holds the part's bar with reason and date; a barred part has no key line. A part with
+/// no line has no pass and no bar.
 struct PartState {
     string part = ""
     string key = ""
+    bool failed = false
+    string entry = ""
     i64 passes = 0
     bool barred = false
     string reason = ""
@@ -1734,12 +1818,17 @@ List<PartState> readState(string v1, to ref string why) uses alloc, fs {
                         var p = PartState {}
                         p.part = entryText(m.span, for: "part")
                         p.key = entryText(m.span, for: "key")
+                        p.entry = entryText(m.span, for: "entry")
                         p.passes = entryNumber(m.span, for: "passes")
                         p.reason = entryText(m.span, for: "reason")
                         p.date = entryText(m.span, for: "date")
                         let b = entryIndex(m.span, for: "barred")
                         if b >= 0 {
                             if m[b].value is .flag(let v) { p.barred = v }
+                        }
+                        let f = entryIndex(m.span, for: "failed")
+                        if f >= 0 {
+                            if m[f].value is .flag(let v) { p.failed = v }
                         }
                         parts.append(move p) if safePart(p.part)
                     }
@@ -1752,16 +1841,106 @@ List<PartState> readState(string v1, to ref string why) uses alloc, fs {
     return parts
 }
 
-/// The index of `part` in `parts`, or -1.
-i64 stateIndex(List<PartState> parts, for string part) {
+/// The index of the bar line of `part` in `parts`, or -1.
+i64 barIndex(List<PartState> parts, for string part) {
     for i in 0..parts.length {
-        return i if parts[i].part == part
+        return i if parts[i].part == part && parts[i].barred
     }
     return -1
 }
 
-/// Writes `parts` to `<v1>/state.json`, one line per part, staged in `<v1>/tmp/` and renamed in; `why` set on failure.
-void writeState(string v1, for List<PartState> parts, to ref string why) uses alloc, fs {
+/// The index of the key line of `part` and `key` in `parts`, or -1.
+i64 keyIndex(List<PartState> parts, for string part, at string key) {
+    for i in 0..parts.length {
+        return i if parts[i].part == part && !parts[i].barred && parts[i].key == key
+    }
+    return -1
+}
+
+/// Bars `part` for `differsReason` (R10): its key lines give way to one bar line dated now, and its entries in
+/// `partDir` are removed.
+void barPart(ref List<PartState> parts, for string part, at string partDir) uses alloc, fs, process {
+    var i = parts.length - 1
+    while i >= 0 {
+        parts.remove(at: i) if parts[i].part == part
+        i -= 1
+    }
+    var info = ""
+    let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+    parts.append(PartState { part: part, barred: true, reason: differsReason, date: output("date", by: dateArgs, at: ".", from: "", to: ref info) })
+    for name in entryNames(partDir) { Io.remove(Path.combine(partDir, name)) catch {} }
+}
+
+/// Drops the least recently used key lines of `part` past `partEntries` (R10, R22), by the use the entries are
+/// evicted by: a key's use is its entry's mtime, a key whose entry is gone the least recent. `keep`, the key just
+/// recorded, stays; a dropped key's entry is removed with it.
+void dropKeys(ref List<PartState> parts, for string part, at string partDir, as string keep, to ref List<string> lines) uses alloc, fs {
+    while true {
+        var count: i64 = 0
+        var oldest: i64 = 0
+        var at: i64 = -1
+        for i in 0..parts.length {
+            continue if parts[i].part != part || parts[i].barred
+            count += 1
+            continue if parts[i].key == keep
+            let t = (Fs.modified(Path.combine(partDir, $"{parts[i].entry}.json")) catch Time.fromNanos(0)).nanos
+            if at < 0 || t < oldest {
+                oldest = t
+                at = i
+            }
+        }
+        return if count <= partEntries || at < 0
+        let path = Path.combine(partDir, $"{parts[at].entry}.json")
+        if Fs.fileExists(path) {
+            Io.remove(path) catch {}
+            lines.append($"evicted {part} {parts[at].entry}.json: over {partEntries} keys")
+        }
+        parts.remove(at: at)
+    }
+}
+
+/// Takes `<v1>/state.lock`, the lock of the state's read-modify-write (R10, R11, R22): `mkdir`, which fails when the
+/// directory exists, is the exclusive create (the builtins have none). A held lock is retried for `lockWait`; one older
+/// than `lockStale` is a killed command's and is removed once, with a printed line. False, with the line naming the
+/// lock, when it is not had; `command` heads the lines.
+bool takeLock(string v1, as string command, to ref List<string> lines) uses alloc, clock, fs, process {
+    let lock = Path.combine(v1, "state.lock")
+    let deadline = Time.now().nanos + lockWait
+    let args: List<string> = ["--", lock]
+    let pause: List<string> = ["0.1"]
+    var swept = false
+    while true {
+        let r = Io.run("mkdir", args.span) catch {
+            lines.append($"{command}: cannot run mkdir for the lock {lock}")
+            return false
+        }
+        return true if r.exitCode == 0
+        if Time.now().nanos >= deadline {
+            lines.append($"{command}: the lock {lock} is held; waited 60 s ({firstLine(stripped(r.stderr))})")
+            return false
+        }
+        // given back between the mkdir and this look: tried again at once
+        continue unless listable(lock)
+        let at = (Fs.modified(lock) catch Time.now()).nanos
+        if !swept && at < Time.now().nanos - lockStale {
+            swept = true
+            Io.removeDirectory(lock) catch {}
+            lines.append($"{command}: removed the stale lock {lock} (older than 10 minutes)")
+            continue
+        }
+        // no builtin sleeps (Q1149); without `sleep` the retries still end at the deadline
+        let _ = Io.run("sleep", pause.span) catch { continue }
+    }
+}
+
+/// Gives back the lock `takeLock` took.
+void releaseLock(string v1) uses alloc, fs {
+    Io.removeDirectory(Path.combine(v1, "state.lock")) catch {}
+}
+
+/// Writes `parts` to `<v1>/state.json`, one line per (part, key) and one per bar, staged in `<v1>/tmp/` under a name
+/// of this process's own and renamed in; `why` set on failure. The caller holds `<v1>/state.lock`.
+void writeState(string v1, for List<PartState> parts, to ref string why) uses alloc, clock, fs, random {
     var text = StrBuf()
     text.append("{\"version\":1,\"parts\":[\n")
     for i in 0..parts.length {
@@ -1770,6 +1949,9 @@ void writeState(string v1, for List<PartState> parts, to ref string why) uses al
         text.append(jsonText(parts[i].part))
         text.append(",\"key\":")
         text.append(jsonText(parts[i].key))
+        text.append(parts[i].failed ? ",\"failed\":true" : ",\"failed\":false")
+        text.append(",\"entry\":")
+        text.append(jsonText(parts[i].entry))
         text.append($",\"passes\":{parts[i].passes}")
         text.append(parts[i].barred ? ",\"barred\":true" : ",\"barred\":false")
         text.append(",\"reason\":")
@@ -1784,7 +1966,7 @@ void writeState(string v1, for List<PartState> parts, to ref string why) uses al
         why = $"cannot make {tmp}"
         return
     }
-    let staged = Path.combine(tmp, "state.json")
+    let staged = Path.combine(tmp, $"state.{Time.now().nanos}.{Io.randomU64()}.json")
     Io.writeFile(staged, text.finish().bytes) catch {
         why = $"cannot write {staged}"
         return
@@ -1889,10 +2071,16 @@ PartSize partSize(string dir) uses alloc, fs {
 }
 
 /// `stats [root]` (R23): one line per part (entries, bytes, and admitted, not admitted or barred with the reason), then
-/// a total line; counts only, no entry is read. The key is not computed: `admitted` is the recorded key's pass count.
+/// a total line; counts only, no entry is read. The key is not computed: `admitted` is the largest pass count of the
+/// part's recorded keys.
 i32 statsStore(string root, as string dir, to ref List<string> lines) uses alloc, fs {
     if insideCheckout(root, for: dir) {
         lines.append($"stats: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"stats: {linked}")
         return 2
     }
     let v1 = Path.combine(dir, "v1")
@@ -1912,17 +2100,21 @@ i32 statsStore(string root, as string dir, to ref List<string> lines) uses alloc
         used += 1 if size.entries > 0
         entries += size.entries
         bytes += size.bytes
-        let at = stateIndex(parts, for: part)
+        let at = barIndex(parts, for: part)
+        var passes: i64 = 0
+        for p in parts {
+            passes = p.passes if p.part == part && !p.barred && p.passes > passes
+        }
         let row = rowBar(root, for: part)
         var status = ""
         if row != "" {
             status = $"barred: {row}"
-        } else if at >= 0 && parts[at].barred {
+        } else if at >= 0 {
             status = $"barred: {parts[at].reason} ({parts[at].date})"
-        } else if at >= 0 && parts[at].passes >= admitPasses {
-            status = $"admitted ({parts[at].passes} passes)"
+        } else if passes >= admitPasses {
+            status = $"admitted ({passes} passes)"
         } else {
-            status = $"not admitted ({at >= 0 ? parts[at].passes : 0} of {admitPasses} passes)"
+            status = $"not admitted ({passes} of {admitPasses} passes)"
         }
         barred += 1 if status.startsWith("barred")
         admitted += 1 if status.startsWith("admitted")
@@ -1933,13 +2125,24 @@ i32 statsStore(string root, as string dir, to ref List<string> lines) uses alloc
 }
 
 /// `clean [root]` (R23): empties `<dir>/v1`, entries, state, staging and tag alike, printing each removed path and the
-/// entries and bytes it held. A store inside the checkout is refused (R21, exit 2).
-i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc, fs, process {
+/// entries and bytes it held, under `<dir>/v1/state.lock`, which it leaves to the last. A store inside the checkout or
+/// with a linked v1, parts or part folder is refused (R21, exit 2).
+i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc, clock, fs, process {
     if insideCheckout(root, for: dir) {
         lines.append($"clean: {dir} is inside the checkout; the result store lives outside it (R21)")
         return 2
     }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"clean: {linked}")
+        return 2
+    }
     let v1 = Path.combine(dir, "v1")
+    let held = listable(v1)
+    if held {
+        unless takeLock(v1, as: "clean", to: ref lines) { return 2 }
+    }
+    defer releaseLock(v1) if held
     var entries: i64 = 0
     var bytes: i64 = 0
     for part in partNames {
@@ -1955,6 +2158,7 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
         IoError e => List<string>(),
     }
     for name in listed {
+        continue if name == "state.lock"
         let path = Path.combine(v1, name)
         let args: List<string> = ["-rf", path]
         let r = Io.run("rm", args.span) catch {
@@ -1971,9 +2175,10 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
     return 0
 }
 
-/// `admit <part> [root]` (R10, R11): clears the part's state line, its bar and its pass count, so its next three passes
-/// admit it again. A `never` or `bar` row is not cleared: it is human-kept and bars on every lookup and store.
-i32 admitPart(string part, at string root, as string dir, to ref List<string> lines) uses alloc, fs {
+/// `admit <part> [root]` (R10, R11): clears the part's state lines, its bar and its pass counts, so its next three
+/// passes of a key admit it again, under `<dir>/v1/state.lock`. A `never` or `bar` row is not cleared: it is
+/// human-kept and bars on every lookup and store.
+i32 admitPart(string part, at string root, as string dir, to ref List<string> lines) uses alloc, clock, fs, process, random {
     unless safePart(part) {
         lines.append($"admit: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
         return 2
@@ -1982,19 +2187,34 @@ i32 admitPart(string part, at string root, as string dir, to ref List<string> li
         lines.append($"admit: {dir} is inside the checkout; the result store lives outside it (R21)")
         return 2
     }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"admit: {linked}")
+        return 2
+    }
     let v1 = Path.combine(dir, "v1")
+    unless listable(v1) {
+        lines.append($"admit {part}: no state to clear")
+        return 0
+    }
+    unless takeLock(v1, as: "admit", to: ref lines) { return 2 }
+    defer releaseLock(v1)
     var why = ""
     var parts = readState(v1, to: ref why)
     if why != "" {
         lines.append($"admit: {why}")
         return 2
     }
-    let at = stateIndex(parts, for: part)
-    if at < 0 {
+    let before = parts.length
+    var i = parts.length - 1
+    while i >= 0 {
+        parts.remove(at: i) if parts[i].part == part
+        i -= 1
+    }
+    if parts.length == before {
         lines.append($"admit {part}: no state to clear")
         return 0
     }
-    parts.remove(at: at)
     writeState(v1, for: parts, to: ref why)
     if why != "" {
         lines.append($"admit: {why}")
@@ -2005,10 +2225,15 @@ i32 admitPart(string part, at string root, as string dir, to ref List<string> li
 }
 
 /// `evict [root]` (R22): the bounds a store applies after its write, on their own: the staging sweep, the per-part
-/// entry cap and the size cap from `BAYAN_RESULT_CACHE_MAX_MB`.
-i32 evictCommand(string root, as string dir, to ref List<string> lines) uses alloc, clock, env, fs {
+/// entry cap and the size cap from `BAYAN_RESULT_CACHE_MAX_MB`, under `<dir>/v1/state.lock`.
+i32 evictCommand(string root, as string dir, to ref List<string> lines) uses alloc, clock, env, fs, process {
     if insideCheckout(root, for: dir) {
         lines.append($"evict: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"evict: {linked}")
         return 2
     }
     var why = ""
@@ -2018,9 +2243,13 @@ i32 evictCommand(string root, as string dir, to ref List<string> lines) uses all
         return 2
     }
     let v1 = Path.combine(dir, "v1")
-    sweepStaging(Path.combine(v1, "tmp"))
-    for part in partNames { trimPart(Path.combine(Path.combine(v1, "parts"), part), for: part, to: ref lines) }
-    evictStore(v1, until: cap, to: ref lines)
+    if listable(v1) {
+        unless takeLock(v1, as: "evict", to: ref lines) { return 2 }
+        sweepStaging(Path.combine(v1, "tmp"))
+        for part in partNames { trimPart(Path.combine(Path.combine(v1, "parts"), part), for: part, to: ref lines) }
+        evictStore(v1, until: cap, to: ref lines)
+        releaseLock(v1)
+    }
     lines.append($"evict: {v1} within {cap} bytes")
     return 0
 }
@@ -2546,7 +2775,7 @@ string storedId(string line) uses alloc {
 
 /// Stores the pass of `part` from `units` three times (R10), so a lookup of the same key hits; the id of the last
 /// `stored golden <id>` line.
-string admitted(string part, from string units, at string root, by string exe, as string dir) uses alloc, clock, env, fs, process {
+string admitted(string part, from string units, at string root, by string exe, as string dir) uses alloc, clock, env, fs, process, random {
     var lines = List<string>()
     for i in 0..admitPasses {
         lines = List<string>()
@@ -2608,8 +2837,11 @@ test "store: fail, skip, timeout and crash write nothing, each saying why (R9)" 
         assert(lines.length == 1)
         assert(lines[0] == $"{parts[i]}: {outcomes[i]}; only a pass is stored (R9)")
     }
-    // nothing was written: the store has no v1 at all
-    assert(!listable(Path.combine(fix.store, "v1")))
+    // no entry was written; each outcome is recorded against its key, so a later pass of it bars the part (R10)
+    for part in parts { assert(entryNames(partDirOf(fix.store, for: part)).isEmpty) }
+    let state = read(Path.combine(Path.combine(fix.store, "v1"), "state.json"))
+    assert(state.contains("{\"part\":\"bayan\",\"key\":\"") && state.contains("\"failed\":true,\"entry\":\""))
+    assert(!state.contains("\"failed\":false"))
 }
 
 test "lookup: an input changed by one byte is a miss (R20)" {
@@ -3080,6 +3312,167 @@ test "stats prints one line per part and a total; clean empties v1 and refuses a
     lines = List<string>()
     assert(statsStore(fix.repo, as: inside, to: ref lines) == 2)
     assert(lines.length == 1 && lines[0] == $"stats: {inside} is inside the checkout; the result store lives outside it (R21)")
+}
+
+test "barring: a fail then a pass of the same key bars the part, and passes after it stay barred (R10)" {
+    let shared = keyShared("t8-shared-fail-first")
+    let fix = t7Fixture("t8-fail-first", at: shared, as: "golden\tpass\t3\t4\n")
+    write(fix.repo, for: "units-fail.tsv", as: "golden\tfail\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let partDir = partDirOf(fix.store, for: "golden")
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units-fail.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "golden: fail; only a pass is stored (R9)")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "golden: barred: outcome differs for the same key")
+    assert(entryNames(partDir).isEmpty)
+    // fail, pass, pass, pass: the two later passes are not stored and the part never admits
+    for i in 0..2 {
+        lines = List<string>()
+        assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        assert(lines.length == 1 && lines[0] == "golden: barred: outcome differs for the same key; not stored (R11)")
+    }
+    assert(entryNames(partDir).isEmpty)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: barred: outcome differs for the same key")
+}
+
+test "admission counts per key: a pass of another key keeps the first one hitting, and alternating keys admit both (R10)" {
+    let shared = keyShared("t8-shared-keys")
+    let fix = t7Fixture("t8-keys", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let a = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
+    write(fix.repo, for: "tools/extra/a.txt", as: "B\n")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    write(fix.repo, for: "tools/extra/a.txt", as: "extra\n")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"hit golden {a}")
+    // A, B, A, B, A, B: three passes of each key admit both
+    let alt = t7Fixture("t8-keys-alt", at: shared, as: "golden\tpass\t3\t4\n")
+    let altUnits = Path.combine(alt.repo, "units.tsv")
+    var ids = List<string>()
+    for i in 0..6 {
+        write(alt.repo, for: "tools/extra/a.txt", as: i % 2 == 0 ? "extra\n" : "B\n")
+        lines = List<string>()
+        assert(storePart("golden", from: altUnits, at: alt.repo, by: alt.exe, as: alt.store, through: Toolchains {}, to: ref lines) == 0)
+        ids.append(storedId(lines[0]))
+    }
+    for i in 0..2 {
+        write(alt.repo, for: "tools/extra/a.txt", as: i == 0 ? "extra\n" : "B\n")
+        lines = List<string>()
+        assert(lookupPart("golden", at: alt.repo, by: alt.exe, as: alt.store, through: Toolchains {}, to: ref lines) == 0)
+        for line in lines { print(line) }
+        assert(lines.length == 1 && lines[0] == $"hit golden {ids[i]}")
+    }
+    // two keys, two lines: the state holds one line per (part, key)
+    let state = read(Path.combine(Path.combine(alt.store, "v1"), "state.json"))
+    var rows = 0
+    for line in state.parts(by: "\n") { rows += 1 if line.startsWith("{\"part\":\"golden\"") }
+    assert(rows == 2)
+}
+
+test "concurrent stores on one store lose no pass and no bar, and none exits 2 (R10, R11)" {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let shared = keyShared("t8-shared-lock")
+    let fix = t7Fixture("t8-lock", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tpass\t1\t1\nruntime\tpass\t1\t1\n")
+    write(fix.repo, for: "units-fail.tsv", as: "runtime\tfail\t1\t1\n")
+    let units = Path.fullPath(Path.combine(fix.repo, "units.tsv"))
+    let failed = Path.fullPath(Path.combine(fix.repo, "units-fail.tsv"))
+    let repo = Path.fullPath(fix.repo)
+    // runtime has a pass of the key, so its fail in the first round bars it
+    var lines = List<string>()
+    assert(storePart("runtime", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    // five stores at once, three rounds: four passes and the runtime fail
+    let script = "r=1\nwhile [ $r -le 3 ]; do\n  for p in golden bayan parity scripts runtime; do\n    u=$3; [ $p = runtime ] && u=$4\n    ( out=$(\"$1\" run tools/selfhost/result-cache.byn -- store $p \"$u\" \"$2\" 2>&1); echo \"$p $r exit $? $out\" ) &\n  done\n  wait\n  r=$((r + 1))\ndone\n"
+    let args: List<string> = ["-c", script, "sh", exe, repo, units, failed]
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = fix.store
+    // the key names the stand-in driver, as the in-process stores and lookups do
+    env["BAYAN_EXE"] = fix.exe
+    let r = Io.run("sh", args.span, env: env) catch { panic("cannot run sh") }
+    print(r.stdout)
+    var ok = 0
+    for line in r.stdout.parts(by: "\n") {
+        ok += 1 if line.contains(" exit 0 ")
+        assert(!line.contains(" exit 2 ") && !line.contains("cannot move"))
+    }
+    assert(ok == 15)
+    for part in partNames {
+        lines = List<string>()
+        assert(lookupPart(part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        print(lines[0])
+        if part == "runtime" {
+            assert(lines[0] == "miss runtime: barred: outcome differs for the same key")
+        } else {
+            assert(lines[0].startsWith($"hit {part} "))
+        }
+    }
+    assert(!listable(Path.combine(Path.combine(fix.store, "v1"), "state.lock")))
+}
+
+test "a state lock older than 10 minutes is removed once with a printed line and the store goes on (R10, R22)" {
+    let shared = keyShared("t8-shared-stale")
+    let fix = t7Fixture("t8-stale", at: shared, as: "golden\tpass\t3\t4\n")
+    let lock = Path.combine(Path.combine(fix.store, "v1"), "state.lock")
+    Io.createDirectory(lock) catch { panic("lock") }
+    Fs.setModified(lock, to: Time.fromNanos(Time.now().nanos - 11 * 60 * 1000000000)) catch { panic("stamp") }
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 2 && lines[0] == $"store: removed the stale lock {lock} (older than 10 minutes)")
+    assert(lines[1].startsWith("stored golden "))
+    assert(!listable(lock))
+}
+
+test "a v1 linked out of the store or into the checkout is refused by clean, store, evict and admit, its target untouched (R21)" {
+    let shared = keyShared("t8-shared-link")
+    let fix = t7Fixture("t8-link", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let outside = Path.fullPath(fixture("t8-link-target"))
+    write(outside, for: "parts/golden/keep.json", as: "kept\n")
+    write(outside, for: "keep.txt", as: "kept\n")
+    let v1 = Path.combine(fix.store, "v1")
+    let targets: List<string> = [outside, Path.fullPath(fix.repo)]
+    for target in targets {
+        fresh(fix.store)
+        let ln: List<string> = ["-s", target, v1]
+        let made = Io.run("ln", ln.span) catch { panic("ln") }
+        assert(made.exitCode == 0)
+        let refused = $"{v1} is a symlink; the result store holds no link (R21)"
+        var lines = List<string>()
+        assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 2)
+        print(lines[0])
+        assert(lines.length == 1 && lines[0] == $"clean: {refused}")
+        lines = List<string>()
+        assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+        assert(lines.length == 1 && lines[0] == $"store: {refused}")
+        lines = List<string>()
+        assert(evictCommand(fix.repo, as: fix.store, to: ref lines) == 2)
+        assert(lines.length == 1 && lines[0] == $"evict: {refused}")
+        lines = List<string>()
+        assert(admitPart("golden", at: fix.repo, as: fix.store, to: ref lines) == 2)
+        assert(lines.length == 1 && lines[0] == $"admit: {refused}")
+        assert(Fs.fileExists(Path.combine(outside, "parts/golden/keep.json")) && Fs.fileExists(Path.combine(outside, "keep.txt")))
+        assert(Fs.fileExists(units) && Fs.fileExists(Path.combine(fix.repo, listsFile)) && !Fs.fileExists(Path.combine(fix.repo, "CACHEDIR.TAG")))
+    }
+    // a part folder linked out of the store is refused too
+    fresh(fix.store)
+    Io.createDirectory(Path.combine(v1, "parts")) catch { panic("parts") }
+    let ln: List<string> = ["-s", Path.combine(outside, "parts/golden"), partDirOf(fix.store, for: "golden")]
+    let made = Io.run("ln", ln.span) catch { panic("ln") }
+    assert(made.exitCode == 0)
+    var lines = List<string>()
+    assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"clean: {partDirOf(fix.store, for: "golden")} is a symlink; the result store holds no link (R21)")
+    assert(Fs.fileExists(Path.combine(outside, "parts/golden/keep.json")))
 }
 
 i32 main(ReadOnlySpan<string> argv) {
