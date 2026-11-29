@@ -1020,25 +1020,27 @@ string storeDir() uses env, alloc {
 /// Whether `dir`, a store directory, is at or inside the checkout `root` (R21: a store never is, so it is never copied
 /// with one, never committed, never wiped by a checkout). The path is walked segment by segment the way the OS walks
 /// it: each existing prefix is resolved to its real path (symlinks included), so a `..` after a symlink leaves the
-/// link's target, not the link; from the first missing segment on, the rest is appended as written, so a not-yet-made
-/// store is judged by where it would be. A root or working directory that cannot be resolved counts as inside: the
-/// guard refuses on error.
+/// link's target, not the link; from a missing segment on, the rest is appended as written (until a `..` climbs back out
+/// of it), so a not-yet-made store is judged by where it would be. The path with its `..` removed as text counts too,
+/// since `Io.createDirectory`, `Fs.fileExists` and `Io.remove` resolve it that way: either one inside is inside. A root
+/// or working directory that cannot be resolved counts as inside: the guard refuses on error.
 bool insideCheckout(string root, for string dir) uses fs, alloc {
     let top = Fs.realPath(root) catch { return true }
     let cwd = Fs.realPath(".") catch { return true }
     let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
     var stack = List<string>()
-    var missing = false
+    var missingAt = -1
     for segment in raw.parts(by: "/") {
         continue if segment == "" || segment == "."
         if segment == ".." {
             if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            if missingAt >= 0 && stack.length < missingAt { missingAt = -1 }
             continue
         }
         stack.append($"{segment}")
-        continue if missing
+        continue if missingAt >= 0
         let found = Fs.realPath(rootedPath(stack)) catch {
-            missing = true
+            missingAt = stack.length
             continue
         }
         stack = List<string>()
@@ -1046,7 +1048,12 @@ bool insideCheckout(string root, for string dir) uses fs, alloc {
             if part != "" { stack.append($"{part}") }
         }
     }
-    let path = rootedPath(stack)
+    let lexical = Path.fullPath(dir)
+    return within(rootedPath(stack), at: top) || within(lexical, at: top) || within(lexical, at: Path.fullPath(root))
+}
+
+/// Whether `path` is `top` or inside it.
+bool within(string path, at string top) uses alloc {
     return path == top || path.startsWith($"{top}/")
 }
 
@@ -1390,6 +1397,10 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"store: cannot resolve the checkout {root}; the store stays refused (R21)")
         return 2
     }
+    let _ = Fs.realPath(".") catch {
+        lines.append($"store: cannot resolve the working directory; the store stays refused (R21)")
+        return 2
+    }
     if insideCheckout(root, for: dir) {
         lines.append($"store: {dir} is inside the checkout; the result store lives outside it (R21)")
         return 2
@@ -1491,6 +1502,10 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
     }
     let _ = Fs.realPath(root) catch {
         lines.append($"lookup: cannot resolve the checkout {root}; the store stays refused (R21)")
+        return 2
+    }
+    let _ = Fs.realPath(".") catch {
+        lines.append($"lookup: cannot resolve the working directory; the store stays refused (R21)")
         return 2
     }
     if insideCheckout(root, for: dir) {
@@ -2250,6 +2265,12 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     assert(why == "")
     assert(insideCheckout(repo, for: $"{base}/ln2/../store"))
     assert(insideCheckout(repo, for: $"{base}/ln2/../sub"))
+    Io.createDirectory(Path.combine(base, "elsewhere")) catch { panic($"cannot make {base}/elsewhere") }
+    let link3: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(repo, "out")]
+    let _ = output("ln", by: link3, at: base, from: "", to: ref why)
+    assert(why == "")
+    assert(insideCheckout(repo, for: $"{repo}/out/../store"))
+    assert(insideCheckout(repo, for: $"{base}/nope/../ln2/../store"))
     assert(!insideCheckout(repo, for: Path.combine(base, "store")))
     assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
 }
