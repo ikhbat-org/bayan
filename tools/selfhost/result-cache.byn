@@ -38,12 +38,29 @@
 // checksum, does not parse, has a version other than 1, names another part or is not the entry its id names, counting
 // it a miss with its reason; a sound entry of another key, inputs that differ by a byte included, is a plain miss.
 // A usage error and an unreadable store are exit 2; a miss and a refused outcome are exit 0.
+// Admission and barring (T8, R10, R11): `<store>/v1/state.json` (staged in v1/tmp, renamed in) has one line per part:
+// the key of its recorded passes, their count, and a bar with reason and date. A stored pass of the recorded key adds
+// one, of another key starts again at 1; a sound entry of the current key hits only at 3 or more, else
+// `miss <part>: not admitted (<n> of 3 passes)`. A non-pass row for a part with a pass of the same key bars it
+// (`outcome differs for the same key`) and deletes its entries; a barred part never hits and is never stored until
+// `admit <part> [root]` drops its state line. A `never` or `bar` row of the lists file naming the part bars it on every
+// lookup and store with the row's reason; `admit` does not clear a row.
+// Bounds (T8, R22): `BAYAN_RESULT_CACHE_MAX_MB` (default 512; 0 or not a whole number is exit 2) caps the bytes of all
+// entries. Use is the entry's mtime: a store writes it, a hit sets it to now. After each store the part keeps its 8
+// most recently used entries and the store is evicted least recently used first down to the cap; every store removes
+// staging in v1/tmp older than 24 h. `evict [root]` applies the same three bounds alone.
+// `stats [root]` (R23) prints one line per part (entries, bytes, admitted, not admitted or barred with reason) and a
+// total line; `clean [root]` empties `<store>/v1` and prints each removed path. Both refuse a store inside the checkout.
 // Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
 //        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
 //        bayan run tools/selfhost/result-cache.byn -- key [-v] [root]
 //        bayan run tools/selfhost/result-cache.byn -- store <part> <units.tsv> [root]
 //        bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]
+//        bayan run tools/selfhost/result-cache.byn -- admit <part> [root]
+//        bayan run tools/selfhost/result-cache.byn -- stats [root]
+//        bayan run tools/selfhost/result-cache.byn -- clean [root]
+//        bayan run tools/selfhost/result-cache.byn -- evict [root]
 
 import std.json
 
@@ -66,6 +83,17 @@ const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
 /// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
 const cacheDirTag: string = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
 const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
+/// The lists rows that bar a part on lookup and store (R11).
+const barKinds: string[2] = ["never", "bar"]
+/// Passes with one key before a part is admitted (R10).
+const admitPasses: i64 = 3
+/// Entries kept per part, least recently used out first (R22, plan Data / interfaces, Store layout).
+const partEntries: i64 = 8
+/// The size cap when `BAYAN_RESULT_CACHE_MAX_MB` is unset (R22).
+const defaultCapMb: i64 = 512
+/// Staging in `v1/tmp` older than this (24 h, in nanoseconds) is a killed store's and is swept.
+const stagingAge: i64 = 86400000000000
+const differsReason: string = "outcome differs for the same key"
 /// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
 /// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
 /// script-tests.sh), pinned-bayan.sh (builds the driver when BAYAN_EXE is unset), coverage.sh and what it runs the coverage
@@ -1394,7 +1422,7 @@ i64 numberOf(string s) {
 /// driver change hit. The entry is staged in `<dir>/v1/tmp/` and renamed into `<dir>/v1/parts/<part>/` (R21: `dir` is
 /// outside the checkout, refused when it is not). A usage error and an unavailable key are exit 2; a refused outcome
 /// is exit 0.
-i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, env, fs, process {
+i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
     unless safePart(part) {
         lines.append($"store: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
         return 2
@@ -1409,6 +1437,12 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
     }
     if insideCheckout(root, for: dir) {
         lines.append($"store: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    var why = ""
+    let cap = capBytes(Env.get("BAYAN_RESULT_CACHE_MAX_MB"), to: ref why)
+    if why != "" {
+        lines.append($"store: {why}")
         return 2
     }
     let raw = Io.readText(units) catch {
@@ -1429,8 +1463,43 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"store: {units}: {part}: tests and seconds are whole numbers, got `{row.tests}` and `{row.seconds}`")
         return 2
     }
+    let barRow = rowBar(root, for: part)
+    if barRow != "" {
+        lines.append($"{part}: barred: {barRow}; not stored (R11)")
+        return 0
+    }
+    let v1 = Path.combine(dir, "v1")
+    sweepStaging(Path.combine(v1, "tmp"))
+    var parts = readState(v1, to: ref why)
+    if why != "" {
+        lines.append($"store: {why}")
+        return 2
+    }
+    let at = stateIndex(parts, for: part)
+    if at >= 0 && parts[at].barred {
+        lines.append($"{part}: barred: {parts[at].reason}; not stored (R11)")
+        return 0
+    }
     if row.outcome != "pass" {
         lines.append($"{part}: {row.outcome}; only a pass is stored (R9)")
+        // a recorded pass of the same key and now another outcome: the part is flaky, so it is barred and its entries go
+        return 0 if at < 0 || parts[at].passes < 1
+        let now = keyState(root, by: exe, as: tools)
+        return 0 if now.unavailable || now.key != parts[at].key
+        var info = ""
+        let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+        parts[at].barred = true
+        parts[at].reason = differsReason
+        parts[at].date = output("date", by: dateArgs, at: ".", from: "", to: ref info)
+        parts[at].passes = 0
+        let partDir = Path.combine(Path.combine(v1, "parts"), part)
+        for name in entryNames(partDir) { Io.remove(Path.combine(partDir, name)) catch {} }
+        writeState(v1, for: parts, to: ref why)
+        if why != "" {
+            lines.append($"store: {why}")
+            return 2
+        }
+        lines.append($"{part}: barred: {differsReason}")
         return 0
     }
     let state = keyState(root, by: exe, as: tools)
@@ -1438,7 +1507,6 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"{unavailablePrefix}{state.reason}")
         return 2
     }
-    var why = ""
     let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
     if why != "" {
         lines.append($"{unavailablePrefix}{why}")
@@ -1465,7 +1533,6 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         lines.append($"{unavailablePrefix}{why}")
         return 2
     }
-    let v1 = Path.combine(dir, "v1")
     Io.createDirectory(v1) catch {
         lines.append($"store: cannot make {v1}")
         return 2
@@ -1492,6 +1559,22 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
         return 2
     }
     lines.append($"stored {part} {id}")
+    // the admission count (R10): one more pass of the recorded key, or the first of a new one
+    if at < 0 {
+        parts.append(PartState { part: part, key: state.key, passes: 1 })
+    } else if parts[at].key == state.key {
+        parts[at].passes += 1
+    } else {
+        parts[at].key = state.key
+        parts[at].passes = 1
+    }
+    writeState(v1, for: parts, to: ref why)
+    if why != "" {
+        lines.append($"store: {why}")
+        return 2
+    }
+    trimPart(partsDir, for: part, to: ref lines)
+    evictStore(v1, until: cap, to: ref lines)
     return 0
 }
 
@@ -1501,7 +1584,7 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
 /// counted a miss with its reason; a sound entry of another key — an input changed by one byte included (R20) — is
 /// left alone and only misses. A usage error and an unreadable store are exit 2; a miss is exit 0, the key being
 /// unavailable included.
-i32 lookupPart(string part, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, env, fs, process {
+i32 lookupPart(string part, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
     unless safePart(part) {
         lines.append($"lookup: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
         return 2
@@ -1526,12 +1609,27 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         lines.append($"lookup: {dir} cannot be listed; the store is unreadable")
         return 2
     }
+    let barRow = rowBar(root, for: part)
+    if barRow != "" {
+        lines.append($"miss {part}: barred: {barRow}")
+        return 0
+    }
+    var why = ""
+    let parts = readState(Path.combine(dir, "v1"), to: ref why)
+    if why != "" {
+        lines.append($"lookup: {why}")
+        return 2
+    }
+    let stateAt = stateIndex(parts, for: part)
+    if stateAt >= 0 && parts[stateAt].barred {
+        lines.append($"miss {part}: barred: {parts[stateAt].reason}")
+        return 0
+    }
     let state = keyState(root, by: exe, as: tools)
     if state.unavailable {
         lines.append($"miss {part}: key unavailable: {state.reason}")
         return 0
     }
-    var why = ""
     let id = idOf(part, by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref why)
     if why != "" {
         lines.append($"miss {part}: key unavailable: {why}")
@@ -1573,11 +1671,357 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
             continue
         }
         if check.id == id {
+            // a sound entry of the current key still hits only once the part is admitted (R10)
+            let passes = stateAt >= 0 && parts[stateAt].key == state.key ? parts[stateAt].passes : 0
+            if passes < admitPasses {
+                lines.append($"miss {part}: not admitted ({passes} of {admitPasses} passes)")
+                return 0
+            }
+            // the use that the per-part and size caps evict by (R22)
+            Fs.setModified(path, to: Time.now()) catch {}
             lines.append($"hit {part} {check.id}")
             return 0
         }
     }
     lines.append($"miss {part}: {reason}")
+    return 0
+}
+
+/// One part's line of `<dir>/v1/state.json` (R10, R11): the key of its recorded passes and how many there were, and its
+/// bar with reason and date. A part with no line has no pass and no bar.
+struct PartState {
+    string part = ""
+    string key = ""
+    i64 passes = 0
+    bool barred = false
+    string reason = ""
+    string date = ""
+}
+
+/// The reason of the first `never` or `bar` row of the lists file at `root` whose value is `part` (R11), or "".
+string rowBar(string root, for string part) uses alloc, fs {
+    let lists = read(Path.combine(root, listsFile))
+    for kind in barKinds {
+        for row in rowsOf(kind, from: lists) {
+            let cols = columns(row)
+            return $"{kind} row: {stripped(cols[2])}" if stripped(cols[1]) == part
+        }
+    }
+    return ""
+}
+
+/// The parts of `<v1>/state.json`, none when it is absent; `why` set when it is there but cannot be read or parsed (an
+/// unreadable store, exit 2: a lost state would lose its bars).
+List<PartState> readState(string v1, to ref string why) uses alloc, fs {
+    var parts = List<PartState>()
+    let path = Path.combine(v1, "state.json")
+    return parts unless Fs.fileExists(path)
+    let raw = Io.readText(path) catch {
+        why = $"{path} cannot be read"
+        return parts
+    }
+    let parsed = Json.parse(raw) catch {
+        why = $"{path} does not parse"
+        return parts
+    }
+    let tree = (move parsed).trustUnchecked() because "the state is data, never executed"
+    if tree is .object(let members) {
+        let at = entryIndex(members.span, for: "parts")
+        if at >= 0 {
+            if members[at].value is .list(let items) {
+                for item in items {
+                    if item is .object(let m) {
+                        var p = PartState {}
+                        p.part = entryText(m.span, for: "part")
+                        p.key = entryText(m.span, for: "key")
+                        p.passes = entryNumber(m.span, for: "passes")
+                        p.reason = entryText(m.span, for: "reason")
+                        p.date = entryText(m.span, for: "date")
+                        let b = entryIndex(m.span, for: "barred")
+                        if b >= 0 {
+                            if m[b].value is .flag(let v) { p.barred = v }
+                        }
+                        parts.append(move p) if safePart(p.part)
+                    }
+                }
+                return parts
+            }
+        }
+    }
+    why = $"{path} is not a state file"
+    return parts
+}
+
+/// The index of `part` in `parts`, or -1.
+i64 stateIndex(List<PartState> parts, for string part) {
+    for i in 0..parts.length {
+        return i if parts[i].part == part
+    }
+    return -1
+}
+
+/// Writes `parts` to `<v1>/state.json`, one line per part, staged in `<v1>/tmp/` and renamed in; `why` set on failure.
+void writeState(string v1, for List<PartState> parts, to ref string why) uses alloc, fs {
+    var text = StrBuf()
+    text.append("{\"version\":1,\"parts\":[\n")
+    for i in 0..parts.length {
+        text.append(",\n") if i > 0
+        text.append("{\"part\":")
+        text.append(jsonText(parts[i].part))
+        text.append(",\"key\":")
+        text.append(jsonText(parts[i].key))
+        text.append($",\"passes\":{parts[i].passes}")
+        text.append(parts[i].barred ? ",\"barred\":true" : ",\"barred\":false")
+        text.append(",\"reason\":")
+        text.append(jsonText(parts[i].reason))
+        text.append(",\"date\":")
+        text.append(jsonText(parts[i].date))
+        text.append("}")
+    }
+    text.append("\n]}\n")
+    let tmp = Path.combine(v1, "tmp")
+    Io.createDirectory(tmp) catch {
+        why = $"cannot make {tmp}"
+        return
+    }
+    let staged = Path.combine(tmp, "state.json")
+    Io.writeFile(staged, text.finish().bytes) catch {
+        why = $"cannot write {staged}"
+        return
+    }
+    Fs.rename(staged, to: Path.combine(v1, "state.json")) catch {
+        Io.remove(staged) catch {}
+        why = $"cannot move the state into {v1}"
+    }
+}
+
+/// The store's size cap in bytes (R22): `value` (`BAYAN_RESULT_CACHE_MAX_MB`) megabytes, `defaultCapMb` when unset or
+/// empty; `why` set when it is 0 or not a whole number (a usage error, exit 2).
+i64 capBytes(string? value, to ref string why) uses alloc {
+    let v = value ?? ""
+    return defaultCapMb * 1048576 if v == ""
+    if !digits(v) || v.length > 9 || numberOf(v) == 0 {
+        why = $"BAYAN_RESULT_CACHE_MAX_MB={v}: the cap is a whole number of megabytes above 0"
+        return 0
+    }
+    return numberOf(v) * 1048576
+}
+
+/// The `.json` entry names of the part directory `dir`.
+List<string> entryNames(string dir) uses alloc, fs {
+    var result = List<string>()
+    for name in names(dir) { result.append($"{name}") if name.endsWith(".json") }
+    return result
+}
+
+/// Removes the staging files in `tmp` last written more than 24 hours ago (a killed store's leftovers,
+/// docs/memory-leaks.md rule 7); younger ones may belong to a store still running.
+void sweepStaging(string tmp) uses alloc, clock, fs {
+    let cutoff = Time.now().nanos - stagingAge
+    for name in names(tmp) {
+        let path = Path.combine(tmp, name)
+        let at = (Fs.modified(path) catch Time.now()).nanos
+        Io.remove(path) catch {} if at < cutoff
+    }
+}
+
+/// Removes the least recently used entries of the part directory `dir` (a hit refreshes an entry's mtime, so the
+/// mtime is its last use) until at most `partEntries` are left (R22).
+void trimPart(string dir, for string part, to ref List<string> lines) uses alloc, fs {
+    var listed = entryNames(dir)
+    while listed.length > partEntries {
+        var oldest: i64 = 0
+        var at: i64 = -1
+        for i in 0..listed.length {
+            let t = (Fs.modified(Path.combine(dir, listed[i])) catch Time.fromNanos(0)).nanos
+            if at < 0 || t < oldest {
+                oldest = t
+                at = i
+            }
+        }
+        Io.remove(Path.combine(dir, listed[at])) catch {}
+        lines.append($"evicted {part} {listed[at]}: over {partEntries} entries")
+        listed.remove(at: at)
+    }
+}
+
+/// Removes the least recently used entries of the whole store `v1` until its entries total at most `cap` bytes (R22).
+/// Each round lists one part directory at a time and keeps only the total and the oldest entry, never the store.
+void evictStore(string v1, until i64 cap, to ref List<string> lines) uses alloc, fs {
+    let partsDir = Path.combine(v1, "parts")
+    while true {
+        var total: i64 = 0
+        var oldest: i64 = 0
+        var oldestPath = ""
+        var oldestName = ""
+        for part in partNames {
+            let dir = Path.combine(partsDir, part)
+            for name in entryNames(dir) {
+                let path = Path.combine(dir, name)
+                total += Fs.fileSize(path) catch 0
+                let t = (Fs.modified(path) catch Time.fromNanos(0)).nanos
+                if oldestPath == "" || t < oldest {
+                    oldest = t
+                    oldestPath = path
+                    oldestName = $"{part} {name}"
+                }
+            }
+        }
+        return if total <= cap || oldestPath == ""
+        Io.remove(oldestPath) catch { return }
+        lines.append($"evicted {oldestName}: store over {cap} bytes")
+    }
+}
+
+/// The entries and bytes of the part directory `dir`.
+struct PartSize {
+    i64 entries = 0
+    i64 bytes = 0
+}
+
+PartSize partSize(string dir) uses alloc, fs {
+    var size = PartSize {}
+    for name in entryNames(dir) {
+        size.entries += 1
+        size.bytes += Fs.fileSize(Path.combine(dir, name)) catch 0
+    }
+    return size
+}
+
+/// `stats [root]` (R23): one line per part (entries, bytes, and admitted, not admitted or barred with the reason), then
+/// a total line; counts only, no entry is read. The key is not computed: `admitted` is the recorded key's pass count.
+i32 statsStore(string root, as string dir, to ref List<string> lines) uses alloc, fs {
+    if insideCheckout(root, for: dir) {
+        lines.append($"stats: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let v1 = Path.combine(dir, "v1")
+    var why = ""
+    let parts = readState(v1, to: ref why)
+    if why != "" {
+        lines.append($"stats: {why}")
+        return 2
+    }
+    var used: i64 = 0
+    var entries: i64 = 0
+    var bytes: i64 = 0
+    var admitted: i64 = 0
+    var barred: i64 = 0
+    for part in partNames {
+        let size = partSize(Path.combine(Path.combine(v1, "parts"), part))
+        used += 1 if size.entries > 0
+        entries += size.entries
+        bytes += size.bytes
+        let at = stateIndex(parts, for: part)
+        let row = rowBar(root, for: part)
+        var status = ""
+        if row != "" {
+            status = $"barred: {row}"
+        } else if at >= 0 && parts[at].barred {
+            status = $"barred: {parts[at].reason} ({parts[at].date})"
+        } else if at >= 0 && parts[at].passes >= admitPasses {
+            status = $"admitted ({parts[at].passes} passes)"
+        } else {
+            status = $"not admitted ({at >= 0 ? parts[at].passes : 0} of {admitPasses} passes)"
+        }
+        barred += 1 if status.startsWith("barred")
+        admitted += 1 if status.startsWith("admitted")
+        lines.append($"{part}: {size.entries} entries, {size.bytes} bytes, {status}")
+    }
+    lines.append($"store {v1}: {used} parts, {entries} entries, {bytes} bytes, {admitted} admitted, {barred} barred")
+    return 0
+}
+
+/// `clean [root]` (R23): empties `<dir>/v1`, entries, state, staging and tag alike, printing each removed path and the
+/// entries and bytes it held. A store inside the checkout is refused (R21, exit 2).
+i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc, fs, process {
+    if insideCheckout(root, for: dir) {
+        lines.append($"clean: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let v1 = Path.combine(dir, "v1")
+    var entries: i64 = 0
+    var bytes: i64 = 0
+    for part in partNames {
+        let size = partSize(Path.combine(Path.combine(v1, "parts"), part))
+        entries += size.entries
+        bytes += size.bytes
+    }
+    let listed = Io.listDir(v1) catch switch {
+        IoError.permissionDenied => {
+            lines.append($"clean: {v1} cannot be listed; the store is unreadable")
+            return 2
+        },
+        IoError e => List<string>(),
+    }
+    for name in listed {
+        let path = Path.combine(v1, name)
+        let args: List<string> = ["-rf", path]
+        let r = Io.run("rm", args.span) catch {
+            lines.append($"clean: cannot remove {path}")
+            return 2
+        }
+        if r.exitCode != 0 {
+            lines.append($"clean: cannot remove {path}")
+            return 2
+        }
+        lines.append($"removed {path}")
+    }
+    lines.append($"clean: {v1} emptied, {entries} entries, {bytes} bytes")
+    return 0
+}
+
+/// `admit <part> [root]` (R10, R11): clears the part's state line, its bar and its pass count, so its next three passes
+/// admit it again. A `never` or `bar` row is not cleared: it is human-kept and bars on every lookup and store.
+i32 admitPart(string part, at string root, as string dir, to ref List<string> lines) uses alloc, fs {
+    unless safePart(part) {
+        lines.append($"admit: unknown part `{part}` (golden, bayan, parity, scripts, runtime)")
+        return 2
+    }
+    if insideCheckout(root, for: dir) {
+        lines.append($"admit: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let v1 = Path.combine(dir, "v1")
+    var why = ""
+    var parts = readState(v1, to: ref why)
+    if why != "" {
+        lines.append($"admit: {why}")
+        return 2
+    }
+    let at = stateIndex(parts, for: part)
+    if at < 0 {
+        lines.append($"admit {part}: no state to clear")
+        return 0
+    }
+    parts.remove(at: at)
+    writeState(v1, for: parts, to: ref why)
+    if why != "" {
+        lines.append($"admit: {why}")
+        return 2
+    }
+    lines.append($"admit {part}: bar and pass count cleared")
+    return 0
+}
+
+/// `evict [root]` (R22): the bounds a store applies after its write, on their own: the staging sweep, the per-part
+/// entry cap and the size cap from `BAYAN_RESULT_CACHE_MAX_MB`.
+i32 evictCommand(string root, as string dir, to ref List<string> lines) uses alloc, clock, env, fs {
+    if insideCheckout(root, for: dir) {
+        lines.append($"evict: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    var why = ""
+    let cap = capBytes(Env.get("BAYAN_RESULT_CACHE_MAX_MB"), to: ref why)
+    if why != "" {
+        lines.append($"evict: {why}")
+        return 2
+    }
+    let v1 = Path.combine(dir, "v1")
+    sweepStaging(Path.combine(v1, "tmp"))
+    for part in partNames { trimPart(Path.combine(Path.combine(v1, "parts"), part), for: part, to: ref lines) }
+    evictStore(v1, until: cap, to: ref lines)
+    lines.append($"evict: {v1} within {cap} bytes")
     return 0
 }
 
@@ -2100,6 +2544,17 @@ string storedId(string line) uses alloc {
     return $"{line[14..78]}"
 }
 
+/// Stores the pass of `part` from `units` three times (R10), so a lookup of the same key hits; the id of the last
+/// `stored golden <id>` line.
+string admitted(string part, from string units, at string root, by string exe, as string dir) uses alloc, clock, env, fs, process {
+    var lines = List<string>()
+    for i in 0..admitPasses {
+        lines = List<string>()
+        assert(storePart(part, from: units, at: root, by: exe, as: dir, through: Toolchains {}, to: ref lines) == 0)
+    }
+    return storedId(lines[0])
+}
+
 test "store: a pass is one entry under the part and lookup hits it" {
     let shared = keyShared("t7-shared-store")
     let fix = t7Fixture("t7-store", at: shared, as: "golden\tpass\t3\t4\n")
@@ -2134,6 +2589,8 @@ test "store: a pass is one entry under the part and lookup hits it" {
     for b in raw[at + mark.length..at + mark.length + 64].bytes {
         assert((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))
     }
+    // the hit needs three passes (R10)
+    assert(admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store) == id)
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
@@ -2213,8 +2670,7 @@ test "an entry copied into another part's folder is deleted and that part misses
     let units = Path.combine(fix.repo, "units.tsv")
     let goldenDir = Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "golden")
     var lines = List<string>()
-    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    let id = storedId(lines[0])
+    let id = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
     let bayanDir = Path.combine(Path.combine(Path.combine(fix.store, "v1"), "parts"), "bayan")
     Io.createDirectory(bayanDir) catch { assert false }
     let copied = Path.combine(bayanDir, $"{id}.json")
@@ -2297,10 +2753,8 @@ test "the same tree at two absolute paths stores and hits one entry" {
     write(a, for: "units.tsv", as: "golden\tpass\t3\t4\n")
     let b = keyFixture("t7-two-there/x", at: shared)
     write(b, for: "units.tsv", as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(a, "units.tsv"), at: Path.fullPath(a), by: exe, as: store)
     var lines = List<string>()
-    assert(storePart("golden", from: Path.combine(a, "units.tsv"), at: Path.fullPath(a), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
-    let id = storedId(lines[0])
-    lines = List<string>()
     assert(lookupPart("golden", at: Path.fullPath(b), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
 }
@@ -2362,9 +2816,7 @@ test "the store directory comes from the environment and the CLI hits what store
     // the entry is stored with the driver the child also sees, so the two keys agree
     let named = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-named"))
     fresh(named)
-    var lines = List<string>()
-    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: named, through: Toolchains {}, to: ref lines) == 0)
-    let id = storedId(lines[0])
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: named)
     let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
     var env: Map<string, string?> = []
     env["BAYAN_RESULT_CACHE_DIR"] = named
@@ -2374,14 +2826,260 @@ test "the store directory comes from the environment and the CLI hits what store
     // the XDG default when no directory is named
     let xdg = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-xdg"))
     fresh(xdg)
-    lines = List<string>()
-    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: Path.combine(xdg, "bayan-results"), through: Toolchains {}, to: ref lines) == 0)
+    assert(admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: Path.combine(xdg, "bayan-results")) == id)
     env = Map<string, string?>()
     env["BAYAN_RESULT_CACHE_DIR"] = null
     env["XDG_CACHE_HOME"] = xdg
     let x = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(x.stdout)
     assert(x.exitCode == 0 && stripped(x.stdout) == $"hit golden {id}")
+}
+
+/// The entry directory of `part` in the store `store`.
+string partDirOf(string store, for string part) uses alloc {
+    return Path.combine(Path.combine(Path.combine(store, "v1"), "parts"), part)
+}
+
+/// The time `hours` after 2021-01-01T00:00:00Z.
+Time stamp(i64 hours) {
+    return Time.fromNanos((1609459200 + hours * 3600) * 1000000000)
+}
+
+test "admission: three passes of one key admit, two do not, and a new key starts again (R10)" {
+    let shared = keyShared("t8-shared-admit")
+    let fix = t7Fixture("t8-admit", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    var id = ""
+    for n in 1..3 {
+        var lines = List<string>()
+        assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        id = storedId(lines[0])
+        lines = List<string>()
+        assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        for line in lines { print(line) }
+        assert(lines.length == 1 && lines[0] == $"miss golden: not admitted ({n} of 3 passes)")
+    }
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+    // state.json: one line per part, the key, the count and no bar
+    let state = read(Path.combine(Path.combine(fix.store, "v1"), "state.json"))
+    print(state)
+    assert(state.startsWith("{\"version\":1,\"parts\":[\n{\"part\":\"golden\",\"key\":\""))
+    assert(state.endsWith("\",\"passes\":3,\"barred\":false,\"reason\":\"\",\"date\":\"\"}\n]}\n"))
+    // a hit is a use: it sets the entry's mtime to now
+    let path = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    Fs.setModified(path, to: stamp(0)) catch { panic("stamp") }
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines[0] == $"hit golden {id}")
+    assert((Fs.modified(path) catch stamp(0)).nanos > stamp(24 * 365).nanos)
+    // a pass of another key starts the count again
+    write(fix.repo, for: "tools/extra/a.txt", as: "changed\n")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: not admitted (1 of 3 passes)")
+}
+
+test "barring: another outcome for the same key bars the part; a later pass does not unbar it, admit does (R10, R11)" {
+    let shared = keyShared("t8-shared-bar")
+    let fix = t7Fixture("t8-bar", at: shared, as: "golden\tpass\t3\t4\n")
+    write(fix.repo, for: "units-fail.tsv", as: "golden\tfail\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let failed = Path.combine(fix.repo, "units-fail.tsv")
+    let partDir = partDirOf(fix.store, for: "golden")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(entryNames(partDir).length == 1)
+    lines = List<string>()
+    assert(storePart("golden", from: failed, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 2 && lines[0] == "golden: fail; only a pass is stored (R9)" && lines[1] == "golden: barred: outcome differs for the same key")
+    assert(entryNames(partDir).isEmpty)
+    let state = read(Path.combine(Path.combine(fix.store, "v1"), "state.json"))
+    assert(state.contains("\"passes\":0,\"barred\":true,\"reason\":\"outcome differs for the same key\",\"date\":\"2"))
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: barred: outcome differs for the same key")
+    // a later pass is not stored and does not unbar
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "golden: barred: outcome differs for the same key; not stored (R11)")
+    assert(entryNames(partDir).isEmpty)
+    // admit clears the bar and the count
+    lines = List<string>()
+    assert(admitPart("golden", at: fix.repo, as: fix.store, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "admit golden: bar and pass count cleared")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines[0].startsWith("stored golden "))
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: not admitted (1 of 3 passes)")
+    // a failure of another key bars nothing
+    write(fix.repo, for: "tools/extra/a.txt", as: "changed\n")
+    lines = List<string>()
+    assert(storePart("golden", from: failed, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "golden: fail; only a pass is stored (R9)")
+}
+
+test "a never row and a bar row bar their part on lookup and store with the row's reason (R11)" {
+    let shared = keyShared("t8-shared-rows")
+    let fix = t7Fixture("t8-rows", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\n")
+    write(fix.repo, for: listsFile, as: $"{read(Path.combine(fix.repo, listsFile))}never\tgolden\treads the clock\nbar\tbayan\tread outside its inputs\n")
+    assert(refusals(listsFile, for: read(Path.combine(fix.repo, listsFile))).isEmpty)
+    let units = Path.combine(fix.repo, "units.tsv")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "golden: barred: never row: reads the clock; not stored (R11)")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: barred: never row: reads the clock")
+    lines = List<string>()
+    assert(storePart("bayan", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "bayan: barred: bar row: read outside its inputs; not stored (R11)")
+    lines = List<string>()
+    assert(lookupPart("bayan", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss bayan: barred: bar row: read outside its inputs")
+    assert(!listable(Path.combine(fix.store, "v1")))
+}
+
+test "a size cap of 0 or not a whole number is a usage error, exit 2 (R22)" {
+    var why = ""
+    assert(capBytes(null, to: ref why) == 512 * 1048576 && why == "")
+    assert(capBytes("2", to: ref why) == 2097152 && why == "")
+    assert(capBytes("0", to: ref why) == 0)
+    assert(why == "BAYAN_RESULT_CACHE_MAX_MB=0: the cap is a whole number of megabytes above 0")
+    why = ""
+    let _ = capBytes("lots", to: ref why)
+    assert(why == "BAYAN_RESULT_CACHE_MAX_MB=lots: the cap is a whole number of megabytes above 0")
+    let shared = keyShared("t8-shared-cap")
+    let fix = t7Fixture("t8-cap", at: shared, as: "golden\tpass\t3\t4\n")
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = fix.store
+    env["BAYAN_RESULT_CACHE_MAX_MB"] = "0"
+    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "store", "golden", Path.fullPath(Path.combine(fix.repo, "units.tsv")), Path.fullPath(fix.repo)]
+    let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(stripped(r.stdout) == "store: BAYAN_RESULT_CACHE_MAX_MB=0: the cap is a whole number of megabytes above 0")
+    assert(!listable(Path.combine(fix.store, "v1")))
+}
+
+test "nine stores for one part leave eight, the least recently used gone (R22)" {
+    let shared = keyShared("t8-shared-nine")
+    let fix = t7Fixture("t8-nine", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let partDir = partDirOf(fix.store, for: "golden")
+    var ids = List<string>()
+    var lines = List<string>()
+    for i in 0..9 {
+        write(fix.repo, for: "tools/extra/a.txt", as: $"extra {i}\n")
+        lines = List<string>()
+        assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        ids.append(storedId(lines[0]))
+        // uses an hour apart, the first entry the most recently used of the eight before the ninth
+        if i < 8 { Fs.setModified(Path.combine(partDir, $"{ids[i]}.json"), to: stamp(i == 0 ? 100 : i)) catch { panic("stamp") } }
+    }
+    for line in lines { print(line) }
+    assert(lines.length == 2 && lines[1] == $"evicted golden {ids[1]}.json: over 8 entries")
+    assert(entryNames(partDir).length == 8)
+    assert(!Fs.fileExists(Path.combine(partDir, $"{ids[1]}.json")))
+    assert(Fs.fileExists(Path.combine(partDir, $"{ids[0]}.json")) && Fs.fileExists(Path.combine(partDir, $"{ids[8]}.json")))
+}
+
+test "a store over its size cap is evicted least recently used first, across parts, down to the cap (R22)" {
+    let shared = keyShared("t8-shared-cap-evict")
+    let fix = t7Fixture("t8-cap-evict", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let first = Path.combine(partDirOf(fix.store, for: "golden"), $"{storedId(lines[0])}.json")
+    lines = List<string>()
+    assert(storePart("bayan", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let second = Path.combine(partDirOf(fix.store, for: "bayan"), $"{lines[0][13..77]}.json")
+    write(fix.repo, for: "tools/extra/a.txt", as: "changed\n")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let third = Path.combine(partDirOf(fix.store, for: "golden"), $"{storedId(lines[0])}.json")
+    Fs.setModified(first, to: stamp(1)) catch { panic("stamp") }
+    Fs.setModified(second, to: stamp(2)) catch { panic("stamp") }
+    Fs.setModified(third, to: stamp(3)) catch { panic("stamp") }
+    let cap = (Fs.fileSize(second) catch 0) + (Fs.fileSize(third) catch 0)
+    lines = List<string>()
+    evictStore(Path.combine(fix.store, "v1"), until: cap, to: ref lines)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"evicted golden {Path.fileName(first)}: store over {cap} bytes")
+    assert(!Fs.fileExists(first) && Fs.fileExists(second) && Fs.fileExists(third))
+    // one byte less and the next oldest, the other part's, goes too
+    lines = List<string>()
+    evictStore(Path.combine(fix.store, "v1"), until: cap - 1, to: ref lines)
+    assert(lines.length == 1 && !Fs.fileExists(second) && Fs.fileExists(third))
+}
+
+test "a store sweeps staging older than 24 hours and keeps younger staging (R22)" {
+    let shared = keyShared("t8-shared-sweep")
+    let fix = t7Fixture("t8-sweep", at: shared, as: "golden\tpass\t3\t4\n")
+    let tmp = Path.combine(Path.combine(fix.store, "v1"), "tmp")
+    write(tmp, for: "golden.old.json", as: "left by a killed store\n")
+    write(tmp, for: "golden.young.json", as: "a store still running\n")
+    let now = Time.now().nanos
+    Fs.setModified(Path.combine(tmp, "golden.old.json"), to: Time.fromNanos(now - 25 * 3600 * 1000000000)) catch { panic("stamp") }
+    Fs.setModified(Path.combine(tmp, "golden.young.json"), to: Time.fromNanos(now - 3600 * 1000000000)) catch { panic("stamp") }
+    var lines = List<string>()
+    assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(!Fs.fileExists(Path.combine(tmp, "golden.old.json")))
+    assert(Fs.fileExists(Path.combine(tmp, "golden.young.json")))
+    assert(Fs.fileExists(Path.combine(Path.combine(fix.store, "v1"), "CACHEDIR.TAG")))
+}
+
+test "stats prints one line per part and a total; clean empties v1 and refuses a store inside the checkout (R23)" {
+    let shared = keyShared("t8-shared-stats")
+    let fix = t7Fixture("t8-stats", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\n")
+    write(fix.repo, for: listsFile, as: $"{read(Path.combine(fix.repo, listsFile))}never\tscripts\treads the clock\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let id = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
+    var lines = List<string>()
+    assert(storePart("bayan", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let bayanId = $"{lines[0][13..77]}"
+    let v1 = Path.combine(fix.store, "v1")
+    let g = Fs.fileSize(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")) catch 0
+    let b = Fs.fileSize(Path.combine(partDirOf(fix.store, for: "bayan"), $"{bayanId}.json")) catch 0
+    lines = List<string>()
+    assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 6)
+    assert(lines[0] == $"golden: 1 entries, {g} bytes, admitted (3 passes)")
+    assert(lines[1] == $"bayan: 1 entries, {b} bytes, not admitted (1 of 3 passes)")
+    assert(lines[2] == "parity: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[3] == "scripts: 0 entries, 0 bytes, barred: never row: reads the clock")
+    assert(lines[4] == "runtime: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[5] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
+    // clean empties v1 and says what it removed
+    lines = List<string>()
+    assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 5)
+    assert(has(lines, for: $"removed {Path.combine(v1, "parts")}") && has(lines, for: $"removed {Path.combine(v1, "state.json")}"))
+    assert(has(lines, for: $"removed {Path.combine(v1, "tmp")}") && has(lines, for: $"removed {Path.combine(v1, "CACHEDIR.TAG")}"))
+    assert(lines[4] == $"clean: {v1} emptied, 2 entries, {g + b} bytes")
+    let left = Io.listDir(v1) catch { panic("v1 is gone") }
+    assert(left.isEmpty)
+    // a store inside the checkout is refused by both
+    let inside = Path.combine(Path.fullPath(fix.repo), "thestore")
+    lines = List<string>()
+    assert(cleanStore(fix.repo, as: inside, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"clean: {inside} is inside the checkout; the result store lives outside it (R21)")
+    lines = List<string>()
+    assert(statsStore(fix.repo, as: inside, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"stats: {inside} is inside the checkout; the result store lives outside it (R21)")
 }
 
 i32 main(ReadOnlySpan<string> argv) {
@@ -2418,6 +3116,30 @@ i32 main(ReadOnlySpan<string> argv) {
         let root = argv.length > 2 ? argv[2] : "."
         var lines = List<string>()
         let code = lookupPart(argv[1], at: root, by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
+        for line in lines { print(line) }
+        return code
+    }
+    if argv.length > 0 && argv[0] == "admit" {
+        if argv.length < 2 {
+            print("usage: bayan run tools/selfhost/result-cache.byn -- admit <part> [root]")
+            return 2
+        }
+        var lines = List<string>()
+        let code = admitPart(argv[1], at: argv.length > 2 ? argv[2] : ".", as: storeDir(), to: ref lines)
+        for line in lines { print(line) }
+        return code
+    }
+    if argv.length > 0 && (argv[0] == "stats" || argv[0] == "clean" || argv[0] == "evict") {
+        let root = argv.length > 1 ? argv[1] : "."
+        var lines = List<string>()
+        var code: i32 = 0
+        if argv[0] == "stats" {
+            code = statsStore(root, as: storeDir(), to: ref lines)
+        } else if argv[0] == "clean" {
+            code = cleanStore(root, as: storeDir(), to: ref lines)
+        } else {
+            code = evictCommand(root, as: storeDir(), to: ref lines)
+        }
         for line in lines { print(line) }
         return code
     }
