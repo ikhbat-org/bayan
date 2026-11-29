@@ -1,0 +1,13 @@
+error BYN2412: `Marked` is extensible, so this `catch switch` needs a fallback arm
+
+  31 │ i64 handle(i64 n) => parse(n) catch switch {
+     │                                     ^^^^^^ no `_ => …` arm
+     │
+  help: `Marked` may gain cases in a later version
+
+error BYN2410: `switch` does not handle every `Closed | Other | Extra | Deeper`
+
+  31 │ i64 handle(i64 n) => parse(n) catch switch {
+     │                                     ^^^^^^ not covered: Deeper
+     │
+  help: add the missing arms, or `_ => …` for the rest

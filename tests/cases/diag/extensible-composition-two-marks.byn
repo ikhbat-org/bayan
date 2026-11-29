@@ -1,0 +1,25 @@
+// Spec 026 Decision 3: a composition of two marked compositions gets one BYN2412 per switch, naming both marks.
+union error First {
+    a
+}
+
+union error Second {
+    b
+}
+
+union error extensible M1 = First
+
+union error extensible M2 = Second
+
+union error Outer = M1, M2
+
+i64 parse(i64 n) fails Outer {
+    fail First.a if n == 0
+    fail Second.b if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    First.a => 1,
+    Second.b => 2,
+}

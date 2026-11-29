@@ -1,0 +1,6 @@
+error BYN2410: `switch` does not handle every `Closed`
+
+  13 │ i64 missing(i64 n) => parse(n) catch switch {
+     │                                      ^^^^^^ not covered: .b
+     │
+  help: add the missing arms, or `_ => …` for the rest
