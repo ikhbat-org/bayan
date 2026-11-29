@@ -469,6 +469,21 @@ public struct TypeAliasDecl {
     public List<AttributeSyntax> attributes      = []
 }
 
+/// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
+/// right-hand side is kept whole as the compound form (BYN2022 in the checker).
+public struct UnitDecl {
+    public TextSpan              span
+    public Modifiers             modifiers
+    public TextSpan              name
+    public TextSpan?             symbol        = null
+    public TypeSyntax            storageType   = .none
+    public Expr                  scale         = .none
+    public TextSpan?             rightSymbol   = null
+    public Expr                  compound      = .none
+    public string?               doc           = null
+    public List<AttributeSyntax> attributes    = []
+}
+
 /// `effect name = net, fs` (§14).
 public struct EffectDecl {
     public TextSpan              span
