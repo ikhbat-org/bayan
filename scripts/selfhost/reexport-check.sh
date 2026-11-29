@@ -27,6 +27,8 @@
 #      file with no FREEZE.tsv row and not in the tree (a case the owner removed) is no L043 row: it is listed, not failed.
 #      A chosen class the export wrote no case dir for and listed in its <kind>/UNEXPORTED.tsv (export mode ran its compare
 #      calls and wrote nothing, as SelfhostExport.NotExported records) is not export-written: counted, not compared.
+#      A file whose path the freeze commit's FREEZE.tsv does not list (a row added since the freeze) is counted, not
+#      compared (owner 2026-11-29, A1); a frozen path re-recorded since is still compared by path (B2).
 # A row a golden update changed since the freeze differs from the frozen compiler's output: it belongs on DIVERGENCES.tsv.
 # The work dir is removed when the run passes and kept, and named, otherwise. Exit 0 when every compared file matches, 1 when
 # one does not, the export run fails or no .NET is on PATH (nothing is checked then: never a pass), 2 on a usage error or an
@@ -69,10 +71,12 @@ if [ -n "${REEXPORT_SLICE:-}" ]; then pick "$REEXPORT_SLICE" "${REEXPORT_PICK:-2
 
 cases=tests/cases; tab="$(printf '\t')"
 [ -f "$cases/FREEZE.tsv" ] && [ -f "$cases/EXPORT.tsv" ] || { echo "reexport-check: no $cases/FREEZE.tsv or EXPORT.tsv" >&2; exit 2; }
-# compare <sel> <land dir> <scratch dir> <export dir>: step 4 over the classes in <sel>, the tree's tests/cases against
-# <land dir>/cases; prints the exceptions and the counts, returns 1 when a file failed; writes only under <scratch dir>.
+# compare <sel> <land dir> <scratch dir> <export dir> <frozen paths>: step 4 over the classes in <sel>, the tree's tests/cases
+# against <land dir>/cases; prints the exceptions and the counts, returns 1 when a file failed; writes only under <scratch dir>.
+# Only files the freeze's FREEZE.tsv lists (<frozen paths>, one tests/cases/... path a line) are compared: L043 covers rows
+# unchanged since the freeze, and a row added after it is counted apart (owner, 2026-11-29: A1).
 compare() {
-  local sel="$1" land="$2" s="$3" ex="$4" kc os side dir k f t nx=0
+  local sel="$1" land="$2" s="$3" ex="$4" fzp="$5" kc os side dir k f t nx=0
   case "$(uname -s)" in (Darwin) os=macos ;; (Linux) os=linux ;; (MINGW*|MSYS*|CYGWIN*) os=windows ;; (*) os=unknown ;; esac
   # not export-written (header): no case dir in the export and a row of its own in the export's <kind>/UNEXPORTED.tsv
   : > "$s/sel.w"
@@ -137,9 +141,10 @@ compare() {
     [ ! -d "$cases/$kc" ] || find "$cases/$kc" -mindepth 2 -maxdepth 2 -type f -name os
   done < "$sel" | while IFS= read -r f; do grep -qw "$os" "$f" || printf '%s\n' "${f%/os}"; done | sed 's|^tests/cases/||' > "$s/os-skip"
 
-  awk -F'\t' -v hs="$s/hashed" -v dv="$cases/DIVERGENCES.tsv" -v oss="$s/os-skip" -v fz="$cases/FREEZE.tsv" '
+  awk -F'\t' -v hs="$s/hashed" -v dv="$cases/DIVERGENCES.tsv" -v oss="$s/os-skip" -v fz="$cases/FREEZE.tsv" -v fzp="$fzp" '
     BEGIN {
       while ((getline l < fz) > 0) { split(l, a, "\t"); if (a[1] == "file") row[a[3]] = 1 }
+      while ((getline l < fzp) > 0) frozen[l] = 1
       while ((getline l < hs) > 0) { split(l, a, "\t"); if (a[4] !~ /^expected\./) continue
         c = a[1] SUBSEP a[2] SUBSEP a[3]; h[c, a[4]] = a[6]; fl[c] = fl[c] "\t" a[4] }
       while ((getline l < dv) > 0) { split(l, a, "\t"); if (a[1] != "case") div[a[1]] = 1 }
@@ -157,6 +162,7 @@ compare() {
         if (key in div || (k[2] "." name) in div || (k[2] "." base) in div) { ndiv++; continue }
         if (key in skipos) { nos++; continue }
         if (ie && !it && !(p in row)) { norow[++nnr] = p; continue }
+        if (!(p in frozen)) { nlate++; continue }
         n++
         if (!ie) { print "reexport-check: missing from the re-export: " p as; bad++ }
         else if (!it) { print "reexport-check: extra (re-exported, not in the tree): " p as; bad++ }
@@ -168,22 +174,23 @@ compare() {
         printf "reexport-check: re-exported with no manifest row (no L043 row, not compared): %d files\n", nnr
         for (i = 1; i <= nnr; i++) print "  " norow[i]
       }
+      if (nlate > 0) printf "reexport-check: added since the freeze (not in its FREEZE.tsv, not compared): %d files\n", nlate
       printf "reexport-check: %d files compared, %d on the divergence list, %d skipped by an os file, %d failed\n", n, ndiv, nos, bad
       exit (bad > 0) }' "$s/pairs"
 }
+# the freeze: the commit that added FREEZE.tsv (019 T20); its rows are the frozen files. Tests only: REEXPORT_FREEZE replaces it.
+freeze="${REEXPORT_FREEZE:-08fc8884bf1b597dae42ee025617f0b2ba9062b7}"
+git cat-file -e "$freeze:tests/cases/FREEZE.tsv" 2> /dev/null || { echo "reexport-check: the freeze commit $freeze is not in this clone; fetch it" >&2; exit 2; }
 if [ -n "${REEXPORT_COMPARE:-}" ]; then
   mkdir -p tmp; s="$(mktemp -d "$root/tmp/reexport-compare.XXXXXX")"
-  compare "$REEXPORT_COMPARE/sel" "$REEXPORT_COMPARE/land" "$s" "$REEXPORT_COMPARE/export"; rc=$?; rm -rf "$s"; exit $rc
+  git show "$freeze:tests/cases/FREEZE.tsv" | awk -F'\t' '$1 == "file" { print $3 }' > "$s/fpaths"
+  compare "$REEXPORT_COMPARE/sel" "$REEXPORT_COMPARE/land" "$s" "$REEXPORT_COMPARE/export" "$s/fpaths"; rc=$?; rm -rf "$s"; exit $rc
 fi
 IFS="$tab" read -r ref sha <<EOF
 $(awk -F'\t' '$1 == "export" { print $2 "\t" $3; exit }' "$cases/FREEZE.tsv")
 EOF
 [ -n "${sha:-}" ] || { echo "reexport-check: FREEZE.tsv has no export row" >&2; exit 2; }
 git cat-file -e "$sha^{commit}" 2> /dev/null || { echo "reexport-check: the export head $sha ($ref) is not in this clone; fetch it" >&2; exit 2; }
-# the freeze: the commit that added FREEZE.tsv (019 T20); its rows are the frozen files. Tests only: REEXPORT_FREEZE replaces it.
-freeze="${REEXPORT_FREEZE:-08fc8884bf1b597dae42ee025617f0b2ba9062b7}"
-git cat-file -e "$freeze:tests/cases/FREEZE.tsv" 2> /dev/null || { echo "reexport-check: the freeze commit $freeze is not in this clone; fetch it" >&2; exit 2; }
-
 mkdir -p tmp; w="$(mktemp -d "$root/tmp/reexport.XXXXXX")"
 awk -F'\t' 'NR > 1 && $2 != "shell" && $4 + 0 > 0 { print $2 "/" $1 }' "$cases/EXPORT.tsv" | LC_ALL=C sort -u > "$w/rows"
 # Export mode at the head: a class writes cases when a file declaring it names SelfhostExport, or a Selfhost* type declared in a
@@ -332,7 +339,7 @@ cp tests/inventory-019.tsv "$w/land/"
 GIT_CEILING_DIRECTORIES="$root/tmp" bash scripts/selfhost/land-export.sh "$w/export" "$w/tree" "$w/land/cases" > "$w/land.out" 2>&1 ||
   { cat "$w/land.out" >&2; die "land-export.sh refused the re-export"; }
 
-compare "$w/sel" "$w/land" "$w" "$w/export"
+compare "$w/sel" "$w/land" "$w" "$w/export" "$w/fpaths"
 crc=$?
 fi
 if [ -s "$w/runits" ]; then
