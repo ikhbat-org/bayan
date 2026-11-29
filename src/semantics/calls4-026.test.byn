@@ -276,3 +276,88 @@ test "calls4 026: a marked and an unmarked function type convert to each other" 
     let c = t29s2bCompile(text)
     assert t29s2bDiags(in c) == ""
 }
+
+test "calls4 026: a module function converts to a nested marked or unmarked function type" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 unmarked(i64 -> i64 fails Closed, Other h) => h(1) catch switch {
+            Closed.x => 1,
+            Other.z => 2,
+        }
+
+        i64 marked(i64 -> i64 fails Marked h) => h(1) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
+        i64 toMarked(i64 n) {
+            let f: (i64 -> i64 fails Marked) -> i64 = unmarked
+            return 0
+        }
+
+        i64 toPlain(i64 n) {
+            let g: (i64 -> i64 fails Closed, Other) -> i64 = marked
+            return 0
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == ""
+}
+
+test "calls4 026: a marked and an unmarked function type convert to each other nested" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 unmarked(i64 -> i64 fails Closed, Other h) => h(1) catch switch {
+            Closed.x => 1,
+            Other.z => 2,
+        }
+
+        i64 marked(i64 -> i64 fails Marked h) => h(1) catch switch {
+            Closed.x => 1,
+            _ => 2,
+        }
+
+        i64 use((i64 -> i64 fails Marked) -> i64 k) => 0
+
+        i64 plain(i64 n) {
+            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
+            let g: (i64 -> i64 fails Marked) -> i64 = f
+            return 0
+        }
+
+        i64 argument(i64 n) {
+            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
+            return use(f)
+        }
+
+        i64 reverse(i64 n) {
+            let f: (i64 -> i64 fails Marked) -> i64 = marked
+            let g: (i64 -> i64 fails Closed, Other) -> i64 = f
+            return 0
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == ""
+}
