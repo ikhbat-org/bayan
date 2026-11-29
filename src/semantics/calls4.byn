@@ -65,6 +65,10 @@ bool checkExhaustive(
         if kindOf(unwrapped) == .errorSet {
             if !listContains(in named, by: typeIndex(unwrapped)) {
                 open.append(typeDisplay(ref c, by: unwrapped))
+                // Its cases leave BYN2410 to the rest of the subject: a `Fault?` with no `null` arm is still not covered.
+                for v in copyIds(in c.errorSets[typeIndex(unwrapped)].variants) {
+                    openKeys.append(t39VariantKey(ref c, for: v, as: type))
+                }
             }
         } else {
             let marks = copyStrings(in c.errorUnionTypes[typeIndex(unwrapped)].marked)
