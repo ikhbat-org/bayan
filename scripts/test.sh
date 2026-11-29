@@ -18,8 +18,9 @@
 # ratchet against tests/quality-baseline.json, spec 019 R16, T29; report in tmp/quality/bayan-quality.json); the other
 # parts have no coverage build and run as without it.
 # BAYAN_EXE: the self-hosted driver; unset, src/driver is built with the pinned bayan (scripts/pinned-bayan.sh) into the
-# run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log,
-# removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error.
+# run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
+# (spec 020 T3: <part>\t<outcome>\t<tests>\t<seconds>, one row per part, a `skip` row for a part --only excludes or --skip
+# leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error.
 # Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_RUNTIME replace a part's command (golden's gets
 # `--jobs N`), and no driver is built for a replaced part. bash 3.2.
 set -uo pipefail
@@ -64,6 +65,35 @@ failed=""
 
 # summary <part> <status> <seconds> <detail>
 summary() { printf 'test: %-8s %-4s %4ss  %s\n' "$1" "$2" "$3" "$4"; }
+
+# unit_row <part> <outcome> <tests> <seconds>: one row of the run's structured per-part results (spec 020 T3) appended to
+# units.tsv in the log directory, in part order. The outcome is pass|fail|skip: test.sh has no per-part time limit of its
+# own and reads no child's signal, so a part that did not pass is always `fail` (the golden runner's own time-outs are
+# cases inside its output, and a crash is a non-zero exit like any other).
+unit_row() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$logs/units.tsv"; }
+
+# unit_tests <part> <log>: the count of tests that part ran, from that part's own output (R24's source of counts); 0 when it
+# printed none of its count lines (a stub, a driver that never built).
+unit_tests() {
+  local name=$1 log=$2 n
+  case "$name" in
+    golden)  # one `passed|failed|skipped|timed out <kind>/<case>` line per case (src/driver/golden.byn goldenPrint)
+      grep -cE '^(passed|failed|skipped|timed out) ' "$log" ;;
+    bayan)   # each module run's summary line `<◆> P passed [· ✗ F failed] [· K pending] · <t>s` (src/driver/test.byn t11Summary)
+      awk '/^[^ ]+ [0-9]+ passed( |$)/ {
+             for (i = 2; i < NF; i++)
+               if ($i ~ /^[0-9]+$/ && ($(i + 1) == "passed" || $(i + 1) == "failed" || $(i + 1) == "pending")) t += $i
+           } END { print t + 0 }' "$log" ;;
+    parity)  # `PASS <tool> <n> cases` per passing tool, one `FAIL <tool>/<case>` line per failing case (scripts/parity/run.sh)
+      awk '/^PASS / && $NF == "cases" && $(NF - 1) ~ /^[0-9]+$/ { t += $(NF - 1) } /^FAIL / { t++ } END { print t + 0 }' "$log" ;;
+    scripts) # `script-tests: N passed` (scripts/ci/script-tests.sh); a failing run prints no total, so its `== <file>` lines count
+      n=$(sed -n 's/^script-tests: \([0-9][0-9]*\) passed (bash .*$/\1/p' "$log" | tail -n 1)
+      if [ -n "$n" ]; then echo "$n"; else grep -c '^== [^ ][^ ]*$' "$log"; fi ;;
+    runtime) # `<pass> ok, <fail> failed, <skipped> skipped` (runtime/tests/run.sh), else its ok/FAIL/skip lines
+      n=$(sed -n 's/^\([0-9][0-9]*\) ok, \([0-9][0-9]*\) failed, \([0-9][0-9]*\) skipped$/\1 \2 \3/p' "$log" | tail -n 1)
+      if [ -n "$n" ]; then set -- $n; echo $(($1 + $2 + $3)); else grep -cE '^(ok|FAIL|skip) ' "$log"; fi ;;
+  esac
+}
 
 # The driver for golden, bayan and parity, built once on first use; empty with the reason in $driver_err when it cannot be had.
 driver=""; driver_err=""; driver_tried=0
@@ -122,9 +152,9 @@ parity_run() {
 
 # part <name> <stub override> <detail> <command...>: runs the command into <name>.log and prints the summary line.
 part() {
-  local name=$1 stub=$2 detail=$3 start rc; shift 3
-  [ -z "$only" ] || [ "$only" = "$name" ] || return 0
-  case "$skips " in (*" $name "*) return 0 ;; esac
+  local name=$1 stub=$2 detail=$3 start rc secs; shift 3
+  [ -z "$only" ] || [ "$only" = "$name" ] || { unit_row "$name" skip 0 0; return 0; }
+  case "$skips " in (*" $name "*) unit_row "$name" skip 0 0; return 0 ;; esac
   start=$(date +%s)
   if [ -n "$stub" ]; then
     "$@" >"$logs/$name.log" 2>&1; rc=$?
@@ -133,10 +163,12 @@ part() {
   else
     "$@" >"$logs/$name.log" 2>&1; rc=$?
   fi
+  secs=$(( $(date +%s) - start ))
+  unit_row "$name" $([ $rc = 0 ] && echo pass || echo fail) "$(unit_tests "$name" "$logs/$name.log")" "$secs"
   if [ $rc = 0 ]; then
-    summary "$name" pass $(( $(date +%s) - start )) "$detail"
+    summary "$name" pass $secs "$detail"
   else
-    summary "$name" FAIL $(( $(date +%s) - start )) "$detail (exit $rc; log: $logs/$name.log)"
+    summary "$name" FAIL $secs "$detail (exit $rc; log: $logs/$name.log)"
     grep -E '^(failed|timed out) |^  ✗ ' "$logs/$name.log" | head -n 40 | sed 's/^/    /'
     tail -n 20 "$logs/$name.log" | sed 's/^/    /'
     failed="$failed $name"
@@ -145,9 +177,10 @@ part() {
 
 # skip <name> <reason>
 skip() {
-  [ -z "$only" ] || [ "$only" = "$1" ] || return 0
-  case "$skips " in (*" $1 "*) return 0 ;; esac
+  [ -z "$only" ] || [ "$only" = "$1" ] || { unit_row "$1" skip 0 0; return 0; }
+  case "$skips " in (*" $1 "*) unit_row "$1" skip 0 0; return 0 ;; esac
   summary "$1" skip 0 "$2"
+  unit_row "$1" skip 0 0
 }
 
 shard_detail=""; [ -z "$shard" ] || shard_detail=", shard $shard"
