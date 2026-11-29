@@ -12741,7 +12741,7 @@ void byn_semantics__changedFieldsVisit(bynt_semantics__T37Tarjan* p_t, bynt_sema
 bynt_semantics__T37Changes byn_semantics__directChanges(bynt_semantics__Ctx* p_c, int64_t p_fn);
 int64_t byn_semantics__writtenArgument(bynt_semantics__Ctx p_c, int64_t p_parameter, int64_t p_argument);
 int64_t byn_semantics__storeRoot(bynt_semantics__Ctx p_c, int64_t p_e);
-bool byn_semantics__mayBorrow(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen);
+bool byn_semantics__mayBorrow(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen, bool p_arena);
 bool byn_semantics__mayLend(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen);
 bool byn_semantics__containsList(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen);
 bynt_list_semantics__Region byn_semantics__t37Ordered(bynt_list_semantics__Region p_regions);
@@ -149169,7 +149169,7 @@ bool byn_semantics__t41MayHold(bynt_semantics__Ctx* p_c, int64_t p_t) {
 #line 417 "semantics/region.byn"
     l0_seen = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 418 "semantics/region.byn"
-    return (byn_semantics__mayBorrow(&(*p_c), p_t, &l0_seen) || byn_semantics__occurs(&(*p_c), p_t));
+    return (byn_semantics__mayBorrow(&(*p_c), p_t, &l0_seen, false) || byn_semantics__occurs(&(*p_c), p_t));
 }
 #line 149175 "main.c"
 
@@ -149257,7 +149257,7 @@ void byn_semantics__runRegions(bynt_semantics__Regions* p_r, bynt_semantics__Ctx
 #line 452 "semantics/region.byn"
             l12_seen = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 453 "semantics/region.byn"
-            if (byn_semantics__mayBorrow(&(*p_c), l6_type, &l12_seen)) {
+            if (byn_semantics__mayBorrow(&(*p_c), l6_type, &l12_seen, false)) {
 #line 454 "semantics/region.byn"
                 t13 = byn_semantics__t25Region(INT64_C(0), BYN_STR("the caller's data", 17));
 #line 454 "semantics/region.byn"
@@ -149945,7 +149945,7 @@ void byn_semantics__t25For(bynt_semantics__Regions* p_r, bynt_semantics__Ctx* p_
 #line 687 "semantics/region.byn"
         if ((l9_kind == ((byn_semantics_TypeKind)8))) {
 #line 687 "semantics/region.byn"
-            t29 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 687)), &l27_seen);
+            t29 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 687)), &l27_seen, false);
 #line 687 "semantics/region.byn"
             l28_may = t29;
 #line 687 "semantics/region.byn"
@@ -149954,7 +149954,7 @@ void byn_semantics__t25For(bynt_semantics__Regions* p_r, bynt_semantics__Ctx* p_
 #line 688 "semantics/region.byn"
         if ((l9_kind == ((byn_semantics_TypeKind)12))) {
 #line 688 "semantics/region.byn"
-            t30 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 688)).element, &l27_seen);
+            t30 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 688)).element, &l27_seen, false);
 #line 688 "semantics/region.byn"
             l28_may = t30;
 #line 688 "semantics/region.byn"
@@ -149963,7 +149963,7 @@ void byn_semantics__t25For(bynt_semantics__Regions* p_r, bynt_semantics__Ctx* p_
 #line 689 "semantics/region.byn"
         if ((l9_kind == ((byn_semantics_TypeKind)5))) {
 #line 689 "semantics/region.byn"
-            t31 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 689)).element, &l27_seen);
+            t31 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)byn_semantics__typeIndex(l8_iterableType), false, byn_file_57, 689)).element, &l27_seen, false);
 #line 689 "semantics/region.byn"
             l28_may = t31;
 #line 689 "semantics/region.byn"
@@ -150073,7 +150073,7 @@ bynt_semantics__Borrow byn_semantics__exprRegions(bynt_semantics__Regions* p_r, 
 #line 742 "semantics/region.byn"
     l2_type = byn_semantics__exprType((*p_c), p_e);
 #line 743 "semantics/region.byn"
-    if ((byn_semantics__mayBorrow(&(*p_c), l2_type, &l1_seen) || ((*p_r).summary && byn_semantics__occurs(&(*p_c), l2_type)))) {
+    if ((byn_semantics__mayBorrow(&(*p_c), l2_type, &l1_seen, false) || ((*p_r).summary && byn_semantics__occurs(&(*p_c), l2_type)))) {
 #line 743 "semantics/region.byn"
         return l0_result;
     }
@@ -150851,7 +150851,7 @@ switch_end_3:;
 #line 985 "semantics/region.byn"
         if ((t18 == ((byn_semantics_TypeKind)8))) {
 #line 985 "semantics/region.byn"
-            t19 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l15_ti, false, byn_file_57, 985)), &l16_seen);
+            t19 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l15_ti, false, byn_file_57, 985)), &l16_seen, false);
 #line 985 "semantics/region.byn"
             l17_may = t19;
 #line 985 "semantics/region.byn"
@@ -150860,7 +150860,7 @@ switch_end_3:;
 #line 986 "semantics/region.byn"
         if ((t18 == ((byn_semantics_TypeKind)12))) {
 #line 986 "semantics/region.byn"
-            t20 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l15_ti, false, byn_file_57, 986)).element, &l16_seen);
+            t20 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l15_ti, false, byn_file_57, 986)).element, &l16_seen, false);
 #line 986 "semantics/region.byn"
             l17_may = t20;
 #line 986 "semantics/region.byn"
@@ -150869,7 +150869,7 @@ switch_end_3:;
 #line 987 "semantics/region.byn"
         if ((t18 == ((byn_semantics_TypeKind)5))) {
 #line 987 "semantics/region.byn"
-            t21 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)l15_ti, false, byn_file_57, 987)).element, &l16_seen);
+            t21 = byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)l15_ti, false, byn_file_57, 987)).element, &l16_seen, false);
 #line 987 "semantics/region.byn"
             l17_may = t21;
 #line 987 "semantics/region.byn"
@@ -150878,7 +150878,7 @@ switch_end_3:;
 #line 988 "semantics/region.byn"
         if ((t18 == ((byn_semantics_TypeKind)9))) {
 #line 989 "semantics/region.byn"
-            t22 = (byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l15_ti, false, byn_file_57, 989)).key, &l16_seen) || byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l15_ti, false, byn_file_57, 990)).value, &l16_seen));
+            t22 = (byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l15_ti, false, byn_file_57, 989)).key, &l16_seen, false) || byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l15_ti, false, byn_file_57, 990)).value, &l16_seen, false));
 #line 989 "semantics/region.byn"
             l17_may = t22;
 #line 988 "semantics/region.byn"
@@ -151752,14 +151752,14 @@ break_1:;
 #line 116 "semantics/region2.byn"
         l33_seen = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 117 "semantics/region2.byn"
-        if (byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l32_written), &l33_seen)) {
+        if (byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l32_written), &l33_seen, true)) {
 #line 118 "semantics/region2.byn"
             (void)byn_semantics__mutateBorrow(&(*p_r), &(*p_c), l32_written, l30_argSpan, false);
         }
 #line 121 "semantics/region2.byn"
         l34_seenThis = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 123 "semantics/region2.byn"
-        if (((((byn_semantics__boundKind(l32_written) == ((byn_semantics_BoundKind)5)) && byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l32_written), &l34_seenThis)) && (*p_r).reporting) && (!((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)(*p_r).fn, false, byn_file_58, 126)).owner == INT64_C(-1))))) {
+        if (((((byn_semantics__boundKind(l32_written) == ((byn_semantics_BoundKind)5)) && byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l32_written), &l34_seenThis, true)) && (*p_r).reporting) && (!((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)(*p_r).fn, false, byn_file_58, 126)).owner == INT64_C(-1))))) {
 #line 127 "semantics/region2.byn"
             l35_ownerFields = byn_semantics__copyIds((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)(*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)(*p_r).fn, false, byn_file_58, 127)).owner, false, byn_file_58, 127)).fields);
 #line 128 "semantics/region2.byn"
@@ -151970,7 +151970,7 @@ break_7:;
                 }
             }
 #line 194 "semantics/region2.byn"
-            if (((l61_j == l40_k) || (!((l68_same && (l64_byRef || byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), (*bynh_at_list_i64(l5_arguments, (int64_t)l61_j, false, byn_file_58, 195))), &l66_seenJ))) || ((!l65_byOut) && l69_owned))))) {
+            if (((l61_j == l40_k) || (!((l68_same && (l64_byRef || byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), (*bynh_at_list_i64(l5_arguments, (int64_t)l61_j, false, byn_file_58, 195))), &l66_seenJ, false))) || ((!l65_byOut) && l69_owned))))) {
 #line 194 "semantics/region2.byn"
                 goto continue_18;
             }
@@ -152055,7 +152055,7 @@ break_11:;
 #line 226 "semantics/region2.byn"
         l87_seenTarget = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 227 "semantics/region2.byn"
-        if ((!byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l85_target), &l87_seenTarget))) {
+        if ((!byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l85_target), &l87_seenTarget, false))) {
 #line 227 "semantics/region2.byn"
             goto continue_22;
         }
@@ -152347,7 +152347,7 @@ break_31:;
 #line 338 "semantics/region2.byn"
         l138_seenHeap = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 339 "semantics/region2.byn"
-        t139 = ((((l1_fn >= (*p_c).allocates.len) || (*bynh_at_list_bool((*p_c).allocates, (int64_t)l1_fn, false, byn_file_58, 339))) || byn_semantics__t41PassesAllocating(&(*p_c), l1_fn, l5_arguments)) && (byn_semantics__containsList(&(*p_c), l4_callType, &l136_seenList) || byn_semantics__mayBorrow(&(*p_c), l4_callType, &l138_seenHeap)));
+        t139 = ((((l1_fn >= (*p_c).allocates.len) || (*bynh_at_list_bool((*p_c).allocates, (int64_t)l1_fn, false, byn_file_58, 339))) || byn_semantics__t41PassesAllocating(&(*p_c), l1_fn, l5_arguments)) && (byn_semantics__containsList(&(*p_c), l4_callType, &l136_seenList) || byn_semantics__mayBorrow(&(*p_c), l4_callType, &l138_seenHeap, false)));
 #line 339 "semantics/region2.byn"
         l137_allocated = t139;
     } else {
@@ -152356,7 +152356,7 @@ break_31:;
 #line 342 "semantics/region2.byn"
             l140_seenHeap = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 343 "semantics/region2.byn"
-            t141 = (byn_semantics__containsList(&(*p_c), l4_callType, &l136_seenList) || (byn_semantics__t41BroadAllocates(&(*p_c), l1_fn, l2_recv, l5_arguments) && byn_semantics__mayBorrow(&(*p_c), l4_callType, &l140_seenHeap)));
+            t141 = (byn_semantics__containsList(&(*p_c), l4_callType, &l136_seenList) || (byn_semantics__t41BroadAllocates(&(*p_c), l1_fn, l2_recv, l5_arguments) && byn_semantics__mayBorrow(&(*p_c), l4_callType, &l140_seenHeap, false)));
 #line 343 "semantics/region2.byn"
             l137_allocated = t141;
         } else {
@@ -154006,7 +154006,7 @@ void byn_semantics__referBorrow(bynt_semantics__Regions* p_r, bynt_semantics__Ct
 #line 951 "semantics/region2.byn"
             l3_seen = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 952 "semantics/region2.byn"
-            t4 = byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), (*bynh_at_list_semantics__BConversion((*p_c).bConversions, (int64_t)l2_ci, false, byn_file_58, 952)).operand), &l3_seen);
+            t4 = byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), (*bynh_at_list_semantics__BConversion((*p_c).bConversions, (int64_t)l2_ci, false, byn_file_58, 952)).operand), &l3_seen, false);
 #line 952 "semantics/region2.byn"
             l0_may = t4;
         }
@@ -156550,7 +156550,7 @@ bynt_semantics__T37Changes byn_semantics__directChanges(bynt_semantics__Ctx* p_c
 #line 1686 "semantics/region2.byn"
                 l20_seen = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 1687 "semantics/region2.byn"
-                if ((!byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l19_written), &l20_seen))) {
+                if ((!byn_semantics__mayBorrow(&(*p_c), byn_semantics__exprType((*p_c), l19_written), &l20_seen, true))) {
 #line 1687 "semantics/region2.byn"
                     goto continue_5;
                 }
@@ -156664,7 +156664,7 @@ switch_end_1:;
 }
 #line 156666 "main.c"
 
-bool byn_semantics__mayBorrow(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen) {
+bool byn_semantics__mayBorrow(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64* p_seen, bool p_arena) {
     int64_t l0_i = {0};
     byn_semantics_TypeKind t1 = {0};
     bynt_list_i64 l2_types = {0};
@@ -156691,248 +156691,248 @@ bool byn_semantics__mayBorrow(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i
     int64_t l23_ft = {0};
     bynt_list_i64 t24 = {0};
     int64_t t25 = {0};
-#line 1737 "semantics/region2.byn"
-    l0_i = byn_semantics__typeIndex(p_t);
 #line 1738 "semantics/region2.byn"
+    l0_i = byn_semantics__typeIndex(p_t);
+#line 1739 "semantics/region2.byn"
     t1 = byn_semantics__kindOf(p_t);
-#line 1739 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)0))) {
 #line 1740 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)0))) {
+#line 1741 "semantics/region2.byn"
         return byn_semantics__isString(p_t);
-#line 1739 "semantics/region2.byn"
+#line 1740 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1741 "semantics/region2.byn"
-    if ((((((((t1 == ((byn_semantics_TypeKind)5)) || (t1 == ((byn_semantics_TypeKind)8))) || (t1 == ((byn_semantics_TypeKind)9))) || (t1 == ((byn_semantics_TypeKind)10))) || (t1 == ((byn_semantics_TypeKind)7))) || (t1 == ((byn_semantics_TypeKind)6))) || (t1 == ((byn_semantics_TypeKind)15)))) {
 #line 1742 "semantics/region2.byn"
+    if ((((((((t1 == ((byn_semantics_TypeKind)5)) || (t1 == ((byn_semantics_TypeKind)8))) || (t1 == ((byn_semantics_TypeKind)9))) || (t1 == ((byn_semantics_TypeKind)10))) || (t1 == ((byn_semantics_TypeKind)7))) || (t1 == ((byn_semantics_TypeKind)6))) || (t1 == ((byn_semantics_TypeKind)15)))) {
+#line 1743 "semantics/region2.byn"
         return true;
-#line 1741 "semantics/region2.byn"
+#line 1742 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1743 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)18))) {
 #line 1744 "semantics/region2.byn"
-        return ((p_t == byn_semantics__builtinType(((byn_semantics_BuiltinKind)1))) || (p_t == byn_semantics__builtinType(((byn_semantics_BuiltinKind)7))));
-#line 1743 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)18))) {
+#line 1745 "semantics/region2.byn"
+        return (((p_t == byn_semantics__builtinType(((byn_semantics_BuiltinKind)1))) || (p_t == byn_semantics__builtinType(((byn_semantics_BuiltinKind)7)))) || (p_arena && (p_t == byn_semantics__builtinType(((byn_semantics_BuiltinKind)0)))));
+#line 1744 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1745 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)11))) {
 #line 1746 "semantics/region2.byn"
-        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_58, 1746)), &(*p_seen));
-#line 1745 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)11))) {
+#line 1747 "semantics/region2.byn"
+        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_58, 1747)), &(*p_seen), p_arena);
+#line 1746 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1747 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)4))) {
 #line 1748 "semantics/region2.byn"
-        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1748)), &(*p_seen));
-#line 1747 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)4))) {
+#line 1749 "semantics/region2.byn"
+        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1749)), &(*p_seen), p_arena);
+#line 1748 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1749 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)16))) {
 #line 1750 "semantics/region2.byn"
-        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_58, 1750)).value, &(*p_seen));
-#line 1749 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)16))) {
+#line 1751 "semantics/region2.byn"
+        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_58, 1751)).value, &(*p_seen), p_arena);
+#line 1750 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1751 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)12))) {
 #line 1752 "semantics/region2.byn"
-        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_58, 1752)).element, &(*p_seen));
-#line 1751 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)12))) {
+#line 1753 "semantics/region2.byn"
+        return byn_semantics__mayBorrow(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_58, 1753)).element, &(*p_seen), p_arena);
+#line 1752 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1753 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)14))) {
 #line 1754 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)14))) {
+#line 1755 "semantics/region2.byn"
         l2_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1755 "semantics/region2.byn"
-        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1755));
-#line 1755 "semantics/region2.byn"
+#line 1756 "semantics/region2.byn"
+        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1756));
+#line 1756 "semantics/region2.byn"
         t5 = INT64_C(0);
-#line 1755 "semantics/region2.byn"
+#line 1756 "semantics/region2.byn"
         for (;;) {
-#line 1755 "semantics/region2.byn"
+#line 1756 "semantics/region2.byn"
             if ((!(t5 < t4.len))) {
-#line 1755 "semantics/region2.byn"
+#line 1756 "semantics/region2.byn"
                 goto break_2;
             }
-#line 1755 "semantics/region2.byn"
-            l3_f = t4.ptr[t5];
 #line 1756 "semantics/region2.byn"
+            l3_f = t4.ptr[t5];
+#line 1757 "semantics/region2.byn"
             (void)bynh_add_list_i64(&l2_types, l3_f.type);
         continue_3:;
-#line 1755 "semantics/region2.byn"
+#line 1756 "semantics/region2.byn"
             t5 = byn_addw_i64(t5, INT64_C(1));
         }
     break_2:;
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
         t7 = l2_types;
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
         t8 = INT64_C(0);
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
         for (;;) {
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
             if ((!(t8 < t7.len))) {
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
                 goto break_4;
             }
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
             l6_ft = t7.ptr[t8];
-#line 1759 "semantics/region2.byn"
-            if (byn_semantics__mayBorrow(&(*p_c), l6_ft, &(*p_seen))) {
-#line 1759 "semantics/region2.byn"
+#line 1760 "semantics/region2.byn"
+            if (byn_semantics__mayBorrow(&(*p_c), l6_ft, &(*p_seen), p_arena)) {
+#line 1760 "semantics/region2.byn"
                 return true;
             }
         continue_5:;
-#line 1758 "semantics/region2.byn"
+#line 1759 "semantics/region2.byn"
             t8 = byn_addw_i64(t8, INT64_C(1));
         }
     break_4:;
-#line 1761 "semantics/region2.byn"
+#line 1762 "semantics/region2.byn"
         return false;
-#line 1753 "semantics/region2.byn"
+#line 1754 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1762 "semantics/region2.byn"
+#line 1763 "semantics/region2.byn"
     if ((t1 == ((byn_semantics_TypeKind)20))) {
-#line 1763 "semantics/region2.byn"
+#line 1764 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1763 "semantics/region2.byn"
+#line 1764 "semantics/region2.byn"
             return false;
         }
-#line 1764 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1765 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1766 "semantics/region2.byn"
         l9_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1766 "semantics/region2.byn"
-        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1766)).fields;
-#line 1766 "semantics/region2.byn"
+#line 1767 "semantics/region2.byn"
+        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1767)).fields;
+#line 1767 "semantics/region2.byn"
         t12 = INT64_C(0);
-#line 1766 "semantics/region2.byn"
+#line 1767 "semantics/region2.byn"
         for (;;) {
-#line 1766 "semantics/region2.byn"
+#line 1767 "semantics/region2.byn"
             if ((!(t12 < t11.len))) {
-#line 1766 "semantics/region2.byn"
+#line 1767 "semantics/region2.byn"
                 goto break_6;
             }
-#line 1766 "semantics/region2.byn"
-            l10_f = t11.ptr[t12];
 #line 1767 "semantics/region2.byn"
-            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1767)).type);
+            l10_f = t11.ptr[t12];
+#line 1768 "semantics/region2.byn"
+            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1768)).type);
         continue_7:;
-#line 1766 "semantics/region2.byn"
+#line 1767 "semantics/region2.byn"
             t12 = byn_addw_i64(t12, INT64_C(1));
         }
     break_6:;
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
         t14 = l9_types;
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
         t15 = INT64_C(0);
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
         for (;;) {
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
             if ((!(t15 < t14.len))) {
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
                 goto break_8;
             }
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
             l13_ft = t14.ptr[t15];
-#line 1770 "semantics/region2.byn"
-            if (byn_semantics__mayBorrow(&(*p_c), l13_ft, &(*p_seen))) {
-#line 1770 "semantics/region2.byn"
+#line 1771 "semantics/region2.byn"
+            if (byn_semantics__mayBorrow(&(*p_c), l13_ft, &(*p_seen), p_arena)) {
+#line 1771 "semantics/region2.byn"
                 return true;
             }
         continue_9:;
-#line 1769 "semantics/region2.byn"
+#line 1770 "semantics/region2.byn"
             t15 = byn_addw_i64(t15, INT64_C(1));
         }
     break_8:;
-#line 1772 "semantics/region2.byn"
+#line 1773 "semantics/region2.byn"
         return false;
-#line 1762 "semantics/region2.byn"
+#line 1763 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1773 "semantics/region2.byn"
+#line 1774 "semantics/region2.byn"
     if ((t1 == ((byn_semantics_TypeKind)23))) {
-#line 1774 "semantics/region2.byn"
+#line 1775 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1774 "semantics/region2.byn"
+#line 1775 "semantics/region2.byn"
             return false;
         }
-#line 1775 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1776 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1777 "semantics/region2.byn"
         l16_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1777 "semantics/region2.byn"
-        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1777)).variants;
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
+        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1778)).variants;
+#line 1778 "semantics/region2.byn"
         t19 = INT64_C(0);
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
         for (;;) {
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
             if ((!(t19 < t18.len))) {
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
                 goto break_10;
             }
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
             l17_v = t18.ptr[t19];
-#line 1778 "semantics/region2.byn"
-            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1778)).fields;
-#line 1778 "semantics/region2.byn"
+#line 1779 "semantics/region2.byn"
+            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1779)).fields;
+#line 1779 "semantics/region2.byn"
             t22 = INT64_C(0);
-#line 1778 "semantics/region2.byn"
+#line 1779 "semantics/region2.byn"
             for (;;) {
-#line 1778 "semantics/region2.byn"
+#line 1779 "semantics/region2.byn"
                 if ((!(t22 < t21.len))) {
-#line 1778 "semantics/region2.byn"
+#line 1779 "semantics/region2.byn"
                     goto break_12;
                 }
-#line 1778 "semantics/region2.byn"
-                l20_f = t21.ptr[t22];
 #line 1779 "semantics/region2.byn"
-                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1779)).type);
+                l20_f = t21.ptr[t22];
+#line 1780 "semantics/region2.byn"
+                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1780)).type);
             continue_13:;
-#line 1778 "semantics/region2.byn"
+#line 1779 "semantics/region2.byn"
                 t22 = byn_addw_i64(t22, INT64_C(1));
             }
         break_12:;
         continue_11:;
-#line 1777 "semantics/region2.byn"
+#line 1778 "semantics/region2.byn"
             t19 = byn_addw_i64(t19, INT64_C(1));
         }
     break_10:;
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
         t24 = l16_types;
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
         t25 = INT64_C(0);
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
         for (;;) {
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
             if ((!(t25 < t24.len))) {
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
                 goto break_14;
             }
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
             l23_ft = t24.ptr[t25];
-#line 1783 "semantics/region2.byn"
-            if (byn_semantics__mayBorrow(&(*p_c), l23_ft, &(*p_seen))) {
-#line 1783 "semantics/region2.byn"
+#line 1784 "semantics/region2.byn"
+            if (byn_semantics__mayBorrow(&(*p_c), l23_ft, &(*p_seen), p_arena)) {
+#line 1784 "semantics/region2.byn"
                 return true;
             }
         continue_15:;
-#line 1782 "semantics/region2.byn"
+#line 1783 "semantics/region2.byn"
             t25 = byn_addw_i64(t25, INT64_C(1));
         }
     break_14:;
-#line 1785 "semantics/region2.byn"
+#line 1786 "semantics/region2.byn"
         return false;
-#line 1773 "semantics/region2.byn"
+#line 1774 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1787 "semantics/region2.byn"
+#line 1788 "semantics/region2.byn"
     return false;
 switch_end_1:;
 }
@@ -156965,217 +156965,217 @@ bool byn_semantics__mayLend(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_list_i64
     int64_t l23_ft = {0};
     bynt_list_i64 t24 = {0};
     int64_t t25 = {0};
-#line 1793 "semantics/region2.byn"
-    l0_i = byn_semantics__typeIndex(p_t);
 #line 1794 "semantics/region2.byn"
+    l0_i = byn_semantics__typeIndex(p_t);
+#line 1795 "semantics/region2.byn"
     l1_k = byn_semantics__kindOf(p_t);
-#line 1795 "semantics/region2.byn"
+#line 1796 "semantics/region2.byn"
     if (((l1_k == ((byn_semantics_TypeKind)12)) || (l1_k == ((byn_semantics_TypeKind)3)))) {
-#line 1795 "semantics/region2.byn"
+#line 1796 "semantics/region2.byn"
         return true;
     }
-#line 1796 "semantics/region2.byn"
+#line 1797 "semantics/region2.byn"
     if (byn_semantics__isUnique(&(*p_c), p_t)) {
-#line 1796 "semantics/region2.byn"
+#line 1797 "semantics/region2.byn"
         return true;
     }
-#line 1798 "semantics/region2.byn"
-    if ((l1_k == ((byn_semantics_TypeKind)4))) {
 #line 1799 "semantics/region2.byn"
-        return byn_semantics__mayLend(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1799)), &(*p_seen));
-#line 1798 "semantics/region2.byn"
+    if ((l1_k == ((byn_semantics_TypeKind)4))) {
+#line 1800 "semantics/region2.byn"
+        return byn_semantics__mayLend(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1800)), &(*p_seen));
+#line 1799 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1800 "semantics/region2.byn"
-    if ((l1_k == ((byn_semantics_TypeKind)14))) {
 #line 1801 "semantics/region2.byn"
+    if ((l1_k == ((byn_semantics_TypeKind)14))) {
+#line 1802 "semantics/region2.byn"
         l2_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1802 "semantics/region2.byn"
-        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1802));
-#line 1802 "semantics/region2.byn"
+#line 1803 "semantics/region2.byn"
+        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1803));
+#line 1803 "semantics/region2.byn"
         t5 = INT64_C(0);
-#line 1802 "semantics/region2.byn"
+#line 1803 "semantics/region2.byn"
         for (;;) {
-#line 1802 "semantics/region2.byn"
+#line 1803 "semantics/region2.byn"
             if ((!(t5 < t4.len))) {
-#line 1802 "semantics/region2.byn"
+#line 1803 "semantics/region2.byn"
                 goto break_2;
             }
-#line 1802 "semantics/region2.byn"
-            l3_f = t4.ptr[t5];
 #line 1803 "semantics/region2.byn"
+            l3_f = t4.ptr[t5];
+#line 1804 "semantics/region2.byn"
             (void)bynh_add_list_i64(&l2_types, l3_f.type);
         continue_3:;
-#line 1802 "semantics/region2.byn"
+#line 1803 "semantics/region2.byn"
             t5 = byn_addw_i64(t5, INT64_C(1));
         }
     break_2:;
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
         t7 = l2_types;
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
         t8 = INT64_C(0);
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
         for (;;) {
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
             if ((!(t8 < t7.len))) {
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
                 goto break_4;
             }
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
             l6_ft = t7.ptr[t8];
-#line 1806 "semantics/region2.byn"
+#line 1807 "semantics/region2.byn"
             if (byn_semantics__mayLend(&(*p_c), l6_ft, &(*p_seen))) {
-#line 1806 "semantics/region2.byn"
+#line 1807 "semantics/region2.byn"
                 return true;
             }
         continue_5:;
-#line 1805 "semantics/region2.byn"
+#line 1806 "semantics/region2.byn"
             t8 = byn_addw_i64(t8, INT64_C(1));
         }
     break_4:;
-#line 1808 "semantics/region2.byn"
+#line 1809 "semantics/region2.byn"
         return false;
-#line 1800 "semantics/region2.byn"
+#line 1801 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1809 "semantics/region2.byn"
+#line 1810 "semantics/region2.byn"
     if ((l1_k == ((byn_semantics_TypeKind)20))) {
-#line 1810 "semantics/region2.byn"
+#line 1811 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1810 "semantics/region2.byn"
+#line 1811 "semantics/region2.byn"
             return false;
         }
-#line 1811 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1812 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1813 "semantics/region2.byn"
         l9_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1813 "semantics/region2.byn"
-        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1813)).fields;
-#line 1813 "semantics/region2.byn"
+#line 1814 "semantics/region2.byn"
+        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1814)).fields;
+#line 1814 "semantics/region2.byn"
         t12 = INT64_C(0);
-#line 1813 "semantics/region2.byn"
+#line 1814 "semantics/region2.byn"
         for (;;) {
-#line 1813 "semantics/region2.byn"
+#line 1814 "semantics/region2.byn"
             if ((!(t12 < t11.len))) {
-#line 1813 "semantics/region2.byn"
+#line 1814 "semantics/region2.byn"
                 goto break_6;
             }
-#line 1813 "semantics/region2.byn"
-            l10_f = t11.ptr[t12];
 #line 1814 "semantics/region2.byn"
-            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1814)).type);
+            l10_f = t11.ptr[t12];
+#line 1815 "semantics/region2.byn"
+            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1815)).type);
         continue_7:;
-#line 1813 "semantics/region2.byn"
+#line 1814 "semantics/region2.byn"
             t12 = byn_addw_i64(t12, INT64_C(1));
         }
     break_6:;
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
         t14 = l9_types;
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
         t15 = INT64_C(0);
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
         for (;;) {
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
             if ((!(t15 < t14.len))) {
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
                 goto break_8;
             }
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
             l13_ft = t14.ptr[t15];
-#line 1817 "semantics/region2.byn"
+#line 1818 "semantics/region2.byn"
             if (byn_semantics__mayLend(&(*p_c), l13_ft, &(*p_seen))) {
-#line 1817 "semantics/region2.byn"
+#line 1818 "semantics/region2.byn"
                 return true;
             }
         continue_9:;
-#line 1816 "semantics/region2.byn"
+#line 1817 "semantics/region2.byn"
             t15 = byn_addw_i64(t15, INT64_C(1));
         }
     break_8:;
-#line 1819 "semantics/region2.byn"
+#line 1820 "semantics/region2.byn"
         return false;
-#line 1809 "semantics/region2.byn"
+#line 1810 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1820 "semantics/region2.byn"
+#line 1821 "semantics/region2.byn"
     if ((l1_k == ((byn_semantics_TypeKind)23))) {
-#line 1821 "semantics/region2.byn"
+#line 1822 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1821 "semantics/region2.byn"
+#line 1822 "semantics/region2.byn"
             return false;
         }
-#line 1822 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1823 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1824 "semantics/region2.byn"
         l16_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1824 "semantics/region2.byn"
-        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1824)).variants;
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
+        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1825)).variants;
+#line 1825 "semantics/region2.byn"
         t19 = INT64_C(0);
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
         for (;;) {
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
             if ((!(t19 < t18.len))) {
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
                 goto break_10;
             }
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
             l17_v = t18.ptr[t19];
-#line 1825 "semantics/region2.byn"
-            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1825)).fields;
-#line 1825 "semantics/region2.byn"
+#line 1826 "semantics/region2.byn"
+            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1826)).fields;
+#line 1826 "semantics/region2.byn"
             t22 = INT64_C(0);
-#line 1825 "semantics/region2.byn"
+#line 1826 "semantics/region2.byn"
             for (;;) {
-#line 1825 "semantics/region2.byn"
+#line 1826 "semantics/region2.byn"
                 if ((!(t22 < t21.len))) {
-#line 1825 "semantics/region2.byn"
+#line 1826 "semantics/region2.byn"
                     goto break_12;
                 }
-#line 1825 "semantics/region2.byn"
-                l20_f = t21.ptr[t22];
 #line 1826 "semantics/region2.byn"
-                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1826)).type);
+                l20_f = t21.ptr[t22];
+#line 1827 "semantics/region2.byn"
+                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1827)).type);
             continue_13:;
-#line 1825 "semantics/region2.byn"
+#line 1826 "semantics/region2.byn"
                 t22 = byn_addw_i64(t22, INT64_C(1));
             }
         break_12:;
         continue_11:;
-#line 1824 "semantics/region2.byn"
+#line 1825 "semantics/region2.byn"
             t19 = byn_addw_i64(t19, INT64_C(1));
         }
     break_10:;
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
         t24 = l16_types;
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
         t25 = INT64_C(0);
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
         for (;;) {
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
             if ((!(t25 < t24.len))) {
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
                 goto break_14;
             }
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
             l23_ft = t24.ptr[t25];
-#line 1830 "semantics/region2.byn"
+#line 1831 "semantics/region2.byn"
             if (byn_semantics__mayLend(&(*p_c), l23_ft, &(*p_seen))) {
-#line 1830 "semantics/region2.byn"
+#line 1831 "semantics/region2.byn"
                 return true;
             }
         continue_15:;
-#line 1829 "semantics/region2.byn"
+#line 1830 "semantics/region2.byn"
             t25 = byn_addw_i64(t25, INT64_C(1));
         }
     break_14:;
-#line 1832 "semantics/region2.byn"
+#line 1833 "semantics/region2.byn"
         return false;
-#line 1820 "semantics/region2.byn"
+#line 1821 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1834 "semantics/region2.byn"
-    return byn_semantics__mayBorrow(&(*p_c), p_t, &(*p_seen));
+#line 1835 "semantics/region2.byn"
+    return byn_semantics__mayBorrow(&(*p_c), p_t, &(*p_seen), false);
 switch_end_1:;
 }
 #line 157182 "main.c"
@@ -157207,234 +157207,234 @@ bool byn_semantics__containsList(bynt_semantics__Ctx* p_c, int64_t p_t, bynt_lis
     int64_t l23_ft = {0};
     bynt_list_i64 t24 = {0};
     int64_t t25 = {0};
-#line 1839 "semantics/region2.byn"
-    l0_i = byn_semantics__typeIndex(p_t);
 #line 1840 "semantics/region2.byn"
+    l0_i = byn_semantics__typeIndex(p_t);
+#line 1841 "semantics/region2.byn"
     t1 = byn_semantics__kindOf(p_t);
-#line 1841 "semantics/region2.byn"
-    if ((((t1 == ((byn_semantics_TypeKind)8)) || (t1 == ((byn_semantics_TypeKind)9))) || (t1 == ((byn_semantics_TypeKind)10)))) {
 #line 1842 "semantics/region2.byn"
+    if ((((t1 == ((byn_semantics_TypeKind)8)) || (t1 == ((byn_semantics_TypeKind)9))) || (t1 == ((byn_semantics_TypeKind)10)))) {
+#line 1843 "semantics/region2.byn"
         return true;
-#line 1841 "semantics/region2.byn"
+#line 1842 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1843 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)11))) {
 #line 1844 "semantics/region2.byn"
-        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_58, 1844)), &(*p_seen));
-#line 1843 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)11))) {
+#line 1845 "semantics/region2.byn"
+        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_58, 1845)), &(*p_seen));
+#line 1844 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1845 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)4))) {
 #line 1846 "semantics/region2.byn"
-        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1846)), &(*p_seen));
-#line 1845 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)4))) {
+#line 1847 "semantics/region2.byn"
+        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_58, 1847)), &(*p_seen));
+#line 1846 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1847 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)16))) {
 #line 1848 "semantics/region2.byn"
-        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_58, 1848)).value, &(*p_seen));
-#line 1847 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)16))) {
+#line 1849 "semantics/region2.byn"
+        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_58, 1849)).value, &(*p_seen));
+#line 1848 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1849 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)12))) {
 #line 1850 "semantics/region2.byn"
-        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_58, 1850)).element, &(*p_seen));
-#line 1849 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)12))) {
+#line 1851 "semantics/region2.byn"
+        return byn_semantics__containsList(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_58, 1851)).element, &(*p_seen));
+#line 1850 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1851 "semantics/region2.byn"
-    if ((t1 == ((byn_semantics_TypeKind)14))) {
 #line 1852 "semantics/region2.byn"
+    if ((t1 == ((byn_semantics_TypeKind)14))) {
+#line 1853 "semantics/region2.byn"
         l2_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1853 "semantics/region2.byn"
-        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1853));
-#line 1853 "semantics/region2.byn"
+#line 1854 "semantics/region2.byn"
+        t4 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_58, 1854));
+#line 1854 "semantics/region2.byn"
         t5 = INT64_C(0);
-#line 1853 "semantics/region2.byn"
+#line 1854 "semantics/region2.byn"
         for (;;) {
-#line 1853 "semantics/region2.byn"
+#line 1854 "semantics/region2.byn"
             if ((!(t5 < t4.len))) {
-#line 1853 "semantics/region2.byn"
+#line 1854 "semantics/region2.byn"
                 goto break_2;
             }
-#line 1853 "semantics/region2.byn"
-            l3_f = t4.ptr[t5];
 #line 1854 "semantics/region2.byn"
+            l3_f = t4.ptr[t5];
+#line 1855 "semantics/region2.byn"
             (void)bynh_add_list_i64(&l2_types, l3_f.type);
         continue_3:;
-#line 1853 "semantics/region2.byn"
+#line 1854 "semantics/region2.byn"
             t5 = byn_addw_i64(t5, INT64_C(1));
         }
     break_2:;
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
         t7 = l2_types;
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
         t8 = INT64_C(0);
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
         for (;;) {
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
             if ((!(t8 < t7.len))) {
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
                 goto break_4;
             }
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
             l6_ft = t7.ptr[t8];
-#line 1857 "semantics/region2.byn"
+#line 1858 "semantics/region2.byn"
             if (byn_semantics__containsList(&(*p_c), l6_ft, &(*p_seen))) {
-#line 1857 "semantics/region2.byn"
+#line 1858 "semantics/region2.byn"
                 return true;
             }
         continue_5:;
-#line 1856 "semantics/region2.byn"
+#line 1857 "semantics/region2.byn"
             t8 = byn_addw_i64(t8, INT64_C(1));
         }
     break_4:;
-#line 1859 "semantics/region2.byn"
+#line 1860 "semantics/region2.byn"
         return false;
-#line 1851 "semantics/region2.byn"
+#line 1852 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1860 "semantics/region2.byn"
+#line 1861 "semantics/region2.byn"
     if ((t1 == ((byn_semantics_TypeKind)20))) {
-#line 1861 "semantics/region2.byn"
+#line 1862 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1861 "semantics/region2.byn"
+#line 1862 "semantics/region2.byn"
             return false;
         }
-#line 1862 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1863 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1864 "semantics/region2.byn"
         l9_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1864 "semantics/region2.byn"
-        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1864)).fields;
-#line 1864 "semantics/region2.byn"
+#line 1865 "semantics/region2.byn"
+        t11 = (*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_i, false, byn_file_58, 1865)).fields;
+#line 1865 "semantics/region2.byn"
         t12 = INT64_C(0);
-#line 1864 "semantics/region2.byn"
+#line 1865 "semantics/region2.byn"
         for (;;) {
-#line 1864 "semantics/region2.byn"
+#line 1865 "semantics/region2.byn"
             if ((!(t12 < t11.len))) {
-#line 1864 "semantics/region2.byn"
+#line 1865 "semantics/region2.byn"
                 goto break_6;
             }
-#line 1864 "semantics/region2.byn"
-            l10_f = t11.ptr[t12];
 #line 1865 "semantics/region2.byn"
-            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1865)).type);
+            l10_f = t11.ptr[t12];
+#line 1866 "semantics/region2.byn"
+            (void)bynh_add_list_i64(&l9_types, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l10_f, false, byn_file_58, 1866)).type);
         continue_7:;
-#line 1864 "semantics/region2.byn"
+#line 1865 "semantics/region2.byn"
             t12 = byn_addw_i64(t12, INT64_C(1));
         }
     break_6:;
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
         t14 = l9_types;
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
         t15 = INT64_C(0);
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
         for (;;) {
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
             if ((!(t15 < t14.len))) {
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
                 goto break_8;
             }
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
             l13_ft = t14.ptr[t15];
-#line 1868 "semantics/region2.byn"
+#line 1869 "semantics/region2.byn"
             if (byn_semantics__containsList(&(*p_c), l13_ft, &(*p_seen))) {
-#line 1868 "semantics/region2.byn"
+#line 1869 "semantics/region2.byn"
                 return true;
             }
         continue_9:;
-#line 1867 "semantics/region2.byn"
+#line 1868 "semantics/region2.byn"
             t15 = byn_addw_i64(t15, INT64_C(1));
         }
     break_8:;
-#line 1870 "semantics/region2.byn"
+#line 1871 "semantics/region2.byn"
         return false;
-#line 1860 "semantics/region2.byn"
+#line 1861 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1871 "semantics/region2.byn"
+#line 1872 "semantics/region2.byn"
     if ((t1 == ((byn_semantics_TypeKind)23))) {
-#line 1872 "semantics/region2.byn"
+#line 1873 "semantics/region2.byn"
         if (byn_semantics__t37HasId((*p_seen), p_t)) {
-#line 1872 "semantics/region2.byn"
+#line 1873 "semantics/region2.byn"
             return false;
         }
-#line 1873 "semantics/region2.byn"
-        (void)bynh_add_list_i64(&(*p_seen), p_t);
 #line 1874 "semantics/region2.byn"
+        (void)bynh_add_list_i64(&(*p_seen), p_t);
+#line 1875 "semantics/region2.byn"
         l16_types = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1875 "semantics/region2.byn"
-        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1875)).variants;
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
+        t18 = (*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_58, 1876)).variants;
+#line 1876 "semantics/region2.byn"
         t19 = INT64_C(0);
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
         for (;;) {
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
             if ((!(t19 < t18.len))) {
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
                 goto break_10;
             }
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
             l17_v = t18.ptr[t19];
-#line 1876 "semantics/region2.byn"
-            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1876)).fields;
-#line 1876 "semantics/region2.byn"
+#line 1877 "semantics/region2.byn"
+            t21 = (*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l17_v, false, byn_file_58, 1877)).fields;
+#line 1877 "semantics/region2.byn"
             t22 = INT64_C(0);
-#line 1876 "semantics/region2.byn"
+#line 1877 "semantics/region2.byn"
             for (;;) {
-#line 1876 "semantics/region2.byn"
+#line 1877 "semantics/region2.byn"
                 if ((!(t22 < t21.len))) {
-#line 1876 "semantics/region2.byn"
+#line 1877 "semantics/region2.byn"
                     goto break_12;
                 }
-#line 1876 "semantics/region2.byn"
-                l20_f = t21.ptr[t22];
 #line 1877 "semantics/region2.byn"
-                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1877)).type);
+                l20_f = t21.ptr[t22];
+#line 1878 "semantics/region2.byn"
+                (void)bynh_add_list_i64(&l16_types, (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l20_f, false, byn_file_58, 1878)).type);
             continue_13:;
-#line 1876 "semantics/region2.byn"
+#line 1877 "semantics/region2.byn"
                 t22 = byn_addw_i64(t22, INT64_C(1));
             }
         break_12:;
         continue_11:;
-#line 1875 "semantics/region2.byn"
+#line 1876 "semantics/region2.byn"
             t19 = byn_addw_i64(t19, INT64_C(1));
         }
     break_10:;
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
         t24 = l16_types;
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
         t25 = INT64_C(0);
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
         for (;;) {
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
             if ((!(t25 < t24.len))) {
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
                 goto break_14;
             }
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
             l23_ft = t24.ptr[t25];
-#line 1881 "semantics/region2.byn"
+#line 1882 "semantics/region2.byn"
             if (byn_semantics__containsList(&(*p_c), l23_ft, &(*p_seen))) {
-#line 1881 "semantics/region2.byn"
+#line 1882 "semantics/region2.byn"
                 return true;
             }
         continue_15:;
-#line 1880 "semantics/region2.byn"
+#line 1881 "semantics/region2.byn"
             t25 = byn_addw_i64(t25, INT64_C(1));
         }
     break_14:;
-#line 1883 "semantics/region2.byn"
+#line 1884 "semantics/region2.byn"
         return false;
-#line 1871 "semantics/region2.byn"
+#line 1872 "semantics/region2.byn"
         goto switch_end_1;
     }
-#line 1885 "semantics/region2.byn"
+#line 1886 "semantics/region2.byn"
     return false;
 switch_end_1:;
 }
@@ -157452,87 +157452,87 @@ bynt_list_semantics__Region byn_semantics__t37Ordered(bynt_list_semantics__Regio
     int64_t l8_j = {0};
     bynt_semantics__Region t9 = {0};
     bynt_semantics__Region t10 = {0};
-#line 1891 "semantics/region2.byn"
+#line 1892 "semantics/region2.byn"
     l0_result = ((bynt_list_semantics__Region){NULL, 0, 0, byn_context});
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
     t2 = p_regions;
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
     t3 = INT64_C(0);
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
     for (;;) {
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
         if ((!(t3 < t2.len))) {
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
             goto break_1;
         }
-#line 1892 "semantics/region2.byn"
-        l1_x = t2.ptr[t3];
 #line 1893 "semantics/region2.byn"
+        l1_x = t2.ptr[t3];
+#line 1894 "semantics/region2.byn"
         l4_at = l0_result.len;
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
         t6 = INT64_C(0);
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
         t7 = l0_result.len;
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
         for (;;) {
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
             if ((!(t6 < t7))) {
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
                 goto break_3;
             }
-#line 1894 "semantics/region2.byn"
-            l5_j = t6;
 #line 1895 "semantics/region2.byn"
-            if (((l1_x.depth > (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1895)).depth) || ((l1_x.depth == (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1895)).depth) && (byn_str_cmp(l1_x.name, (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1895)).name) < 0)))) {
+            l5_j = t6;
 #line 1896 "semantics/region2.byn"
-                l4_at = l5_j;
+            if (((l1_x.depth > (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1896)).depth) || ((l1_x.depth == (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1896)).depth) && (byn_str_cmp(l1_x.name, (*bynh_at_list_semantics__Region(l0_result, (int64_t)l5_j, false, byn_file_58, 1896)).name) < 0)))) {
 #line 1897 "semantics/region2.byn"
+                l4_at = l5_j;
+#line 1898 "semantics/region2.byn"
                 goto break_3;
             }
         continue_4:;
-#line 1894 "semantics/region2.byn"
+#line 1895 "semantics/region2.byn"
             t6 = byn_addw_i64(t6, INT64_C(1));
         }
     break_3:;
-#line 1901 "semantics/region2.byn"
-        (void)bynh_add_list_semantics__Region(&l0_result, ((bynt_semantics__Region){l1_x.depth, l1_x.name, l1_x.source}));
 #line 1902 "semantics/region2.byn"
-        l8_j = byn_sub_i64(l0_result.len, INT64_C(1), byn_file_58, 1902);
+        (void)bynh_add_list_semantics__Region(&l0_result, ((bynt_semantics__Region){l1_x.depth, l1_x.name, l1_x.source}));
 #line 1903 "semantics/region2.byn"
+        l8_j = byn_sub_i64(l0_result.len, INT64_C(1), byn_file_58, 1903);
+#line 1904 "semantics/region2.byn"
         for (;;) {
-#line 1903 "semantics/region2.byn"
+#line 1904 "semantics/region2.byn"
             if ((!(l8_j > l4_at))) {
-#line 1903 "semantics/region2.byn"
+#line 1904 "semantics/region2.byn"
                 goto break_5;
             }
-#line 1904 "semantics/region2.byn"
-            t9 = (*bynh_at_list_semantics__Region(l0_result, (int64_t)byn_sub_i64(l8_j, INT64_C(1), byn_file_58, 1904), false, byn_file_58, 1904));
-#line 1904 "semantics/region2.byn"
-            (*bynh_at_list_semantics__Region(l0_result, (int64_t)l8_j, false, byn_file_58, 1904)) = t9;
 #line 1905 "semantics/region2.byn"
-            l8_j = byn_sub_i64(l8_j, INT64_C(1), byn_file_58, 1905);
+            t9 = (*bynh_at_list_semantics__Region(l0_result, (int64_t)byn_sub_i64(l8_j, INT64_C(1), byn_file_58, 1905), false, byn_file_58, 1905));
+#line 1905 "semantics/region2.byn"
+            (*bynh_at_list_semantics__Region(l0_result, (int64_t)l8_j, false, byn_file_58, 1905)) = t9;
+#line 1906 "semantics/region2.byn"
+            l8_j = byn_sub_i64(l8_j, INT64_C(1), byn_file_58, 1906);
         continue_6:;
         }
     break_5:;
-#line 1907 "semantics/region2.byn"
+#line 1908 "semantics/region2.byn"
         t10 = ((bynt_semantics__Region){l1_x.depth, l1_x.name, l1_x.source});
-#line 1907 "semantics/region2.byn"
-        (*bynh_at_list_semantics__Region(l0_result, (int64_t)l4_at, false, byn_file_58, 1907)) = t10;
+#line 1908 "semantics/region2.byn"
+        (*bynh_at_list_semantics__Region(l0_result, (int64_t)l4_at, false, byn_file_58, 1908)) = t10;
     continue_2:;
-#line 1892 "semantics/region2.byn"
+#line 1893 "semantics/region2.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 1909 "semantics/region2.byn"
+#line 1910 "semantics/region2.byn"
     return l0_result;
 }
 #line 157530 "main.c"
 
 int64_t byn_semantics__lineOf(bynt_semantics__Regions* p_r, bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span) {
     bynt_list_u8 t0 = {0};
-#line 1913 "semantics/region2.byn"
-    t0 = (*bynh_at_list_semantics__SourceFile((*p_c).files, (int64_t)(*p_r).source, false, byn_file_58, 1913)).text;
-#line 1913 "semantics/region2.byn"
+#line 1914 "semantics/region2.byn"
+    t0 = (*bynh_at_list_semantics__SourceFile((*p_c).files, (int64_t)(*p_r).source, false, byn_file_58, 1914)).text;
+#line 1914 "semantics/region2.byn"
     return byn_semantics__linePosition(bynh_span_list_u8(t0), p_span.start).item1;
 }
 #line 157539 "main.c"
@@ -157544,52 +157544,52 @@ void byn_semantics__regionReport(bynt_semantics__Regions* p_r, bynt_semantics__C
     bynt_list_semantics__Related l3_related = {0};
     byn_str t4 = {0};
     byn_str t5 = {0};
-#line 1926 "semantics/region2.byn"
+#line 1927 "semantics/region2.byn"
     if (((!(*p_r).reporting) || (*p_r).summary)) {
-#line 1926 "semantics/region2.byn"
+#line 1927 "semantics/region2.byn"
         return;
     }
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
     t1 = (*p_r).reported;
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
     t2 = INT64_C(0);
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
     for (;;) {
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
         if ((!(t2 < t1.len))) {
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
             goto break_1;
         }
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
         l0_p = t1.ptr[t2];
-#line 1928 "semantics/region2.byn"
+#line 1929 "semantics/region2.byn"
         if (bynh_eq_tup2_i64_i64(l0_p, ((bynt_tup2_i64_i64){p_span.start, byn_lexer__TextSpan__get_end(&p_span)}))) {
-#line 1928 "semantics/region2.byn"
+#line 1929 "semantics/region2.byn"
             return;
         }
     continue_2:;
-#line 1927 "semantics/region2.byn"
+#line 1928 "semantics/region2.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
-#line 1930 "semantics/region2.byn"
-    (void)bynh_add_list_tup2_i64_i64(&(*p_r).reported, ((bynt_tup2_i64_i64){p_span.start, byn_lexer__TextSpan__get_end(&p_span)}));
 #line 1931 "semantics/region2.byn"
-    if ((!(!p_note.has))) {
+    (void)bynh_add_list_tup2_i64_i64(&(*p_r).reported, ((bynt_tup2_i64_i64){p_span.start, byn_lexer__TextSpan__get_end(&p_span)}));
 #line 1932 "semantics/region2.byn"
-        l3_related = ((bynt_list_semantics__Related){NULL, 0, 0, byn_context});
+    if ((!(!p_note.has))) {
 #line 1933 "semantics/region2.byn"
-        (void)bynh_add_list_semantics__Related(&l3_related, p_note.value);
-#line 1935 "semantics/region2.byn"
-        t4 = byn_semantics__codeText(p_code);
-#line 1938 "semantics/region2.byn"
-        t5 = byn_semantics__format(byn_semantics__messageFormat(p_code), p_args);
+        l3_related = ((bynt_list_semantics__Related){NULL, 0, 0, byn_context});
 #line 1934 "semantics/region2.byn"
+        (void)bynh_add_list_semantics__Related(&l3_related, p_note.value);
+#line 1936 "semantics/region2.byn"
+        t4 = byn_semantics__codeText(p_code);
+#line 1939 "semantics/region2.byn"
+        t5 = byn_semantics__format(byn_semantics__messageFormat(p_code), p_args);
+#line 1935 "semantics/region2.byn"
         (void)byn_semantics__addDiag(&(*p_c), ((bynt_semantics__Diag){t4, (*p_r).source, p_span, t5, p_label, p_help, byn_semantics__isWarning(p_code), false, false, ((bynt_lexer__TextSpan){INT64_C(0), INT64_C(0)}), BYN_STR("", 0), l3_related}));
-#line 1945 "semantics/region2.byn"
+#line 1946 "semantics/region2.byn"
         return;
     }
-#line 1947 "semantics/region2.byn"
+#line 1948 "semantics/region2.byn"
     (void)byn_semantics__report__o1(&(*p_c), p_code, (*p_r).source, p_span, p_args, p_label, p_help, false, ((bynt_opt_lexer__TextSpan){0}), BYN_STR("", 0));
 }
 #line 157596 "main.c"
