@@ -91,6 +91,53 @@ public struct Mod {
     public FuncId                    main         = -1
 }
 
+// ── Units (spec 028) ──────────────────────────────────────────────────────────
+
+/// One declared unit (spec 028 T6): its declared name, declaring module, visibility, family root (the base unit's
+/// type, itself for a base unit), scale from that base as a `u64` (1 for the base), storage type, and the symbol
+/// normalized so `µs` (U+00B5) and `μs` (U+03BC) both read `us`.
+public struct UnitEntry {
+    public string name       = ""
+    public ModId  module     = -1
+    public bool   isPublic   = false
+    public Type   familyRoot = -1
+    public u64    scale      = 1
+    public Type   storage    = -1
+    public string symbol     = ""
+}
+
+/// The symbol with the two micro signs folded to `u` (spec 028 R5).
+public string unitNormalizeSymbol(string symbol) uses alloc =>
+    symbol.replaced("\u{00b5}", by: "u").replaced("\u{03bc}", by: "u")
+
+/// Whether module `m` is the builtin (`core`) module (builtins.byn `t9Module`).
+public bool unitIsCore(ref Ctx c, by ModId m) =>
+    c.modules[m].name == "builtin" && c.modules[m].cName == "builtin" && c.modules[m].directory == ""
+
+/// Whether `file` imports module `m` under any alias.
+bool unitFileImports(ref Ctx c, from FileId file, by ModId m) {
+    for (_, v) in c.files[file].imports {
+        return true if v == m
+    }
+    return false
+}
+
+/// The unit whose normalized symbol is `symbol` and which `file` can see (spec 028 R4/R5): the `core` units, the
+/// file's own module, and the `public` units of its imports. Null when none is visible.
+public Type? unitBySymbol(ref Ctx c, from FileId file, for string symbol) uses alloc {
+    let want = unitNormalizeSymbol(symbol)
+    let fileModule = c.files[file].module
+    for i in 0..c.units.length {
+        let u = c.units[i]
+        continue if u.symbol != want
+        continue if u.module != fileModule
+            && !unitIsCore(ref c, by: u.module)
+            && !(u.isPublic && unitFileImports(ref c, from: file, by: u.module))
+        return makeType(.unitType, at: i)
+    }
+    return null
+}
+
 // ── Diagnostics ──────────────────────────────────────────────────────────────
 
 /// A secondary span under a diagnostic, underlined with `---` (the C# `RelatedSpan`).
@@ -326,6 +373,8 @@ public struct Ctx {
     public List<UnionVariantSymbol> unionVariants = []
     public List<TypeParam>          typeParams    = []
     public List<AliasPlaceholder>   aliases       = []
+    /// One entry per declared unit (spec 028 T6); its index is a `unitType` Type's index.
+    public List<UnitEntry>          units         = []
 
     // ── T3: constructed-type arenas (one per constructed kind) ───────────────
     public List<Type>             optionalTypes   = []
