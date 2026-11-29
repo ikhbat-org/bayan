@@ -1463,7 +1463,7 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 fields += 1
             }
             var mine = List<i64>()
-            if fields >= 3 {
+            if fields >= 3 && goldenExported(kind, at: input) {
                 var named = StrBuf()
                 {
                     using let inner = Arena()
