@@ -7,13 +7,35 @@
 // — the file spec 020 T15 adds (the existing laws-nightly.yml runs the laws gate, which records nothing, and the bench/llm
 // nightlies are not the full tier) — identified by its basename. It also fails when one of the seven gate scripts of
 // criterion 1 (the release entry scripts release.yml, cut.sh and preflight.sh run, plus the pre-push laws gate) exists and
-// lacks `export BAYAN_RESULT_CACHE=off`. The other sub-commands arrive in T5 on; `main` only runs the guard and prints
-// failures, one per line, exit 1 when any.
-// Run the guard test with `bayan test tools/selfhost/result-cache.byn` from the repo root.
+// lacks `export BAYAN_RESULT_CACHE=off`. With no sub-command `main` runs the guard and checks the lists file
+// scripts/selfhost/result-cache.tsv (T5: a row with an empty reason, an unknown kind or another column count than 3 is
+// refused), and prints failures, one per line, exit 1 when any.
+// `fingerprint` (T5, R5, R8, R11, R12) prints the host fingerprint (os, osVersion, arch, cpus), the toolchain identity of
+// zig and cc (version output, SHA-256 of the executable's content, SHA-256 over every file under each `root` row's
+// directory), the parts with no file, the `proof:` and `check:` lines of every enacted law, the known-failures list's
+// digest and the tool digest; every digest is of content (sha256sum), never of a name, size or mtime. When the key cannot
+// be computed it prints one line `result cache: key unavailable: <reason>` and exits 2. It never reads the program
+// cache, its compiler identity or script key (R6), or the test map (R14). The other sub-commands arrive in T6 on.
+// Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
+//        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
 
 const varName: string = "BAYAN_RESULT_CACHE"
 const nightlyWorkflow: string = "result-cache-nightly.yml"
+const listsFile: string = "scripts/selfhost/result-cache.tsv"
+/// The known-failures list the suite uses (ci.yml's windows-known-failures job, scripts/ci/known-failures.py).
+const knownFailuresFile: string = "tests/windows-known-failures.txt"
+const unavailablePrefix: string = "result cache: key unavailable: "
+const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
+/// The files of the tool digest (R8); T6 adds every script or tool scripts/test.sh sources or calls.
+const toolFiles: string[3] = ["tools/selfhost/result-cache.byn", "scripts/selfhost/result-cache.tsv", "scripts/test.sh"]
+/// The budgets of a toolchain root walk (docs/memory-leaks.md rule 1); past one the key cannot be computed.
+const walkFiles: i64 = 500000
+const walkDirs: i64 = 200000
+const walkBytes: i64 = 68719476736
+const walkDepth: i64 = 64
+/// Files per sha256sum call: 100 lines of digest and path stay inside the 64 KiB head `Io.run` keeps with `timeout:`.
+const hashBatch: i64 = 100
 
 /// The repo-relative paths of the criterion 1 gate scripts: the four release.yml runs directly (package, memory-gate,
 /// refuse-draft, editor-gate — the last through editor-gate.yml), the two release entry scripts (cut.sh, preflight.sh),
@@ -186,6 +208,412 @@ List<string> guardScan(string root) uses fs, alloc {
     return failures
 }
 
+/// The tab-separated columns of the lists row `line`; none for a blank or `#` comment line.
+List<string> columns(string line) uses alloc {
+    var result = List<string>()
+    let s = stripped(line)
+    return result if s == "" || s.startsWith("#")
+    for part in line.parts(by: "\t") { result.append($"{part}") }
+    return result
+}
+
+/// The space-separated words of `s`.
+List<string> words(string s) uses alloc {
+    var result = List<string>()
+    for w in s.parts(by: " ") {
+        result.append($"{w}") if w != ""
+    }
+    return result
+}
+
+/// One `file:line: message` per refused row of the lists `text`: a column count other than 3 (kind, value, reason), an
+/// unknown kind, an empty reason, or a `root` value that is not `<toolchain> <os> <root>`.
+List<string> refusals(string file, for string text) uses alloc {
+    var failures = List<string>()
+    var n = 0
+    for line in text.parts(by: "\n") {
+        n += 1
+        let cols = columns(line)
+        continue if cols.isEmpty
+        if cols.length != 3 {
+            failures.append($"{file}:{n}: {cols.length} columns; a row is kind, value and reason, tab-separated")
+            continue
+        }
+        var known = false
+        for k in rowKinds { known = known || cols[0] == k }
+        if !known {
+            failures.append($"{file}:{n}: unknown kind `{cols[0]}` (env, input, root, volatile, never, bar)")
+        } else if stripped(cols[2]) == "" {
+            failures.append($"{file}:{n}: `{cols[0]}` row without a reason; every row needs one")
+        } else if cols[0] == "root" && words(cols[1]).length != 3 {
+            failures.append($"{file}:{n}: a root row's value is `<toolchain> <os> <root>`, got `{cols[1]}`")
+        }
+    }
+    return failures
+}
+
+/// The lines of every `kind` row of the lists `text`, in file order.
+List<string> rowsOf(string kind, from string text) uses alloc {
+    var rows = List<string>()
+    for line in text.parts(by: "\n") {
+        let cols = columns(line)
+        rows.append($"{line}") if cols.length == 3 && cols[0] == kind
+    }
+    return rows
+}
+
+/// The first line of `s`.
+string firstLine(string s) uses alloc {
+    let at = s.position("\n", from: 0) ?? -1
+    return at < 0 ? s : $"{s[0..at]}"
+}
+
+/// The stdout of `program args`, run in `dir` with `text` on stdin, its surrounding space stripped; "" with `why` set
+/// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
+string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+        IoError e => {
+            why = $"`{program}` cannot run in {dir}: {e}"
+            return ""
+        }
+    }
+    if r.exitCode != 0 {
+        why = $"`{program}` exited {r.exitCode} in {dir}: {firstLine(stripped(r.stderr))}"
+        return ""
+    }
+    return stripped(r.stdout)
+}
+
+/// The hex digest of one `sha256sum` output line (a name with a backslash or newline in it is escaped, the line then
+/// starting with `\`); "" when it is no digest line.
+string digestOf(string row) uses alloc {
+    let start = row.startsWith("\\") ? 1 : 0
+    return "" if row.length < start + 66
+    for i in start..start + 64 {
+        let b = row.bytes[i]
+        return "" if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))
+    }
+    return "" unless row.bytes[start + 64] == ' '
+    return $"{row[start..start + 64]}"
+}
+
+/// SHA-256 of the content of the file `path`; "" with `why` set when it cannot be read.
+string fileDigest(string path, by ref string why) uses alloc, process {
+    let args: List<string> = ["--", path]
+    let hex = digestOf(output("sha256sum", by: args, at: ".", from: "", to: ref why))
+    why = $"cannot hash {path}" if why == "" && hex == ""
+    return hex
+}
+
+/// SHA-256 of `text`.
+string textDigest(string text, by ref string why) uses alloc, process {
+    let hex = digestOf(output("sha256sum", by: List<string>(), at: ".", from: text, to: ref why))
+    why = "sha256sum printed no digest for its input" if why == "" && hex == ""
+    return hex
+}
+
+/// Whether `dir` is a directory (it can be listed, or listing it is denied).
+bool listable(string dir) uses alloc, fs {
+    let _ = Io.listDir(dir) catch switch {
+        IoError.permissionDenied => return true,
+        IoError e => return false,
+    }
+    return true
+}
+
+/// A directory still to list in `rootDigest`: its path relative to the root ("" for the root) and its real path.
+struct WalkDir {
+    string rel = ""
+    string real = ""
+    i64 depth = 0
+}
+
+/// The `<rel>\t<sha256>` line of each of `files` (paths relative to `dir`), hashed by `sha256sum` in `hashBatch` files a
+/// call, so no file's content is held here; `why` set when a digest is missing.
+void digestFiles(string dir, for List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+    var start: i64 = 0
+    while start < files.length {
+        let end = start + hashBatch < files.length ? start + hashBatch : files.length
+        var digests = StrBuf()
+        var problem = StrBuf()
+        var ok = true
+        {
+            // each call's capture buffers are freed with the batch; only the digests are kept
+            using let arena = Arena()
+            provide allocator: arena {
+                var args: List<string> = ["--"]
+                for i in start..end { args.append(files[i]) }
+                var failed = ""
+                let printed = output("sha256sum", by: args, at: dir, from: "", to: ref failed)
+                ok = failed == ""
+                problem.append(failed)
+                var i = start
+                for row in printed.parts(by: "\n") {
+                    break unless ok
+                    let hex = digestOf(row)
+                    if hex == "" || i >= end {
+                        problem.append($"sha256sum printed an unexpected line in {dir}: {row}")
+                        ok = false
+                        break
+                    }
+                    digests.append($"{hex}\n")
+                    i += 1
+                }
+                if ok && i != end {
+                    problem.append($"sha256sum printed {i - start} digests for {end - start} files in {dir}")
+                    ok = false
+                }
+            }
+        }
+        let trouble = problem.finish()
+        if !ok {
+            why = $"{trouble}"
+            return
+        }
+        var i = start
+        for hex in digests.finish().parts(by: "\n") {
+            continue if hex == ""
+            lines.append($"{files[i]}\t{hex}")
+            i += 1
+        }
+        start = end
+    }
+}
+
+/// The digest of the toolchain root `dir` (R5): SHA-256 over its sorted `<relative path>\t<sha256 of content>` lines, one
+/// a file (a link to a file is hashed by its target's content), `<rel>\tlink <target>` for a link to a directory inside
+/// the root (its files are hashed under the target), `<rel>\tnot a file or directory` for anything else (a link to
+/// nothing, a socket). A link to a directory outside the root is walked under the link's path, its files hashed like the
+/// root's. An unlistable directory or an unreadable file is a key that cannot be computed, and so is
+/// crossing a walk budget (`walkFiles`, `walkDirs`, `walkBytes`, `walkDepth`; sizes count only against the budget). No
+/// directory is skipped by name: a toolchain root is not a work tree, and a skipped file would be missing from the key.
+string rootDigest(string dir, by ref string why) uses alloc, fs, process {
+    let top = Fs.realPath(dir) catch {
+        why = $"toolchain root {dir} cannot be resolved"
+        return ""
+    }
+    var files = List<string>()
+    var lines = List<string>()
+    var pending = List<WalkDir>()
+    pending.append(WalkDir { rel: "", real: top, depth: 0 })
+    var dirs: i64 = 0
+    var bytes: i64 = 0
+    while pending.length > 0 {
+        let at = pending[pending.length - 1]
+        pending.remove(at: pending.length - 1)
+        dirs += 1
+        if dirs > walkDirs {
+            why = $"toolchain root {dir}: more than {walkDirs} directories"
+            return ""
+        }
+        let names = Io.listDir(at.real) catch {
+            why = $"toolchain root {dir}: cannot list {at.real}"
+            return ""
+        }
+        for name in names {
+            let rel = at.rel == "" ? $"{name}" : $"{at.rel}/{name}"
+            let entry = Path.combine(at.real, name)
+            // a link to nothing (Fs.fileExists holds for it) has no content: it is listed like a socket or fifo
+            if (Fs.realPath(entry) catch "") == "" {
+                lines.append($"{rel}\tnot a file or directory")
+            } else if Fs.fileExists(entry) {
+                files.append(rel)
+                bytes += Fs.fileSize(entry) catch 0
+                if files.length > walkFiles || bytes > walkBytes {
+                    why = $"toolchain root {dir}: more than {walkFiles} files or {walkBytes} bytes"
+                    return ""
+                }
+            } else if listable(entry) {
+                let real = Fs.realPath(entry) catch ""
+                if real.startsWith($"{top}/") && real != entry {
+                    lines.append($"{rel}\tlink {real[top.length + 1..real.length]}")
+                } else {
+                    if at.depth >= walkDepth {
+                        why = $"toolchain root {dir}: deeper than {walkDepth} directories at {rel}"
+                        return ""
+                    }
+                    // a link out of the root (Debian's /usr/include/clang/<v>/include) is walked as if it were here
+                    pending.append(WalkDir { rel: rel, real: real, depth: at.depth + 1 })
+                }
+            } else {
+                lines.append($"{rel}\tnot a file or directory")
+            }
+        }
+    }
+    files.sort()
+    digestFiles(top, for: files, to: ref lines, by: ref why)
+    if why != "" { return "" }
+    lines.sort()
+    var text = StrBuf()
+    for line in lines { text.append($"{line}\n") }
+    return textDigest(text.finish(), by: ref why)
+}
+
+/// The `lib_dir` that `zig env` prints (ZON `.lib_dir = "…"` or JSON `"lib_dir": "…"`); "" when it names none.
+string libDirOf(string env) uses alloc {
+    let at = env.position("lib_dir", from: 0) ?? -1
+    return "" if at < 0
+    let open = env.position("\"", from: at + 8) ?? -1
+    return "" if open < 0
+    let close = env.position("\"", from: open + 1) ?? -1
+    return "" if close < 0
+    return $"{env[open + 1..close]}"
+}
+
+/// Appends the identity of the toolchain `name`, run as `command`, to `out` (R5): its version output, the SHA-256 of its
+/// executable's content, and for each `root` row of `lists` naming it on this os, the part with no file or the digest of
+/// the directory (a directory absent on this host is skipped; none left is a key that cannot be computed).
+void toolchain(string name, as string command, from string lists, to ref List<string> result, by ref string why) uses alloc, fs, process {
+    let probe: List<string> = ["-c", "command -v \"$1\"", "sh", command]
+    let exe = output("sh", by: probe, at: ".", from: "", to: ref why)
+    if why != "" || exe == "" {
+        why = $"toolchain {name}: `{command}` not found on PATH"
+        return
+    }
+    let versionArgs: List<string> = [(name == "zig" ? "version" : "--version")]
+    let version = output(exe, by: versionArgs, at: ".", from: "", to: ref why)
+    if why != "" {
+        why = $"toolchain {name}: {why}"
+        return
+    }
+    for line in version.parts(by: "\n") { result.append($"toolchain {name} version: {line}") }
+    let exeHex = fileDigest(exe, by: ref why)
+    if why != "" { return }
+    result.append($"toolchain {name} exe: {exe} sha256 {exeHex}")
+    var hashed = 0
+    for row in rowsOf("root", from: lists) {
+        let cols = columns(row)
+        let w = words(cols[1])
+        continue if w[0] != name || (w[1] != "*" && w[1] != Target.os)
+        if w[2] == "-" {
+            result.append($"toolchain {name} no file: {cols[2]}")
+            continue
+        }
+        var dir = w[2]
+        if w[2] == "lib_dir" {
+            let envArgs: List<string> = ["env"]
+            dir = libDirOf(output(exe, by: envArgs, at: ".", from: "", to: ref why))
+            if why != "" || dir == "" {
+                why = $"toolchain {name}: `{command} env` names no lib_dir"
+                return
+            }
+        }
+        continue unless listable(dir)
+        let hex = rootDigest(dir, by: ref why)
+        if why != "" { return }
+        result.append($"toolchain {name} root: {dir} sha256 {hex}")
+        hashed += 1
+    }
+    if hashed == 0 {
+        why = $"toolchain {name}: no root row of {listsFile} names a directory on this host ({Target.os})"
+    }
+}
+
+/// The `law proof:` and `law check:` lines of every `docs/laws/*.md` under `root` whose front matter (opened by `---` on
+/// its first line) says `status: enacted` (R11); a proposed or retired law is not listed.
+List<string> lawScan(string root) uses alloc, fs {
+    var result = List<string>()
+    for name in names(Path.combine(root, "docs/laws")) {
+        continue unless name.endsWith(".md")
+        let rel = $"docs/laws/{name}"
+        var status = ""
+        var proof = ""
+        var check = ""
+        var n = 0
+        for line in read(Path.combine(root, rel)).parts(by: "\n") {
+            n += 1
+            let s = stripped(line)
+            // the front matter opens on the first line (README.md shows an example further down)
+            break if n == 1 && s != "---"
+            continue if n == 1
+            break if s == "---"
+            if s.startsWith("status:") {
+                status = stripped(s[7..s.length])
+            } else if s.startsWith("proof:") {
+                proof = stripped(s[6..s.length])
+            } else if s.startsWith("check:") {
+                check = stripped(s[6..s.length])
+            }
+        }
+        continue unless status == "enacted"
+        result.append($"law proof: {proof} ({rel})") if proof != ""
+        result.append($"law check: {check} ({rel})") if check != ""
+    }
+    return result
+}
+
+/// The one line of a key that cannot be computed (R12).
+List<string> unavailable(string reason) uses alloc {
+    var result = List<string>()
+    result.append($"{unavailablePrefix}{reason}")
+    return result
+}
+
+/// The OS version: macOS product and build version (the build names the dyld shared cache's system libraries), or the
+/// Linux kernel release and version; `why` set elsewhere.
+string osVersion(by ref string why) uses alloc, process {
+    if Target.os == "macos" {
+        let product: List<string> = ["-productVersion"]
+        let build: List<string> = ["-buildVersion"]
+        let p = output("sw_vers", by: product, at: ".", from: "", to: ref why)
+        let b = output("sw_vers", by: build, at: ".", from: "", to: ref why)
+        return $"{p} {b}"
+    }
+    if Target.os == "linux" {
+        let release: List<string> = ["-r"]
+        let version: List<string> = ["-v"]
+        let r = output("uname", by: release, at: ".", from: "", to: ref why)
+        let v = output("uname", by: version, at: ".", from: "", to: ref why)
+        return $"{r} {v}"
+    }
+    why = $"no OS version on {Target.os}"
+    return ""
+}
+
+/// The commands `fingerprint` runs as the toolchains (a test names one that does not exist).
+struct Toolchains {
+    string zig = "zig"
+    string cc = "cc"
+}
+
+/// What `fingerprint` prints for the repo at `root`, with `tools` the toolchain commands; one `unavailable` line
+/// when the key cannot be computed (the lists file refused or absent, a toolchain missing, a root unreadable).
+List<string> fingerprint(string root, by Toolchains tools) uses alloc, fs, process {
+    var result = List<string>()
+    var why = ""
+    let lists = read(Path.combine(root, listsFile))
+    return unavailable($"cannot read {listsFile}") if lists == ""
+    let refused = refusals(listsFile, for: lists)
+    return unavailable(refused[0]) unless refused.isEmpty
+    result.append($"os: {Target.os}")
+    let version = osVersion(by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"osVersion: {version}")
+    result.append($"arch: {Target.arch}")
+    let ncpu: List<string> = ["_NPROCESSORS_ONLN"]
+    let cpus = output("getconf", by: ncpu, at: ".", from: "", to: ref why)
+    return unavailable(why) if why != ""
+    result.append($"cpus: {cpus}")
+    toolchain("zig", as: tools.zig, from: lists, to: ref result, by: ref why)
+    return unavailable(why) if why != ""
+    toolchain("cc", as: tools.cc, from: lists, to: ref result, by: ref why)
+    return unavailable(why) if why != ""
+    for line in lawScan(root) { result.append(line) }
+    let known = fileDigest(Path.combine(root, knownFailuresFile), by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"known failures: {knownFailuresFile} sha256 {known}")
+    var tool = StrBuf()
+    for rel in toolFiles {
+        let hex = fileDigest(Path.combine(root, rel), by: ref why)
+        return unavailable(why) if why != ""
+        tool.append($"{rel}\t{hex}\n")
+    }
+    let toolHex = textDigest(tool.finish(), by: ref why)
+    return unavailable(why) if why != ""
+    result.append($"tool: sha256 {toolHex}")
+    return result
+}
+
 /// Removes what an earlier run left and makes `dir` an empty directory.
 void fresh(string dir) uses fs, alloc, process {
     let args: string[2] = ["-rf", dir]
@@ -301,9 +729,230 @@ test "a value ended by a quote or a semicolon still fails" {
     assert(has(failures, for: ".github/workflows/probe.yml:7: BAYAN_RESULT_CACHE=record"))
 }
 
+/// A good lists file for the fixtures: one row of each kind T5 fills, the toolchain roots `zigRoot` and `ccRoot`.
+string goodLists(string zigRoot, for string ccRoot) uses alloc {
+    var text = StrBuf()
+    text.append("# lists\n\n")
+    text.append("env\tPATH\tthe runner finds its programs through it\n")
+    text.append($"root\tzig * {zigRoot}\tthe fixture zig root\n")
+    text.append($"root\tcc * {ccRoot}\tthe fixture cc root\n")
+    text.append("root\tcc * -\tsome part with no file, covered by the OS version\n")
+    return text.finish()
+}
+
+/// A fixture repo under tmp/result-cache-t4/<name> that `fingerprint` can key: the lists file over two small toolchain
+/// roots, a known-failures list, the tool files and one law.
+string fingerprintFixture(string name) uses fs, alloc, process {
+    let dir = fixture(name)
+    write(dir, for: "zigroot/lib/a.h", as: "int a;\n")
+    write(dir, for: "ccroot/include/b.h", as: "int b;\n")
+    write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
+    write(dir, for: knownFailuresFile, as: "# none\n")
+    write(dir, for: "tools/selfhost/result-cache.byn", as: "// tool\n")
+    write(dir, for: "scripts/test.sh", as: "#!/usr/bin/env bash\n")
+    write(dir, for: "docs/laws/001-a.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/a.byn\ncheck: bash a.sh\n---\n")
+    return dir
+}
+
+test "a good lists file has no refused row" {
+    let refused = refusals("x.tsv", for: goodLists("/z", for: "/c"))
+    for f in refused { print(f) }
+    assert(refused.isEmpty)
+}
+
+test "the lists file of the tree has no refused row" {
+    let text = read(listsFile)
+    assert(text != "")
+    let refused = refusals(listsFile, for: text)
+    for f in refused { print(f) }
+    assert(refused.isEmpty)
+}
+
+test "a row without a reason is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "# c\nenv\tPATH\tok\nenv\tCC\t\nenv\tHOME\t  \n")
+    assert(has(refused, for: "x.tsv:3: `env` row without a reason"))
+    assert(has(refused, for: "x.tsv:4: `env` row without a reason"))
+    assert(refused.length == 2)
+}
+
+test "a row of an unknown kind is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "env\tPATH\tok\nallow\tHOME\tit is fine\n")
+    assert(has(refused, for: "x.tsv:2: unknown kind `allow`"))
+    assert(refused.length == 1)
+}
+
+test "a row with the wrong column count is refused with the file and line" {
+    let refused = refusals("x.tsv", for: "env\tPATH\nenv PATH reason\nenv\tPATH\tok\textra\n")
+    assert(has(refused, for: "x.tsv:1: 2 columns"))
+    assert(has(refused, for: "x.tsv:2: 1 columns"))
+    assert(has(refused, for: "x.tsv:3: 4 columns"))
+    assert(refused.length == 3)
+}
+
+test "a root row whose value is not toolchain, os and root is refused" {
+    let refused = refusals("x.tsv", for: "root\tzig /opt/zig\tzig's root\n")
+    assert(has(refused, for: "x.tsv:1: a root row's value is"))
+}
+
+test "the law scan lists an enacted law's proof and check and not a proposed or retired one" {
+    let dir = fixture("t5-laws")
+    write(dir, for: "docs/laws/001-on.md", as: "---\nid: L001\nstatus: enacted\nproof: tools/on.byn\ncheck: bash on.sh\n---\nproof: tools/body.byn\n")
+    write(dir, for: "docs/laws/002-proposed.md", as: "---\nid: L002\nstatus: proposed\nproof: tools/proposed.byn\ncheck: bash proposed.sh\n---\n")
+    write(dir, for: "docs/laws/003-retired.md", as: "---\nid: L003\nstatus: retired\nproof: tools/retired.byn\ncheck: bash retired.sh\n---\n")
+    write(dir, for: "docs/laws/README.md", as: "# Laws\n\n---\nstatus: enacted\nproof: tools/example.byn\n---\n")
+    let lines = lawScan(dir)
+    for line in lines { print(line) }
+    assert(has(lines, for: "law proof: tools/on.byn (docs/laws/001-on.md)"))
+    assert(has(lines, for: "law check: bash on.sh (docs/laws/001-on.md)"))
+    assert(!has(lines, for: "proposed"))
+    assert(!has(lines, for: "retired"))
+    assert(!has(lines, for: "body"))
+    assert(!has(lines, for: "example"))
+    assert(lines.length == 2)
+}
+
+test "a root digest follows content and paths, not modification times" {
+    let dir = fixture("t5-root")
+    write(dir, for: "r/lib/a.h", as: "int a;\n")
+    write(dir, for: "r/b.h", as: "int b;\n")
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && first.length == 64)
+    Fs.setModified(Path.combine(dir, "r/b.h"), to: Time.fromNanos(Time.now().nanos - 3600000000000)) catch { assert false }
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) == first)
+    write(dir, for: "r/b.h", as: "int c;\n")
+    let changed = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && changed != first)
+    write(dir, for: "r/b.h", as: "int b;\n")
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) == first)
+    Fs.rename(Path.combine(dir, "r/b.h"), to: Path.combine(dir, "r/c.h")) catch { assert false }
+    assert(rootDigest(Path.combine(dir, "r"), by: ref why) != first)
+    assert(why == "")
+}
+
+test "a link to nothing under a root is listed, not hashed" {
+    let dir = fixture("t5-dangling")
+    write(dir, for: "r/a.h", as: "int a;\n")
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    let args: List<string> = ["-s", "missing.py", Path.combine(dir, "r/crashlog")]
+    let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(made.exitCode == 0)
+    let linked = rootDigest(Path.combine(dir, "r"), by: ref why)
+    print(why) if why != ""
+    assert(why == "" && linked.length == 64 && linked != first)
+}
+
+test "a link to a directory outside a root is walked and its content hashed" {
+    let dir = fixture("t5-outside")
+    write(dir, for: "r/a.h", as: "int a;\n")
+    write(dir, for: "o/b.h", as: "int b;\n")
+    let outside = Fs.realPath(Path.combine(dir, "o")) catch { panic("cannot resolve o") }
+    let args: List<string> = ["-s", outside, Path.combine(dir, "r/inc")]
+    let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(made.exitCode == 0)
+    var why = ""
+    let first = rootDigest(Path.combine(dir, "r"), by: ref why)
+    print(why) if why != ""
+    assert(why == "" && first.length == 64)
+    write(dir, for: "o/b.h", as: "int c;\n")
+    let changed = rootDigest(Path.combine(dir, "r"), by: ref why)
+    assert(why == "" && changed.length == 64 && changed != first)
+}
+
+test "fingerprint of a fixture repo prints the host, both toolchains, the law, known failures and the tool digest" {
+    let dir = fingerprintFixture("t5-good")
+    let lines = fingerprint(dir, by: Toolchains {})
+    for line in lines { print(line) }
+    assert(has(lines, for: "os: "))
+    assert(has(lines, for: "osVersion: "))
+    assert(has(lines, for: "arch: "))
+    assert(has(lines, for: "cpus: "))
+    assert(has(lines, for: "toolchain zig version: "))
+    assert(has(lines, for: "toolchain zig exe: "))
+    assert(has(lines, for: "zigroot sha256 "))
+    assert(has(lines, for: "toolchain cc version: "))
+    assert(has(lines, for: "ccroot sha256 "))
+    assert(has(lines, for: "toolchain cc no file: some part with no file"))
+    assert(has(lines, for: "law proof: tools/a.byn (docs/laws/001-a.md)"))
+    assert(has(lines, for: $"known failures: {knownFailuresFile} sha256 "))
+    assert(has(lines, for: "tool: sha256 "))
+}
+
+test "a missing toolchain makes the key unavailable" {
+    let dir = fingerprintFixture("t5-no-zig")
+    let lines = fingerprint(dir, by: Toolchains { zig: "bayan-no-such-zig-t5" })
+    for line in lines { print(line) }
+    assert(lines.length == 1)
+    assert(lines[0] == $"{unavailablePrefix}toolchain zig: `bayan-no-such-zig-t5` not found on PATH")
+}
+
+test "a refused lists file makes the key unavailable" {
+    let dir = fingerprintFixture("t5-refused")
+    write(dir, for: listsFile, as: "env\tPATH\t\n")
+    let lines = fingerprint(dir, by: Toolchains {})
+    assert(lines.length == 1)
+    assert(lines[0] == $"{unavailablePrefix}{listsFile}:1: `env` row without a reason; every row needs one")
+}
+
+test "a toolchain root that cannot be read makes the key unavailable" {
+    let dir = fingerprintFixture("t5-unreadable")
+    write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
+    let file = Path.combine(dir, "zigroot/lib/a.h")
+    let args: List<string> = ["000", file]
+    let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
+    let lines = fingerprint(dir, by: Toolchains {})
+    let back: List<string> = ["644", file]
+    let _ = Io.run("chmod", back.span) catch { panic("cannot run chmod") }
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0].startsWith(unavailablePrefix))
+}
+
+test "fingerprint names neither the program cache, its identity or script key, nor the test map, and runs with no program cache" {
+    // the names are built here so this block's own text does not hold them
+    let bayan = "BAYAN"
+    let cacheVar = $"{bayan}_CACHE"
+    let source = read("tools/selfhost/result-cache.byn")
+    assert(source != "")
+    assert(!source.contains($"\"{cacheVar}\""))
+    let map = "map"
+    let compute = "Compute"
+    let build = "Build"
+    let scripts = "Scripts"
+    assert(!source.contains($"test-{map}.tsv"))
+    assert(!source.contains($"t9{compute}Identity"))
+    assert(!source.contains($"compiler{build}"))
+    assert(!source.contains($"t9{scripts}"))
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let dir = fingerprintFixture("t5-no-cache")
+    let tool = Path.fullPath(Path.combine(dir, "result-cache"))
+    let buildArgs: List<string> = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
+    let built = Io.run(exe, buildArgs.span) catch { panic($"cannot run {exe}") }
+    print(built.stderr) if built.exitCode != 0
+    assert(built.exitCode == 0)
+    let missing = Path.fullPath(Path.combine(dir, "no-cache"))
+    var env: Map<string, string?> = []
+    env[cacheVar] = missing
+    let run: List<string> = ["fingerprint", Path.fullPath(dir)]
+    let r = Io.run(tool, run.span, env: env) catch { panic($"cannot run {tool}") }
+    print(r.stdout)
+    assert(r.exitCode == 0)
+    assert(r.stdout.contains("tool: sha256 "))
+    assert(!listable(missing) && !Fs.fileExists(missing))
+}
+
 i32 main(ReadOnlySpan<string> argv) {
+    if argv.length > 0 && argv[0] == "fingerprint" {
+        let lines = fingerprint(argv.length > 1 ? argv[1] : ".", by: Toolchains {})
+        for line in lines { print(line) }
+        return 2 if lines.length == 1 && lines[0].startsWith(unavailablePrefix)
+        return 0
+    }
     let root = argv.length > 0 ? argv[0] : "."
-    let failures = guardScan(root)
+    var failures = guardScan(root)
+    for f in refusals(listsFile, for: read(Path.combine(root, listsFile))) { failures.append(f) }
     for f in failures { print(f) }
     if failures.length > 0 { return 1 }
     return 0
