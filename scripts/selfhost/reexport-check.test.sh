@@ -28,6 +28,8 @@ REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" > "$tmp/s1"
 LC_ALL=C sort "$tmp/s1" | uniq | cmp -s - <(LC_ALL=C sort "$tmp/s1") && [ -z "$(LC_ALL=C sort "$tmp/s1" | LC_ALL=C comm -23 - <(LC_ALL=C sort "$tmp/in100"))" ] \
   || fail "the slice: want 20 distinct lines of the input" "$(cat "$tmp/s1")"
 REEXPORT_SLICE=5 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" || fail "the slice: the same seed picks other inputs"
+# pinned: the ranking is the exact 32-bit hash on every awk (an awk printing it with OFMT %.6g ranks differently)
+[ "$(sed "s|golden run/c||" "$tmp/s1" | tr "\n" " ")" = "7 12 21 24 30 33 36 42 45 51 54 57 63 66 69 75 78 87 96 99 " ] || fail "the slice: seed 5 no longer picks the pinned 20 of c1..c100" "$(cat "$tmp/s1")"
 REEXPORT_SLICE=6 bash "$s" < "$tmp/in100" | cmp -s - "$tmp/s1" && fail "the slice: seeds 5 and 6 pick the same inputs"
 { cat "$tmp/in100"; for i in $(seq 101 110); do echo "golden run/c$i"; done; } | LC_ALL=C sort > "$tmp/in110"
 REEXPORT_SLICE=5 bash "$s" < "$tmp/in110" > "$tmp/s2"
