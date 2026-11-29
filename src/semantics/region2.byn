@@ -114,14 +114,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         }
         // Writing an element through `ref xs[i]` does not reallocate `xs`; only what the callee can reach may change.
         var seen = List<Type>()
-        if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen) {
+        if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen, arena: true) {
             mutateBorrow(ref r, through: ref c, for: written, at: argSpan)
         }
         // `ref this` hands over the whole receiver: the callee may change any of its fields.
         var seenThis = List<Type>()
         // coverage-exempt: Q746
         if boundKind(written) == .thisRef
-                && mayBorrow(ref c, for: exprType(in c, for: written), by: ref seenThis)
+                && mayBorrow(ref c, for: exprType(in c, for: written), by: ref seenThis, arena: true)
                 && r.reporting
                 && c.functions[r.fn].owner != -1 {
             let ownerFields = copyIds(c.structs[c.functions[r.fn].owner].fields)
@@ -1684,7 +1684,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                     k += 1
                     continue if written == -1
                     var seen = List<Type>()
-                    continue if !mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen)
+                    continue if !mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen, arena: true)
                     let argument = thisFieldSymbol(in c, for: written)
                     if argument != -1 {
                         if !t37HasId(in fields, for: argument) {
@@ -1732,8 +1732,9 @@ LocalId storeRoot(in Ctx c, for BExpr e) {
     }
 }
 
-/// Whether a value of type `t` can point into memory it doesn't own.
-bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
+/// Whether a value of type `t` can point into memory it doesn't own; with `arena`, also whether it holds an `Arena`, whose
+/// `reset()` frees what its copies borrow (§9.4 rule 6: a `ref` or `out` argument holding one may be reset by the callee).
+bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen, bool arena = false) {
     let i = typeIndex(t)
     switch kindOf(t) {
         case .primitive:
@@ -1741,22 +1742,22 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
         case .span or .list or .map or .owned or .dynRef or .textView or .function:
             return true
         case .builtin:
-            return t == builtinType(.strBuf) || t == builtinType(.processResult)
+            return t == builtinType(.strBuf) || t == builtinType(.processResult) || arena && t == builtinType(.arena)
         case .untrusted:
-            return mayBorrow(ref c, for: c.untrustedTypes[i], by: ref seen)
+            return mayBorrow(ref c, for: c.untrustedTypes[i], by: ref seen, arena: arena)
         case .optional:
-            return mayBorrow(ref c, for: c.optionalTypes[i], by: ref seen)
+            return mayBorrow(ref c, for: c.optionalTypes[i], by: ref seen, arena: arena)
         case .result:
-            return mayBorrow(ref c, for: c.resultTypes[i].value, by: ref seen)
+            return mayBorrow(ref c, for: c.resultTypes[i].value, by: ref seen, arena: arena)
         case .array:
-            return mayBorrow(ref c, for: c.arrayTypes[i].element, by: ref seen)
+            return mayBorrow(ref c, for: c.arrayTypes[i].element, by: ref seen, arena: arena)
         case .tuple:
             var types = List<Type>()
             for f in c.tupleTypes[i] {
                 types.append(f.type)
             }
             for ft in types {
-                return true if mayBorrow(ref c, for: ft, by: ref seen)
+                return true if mayBorrow(ref c, for: ft, by: ref seen, arena: arena)
             }
             return false
         case .structType:
@@ -1767,7 +1768,7 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
                 types.append(c.fields[f].type)
             }
             for ft in types {
-                return true if mayBorrow(ref c, for: ft, by: ref seen)
+                return true if mayBorrow(ref c, for: ft, by: ref seen, arena: arena)
             }
             return false
         case .unionType:
@@ -1780,7 +1781,7 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
                 }
             }
             for ft in types {
-                return true if mayBorrow(ref c, for: ft, by: ref seen)
+                return true if mayBorrow(ref c, for: ft, by: ref seen, arena: arena)
             }
             return false
         default:
