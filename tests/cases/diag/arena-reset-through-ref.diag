@@ -1,0 +1,27 @@
+error BYN3004: `arena` is modified while `name` still borrows it
+
+  7 │         wipeArena(ref arena)
+    │                       ^^^^^ `name` is used again on line 8
+    │
+  help: finish using `name` first, or copy what it needs before changing `arena`
+
+error BYN3004: `arena` is modified while `name` still borrows it
+
+  18 │         clear()
+     │         ^^^^^^^ `name` is used again on line 19
+     │
+  help: finish using `name` first, or copy what it needs before changing `arena`
+
+error BYN3004: `arena` is modified while `name` still borrows it
+
+  34 │     wipeArena(ref arena)
+     │                   ^^^^^ `name` is used again on line 35
+     │
+  help: finish using `name` first, or copy what it needs before changing `arena`
+
+error BYN3004: `pool` is modified while `guest` still borrows it
+
+  39 │     wipePool(ref pool)
+     │                  ^^^^ `guest` is used again on line 40
+     │
+  help: finish using `guest` first, or copy what it needs before changing `pool`
