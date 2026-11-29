@@ -203,7 +203,12 @@ grep -A1 "re-exported with no manifest row (no L043 row, not compared): 1 files"
   grep -q "^  tests/cases/sem/ASemTests/Four/expected.stdout$" && grep -q "4 files compared, .* 0 failed" "$tmp/out" \
   || fail "the file with no manifest row is not listed apart" "$(cat "$tmp/out")"
 printf 'file\t%s\ttests/cases/sem/ASemTests/Four/expected.stdout\n' "$(printf 'four\n' | git hash-object --stdin)" >> tests/cases/FREEZE.tsv
-[ "$(EXTRA=1 run "${all[@]}")" = 1 ] || fail "an extra file with a manifest row: want exit 1" "$(cat "$tmp/out")"
+[ "$(EXTRA=1 run "${all[@]}")" = 0 ] && grep -q "added since the freeze (not in its FREEZE.tsv, not compared): 1 files" "$tmp/out" \
+  && grep -q "4 files compared, .* 0 failed" "$tmp/out" \
+  || fail "a manifest row added after the freeze: want exit 0, counted, not compared" "$(cat "$tmp/out")"
+rm -rf tmp/reexport.*
+git add -A; git commit -qm refreeze; f2="$(git rev-parse HEAD)"; git reset -q HEAD~1
+[ "$(REEXPORT_FREEZE=$f2 EXTRA=1 run "${all[@]}")" = 1 ] || fail "an extra file with a frozen manifest row: want exit 1" "$(cat "$tmp/out")"
 grep -q "extra (re-exported, not in the tree): tests/cases/sem/ASemTests/Four/expected.stdout" "$tmp/out" || fail "the extra file is not named" "$(cat "$tmp/out")"
 git checkout -q -- tests/cases
 rm -rf tmp/reexport.*
@@ -223,6 +228,7 @@ printf 'in /tmp/p2-errors-abc123\n' > tests/cases/cli/SelfhostDefaultP2Tests/P/s
 ck tests/cases cli/SelfhostDefaultT9Tests/T build "cache/v1/programs/$(printf 'a%.0s' $(seq 64))/p cache/v1/runtime/$(printf 'c%.0s' $(seq 64))/r" names
 find tests/cases/sem/PairTests tests/cases/sem/NameTests tests/cases/sem/GoneTests tests/cases/sem/LostTests tests/cases/cli/SelfhostDefaultP2Tests tests/cases/cli/SelfhostDefaultT9Tests \
   -name 'expected.*' | while IFS= read -r p; do printf 'file\t%s\t%s\n' "$(git hash-object "$p")" "$p"; done >> tests/cases/FREEZE.tsv
+git add -A; git commit -qm cmpfreeze; cf="$(git rev-parse HEAD)"; git reset -q HEAD~1
 cmpland() { rm -rf "$cmp"; mkdir -p "$lc"
   printf 'sem/GoneTests\nsem/PairTests\nsem/NameTests\ncli/SelfhostDefaultP2Tests\ncli/SelfhostDefaultT9Tests\n' > "$cmp/sel"
   mkdir -p "$cmp/export/sem/PairTests" "$cmp/export/sem/NameTests" "$cmp/export/cli/SelfhostDefaultP2Tests" "$cmp/export/cli/SelfhostDefaultT9Tests"
@@ -236,7 +242,7 @@ cmpland() { rm -rf "$cmp"; mkdir -p "$lc"
   printf 'in /tmp/p2-errors-xyz789\n' > "$lc/cli/SelfhostDefaultP2Tests/P/section"
   printf 'cache/v1/programs/%s/p cache/v1/runtime/%s/r\n' "$(printf 'b%.0s' $(seq 64))" "$(printf 'd%.0s' $(seq 64))" \
     > "$lc/cli/SelfhostDefaultT9Tests/T/expected.names"; }
-crun() { REEXPORT_COMPARE="$cmp" bash scripts/selfhost/reexport-check.sh > "$tmp/out" 2>&1 && echo 0 || echo $?; }
+crun() { REEXPORT_FREEZE="$cf" REEXPORT_COMPARE="$cmp" bash scripts/selfhost/reexport-check.sh > "$tmp/out" 2>&1 && echo 0 || echo $?; }
 cmpland
 [ "$(crun)" = 0 ] && grep -q "9 files compared, 0 on the divergence list, 0 skipped by an os file, 0 failed" "$tmp/out" &&
   grep -A1 "no manifest row (no L043 row, not compared): 1 files" "$tmp/out" | grep -q "^  tests/cases/sem/PairTests/S-4/expected.stdout$" \
