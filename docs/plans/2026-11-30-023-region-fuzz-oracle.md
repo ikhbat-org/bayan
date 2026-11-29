@@ -1,7 +1,8 @@
 # Plan 023: property/fuzz oracle for region/borrow analysis
 
 Status: approved (owner adopted Neon process change #7 on 2026-11-29: a property/fuzz generator for region/borrow analysis before more review loops, then sabk). Tier: Standard. Branch: `feat/region-fuzz-oracle`.
-Source: Neon (gw-think) design, 2026-11-30, from `tmp/fuzz-oracle/context.md`; its 20 ranked lines are summarized here.
+Release: unscheduled
+Sources: Neon (gw-think) design, 2026-11-30, from `tmp/fuzz-oracle/context.md`; its 20 ranked lines are summarized here.
 
 ## Why
 Review loops on `src/semantics/region.byn` and `region2.byn` keep finding HIGHs. The only tests are golden `diag/` cases (recorded from the C# at `csharp-final`) and test blocks. A generator with oracles that need no reference implementation finds what reviews miss.
