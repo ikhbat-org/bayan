@@ -727,6 +727,58 @@ TestDecl parseTest(ref Parser p, at i64 start) {
     return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body }
 }
 
+/// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
+/// right-hand side is kept whole as the compound form. `unit` is contextual: the caller dispatches here
+/// only when a name follows the keyword. Bad input reports through the parser's existing diagnostics.
+UnitDecl parseUnit(ref Parser p, at i64 start, by Modifiers modifiers) {
+    let _ = p.advance()
+    let name = expectName(ref p)
+    var symbol: TextSpan? = null
+    if p.kind() == .openParen {
+        let _ = p.advance()
+        symbol = expectName(ref p, what: "a unit symbol")
+        let _ = p.expect(.closeParen)
+    }
+    if p.kind() == .colon {
+        let _ = p.advance()
+        let storage = parseType(ref p, fatArrow: true, lists: true)
+        expectEnd(ref p)
+        return UnitDecl {
+            span: p.spanFrom(start),
+            modifiers: modifiers,
+            name: name,
+            symbol: symbol,
+            storageType: move storage,
+        }
+    }
+    if p.kind() == .equals {
+        let _ = p.advance()
+        let right = parseExpression(ref p)
+        if isName(p.kind()) {
+            let rightSymbol = expectName(ref p)
+            expectEnd(ref p)
+            return UnitDecl {
+                span: p.spanFrom(start),
+                modifiers: modifiers,
+                name: name,
+                symbol: symbol,
+                scale: move right,
+                rightSymbol: rightSymbol,
+            }
+        }
+        expectEnd(ref p)
+        return UnitDecl {
+            span: p.spanFrom(start),
+            modifiers: modifiers,
+            name: name,
+            symbol: symbol,
+            compound: move right,
+        }
+    }
+    expectEnd(ref p)
+    return UnitDecl { span: p.spanFrom(start), modifiers: modifiers, name: name, symbol: symbol }
+}
+
 // ── T5 shims (Q450) ──────────────────────────────────────────────────────────
 // Stand-ins for helpers that sibling files own and that had no stub when T5 ran. Each keeps the C#
 // name in camelCase; T15 deletes this struct and drops the `` prefix at every call, adjusting a
