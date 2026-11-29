@@ -1592,3 +1592,8 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/selfhost/result-cache.byn:1410, :1468-1480 — R21 judges `dir` only; a symlinked `dir/v1`, `parts` or `tmp` into the checkout gets staged entries, renames and removes inside it, and the check is check-then-use (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:1048 physicalPath — every `Fs.realPath` failure counts as missing, EACCES/ELOOP included, so a link behind an unsearchable prefix is judged by its text (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:2276-2285 — the R21 test checks `why` once after two `ln` runs; check it after each (review 14727b278..7dc278cf5).
+- scripts/selfhost/result-cache.tsv — no `env HOME` row: scripts/test.sh keeps HOME for the runtime part (std-env-get-matches-dotnet needs it) but its value is not in the key (R4); add the row in T13a (spec 020 T9 writer, 2026-11-30)
+- tools/selfhost/result-cache.byn lookup/store — each call rebuilds the full key; an on-mode run makes ~11 calls (`--only runtime`: 6m01s, 5m45s in the tool); add a key argument from `key` so test.sh computes it once (spec 020 T9, 2026-11-30)
+- tools/selfhost/result-cache.byn lookup — prints only `hit <part> <id>`; scripts/test.sh reads the entry JSON with sed and copies storeDir's rule for the R24 line; have lookup print tests/commit/date/host (spec 020 T9, 2026-11-30)
+- tools/selfhost/result-cache.byn — the plan's `sample` sub-command does not exist; scripts/test.sh chooses the sample itself (spec 020 T9, 2026-11-30)
+- scripts/test.sh result cache — parts that skip() routes out (parity/scripts on Windows, runtime with no C compiler) are still looked up; bash passes `_` to children after the env scrub (spec 020 T9, 2026-11-30)
