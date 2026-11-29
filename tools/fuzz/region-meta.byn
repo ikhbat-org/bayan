@@ -1,0 +1,359 @@
+#!/usr/bin/env bayan
+// What: metamorphic runner for region/borrow analysis (plan 023, step 2). Has tools/fuzz/region-gen.byn write each
+// batch of cases once as generated (`orig`) and once per relation, checks each module with one compiler run, and
+// compares the normalized diagnostics of every case with its `orig` form.
+//
+// Usage: bayan run tools/fuzz/region-meta.byn -- --seed <u64> --count <n> [--batch <n>] [--relation <name|all>]
+//            [--out <dir>] [--gen <path>]
+//
+// The compiler is $BAYAN_EXE (default `bayan`); the generator `--gen` (default tools/fuzz/region-gen.byn). Defaults:
+// --batch 100, --relation all, --out tmp/fuzz/meta. Batches go to <out>/batches; a diverging case is written again
+// alone (no name suffixes, so it checks by itself) to <out>/fail-<relation>-case-NNNN/batch-NNNN/{orig,<relation>}/main.byn.
+//
+// Relations are applied by region-gen.byn on its typed model (`--relation`), not on printed text: `bayan run` never
+// reads a script's sibling files, so the model cannot be shared by import.
+// Normalized diagnostics: the multiset of `<function>:<code>` per case, from the generator's map of each module's
+// top-level lines (positions and names dropped; an outlined helper counts as the function it came from; `Box` is the
+// struct). Exact relations (rename, shuffle, swap, block) keep it equal; `dead` and `postread` keep every `orig` entry
+// (got >= expected); `outline` keeps every function `orig` rejects rejected.
+// Output: one line per divergence, `seed=<n> case=<i> relation=<name> expected=<...> got=<...>`, then a count line per
+// relation; exit 0 when nothing diverged, 1 when something did, 2 on a usage or tool failure.
+
+const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
+
+/// One top-level declaration of a module: its first line, its case and its canonical function name.
+struct Mark {
+    i64    line
+    i64    index
+    string func
+}
+
+/// One diagnostic: its line and code.
+struct Diag {
+    i64    line
+    string code
+}
+
+/// The marks of a `.map` file: `<line> <case> <function>` per line.
+List<Mark> parseMarks(string text) uses alloc {
+    var marks = List<Mark>()
+    for row in text.parts(by: "\n") {
+        var f = List<string>()
+        for part in row.parts(by: " ") { f.append(part) }
+        if f.length != 3 { continue }
+        let line = i64.parse(f[0]) catch { continue }
+        let index = i64.parse(f[1]) catch { continue }
+        marks.append(Mark { line: line, index: index, func: f[2] })
+    }
+    return marks
+}
+
+/// The line and code of each `--diagnostics json` line of `text` (the first `"line":` is the span's).
+List<Diag> parseDiags(string text) uses alloc {
+    var diags = List<Diag>()
+    for row in text.parts(by: "\n") {
+        let k = row.position("\"code\":\"") ?? -1
+        let n = row.position("\"line\":") ?? -1
+        if k < 0 || n < 0 { continue }
+        let rest = row[k + 8..]
+        let code = rest[..(rest.position("\"") ?? rest.length)]
+        let tail = row[n + 7..]
+        let line = i64.parse(tail[..(tail.position(",") ?? tail.length)]) catch { continue }
+        diags.append(Diag { line: line, code: code })
+    }
+    return diags
+}
+
+/// The case indices of `marks`, each once, in order.
+List<i64> caseList(ReadOnlySpan<Mark> marks) uses alloc {
+    var cases = List<i64>()
+    for m in marks {
+        if cases.length == 0 || cases[cases.length - 1] != m.index { cases.append(m.index) }
+    }
+    return cases
+}
+
+/// `items` sorted by byte order (insertion sort; duplicates kept).
+void sortStrings(ref List<string> items) {
+    var i: i64 = 1
+    while i < items.length {
+        var j = i
+        while j > 0 && items[j] < items[j - 1] {
+            let t = items[j]
+            items[j] = items[j - 1]
+            items[j - 1] = t
+            j -= 1
+        }
+        i += 1
+    }
+}
+
+/// The normalized diagnostics of case `index`: sorted `<function>:<code>` entries, comma-joined ("" for none).
+string normalize(ReadOnlySpan<Mark> marks, by ReadOnlySpan<Diag> diags, for i64 index) uses alloc {
+    var entries = List<string>()
+    for d in diags {
+        var owner = -1
+        var k: i64 = 0
+        while k < marks.length && marks[k].line <= d.line {
+            owner = k
+            k += 1
+        }
+        if owner >= 0 && marks[owner].index == index { entries.append($"{marks[owner].func}:{d.code}") }
+    }
+    sortStrings(ref entries)
+    var sb = StrBuf(capacity: 256)
+    var j: i64 = 0
+    while j < entries.length {
+        if j > 0 { sb.append(",") }
+        sb.append(entries[j])
+        j += 1
+    }
+    return sb.finish()
+}
+
+List<string> entriesOf(string set) uses alloc {
+    var items = List<string>()
+    if set == "" { return items }
+    for e in set.parts(by: ",") { items.append(e) }
+    return items
+}
+
+/// Whether multiset `got` holds every entry of `want`, as often.
+bool covers(string got, for string want) uses alloc {
+    var left = entriesOf(got)
+    for e in entriesOf(want) {
+        var k: i64 = 0
+        while k < left.length && left[k] != e { k += 1 }
+        if k == left.length { return false }
+        left[k] = ""
+    }
+    return true
+}
+
+/// Whether every function with an entry in `want` has one in `got`.
+bool rejectsAgain(string got, for string want) uses alloc {
+    for e in entriesOf(want) {
+        let func = e[..(e.position(":") ?? e.length)]
+        var found = false
+        for g in entriesOf(got) {
+            if g.startsWith($"{func}:") { found = true }
+        }
+        if !found { return false }
+    }
+    return true
+}
+
+/// Whether `got` (the relation's form) keeps relation `name`'s promise about `want` (the generated form).
+bool holdsFor(string name, by string got, from string want) uses alloc {
+    if name == "dead" || name == "postread" { return covers(got, for: want) }
+    if name == "outline" { return rejectsAgain(got, for: want) }
+    return got == want
+}
+
+/// How a relation's expectation prints: the `orig` multiset, `>=` it for an inclusion, the rejecting functions'.
+string expectText(string name, from string want) uses alloc {
+    if name == "dead" || name == "postread" { return $">=[{want}]" }
+    if name == "outline" { return $"rejects-in[{want}]" }
+    return $"[{want}]"
+}
+
+struct Run {
+    string bayan
+    string gen
+    u64    seed
+    i64    count
+    i64    batch    = 100
+    string relation = "all"
+    string outDir   = "tmp/fuzz/meta"
+}
+
+string readText(string path) uses fs, alloc fails IoError, Utf8Error {
+    let bytes = try Io.readFile(path)
+    return try Utf8.decode(bytes)
+}
+
+/// Runs region-gen.byn for cases `first`..`first + count`; false (after a message) when it fails.
+bool generate(Run r, from i64 first, for i64 count, by i64 batch, to string outDir, as string relation) uses process, console, alloc {
+    var args = List<string>()
+    for a in ["run", r.gen, "--", "--seed", $"{r.seed}", "--first", $"{first}", "--count", $"{count}", "--batch", $"{batch}",
+              "--relation", relation, "--out", outDir] {
+        args.append(a)
+    }
+    let p = Io.run(r.bayan, args.span) catch {
+        print($"region-meta: cannot run {r.bayan}", to: .stderr)
+        return false
+    }
+    if p.exitCode != 0 {
+        print($"region-meta: region-gen exited {p.exitCode}: {p.stderr.trimmed()}", to: .stderr)
+        return false
+    }
+    return true
+}
+
+/// The diagnostics of `bayan check` on one module; false in `ok` when the compiler did not run or crashed.
+List<Diag> checkModule(Run r, at string path, to ref bool ok) uses process, console, alloc {
+    var args = List<string>()
+    for a in ["check", path, "--all", "--diagnostics", "json"] { args.append(a) }
+    let p = Io.run(r.bayan, args.span) catch {
+        print($"region-meta: cannot run {r.bayan}", to: .stderr)
+        ok = false
+        return List<Diag>()
+    }
+    if p.exitCode != 0 && p.exitCode != 1 {
+        print($"region-meta: check of {path} exited {p.exitCode}", to: .stderr)
+        ok = false
+    }
+    return parseDiags(p.stderr)
+}
+
+i32 runAll(Run r) uses fs, process, console, alloc {
+    let batches = Path.combine(r.outDir, "batches")
+    if !generate(r, from: 0, for: r.count, by: r.batch, to: batches, as: r.relation) { return 2 }
+    var names = List<string>()
+    for n in relationNames.parts(by: ",") {
+        if r.relation == "all" || r.relation == n { names.append(n) }
+    }
+    var applied = List<i64>()
+    var diverged = List<i64>()
+    for _ in names {
+        applied.append(0)
+        diverged.append(0)
+    }
+    var lo: i64 = 0
+    while lo < r.count {
+        let dir = Path.combine(batches, $"batch-{pad4(lo)}")
+        var ok = true
+        let origText = readText(Path.combine(dir, "orig.map")) catch {
+            print($"region-meta: cannot read {dir}/orig.map", to: .stderr)
+            return 2
+        }
+        let origMarks = parseMarks(origText)
+        let origDiags = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
+        if !ok { return 2 }
+        var ri: i64 = 0
+        while ri < names.length {
+            let name = names[ri]
+            let mapText = readText(Path.combine(dir, $"{name}.map")) catch {
+                print($"region-meta: cannot read {dir}/{name}.map", to: .stderr)
+                return 2
+            }
+            let marks = parseMarks(mapText)
+            if marks.length > 0 {
+                let diags = checkModule(r, at: Path.combine(dir, $"{name}/main.byn"), to: ref ok)
+                if !ok { return 2 }
+                for index in caseList(marks.span) {
+                    applied[ri] += 1
+                    let want = normalize(origMarks.span, by: origDiags.span, for: index)
+                    let got = normalize(marks.span, by: diags.span, for: index)
+                    if !holdsFor(name, by: got, from: want) {
+                        diverged[ri] += 1
+                        print($"seed={r.seed} case={index} relation={name} expected={expectText(name, from: want)} got=[{got}]")
+                        let failDir = Path.combine(r.outDir, $"fail-{name}-case-{pad4(index)}")
+                        if !generate(r, from: index, for: 1, by: 1, to: failDir, as: name) { return 2 }
+                    }
+                }
+            }
+            ri += 1
+        }
+        lo += r.batch
+    }
+    var total: i64 = 0
+    var ri: i64 = 0
+    while ri < names.length {
+        print($"relation={names[ri]} cases={applied[ri]} diverged={diverged[ri]}")
+        total += diverged[ri]
+        ri += 1
+    }
+    return total > 0 ? 1 : 0
+}
+
+string pad4(i64 n) uses alloc {
+    var text = $"{n}"
+    while text.length < 4 {
+        text = $"0{text}"
+    }
+    return text
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
+    var r = Run { bayan: Env.get("BAYAN_EXE") ?? "bayan", gen: "tools/fuzz/region-gen.byn", seed: 0, count: 100 }
+    var i: i64 = 0
+    while i < argv.length {
+        let a = argv[i]
+        if a == "-h" || a == "--help" {
+            print("usage: region-meta --seed <u64> --count <n> [--batch <n>] [--relation <name|all>] [--out <dir>] [--gen <path>]")
+            print($"relations: {relationNames}; compiler: $BAYAN_EXE (default bayan)")
+            return 0
+        }
+        if a != "--seed" && a != "--count" && a != "--batch" && a != "--relation" && a != "--out" && a != "--gen" {
+            print($"region-meta: unknown option {a}", to: .stderr)
+            return 2
+        }
+        if i + 1 >= argv.length {
+            print($"region-meta: {a} needs a value", to: .stderr)
+            return 2
+        }
+        let v = argv[i + 1]
+        if a == "--seed" {
+            r.seed = u64.parse(v) catch {
+                print("region-meta: bad --seed value", to: .stderr)
+                return 2
+            }
+        } else if a == "--count" || a == "--batch" {
+            let n = i64.parse(v) catch {
+                print($"region-meta: bad {a} value", to: .stderr)
+                return 2
+            }
+            if n < 1 {
+                print($"region-meta: {a} must be >= 1", to: .stderr)
+                return 2
+            }
+            if a == "--count" { r.count = n } else { r.batch = n }
+        } else if a == "--relation" {
+            var known = v == "all"
+            for n in relationNames.parts(by: ",") {
+                if n == v { known = true }
+            }
+            if !known {
+                print($"region-meta: unknown relation {v} (one of {relationNames}, or all)", to: .stderr)
+                return 2
+            }
+            r.relation = v
+        } else if a == "--out" {
+            r.outDir = v
+        } else {
+            r.gen = v
+        }
+        i += 2
+    }
+    return runAll(r)
+}
+
+// ---------- Tests ----------
+
+test "parse a map and json diagnostics" {
+    let marks = parseMarks("1 7 Box\n12 7 total\n30 8 main\n")
+    assert marks.length == 3 && marks[1].line == 12 && marks[1].func == "total"
+    let diags = parseDiags("{\"code\":\"BYN3004\",\"severity\":\"error\",\"file\":\"x\",\"span\":{\"start\":1,\"end\":2,\"line\":14,\"column\":3}}\n")
+    assert diags.length == 1 && diags[0].code == "BYN3004" && diags[0].line == 14
+}
+
+test "normalize groups by case and function" {
+    let marks = parseMarks("1 7 Box\n12 7 total\n30 8 main\n")
+    var diags = List<Diag>()
+    diags.append(Diag { line: 40, code: "BYN3004" })
+    diags.append(Diag { line: 20, code: "BYN3003" })
+    diags.append(Diag { line: 13, code: "BYN3002" })
+    assert normalize(marks.span, by: diags.span, for: 7) == "total:BYN3002,total:BYN3003"
+    assert normalize(marks.span, by: diags.span, for: 8) == "main:BYN3004"
+    assert caseList(marks.span).length == 2
+}
+
+test "exact and directional checks" {
+    assert holdsFor("rename", by: "main:BYN3004", from: "main:BYN3004")
+    assert !holdsFor("swap", by: "", from: "main:BYN3004")
+    assert holdsFor("dead", by: "main:BYN3004,main:BYN3004", from: "main:BYN3004")
+    assert !holdsFor("postread", by: "main:BYN3004", from: "main:BYN3004,main:BYN3004")
+    assert holdsFor("outline", by: "main:BYN3005", from: "main:BYN3004")
+    assert !holdsFor("outline", by: "fill:BYN3005", from: "main:BYN3004")
+}
