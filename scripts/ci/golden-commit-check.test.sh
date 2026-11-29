@@ -66,4 +66,9 @@ rc=0; out="$(bash "$gc" "$start..HEAD" pub 2>&1)" || rc=$?; [ "$rc" = 0 ] || fai
 echo p > tests/cases/diag/a.diag; echo p > src/a.txt; git commit -qam "unpublished mixed commit"
 rc=0; out="$(bash "$gc" "$start..HEAD" pub 2>&1)" || rc=$?; [ "$rc" = 1 ] || fail "an unpublished mixed commit with the ref exit $rc"
 [ "$(grep -c 'together with a file' <<<"$out")" = 1 ] && grep -q 'unpublished mixed commit' <<<"$out" || fail "only the unpublished commit should be refused: $out"
+got="$(printf '%s\n' src/a.byn tests/cases/diag/x.byn tests/cases/diag/x.diag tests/cases/FREEZE.tsv tests/cases/emit/run-c.sha256 \
+  tests/cases/cli/C-1/expected.golden tests/parity/cli-cli/c/expected/stderr '' | bash "$gc" --expected-paths)"
+[ "$got" = "$(printf '%s\n' tests/cases/diag/x.diag tests/cases/FREEZE.tsv tests/cases/emit/run-c.sha256 tests/cases/cli/C-1/expected.golden)" ] \
+  || fail "--expected-paths printed: $got"
+rc=0; bash "$gc" --expected-paths extra < /dev/null 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "--expected-paths with an argument exit $rc"
 echo "golden-commit-check.test: ok"
