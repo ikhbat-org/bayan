@@ -361,3 +361,56 @@ test "calls4 026: a marked and an unmarked function type convert to each other n
     let c = t29s2bCompile(text)
     assert t29s2bDiags(in c) == ""
 }
+
+test "calls4 026: a conditional over a marked and an unmarked function type keeps the mark in either order" {
+    let text = """
+        union error Closed {
+            x
+        }
+
+        union error Other {
+            z
+        }
+
+        union error extensible Marked = Closed, Other
+
+        i64 marked(i64 n) fails Marked {
+            fail Closed.x if n == 0
+            return n
+        }
+
+        i64 plain(i64 n) fails Closed, Other {
+            fail Other.z if n == 0
+            return n
+        }
+
+        i64 markedFirst(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            let g: i64 -> i64 fails Closed, Other = plain
+            let k = n > 0 ? f : g
+            return k(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        i64 plainFirst(i64 n) {
+            let f: i64 -> i64 fails Marked = marked
+            let g: i64 -> i64 fails Closed, Other = plain
+            let k = n > 0 ? g : f
+            return k(n) catch switch {
+                Closed.x => 1,
+                Other.z => 2,
+            }
+        }
+
+        void main() {}
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
+
+        """
+    assert t29s2bDiags(in c) == expected
+}
