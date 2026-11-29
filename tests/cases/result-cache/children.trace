@@ -1,0 +1,8 @@
+execve("/opt/bayan/bin/bayan", ["/opt/bayan/bin/bayan", "run", "tools/selfhost/result-cache.byn"], 0x7ffd00000000 /* 60 vars */) = 0
+openat(AT_FDCWD, "tests/cases/inputs", O_RDONLY|O_DIRECTORY) = 3
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7ffd00000010) = 4243
+[pid  4243] getdents64(3, 0x7ffd00000000, 32768) = 480
+[pid  4243] close(3) = 0
+[pid  4243] chdir("tests/cases") = 0
+[pid  4243] openat(AT_FDCWD, "lex/a.byn", O_RDONLY) = 3
+[pid  4243] close(3) = 0
