@@ -50,6 +50,8 @@ public enum TypeKind {
     /// The C# `AliasPlaceholder` (Compilation.cs:1986): a `type` alias or `union error` composition in a module's `types`
     /// before it is expanded; neither a struct nor an error set (`typeresolve.byn` `t8AliasKind`).
     alias
+    /// A declared `unit` type (spec 028); its index is its `Ctx.units` entry.
+    unitType
 }
 
 /// The C# `PrimitiveKind`; `never` is a keyword, so `Never` is `neverKind`.
@@ -133,6 +135,8 @@ public TypeKind kindOf(Type t) {
         case 22: return .enumType
         case 23: return .unionType
         case 24: return .errorSet
+        case 25: return .alias
+        case 26: return .unitType
         default: return .alias
     }
 }
@@ -842,6 +846,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .unionType: return unionDisplayName(ref c, by: typeIndex(t))
         case .errorSet: return errorSetDisplayName(ref c, by: typeIndex(t))
         case .alias: return c.aliases[typeIndex(t)].name
+        case .unitType: return c.units[typeIndex(t)].name
     }
 }
 
@@ -922,6 +927,7 @@ bool isValidKeyInner(ref Ctx c, by Type t, for ref List<i64> path) {
         default:
             return isInteger(t) || isString(t) || t == prim(.char) || isBool(t) || t == builtinType(.symbol)
                 || (kindOf(t) == .enumType && c.enums[typeIndex(t)].fields.length == 0)
+                || kindOf(t) == .unitType
     }
 }
 
