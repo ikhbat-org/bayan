@@ -118,7 +118,7 @@ test "calls4 026: an extensible set needs a fallback arm" {
         BYN2412 `Fault` is extensible, so this `catch switch` needs a fallback arm
         BYN2410 `switch` does not handle every `Fault | Closed`
         BYN2410 `switch` does not handle every `Closed`
-        BYN2412 `Closed | Other` is extensible, so this `catch switch` needs a fallback arm
+        BYN2412 `Marked` is extensible, so this `catch switch` needs a fallback arm
 
         """
     assert t29s2bDiags(in c) == expected
