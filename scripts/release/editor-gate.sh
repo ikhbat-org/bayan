@@ -7,6 +7,8 @@
 # Exit 0 only when both pass; every failing step is named.
 # BAYAN_EXE  the self-hosted compiler; unset, scripts/bootstrap-build.sh builds it from bootstrap/ with a C compiler.
 set -uo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 max="${VSIX_MAX_BYTES:-2097152}"
