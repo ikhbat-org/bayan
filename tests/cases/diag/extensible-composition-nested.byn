@@ -1,0 +1,49 @@
+// Spec 026 R3, R5: a composition of a composition marked `extensible` inherits the mark, one level deeper too;
+// BYN2412 names the marked composition. A closed composition of closed sets still needs no fallback arm.
+union error Closed {
+    a
+}
+
+union error Other {
+    b
+}
+
+union error Extra {
+    c
+}
+
+union error Deeper {
+    d
+}
+
+union error extensible Marked = Closed, Other
+
+union error Outer = Marked, Extra
+
+union error Nested = Outer, Deeper
+
+union error Plain = Closed, Other, Extra
+
+i64 parse(i64 n) fails Nested {
+    fail Closed.a if n == 0
+    fail Extra.c if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    Closed.a => 1,
+    Other.b => 2,
+    Extra.c => 3,
+    Deeper.d => 4,
+}
+
+i64 plain(i64 n) fails Plain {
+    fail Closed.a if n == 0
+    return n
+}
+
+i64 handlePlain(i64 n) => plain(n) catch switch {
+    Closed.a => 1,
+    Other.b => 2,
+    Extra.c => 3,
+}
