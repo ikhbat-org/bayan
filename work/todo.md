@@ -1534,3 +1534,9 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 026 T8: `src/semantics/builtins.byn` `t9ErrorSet` does not copy the `extensible` flag; marking `IoError` has no effect until it does.
 - `src/semantics/types.byn:917` `let p =c.` formatting nit; `types.byn:729` and the `params` line at :561 warn BYN2311 (`var` never reassigned) in the stage-0 build.
 - 026 T8: add the `diag/` case R26 asks for, a `catch switch` over `IoError` with no fallback (possible only once `IoError` is marked), and one for the short BYN2412 label of a composition marked `extensible` (`src/semantics/calls4.byn:70`, unchecked; T5–T7 gate notes).
+- LOW (026 review 4180b50a6): `src/semantics/calls4.byn` checkExhaustive returns before the BYN2410 pass when an extensible subject lacks a fallback, so `switch x` over `Fault?` with `.a`/`.b` reports only BYN2412; the missing `null` arm shows only after a `Fault e` arm is added (`_` fixes both in one round).
+- LOW (026 review 4180b50a6): `src/parser/decls.byn:170` BYN1044 covers only `extensible union error`; `extensible error union E` gives BYN1012/BYN1005 instead of BYN1044 with a fix.
+- LOW (026 review 4180b50a6): `editors/vscode/syntaxes/bayan.tmLanguage.json:112` declaration regex misses `union error extensible Name`; `extensible` absent from the modifier list at :318.
+- LOW (026 review 4180b50a6): `editors/language-server/src/keywords/keywords.byn:5` lacks `extensible`, so completion does not offer it after `union error`.
+- LOW (026 review fix): `src/semantics/binder3.byn` bindErrdefer passes no excluded variants, so `e` in `defer failing (e)` under `fails X except .c` is typed without the exclusion.
+- Question (026 review fix): `typeDisplay` still shows a marked composition as its member list (hover, other diagnostics); only BYN2412 names the declared set. Decide whether display should use the declared name everywhere.
