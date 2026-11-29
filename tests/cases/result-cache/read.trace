@@ -1,0 +1,14 @@
+openat(AT_FDCWD, "tests/cases/lex/a.byn", O_RDONLY) = 3
+close(3) = 0
+open("lib/std/json/json.byn", O_RDONLY) = 3
+close(3) = 0
+stat("runtime/bayan-rt.c", 0x7ffd00000000) = 0
+newfstatat(AT_FDCWD, "src/driver/main.byn", 0x7ffd00000000, 0) = 0
+statx(AT_FDCWD, "scripts/test.sh", AT_STATX_SYNC_AS_STAT, 0, 0x7ffd00000000) = 0
+access("tools/selfhost/result-cache.byn", R_OK) = 0
+faccessat(AT_FDCWD, "tests/quality-baseline.json", R_OK) = 0
+readlink("runtime/current", 0x7ffd00000000, 4096) = 12
+openat(AT_FDCWD, "/opt/cc/include/stdio.h", O_RDONLY) = 3
+close(3) = 0
+openat(AT_FDCWD, "/var/tmp/scratch.txt", O_RDONLY) = 3
+close(3) = 0
