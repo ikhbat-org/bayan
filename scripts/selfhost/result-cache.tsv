@@ -1,0 +1,37 @@
+# The human-kept lists of the test-result cache (spec 020 R4, R5, R11, R27; plan "Changes by area"), read by
+# tools/selfhost/result-cache.byn. One row per line, three tab-separated columns: kind, value, reason. Blank lines and
+# lines starting with `#` are comments. A row with another column count, an unknown kind or an empty reason is refused
+# (file and line named, exit 1), and the key cannot be computed while any row is refused (R12). This file's digest is in
+# every key (R8). Kinds:
+#   env       value: a variable name; allow-listed into the fixed environment of a recorded run, its value in the key (R4)
+#   input     value: a declared input of a part kind (T6)
+#   root      value: `<toolchain> <os> <root>`: the toolchain (`zig`, `cc`), the `Target.os` it holds on (`*` for every os),
+#             and the root whose every file is hashed into the toolchain identity (R5): an absolute directory (hashed when it
+#             exists on the host; a toolchain with none is a key that cannot be computed), `lib_dir` (the `lib_dir` that
+#             `zig env` prints), or `-` for a part with no file to hash, which the reason names and the OS version covers
+#   volatile  value: a system path verification ignores (R11, R27; T13a)
+#   never     value: a part that is never recorded or reused (R11; T13a)
+#   bar       value: a part barred by a failed verification or shadow comparison, as the nightly job prints it (R15, R27)
+env	BAYAN_EXE	scripts/test.sh runs every part with this driver and src/driver/golden.byn starts its workers and case programs with it; the binary's content is keyed by R2, its path here
+env	CC	scripts/test.sh decides whether the runtime part runs or is skipped from it (no $CC, cc or zig)
+env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts part runs with it
+env	TEST_SH_GOLDEN	scripts/test.sh replaces the golden part's command with it (tests only)
+env	TEST_SH_BAYAN	scripts/test.sh replaces the bayan part's command with it (tests only)
+env	TEST_SH_PARITY	scripts/test.sh replaces the parity part's command with it (tests only)
+env	TEST_SH_SCRIPTS	scripts/test.sh replaces the scripts part's command with it (tests only)
+env	TEST_SH_RUNTIME	scripts/test.sh replaces the runtime part's command with it (tests only)
+env	BAYAN_TEST_SHARD	src/driver/golden.byn runs only shard i/n of the cases with it; scripts/test.sh sets it from --shard for the golden part
+env	BAYAN_UPDATE	src/driver/golden.byn rewrites expected files instead of comparing when it is set
+env	BAYAN_COVERAGE_CASES	src/driver/golden.byn picks the cases a coverage run builds with it
+env	BAYAN_SNAPSHOT	src/driver/golden.byn and goldenprograms.byn snapshot case files around a run when it is set
+env	BAYAN_SNAPSHOT_FILES	src/driver/goldenprograms.byn keeps only these files of a snapshot
+env	BAYAN_GOLDEN_BOUND_SHARD	src/driver/golden.byn's runner bound test block samples this shard of tests/cases
+env	PATH	src/driver/goldenexport.byn puts it into the PATH of cli cases, and every part finds its programs through it
+env	ZIG_GLOBAL_CACHE_DIR	src/driver/goldenexport.byn passes it to cli cases' zig cc; the driver trims its own zig cache when it is unset
+root	zig * lib_dir	zig's install directory: the lib_dir `zig env` prints holds the libc headers, compiler_rt and std sources every zig cc build reads; the executable is hashed apart
+root	cc macos /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain	the Xcode toolchain the /usr/bin/cc shim runs (clang, its resource headers, ld) when xcode-select points at Xcode
+root	cc macos /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs	the macOS SDK the Xcode clang compiles against (headers, libSystem .tbd stubs)
+root	cc macos /Library/Developer/CommandLineTools	the Command Line Tools toolchain and SDK the /usr/bin/cc shim runs when xcode-select points there, or when Xcode is absent
+root	cc macos -	dyld shared cache: the macOS system libraries a linked test program loads live in it, not as files, so no file is hashed; covered by osVersion (product and build version) in the fingerprint and backed by R13 (R5)
+root	cc linux /usr/lib/gcc	gcc's own files (cc1, collect2, crt objects, libgcc, its internal headers) the system cc runs and links with
+root	cc linux /usr/include	the system C headers the runtime and every test program include
