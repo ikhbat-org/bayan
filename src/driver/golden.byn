@@ -3643,6 +3643,32 @@ test "goldenWritePrebuildSlices joins a case naming two programs to the cases na
     assert(ok && s0 == text && s1 == "")
 }
 
+test "goldenWritePrebuildSlices plans no program for a case it does not export: a diag case is a group of its own, not joined to the lexer's" {
+    let root = goldenPrebuildRoot("unexported")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "0")
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    goldenPrebuildCase(root, for: "LexGolden-2", as: tokens)
+    let at = Path.combine(root, "cases")
+    let diag = Path.combine(at, "diag/sample.byn")
+    goldenWrite(Path.combine(at, "diag"), for: "sample.byn", as: "void main() {}\n")
+    var lines = StrBuf()
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n")
+    lines.append($"diag\tsample\t{diag}\n")
+    lines.append($"lex\tSelfhostLexerTests/LexGolden-2\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-2")}\n")
+    let ok = goldenWritePrebuildSlices(root, from: lines.finish(), for: 2, by: exe)
+    let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
+    let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
+    goldenPrebuildClean(root)
+    var lex = StrBuf()
+    for name in ["LexGolden-1", "LexGolden-2"] {
+        lex.append($"lex\tSelfhostLexerTests/{name}\t{Path.combine(at, $"lex/SelfhostLexerTests/{name}")}\n")
+    }
+    // planned as a lexer case it would join the lexer group in slice 0 and leave slice 1 empty
+    assert(ok && s0 == lex.finish() && s1 == $"diag\tsample\t{diag}\n")
+}
+
 test "a prebuild process reads its prebuild-<k>, resumes at next-prebuild-<k>, and refuses a bad k, n or build limit" {
     let root = goldenPrebuildRoot("worker")
     let tokens = "1:1 Identifier `a`\n"
