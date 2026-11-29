@@ -659,8 +659,10 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
                 if kindOf(t) == .errorUnion {
                     excluded = copyIds(in c.errorUnionTypes[typeIndex(t)].excluded)
                     sets = copyIds(in c.errorUnionTypes[typeIndex(t)].sets)
-                    if c.errorUnionTypes[typeIndex(t)].extensible {
-                        c.functions[fn].extensibleErrors = true
+                    for name in copyStrings(in c.errorUnionTypes[typeIndex(t)].marked) {
+                        if !listContainsString(in c.functions[fn].markedErrors, by: name) {
+                            c.functions[fn].markedErrors.append(name)
+                        }
                     }
                 } else {
                     sets.append(typeIndex(t))

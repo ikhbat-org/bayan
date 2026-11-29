@@ -792,6 +792,11 @@ Type expand(ref Ctx c, through in TypeResolver r, for Type t) {
 Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl decl) {
     var sets = List<ErrorSetId>()
     var excluded = List<VariantId>()
+    // A marked composition names only itself; an unmarked one inherits the marks of its members (spec 026 R3).
+    var marked = List<string>()
+    if decl.extensible {
+        marked.append(t8Text(in c, from: r.file, at: decl.name))
+    }
     for member in decl.members {
         let t = resolve(ref c, through: in r, for: in member)
         if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
@@ -799,6 +804,13 @@ Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl d
             var dropped = List<VariantId>()
             if kindOf(t) == .errorUnion {
                 dropped = copyIds(in c.errorUnionTypes[typeIndex(t)].excluded)
+                if !decl.extensible {
+                    for name in copyStrings(in c.errorUnionTypes[typeIndex(t)].marked) {
+                        if !listContainsString(in marked, by: name) {
+                            marked.append(name)
+                        }
+                    }
+                }
             }
             let memberSets = t8SetsOf(ref c, for: t)
             for set in memberSets {
@@ -855,7 +867,7 @@ Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl d
         let text = t8Text(in c, from: r.file, at: decl.name)
         report(ref c, for: .emptyErrorSet, from: r.file, at: decl.name, by: (text, "", "", "", ""))
     }
-    return errorUnionOf(ref c, for: in sets, as: in excluded, by: decl.extensible)
+    return markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in marked)
 }
 
 /// One `effect` alias of the module: its name and the names it lists.

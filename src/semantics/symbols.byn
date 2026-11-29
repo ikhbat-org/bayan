@@ -194,8 +194,8 @@ public struct FunctionSymbol {
     public Type              returnType     = -1
     public List<ErrorSetId>  errorSets      = []
     public List<VariantId>   excludedErrors = []
-    /// The `fails` clause names a composition marked `union error extensible` (spec 026 R3).
-    public bool              extensibleErrors = false
+    /// The marked `union error extensible` compositions the `fails` clause names or is composed from (spec 026 R3).
+    public List<string>      markedErrors   = []
     public bool              hasFails       = false
     public bool              infersErrors   = false
     public BuiltinFunction   builtin        = .none
@@ -764,7 +764,7 @@ public bool isExtensibleError(ref Ctx c, for Type t) {
     let u = kindOf(t) == .optional ? c.optionalTypes[typeIndex(t)] : t
     return c.errorSets[typeIndex(u)].extensible if kindOf(u) == .errorSet
     return false if kindOf(u) != .errorUnion
-    return true if c.errorUnionTypes[typeIndex(u)].extensible
+    return true if c.errorUnionTypes[typeIndex(u)].marked.length > 0
     for s in c.errorUnionTypes[typeIndex(u)].sets {
         return true if c.errorSets[s].extensible
     }
