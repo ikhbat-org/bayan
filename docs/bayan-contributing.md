@@ -1,6 +1,6 @@
 # Working on Bayān: rules, stack, layout and conventions
 
-Version: 0.4.1 (matches `bayan --version`)
+Version: 0.4.2 (matches `bayan --version`)
 
 How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGENTS.md`; this file holds only what neither says. Milestones: `docs/bayan-milestones.md`.
 
@@ -29,7 +29,7 @@ bayan/
     tests/                  the runtime's C tests
   bootstrap/                bayan.c and the runtime, the C that builds the self-hosted compiler
   lib/std/                  the standard library written in Bayān
-  tools/                    lex-diff, the syntax fuzzer and other tools
+  tools/                    lex-diff and the Bayān tool scripts
   tests/                    tests both compilers share
     cases/
       lex/        *.byn → *.tokens
@@ -85,6 +85,7 @@ error BYN2104: `total` is immutable
 
 - One input per case, expected output beside it; `bash scripts/test.sh` runs all.
 - Expected files (diffs reviewed like code) and what needs a `diag/` or `run/` case: `AGENTS.md`.
+- A commit that changes expected files changes nothing else and names its cause (spec 019 R14, `scripts/ci/golden-commit-check.sh`). Writer auto-commits split themselves by the same rule (`.claude/worker.json` `splitCommand`), and `worker.js land` runs the check before merging (`prelandCommand`).
 
 ### C emission
 
@@ -114,6 +115,8 @@ The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/w
 ```
 
 Pushes to `dev` or `main` run `scripts/ci/pre-push.sh <sha>` through git's pre-push hook: the hook checks the pushed commit out under `tmp/pre-push/`, runs the script tests there, and refuses the push if they fail (`--no-verify` bypasses it once). By hand: `scripts/ci/pre-push.sh HEAD`; a tree that already passed is skipped.
+
+Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
 

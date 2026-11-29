@@ -4,6 +4,8 @@
 set -euo pipefail
 # The stub logs the caller's BAYAN_TEST_TIMEOUT_MS, and ci.yml sets it for the whole Test step; start without it.
 unset BAYAN_TEST_TIMEOUT_MS
+# scripts/test.sh exports ZIG_GLOBAL_CACHE_DIR to every part; the gate must set it itself.
+unset ZIG_GLOBAL_CACHE_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 gate="$root/scripts/release/memory-gate.sh"
@@ -31,7 +33,7 @@ case "$*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 1 ;; esac
 exit 0
 STUB
 chmod +x "$tmp/bin/dotnet"
-w="$tmp/w"; mkdir -p "$w/scripts/release"; cp "$gate" "$w/scripts/release/"
+w="$tmp/w"; mkdir -p "$w/scripts/release" "$w/scripts/ci"; cp "$gate" "$w/scripts/release/"; cp "$root/scripts/ci/env.sh" "$w/scripts/ci/"
 printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\nexit 0\n' > "$w/scripts/pinned-bayan.test.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
 # the block pending when PENDING is set and a failed block when RANFAIL is set.
@@ -41,6 +43,7 @@ echo "bayan timeout=$BAYAN_TEST_TIMEOUT_MS${BAYAN_GOLDEN_BOUND_SHARD:+ shard=$BA
 case "$*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 1 ;; esac
 [ "$1" = build ] && { cp "$0" "${@: -2:1}"; exit 0; }
 [ "$1" = test ] && echo "$BAYAN_EXE" > "$LOG.exe"
+echo "${ZIG_GLOBAL_CACHE_DIR-unset}" > "$LOG.zig"
 if [ -n "$PENDING" ]; then echo "  ◆ driver: $6 (pending)"; echo "◆ 0 passed · 1 pending · 1s"
 elif [ -n "$NOMATCH" ]; then echo "◆ 0 passed · 1s"
 elif [ -n "$RANFAIL" ]; then echo "◆ 0 passed · ✗ 1 failed · 0 pending · 1s"; exit 1
@@ -55,6 +58,11 @@ export LOG="$tmp/log" BIN="$tmp/bin" BAYAN_EXE="$tmp/bin/bayan" PATH="$tmp/bin:$
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero: $(cat "$tmp/err")"
 grep -qx "memory-gate: PASS" "$tmp/out" || fail "an all-pass gate printed no PASS"
+[ "$(cat "$LOG.zig")" = "$w/tmp/zig-global" ] || fail "an unset ZIG_GLOBAL_CACHE_DIR was not pinned to tmp/zig-global: $(cat "$LOG.zig")"
+ZIG_GLOBAL_CACHE_DIR=/z FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev/null 2>&1 || fail "a gate with ZIG_GLOBAL_CACHE_DIR set exited non-zero"
+[ "$(cat "$LOG.zig")" = /z ] || fail "a set ZIG_GLOBAL_CACHE_DIR was not passed through: $(cat "$LOG.zig")"
+: > "$LOG"
+FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero"
 [ "$(wc -l < "$LOG" | tr -d ' ')" = 5 ] || fail "the gate did not run all 5 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
 grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"

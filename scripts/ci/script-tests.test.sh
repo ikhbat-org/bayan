@@ -20,9 +20,19 @@ grep -qx '        part: \[other, slow, .*' "$ci" || fail "ci.yml has no slow par
 rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown group exited $rc, not 2"
 
 t="$root/tmp/script-tests-test"; rm -rf "$t"; mkdir -p "$t/scripts/ci"
-cp "$s" "$t/scripts/ci/"
+cp "$s" "$root/scripts/ci/env.sh" "$t/scripts/ci/"
 printf 'exit 1\n' > "$t/bad.sh"; printf 'echo ran >> "%s/ran"\n' "$t" > "$t/good.sh"; printf 'echo slow >> "%s/slowran"\n' "$t" > "$t/slowx.sh"
-sed -i.bak -e 's#^slow=(.*#slow=(slowx.sh)#' -e 's#^unix=(.*#unix=(bad.sh good.sh)#' -e '/^  scripts\//d' "$t/scripts/ci/script-tests.sh"
+printf 'echo "$ZIG_GLOBAL_CACHE_DIR" > "%s/zig"\n' "$t" > "$t/envx.sh"
+sed -i.bak -e 's#^slow=(.*#slow=(slowx.sh)#' -e 's#^unix=(.*#unix=(bad.sh good.sh envx.sh)#' -e '/^  scripts\//d' "$t/scripts/ci/script-tests.sh"
+git -C "$t" init -q
+rc=0; out="$(env -u PINNED_BAYAN -u PINNED_BAYAN_REF -u ZIG_GLOBAL_CACHE_DIR "$BASH" "$t/scripts/ci/script-tests.sh" fast 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "no commit for 'dev'" <<<"$out" && [ ! -f "$t/ran" ] || fail "a clone without dev was not refused up front (exit $rc): $out"
+git -C "$t" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -q --allow-empty -m seed
+rc=0; out="$(env -u PINNED_BAYAN -u ZIG_GLOBAL_CACHE_DIR PINNED_BAYAN_REF=HEAD "$BASH" "$t/scripts/ci/script-tests.sh" fast 2>&1)" || rc=$?
+[ $rc = 1 ] && [ -f "$t/ran" ] || fail "PINNED_BAYAN_REF=HEAD in a clone without dev did not run the tests (exit $rc): $out"
+[ "$(cat "$t/zig")" = "$t/tmp/zig-global" ] || fail "the tests did not get scripts/ci/env.sh's zig cache: $(cat "$t/zig")"
+rm -f "$t/ran"
+export PINNED_BAYAN_REF=HEAD
 rc=0; out="$("$BASH" "$t/scripts/ci/script-tests.sh" unix 2>&1)" || rc=$?  # "$BASH": the bash under test (macOS /bin/bash 3.2), not the first on PATH
 [ $rc = 1 ] || fail "a failing test exited $rc, not 1: $out"
 grep -q 'FAILED bad.sh' <<<"$out" || fail "the failure is not named: $out"

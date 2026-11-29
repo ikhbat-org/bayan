@@ -71,4 +71,12 @@ cp "$root/scripts/ci/freeze-check.sh" scripts/ci/; printf 'cases\tdiag\t0\n' > t
 git add scripts/ci tests; git commit -qm "test: freeze manifest"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a commit with a stale FREEZE.tsv exited 0"
 grep -q 'FAILED freeze-check' <<<"$out" || fail "the refusal does not name freeze-check: $out"
+# a compiler change with no later bootstrap/ regeneration is refused (ci 46192400472 on dev 205e5262f), and passes once regenerated
+git reset -q --hard HEAD~1; rm -f tmp/pre-push/passed
+cp "$root/scripts/ci/bootstrap-fresh.sh" scripts/ci/; git add scripts/ci; git commit -qm "test: fresh script"
+mkdir -p src/driver bootstrap; echo x > src/driver/a.byn; git add src; git commit -qm "test: compiler change"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a stale bootstrap exited 0"
+grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the refusal does not name bootstrap-fresh: $out"
+echo c > bootstrap/bayan.c; git add bootstrap; git commit -qm "test: regenerate"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a regenerated bootstrap exited $rc: $out"
 echo "pre-push.test: all passed"
