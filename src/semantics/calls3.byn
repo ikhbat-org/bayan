@@ -186,7 +186,8 @@ BExpr t34Catch(
     let sets = errorSetsOf(ref c, for: fn)
     let excluded = sets.length == 0 ? List<VariantId>() : copyIds(in c.functions[fn].excludedErrors)
     let marked = sets.length == 0 ? List<string>() : copyStrings(in c.functions[fn].markedErrors)
-    let errType = markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in marked)
+    let covered = sets.length == 0 ? List<ErrorSetId>() : copyIds(in c.functions[fn].markedErrorSets)
+    let errType = markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in marked, through: in covered)
     pushScope(ref b)
     var binding: LocalId = -1
     var variant: VariantId = -1

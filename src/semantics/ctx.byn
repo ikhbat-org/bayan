@@ -241,6 +241,8 @@ public struct ErrorUnionData {
     /// The declared names of the compositions marked `union error extensible` that this one is or is composed from
     /// (spec 026 R3); its members keep their own mark.
     public List<string>     marked = []
+    /// The sets `marked` covers; a switch over them needs `_` or `default:` (spec 026 R7).
+    public List<ErrorSetId> markedSets = []
 }
 
 // ── The checker's state ──────────────────────────────────────────────────────

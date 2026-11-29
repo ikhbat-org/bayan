@@ -196,6 +196,8 @@ public struct FunctionSymbol {
     public List<VariantId>   excludedErrors = []
     /// The marked `union error extensible` compositions the `fails` clause names or is composed from (spec 026 R3).
     public List<string>      markedErrors   = []
+    /// The sets `markedErrors` covers.
+    public List<ErrorSetId>  markedErrorSets = []
     public bool              hasFails       = false
     public bool              infersErrors   = false
     public BuiltinFunction   builtin        = .none
