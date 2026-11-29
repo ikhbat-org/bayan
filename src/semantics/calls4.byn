@@ -65,8 +65,10 @@ bool checkExhaustive(
             if !listContains(in named, by: typeIndex(unwrapped)) {
                 open.append(typeDisplay(ref c, by: unwrapped))
             }
-        } else if c.errorUnionTypes[typeIndex(unwrapped)].extensible {
-            open.append(typeDisplay(ref c, by: unwrapped))
+        } else if c.errorUnionTypes[typeIndex(unwrapped)].marked.length > 0 {
+            for name in copyStrings(in c.errorUnionTypes[typeIndex(unwrapped)].marked) {
+                open.append(name)
+            }
             whole = true
         } else {
             var sets = List<ErrorSetId>()
