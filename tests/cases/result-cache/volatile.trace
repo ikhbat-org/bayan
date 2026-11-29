@@ -1,0 +1,6 @@
+openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY) = 3
+close(3) = 0
+openat(AT_FDCWD, "/etc/ssl/cert.pem", O_RDONLY) = 3
+close(3) = 0
+openat(AT_FDCWD, "/opt/cc/lib/libz.a", O_RDONLY) = 3
+close(3) = 0
