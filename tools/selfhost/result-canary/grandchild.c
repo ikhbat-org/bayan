@@ -8,6 +8,7 @@
 int main(int argc, char **argv)
 {
     char path[4096];
+    int status = 0;
     if (argc < 2) { return 2; }
     if (chdir(argv[1]) != 0) { return 1; }
     snprintf(path, sizeof(path), "%s/grandchild-only", argv[1]);
@@ -20,9 +21,11 @@ int main(int argc, char **argv)
             close(fd);
             _exit(0);
         }
-        if (wait(0) < 0) { _exit(1); }
+        if (wait(&status) < 0) { _exit(1); }
+        if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) { _exit(1); }
         _exit(0);
     }
-    if (wait(0) < 0) { return 1; }
+    if (wait(&status) < 0) { return 1; }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) { return 1; }
     return 0;
 }
