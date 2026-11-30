@@ -68,14 +68,18 @@
 // trace is read a window at a time (one `dd` read of 61440 bytes, under the 64 KiB an `Io.run` `timeout:` keeps), so no
 // call holds more than a window and a line of it; a directory fd or a `chdir` resolves a relative path, and a forked or
 // cloned child starts with its parent's working directory and fds.
-// `verify <part> <trace> [root]` (T11, R27) compares every read, exec, failed lookup and listing with the part's declared
-// inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>` and the exact
-// `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
+// `verify <part> <trace> [root] [scratch]` (T11, R27) compares every read, exec, failed lookup and listing with the
+// part's declared inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>`
+// and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
 // the process tree created first (O_CREAT, `mkdir`, a rename's target) is no read outside (R3). Outside the checkout a
 // toolchain `root` row or a `volatile` row is fine; anything else is a read outside (R11). Network use (a `socket` or
 // `connect` with an AF_INET/AF_INET6 address), a write to a tracked file (one `git ls-files` pass at the end, or a read
 // then a write of the same path) and a volatile path outside the `volatile` rows each print their line and their row and
-// exit 1. A clean trace prints one summary line with its counts, exit 0. The kept traces of tests/cases/result-cache
+// exit 1. A clean trace prints one summary line with its counts, exit 0. `scratch`, when given, is the recorder's own
+// scratch for this run (result-record.byn makes it, fresh and empty, before the trace starts: the part's new
+// `BAYAN_CACHE` and the trace itself): every path at or under it counts as created by the run (R3, R6), since its
+// path changes every run and no row can name it. It must lie strictly inside the checkout's `tmp/`, else exit 2, so
+// it excuses nothing else there. The kept traces of tests/cases/result-cache
 // (hand-trimmed strace format, README.md there lists them) are this pair's input, so the tests run on macOS with no
 // strace; a usage error, an unreadable trace or a git that cannot judge tracked writes is exit 2.
 // `shadow <snapshot store dir> <units.tsv> [root]` (T14, R15) compares, for every part units.tsv names, what `lookup`
@@ -96,7 +100,7 @@
 //        bayan run tools/selfhost/result-cache.byn -- clean [root]
 //        bayan run tools/selfhost/result-cache.byn -- evict [root]
 //        bayan run tools/selfhost/result-cache.byn -- parse-trace <trace> [root]
-//        bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]
+//        bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]
 //        bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]
 
 import std.json
@@ -2595,6 +2599,7 @@ struct TraceJudge {
     bool verify = false
     string part = ""
     string top = ""
+    string scratch = ""
     List<string> declared
     List<string> toolRoots
     List<string> volatiles
@@ -2682,6 +2687,8 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
         traceFail(ref judge, at: "NETWORK", for: path, as: $"used the network ({path})")
         return
     }
+    // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6)
+    return if judge.scratch != "" && within(path, at: judge.scratch)
     if kind == "write" || kind == "create" {
         if judge.reads.contains(path) {
             let shown = shownPath(ref judge, for: path)
@@ -3076,15 +3083,16 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
     return 0
 }
 
-/// `verify <part> <trace> [root]` (T11, R27): the trace of `part`'s run compared with its declared inputs — the key
-/// groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
+/// `verify <part> <trace> [root] [scratch]` (T11, R27): the trace of `part`'s run compared with its declared inputs —
+/// the key groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
 /// listing outside them prints `UNDECLARED: <part> <path>` and the exact `bar` row to commit; a path the tree created
 /// first is no read outside (R3). Outside the checkout a toolchain `root` row or a `volatile` row is fine and anything
 /// else is a read outside. Network use, a write to a tracked file (git ls-files, or a read then a write of the same
 /// path) and a volatile path outside the rows each print their line and their row (R11). Any failure exits 1; a clean
 /// trace prints one summary line with its counts, exit 0; a usage error, an unreadable trace or a git that cannot
-/// judge tracked writes is exit 2.
-i32 verifyCommand(string part, at string trace, as string root) uses alloc, console, fs, process {
+/// judge tracked writes is exit 2. `scratch`, when not "", is the recorder's scratch for this run: every path at or
+/// under it is created by the run (R3, R6); one not strictly inside `<root>/tmp` is exit 2.
+i32 verifyCommand(string part, at string trace, as string root, for string scratch) uses alloc, console, fs, process {
     unless safePart(part) {
         print($"verify: `{part}` is not one of the five parts a units.tsv names")
         return 2
@@ -3093,11 +3101,24 @@ i32 verifyCommand(string part, at string trace, as string root) uses alloc, cons
         print($"verify: {root} cannot be resolved")
         return 2
     }
+    var own = ""
+    if scratch != "" {
+        own = Fs.realPath(scratch) catch {
+            print($"verify: {scratch} cannot be resolved")
+            return 2
+        }
+        let tmp = Path.combine(top, "tmp")
+        if own == tmp || !within(own, at: tmp) {
+            print($"verify: the scratch {scratch} is not inside {tmp}; only the recorder's own scratch counts as created by the run (R3, R6)")
+            return 2
+        }
+    }
     let lists = read(Path.combine(root, listsFile))
     var judge = TraceJudge {
         verify: true,
         part: part,
         top: top,
+        scratch: own,
         declared: List<string>(),
         toolRoots: List<string>(),
         volatiles: List<string>(),
@@ -5190,7 +5211,7 @@ test "parse-trace and verify refuse a usage error, a bad part and an unreadable 
     let noPart = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden"])
     print(noPart.text)
     assert(noPart.code == 2)
-    assert(outLines(noPart.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]")
+    assert(outLines(noPart.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]")
     let gone = parseAt(Path.fullPath(Path.combine(fixture("t11-gone"), "none.trace")), at: ".")
     print(gone.text)
     assert(gone.code == 2)
@@ -5362,10 +5383,10 @@ i32 main(ReadOnlySpan<string> argv) {
     }
     if argv.length > 0 && argv[0] == "verify" {
         if argv.length < 3 {
-            print("usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]")
+            print("usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]")
             return 2
         }
-        return verifyCommand(argv[1], at: argv[2], as: argv.length > 3 ? argv[3] : ".")
+        return verifyCommand(argv[1], at: argv[2], as: argv.length > 3 ? argv[3] : ".", for: argv.length > 4 ? argv[4] : "")
     }
     if argv.length > 0 && (argv[0] == "stats" || argv[0] == "clean" || argv[0] == "evict") {
         let root = argv.length > 1 ? argv[1] : "."
