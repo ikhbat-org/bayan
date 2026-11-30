@@ -2816,7 +2816,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
 }
 
-/// One trace line: its `[pid N]` prefix (`strace -f`) or `N  ` prefix (`strace -f -o`) stripped (none is the main
+/// One trace line: its `N  ` prefix (`strace -f -o`, the recorded format) or `[pid N]` prefix (`strace -f` to stderr) stripped (none is the main
 /// process, and the first prefixed line of the main process takes over its state; an unprefixed line after a prefixed
 /// one is counted in `nOdd`, since it may be any process's), an `<unfinished …>`/`<… resumed>`
 /// pair of one process joined into the call it is, and the call handed to `tracedCall`. A signal, exit or strace note is
