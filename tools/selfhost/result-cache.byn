@@ -2433,6 +2433,11 @@ struct TraceState {
     Map<string, string> opened
     Map<string, bool> known
     string unresolved = ""
+    // the main process's pid once a prefixed line named it ("" until then)
+    string main = ""
+    // a process whose fork-family call is unfinished, so a pid no fork has named yet is its child
+    bool forkWaits = false
+    string forker = ""
 }
 
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
@@ -2657,7 +2662,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let end = result.position(" ", from: 3) ?? -1
         error = end < 0 ? $"{result[3..result.length]}" : $"{result[3..end]}"
     }
-    let body = $"{rest[open + 1..eq]}"
+    // strace pads a short call with spaces up to the ` = ` column
+    let body = stripped($"{rest[open + 1..eq]}")
     return unless body.endsWith(")")
     let args = callArgs($"{body[0..body.length - 1]}")
     judge.nCalls += 1
@@ -2833,15 +2839,33 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         }
     }
     if pid != "" && !state.known.contains(pid) {
-        // a pid no fork named is the main process: strace prefixes its lines once a second process exists, so its
-        // unprefixed state (working directory, fds, an unfinished call) is its own
-        childState(at: "", for: pid, to: ref state)
-        let waiting = state.pending.tryGet(at: "") ?? ""
-        state.pending[pid] = waiting if waiting != ""
+        let mainResumes = state.main == "" && state.forker == "" && rest.startsWith("<... ")
+        if state.forkWaits && !mainResumes {
+            // a child that runs before its parent's fork returned: it starts from the parent's state
+            let parent = state.forker
+            childState(at: parent, for: pid, to: ref state)
+        } else if state.main == "" {
+            // the main process: strace prefixes its lines once a second process exists, so its unprefixed state
+            // (working directory, fds, an unfinished call) is its own
+            childState(at: "", for: pid, to: ref state)
+            let waiting = state.pending.tryGet(at: "") ?? ""
+            state.pending[pid] = waiting if waiting != ""
+            state.main = pid
+            state.forker = pid if state.forkWaits && state.forker == ""
+        }
+        // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
     if rest.endsWith(unfinishedMark) {
-        state.pending[pid] = $"{rest[0..rest.length - unfinishedMark.length]}"
+        let head = $"{rest[0..rest.length - unfinishedMark.length]}"
+        state.pending[pid] = head
+        if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
+            state.forkWaits = true
+            state.forker = pid
+        }
         return
+    }
+    if state.forkWaits && pid == state.forker && rest.startsWith("<... ") {
+        state.forkWaits = false
     }
     let before = judge.nCalls
     var joined = true
@@ -2863,6 +2887,8 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     tracedCall(rest, at: pid, to: ref judge, for: ref state) if joined
     return if judge.nCalls > before
     return if rest.startsWith("+++ ") || rest.startsWith("--- ") || rest.startsWith("strace: ")
+    // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
+    return if !joined && rest.startsWith("<... execve resumed>")
     // neither a call the parser read nor a note: the trace is not in the format verify judges (R27)
     judge.nOdd += 1
     judge.firstOdd = whole if judge.firstOdd == ""
@@ -4533,6 +4559,17 @@ test "parse-trace keeps the main process's state when strace starts prefixing it
     assert(lines[0] == "read tests/cases/lex/a.byn")
     assert(lines[1] == "list tests/cases")
     assert(lines[2] == "read tests/cases/lex/b.byn")
+}
+
+test "parse-trace reads strace's padded calls and gives a grandchild that runs first its own parent's state (T11)" {
+    let t = traceFixture("t11-grandchild", as: "clone(child_stack=NULL, flags=SIGCHLD) = 4243\n[pid  4243] chdir(\"tests/cases\")      = 0\n[pid  4243] vfork( <unfinished ...>\n[pid  4244] openat(AT_FDCWD, \"lex/a.byn\", O_RDONLY) = 3\n[pid  4243] <... vfork resumed>)        = 4244\n[pid  4244] close(3)                    = 0\n[pid  4244] <... execve resumed>)       = 0\n[pid  4242] openat(AT_FDCWD, \"lex/b.byn\", O_RDONLY) = 3\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 2)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "read lex/b.byn")
 }
 
 test "verify prints UNRESOLVED for a call against a directory fd the trace never opened, exit 1 (T11, R11)" {
