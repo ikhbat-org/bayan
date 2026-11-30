@@ -316,12 +316,13 @@ List<string> allowedNames(string text) uses alloc {
 }
 
 /// The part's environment as `Io.run`'s `env:` overrides (R4, R6): every name of `caller` removed, each `allowed`
-/// variable with this process's value (removed when this process lacks it), `BAYAN_CACHE` the new empty `cache` and
-/// `BAYAN_RESULT_CACHE=off`.
-Map<string, string?> childEnv(List<string> allowed, from List<string> caller, at string cache) uses alloc, env {
+/// variable with this process's value (removed when this process lacks it) but an allowed `BAYAN_EXE`, which is `exe`
+/// (absolute, since the part runs from the root), `BAYAN_CACHE` the new empty `cache` and `BAYAN_RESULT_CACHE=off`.
+Map<string, string?> childEnv(List<string> allowed, from List<string> caller, at string cache, through string exe) uses alloc, env {
     var env: Map<string, string?> = []
     for name in caller { env[name] = null }
     for name in allowed { env[name] = Env.get(name) }
+    for name in allowed { env[name] = exe if name == "BAYAN_EXE" && exe != "" }
     env["BAYAN_CACHE"] = cache
     env["BAYAN_RESULT_CACHE"] = "off"
     return env
@@ -445,7 +446,7 @@ i32 tracedRun(string part, at string top, by string tracer, through string exe, 
     }
     let trace = Path.combine(logs, "trace")
     let script = Path.combine(top, "scripts/test.sh")
-    let env = childEnv(allowedNames(read(Path.combine(top, listsFile))), from: caller, at: cache)
+    let env = childEnv(allowedNames(read(Path.combine(top, listsFile))), from: caller, at: cache, through: exe)
     let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part), at: top, as: env, until: limit)
     lines.append($"traced {part}: exit {traced.code} (trace {trace})")
     if traced.code == -1 {
@@ -918,18 +919,29 @@ test "the part's reads of its fresh BAYAN_CACHE are not undeclared; a read of an
     gone(storeOf(other))
 }
 
-test "a read through a symlink the part made in its scratch is judged as the file it lands on (T13, R3, R6, R27)" {
+test "a read through a symlink the part made in its scratch is judged as the file it lands on; a call on the link itself is the link's (T13, R3, R6, R11, R27)" {
     return unless fakesRun()
     // the part links its new cache to docs/ and to runtime/, then reads through the links
     let root = fakeRoot("scratch-link", by: "ln -s \"$top/docs\" \"$BAYAN_CACHE/docs\"\nln -s \"$top/runtime\" \"$BAYAN_CACHE/up\"\n", as: true)
     write(root, for: "tmp/elsewhere.txt", as: "not the run's scratch\n")
-    write(root, for: "calls.txt", as: "openat(AT_FDCWD, \"@CACHE@/docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/up/../tmp/elsewhere.txt\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/v1/CACHEDIR.TAG\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
+    // docs/secret.md tracked, so a write judged at docs/ would be a TRACKED WRITE (R11)
+    for step in ["init -q", "add docs/secret.md"] {
+        var args: List<string> = ["-C", root]
+        for word in step.parts(by: " ") { args.append($"{word}") }
+        let r = Io.run("git", args.span, timeout: Millis(60000)) catch { panic("cannot run git") }
+        assert(r.exitCode == 0)
+    }
+    // the links' own calls as a real strace records them: made, lstat'd, read as links, stat'd without following
+    let own = "symlinkat(\"@TOP@/docs\", AT_FDCWD, \"@CACHE@/docs\") = 0\nsymlinkat(\"@TOP@/runtime\", AT_FDCWD, \"@CACHE@/up\") = 0\nlstat(\"@CACHE@/docs\", {st_mode=S_IFLNK|0777, st_size=10, ...}) = 0\nreadlink(\"@CACHE@/docs\", \"@TOP@/docs\", 4095) = 10\nnewfstatat(AT_FDCWD, \"@CACHE@/docs\", {st_mode=S_IFLNK|0777, st_size=10, ...}, AT_SYMLINK_NOFOLLOW) = 0\n"
+    write(root, for: "calls.txt", as: $"{own}openat(AT_FDCWD, \"@CACHE@/docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/up/../tmp/elsewhere.txt\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/v1/CACHEDIR.TAG\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
     var lines = List<string>()
     assert(fakeRun("golden", at: root, to: ref lines) == 1)
     assert(holds(lines, at: "UNDECLARED: golden docs/secret.md"))
     assert(holds(lines, at: "UNDECLARED: golden tmp/elsewhere.txt"))
-    // the plain lookup under the scratch stays excused
+    // the plain lookup under the scratch stays excused, and so do the links themselves
     for line in lines { assert(!(line.startsWith("UNDECLARED:") && line.contains("result-record"))) }
+    assert(!holds(lines, at: "UNDECLARED: golden docs"))
+    for line in lines { assert(!line.startsWith("TRACKED WRITE")) }
     gone(root)
     gone(storeOf(root))
 }
@@ -950,6 +962,8 @@ test "a relative BAYAN_EXE with another root still runs verify, exit 0, 1 or 2 (
     for line in lines { print(line) }
     assert(code == 0)
     assert(holds(lines, at: "stub verify of the fake root"))
+    // the part gets the absolute path too: it runs from the root, where the relative one names nothing
+    assert(dumpValue(read(Path.combine(root, "env.1.log")), for: "BAYAN_EXE") == Path.fullPath(link))
     gone(link)
     gone(root)
     gone(storeOf(root))
