@@ -79,4 +79,18 @@ rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || f
 grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the refusal does not name bootstrap-fresh: $out"
 echo c > bootstrap/bayan.c; git add bootstrap; git commit -qm "test: regenerate"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a regenerated bootstrap exited $rc: $out"
+# ci's static checks run from the commit, not the working tree (PR #1: a stale 010-api.md line); a failing one is refused and
+# its tree not recorded, and the tests do not run after it
+rm -f tmp/pre-push/passed ran
+printf 'grep -qx ok api.md || { echo "api-index-check: stale"; exit 1; }\n' > scripts/ci/api-index-check.sh
+echo bad > api.md; git add scripts/ci api.md; git commit -qm "test: stale api index"
+echo ok > api.md
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a commit failing api-index-check exited 0"
+grep -q 'FAILED api-index-check' <<<"$out" || fail "the refusal does not name api-index-check: $out"
+grep -q 'api-index-check: stale' <<<"$out" || fail "the refusal does not show the check's output: $out"
+[ ! -e ran ] || fail "the tests ran after a failed static check"
+[ ! -e tmp/pre-push/passed ] || fail "a tree failing a static check was recorded"
+leftover || fail "the checkout is left after a failed static check"
+git commit -qam "test: fresh api index"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a commit passing api-index-check exited $rc: $out"
 echo "pre-push.test: all passed"
