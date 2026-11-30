@@ -2438,6 +2438,8 @@ struct TraceState {
     // a process whose fork-family call is unfinished, so a pid no fork has named yet is its child
     bool forkWaits = false
     string forker = ""
+    // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
+    bool prefixed = false
 }
 
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
@@ -2815,7 +2817,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
 }
 
 /// One trace line: its `[pid N]` prefix (`strace -f`) or `N  ` prefix (`strace -f -o`) stripped (none is the main
-/// process, and the first prefixed line of the main process takes over its state), an `<unfinished …>`/`<… resumed>`
+/// process, and the first prefixed line of the main process takes over its state; an unprefixed line after a prefixed
+/// one is counted in `nOdd`, since it may be any process's), an `<unfinished …>`/`<… resumed>`
 /// pair of one process joined into the call it is, and the call handed to `tracedCall`. A signal, exit or strace note is
 /// dropped; any other line `tracedCall` does not read is counted in `nOdd`, which fails the parse at its end.
 void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console {
@@ -2838,8 +2841,16 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             rest = stripped($"{rest[end..rest.length]}")
         }
     }
-    // strace drops the prefix again once one process is left: that is the main process
-    pid = state.main if pid == ""
+    let note = rest.startsWith("+++ ") || rest.startsWith("--- ") || rest.startsWith("strace: ")
+    if pid == "" && state.prefixed && !note {
+        // strace without -o drops the prefix again once one process is left, which need not be the main one: refused
+        // rather than guessed (owner 2026-11-30); the nightly records with `strace -f -o`, which prefixes every line.
+        // A note (exit, signal, strace's own) names no path, so it is no read to misattribute
+        judge.nOdd += 1
+        judge.firstOdd = $"{whole} (no pid after a line that had one: record with strace -f -o)" if judge.firstOdd == ""
+        return
+    }
+    state.prefixed = true if pid != ""
     if pid != "" && !state.known.contains(pid) {
         let mainResumes = state.main == "" && state.forker == "" && rest.startsWith("<... ")
         if state.forkWaits && !mainResumes {
@@ -2888,7 +2899,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     tracedCall(rest, at: pid, to: ref judge, for: ref state) if joined
     return if judge.nCalls > before
-    return if rest.startsWith("+++ ") || rest.startsWith("--- ") || rest.startsWith("strace: ")
+    return if note
     // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
     return if !joined && (rest.startsWith("<... execve resumed>") || rest.startsWith("<... execveat resumed>"))
     // neither a call the parser read nor a note: the trace is not in the format verify judges (R27)
@@ -4574,15 +4585,23 @@ test "parse-trace reads strace's padded calls and gives a grandchild that runs f
     assert(lines[1] == "read lex/b.byn")
 }
 
-test "parse-trace keeps the main process's state when strace drops its prefix again after the last child exits (T11)" {
-    let t = traceFixture("t11-unprefixed-again", as: "clone(child_stack=NULL, flags=SIGCHLD) = 4243\n[pid  4242] chdir(\"tests/cases\") = 0\n[pid  4243] +++ exited with 0 +++\nopenat(AT_FDCWD, \"lex/a.byn\", O_RDONLY) = 3\nclone(child_stack=NULL, flags=SIGCHLD <unfinished ...>\n[pid  4244] openat(AT_FDCWD, \"lex/b.byn\", O_RDONLY) = 4\n[pid  4242] <... clone resumed>) = 4244\n[pid  4244] <... execveat resumed>) = 0\n")
+test "verify refuses an unprefixed line after a prefixed one, which may be any process's, exit 2 (T11, R27)" {
+    // the main process exited first: the last line is the child's, in the child's directory
+    let t = traceFixture("t11-unprefixed-again", as: "clone(child_stack=NULL, flags=SIGCHLD) = 4243\n[pid  4243] chdir(\"/tmp\") = 0\n[pid  4242] +++ exited with 0 +++\nopenat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 2)
+    assert(v.text.contains(": 1 lines are no call or note the parser reads, the first: openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3 (no pid after a line that had one: record with strace -f -o)"))
+}
+
+test "parse-trace follows a child that outlives the main process in a strace -f -o trace (T11)" {
+    let t = traceFixture("t11-o-outlives", as: "4242  chdir(\"tests/cases\") = 0\n4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243\n4243  chdir(\"lex\") = 0\n4242  +++ exited with 0 +++\n4243  openat(AT_FDCWD, \"a.byn\", O_RDONLY) = 3\n4243  <... execveat resumed>) = 0\n")
     let r = parseAt(t, at: ".")
     let lines = outLines(r.text)
     print(r.text)
     assert(r.code == 0)
-    assert(lines.length == 2)
+    assert(lines.length == 1)
     assert(lines[0] == "read tests/cases/lex/a.byn")
-    assert(lines[1] == "read tests/cases/lex/b.byn")
 }
 
 test "verify prints UNRESOLVED for a call against a directory fd the trace never opened, exit 1 (T11, R11)" {
