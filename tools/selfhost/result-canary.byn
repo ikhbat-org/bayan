@@ -1180,7 +1180,12 @@ test "a parent probe whose child fails exits non-zero itself, off Linux too (R19
         assert(why == "")
         assert(probe != "")
         // no place(kind, at: dir): the scratch holds nothing the child needs, so the child fails at its first open —
-        // the zig-static child's parent gets a child binary that is not there, so its execl fails and it exits 1
+        // the zig-static child's parent gets a child binary that is not there, so its execl fails and it exits 1.
+        // The chdir-relative parent reads a file of its own after its wait, so that one file is placed: with the
+        // parent's wait check reverted it would return 0 here, and the assert below fails on exactly that
+        if kind == "relative open after chdir in a child" {
+            write(dir, for: "parent-only", as: "canary parent\n")
+        }
         var rest = List<string>()
         if kind == "zig-static child" { rest.append(Path.combine(dir, "no-such-child")) }
         let own = probeArgs(dir, by: rest)
