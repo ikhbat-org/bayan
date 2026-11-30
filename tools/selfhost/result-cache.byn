@@ -78,6 +78,13 @@
 // exit 1. A clean trace prints one summary line with its counts, exit 0. The kept traces of tests/cases/result-cache
 // (hand-trimmed strace format, README.md there lists them) are this pair's input, so the tests run on macOS with no
 // strace; a usage error, an unreadable trace or a git that cannot judge tracked writes is exit 2.
+// `shadow <snapshot store dir> <units.tsv> [root]` (T14, R15) compares, for every part units.tsv names, what `lookup`
+// answers from the snapshot (the copy of the nightly store taken before the run recorded anything, so an entry this
+// run recorded is never compared) with the part's outcome. A would-be hit on a part that did not pass prints
+// `SOUNDNESS: <part> <entry id>: …` and the exact `bar` row for scripts/selfhost/result-cache.tsv, and removes the
+// part's entries from the live nightly store, the store every other command uses (`BAYAN_RESULT_CACHE_DIR`); exit 1
+// when any, else one summary line with its counts, exit 0. A usage error, a snapshot that is the live store or an
+// unreadable units.tsv or store is exit 2.
 // Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
 //        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
@@ -90,6 +97,7 @@
 //        bayan run tools/selfhost/result-cache.byn -- evict [root]
 //        bayan run tools/selfhost/result-cache.byn -- parse-trace <trace> [root]
 //        bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]
+//        bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]
 
 import std.json
 
@@ -2281,6 +2289,71 @@ i32 evictCommand(string root, as string dir, to ref List<string> lines) uses all
     }
     lines.append($"evict: {v1} within {cap} bytes")
     return 0
+}
+
+/// `shadow` (T14, R15): for every part `units` names, what `lookupPart` answers from `snapshot`, the copy of the
+/// nightly store taken before this run recorded anything, so an entry recorded in this run is never compared. A
+/// would-be hit on a part that did not pass prints `SOUNDNESS:` and the exact `bar` row, and its entries are removed
+/// from the live store `dir`; exit 1 when any. The lookup's own work (a hit's mtime, a rejected entry's deletion, R17)
+/// lands in the snapshot, never in `dir`.
+i32 shadowRun(string snapshot, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
+    if insideCheckout(root, for: dir) {
+        lines.append($"shadow: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"shadow: {linked}")
+        return 2
+    }
+    let snapReal = Fs.realPath(snapshot) catch Path.fullPath(snapshot)
+    let liveReal = Fs.realPath(dir) catch Path.fullPath(dir)
+    if snapReal == liveReal {
+        lines.append($"shadow: the snapshot {snapshot} is the live store; it is the copy taken before the run recorded (R15)")
+        return 2
+    }
+    let raw = Io.readText(units) catch {
+        lines.append($"shadow: cannot read {units}")
+        return 2
+    }
+    let text = raw.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+    var compared = 0
+    var hits = 0
+    var failures = 0
+    for part in partNames {
+        let row = partRow(part, from: text)
+        if row.refused {
+            lines.append($"shadow: {units}: {part}: {row.reason}")
+            return 2
+        }
+        continue unless row.found
+        var answer = List<string>()
+        let code = lookupPart(part, at: root, by: exe, as: snapshot, through: tools, to: ref answer)
+        if code != 0 {
+            for line in answer { lines.append($"shadow: {line}") }
+            return 2
+        }
+        compared += 1
+        let prefix = $"hit {part} "
+        continue if answer.length != 1 || !answer[0].startsWith(prefix)
+        hits += 1
+        continue if row.outcome == "pass"
+        failures += 1
+        let id = $"{answer[0][prefix.length..answer[0].length]}"
+        lines.append($"SOUNDNESS: {part} {id}: the cache would have reused it and the run ended {row.outcome}")
+        lines.append($"bar\t{part}\tthe cache would have reused entry {id} for a run that ended {row.outcome}")
+        let v1 = Path.combine(dir, "v1")
+        continue unless listable(v1)
+        unless takeLock(v1, as: "shadow", to: ref lines) { return 2 }
+        let partDir = Path.combine(Path.combine(v1, "parts"), part)
+        for name in entryNames(partDir) {
+            Io.remove(Path.combine(partDir, name)) catch {}
+            lines.append($"removed {part} {name} from {dir}")
+        }
+        releaseLock(v1)
+    }
+    lines.append($"shadow: {compared} parts compared, {hits} would-be hits, {compared - hits} misses, {failures} soundness failures")
+    return failures > 0 ? 1 : 0
 }
 
 /// The bytes of window `skip` of the trace `trace`, "" past its end: one `dd` read of `traceWindow` bytes, so no call
@@ -5128,6 +5201,101 @@ test "parse-trace and verify refuse a usage error, a bad part and an unreadable 
     assert(outLines(badPart.text)[0] == "verify: `nope` is not one of the five parts a units.tsv names")
 }
 
+/// A copy of the store `store`, made the way the nightly job makes its snapshot before the run records (T14, R15).
+string snapshotOf(string store, as string name) uses alloc, fs, process {
+    let snap = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), $"{name}-snapshot"))
+    fresh(snap)
+    Io.removeDirectory(snap) catch {}
+    let args: List<string> = ["-R", store, snap]
+    let r = Io.run("cp", args.span) catch { panic("cannot run cp") }
+    assert(r.exitCode == 0)
+    return snap
+}
+
+test "shadow: a would-be hit on a part that did not pass prints SOUNDNESS and the exact bar row, removes its entries, exit 1 (T14, R15)" {
+    let shared = keyShared("t14-shared-unsound")
+    let fix = t7Fixture("t14-unsound", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-unsound")
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 1)
+    for line in lines { print(line) }
+    assert(lines.length == 4)
+    assert(lines[0] == $"SOUNDNESS: golden {id}: the cache would have reused it and the run ended fail")
+    assert(lines[1] == $"bar\tgolden\tthe cache would have reused entry {id} for a run that ended fail")
+    assert(lines[2] == $"removed golden {id}.json from {fix.store}")
+    assert(lines[3] == "shadow: 1 parts compared, 1 would-be hits, 0 misses, 1 soundness failures")
+    // the row is one a human appends to the lists file verbatim
+    assert(refusals(listsFile, for: $"{lines[1]}\n").isEmpty)
+    assert(entryNames(partDirOf(fix.store, for: "golden")).isEmpty)
+}
+
+test "shadow: a would-be hit on a pass and a miss of any outcome exit 0 with the counts (T14, R15)" {
+    let shared = keyShared("t14-shared-sound")
+    let fix = t7Fixture("t14-sound", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-sound")
+    write(fix.repo, for: "run.tsv", as: "golden\tpass\t3\t4\nbayan\tfail\t2\t3\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 2 parts compared, 1 would-be hits, 1 misses, 0 soundness failures")
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: an entry recorded in this run, after the snapshot, is never compared against itself (T14, R15)" {
+    let shared = keyShared("t14-shared-fresh")
+    let fix = t7Fixture("t14-fresh", at: shared, as: "golden\tpass\t3\t4\n")
+    let snap = snapshotOf(fix.store, as: "t14-fresh")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 1 parts compared, 0 would-be hits, 1 misses, 0 soundness failures")
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: a corrupt snapshot entry is a miss, not a crash (T14, R17)" {
+    let shared = keyShared("t14-shared-corrupt")
+    let fix = t7Fixture("t14-corrupt", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-corrupt")
+    let snapEntry = Path.combine(partDirOf(snap, for: "golden"), $"{id}.json")
+    let raw = read(snapEntry)
+    Io.writeFile(snapEntry, raw.replaced("\"count\":3", by: "\"count\":4").bytes) catch { assert false }
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 1 parts compared, 0 would-be hits, 1 misses, 0 soundness failures")
+    assert(!Fs.fileExists(snapEntry))
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: a usage error, the live store as the snapshot and a bad units.tsv are exit 2 (T14)" {
+    let usage = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "shadow", "tmp"])
+    print(usage.text)
+    assert(usage.code == 2)
+    assert(outLines(usage.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]")
+    let shared = keyShared("t14-shared-usage")
+    let fix = t7Fixture("t14-usage", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let snap = snapshotOf(fix.store, as: "t14-usage")
+    var lines = List<string>()
+    assert(shadowRun(fix.store, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: the snapshot {fix.store} is the live store; it is the copy taken before the run recorded (R15)")
+    lines = List<string>()
+    let gone = Path.combine(fix.repo, "none.tsv")
+    assert(shadowRun(snap, from: gone, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: cannot read {gone}")
+    write(fix.repo, for: "short.tsv", as: "golden\tpass\t3\n")
+    lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "short.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: {Path.combine(fix.repo, "short.tsv")}: golden: 3 columns; a row is part, outcome, tests and seconds")
+}
+
 i32 main(ReadOnlySpan<string> argv) {
     if argv.length > 0 && argv[0] == "key" {
         let verbose = argv.length > 1 && argv[1] == "-v"
@@ -5162,6 +5330,16 @@ i32 main(ReadOnlySpan<string> argv) {
         let root = argv.length > 2 ? argv[2] : "."
         var lines = List<string>()
         let code = lookupPart(argv[1], at: root, by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
+        for line in lines { print(line) }
+        return code
+    }
+    if argv.length > 0 && argv[0] == "shadow" {
+        if argv.length < 3 {
+            print("usage: bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]")
+            return 2
+        }
+        var lines = List<string>()
+        let code = shadowRun(argv[1], from: argv[2], at: argv.length > 3 ? argv[3] : ".", by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
         for line in lines { print(line) }
         return code
     }
