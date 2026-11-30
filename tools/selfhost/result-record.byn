@@ -1,0 +1,796 @@
+#!/usr/bin/env bayan
+// The 020 verifier runner (spec 020 T13; R4, R6, R12, R26, R27): runs one part of the suite under the recorder and
+// hands its trace to the T11 verifier. `<part> [root]` runs `bash scripts/test.sh --only <part>` in the checkout
+// `root` under `strace -f -o <trace>` — the format T12's canaries prove: every line prefixed with its pid, no `-ff`
+// and no `-e` filter, since `getdents64` is a `desc` call, not a `file` one, and a `trace=file` filter hides every
+// listing (T12, the wp1 Debian run). The part is one of the five `partNames`; any other name is a usage error.
+// The part sees only the `env` rows of scripts/selfhost/result-cache.tsv with this process's values (a row whose
+// variable this process lacks stays absent), `BAYAN_CACHE` set to a new empty directory under the run's log
+// directory `<root>/tmp/result-record/<part>.<nanos>` (R6: no test program comes from an earlier build, so the trace
+// holds every compiler, linker and header read even when the user's program cache already holds the part's
+// programs), and `BAYAN_RESULT_CACHE=off`. `Io.run`'s `env:` overrides the inherited environment, so every other
+// variable this process has (its names read from `env`, since the builtins list none) is passed as null, which
+// removes it (R4). The trace then goes through `$BAYAN_EXE run tools/selfhost/result-cache.byn -- verify <part>
+// <trace> <root>`: its stdout lines (UNDECLARED:, the bar rows, the summary) print unchanged and its exit code is
+// this run's (R27). A part whose traced run fails is rerun once untraced with the same environment, and that rerun's
+// result is the part's printed result; nothing is ever stored or admitted (this tool calls neither), and the traced
+// run's trace is still verified (R26).
+// Requires: Linux with `strace` on PATH (elsewhere one line names what is missing, exit 2; R12: verification runs on
+// Linux only); `BAYAN_EXE` naming an existing executable, already built (scripts/bootstrap-build.sh) — this tool
+// builds nothing (exit 2 naming it); and the store's recorder-proven marker `<store>/v1/recorder-proven`, which
+// `result-canary.byn prove` writes (exit 2 naming its path; R12, R19). The store is the one result-cache.byn
+// resolves (`BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results`), refused
+// inside the checkout or with a `v1` that is a symlink (R21, exit 2).
+// The few general helpers copied verbatim from result-cache.byn or result-canary.byn (file-local there, and the module
+// system cannot import a sibling tool) are read, isSpace, stripped, firstLine, outLines, output, columns, rowsOf,
+// storeDir, rootedPath, within, physicalPath, insideCheckout, isLink, fresh, write, gone, commandPath and storeRefusal.
+// Off Linux the tests run the same path with a fake strace (a sh script in the test's scratch under tmp/ that records
+// its argv and environment and writes a pid-prefixed trace from the reads the fake part logs); the one block that
+// records with a real strace runs on Linux only and skips with a message elsewhere.
+// Run the tests with `BAYAN_EXE=<bayan> <bayan> test tools/selfhost/result-record.byn` from the repo root.
+// Usage: bayan run tools/selfhost/result-record.byn -- <part> [root]
+
+const listsFile: string = "scripts/selfhost/result-cache.tsv"
+/// The parts scripts/test.sh runs (result-cache.byn's `partNames`).
+const partNames: string[5] = ["golden", "bayan", "parity", "scripts", "runtime"]
+/// The marker's name under `<store>/v1` (result-canary.byn's `provenName`).
+const provenName: string = "recorder-proven"
+/// How long one run of a part may take (3 h); the bound also keeps at most 64 KiB of each end of its output.
+const partLimit: i64 = 10800000
+
+/// Python-style text-mode read (copied verbatim from result-cache.byn, where it is file-local): `\r\n` and a lone
+/// `\r` become `\n`; "" when the file is unreadable.
+string read(string path) uses fs, alloc {
+    let text = Io.readText(path) catch {
+        return ""
+    }
+    return text.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+}
+
+bool isSpace(u8 b) {
+    return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
+}
+
+/// `s.strip()` (copied verbatim from result-cache.byn, where it is file-local).
+string stripped(string s) uses alloc {
+    var i = 0
+    while i < s.length && isSpace(s.bytes[i]) { i += 1 }
+    var j = s.length
+    while j > i && isSpace(s.bytes[j - 1]) { j -= 1 }
+    return $"{s[i..j]}"
+}
+
+/// The first line of `s` (copied verbatim from result-cache.byn, where it is file-local).
+string firstLine(string s) uses alloc {
+    let at = s.position("\n", from: 0) ?? -1
+    return at < 0 ? s : $"{s[0..at]}"
+}
+
+/// The nonempty stripped lines of a command's stdout.
+List<string> outLines(string text) uses alloc {
+    var result = List<string>()
+    for line in text.parts(by: "\n") {
+        let s = stripped(line)
+        result.append(s) if s != ""
+    }
+    return result
+}
+
+/// The stdout of `program args`, run in `dir` with `text` on stdin, its surrounding space stripped; "" with `why` set
+/// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
+/// Copied verbatim from result-cache.byn, where it is file-local.
+string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+        IoError e => {
+            why = $"`{program}` cannot run in {dir}: {e}"
+            return ""
+        }
+    }
+    if r.exitCode != 0 {
+        why = $"`{program}` exited {r.exitCode} in {dir}: {firstLine(stripped(r.stderr))}"
+        return ""
+    }
+    return stripped(r.stdout)
+}
+
+/// The tab-separated columns of the lists row `line`; none for a blank or `#` comment line (copied verbatim from
+/// result-cache.byn, where it is file-local).
+List<string> columns(string line) uses alloc {
+    var result = List<string>()
+    let s = stripped(line)
+    return result if s == "" || s.startsWith("#")
+    for part in line.parts(by: "\t") { result.append($"{part}") }
+    return result
+}
+
+/// The lines of every `kind` row of the lists `text`, in file order (copied verbatim from result-cache.byn, where it
+/// is file-local).
+List<string> rowsOf(string kind, from string text) uses alloc {
+    var rows = List<string>()
+    for line in text.parts(by: "\n") {
+        let cols = columns(line)
+        rows.append($"{line}") if cols.length == 3 && cols[0] == kind
+    }
+    return rows
+}
+
+/// The store directory (R21: on the host, outside every checkout): `$BAYAN_RESULT_CACHE_DIR`, else
+/// `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results` (an empty variable counts as unset). Copied
+/// verbatim from result-cache.byn, where it is file-local, so the marker is looked for where `prove` wrote it.
+string storeDir() uses env, alloc {
+    let named = Env.get("BAYAN_RESULT_CACHE_DIR")
+    return $"{named}" if named is not null && named != ""
+    let xdg = Env.get("XDG_CACHE_HOME")
+    if xdg is not null && xdg != "" { return Path.combine($"{xdg}", "bayan-results") }
+    return Path.combine(Path.combine($"{Env.get("HOME") ?? "."}", ".cache"), "bayan-results")
+}
+
+/// `parts` joined under `/`; no parts is `/` itself (copied verbatim from result-cache.byn, where it is file-local).
+string rootedPath(List<string> parts) uses alloc {
+    return "/" if parts.length == 0
+    var text = StrBuf()
+    for part in parts { text.append($"/{part}") }
+    return text.finish()
+}
+
+/// Whether `path` is `top` or inside it; every absolute path is inside `/` (copied verbatim from
+/// result-cache.byn, where it is file-local).
+bool within(string path, at string top) uses alloc {
+    return true if top == "/"
+    return path == top || path.startsWith($"{top}/")
+}
+
+/// The absolute `path` walked segment by segment the way the OS walks it (copied verbatim from
+/// result-cache.byn, where it is file-local).
+string physicalPath(string path) uses fs, alloc {
+    var stack = List<string>()
+    var missingAt = -1
+    for segment in path.parts(by: "/") {
+        continue if segment == "" || segment == "."
+        if segment == ".." {
+            if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            if missingAt >= 0 && stack.length < missingAt { missingAt = -1 }
+            continue
+        }
+        stack.append($"{segment}")
+        continue if missingAt >= 0
+        let found = Fs.realPath(rootedPath(stack)) catch {
+            missingAt = stack.length
+            continue
+        }
+        stack = List<string>()
+        for part in found.parts(by: "/") {
+            if part != "" { stack.append($"{part}") }
+        }
+    }
+    return rootedPath(stack)
+}
+
+/// Whether `dir`, a store directory, is at or inside the checkout `root` (R21, copied verbatim from
+/// result-cache.byn, where it is file-local).
+bool insideCheckout(string root, for string dir) uses fs, alloc {
+    let top = Fs.realPath(root) catch { return true }
+    let cwd = Fs.realPath(".") catch { return true }
+    let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
+    return within(physicalPath(raw), at: top) || within(physicalPath(Path.fullPath(dir)), at: top)
+}
+
+/// Whether `path` is a symlink (copied verbatim from result-cache.byn, where it is file-local; the builtins have no
+/// lstat).
+bool isLink(string path) uses alloc, fs {
+    let real = Fs.realPath(path) catch { return Fs.fileExists(path) }
+    let folder = Fs.realPath(Path.directoryName(Path.fullPath(path)) ?? "/") catch { return false }
+    return real != Path.combine(folder, Path.fileName(path))
+}
+
+/// Removes what an earlier run left and makes `dir` an empty directory (copied verbatim from
+/// result-cache.byn, where it is file-local).
+void fresh(string dir) uses fs, alloc, process {
+    let args: string[2] = ["-rf", dir]
+    let _ = Io.run("rm", args.span) catch {
+        Io.createDirectory(dir) catch {}
+        return
+    }
+    Io.createDirectory(dir) catch {}
+}
+
+/// Writes `text` to `dir`/`rel`, making the parents (copied verbatim from result-cache.byn, where it is
+/// file-local).
+void write(string dir, for string rel, as string text) uses fs, alloc {
+    let path = Path.combine(dir, rel)
+    Io.createDirectory(Path.directoryName(path) ?? ".") catch {}
+    Io.writeFile(path, text.bytes) catch { assert false }
+}
+
+/// Removes `dir`, a test's scratch, after its run (copied verbatim from result-canary.byn).
+void gone(string dir) uses alloc, process {
+    let args: string[2] = ["-rf", dir]
+    let _ = Io.run("rm", args.span) catch { return }
+}
+
+/// The path of `name` on PATH, "" with `why` set when it is not there (copied verbatim from result-canary.byn).
+string commandPath(string name, to ref string why) uses alloc, process {
+    let args: List<string> = ["-c", $"command -v {name}"]
+    return output("sh", by: args, at: ".", from: "", to: ref why)
+}
+
+/// The store refusals made before the marker is looked for (R21, copied verbatim from result-canary.byn): "" when the
+/// store may be read, else the line to print for it.
+string storeRefusal(string root, at string store) uses fs, alloc {
+    if insideCheckout(root, for: store) {
+        return $"{store} is inside the checkout; the result store lives outside it (R21)"
+    }
+    let v1 = Path.combine(store, "v1")
+    if isLink(v1) {
+        return $"{v1} is a symlink; the result store holds no link (R21)"
+    }
+    return ""
+}
+
+/// Whether `part` is one of the five parts scripts/test.sh runs.
+bool partKnown(string part) {
+    for name in partNames {
+        return true if part == name
+    }
+    return false
+}
+
+/// The one line printed for a usage error.
+string usageLine() uses alloc {
+    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root]   (part: golden, bayan, parity, scripts, runtime)"
+}
+
+/// What this host lacks to record (R12): "" on Linux with strace on PATH (`strace` its path there, "" when absent),
+/// else the one line saying what is missing.
+string hostMissing(string os, at string strace) uses alloc {
+    return $"result-record: verification records with Linux strace only, and this host is {os}; nothing is verified here (R12)" if os != "linux"
+    return "result-record: no strace on PATH; verification records each part with strace -f -o (R12, R27)" if strace == ""
+    return ""
+}
+
+/// "" when `exe` names an existing executable file, else the line naming it: this tool builds nothing.
+string exeRefusal(string exe) uses alloc, process {
+    let hint = "this tool builds nothing; build the driver first (scripts/bootstrap-build.sh) and set BAYAN_EXE to it"
+    return $"result-record: BAYAN_EXE is not set; {hint}" if exe == ""
+    let args: List<string> = ["-c", "test -f \"$1\" && test -x \"$1\"", "sh", exe]
+    let r = Io.run("sh", args.span, timeout: Millis(60000)) catch {
+        return $"result-record: BAYAN_EXE={exe} cannot be checked; {hint}"
+    }
+    return "" if r.exitCode == 0
+    return $"result-record: BAYAN_EXE={exe} is not an existing executable; {hint}"
+}
+
+/// "" when the store holds the recorder-proven marker `result-canary.byn prove` writes, else the one line naming its
+/// path (R12, R19), or the store's refusal (R21).
+string markerRefusal(string root, at string store) uses alloc, fs {
+    let refused = storeRefusal(root, at: store)
+    return $"result-record: {refused}" if refused != ""
+    let marker = Path.combine(Path.combine(store, "v1"), provenName)
+    return "" if Fs.fileExists(marker)
+    return $"result-record: no recorder-proven marker at {marker}; run `bayan run tools/selfhost/result-canary.byn -- prove` on this host first (R12, R19)"
+}
+
+/// The names of this process's environment, read from `env` (the builtins list none); a line of a multi-line value
+/// may add a name that is not one, which is only ever removed. Read without `timeout:`, so no name is dropped.
+List<string> callerNames(to ref string why) uses alloc, process {
+    var result = List<string>()
+    let none = List<string>()
+    let r = Io.run("env", none.span) catch switch {
+        IoError e => {
+            why = $"result-record: `env` cannot run: {e}"
+            return result
+        }
+    }
+    if r.exitCode != 0 {
+        why = $"result-record: `env` exited {r.exitCode}"
+        return result
+    }
+    for line in r.stdout.parts(by: "\n") {
+        let at = line.position("=", from: 0) ?? -1
+        result.append($"{line[0..at]}") if at > 0
+    }
+    return result
+}
+
+/// The variables the `env` rows of the lists `text` allow (R4).
+List<string> allowedNames(string text) uses alloc {
+    var result = List<string>()
+    for row in rowsOf("env", from: text) {
+        let name = stripped(columns(row)[1])
+        result.append(name) if name != ""
+    }
+    return result
+}
+
+/// The part's environment as `Io.run`'s `env:` overrides (R4, R6): every name of `caller` removed, each `allowed`
+/// variable with this process's value (removed when this process lacks it), `BAYAN_CACHE` the new empty `cache` and
+/// `BAYAN_RESULT_CACHE=off`.
+Map<string, string?> childEnv(List<string> allowed, from List<string> caller, at string cache) uses alloc, env {
+    var env: Map<string, string?> = []
+    for name in caller { env[name] = null }
+    for name in allowed { env[name] = Env.get(name) }
+    env["BAYAN_CACHE"] = cache
+    env["BAYAN_RESULT_CACHE"] = "off"
+    return env
+}
+
+/// The recorder's argv for `part`: `-f -o <trace>`, no `-e` filter, then `bash <script> --only <part>`.
+List<string> traceArgs(string trace, for string script, as string part) uses alloc {
+    let args: List<string> = ["-f", "-o", trace, "bash", script, "--only", part]
+    return args
+}
+
+/// One run of a part: its exit code (-1 when it could not start or did not finish) and its stdout then stderr.
+struct PartRun {
+    i32 code = 0
+    string text = ""
+}
+
+/// `program args` run in `top` with the environment overrides `env`, bounded by `partLimit`.
+PartRun partRun(string program, by List<string> args, at string top, as Map<string, string?> env) uses alloc, process {
+    let r = Io.run(program, args.span, directory: top, env: env, timeout: Millis(partLimit)) catch switch {
+        IoError e => {
+            return PartRun { code: -1, text: $"`{program}` did not run to its end in {top}: {e}" }
+        }
+    }
+    return PartRun { code: r.exitCode, text: $"{r.stdout}{r.stderr}" }
+}
+
+/// The lines of `text` as printed, unstripped; the empty piece after a final newline is no line.
+List<string> verbatimLines(string text) uses alloc {
+    var result = List<string>()
+    for line in text.parts(by: "\n") { result.append($"{line}") }
+    if result.length > 0 && result[result.length - 1] == "" { result.remove(at: result.length - 1) }
+    return result
+}
+
+/// One verifier run of `part` in the checkout `root` (T13): refusals first (a part name, `exe`, the store's marker;
+/// exit 2), then the part under `tracer -f -o <trace>` with the scrubbed environment and a new empty `BAYAN_CACHE`, an
+/// untraced rerun when it fails (R26), and the trace through `verify`, whose lines are appended unchanged and whose
+/// exit code is returned (R27). `caller` is this process's variable names; the host check is the caller's.
+i32 recordRun(string part, at string root, by string tracer, as string store, through string exe, from List<string> caller, to ref List<string> lines) uses alloc, clock, env, fs, process {
+    unless partKnown(part) {
+        lines.append(usageLine())
+        return 2
+    }
+    let badExe = exeRefusal(exe)
+    if badExe != "" {
+        lines.append(badExe)
+        return 2
+    }
+    let refused = markerRefusal(root, at: store)
+    if refused != "" {
+        lines.append(refused)
+        return 2
+    }
+    let top = Fs.realPath(root) catch {
+        lines.append($"result-record: {root} cannot be resolved")
+        return 2
+    }
+    let logs = Path.combine(Path.combine(Path.combine(top, "tmp"), "result-record"), $"{part}.{Time.now().nanos}")
+    fresh(logs)
+    let cache = Path.combine(logs, "bayan-cache")
+    Io.createDirectory(cache) catch {
+        lines.append($"result-record: cannot make {cache}")
+        return 2
+    }
+    let trace = Path.combine(logs, "trace")
+    let script = Path.combine(top, "scripts/test.sh")
+    let env = childEnv(allowedNames(read(Path.combine(top, listsFile))), from: caller, at: cache)
+    let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part), at: top, as: env)
+    lines.append($"traced {part}: exit {traced.code} (trace {trace})")
+    var reported = traced
+    var which = "the traced run"
+    if traced.code != 0 {
+        let again: List<string> = [script, "--only", part]
+        reported = partRun("bash", by: again, at: top, as: env)
+        lines.append($"rerun {part} untraced: exit {reported.code}")
+        which = "the untraced rerun, never stored; the traced run's trace is still verified (R26)"
+    }
+    for line in outLines(reported.text) { lines.append(line) }
+    lines.append($"result {part}: {reported.code == 0 ? "pass" : "fail"} ({which})")
+    let verify: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", part, trace, top]
+    let v = Io.run(exe, verify.span) catch switch {
+        IoError e => {
+            lines.append($"result-record: {exe} cannot run verify: {e}")
+            return 2
+        }
+    }
+    for line in verbatimLines(v.stdout) { lines.append(line) }
+    return v.exitCode
+}
+
+/// A test's scratch, tmp/result-record-test/<name>, emptied first, absolute.
+string scratch(string name) uses fs, alloc, process {
+    let dir = Path.combine(Path.combine("tmp", "result-record-test"), name)
+    fresh(dir)
+    return Path.fullPath(dir)
+}
+
+/// The fake strace of the tests (no strace off Linux): `-f -o <trace> <command...>`; records its whole argv in
+/// `<trace>.argv` and its environment in `<trace>.env`, runs the command with `under-trace` present in its working
+/// directory, and writes the trace from the paths the fake part logged in `reads.log`, every line pid-prefixed.
+const fakeStrace: string = "#!/bin/sh\n[ \"$1\" = -f ] && [ \"$2\" = -o ] || { echo 'fake strace: expected -f -o <trace>' >&2; exit 97; }\ntrace=$3\nprintf '%s\\n' \"$@\" >\"$trace.argv\"\nenv >\"$trace.env\"\nshift 3\n: >reads.log\n: >under-trace\n\"$@\"\nrc=$?\nrm -f under-trace\n{\n  while IFS= read -r p; do printf '4242  openat(AT_FDCWD, \"%s\", O_RDONLY) = 3\\n4242  close(3) = 0\\n' \"$p\"; done <reads.log\n  printf '4242  +++ exited with %s +++\\n' \"$rc\"\n} >\"$trace\"\nexit $rc\n"
+
+/// The fake scripts/test.sh of the tests: logs each run (traced or not) in `runs.log` and its environment in
+/// `env.<n>.log`; "compiles" its program — reads the compiler header runtime/fake.h — unless its program cache
+/// (`$BAYAN_CACHE`, else the user's cache `user-cache`) already holds it; always reads src/main.byn; then `tail`.
+string fakeTestSh(string tail) uses alloc {
+    return $"top=$(pwd -P)\n[ \"$1\" = --only ] || exit 2\nif [ -f under-trace ]; then echo \"$2 traced\" >>runs.log; else echo \"$2 untraced\" >>runs.log; fi\nenv >\"env.$(wc -l <runs.log | tr -d ' ').log\"\ncache=${{BAYAN_CACHE:-$top/user-cache}}\nif [ ! -f \"$cache/prog\" ]; then\n  cat runtime/fake.h >/dev/null\n  echo \"$top/runtime/fake.h\" >>reads.log\n  mkdir -p \"$cache\" && echo built >\"$cache/prog\"\nfi\ncat src/main.byn >/dev/null\necho \"$top/src/main.byn\" >>reads.log\n{tail}echo \"fake part $2: done\"\n"
+}
+
+/// A fake checkout for one test: lists with three `env` rows (PATH, BAYAN_EXE and TEST_SH_RUNTIME), the fake
+/// scripts/test.sh ending in `tail`, the header and source it reads, a warm user program cache, and the fake strace
+/// in bin/. Its store, `<root>-store`, holds the recorder-proven marker unless `proven` is false.
+string fakeRoot(string name, by string tail, as bool proven) uses fs, alloc, process {
+    let root = scratch(name)
+    write(root, for: listsFile, as: "env\tPATH\tthe part finds its programs through it\nenv\tBAYAN_EXE\tthe part runs this driver\nenv\tTEST_SH_RUNTIME\ta listed variable the caller lacks\n")
+    write(root, for: "scripts/test.sh", as: fakeTestSh(tail))
+    write(root, for: "runtime/fake.h", as: "/* the compiler header a fresh build reads */\n")
+    write(root, for: "src/main.byn", as: "i32 main() { return 0 }\n")
+    write(root, for: "docs/secret.md", as: "a file no list declares\n")
+    write(root, for: "user-cache/prog", as: "built earlier\n")
+    write(root, for: "bin/strace", as: fakeStrace)
+    let mode: List<string> = ["+x", Path.combine(root, "bin/strace")]
+    let r = Io.run("chmod", mode.span) catch { panic("cannot run chmod") }
+    assert(r.exitCode == 0)
+    let store = scratch($"{name}-store")
+    write(store, for: $"v1/{provenName}", as: "strace: fake\nkernel: fake\ndate: fake\n") if proven
+    return root
+}
+
+/// The fake root's store.
+string storeOf(string root) uses alloc {
+    return $"{root}-store"
+}
+
+/// One recordRun of `part` in the fake root with its fake strace and this process's BAYAN_EXE and names.
+i32 fakeRun(string part, at string root, to ref List<string> lines) uses alloc, clock, console, env, fs, process {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    var why = ""
+    let caller = callerNames(to: ref why)
+    assert(why == "")
+    let code = recordRun(part, at: root, by: Path.combine(root, "bin/strace"), as: storeOf(root), through: exe, from: caller, to: ref lines)
+    for line in lines { print(line) }
+    return code
+}
+
+/// The run's log directory (the one under `<root>/tmp/result-record`), "" when none.
+string logsOf(string root) uses alloc, fs {
+    let dir = Path.combine(Path.combine(root, "tmp"), "result-record")
+    let listed = Io.listDir(dir) catch { return "" }
+    for name in listed { return Path.combine(dir, name) }
+    return ""
+}
+
+/// The variable names of an `env` dump.
+List<string> dumpNames(string text) uses alloc {
+    var result = List<string>()
+    for line in text.parts(by: "\n") {
+        let at = line.position("=", from: 0) ?? -1
+        result.append($"{line[0..at]}") if at > 0
+    }
+    return result
+}
+
+/// Whether `lines` holds `line` exactly.
+bool holds(List<string> lines, at string line) {
+    for other in lines {
+        return true if other == line
+    }
+    return false
+}
+
+/// Whether this host runs the tests' sh fakes (not on Windows); prints the skip when not.
+bool fakesRun() uses console {
+    if Target.os == "windows" {
+        print("skipped: the fake strace and the fake scripts/test.sh are sh scripts, and Windows runs no sh here; verification is Linux only (R12)")
+        return false
+    }
+    return true
+}
+
+test "the recorder argv is -f -o <trace> bash scripts/test.sh --only <part>, with no -e filter (T13, R27)" {
+    let args = traceArgs("/logs/trace", for: "/repo/scripts/test.sh", as: "golden")
+    assert(args.length == 7)
+    assert(args[0] == "-f")
+    assert(args[1] == "-o")
+    assert(args[2] == "/logs/trace")
+    assert(args[3] == "bash")
+    assert(args[4] == "/repo/scripts/test.sh")
+    assert(args[5] == "--only")
+    assert(args[6] == "golden")
+    return unless fakesRun()
+    // what the recorder was really handed, as the fake strace wrote it
+    let root = fakeRoot("argv", by: "", as: true)
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 0)
+    let handed = outLines(read(Path.combine(logsOf(root), "trace.argv")))
+    print($"{handed.length} recorder args")
+    assert(handed.length == 7)
+    assert(handed[0] == "-f" && handed[1] == "-o" && handed[3] == "bash" && handed[5] == "--only" && handed[6] == "golden")
+    for arg in handed { assert(!arg.startsWith("-e")) }
+    gone(root)
+    gone(storeOf(root))
+}
+
+test "a part not among the five is a usage error, exit 2, before anything runs (T13)" {
+    var lines = List<string>()
+    let code = recordRun("goldens", at: ".", by: "/nonexistent/strace", as: "/nonexistent/store", through: "/nonexistent/bayan", from: List<string>(), to: ref lines)
+    assert(code == 2)
+    assert(lines.length == 1)
+    assert(lines[0] == usageLine())
+    for part in partNames { assert(partKnown(part)) }
+    // the CLI says the same on every host, the usage checked before the host
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    assert(exe != "")
+    let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "nosuch"]
+    let r = Io.run(exe, run.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(outLines(r.stdout).length == 1)
+    assert(r.stdout.startsWith("usage: "))
+}
+
+test "the part's environment is only the env rows with the caller's values, a fresh BAYAN_CACHE and BAYAN_RESULT_CACHE=off (T13, R4, R6)" {
+    return unless fakesRun()
+    let root = fakeRoot("env", by: "", as: true)
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 0)
+    let logs = logsOf(root)
+    let dump = read(Path.combine(logs, "trace.env"))
+    let names = dumpNames(dump)
+    print($"{names.length} variables in the part's environment")
+    // what the shell adds itself, then the list and the two the tool sets; nothing else of the caller's
+    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE"]
+    for name in names {
+        print($"unexpected in the part's environment: {name}") unless holds(own, at: name)
+        assert(holds(own, at: name))
+    }
+    // a variable the caller has and the list does not name does not reach the part
+    var why = ""
+    let caller = callerNames(to: ref why)
+    var unlisted = ""
+    for name in caller {
+        if unlisted == "" && !holds(own, at: name) { unlisted = name }
+    }
+    print($"unlisted caller variable: {unlisted}")
+    assert(unlisted != "")
+    assert(!holds(names, at: unlisted))
+    // a listed variable keeps the caller's value; a listed one the caller lacks stays absent
+    assert(dump.contains($"\nPATH={Env.get("PATH") ?? ""}\n") || dump.startsWith($"PATH={Env.get("PATH") ?? ""}\n"))
+    assert(dump.contains($"BAYAN_EXE={Env.get("BAYAN_EXE") ?? ""}\n"))
+    assert(Env.get("TEST_SH_RUNTIME") is null)
+    assert(!holds(names, at: "TEST_SH_RUNTIME"))
+    assert(dump.contains($"BAYAN_CACHE={Path.combine(logs, "bayan-cache")}\n"))
+    assert(dump.contains("BAYAN_RESULT_CACHE=off\n"))
+    gone(root)
+    gone(storeOf(root))
+}
+
+test "BAYAN_EXE not set, missing or not executable is exit 2 naming it, and nothing builds or runs (T13)" {
+    return unless fakesRun()
+    let root = fakeRoot("exe", by: "", as: true)
+    var why = ""
+    let caller = callerNames(to: ref why)
+    let strace = Path.combine(root, "bin/strace")
+    let plain = Path.combine(root, "runtime/fake.h")
+    let missing = Path.combine(root, "no-bayan")
+    let bad: List<string> = ["", missing, plain]
+    for exe in bad {
+        var lines = List<string>()
+        let code = recordRun("golden", at: root, by: strace, as: storeOf(root), through: exe, from: caller, to: ref lines)
+        for line in lines { print(line) }
+        assert(code == 2)
+        assert(lines.length == 1)
+        assert(lines[0].contains("BAYAN_EXE"))
+        assert(exe == "" || lines[0].contains(exe))
+        assert(lines[0].contains("builds nothing"))
+    }
+    assert(!Fs.fileExists(Path.combine(root, "runs.log")))
+    assert(logsOf(root) == "")
+    gone(root)
+    gone(storeOf(root))
+}
+
+test "without the recorder-proven marker the run refuses, exit 2 naming the marker, and nothing runs (T13, R12, R19, R21)" {
+    return unless fakesRun()
+    let root = fakeRoot("marker", by: "", as: false)
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 2)
+    assert(lines.length == 1)
+    assert(lines[0].contains(Path.combine(Path.combine(storeOf(root), "v1"), provenName)))
+    assert(!Fs.fileExists(Path.combine(root, "runs.log")))
+    // a store inside the checkout is refused before any marker is looked for (R21)
+    let inner = Path.combine(root, "store")
+    write(inner, for: $"v1/{provenName}", as: "strace: fake\n")
+    assert(markerRefusal(root, at: inner).contains("inside the checkout"))
+    // with the marker the same run goes ahead
+    write(storeOf(root), for: $"v1/{provenName}", as: "strace: fake\nkernel: fake\ndate: fake\n")
+    var again = List<string>()
+    assert(fakeRun("golden", at: root, to: ref again) == 0)
+    assert(Fs.fileExists(Path.combine(root, "runs.log")))
+    gone(root)
+    gone(storeOf(root))
+}
+
+test "verify's lines pass through unchanged and its exit code is the run's: an undeclared read is exit 1 (T13, R27)" {
+    return unless fakesRun()
+    let root = fakeRoot("undeclared", by: "cat docs/secret.md >/dev/null\necho \"$top/docs/secret.md\" >>reads.log\n", as: true)
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 1)
+    // the same trace through verify directly prints exactly the lines the run ended with
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
+    let verify: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(logsOf(root), "trace"), top]
+    let v = Io.run(exe, verify.span) catch { panic($"cannot run {exe}") }
+    assert(v.exitCode == 1)
+    let want = verbatimLines(v.stdout)
+    assert(want.length > 0)
+    assert(want[0] == "UNDECLARED: golden docs/secret.md")
+    assert(lines.length >= want.length)
+    let at = lines.length - want.length
+    for i in 0..want.length { assert(lines[at + i] == want[i]) }
+    // a clean part ends with verify's one summary line, exit 0
+    let clean = fakeRoot("clean", by: "", as: true)
+    var ok = List<string>()
+    assert(fakeRun("golden", at: clean, to: ref ok) == 0)
+    assert(ok[ok.length - 1] == "verify golden: 2 reads, 0 exec, 0 lookup-failed, 0 list, 0 writes, 0 creates, 0 network, every read declared")
+    gone(root)
+    gone(storeOf(root))
+    gone(clean)
+    gone(storeOf(clean))
+}
+
+test "a part failing under the trace reruns once untraced with the same environment; that result is reported, nothing is stored, the trace is verified (T13, R26)" {
+    return unless fakesRun()
+    let root = fakeRoot("rerun", by: "[ -f under-trace ] && { echo 'fake part: fails under the trace'; exit 1; }\n", as: true)
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 0)
+    assert(holds(outLines(read(Path.combine(root, "runs.log"))), at: "golden traced"))
+    assert(outLines(read(Path.combine(root, "runs.log"))).length == 2)
+    assert(outLines(read(Path.combine(root, "runs.log")))[1] == "golden untraced")
+    assert(lines[0].startsWith("traced golden: exit 1"))
+    assert(lines[1] == "rerun golden untraced: exit 0")
+    assert(holds(lines, at: "fake part golden: done"))
+    assert(holds(lines, at: "result golden: pass (the untraced rerun, never stored; the traced run's trace is still verified (R26))"))
+    assert(lines[lines.length - 1].startsWith("verify golden: "))
+    // the same environment both times (the shell's own SHLVL, _ and PWD aside)
+    let first = dumpNames(read(Path.combine(root, "env.1.log")))
+    let second = dumpNames(read(Path.combine(root, "env.2.log")))
+    for name in first { assert(holds(second, at: name)) }
+    for name in second { assert(holds(first, at: name)) }
+    assert(read(Path.combine(root, "env.2.log")).contains($"BAYAN_CACHE={Path.combine(logsOf(root), "bayan-cache")}\n"))
+    // nothing stored: the store holds the marker alone
+    let v1 = Io.listDir(Path.combine(storeOf(root), "v1")) catch { panic("cannot list the store") }
+    assert(v1.length == 1)
+    assert(v1[0] == provenName)
+    // a part failing both times is reported failed, rerun once only, and still verified
+    let both = fakeRoot("rerun-fail", by: "echo 'fake part: fails'\nexit 1\n", as: true)
+    var failed = List<string>()
+    assert(fakeRun("golden", at: both, to: ref failed) == 0)
+    assert(outLines(read(Path.combine(both, "runs.log"))).length == 2)
+    assert(holds(failed, at: "result golden: fail (the untraced rerun, never stored; the traced run's trace is still verified (R26))"))
+    assert(failed[failed.length - 1].startsWith("verify golden: "))
+    gone(root)
+    gone(storeOf(root))
+    gone(both)
+    gone(storeOf(both))
+}
+
+test "this tool never stores or admits: its code names neither command (T13, R26)" {
+    let source = read("tools/selfhost/result-record.byn")
+    let end = source.position("\ntest \"", from: 0) ?? -1
+    assert(end > 0)
+    let code = source[0..end]
+    assert(!code.contains("\"store\""))
+    assert(!code.contains("\"admit\""))
+}
+
+test "the trace holds the compiler's reads though the user's program cache already holds the part's program (T13, R6)" {
+    // off Linux the trace is the fake strace's, written from the reads the fake part logged; the real-trace proof is
+    // the dispatcher's on wp1's Debian WSL
+    return unless fakesRun()
+    let root = fakeRoot("warm", by: "", as: true)
+    // the control: run with the user's warm cache, the part builds nothing and reads no header
+    let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
+    var warm: Map<string, string?> = []
+    warm["BAYAN_CACHE"] = Path.combine(top, "user-cache")
+    let control: List<string> = [Path.combine(top, "scripts/test.sh"), "--only", "golden"]
+    let c = Io.run("bash", control.span, directory: top, env: warm, timeout: Millis(60000)) catch { panic("cannot run bash") }
+    assert(c.exitCode == 0)
+    assert(!read(Path.combine(top, "reads.log")).contains("runtime/fake.h"))
+    var lines = List<string>()
+    let code = fakeRun("golden", at: root, to: ref lines)
+    assert(code == 0)
+    let trace = read(Path.combine(logsOf(root), "trace"))
+    print(trace)
+    assert(trace.contains($"4242  openat(AT_FDCWD, \"{top}/runtime/fake.h\", O_RDONLY) = 3"))
+    // the program was built into the run's own new cache, not taken from the user's
+    assert(Fs.fileExists(Path.combine(Path.combine(logsOf(root), "bayan-cache"), "prog")))
+    assert(read(Path.combine(top, "user-cache/prog")) == "built earlier\n")
+    gone(root)
+    gone(storeOf(root))
+}
+
+test "off Linux or without strace the run says what is missing in one line, exit 2 (T13, R12)" {
+    assert(hostMissing("macos", at: "").contains("Linux"))
+    assert(hostMissing("windows", at: "").contains("windows"))
+    assert(hostMissing("linux", at: "").contains("no strace on PATH"))
+    assert(hostMissing("linux", at: "/usr/bin/strace") == "")
+    var why = ""
+    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
+    if hostMissing(Target.os, at: strace) == "" {
+        print("this host records; the CLI's missing-host branch is not judged here")
+        return
+    }
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    assert(exe != "")
+    let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden"]
+    let r = Io.run(exe, run.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    print(r.stdout)
+    assert(r.exitCode == 2)
+    assert(outLines(r.stdout).length == 1)
+    assert(outLines(r.stdout)[0] == hostMissing(Target.os, at: strace))
+}
+
+test "on Linux a real strace -f -o trace of a part prefixes every line with its pid and holds the compiler's read (T13, R27)" {
+    if Target.os == "windows" {
+        print("skipped: verification records with Linux strace only, and Windows has none (R12)")
+        return
+    }
+    var why = ""
+    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
+    let missing = hostMissing(Target.os, at: strace)
+    if missing != "" {
+        print($"skipped: {missing}")
+        return
+    }
+    let root = fakeRoot("real", by: "", as: true)
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    let caller = callerNames(to: ref why)
+    var lines = List<string>()
+    let code = recordRun("golden", at: root, by: "strace", as: storeOf(root), through: exe, from: caller, to: ref lines)
+    for line in lines { print(line) }
+    // the fixture's lists declare no system path, so verify may print UNDECLARED for bash's own reads; it parsed
+    assert(code == 0 || code == 1)
+    let trace = read(Path.combine(logsOf(root), "trace"))
+    assert(trace.contains("runtime/fake.h"))
+    for line in trace.parts(by: "\n") {
+        continue if line == ""
+        assert(line.bytes[0] >= '0' && line.bytes[0] <= '9')
+    }
+    gone(root)
+    gone(storeOf(root))
+}
+
+i32 main(ReadOnlySpan<string> argv) {
+    if argv.length < 1 || argv.length > 2 || !partKnown(argv[0]) {
+        print(usageLine())
+        return 2
+    }
+    var why = ""
+    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
+    let missing = hostMissing(Target.os, at: strace)
+    if missing != "" {
+        print(missing)
+        return 2
+    }
+    let caller = callerNames(to: ref why)
+    if why != "" {
+        print(why)
+        return 2
+    }
+    var lines = List<string>()
+    let root = argv.length > 1 ? argv[1] : "."
+    let code = recordRun(argv[0], at: root, by: "strace", as: storeDir(), through: Env.get("BAYAN_EXE") ?? "", from: caller, to: ref lines)
+    for line in lines { print(line) }
+    return code
+}
