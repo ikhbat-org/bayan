@@ -1592,7 +1592,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/selfhost/result-cache.byn:2272-2275 — a test assumes XDG_CACHE_HOME is unset; set or clear it in the test (review d222e4b71..14727b278).
 - tools/selfhost/result-cache.byn:2262-2268 — the chmod-000 test fails when run as root; skip it under uid 0 (review d222e4b71..14727b278).
 - src/semantics/compile.byn:1124 — the `.unitDecl` arm skips the attribute check other decls get (review d222e4b71..14727b278; spec 028).
-- L050 (`scripts/evals/llm-eval.test.sh L050`) took 774 s alone at load 14 on mb1 (511 passed); `laws-check.js --run` times a law out at 600 s, so it reads as failing under load. Raise its timeout or run it on wp1 (2026-11-30).
+- L050 (`scripts/evals/llm-eval.test.sh L050`) took 774 s alone at load 14 on mb1 (511 passed); `laws-check.js --run` times a law out at 600 s, so it reads as failing under load. Raise its timeout or run it on wp1 (2026-11-30). Fixed by fix/l050-speed (merged f2f7024a1, 2026-12-01); laws run on the branch: L050 holds.
 - tools/selfhost/result-cache.byn:1410, :1468-1480 — R21 judges `dir` only; a symlinked `dir/v1`, `parts` or `tmp` into the checkout gets staged entries, renames and removes inside it, and the check is check-then-use (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:1048 physicalPath — every `Fs.realPath` failure counts as missing, EACCES/ELOOP included, so a link behind an unsearchable prefix is judged by its text (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:2276-2285 — the R21 test checks `why` once after two `ln` runs; check it after each (review 14727b278..7dc278cf5).
