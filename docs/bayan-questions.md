@@ -54,7 +54,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1287 | 0.4.0 audit 05 (B): the failing path of a `try` or `catch` on a call of a `never … fails` function | see the entry | the failing path starts unreachable, as in csharp-final and dev | the user (designer) |
 | Q1288 | 0.4.0 audit 10 #2: restore the frontend skip for multi-module scripts with a full key | see the entry | a script that imports a module of its own is compiled on every run and never remembered | the user (designer) |
 | Q1289 | 0.4.0 audit 07 #3/#4: a `Span` argument or slice from a value that is not a writable place | see the entry | rejected, like a direct write: `fill(make())` and `fill(m["a"])` give BYN2106, `fill(m["a"][0..2])` gives a `ReadOnlySpan` (BYN2202) | the user (designer) |
-| Q1290 | 020 R14: the one whole-suite key hashes the selection map | see the entry | scripts/selfhost/test-map.tsv is a declared `input` row of the key | the user (designer) |
 
 ### Q60
 
@@ -228,9 +227,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1289. **0.4.0 audit 07 #3/#4 (fix/audit-040-highs-2): a writable `Span` from a value that is not a writable place.** The fix checks the operand of every `List`/array → `Span` argument conversion, and of every non-span slice, with the rule a direct element write uses. Besides `let` places it now rejects temporaries (`fill(make())`, accepted on dev) and map values (`fill(m["a"])`; `m["a"][0] = 9` was already BYN2106 on dev). Spec §5 (`List<T>` → `Span<T>`, implicit only as a function argument) does not say which operands qualify. *Conservative option in force:* rejected, pinned by `tests/cases/diag/span-arg-not-a-place`. *Other option:* accept temporaries, since a write into a dropped value harms nothing. Status: open.
 
-### Q1290
-
-1290. **020 R14: the cache "never reads the selection map", but the one whole-suite key (T6) hashes scripts/selfhost/test-map.tsv, because the scripts part reads it (scripts/selfhost/preflight.test.sh:105); per-part keys would let the other parts ignore map edits.** *Current choice (owner, 2026-11-30):* the map is a declared `input` row of scripts/selfhost/result-cache.tsv, pinned by the "the cache never selects" test (T10, R14) in tools/selfhost/result-cache.byn. Status: open. The map is hashed twice: once in `group scripts` (keyGroups) and once by its `input` row, which adds no key coverage; the row documents the dependency, and the R14 test checks the map line changes, not that it is the only line to change.
 
 ## Self-hosting ports (specs 009 and 010)
 
