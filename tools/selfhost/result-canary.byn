@@ -4,9 +4,11 @@
 // failed lookup (absent), a directory listing, a link, and each through a child, a grandchild and a statically
 // linked child, plus a relative open after a chdir in a child, an openat relative to a directory fd and a read
 // through a relative symlink — one test block builds a probe program in a fresh scratch directory under tmp/,
-// records it with `strace -f -e trace=file,process,network -o <trace>` (the format T11's `parse-trace` reads and
-// T13's runner records: every line prefixed with its pid, which the parse requires of a line after a prefixed one,
-// and no `-ff`), and asserts the probe's target path is in the parsed observed list with its kind, absolute. A
+// records it with `strace -f -o <trace>` (the format the spec's R27, the plan's step 5 and T13's runner name: every
+// line prefixed with its pid, which the parse requires of a line after a prefixed one, and no `-ff`), unfiltered —
+// an `-e trace=` filter hides whole classes of calls, and `getdents64` is a `desc` call, not a `file` one, which
+// the wp1 Debian run found as the listing canary failing exactly there — and asserts the probe's target path is in
+// the parsed observed list with its kind, absolute. A
 // twelfth block is the wrong-path control: a path the probe did not touch is absent from the list, so the check is
 // not vacuous.
 // The probe sources are handed to their compiler as absolute paths: cc and zig run in the probe's scratch directory,
@@ -40,10 +42,11 @@
 // result-cache.byn resolves (`BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else
 // `~/.cache/bayan-results`) and refuses one inside the checkout or a `v1` that is a symlink (R21); both, and a
 // usage error, exit 2.
-// If the strace a host runs prints a line the T11 parse does not read (say an `exit_group(N) = ?` that
-// `-e trace=process` adds), every canary fails by design and its failure line names the first such line: a
-// recorder format the parse cannot judge has been found before the first nightly, and the fix belongs to
-// result-cache.byn, not here.
+// The unfiltered trace's noise is no trouble for that parse: a call it does not know (mmap, brk, close, …) is
+// counted and ignored, an `exit_group(N) = ?` and the `+++ exited +++` note are read, and the one line shape it
+// refuses — a call with no ` = ` result at all — is one a recorded strace never prints; a parse-level test feeds a
+// synthetic unfiltered trace of the listing probe through the same `parse-trace` and asserts the listing is
+// observed, so a recorder that stops observing a kind fails on any host before the first trace of the night.
 // Run the tests with `BAYAN_EXE=<bayan> <bayan> test tools/selfhost/result-canary.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-canary.byn -- prove [store dir]
 
@@ -337,18 +340,19 @@ List<string> probeArgs(string scratch, by List<string> rest) uses alloc {
     return args
 }
 
-/// The `strace` argv that records the probe `probe` in its scratch directory `scratch`, its trace at `trace`: the
-/// probe path, then the probe's own argv.
+/// The `strace` argv that records the probe `probe` in its scratch directory `scratch`, its trace at `trace`:
+/// `strace -f -o`, unfiltered — an `-e trace=` filter would hide whole classes of calls, and `getdents64` is a
+/// `desc` call, not a `file` one, which the wp1 run found as the listing canary failing exactly there — then the
+/// probe path and the probe's own argv.
 List<string> recordArgs(string scratch, at string trace, from string probe, by List<string> rest) uses alloc {
-    var args: List<string> = ["-f", "-e", "trace=file,process,network", "-o", trace, probe]
+    var args: List<string> = ["-f", "-o", trace, probe]
     for extra in probeArgs(scratch, by: rest) { args.append($"{extra}") }
     return args
 }
 
 /// Records the probe `probe` in `scratch` under `strace -f -o <trace>` the way the nightly runner records a part
-/// (T13): one trace, every line prefixed with its pid, the file, process and network calls only, no `-ff`. The probe
-/// runs in its scratch directory with its own argv (scratch first, then `rest`); "" when it ran, the failure line
-/// when it did not.
+/// (T13): one trace, every line prefixed with its pid, no filter and no `-ff`. The probe runs in its scratch
+/// directory with its own argv (scratch first, then `rest`); "" when it ran, the failure line when it did not.
 string canaryRecord(string scratch, at string probe, by List<string> rest, to ref string trace) uses alloc, process {
     trace = Path.combine(scratch, "trace")
     let args = recordArgs(scratch, at: trace, from: probe, by: rest)
@@ -908,21 +912,20 @@ test "the compile argv's source path is absolute, though the compiler runs in th
     gone(scratch)
 }
 
-test "the strace argv is -f -e trace=file,process,network -o <trace> <probe> <scratch> <rest...> (R19)" {
+test "the strace argv is -f -o <trace> <probe> <scratch> <rest...> (R19)" {
     // the wp1 Debian run found the probes recorded without their scratch directory as argv[1], so each returned 2
-    // at once and strace passed that exit on as its own; the argv is one pure function's, so it cannot drift from
-    // what the recorder runs or the smoke test hands a probe
+    // at once, and then found the `-e trace=file,process,network` filter hiding every `getdents64` (a `desc` call,
+    // not a `file` one), so the listing canary never saw its listing; the argv is one pure function's, so it
+    // cannot drift from what the recorder runs or the smoke test hands a probe
     let rest: List<string> = ["/scratch/static-child"]
     let args = recordArgs("/scratch", at: "/scratch/trace", from: "/scratch/probe", by: rest)
-    assert(args.length == 8)
+    assert(args.length == 6)
     assert(args[0] == "-f")
-    assert(args[1] == "-e")
-    assert(args[2] == "trace=file,process,network")
-    assert(args[3] == "-o")
-    assert(args[4] == "/scratch/trace")
-    assert(args[5] == "/scratch/probe")
-    assert(args[6] == "/scratch")
-    assert(args[7] == "/scratch/static-child")
+    assert(args[1] == "-o")
+    assert(args[2] == "/scratch/trace")
+    assert(args[3] == "/scratch/probe")
+    assert(args[4] == "/scratch")
+    assert(args[5] == "/scratch/static-child")
 }
 
 test "every probe runs to exit 0 with the argv the recorder passes it, off Linux too (R19)" {
@@ -957,6 +960,35 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
         assert(run.exitCode == 0)
         gone(dir)
     }
+}
+
+test "an unfiltered strace -f -o trace of the listing probe observes the listing (R19)" {
+    // getdents64 sits in strace's `desc` class, not `file`, so the filter the wp1 run started with hid every
+    // listing; the recorder is unfiltered and the parse counts and ignores the calls it does not know, so this feeds
+    // a synthetic unfiltered trace of the listing probe — pid-prefixed from execve to exit — through the same
+    // parse-trace the canaries use, and asserts the listing is observed
+    let dir = canaryScratch("unfiltered")
+    let probe = Path.combine(dir, "probe")
+    let listed = Path.combine(dir, "dir")
+    var text = StrBuf()
+    text.append($"8801  execve(\"{probe}\", [\"{probe}\", \"{dir}\"], 0x0 /* 40 vars */) = 0\n")
+    text.append($"8801  chdir(\"{dir}\") = 0\n")
+    text.append("8801  brk(NULL) = 0x55d000000000\n")
+    text.append("8801  mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f00abc000\n")
+    text.append($"8801  openat(AT_FDCWD, \"{listed}\", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 3\n")
+    text.append("8801  fstat(3, {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0\n")
+    text.append("8801  getdents64(3, 0x55d000010, 0x1000) = 48\n")
+    text.append("8801  close(3) = 0\n")
+    text.append("8801  exit_group(0) = ?\n")
+    text.append("8801  +++ exited with 0 +++\n")
+    write(dir, for: "trace", as: text.finish())
+    var why = ""
+    let lines = canaryObserved(Path.combine(dir, "trace"), to: ref why)
+    print(shown(lines))
+    assert(why == "")
+    assert(holds(lines, at: $"exec {probe}"))
+    assert(holds(lines, at: $"list {listed}"))
+    gone(dir)
 }
 
 test "the recorder-proven marker is written when every canary passes and removed when one fails (R12, R19)" {
