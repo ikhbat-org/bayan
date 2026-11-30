@@ -83,6 +83,7 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): result-record.byn's "never stores or admits" test (~688-695) greps the source for literals; a store through a helper or a renamed sub-command would pass it.
 - Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): verify refuses a `[scratch]` whose real path leaves `<root>/tmp`, so a host with `tmp/` symlinked to a scratch disk can never verify (result-cache.byn verify scratch check).
 - Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): `sweepRuns` (tools/selfhost/result-record.byn) does not refuse a symlinked `tmp/result-record`; it would delete entries older than 24 h in the link target and write CACHEDIR.TAG there (the store has an R21 guard for this).
+- Review 2026-12-01 re-review LOW, pre-existing (fix/review-2026-12-01-2): outside the run scratch the trace parser folds `..` by text (`normalized`, tools/selfhost/result-cache.byn), so `<link>/../x` through a symlink elsewhere in the checkout is judged by its text, not by where it lands.
 
 ## Later
 
