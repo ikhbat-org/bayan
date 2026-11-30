@@ -33,6 +33,7 @@ env	ZIG_GLOBAL_CACHE_DIR	src/driver/goldenexport.byn passes it to cli cases' zig
 input	tools	scripts/bayan-tool.sh runs tools/<name>.byn for scripts/quality/coverage.sh (coverage-gate) and for the script tests that call it
 input	tests/quality-baseline.json	scripts/quality/coverage.sh ratchets the bayan part's coverage against it under --coverage
 input	tests/cases/inputs	scripts/ci/input-blobs.test.sh (scripts part) checks every tracked store file, named by a case or not, against its name (from its git blob)
+input	scripts/selfhost/test-map.tsv	scripts/selfhost/preflight.test.sh (scripts part) checks the selectors the real map gives; selection itself never reaches the cache (R14)
 root	zig * lib_dir	zig's install directory: the lib_dir `zig env` prints holds the libc headers, compiler_rt and std sources every zig cc build reads; the executable is hashed apart
 root	cc macos /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain	the Xcode toolchain the /usr/bin/cc shim runs (clang, its resource headers, ld) when xcode-select points at Xcode
 root	cc macos /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs	the macOS SDK the Xcode clang compiles against (headers, libSystem .tbd stubs)
