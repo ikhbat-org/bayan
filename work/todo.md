@@ -84,6 +84,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): verify refuses a `[scratch]` whose real path leaves `<root>/tmp`, so a host with `tmp/` symlinked to a scratch disk can never verify (result-cache.byn verify scratch check).
 - Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): `sweepRuns` (tools/selfhost/result-record.byn) does not refuse a symlinked `tmp/result-record`; it would delete entries older than 24 h in the link target and write CACHEDIR.TAG there (the store has an R21 guard for this).
 - Review 2026-12-01 re-review LOW, pre-existing (fix/review-2026-12-01-2): outside the run scratch the trace parser folds `..` by text (`normalized`, tools/selfhost/result-cache.byn), so `<link>/../x` through a symlink elsewhere in the checkout is judged by its text, not by where it lands.
+- Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): verify resolves symlinks under the run scratch at verify time, not call time, so a link the part makes, reads through and deletes (or re-points) is judged by its final state; a deleted link excuses the read (tools/selfhost/result-cache.byn observed).
+- Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): `foldedPath` (tools/selfhost/result-cache.byn) walks physically only when the text-folded path ends under the scratch; a path entering the scratch, following a link and climbing out with `..` is folded as text.
 
 ## Later
 
