@@ -99,6 +99,7 @@ blocks of `src/driver/bounds.byn` (release gate, second line).
 | MEDIUM | `.cache/bayan/<sha>` from `pinned-bayan.sh` never evicted | fixed, T2: newest 3 kept, `src` dropped |
 | MEDIUM | 47,228 empty 6-char dirs in `$TMPDIR`, creator unknown | open: investigate |
 | LOW | `land.sh` leaves `tmp/land-*`; `dotnet-diagnostic-*` sockets; old pre-v1 cache | cleanup script; todo |
+| — | Test result store (spec 020, `tools/selfhost/result-cache.byn`, `~/.cache/bayan-results` or `BAYAN_RESULT_CACHE_DIR`) | bounded by construction (R22): `BAYAN_RESULT_CACHE_MAX_MB` cap, 512 MB when unset, evicted least recently used across parts after every write; at most 8 entries per part; staging older than 24 h swept; entries written to staging and moved in by an atomic rename; the store root carries `CACHEDIR.TAG`; in the *Release gate* (the four `(R22)` blocks) |
 
 ## Release gate
 
@@ -110,6 +111,7 @@ these fail:
 "$BAYAN_EXE" test --package src src/driver --only 'bound: '       # CLI capture, cache eviction, walks, timeouts
 "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks  # inputs hash skips links
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
+"$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 
@@ -141,6 +143,8 @@ at 780,342 bytes of `.byn` (package `selfhost` 3,441,419 bytes); at bd0ba8688 sr
 up to the next 10. Linux (560) and Windows (1,700) are unchanged.
 
 The third line runs the cli cases `TheInputsHashDoesNotFollowLinks` and `-2` (the M4 row, exported from the C# tests before 019b); the gate fails unless both passed.
+
+The fifth line runs the four `(R22)` test blocks of `tools/selfhost/result-cache.byn` (spec 020 T17): a size cap of 0 or not a whole number is a usage error; nine stores for one part leave eight; a store over its cap is evicted least recently used first, across parts; staging older than 24 hours is swept. They run offline on every host, and the gate fails unless all four passed.
 
 The last line is the `src/driver/golden.byn` test block "a run over tests/cases keeps the runner and each worker
 under 15 MB and leaves no scratch directory" (spec 019 R9): a run of `$BAYAN_EXE test tests/cases` keeps the runner and
