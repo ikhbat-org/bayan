@@ -140,3 +140,52 @@ test "binder t29: expects after a tab or a line break, constant lists and spans,
         """
     assert t29s1Diags(in c) == expected
 }
+
+test "binder t29: unit declarations take their family, storage and scale (spec 028 T7)" {
+    let text = """
+        unit Grams(g): i64
+        unit Kilograms(kg) = 1000 g
+        public unit Tonnes = 1000 kg
+        unit Packets(pk): u32
+        unit Bytes(by): u64
+        unit Huge(hb) = 10_000_000_000_000_000_000 by
+
+        void main() {}
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let grams = makeType(.unitType, at: 0)
+    assert c.units[0].familyRoot == grams && c.units[0].scale == 1 && c.units[0].storage == prim(.i64)
+    assert c.units[1].familyRoot == grams && c.units[1].scale == 1000 && c.units[1].storage == prim(.i64)
+    assert c.units[2].familyRoot == grams && c.units[2].scale == 1_000_000 && c.units[2].isPublic
+    assert c.units[2].symbol == "" && !c.units[1].isPublic
+    assert c.units[3].storage == prim(.u32)
+    assert c.units[5].familyRoot == makeType(.unitType, at: 4) && c.units[5].storage == prim(.u64)
+    assert c.units[5].scale == 10_000_000_000_000_000_000
+}
+
+test "binder t29: unit declarations with a bad storage, factor, symbol or cycle (spec 028 T7)" {
+    let text = """
+        unit Grams(g): i64
+        unit Weight(wt): bool
+        unit Neg(ng) = -2 g
+        unit Half(hf) = n g
+        unit Huge(hg) = 10_000_000_000_000_000_000 g
+        unit Self(sf) = 2 sf
+        unit Late(lt) = 2 sf
+        unit Light(li) = 2 wt
+
+        void main() {}
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2237 unit `Weight` needs an integer storage type, not `bool`
+        BYN2238 unit `Neg`: the factor `-2` is not an integer above 1
+        BYN2238 unit `Half`: the factor `n` is not an integer above 1
+        BYN2238 unit `Huge`: the scale does not fit `i64`
+        BYN2238 unit `Self`: the declaration is part of a cycle
+
+        """
+    assert t29s1Diags(in c) == expected
+    assert isError(c.units[6].storage) && isError(c.units[7].storage)
+}

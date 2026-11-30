@@ -158,3 +158,16 @@ test "typeresolve t29: a type of an imported module that it does not have" {
     let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
     assert t29s2bDiags(in c) == "BYN2002 unknown type `m.Nope`\nBYN2005 `Hidden` is not visible here\n"
 }
+
+test "typeresolve t29: unit names as types, imported ones only when public (spec 028 T7)" {
+    var files = List<StdSource>()
+    files.append(StdSource { path: "m/a.byn", text: "public unit Grams(g): i64\nunit Secret(sc): i64\n" })
+    var bytes = List<u8>()
+    for b in "import std.m\n\nunit Cents: i64\n\nvoid a(Cents x) {}\nvoid b(m.Grams x) {}\nvoid c(m.Secret x) {}\n\nvoid main() {}\n".bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("a.byn", from: move bytes))
+    let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
+    assert t29s2bDiags(in c) == "BYN2005 `Secret` is not visible here\n"
+}

@@ -1,0 +1,2 @@
+unit Grams(g): i64
+unit Bad(b) = 0 g
