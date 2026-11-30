@@ -81,6 +81,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): `shadowRun` returns 2 mid-loop when `takeLock` fails, after earlier parts were already removed; the summary line and later SOUNDNESS checks are lost.
 - Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): tools/selfhost/result-record.byn: a traced run that hits `partLimit` (3 h) is followed by the untraced rerun with the same limit, so one part can take 6 h, the hosted job limit (T15 shards keep each part well under).
 - Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): result-record.byn's "never stores or admits" test (~688-695) greps the source for literals; a store through a helper or a renamed sub-command would pass it.
+- Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): verify refuses a `[scratch]` whose real path leaves `<root>/tmp`, so a host with `tmp/` symlinked to a scratch disk can never verify (result-cache.byn verify scratch check).
+- Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): `sweepRuns` (tools/selfhost/result-record.byn) does not refuse a symlinked `tmp/result-record`; it would delete entries older than 24 h in the link target and write CACHEDIR.TAG there (the store has an R21 guard for this).
 
 ## Later
 
