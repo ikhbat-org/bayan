@@ -1,0 +1,342 @@
+# Nightly result-cache run on dev (spec 020 T15; R13, R15, R21, R27): it proves the recorder (result-canary.byn), verifies every
+# part's reads under strace (result-record.byn), records the whole suite with BAYAN_RESULT_CACHE=record into its own store and
+# replays a copy of the store it restored against that run (result-cache.byn shadow). It never reuses a result: the cache is
+# only ever written here (R13; L070's guard allows `record` in this file alone).
+# Why a new workflow (plan, Nightly job): bench-nightly.yml keeps 2 jobs of at most 30 minutes, and one traced golden part alone
+# is over 5 hours; laws-nightly.yml is the laws' full tier and is called by release.yml as a required job, so a result-cache
+# failure would block a release and it records nothing; llm-eval-nightly.yml runs evals/llm, not the full suite. The bench
+# pattern's other limits are kept: early exit when dev has not moved since the last successful night (sha.txt in a cache, as
+# bench-nightly does), contents: read except the bar-commit job, the store through actions/cache, artifacts kept 14 days.
+# Timing, from ci.yml's hosted ubuntu-latest numbers: a golden shard of 12 is 481 s x 2.60 = 1,251 s of tests (26 min with its
+# 5-minute build), so the golden part is 12 x 1,251 s = 250 min untraced; the other parts are bayan 464 s + parity 122 s +
+# scripts 1,679 s (fast 366 s and slow 1,313 s) + runtime 7 s = 2,272 s = 38 min. result-record.byn traces with
+# `strace -f` and no filter, so the overhead used is +29% (T1, bayan-test01: +8.5% only with --seccomp-bpf, which it does not use).
+# - verify-golden: N = 4 shards (scripts/test.sh --shard i/4): 250 / 4 x 1.29 = 81 min traced, well under result-record's
+#   3-hour partLimit; with the build, strace and the canaries about 10 min more, about 91 min. A shard whose traced run fails
+#   is rerun untraced (63 min): 154 min at worst. timeout-minutes 180, about twice the estimate as ci.yml sets it. N = 2
+#   would be 161 min traced, 19 min under partLimit; N = 4 keeps each shard under half of it.
+# - verify-others: 38 x 1.29 = 49 min + 10 = 59 min; timeout-minutes 120.
+# - record: the whole suite untraced in one job (the store keys whole parts; a shard cannot be stored), 250 + 38 = 288 min + 10
+#   = 298 min. Twice that is over GitHub's 6-hour job limit, so timeout-minutes 350: 52 min over the estimate, 10 under 6 h.
+# - gate, bar, done: timeout-minutes 10 each.
+# A SOUNDNESS: or UNDECLARED: line fails its job; the `bar` rows the tools print go to the bar job, which appends the rows not
+# already in scripts/selfhost/result-cache.tsv, commits that file alone to dev and pushes with this workflow's token
+# (scripts/ci/result-cache-bar.sh: one rebase-and-retry, then the rows are printed for a human and the job fails). A push by
+# this token starts no other workflow. Traces may be several GB (the golden part's unfiltered strace), so they are uploaded
+# only when their job fails; the logs and the bar rows always.
+# The schedule fires only from the default branch (main), and the caches it saves are visible to runs on main only: dispatch
+# from main too. The cron is 19:00 UTC, clear of llm-eval 02:30, bench 03:00, laws 04:00 and ddc 05:00 (Mondays).
+name: result-cache-nightly
+
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: result-cache-nightly
+  cancel-in-progress: false
+
+jobs:
+  # dev's tip and whether it moved since the last successful night (tmp/result-cache-nightly-state/sha.txt, saved by `done`).
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.tip.outputs.sha }}
+      skip: ${{ steps.tip.outputs.skip }}
+    steps:
+      - name: Restore the last state
+        uses: actions/cache/restore@v4
+        with:
+          path: tmp/result-cache-nightly-state
+          key: result-cache-nightly-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: result-cache-nightly-state-
+      - name: Skip when dev has not moved
+        id: tip
+        shell: bash
+        run: |
+          sha=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/dev | cut -f1)
+          [ -n "$sha" ] || { echo "cannot read dev's tip" >&2; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ -f tmp/result-cache-nightly-state/sha.txt ] && [ "$(cat tmp/result-cache-nightly-state/sha.txt)" = "$sha" ]; then
+            echo "no new commits: dev is still at $sha"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The golden part under strace, one shard of 4 per job, each into its own fresh store (the verifier writes no entry).
+  verify-golden:
+    name: verify golden ${{ matrix.shard }}/4
+    needs: gate
+    if: needs.gate.outputs.skip != '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout dev
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
+          git checkout -q --detach FETCH_HEAD
+      - name: Install strace
+        shell: bash
+        run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
+      - name: Prove the recorder
+        shell: bash
+        run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
+      - name: Verify golden ${{ matrix.shard }}/4
+        shell: bash
+        run: |
+          mkdir -p tmp/nightly/traces tmp/nightly/bar
+          "$BAYAN_EXE" run tools/selfhost/result-record.byn -- golden . --shard ${{ matrix.shard }}/4 --keep-trace tmp/nightly/traces 2>&1 | tee tmp/nightly/golden-${{ matrix.shard }}.log
+          rc=${PIPESTATUS[0]}
+          grep -E $'^bar\t' tmp/nightly/golden-${{ matrix.shard }}.log > tmp/nightly/bar/golden-${{ matrix.shard }}.txt || true
+          ! grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/golden-${{ matrix.shard }}.log || rc=1
+          exit $rc
+      - name: Upload the bar rows
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bar-rows-golden-${{ matrix.shard }}
+          path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-cache-nightly-golden-${{ matrix.shard }}
+          path: tmp/nightly/*.log
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the trace
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-cache-nightly-traces-golden-${{ matrix.shard }}
+          path: tmp/nightly/traces/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # bayan, parity, scripts and runtime under strace, one after the other; the first part with a bar row ends the job.
+  verify-others:
+    name: verify the other parts
+    needs: gate
+    if: needs.gate.outputs.skip != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout dev
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
+          git checkout -q --detach FETCH_HEAD
+      - name: Install strace
+        shell: bash
+        run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
+      - name: Prove the recorder
+        shell: bash
+        run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
+      - name: Verify bayan, parity, scripts, runtime
+        shell: bash
+        run: |
+          mkdir -p tmp/nightly/traces tmp/nightly/bar
+          for part in bayan parity scripts runtime; do
+            "$BAYAN_EXE" run tools/selfhost/result-record.byn -- "$part" . --keep-trace tmp/nightly/traces 2>&1 | tee "tmp/nightly/$part.log"
+            rc=${PIPESTATUS[0]}
+            grep -E $'^bar\t' "tmp/nightly/$part.log" > "tmp/nightly/bar/$part.txt" || true
+            ! grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/$part.log" || rc=1
+            [ $rc -eq 0 ] || exit $rc
+          done
+      - name: Upload the bar rows
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bar-rows-others
+          path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-cache-nightly-others
+          path: tmp/nightly/*.log
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-cache-nightly-traces-others
+          path: tmp/nightly/traces/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The whole suite recorded into the nightly store, then shadow on the copy of the store as restored; runs after a verify
+  # failure too, so shadow still compares.
+  record:
+    name: record and shadow
+    needs: [gate, verify-golden, verify-others]
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.skip != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout dev
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
+          git checkout -q --detach FETCH_HEAD
+      - name: Install strace
+        shell: bash
+        run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          echo "BAYAN_RESULT_CACHE_DIR=$HOME/.cache/bayan-results-nightly" >> "$GITHUB_ENV"
+      # The nightly store (R21: outside the checkout): the newest cache with this prefix.
+      - name: Restore the store
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bayan-results-nightly
+          key: result-cache-nightly-store-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: result-cache-nightly-store-
+      - name: Prove the recorder
+        shell: bash
+        run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
+      - name: Copy the store
+        id: copy
+        shell: bash
+        run: |
+          mkdir -p "$BAYAN_RESULT_CACHE_DIR"
+          cp -a "$BAYAN_RESULT_CACHE_DIR" "$RUNNER_TEMP/store-snapshot"
+      - name: Record the suite
+        shell: bash
+        env:
+          BAYAN_RESULT_CACHE: record
+        run: |
+          mkdir -p tmp/nightly
+          bash scripts/test.sh 2>&1 | tee tmp/nightly/record.log
+          exit "${PIPESTATUS[0]}"
+      # scripts/test.sh keeps its log directory (and units.tsv) only when a part failed; with every part passing there is no
+      # run that ended other than pass for shadow to find.
+      - name: Shadow the copy
+        if: always() && steps.copy.outcome == 'success'
+        shell: bash
+        run: |
+          mkdir -p tmp/nightly/bar
+          units=$(ls -t tmp/test.*/units.tsv 2>/dev/null | head -n 1)
+          if [ -z "$units" ]; then echo "shadow: every part passed, nothing to compare"; exit 0; fi
+          "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot" "$units" . 2>&1 | tee tmp/nightly/shadow.log
+          rc=${PIPESTATUS[0]}
+          grep -E $'^bar\t' tmp/nightly/shadow.log > tmp/nightly/bar/shadow.txt || true
+          ! grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/shadow.log || rc=1
+          exit $rc
+      - name: Save the store
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bayan-results-nightly
+          key: result-cache-nightly-store-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload the bar rows
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bar-rows-record
+          path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-cache-nightly-record
+          path: |
+            tmp/nightly/*.log
+            tmp/test.*/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The only job that may write: the bar rows every other job printed, committed to dev (result-cache.tsv alone).
+  bar:
+    name: commit the bar rows
+    needs: [gate, verify-golden, verify-others, record]
+    if: always() && needs.gate.outputs.skip != '1' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout dev
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:$GH_TOKEN@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags origin dev
+          git checkout -q --detach FETCH_HEAD
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Download the bar rows
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: bar-rows-*
+          path: tmp/bar-rows
+          merge-multiple: true
+      - name: Commit the bar rows
+        shell: bash
+        run: |
+          cat tmp/bar-rows/*.txt > tmp/bar-rows.txt 2>/dev/null || true
+          cp scripts/ci/result-cache-bar.sh "$RUNNER_TEMP/result-cache-bar.sh"
+          bash "$RUNNER_TEMP/result-cache-bar.sh" tmp/bar-rows.txt origin dev
+
+  # The state for the next night's gate, saved only when every job passed.
+  done:
+    needs: [gate, verify-golden, verify-others, record]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Write the state
+        shell: bash
+        run: |
+          mkdir -p tmp/result-cache-nightly-state
+          echo "${{ needs.gate.outputs.sha }}" > tmp/result-cache-nightly-state/sha.txt
+      - name: Save the state
+        uses: actions/cache/save@v4
+        with:
+          path: tmp/result-cache-nightly-state
+          key: result-cache-nightly-state-${{ github.run_id }}-${{ github.run_attempt }}
