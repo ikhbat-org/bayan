@@ -56,7 +56,7 @@ jobs:
           BAYAN_TEST_TIMEOUT_MS: 600000
           # L043 re-exports with the frozen C# compiler; ddc.yml, the one job with .NET, runs it (spec 019 R27).
           # L001, L004, L011, L014 and L017 check a folder of tests/cases (lex/, diag/non-exhaustive, style/, diag|run/lambda-capture,
-          # parse/), all inside the golden tree that ci.yml's golden shards run on every push to dev and main (L028, which ran it here too, retired 2026-11-29). L001's lex/ alone took 104 min here (release dry
+          # parse/), all inside the golden tree that ci.yml's golden shards run on every pull request into dev and every push to main (L028, which ran it here too, retired 2026-11-29). L001's lex/ alone took 104 min here (release dry
           # run 45274688368) of the job's 167, against its 180.
           BAYAN_LAWS_LEFT: L043 L001 L004 L011 L014 L017
         run: |
