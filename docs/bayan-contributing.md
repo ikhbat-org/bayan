@@ -116,6 +116,18 @@ The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/w
 
 Pushes to `dev` or `main` run `scripts/ci/pre-push.sh <sha>` through git's pre-push hook: the hook checks the pushed commit out under `tmp/pre-push/`, runs the script tests there, and refuses the push if they fail (`--no-verify` bypasses it once). By hand: `scripts/ci/pre-push.sh HEAD`; a tree that already passed is skipped.
 
+The same checks run earlier, through the owner's global hooks:
+
+- **Commit on a task branch:** `scripts/ci/pre-commit.sh` refuses a commit that stages expected files together with any other file, and stages the `tests/cases/FREEZE.tsv` rows of a golden commit.
+- **Merge into `dev` or `main`:** `scripts/ci/pre-merge.sh` runs golden-commit-check, freeze-check, bootstrap-fresh and `scripts/docs/check.sh` on the merge, in about 20 s. A refusal leaves the merge in progress: `git merge --abort` backs it out.
+
+`dev` reaches origin by pull request (owner, 2026-11-30):
+
+1. `bash scripts/ci/open-dev-pr.sh` from the `dev` checkout runs `pre-push.sh` on the tip, pushes it to `chore/dev-batch-<date>`, and opens the pull request into `dev` (`--dry-run` shows what it would do).
+2. ci.yml runs on the pull request, not on a push to `dev`, so each batch is tested once. By hand on `dev`: `gh workflow run ci.yml --ref dev`.
+3. The owner merges with **Create a merge commit**, never squash or rebase, so the `--no-ff` history stays.
+4. Then the `dev` checkout runs `git merge --ff-only origin/dev`.
+
 Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
