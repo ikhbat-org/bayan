@@ -90,7 +90,7 @@ reserved range, not past the highest file.
 
 | Numbers | Spec | Note |
 |---|---|---|
-| L032–L037 | 020 | |
+| L066–L071 | 020 test result cache | proposed 2026-12-01 (T18), owner enacts; the earlier L032–L037 reservation was never used
 | L040–L045 | 019 dotnet exit | L045 retired 2026-11-18, folded into L027 |
 | L046–L047 | 024 sabk | owner, 2026-11-18 |
 | L048–L050 | 025 LLM eval set | |
