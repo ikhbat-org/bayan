@@ -125,7 +125,7 @@ The same checks run earlier, through the owner's global hooks:
 
 1. `bash scripts/ci/open-dev-pr.sh` from the `dev` checkout runs `pre-push.sh` on the tip, pushes it to `chore/dev-batch-<date>`, and opens the pull request into `dev` (`--dry-run` shows what it would do).
 2. ci.yml runs on the pull request, not on a push to `dev`, so each batch is tested once. By hand on `dev`: `gh workflow run ci.yml --ref dev`.
-3. The owner merges with **Create a merge commit**, never squash or rebase, so the `--no-ff` history stays.
+3. The owner merges with **Create a merge commit**, never squash or rebase, so every task merge and its commits stay in `dev`; the task merges then sit on the batch's side of the merge commit, so first-parent tools (`git log --first-parent dev`) see one merge per batch.
 4. Then the `dev` checkout runs `git merge --ff-only origin/dev`.
 
 Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
