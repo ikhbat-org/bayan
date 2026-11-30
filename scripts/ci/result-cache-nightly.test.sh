@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Static checks of .github/workflows/result-cache-nightly.yml (spec 020 T15; a workflow cannot be run here): contents: read at
+# the top, contents: write on the bar job and actions: write on the prune job and no other write scope or write-all;
+# BAYAN_RESULT_CACHE never on, record only on the record step; the bar step runs scripts/ci/result-cache-bar.sh, whose commit
+# names result-cache.tsv alone; every artifact kept 14 days; the triggers; the golden shards, result-record's --shard and the
+# record slices agree; record needs the verify jobs and runs after their failure; each slice's store restored and saved under
+# its own key, saved only after a record step that passed or failed, its size printed; prune keeps the newest caches; every
+# `| tee` pipeline in a run step keeps its status with `|| rc=${PIPESTATUS[0]}` (bash -eo pipefail would end the step there);
+# each verify job frees disk and prints df -h / before and after the traced run.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+wf="${1:-$root/.github/workflows/result-cache-nightly.yml}"; bar="$root/scripts/ci/result-cache-bar.sh"
+fail() { echo "FAIL: $1" >&2; exit 1; }
+job() { awk -v j="  $1:" '$0 == j {f=1; next} f && /^  [^ #]/ {exit} f' "$wf"; }
+step() { job "$1" | awk -v s="      - name: $2" '$0 == s {f=1; next} f && /^      - name:/ {exit} f'; }
+code=$(grep -v '^ *#' "$wf")
+
+awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -qx '  contents: read' || fail "the top-level permissions are not contents: read"
+[ "$(awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -c .)" = 1 ] || fail "the top-level permissions grant more than contents: read"
+! grep -q 'write-all' <<< "$code" || fail "a permissions block is write-all"
+writes=$(awk '/^  [a-z-]+:$/{j=$1} /^ *[a-z-]+: *write *$/{s=$1; print j s}' <<< "$code" | paste -sd ' ' -)
+[ "$writes" = "prune:actions: bar:contents:" ] || fail "the write scopes are '$writes', not contents: write on bar and actions: write on prune alone"
+! grep -qE 'BAYAN_RESULT_CACHE[=:] *.?on\b' <<< "$code" || fail "the workflow sets BAYAN_RESULT_CACHE to on"
+[ "$(grep -cE 'BAYAN_RESULT_CACHE[=:] *.?record\b' <<< "$code" || true)" = 1 ] || fail "BAYAN_RESULT_CACHE=record is not set exactly once"
+step record "Record the suite" | grep -qE '^ +BAYAN_RESULT_CACHE: record$' || fail "record is not set on the record job's Record the suite step"
+job bar | grep -q 'result-cache-bar.sh" tmp/bar-rows.txt origin dev' || fail "the bar job does not run result-cache-bar.sh on dev"
+grep -qE '^lists=scripts/selfhost/result-cache.tsv$' "$bar" || fail "result-cache-bar.sh does not name result-cache.tsv"
+[ "$(grep -cE '^[^#]*git (add|commit|rm|mv)\b' "$bar" || true)" = 1 ] || fail "result-cache-bar.sh stages more than its one commit"
+grep -qE '^[^#]*git commit -q -m .* -- "\$lists"' "$bar" || fail "result-cache-bar.sh does not commit the lists file alone"
+grep -qE '^[^#]*git commit|git push|git add' <<< "$(job record; job verify-golden; job verify-others; job gate; job done; job prune)" && fail "a job other than bar commits or pushes"
+ups=$(grep -c 'uses: actions/upload-artifact@' "$wf" || true); keeps=$(grep -cx '          retention-days: 14' "$wf" || true)
+[ "$ups" -gt 0 ] && [ "$ups" = "$keeps" ] && [ "$(grep -c 'retention-days:' "$wf" || true)" = "$ups" ] || fail "$ups uploads, $keeps of them kept 14 days"
+grep -qE "^    - cron: '[0-9]+ [0-9]+ \* \* \*'" "$wf" || fail "no nightly schedule"
+! grep -qE "^    - cron: '0 3 " "$wf" || fail "the schedule collides with bench-nightly's 03:00"
+grep -qx '  workflow_dispatch:' "$wf" || fail "no workflow_dispatch"
+job gate | grep -q 'sha.txt' && job done | grep -q 'sha.txt' || fail "the gate does not compare dev's tip with the state the done job saves"
+
+# Every `| tee` in a run step: under GitHub's `bash -eo pipefail` a failing command before it ends the step at that line, so
+# the status must be taken with `|| rc=${PIPESTATUS[0]}` on the same line, or the step must have said `set +e` before it.
+tees=$(awk '/^      - name:/{plus=0} /^ *set \+e/{plus=1} /\| *tee / && !/^ *#/ && !plus && !/\|\| rc=\$\{PIPESTATUS\[0\]\}$/ {print NR": "$0}' "$wf")
+[ -z "$tees" ] || fail "a | tee pipeline ends its step on failure before its status is kept: $tees"
+
+n=$(job verify-golden | sed -n 's/^        shard: \[\(.*\)\]$/\1/p' | tr -d ' ')
+[ -n "$n" ] && [ "$n" = "$(seq 1 "$(tr , '\n' <<< "$n" | wc -l | tr -d ' ')" | paste -sd , -)" ] || fail "the golden shard matrix is not 1..N: '$n'"
+count=$(tr , '\n' <<< "$n" | wc -l | tr -d ' ')
+job verify-golden | grep -q -- "result-record.byn -- golden . --shard \${{ matrix.shard }}/$count " || fail "result-record does not get --shard i/$count"
+want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only golden --shard $i/$count, shard: $i/$count }"; done
+  echo "- { slice: others, args: --skip golden, shard: '' }")
+[ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
+step record "Record the suite" | grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' || fail "the record step does not run the slice's arguments"
+for j in verify-golden verify-others record; do
+  t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
+  for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
+  [ -n "$t" ] || fail "$j has no timeout-minutes"
+  job "$j" | grep -q 'tools/selfhost/result-canary.byn -- prove' || fail "$j does not prove the recorder"
+  job "$j" | grep -q 'command -v strace ||' || fail "$j does not install strace when it is absent"
+  job "$j" | grep -qF "grep -qE '^(SOUNDNESS|UNDECLARED):'" || fail "$j does not fail on a SOUNDNESS: or UNDECLARED: line"
+done
+job record | grep -qx '    needs: \[gate, verify-golden, verify-others\]' || fail "record does not need the verify jobs"
+job record | grep -qE '^    if: always\(\) ' || fail "record does not run after a verify failure"
+steps=$(job record | sed -n 's/^      - name: //p' | paste -sd '|' -)
+[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
+kept="        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')"
+step record "Record the suite" | grep -qx '        id: record' || fail "the record step has no id: record"
+step record "Print the store size" | grep -qxF "$kept" && step record "Print the store size" | grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' || fail "the store's size is not printed after a record step that ran"
+step record "Save the store" | grep -qxF "$kept" || fail "the store is saved after a cancelled or timed-out record step, or never"
+step record "Save the store" | grep -q 'uses: actions/cache/save@v4' || fail "the store is not saved with actions/cache/save@v4"
+step record "Save the store" | grep -qF 'key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-' && step record "Restore the store" | grep -qF 'restore-keys: result-cache-nightly-store-${{ matrix.slice }}-' || fail "a slice's store is not restored and saved under its own prefix"
+step record "Shadow the copy" | grep -q 'result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot"' || fail "shadow does not run on the copy"
+job prune | grep -qx '    needs: \[gate, record, done\]' && job prune | grep -qE '^    if: always\(\) ' || fail "prune does not run after every record slice and the state"
+job prune | grep -q 'gh cache delete' && job prune | grep -qF '.[1:][]' || fail "prune does not delete all but the newest cache of each prefix"
+[ "$(job prune | grep -c 'gh cache list ')" = "$(job prune | grep -c 'gh cache list .*--ref "\$GITHUB_REF"')" ] || fail "prune lists caches of every ref, so a run on one ref deletes another ref's caches"
+for j in verify-golden verify-others; do
+  step "$j" "Free disk space" | grep -q 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc' || fail "$j does not free disk first"
+  job "$j" | awk '/result-record.byn --/{r=NR} /df -h \//{if (r) after=1; else before=1} END{exit !(before && after)}' || fail "$j does not print df -h / before and after the traced run"
+done
+echo "result-cache-nightly workflow checks passed"
