@@ -28,7 +28,10 @@
 // every probe directly, off Linux too, with the argv the recorder passes it after placing what its canary places,
 // so a probe that cannot run fails before any trace is judged; the zig-static child alone is skipped off Linux, its
 // child being a Linux binary no other host can run, and the smoke's zig-static row prints the same skip line the
-// zig-static block gives when zig is missing, so a host without zig skips in both places.
+// zig-static block gives when zig is missing, so a host without zig skips in both places. A failing-child test runs
+// the four parent probes in a scratch nothing was placed in, so each child fails at once and each parent must exit
+// non-zero itself — a parent that returned 0 regardless of its child would hide a broken child behind a zero exit,
+// and the smoke alone could not see one.
 // The parse the canaries prove is the T11 tool's own. tools/selfhost holds no other tool to import (its only
 // sibling is result-cache.byn, one file with a dash in its name, not a package directory a plain `import` could
 // name, and `import std.…` reads lib/std only), so this file copies no parser: each canary runs
@@ -1145,6 +1148,52 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
         }
         print($"{kind}: probe exit {run.exitCode}")
         assert(run.exitCode == 0)
+        gone(dir)
+    }
+}
+
+test "a parent probe whose child fails exits non-zero itself, off Linux too (R19)" {
+    // the parents' own wait check, judged where the smoke cannot: the smoke runs every probe with its canary's
+    // placement, so every child exits 0 and a parent that returned 0 regardless of its child would pass it. Here each
+    // parent probe (the child, the grandchild, the chdir-relative and the zig-static child's) runs in a scratch
+    // nothing was placed in, so its child fails at once, and each parent must exit non-zero itself — the
+    // zig-static child's
+    // parent is judged with a child binary that is not there, so its execl fails and its child exits 1, no zig and no
+    // Linux binary needed, and this runs wherever cc is
+    var message = ""
+    let build = toolHost("cc", for: "the failing-child test builds the parent probes with cc", by: ref message)
+    if build == "skip" {
+        print(message)
+        return
+    }
+    var parents = List<string>()
+    parents.append("child")
+    parents.append("grandchild")
+    parents.append("zig-static child")
+    parents.append("relative open after chdir in a child")
+    for i in 0..parents.length {
+        let kind = parents[i]
+        let dir = canaryScratch($"broken{i}")
+        var why = ""
+        let probe = canaryBuild(dir, from: probeFile(kind), as: "probe", to: ref why)
+        print($"{kind}: {why}") if why != ""
+        assert(why == "")
+        assert(probe != "")
+        // no place(kind, at: dir): the scratch holds nothing the child needs, so the child fails at its first open —
+        // the zig-static child's parent gets a child binary that is not there, so its execl fails and it exits 1
+        var rest = List<string>()
+        if kind == "zig-static child" { rest.append(Path.combine(dir, "no-such-child")) }
+        let own = probeArgs(dir, by: rest)
+        print($"{kind}: {probe} {shown(own)} in a scratch nothing was placed in")
+        let run = Io.run(probe, own.span, directory: dir, timeout: Millis(60000)) catch switch {
+            IoError e => {
+                print($"{kind}: {probe} cannot run in {dir}: {e}")
+                assert(false)
+                return
+            }
+        }
+        print($"{kind}: probe exit {run.exitCode} with its child failed")
+        assert(run.exitCode != 0)
         gone(dir)
     }
 }
