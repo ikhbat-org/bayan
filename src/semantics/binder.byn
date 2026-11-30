@@ -1655,7 +1655,7 @@ void declareUnits(ref Ctx c, for ModId m) {
             continue if !isUnit
             let decl = t8TakeDecl(ref c, from: f, at: d, by: .none)
             switch decl {
-                case .unitDecl(let u): t7DeclareUnit(ref c, from: f, for: in u.value, to: ref scaled)
+                case .unitDecl(let u): t7DeclareUnit(ref c, from: f, for: u.value, to: ref scaled)
                 default: break
             }
             let _ = t8TakeDecl(ref c, from: f, at: d, by: move decl)
@@ -1668,7 +1668,7 @@ void declareUnits(ref Ctx c, for ModId m) {
 }
 
 /// Pass 1 for one declaration: its entry, type name and casing (BYN2008); a compound right-hand side is BYN2022.
-void t7DeclareUnit(ref Ctx c, from FileId file, for in parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
+void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
     let name = t15Text(in c, from: file, at: u.name)
     var symbol = ""
     if (u.symbol is { } s) {
