@@ -9,6 +9,9 @@
 // and no `-ff`), and asserts the probe's target path is in the parsed observed list with its kind, absolute. A
 // twelfth block is the wrong-path control: a path the probe did not touch is absent from the list, so the check is
 // not vacuous.
+// The probe sources are handed to their compiler as absolute paths: cc and zig run in the probe's scratch directory,
+// where a repo-relative source path does not resolve (the wp1 Debian run found exactly that), so every path a child
+// runs with elsewhere than the repo root is made absolute before it is passed.
 // The parse the canaries prove is the T11 tool's own. tools/selfhost holds no other tool to import (its only
 // sibling is result-cache.byn, one file with a dash in its name, not a package directory a plain `import` could
 // name, and `import std.…` reads lib/std only), so this file copies no parser: each canary runs
@@ -265,11 +268,23 @@ string canaryScratch(string name) uses fs, alloc, process {
     return Path.fullPath(dir)
 }
 
+/// A probe source's absolute path: the compiler runs in the probe's scratch directory, not in the repo root, so the
+/// source is absolute before any child runs with it.
+string probeSource(string rel) uses fs, alloc {
+    return Path.fullPath(Path.combine(probeDir, rel))
+}
+
+/// The `cc` argv that builds `rel` of this tool's probe directory into `scratch`/probe, its source absolute.
+List<string> buildArgs(string scratch, from string rel) uses fs, alloc {
+    let args: List<string> = [probeSource(rel), "-o", Path.combine(scratch, "probe")]
+    return args
+}
+
 /// Builds the probe `source` of this tool's probe directory into `scratch`/probe with the host `cc`; "" with `why`
 /// set when it cannot.
-string canaryBuild(string scratch, from string source, to ref string why) uses alloc, process {
+string canaryBuild(string scratch, from string source, to ref string why) uses fs, alloc, process {
     let probe = Path.combine(scratch, "probe")
-    let args: List<string> = [Path.combine(probeDir, source), "-o", probe]
+    let args = buildArgs(scratch, from: source)
     let r = Io.run("cc", args.span, directory: scratch, timeout: Millis(600000)) catch switch {
         IoError e => {
             why = $"cc cannot run in {scratch}: {e}"
@@ -285,9 +300,9 @@ string canaryBuild(string scratch, from string source, to ref string why) uses a
 
 /// The static child binary in `scratch` (the zig-static child canary's): `zig cc -static` first, `zig cc -target
 /// x86_64-linux-musl` when the host's own libc has no static build; "" with `why` set when neither builds.
-string staticBuild(string scratch, to ref string why) uses alloc, process {
+string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
     let binary = Path.combine(scratch, "static-child")
-    let source = Path.combine(probeDir, "static-child.c")
+    let source = probeSource("static-child.c")
     let staticArgs: List<string> = ["cc", "-static", source, "-o", binary]
     let first = Io.run("zig", staticArgs.span, directory: scratch, timeout: Millis(600000)) catch switch {
         IoError e => {
@@ -349,7 +364,7 @@ List<string> canaryObserved(string trace, to ref string why) uses alloc, process
 /// One canary's run in `scratch` (fresh, removed by the caller): its probe `source` built with the host cc and run
 /// with `rest` after its scratch directory, its trace parsed with the T11 tool's `parse-trace`, and "" when every
 /// line of `want` (a `<kind> <absolute path>` observation) is in the observed list, else the failure line.
-string canary(string kind, at string scratch, from string source, by List<string> rest, for List<string> want) uses alloc, process, env {
+string canary(string kind, at string scratch, from string source, by List<string> rest, for List<string> want) uses fs, alloc, process, env {
     var why = ""
     let probe = canaryBuild(scratch, from: source, to: ref why)
     return $"canary {kind}: {why}" if why != ""
@@ -779,6 +794,24 @@ test "canary control: a path the probe did not touch is absent from the observed
     print(failed) if failed != ""
     assert(failed == "")
     gone(dir)
+}
+
+test "the compile argv's source path is absolute, though the compiler runs in the scratch dir (R19)" {
+    // the wp1 Debian run found cc and zig resolving their repo-relative source against the probe's scratch directory
+    // and finding nothing there; the source is absolute before it is handed to any child that runs elsewhere than
+    // the repo root
+    let scratch = canaryScratch("compile-argv")
+    let args = buildArgs(scratch, from: "read.c")
+    print($"cc {shown(args)}")
+    assert(args[0].startsWith("/"))
+    assert(args[0] == Path.fullPath(Path.combine(probeDir, "read.c")))
+    assert(Fs.fileExists(args[0]))
+    assert(args[2] == Path.combine(scratch, "probe"))
+    let staticChild = probeSource("static-child.c")
+    print($"zig cc {staticChild}")
+    assert(staticChild.startsWith("/"))
+    assert(Fs.fileExists(staticChild))
+    gone(scratch)
 }
 
 test "the recorder-proven marker is written when every canary passes and removed when one fails (R12, R19)" {
