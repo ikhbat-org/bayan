@@ -4267,6 +4267,86 @@ test "switch: unset and off record and reuse nothing, record records and never r
     assert(t10Ran(marks).length > 0 && t10Ran(marks) != all)
 }
 
+test "the cache never selects: a part the selection map does not name is still looked up and decided, and a map edit misses only as a declared input (T10, R14)" {
+    let shared = keyShared("t10-shared-select")
+    let fix = t7Fixture("t10-select", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t5\t6\n")
+    let root = Path.fullPath(fix.repo)
+    let units = Path.combine(root, "units.tsv")
+    // the selection map names golden only, and the lists declare it as the tree's lists do
+    let map = "map"
+    let mapRel = $"scripts/selfhost/test-{map}.tsv"
+    write(root, for: mapRel, as: "*\tgolden\n")
+    var row = ""
+    for r in rowsOf("input", from: read(listsFile)) { row = $"{r}" if stripped(columns(r)[1]) == mapRel }
+    print($"no input row for {mapRel} in {listsFile} (R14)") if row == ""
+    assert(row != "")
+    let lists = Path.combine(root, listsFile)
+    Io.writeFile(lists, $"{read(lists)}{row}\n".bytes) catch { assert false }
+    // (a) a miss, three stores and a hit, the same answers for the unmapped bayan as for the mapped golden
+    var answers = List<string>()
+    let parts: List<string> = ["golden", "bayan"]
+    for part in parts {
+        var seen = StrBuf()
+        var lines = List<string>()
+        assert(lookupPart(part, at: root, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        for i in 0..admitPasses {
+            assert(storePart(part, from: units, at: root, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        }
+        assert(lookupPart(part, at: root, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        let hit = lines[lines.length - 1]
+        let prefix = $"hit {part} "
+        print($"row {part}: {hit}") unless hit.startsWith(prefix)
+        assert(hit.startsWith(prefix))
+        let id = $"{hit[prefix.length..hit.length]}"
+        for line in lines { seen.append($"{line.replaced(id, by: "ID").replaced($" {part}", by: " PART")}\n") }
+        answers.append(seen.finish())
+    }
+    print($"golden:\n{answers[0]}bayan:\n{answers[1]}") unless answers[0] == answers[1]
+    assert(answers[0] == answers[1])
+    // (b) a map edit: a miss whose `key -v` lines differ in the map's input row
+    let before = key(root, by: fix.exe, as: Toolchains {}, at: true)
+    write(root, for: mapRel, as: "*\tgolden bayan\n")
+    let after = key(root, by: fix.exe, as: Toolchains {}, at: true)
+    var edited = List<string>()
+    assert(lookupPart("golden", at: root, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref edited) == 0)
+    print(edited[0]) unless edited[0] == "miss golden: no entry for the current key"
+    assert(edited.length == 1 && edited[0] == "miss golden: no entry for the current key")
+    var differs = false
+    for line in after {
+        differs = true if line.startsWith($"group {mapRel}: ") && !has(before, for: line)
+    }
+    print($"no `group {mapRel}` line differs after the map edit (R14)") unless differs
+    assert(differs)
+    // (c) test.sh --only bayan under on: the cache is asked about bayan alone
+    let log = Path.combine(shared, "calls")
+    write(root, for: "scripts/test.sh", as: read("scripts/test.sh"))
+    write(root, for: "scripts/ci/env.sh", as: read("scripts/ci/env.sh"))
+    fresh(log)
+    let calls = Path.combine(log, "calls.txt")
+    write(shared, for: "wrap/result-cache", as: $"#!/bin/sh\necho \"$*\" >> '{calls}'\nexec '{t10Tool(shared)}' \"$@\"\n")
+    let wrap = Path.combine(shared, "wrap/result-cache")
+    let marks = Path.combine(shared, "ran")
+    fresh(marks)
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = fix.store
+    env["BAYAN_RESULT_CACHE"] = "on"
+    env["TEST_SH_RESULT_CACHE"] = wrap
+    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_RUNTIME"]
+    for i in 0..partNames.length {
+        write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
+        env[stubVars[i]] = Path.combine(shared, $"stub/{partNames[i]}")
+    }
+    let modes: List<string> = ["+x", wrap, env["TEST_SH_GOLDEN"] ?? "", env["TEST_SH_BAYAN"] ?? "", env["TEST_SH_PARITY"] ?? "", env["TEST_SH_SCRIPTS"] ?? "", env["TEST_SH_RUNTIME"] ?? ""]
+    let _ = Io.run("chmod", modes.span) catch { panic("cannot run chmod") }
+    let testSh: List<string> = [Path.combine(root, "scripts/test.sh"), "--only", "bayan"]
+    let r = t10Run("bash", by: testSh, as: env)
+    var lookups = List<string>()
+    for line in outLines(read(calls)) { lookups.append($"{line}") if line.startsWith("lookup ") }
+    print($"lookups: {lookups.length}\n{read(calls)}{r.text}") if !(lookups.length == 1 && lookups[0] == $"lookup bayan {root}")
+    assert(r.code == 0 && lookups.length == 1 && lookups[0] == $"lookup bayan {root}")
+    assert(t10Ran(marks) == " bayan")
+}
+
 /// The entry directory of `part` in the store `store`.
 string partDirOf(string store, for string part) uses alloc {
     return Path.combine(Path.combine(Path.combine(store, "v1"), "parts"), part)
