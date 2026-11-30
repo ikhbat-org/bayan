@@ -2517,19 +2517,33 @@ struct TraceState {
     string forker = ""
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
+    // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
+    string scratch = ""
+}
+
+/// `path` with its `.` and `..` folded: by text, except that a `..` whose folded path lands at or under `scratch` (not
+/// "") is walked the way the OS walks it (`physicalPath`), so `<scratch>/link/../x` with `link` a symlink is not taken
+/// for `<scratch>/x` and excused (R3, R6).
+string foldedPath(string path, for string scratch) uses alloc, fs {
+    let flat = normalized(path)
+    return flat if scratch == "" || !within(flat, at: scratch)
+    for segment in path.parts(by: "/") {
+        return physicalPath(path) if segment == ".."
+    }
+    return flat
 }
 
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
 /// `dirfdIndex` (a number, kept from the open that made it; an unknown one is unknown, not the working directory) or
-/// the process's working directory, its `.` and `..` folded; "" when the argument is no path or its base is unknown,
-/// with `state.unresolved` set to `<fd>/<path>` for an unknown base.
-string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc {
+/// the process's working directory, its `.` and `..` folded (`foldedPath`); "" when the argument is no path or its
+/// base is unknown, with `state.unresolved` set to `<fd>/<path>` for an unknown base.
+string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc, fs {
     return "" if index < 0 || index >= args.length
     let raw = args[index]
     return "" if !(raw.length >= 2 && raw.startsWith("\""))
     let path = unquoted(raw)
     return "" if path == ""
-    if path.startsWith("/") { return normalized(path) }
+    if path.startsWith("/") { return foldedPath(path, for: state.scratch) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
         base = state.fds.tryGet(at: $"{pid}:{args[dirfdIndex]}") ?? ""
@@ -2541,7 +2555,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
         base = state.cwd.tryGet(at: pid) ?? top
     }
     return "" if base == ""
-    return normalized($"{base}/{path}")
+    return foldedPath($"{base}/{path}", for: state.scratch)
 }
 
 /// A forked or cloned process (the parent's call returned the child's pid) starts with its parent's working directory
@@ -2665,7 +2679,8 @@ void traceFail(ref TraceJudge judge, at string word, for string path, as string 
 /// listing with the declared inputs — a read outside them is a bar row (R11) — allows outside a toolchain root and a
 /// `volatile` row and bars anything else, bars network use, and holds a write or create inside the checkout for the
 /// `git ls-files` pass (a write to a file the tree read first is barred here).
-void observed(ref TraceJudge judge, for string kind, at string path) uses alloc, console {
+void observed(ref TraceJudge judge, for string kind, at string seen) uses alloc, console, fs {
+    var path = seen
     if kind == "read" {
         judge.nRead += 1
     } else if kind == "exec" {
@@ -2687,8 +2702,13 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
         traceFail(ref judge, at: "NETWORK", for: path, as: $"used the network ({path})")
         return
     }
-    // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6)
-    return if judge.scratch != "" && within(path, at: judge.scratch)
+    // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6); a path through a
+    // symlink in it is judged as the path it lands on
+    if judge.scratch != "" && within(path, at: judge.scratch) {
+        let real = physicalPath(path)
+        return if within(real, at: judge.scratch)
+        path = real
+    }
     if kind == "write" || kind == "create" {
         if judge.reads.contains(path) {
             let shown = shownPath(ref judge, for: path)
@@ -2731,7 +2751,7 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
 /// process; a fork or clone hands the child its parent's directory and fds; a write is an `O_WRONLY`/`O_RDWR` open, a
 /// rename or an unlink, a create an `O_CREAT` open, a `mkdir` or the target of a rename or a link (R3); `socket` and
 /// `connect` with an AF_INET or AF_INET6 address are network use (R11).
-void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state) uses alloc, console {
+void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
     let eq = lastPosition(rest, for: " = ")
     return if eq < 0
     let open = rest.position("(", from: 0) ?? -1
@@ -2901,7 +2921,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
 /// one is counted in `nOdd`, since it may be any process's), an `<unfinished …>`/`<… resumed>`
 /// pair of one process joined into the call it is, and the call handed to `tracedCall`. A signal, exit or strace note is
 /// dropped; any other line `tracedCall` does not read is counted in `nOdd`, which fails the parse at its end.
-void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console {
+void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
     let whole = stripped(line)
     return if whole == ""
     var rest = whole
@@ -2990,13 +3010,14 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
 /// The trace `trace` parsed window by window, one complete line at a time (the last unterminated line at the end): the
 /// per-process state — working directory, open fds, an unfinished call — is kept across windows, so nothing but one
 /// window and the state is ever held; `why` set when the trace cannot be read.
-void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses alloc, console, process {
+void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses alloc, console, fs, process {
     var state = TraceState {
         cwd: Map<string, string>(),
         fds: Map<string, string>(),
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        scratch: judge.scratch,
     }
     var carry = ""
     var skip: i64 = 0
