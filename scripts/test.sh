@@ -21,8 +21,19 @@
 # run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
 # (spec 020 T3: <part>\t<outcome>\t<tests>\t<seconds>, one row per part, a `skip` row for a part --only excludes or --skip
 # leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error.
+# BAYAN_RESULT_CACHE=off|on|record (spec 020 T9, R25; default off, anything else is a usage error): off prints `result cache: off`
+# and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
+# $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
+# as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
+# scripts/selfhost/result-cache.tsv, R4, and HOME, which the runtime part's env cases read) and a new empty BAYAN_CACHE in the log
+# directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
+# reported from its entry and not started, except the sample (R16: max(1, ceil 5%) of the hits, ordered by sha256 of HEAD's commit + part), which reruns, and fails the run with a
+# SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
+# --only and --skip choose them as before (R14). The report lines (R24) close the part summary. A reused part's units.tsv row is
+# `skip`, since it did not run.
 # Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_RUNTIME replace a part's command (golden's gets
-# `--jobs N`), and no driver is built for a replaced part. bash 3.2.
+# `--jobs N`), and no driver is built for a replaced part; TEST_SH_RESULT_CACHE replaces `$BAYAN_EXE run
+# tools/selfhost/result-cache.byn --`. bash 3.2.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
@@ -55,6 +66,8 @@ if [ -z "$jobs" ]; then
   jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
 fi
 case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole number, got '$jobs'" >&2; exit 2 ;; esac
+rcache=${BAYAN_RESULT_CACHE:-off}
+case "$rcache" in (off|on|record) ;; (*) echo "test.sh: BAYAN_RESULT_CACHE must be off, on or record, got '$rcache'" >&2; exit 2 ;; esac
 
 os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
 mkdir -p "$root/tmp"
@@ -150,18 +163,87 @@ parity_run() {
   return $rc
 }
 
+# The result cache (spec 020 T9): rkey is the run's key when on or record computed it, else empty and nothing is recorded;
+# hits holds `<part>:<entry id>` words, sampled the hit parts that rerun, reused the R24 lines of the parts not started.
+rkey=""; allow=""; hits=""; sampled=" "; reused=""; nreused=0; treused=0; nrun=0; nsampled=0; nbarred=0
+
+# result_cache <sub-command> <args...>: tools/selfhost/result-cache.byn, run by the driver. Under --shard it sees
+# BAYAN_TEST_SHARD as the golden part does, so that env row's value is in every key, lookup and store of the run (R4): a
+# shard's pass is never reused by a full run or another shard.
+result_cache() (
+  [ -z "$shard" ] || export BAYAN_TEST_SHARD="$shard"
+  if [ -n "${TEST_SH_RESULT_CACHE:-}" ]; then "$TEST_SH_RESULT_CACHE" "$@"
+  elif [ -n "${BAYAN_EXE:-}" ]; then "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- "$@"
+  else echo "result cache: key unavailable: BAYAN_EXE is not set"; return 2; fi
+)
+
+# sample_count <hits>: how many of that many hits rerun as the sample (R16), max(1, ceil 5%); 0 of none.
+sample_count() { [ "$1" -gt 0 ] && echo $((($1 * 5 + 99) / 100)) || echo 0; }
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1
+}
+
+# The store directory as result-cache.byn's storeDir picks it.
+store_dir() {
+  if [ -n "${BAYAN_RESULT_CACHE_DIR:-}" ]; then echo "$BAYAN_RESULT_CACHE_DIR"
+  elif [ -n "${XDG_CACHE_HOME:-}" ]; then echo "$XDG_CACHE_HOME/bayan-results"
+  else echo "${HOME:-.}/.cache/bayan-results"; fi
+}
+
+# asked <part>: whether --only and --skip leave the part in.
+asked() {
+  [ -z "$only" ] || [ "$only" = "$1" ] || return 1
+  case "$skips " in (*" $1 "*) return 1 ;; esac
+}
+
+hit_of() { local h; for h in $hits; do [ "${h%%:*}" = "$1" ] && { echo "${h#*:}"; return; }; done; }
+
+# reuse <part> <entry id>: reports a hit that is not started (R24), its tests, commit, date and host read from the entry.
+reuse() {
+  local name=$1 id=$2 entry n c d h
+  entry="$(store_dir)/v1/parts/$name/$id.json"
+  n=$(sed -n 's/.*"tests":\[{"name":"[^"]*","count":\([0-9][0-9]*\).*/\1/p' "$entry" 2>/dev/null)
+  c=$(sed -n 's/.*"recorded":{"commit":"\([^"]*\)".*/\1/p' "$entry" 2>/dev/null)
+  d=$(sed -n 's/.*"recorded":{[^}]*"date":"\([^"]*\)".*/\1/p' "$entry" 2>/dev/null)
+  h=$(sed -n 's/.*"recorded":{[^}]*"host":"\([^"]*\)".*/\1/p' "$entry" 2>/dev/null)
+  [ -n "$n" ] || n=0
+  summary "$name" reused 0 "$n tests from ${c:0:8} $d $h, not run (entry $id)"
+  unit_row "$name" skip 0 0
+  nreused=$((nreused + 1)); treused=$((treused + n))
+  reused="${reused}reused $name ($n tests) from ${c:0:8} $d $h
+"
+}
+
+# scrubbed <command...>: the command in a subshell holding only the allow-listed variables (R4, HOME) and BAYAN_CACHE, the run's
+# new empty program cache (R6): env -i plus the list, with the shell functions still callable.
+scrubbed() (
+  local v
+  for v in $(compgen -e); do
+    case "$allow" in (*" $v "*) ;; (*) unset "$v" 2>/dev/null ;; esac
+  done
+  export BAYAN_CACHE="$logs/bayan-cache"
+  "$@"
+)
+
+run_part() { if [ -n "$rkey" ]; then scrubbed "$@"; else "$@"; fi; }
+
 # part <name> <stub override> <detail> <command...>: runs the command into <name>.log and prints the summary line.
 part() {
-  local name=$1 stub=$2 detail=$3 start rc secs; shift 3
+  local name=$1 stub=$2 detail=$3 start rc secs id="" sout src; shift 3
   [ -z "$only" ] || [ "$only" = "$name" ] || { unit_row "$name" skip 0 0; return 0; }
   case "$skips " in (*" $name "*) unit_row "$name" skip 0 0; return 0 ;; esac
+  [ -z "$rkey" ] || [ $rcache != on ] || id=$(hit_of "$name")
+  if [ -n "$id" ]; then
+    case "$sampled" in (*" $name "*) ;; (*) reuse "$name" "$id"; return 0 ;; esac
+  fi
   start=$(date +%s)
   if [ -n "$stub" ]; then
-    "$@" >"$logs/$name.log" 2>&1; rc=$?
+    run_part "$@" >"$logs/$name.log" 2>&1; rc=$?
   elif { [ "$name" = golden ] || [ "$name" = bayan ] || [ "$name" = parity ]; } && ! need_driver; then
     echo "$driver_err" >"$logs/$name.log"; rc=1; detail="$driver_err"
   else
-    "$@" >"$logs/$name.log" 2>&1; rc=$?
+    run_part "$@" >"$logs/$name.log" 2>&1; rc=$?
   fi
   secs=$(( $(date +%s) - start ))
   unit_row "$name" $([ $rc = 0 ] && echo pass || echo fail) "$(unit_tests "$name" "$logs/$name.log")" "$secs"
@@ -173,6 +255,18 @@ part() {
     tail -n 20 "$logs/$name.log" | sed 's/^/    /'
     failed="$failed $name"
   fi
+  [ -n "$rkey" ] || return 0
+  nrun=$((nrun + 1))
+  if [ -n "$id" ]; then
+    nsampled=$((nsampled + 1))
+    if [ $rc != 0 ]; then
+      echo "SOUNDNESS: $name: entry $id was a reused pass and did not pass when rerun as the sample (R16)"
+      printf 'bar\t%s\t%s\n' "$name" "rerun as the result cache's sample, it did not pass under the key of its reused pass"
+    fi
+  fi
+  sout=$(result_cache store "$name" "$logs/units.tsv" "$root" 2>&1); src=$?
+  [ -z "$sout" ] || printf '%s\n' "$sout" | sed 's/^/    /'
+  [ $src = 0 ] || echo "    result cache: store $name exited $src"
 }
 
 # skip <name> <reason>
@@ -182,6 +276,37 @@ skip() {
   summary "$1" skip 0 "$2"
   unit_row "$1" skip 0 0
 }
+
+# on and record: the key once (R12: a host without it says why and runs every part unrecorded); on: one lookup per asked part,
+# then the sample of the hits.
+if [ $rcache != off ]; then
+  kout=$(result_cache key "$root" 2>&1); krc=$?
+  [ $krc != 0 ] || rkey=$(printf '%s\n' "$kout" | sed -n 's/^key: //p' | head -n 1)
+  if [ -z "$rkey" ]; then
+    kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)
+    echo "${kline:-result cache: key unavailable: key exited $krc: $(printf '%s\n' "$kout" | head -n 1)}"
+  else
+    # HOME as well as the rows: runtime/tests' std-env-get-matches-dotnet case reads it from the host
+    allow=" HOME $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
+    mkdir -p "$logs/bayan-cache"
+  fi
+fi
+if [ -n "$rkey" ] && [ $rcache = on ]; then
+  for p in golden bayan parity scripts runtime; do
+    asked $p || continue
+    lout=$(result_cache lookup $p "$root" 2>&1); lrc=$?
+    id=$(printf '%s\n' "$lout" | sed -n "s/^hit $p \([^ ][^ ]*\)\$/\1/p" | head -n 1)
+    if [ $lrc != 0 ]; then echo "result cache: lookup $p exited $lrc: $(printf '%s\n' "$lout" | tail -n 1)"
+    elif [ -n "$id" ]; then hits="$hits $p:$id"
+    elif printf '%s\n' "$lout" | grep -q "^miss $p: barred: "; then nbarred=$((nbarred + 1)); fi
+  done
+  nhits=$(echo $hits | wc -w | tr -d ' ')
+  if [ "$nhits" -gt 0 ]; then
+    commit=$(git rev-parse HEAD 2>/dev/null)
+    sampled=" $(for h in $hits; do echo "$(sha256_of "$commit${h%%:*}") ${h%%:*}"; done | sort | head -n "$(sample_count "$nhits")" \
+      | cut -d ' ' -f 2 | tr '\n' ' ')"
+  fi
+fi
 
 shard_detail=""; [ -z "$shard" ] || shard_detail=", shard $shard"
 if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden cases$shard_detail" with_shard "$TEST_SH_GOLDEN" --jobs "$jobs"
@@ -206,6 +331,11 @@ elif [ -z "${CC:-}" ] && ! command -v cc >/dev/null 2>&1 && ! command -v zig >/d
   skip runtime "no C compiler: set CC, or install cc or zig"
 else part runtime "" "runtime/tests/run.sh" bash runtime/tests/run.sh; fi
 
+if [ $rcache = off ]; then echo "result cache: off"
+elif [ -n "$rkey" ]; then
+  echo "result cache: $nreused parts ($treused tests) reused from cache, $nrun parts run, $nsampled reused parts rerun as a sample, $nbarred barred"
+  printf '%s' "$reused"
+fi
 if [ -n "$failed" ]; then echo "test: FAILED$failed"; exit 1; fi
 rm -rf "$logs"
 echo "test: all passed"
