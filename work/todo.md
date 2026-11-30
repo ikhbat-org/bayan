@@ -77,6 +77,17 @@ Small, clear, and could be picked up without a design decision.
 - Audit 0.4.0 mediums LOW, m-lex: docs/laws/002-lexer-never-panics.md proof notes still say 21 lex cases / 10,021 inputs; the test now counts 23 (shebang, bom-shebang). Update the notes when the law owner next touches L002.
 - Audit 0.4.0 chunk 07 #4 follow-up: a `ref this` call on a `requires`/states/`@sealed` field inside a generic instance is not checked for BYN3216/BYN3208; `checkMutation` (src/semantics/generics.byn:1365) takes only the `checkGuardWrite` path when `functionIsInstance(fn)`.
 - Audit 0.4.0 chunk 07 #4 follow-up: `mutableSpan` taken from a `requires`/states/`@sealed` field is not covered; `checkWritable` stops at an index into a `Span` (src/semantics/calls4.byn, `.index` case), so writes through the span skip BYN3216/BYN3208. Untested.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): `shadowRun` (tools/selfhost/result-cache.byn) ignores `Io.remove`'s outcome and prints `removed …` even when the entry stayed in the live store.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): `shadowRun` returns 2 mid-loop when `takeLock` fails, after earlier parts were already removed; the summary line and later SOUNDNESS checks are lost.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): tools/selfhost/result-record.byn: a traced run that hits `partLimit` (3 h) is followed by the untraced rerun with the same limit, so one part can take 6 h, the hosted job limit (T15 shards keep each part well under).
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): result-record.byn's "never stores or admits" test (~688-695) greps the source for literals; a store through a helper or a renamed sub-command would pass it.
+- Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): verify refuses a `[scratch]` whose real path leaves `<root>/tmp`, so a host with `tmp/` symlinked to a scratch disk can never verify (result-cache.byn verify scratch check).
+- Review 2026-12-01 re-review LOW (fix/review-2026-12-01-2): `sweepRuns` (tools/selfhost/result-record.byn) does not refuse a symlinked `tmp/result-record`; it would delete entries older than 24 h in the link target and write CACHEDIR.TAG there (the store has an R21 guard for this).
+- Review 2026-12-01 re-review LOW, pre-existing (fix/review-2026-12-01-2): outside the run scratch the trace parser folds `..` by text (`normalized`, tools/selfhost/result-cache.byn), so `<link>/../x` through a symlink elsewhere in the checkout is judged by its text, not by where it lands.
+- Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): verify resolves symlinks under the run scratch at verify time, not call time, so a link the part makes, reads through and deletes (or re-points) is judged by its final state; a deleted link excuses the read (tools/selfhost/result-cache.byn observed).
+- Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): `foldedPath` (tools/selfhost/result-cache.byn) walks physically only when the text-folded path ends under the scratch; a path entering the scratch, following a link and climbing out with `..` is folded as text.
+- Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): verify keys `created` by the trace path under the run scratch but checks the resolved path, so a file the part creates through a scratch symlink and reads back is UNDECLARED (tools/selfhost/result-cache.byn observed vs the created[...] writes).
+- Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): result-record.byn header (:7) still says the part sees env rows "with this process's values", but BAYAN_EXE now goes in absolute; the L071 env test (:676) fails when the runner's BAYAN_EXE is relative.
 
 ## Later
 
@@ -1588,7 +1599,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/selfhost/result-cache.byn:2272-2275 — a test assumes XDG_CACHE_HOME is unset; set or clear it in the test (review d222e4b71..14727b278).
 - tools/selfhost/result-cache.byn:2262-2268 — the chmod-000 test fails when run as root; skip it under uid 0 (review d222e4b71..14727b278).
 - src/semantics/compile.byn:1124 — the `.unitDecl` arm skips the attribute check other decls get (review d222e4b71..14727b278; spec 028).
-- L050 (`scripts/evals/llm-eval.test.sh L050`) took 774 s alone at load 14 on mb1 (511 passed); `laws-check.js --run` times a law out at 600 s, so it reads as failing under load. Raise its timeout or run it on wp1 (2026-11-30).
+- L050 (`scripts/evals/llm-eval.test.sh L050`) took 774 s alone at load 14 on mb1 (511 passed); `laws-check.js --run` times a law out at 600 s, so it reads as failing under load. Raise its timeout or run it on wp1 (2026-11-30). Fixed by fix/l050-speed (merged f2f7024a1, 2026-12-01); laws run on the branch: L050 holds.
 - tools/selfhost/result-cache.byn:1410, :1468-1480 — R21 judges `dir` only; a symlinked `dir/v1`, `parts` or `tmp` into the checkout gets staged entries, renames and removes inside it, and the check is check-then-use (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:1048 physicalPath — every `Fs.realPath` failure counts as missing, EACCES/ELOOP included, so a link behind an unsearchable prefix is judged by its text (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:2276-2285 — the R21 test checks `why` once after two `ln` runs; check it after each (review 14727b278..7dc278cf5).
