@@ -93,6 +93,8 @@ enum SemaCode {
     whileLetNotOptional
     spreadNotSequence
     mapLiteralMixed
+    unitStorageNotInteger
+    invalidUnitScale
     missingArgument
     tooManyArguments
     duplicateArgument
@@ -116,6 +118,7 @@ enum SemaCode {
     duplicateDefault
     nonExhaustive
     patternMismatch
+    extensibleNeedsFallback
     tryInDefer
     unhandledFailure
     undeclaredError
@@ -371,6 +374,8 @@ string codeText(SemaCode code) => code switch {
     .whileLetNotOptional         => "BYN2234",
     .spreadNotSequence           => "BYN2235",
     .mapLiteralMixed             => "BYN2236",
+    .unitStorageNotInteger       => "BYN2237",
+    .invalidUnitScale            => "BYN2238",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
     .duplicateArgument           => "BYN2303",
@@ -394,6 +399,7 @@ string codeText(SemaCode code) => code switch {
     .duplicateDefault            => "BYN2409",
     .nonExhaustive               => "BYN2410",
     .patternMismatch             => "BYN2411",
+    .extensibleNeedsFallback     => "BYN2412",
     .tryInDefer                  => "BYN2601",
     .unhandledFailure            => "BYN2602",
     .undeclaredError             => "BYN2603",
@@ -648,6 +654,8 @@ string messageFormat(SemaCode code) => code switch {
     .whileLetNotOptional => "`while let` needs a `T?` value, got `{0}`",
     .spreadNotSequence => "`..{0}` spreads a `{1}`, which is not a sequence",
     .mapLiteralMixed => "a map literal needs `key: value` in every element",
+    .unitStorageNotInteger => "unit `{0}` needs an integer storage type, not `{1}`",
+    .invalidUnitScale => "unit `{0}`: {1}",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
     .duplicateArgument => "`{0}` is passed twice",
@@ -671,6 +679,7 @@ string messageFormat(SemaCode code) => code switch {
     .duplicateDefault => "`switch` has more than one `default` section",
     .nonExhaustive => "`switch` does not handle every `{0}`",
     .patternMismatch => "{0} cannot match `{1}`",
+    .extensibleNeedsFallback => "`{0}` is extensible, so this `{1}` needs a fallback arm",
     .tryInDefer => "`try` is not allowed in `defer`",
     .unhandledFailure => "`{0}` can fail; handle the error or pass it on",
     .undeclaredError => "`{0}` is not in the `fails` clause of `{1}`",

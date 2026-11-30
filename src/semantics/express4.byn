@@ -634,6 +634,8 @@ BExpr bindLambda(
         hasFails: hasFails,
         enclosing: b.fn,
         errorSets: move errorSets,
+        markedErrors: copyStrings(in c.functionTypes[fi].marked),
+        markedErrorSets: copyIds(in c.functionTypes[fi].markedSets),
     })
     c.modules[module].allFunctions.append(lambda)
     // `break`, `continue`, `return` and `defer` in the body are the lambda's own.

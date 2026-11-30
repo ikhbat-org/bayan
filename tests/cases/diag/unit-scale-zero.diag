@@ -1,0 +1,4 @@
+error BYN2238: unit `Bad`: the factor `0` is not an integer above 1
+
+  2 │ unit Bad(b) = 0 g
+    │               ^

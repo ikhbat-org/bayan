@@ -198,10 +198,24 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             let result = resolve(ref c, through: in r, for: in f.value.returnKeyword, allowVoid: true)
             var failed = false
             var failSets = List<ErrorSetId>()
+            var marked = List<string>()
+            var markedSets = List<ErrorSetId>()
             if (f.value.failsKeyword is { } clause) {
                 for e in clause.errors {
                     let t = resolve(ref c, through: in r, for: in e)
                     if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
+                        if kindOf(t) == .errorUnion {
+                            for name in copyStrings(in c.errorUnionTypes[typeIndex(t)].marked) {
+                                if !listContainsString(in marked, by: name) {
+                                    marked.append(name)
+                                }
+                            }
+                            for set in copyIds(in c.errorUnionTypes[typeIndex(t)].markedSets) {
+                                if !listContains(in markedSets, by: set) {
+                                    markedSets.append(set)
+                                }
+                            }
+                        }
                         let sets = t8SetsOf(ref c, for: t)
                         for set in sets {
                             if !listContains(in failSets, by: set) {
@@ -235,12 +249,14 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             }
             return failed
                 || isError(result)
-                || badParameter ? errorType() : internFunction(
+                || badParameter ? errorType() : internMarkedFunction(
                     ref c,
                     for: in parameters,
                     to: result,
                     by: in failSets,
                     as: in effects,
+                    from: in marked,
+                    through: in markedSets,
                 )
         case .namedType(let n):
             return resolveNamed(ref c, through: in r, for: in n.value)
@@ -731,6 +747,7 @@ void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan 
             case .enumType: access = c.enums[typeIndex(t)].access
             case .unionType: access = c.unions[typeIndex(t)].access
             case .interfaceType: access = c.interfaces[typeIndex(t)].access
+            case .unitType: access = c.units[typeIndex(t)].isPublic ? .publicKeyword : .module
             default: access = .publicKeyword
         }
     }
@@ -792,6 +809,12 @@ Type expand(ref Ctx c, through in TypeResolver r, for Type t) {
 Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl decl) {
     var sets = List<ErrorSetId>()
     var excluded = List<VariantId>()
+    // A marked composition names only itself; an unmarked one inherits the marks of its members (spec 026 R3).
+    var marked = List<string>()
+    var markedSets = List<ErrorSetId>()
+    if decl.extensible {
+        marked.append(t8Text(in c, from: r.file, at: decl.name))
+    }
     for member in decl.members {
         let t = resolve(ref c, through: in r, for: in member)
         if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
@@ -799,6 +822,18 @@ Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl d
             var dropped = List<VariantId>()
             if kindOf(t) == .errorUnion {
                 dropped = copyIds(in c.errorUnionTypes[typeIndex(t)].excluded)
+                if !decl.extensible {
+                    for name in copyStrings(in c.errorUnionTypes[typeIndex(t)].marked) {
+                        if !listContainsString(in marked, by: name) {
+                            marked.append(name)
+                        }
+                    }
+                    for set in copyIds(in c.errorUnionTypes[typeIndex(t)].markedSets) {
+                        if !listContains(in markedSets, by: set) {
+                            markedSets.append(set)
+                        }
+                    }
+                }
             }
             let memberSets = t8SetsOf(ref c, for: t)
             for set in memberSets {
@@ -855,7 +890,10 @@ Type errorSet(ref Ctx c, through in TypeResolver r, for in parser.ErrorSetDecl d
         let text = t8Text(in c, from: r.file, at: decl.name)
         report(ref c, for: .emptyErrorSet, from: r.file, at: decl.name, by: (text, "", "", "", ""))
     }
-    return errorUnionOf(ref c, for: in sets, as: in excluded)
+    if decl.extensible {
+        markedSets = copyIds(in sets)
+    }
+    return markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in marked, through: in markedSets)
 }
 
 /// One `effect` alias of the module: its name and the names it lists.

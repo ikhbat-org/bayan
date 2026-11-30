@@ -1,0 +1,8 @@
+mkdir("tmp/work", 0755) = 0
+openat(AT_FDCWD, "tmp/work/out.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
+close(3) = 0
+openat(AT_FDCWD, "tmp/work/out.txt", O_RDONLY) = 3
+close(3) = 0
+rename("tmp/work/out.txt", "tmp/work/moved.txt") = 0
+openat(AT_FDCWD, "tmp/work/moved.txt", O_RDONLY) = 3
+close(3) = 0

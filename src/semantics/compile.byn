@@ -745,6 +745,7 @@ void declare(ref Ctx c) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
         }
+        declareUnits(ref c, for: m)
     }
     // Before any signature names a `union error … except .c`, whose cases must already exist.
     for m in copyIds(in c.moduleOrder) {
@@ -1121,6 +1122,7 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
             by: in decl,
             at: declIndex,
         )
+        case .unitDecl(_): return
         case .testDecl(let n): t11CheckAttributeList(
             ref c,
             from: file,
@@ -1553,6 +1555,7 @@ void declareFile(ref Ctx c, for FileId file) {
                     declIndex: d,
                     access: accessOf(e.value.modifiers),
                     modifiers: i64(e.value.modifiers),
+                    extensible: e.value.extensible,
                 })
                 if addType(ref c, from: file, at: e.value.name, as: errorSetTypeOf(sym)) {
                     c.modules[module].errorSets.append(sym)
@@ -1932,6 +1935,7 @@ TextSpan t11DeclSpan(in parser.Decl d) {
         case .unionDecl(let x): return x.value.span
         case .typeAliasDecl(let x): return x.value.span
         case .effectDecl(let x): return x.value.span
+        case .unitDecl(let x): return x.value.span
         case .testDecl(let x): return x.value.span
         case .none: panic("a declaration has a span")
     }

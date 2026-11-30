@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/install-dotnet.test.sh
-  scripts/ci/sdk-patch-check.test.sh scripts/ci/known-failures.test.sh scripts/ci/script-tests.test.sh scripts/ci/pre-push.test.sh
+  scripts/ci/sdk-patch-check.test.sh scripts/ci/known-failures.test.sh scripts/ci/script-tests.test.sh scripts/ci/pre-push.test.sh scripts/ci/pre-merge.test.sh scripts/ci/pre-commit.test.sh scripts/ci/open-dev-pr.test.sh
   scripts/ci/golden-commit-check.test.sh scripts/ci/freeze-check.test.sh scripts/ci/bootstrap-fresh.test.sh scripts/ci/inventory-check.test.sh scripts/ci/bootstrap-check.test.sh scripts/ci/ddc.test.sh
   scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh
   scripts/dist.test.sh
@@ -38,6 +38,16 @@ for g in "${groups[@]}"; do
     (*) echo "script-tests: unknown group '$g' (unix, fast, slow, docs, quick)" >&2; exit 2 ;;
   esac
 done
+# The env every caller shares: scripts/test.sh sources the same file, so a direct run (pre-push, an offload host) gets its zig
+# cache too.
+. scripts/ci/env.sh
+# Several tests run scripts/pinned-bayan.sh, which builds the commit PINNED_BAYAN_REF names (default `dev`). A clone with no local
+# `dev` (an offload bundle of one branch, a CI checkout without PINNED_BAYAN_REF: HEAD) fails each of them with "no commit for
+# 'dev'"; one line up front names the cause instead (wp1 WSL run of 026, 2026-11-29: three failures, one missing ref).
+if [ -z "${PINNED_BAYAN:-}" ] && ! git rev-parse -q --verify "${PINNED_BAYAN_REF:-dev}^{commit}" > /dev/null 2>&1; then
+  echo "script-tests: no commit for '${PINNED_BAYAN_REF:-dev}', which scripts/pinned-bayan.sh builds; bring a local dev branch along or set PINNED_BAYAN_REF (CI: HEAD)" >&2
+  exit 2
+fi
 failed=()
 for t in ${run[@]+"${run[@]}"}; do
   echo "== $t"

@@ -1,0 +1,7 @@
+CompilationUnit
+  ErrorEnum extensible StoreError
+    Variant timeout
+    Variant full
+  ErrorEnum public extensible Fault
+    Variant other
+  ErrorSet extensible AnyStoreError = StoreError, DbError except .busy

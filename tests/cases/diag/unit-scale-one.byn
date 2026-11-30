@@ -1,0 +1,2 @@
+unit Grams(g): i64
+unit Same(sm) = 1 g

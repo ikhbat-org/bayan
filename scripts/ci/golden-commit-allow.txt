@@ -101,3 +101,9 @@ c031c2e2cba484bcfaf9a6fc283267bea09a04d5  # 0.4.0 audit chunk 17: d17-code worke
 313c3a484f2b8938d0a2793c7d4d768b120d54c8  # 0.4.2 hardening: chore(worker): hf0002: HF-0002 is fixed: bump(ref n) + n now
 613ca2a32150a5580db665318c083d0ae40b0b47  # 0.4.2 help: chore(worker): helpshort: Short grouped bayan --help and per
 807ce0ccd9104e124a7155ce06d4a3497982f155  # 0.4.2 help: chore(worker): helpshort: The background poller b0inqo5p2 fi
+93db0ac79ad8a50005c94ee65f1e35c1e7fb61b3  # 026-byn026-t2t4b (worker commit pairs the source with its goldens; landed before the split rule was applied to 026)
+179a19276bf47428be6d4b4fcb32b1d37058cf5f  # 026-byn026-t2t4b (worker commit pairs the source with its goldens; landed before the split rule was applied to 026)
+43a631b80580b47fb91cfb6fe8d7eb2248e993cb  # 026-byn026-t5t7 (worker commit pairs the source with its goldens; landed before the split rule was applied to 026)
+4e166a6aeea55930738d1ff7a30f2a367b64a839  # 028 T3: test input unit-suffix-micro.byn landed with its expected .tokens in one commit (owner allowed 2026-11-30, push refusal)
+df031e2922bce3cd2936dc2b0ab949ed70a71f34  # 026 review: expected .diag of extensible-composition-function-value and extensible-optional-null; message lacked its cause, the 026 review fix (owner allowed 2026-11-30)
+12b6665831784884c065296a3b57381ed00fa370  # 028 T5f: expected parse/unit-decl.ast; message lacked the task id T5f (owner allowed 2026-11-30)

@@ -15212,7 +15212,7 @@ switches 2
     {
       "id": 1,
       "file": "io-missing-file.byn",
-      "line": 17,
+      "line": 18,
       "column": 5,
       "operator": "statement",
       "original": "print(describe(\"no-such-file.txt\"))",
@@ -15221,7 +15221,7 @@ switches 2
     {
       "id": 2,
       "file": "io-missing-file.byn",
-      "line": 19,
+      "line": 20,
       "column": 5,
       "operator": "statement",
       "original": "print($\"unexpected: {bytes.length} bytes\")",

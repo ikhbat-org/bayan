@@ -280,16 +280,29 @@ Decl parseErrorUnion(
     through move List<AttributeSyntax> attributes,
     string? doc = null
 ) {
+    let mark = p.current()
+    let leading = mark.kind == .extensibleKeyword
+    if leading {
+        let _ = p.advance()
+    }
     let first = p.advance()
     let second = p.advance()
-    if first.kind == .errorKeyword && second.kind != .setKeyword {
+    if leading {
+        reportKeywordOrder(ref p, from: mark, to: second, as: "union error extensible", at: first.start)
+    } else if first.kind == .errorKeyword && second.kind != .setKeyword {
         reportKeywordOrder(ref p, from: first, to: second, as: "union error")
+    }
+    var extensible = leading
+    if p.kind() == .extensibleKeyword && isName(p.peek(1)) {
+        let _ = p.advance()
+        extensible = true
     }
     let name = expectName(ref p, what: "an error set name")
     if p.kind() == .equals || second.kind == .setKeyword {
         var set = parseErrorComposition(ref p, at: start, by: modifiers, from: first, through: second, for: name)
         set.doc = doc
         set.attributes = move attributes
+        set.extensible = extensible
         return Decl.errorSetDecl(Owned(move set))
     }
     let open = p.expect(.openBrace)
@@ -328,6 +341,7 @@ Decl parseErrorUnion(
         variants: move variants,
         doc: doc,
         attributes: move attributes,
+        extensible: extensible,
     }))
 }
 
@@ -400,20 +414,22 @@ ErrorSetDecl parseErrorComposition(
 }
 
 /// BYN1044 for a modifier word before the declaration kind (`unique struct`, `distinct type`, `error enum`,
-/// `error union`); the fix puts the kind first, keeping any words written between them.
-void reportKeywordOrder(ref Parser p, from Token modifier, to Token kind, as string canonical) {
+/// `error union`, `extensible union error`); the fix puts the kind first, keeping any words written between
+/// them. `kindStart` is where a two-word kind such as `union error` starts (its last word is `kind`).
+void reportKeywordOrder(ref Parser p, from Token modifier, to Token kind, as string canonical, at i64 kindStart = -1) {
+    let head = kindStart < 0 ? kind.start : kindStart
     let span = TextSpan.fromBounds(modifier.start, until: kind.end)
     var from = modifier.end
-    while from < kind.start && isWhiteSpace(p.lexed.source.bytes[from]) {
+    while from < head && isWhiteSpace(p.lexed.source.bytes[from]) {
         from += 1
     }
-    let between = p.lexed.source.getText(TextSpan.fromBounds(from, until: kind.start))
+    let between = p.lexed.source.getText(TextSpan.fromBounds(from, until: head))
     let _ = p.reportFix(
         .declarationKeywordOrder,
         at: span,
         through: span,
         by: $"{between}{canonical}",
-        arg0: $"{p.textOf(modifier)} {p.textOf(kind)}",
+        arg0: $"{p.textOf(modifier)} {p.lexed.source.getText(TextSpan.fromBounds(head, until: kind.end))}",
         arg1: canonical,
         label: "the input form",
         help: $"put the kind first: `{canonical}`",
@@ -709,6 +725,58 @@ TestDecl parseTest(ref Parser p, at i64 start) {
     }
     let body = parseBlock(ref p)
     return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body }
+}
+
+/// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
+/// right-hand side is kept whole as the compound form. `unit` is contextual: the caller dispatches here
+/// only when a name follows the keyword. Bad input reports through the parser's existing diagnostics.
+UnitDecl parseUnit(ref Parser p, at i64 start, by Modifiers modifiers) {
+    let _ = p.advance()
+    let name = expectName(ref p)
+    var symbol: TextSpan? = null
+    if p.kind() == .openParen {
+        let _ = p.advance()
+        symbol = expectName(ref p, what: "a unit symbol")
+        let _ = p.expect(.closeParen)
+    }
+    if p.kind() == .colon {
+        let _ = p.advance()
+        let storage = parseType(ref p, fatArrow: true, lists: true)
+        expectEnd(ref p)
+        return UnitDecl {
+            span: p.spanFrom(start),
+            modifiers: modifiers,
+            name: name,
+            symbol: symbol,
+            storageType: move storage,
+        }
+    }
+    if p.kind() == .equals {
+        let _ = p.advance()
+        let right = parseExpression(ref p)
+        if isName(p.kind()) {
+            let rightSymbol = expectName(ref p)
+            expectEnd(ref p)
+            return UnitDecl {
+                span: p.spanFrom(start),
+                modifiers: modifiers,
+                name: name,
+                symbol: symbol,
+                scale: move right,
+                rightSymbol: rightSymbol,
+            }
+        }
+        expectEnd(ref p)
+        return UnitDecl {
+            span: p.spanFrom(start),
+            modifiers: modifiers,
+            name: name,
+            symbol: symbol,
+            compound: move right,
+        }
+    }
+    expectEnd(ref p)
+    return UnitDecl { span: p.spanFrom(start), modifiers: modifiers, name: name, symbol: symbol }
 }
 
 // ── T5 shims (Q450) ──────────────────────────────────────────────────────────
