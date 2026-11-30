@@ -1,0 +1,4 @@
+openat(AT_FDCWD, "tests/cases/lex/a.byn", O_RDONLY) = 3
+close(3) = 0
+openat(AT_FDCWD, "docs/notes.md", O_RDONLY) = 3
+close(3) = 0

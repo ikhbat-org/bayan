@@ -50,6 +50,8 @@ public enum TypeKind {
     /// The C# `AliasPlaceholder` (Compilation.cs:1986): a `type` alias or `union error` composition in a module's `types`
     /// before it is expanded; neither a struct nor an error set (`typeresolve.byn` `t8AliasKind`).
     alias
+    /// A declared `unit` type (spec 028); its index is its `Ctx.units` entry.
+    unitType
 }
 
 /// The C# `PrimitiveKind`; `never` is a keyword, so `Never` is `neverKind`.
@@ -133,6 +135,8 @@ public TypeKind kindOf(Type t) {
         case 22: return .enumType
         case 23: return .unionType
         case 24: return .errorSet
+        case 25: return .alias
+        case 26: return .unitType
         default: return .alias
     }
 }
@@ -550,17 +554,49 @@ public Type internFunction(
     by in List<ErrorSetId> errorSets,
     as in List<string> effects
 ) uses alloc {
+    let none = List<ErrorSetId>()
+    return internMarkedFunction(
+        ref c,
+        for: in parameters,
+        to: ret,
+        by: in errorSets,
+        as: in effects,
+        from: in List<string>(),
+        through: in none,
+    )
+}
+
+/// internFunction carrying the marked compositions of its `fails` clause and the sets they cover (spec 026 R3), so a
+/// call through the value needs the same fallback arm as a call to a function declared with that clause.
+public Type internMarkedFunction(
+    ref Ctx c,
+    for in List<Type> parameters,
+    to Type ret,
+    by in List<ErrorSetId> errorSets,
+    as in List<string> effects,
+    from in List<string> marked,
+    through in List<ErrorSetId> markedSets
+) uses alloc {
     var sortedFails = copyIds(in errorSets)
     sortedFails.sort()
     var sortedUses = copyStrings(in effects)
     sortedUses.sort()
-    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}"
+    let names = marked.joined(by: ",")
+    let mark = marked.length > 0 ? $";extensible {names}|{joinIds(in markedSets)}" : ""
+    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}"
     let found = c.functionIntern.tryGet(at: key)
     return makeType(.function, at: found) if found is not null
     let id = c.functionTypes.length
     var params = copyIds(in parameters)
     c.functionTypes.append(
-        FunctionData { parameters: move params, ret: ret, errorSets: move sortedFails, effects: move sortedUses },
+        FunctionData {
+            parameters: move params,
+            ret: ret,
+            errorSets: move sortedFails,
+            effects: move sortedUses,
+            marked: copyStrings(in marked),
+            markedSets: copyIds(in markedSets),
+        },
     )
     c.functionIntern[key] = id
     return makeType(.function, at: id)
@@ -595,12 +631,35 @@ public Type internState(ref Ctx c, by StructId s, for in List<VariantId> states)
 
 /// The C# `ErrorUnionType.Of`: one set and no exclusions returns the set itself.
 public Type errorUnionOf(ref Ctx c, for in List<ErrorSetId> sets, as in List<VariantId> excluded) uses alloc {
-    return errorSetTypeOf(sets[0]) if sets.length == 1 && excluded.length == 0
-    let key = $"{joinIds(in sets)}|{joinIds(in excluded)}"
+    let none = List<ErrorSetId>()
+    return markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in List<string>(), through: in none)
+}
+
+/// errorUnionOf carrying `marked`, the names of the compositions marked `extensible` it is or is composed from, and
+/// `markedSets`, the sets those marks cover. A marked composition is its own type, so the mark stays off its members and off the same sets composed unmarked
+/// (spec 026 R3).
+public Type markedErrorUnionOf(
+    ref Ctx c,
+    for in List<ErrorSetId> sets,
+    as in List<VariantId> excluded,
+    by in List<string> marked,
+    through in List<ErrorSetId> markedSets
+) uses alloc {
+    return errorSetTypeOf(sets[0]) if sets.length == 1 && excluded.length == 0 && marked.length == 0
+    let names = marked.joined(by: ",")
+    let mark = marked.length > 0 ? $"|extensible {names}|{joinIds(in markedSets)}" : ""
+    let key = $"{joinIds(in sets)}|{joinIds(in excluded)}{mark}"
     let found = c.errorUnionIntern.tryGet(at: key)
     return makeType(.errorUnion, at: found) if found is not null
     let id = c.errorUnionTypes.length
-    c.errorUnionTypes.append(ErrorUnionData { sets: copyIds(in sets), excluded: copyIds(in excluded) })
+    c.errorUnionTypes.append(
+        ErrorUnionData {
+            sets: copyIds(in sets),
+            excluded: copyIds(in excluded),
+            marked: copyStrings(in marked),
+            markedSets: copyIds(in markedSets),
+        },
+    )
     c.errorUnionIntern[key] = id
     return makeType(.errorUnion, at: id)
 }
@@ -787,6 +846,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .unionType: return unionDisplayName(ref c, by: typeIndex(t))
         case .errorSet: return errorSetDisplayName(ref c, by: typeIndex(t))
         case .alias: return c.aliases[typeIndex(t)].name
+        case .unitType: return c.units[typeIndex(t)].name
     }
 }
 
@@ -867,6 +927,7 @@ bool isValidKeyInner(ref Ctx c, by Type t, for ref List<i64> path) {
         default:
             return isInteger(t) || isString(t) || t == prim(.char) || isBool(t) || t == builtinType(.symbol)
                 || (kindOf(t) == .enumType && c.enums[typeIndex(t)].fields.length == 0)
+                || kindOf(t) == .unitType
     }
 }
 

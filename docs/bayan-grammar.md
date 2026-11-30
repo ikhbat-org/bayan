@@ -1,7 +1,7 @@
 # Bayān grammar guide
 
 Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0024
+Revisions applied: 0001–0026
 
 How to name things the way the standard library does. This is the developer-facing companion to [SPEC §5](bayan-spec.md) (naming and morphology). SPEC §5.2 holds the full pattern table and contracts; this guide tells you which pattern to pick.
 
@@ -92,7 +92,7 @@ Familiar alternatives are **input forms**: the editor and `bayan format` accept 
 | `Grams w = 0g` (local binding in a function body) | `let w: Grams = 0g` | [BYN1043](diagnostics/BYN1043.md) |
 | `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)` | `T f()`, `f(T x)`, `T x`, `case(T x)` (§5) | [BYN1043](diagnostics/BYN1043.md) |
 | `A => B` as a type (`(i32 => bool) p`, `type F = A => B`, `let f: A => B`) | `A -> B`; after a parameter list or a field name `=>` still starts an expression body | [BYN1055](diagnostics/BYN1055.md) |
-| `unique struct`, `distinct type`, `error union`, `error enum` | `struct unique`, `type distinct`, `union error` | [BYN1044](diagnostics/BYN1044.md) |
+| `unique struct`, `distinct type`, `error union`, `error enum`, `extensible union error` | `struct unique`, `type distinct`, `union error`, `union error extensible` | [BYN1044](diagnostics/BYN1044.md) |
 | Trailing `;`, `a; b` on one line | Newlines (§6) | [BYN1040](diagnostics/BYN1040.md) |
 | `[Derive(Json)]` | `@derive(Json)` (§7) | [BYN1045](diagnostics/BYN1045.md) |
 | `/* … */` | `//` lines | [BYN1047](diagnostics/BYN1047.md) |
@@ -162,7 +162,7 @@ Arabic puts the head first and its modifiers after. Bayan follows the same order
 | Construct | Head first | Example |
 |---|---|---|
 | Statement | The verb, then ḥāl modifiers (§2) | `defer failing` |
-| Declaration | The kind, then modifiers | `struct unique File`, `type distinct Sku = string`, `union error ShipError` |
+| Declaration | The kind, then modifiers | `struct unique File`, `type distinct Sku = string`, `union error ShipError`, `union error extensible IoError` |
 | Local binding | `let` or `var`, then the name, then the type | `let w: Grams = 0g` |
 
 The declarations themselves (fields, parameters, return types, payloads) keep the type first:
@@ -194,6 +194,7 @@ test "bounds" (i32 input, bool valid) { … }
   union error ShipError = CarrierError, StockError
   union error Retryable = CarrierError except .rejected
   ```
+- `extensible` after `union error` marks a set that may gain cases: `union error extensible Name { … }`, `union error extensible Name = A, B except .c`. A `switch` over it needs a fallback arm (BYN2412, SPEC §3.13).
 - `unique` is the move-only modifier, for resources (`File`, `Socket`, `Transaction`, `Lock`). Plain data types are never `unique`, and a `unique` type cannot be `const`.
 - Named patterns are `const` values of pattern type, named in camelCase: `const inactive = pattern Line { status: .removed or .backordered }`. `pattern` is a contextual keyword, valid only after `=` in a `const` declaration.
 

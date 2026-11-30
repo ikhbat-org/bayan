@@ -29,7 +29,7 @@ bayan/
     tests/                  the runtime's C tests
   bootstrap/                bayan.c and the runtime, the C that builds the self-hosted compiler
   lib/std/                  the standard library written in Bayān
-  tools/                    lex-diff, the syntax fuzzer and other tools
+  tools/                    lex-diff and the Bayān tool scripts
   tests/                    tests both compilers share
     cases/
       lex/        *.byn → *.tokens
@@ -85,6 +85,7 @@ error BYN2104: `total` is immutable
 
 - One input per case, expected output beside it; `bash scripts/test.sh` runs all.
 - Expected files (diffs reviewed like code) and what needs a `diag/` or `run/` case: `AGENTS.md`.
+- A commit that changes expected files changes nothing else and names its cause (spec 019 R14, `scripts/ci/golden-commit-check.sh`). Writer auto-commits split themselves by the same rule (`.claude/worker.json` `splitCommand`), and `worker.js land` runs the check before merging (`prelandCommand`).
 
 ### C emission
 
@@ -114,6 +115,18 @@ The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/w
 ```
 
 Pushes to `dev` or `main` run `scripts/ci/pre-push.sh <sha>` through git's pre-push hook: the hook checks the pushed commit out under `tmp/pre-push/`, runs the script tests there, and refuses the push if they fail (`--no-verify` bypasses it once). By hand: `scripts/ci/pre-push.sh HEAD`; a tree that already passed is skipped.
+
+The same checks run earlier, through the owner's global hooks:
+
+- **Commit on a task branch:** `scripts/ci/pre-commit.sh` refuses a commit that stages expected files together with any other file, and stages the `tests/cases/FREEZE.tsv` rows of a golden commit.
+- **Merge into `dev` or `main`:** `scripts/ci/pre-merge.sh` runs golden-commit-check, freeze-check, bootstrap-fresh and `scripts/docs/check.sh` on the merge, in about 20 s. A refusal leaves the merge in progress: `git merge --abort` backs it out.
+
+`dev` reaches origin by pull request (owner, 2026-11-30):
+
+1. `bash scripts/ci/open-dev-pr.sh` from the `dev` checkout runs `pre-push.sh` on the tip, pushes it to `chore/dev-batch-<date>`, and opens the pull request into `dev` (`--dry-run` shows what it would do).
+2. ci.yml runs on the pull request, not on a push to `dev`, so each batch is tested once. By hand on `dev`: `gh workflow run ci.yml --ref dev`.
+3. The owner merges with **Create a merge commit**, never squash or rebase, so every task merge and its commits stay in `dev`; the task merges then sit on the batch's side of the merge commit, so first-parent tools (`git log --first-parent dev`) see one merge per batch.
+4. Then the `dev` checkout runs `git merge --ff-only origin/dev`.
 
 Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
 

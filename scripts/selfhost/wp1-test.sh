@@ -3,7 +3,8 @@
 #   bash scripts/selfhost/wp1-test.sh chore/worker-012-t17 golden
 # Bundles <branch> into tmp/wp1/<short sha>.bundle, copies it to wp1:/C:/home/code/extrode.com/bayan/tmp/ (scp), and over ssh
 # clones it there into tmp/<short sha> (replacing the one an earlier run made) and runs, under Git Bash (WIN_BASH, default C:\home\apps\Git\bin\bash.exe),
-# `bash scripts/bootstrap-build.sh` then `bash scripts/test.sh --only <part>` with BAYAN_EXE set to the stage-1 binary bootstrap-build printed.
+# `bash scripts/bootstrap-build.sh` then `bash scripts/test.sh --only <part>` with BAYAN_EXE set to the stage-1 binary bootstrap-build printed
+# and PINNED_BAYAN_REF=HEAD (the one-branch clone has no local dev for scripts/pinned-bayan.sh; CI sets the same).
 # <part> is a scripts/test.sh part: golden, bayan, parity, scripts or runtime (anything else exits 2), or script:<path> with
 # any arguments after it (scripts/release/preflight.sh): `bash <path> <arg>...` runs in place of scripts/test.sh, with the same
 # BAYAN_EXE, and passes on its exit code alone (no `test: all passed` line; WIN_THREADS does not apply). The path is a .sh under
@@ -70,7 +71,7 @@ XTRA=""; [ -z "${WIN_THREADS:-}" ] || XTRA=" --jobs $WIN_THREADS"
 TST="scripts/test.sh --only $FILT$XTRA"; [ -z "$RUN" ] || TST=$RUN
 CMD="$PRE""Set-Location '$R'; if (Test-Path '$S') { if (-not (Test-Path '$S.wp1-test')) { Write-Output 'wp1-test: $R/$S exists and wp1-test.sh did not create it'; exit 3 }; Remove-Item -Recurse -Force '$S' }; \
 New-Item -ItemType File -Force '$S.wp1-test' | Out-Null; git clone -q -b $BR $S.bundle $S; if (\$LASTEXITCODE) { exit \$LASTEXITCODE }; \
-Set-Location '$S'; if ((git rev-parse HEAD) -ne '$SHA') { Write-Output 'wp1-test: $BR moved after $SHA was resolved; the clone is not $SHA'; exit 4 }; \$env:BAYAN_TEST_TIME_SCALE = '${BAYAN_TEST_TIME_SCALE:-3}'; \$env:BAYAN_TEST_TIMEOUT_MS = '$TMO'; & '$WB' -c '${CCX}exe=\$(bash scripts/bootstrap-build.sh) || exit 1; BAYAN_EXE=\$exe bash $TST'; exit \$LASTEXITCODE"
+Set-Location '$S'; if ((git rev-parse HEAD) -ne '$SHA') { Write-Output 'wp1-test: $BR moved after $SHA was resolved; the clone is not $SHA'; exit 4 }; \$env:BAYAN_TEST_TIME_SCALE = '${BAYAN_TEST_TIME_SCALE:-3}'; \$env:BAYAN_TEST_TIMEOUT_MS = '$TMO'; & '$WB' -c '${CCX}export PINNED_BAYAN_REF=HEAD; exe=\$(bash scripts/bootstrap-build.sh) || exit 1; BAYAN_EXE=\$exe bash $TST'; exit \$LASTEXITCODE"
 printf 'branch: %s\nsha: %s\nfilter: %s\ncommand: ssh %s "%s"\n' "$BR" "$SHA" "$FILT" "$H" "$CMD" > "$OUT"
 scp -q "tmp/$H/$S.bundle" "$H:/$R/" >> "$OUT" 2>&1; rc=$?
 # Holders live in the main checkout's tmp/ (shared by every worktree, as the host is); one older than 12 h or with a dead pid is

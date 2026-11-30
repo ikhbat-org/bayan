@@ -130,3 +130,68 @@ test "parser t29: rare declaration bodies" {
             """
     assert sb.finish() == expected
 }
+
+/// The parsed `unit` declaration from `text`, one line per field, then a `[code start+length]` line per
+/// diagnostic; the short form the T4 test compares. `parseUnit` has no `Decl` arm yet (T5), so it is
+/// driven directly.
+string t29Unit(string text, Modifiers modifiers = modifierNone) uses alloc {
+    var p = t3ParserOf(text)
+    let d = parseUnit(ref p, at: p.current().start, by: modifiers)
+    var sb = StrBuf()
+    sb.append($"Unit {mods(d.modifiers)}{nameText(ref p, at: d.name)}\n")
+    if (d.symbol is { } sym) {
+        sb.append($"  symbol {nameText(ref p, at: sym)}\n")
+    }
+    unless d.storageType is .none {
+        sb.append($"  storage {typeText(in d.storageType, from: ref p)}\n")
+    }
+    unless d.scale is .none {
+        sb.append($"  scale {exprText(in d.scale, from: ref p)}\n")
+    }
+    if (d.rightSymbol is { } rightSymbol) {
+        sb.append($"  right {nameText(ref p, at: rightSymbol)}\n")
+    }
+    unless d.compound is .none {
+        sb.append($"  compound {exprText(in d.compound, from: ref p)}\n")
+    }
+    for diag in p.lexed.diagnostics {
+        sb.append($"[{diag.code} {diag.span.start}+{diag.span.length}]\n")
+    }
+    return $"{sb.finish()}"
+}
+
+test "parser t29: unit declarations" {
+    var sb = StrBuf()
+    sb.append($"== 0\n{t29Unit("unit Grams(g): i64\n", modifierPublic)}")
+    sb.append($"== 1\n{t29Unit("unit Cents: i64\n")}")
+    sb.append($"== 2\n{t29Unit("unit Kilograms(kg) = 1000 g\n")}")
+    sb.append($"== 3\n{t29Unit("unit Kilograms = 1000 g\n")}")
+    sb.append($"== 4\n{t29Unit("unit Speed = Meters / Seconds\n")}")
+    sb.append($"== 5\n{t29Unit("unit Area = Meters * Meters\n")}")
+    let expected = """
+            == 0
+            Unit public Grams
+              symbol g
+              storage i64
+            == 1
+            Unit Cents
+              storage i64
+            == 2
+            Unit Kilograms
+              symbol kg
+              scale 1000
+              right g
+            == 3
+            Unit Kilograms
+              scale 1000
+              right g
+            == 4
+            Unit Speed
+              compound (/ Meters Seconds)
+            == 5
+            Unit Area
+              compound (* Meters Meters)
+
+            """
+    assert sb.finish() == expected
+}

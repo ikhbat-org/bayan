@@ -3,6 +3,15 @@
 # one failing exits 1 naming it, after the parts behind it ran; --jobs reaches the golden part; --only runs one part;
 # --skip golden runs the others; --shard i/n reaches only the golden part as BAYAN_TEST_SHARD; a bad --jobs, --only, --skip
 # or --shard exits 2; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
+# units.tsv (spec 020 T3): a failing run keeps its log directory, so each units.tsv case fails one part to read its rows back: one row
+# per part in part order, tab-separated part/outcome/tests/seconds, the tests counted from the part's own output, a skip row for a
+# part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
+# uname) get that row too, under --only and under --skip.
+# The result cache (spec 020 T9), with a stand-in for result-cache.byn: off prints `result cache: off` and calls nothing; another
+# value exits 2; a key that cannot be computed runs every part with no lookup or store; the sample count for 0, 1, 20, 21, 40, 41
+# hits; every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
+# SOUNDNESS:; misses run and are stored; record never looks up; under on and record a part gets a new empty BAYAN_CACHE and no
+# variable off the allow-list.
 # No driver is built: every part is stubbed.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -114,4 +123,236 @@ rc=0; ZIG_GLOBAL_CACHE_DIR="$tmp/own-zig" "$BASH" "$s" --only runtime >/dev/null
 [ $rc = 0 ] && [ "$(ls -A "$tmp/own-zig/o" | wc -l | tr -d ' ')" = 2001 ] || fail "a caller-set ZIG_GLOBAL_CACHE_DIR was trimmed (exit $rc)"
 rc=0; "$BASH" "$s" --jobs 0 >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "--jobs 0 exited $rc, not 2"
 rc=0; "$BASH" "$s" --only nope >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "--only nope exited $rc, not 2"
+
+# units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
+# from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
+# skipped, so the run keeps its log directory and the rows can be read back; an all-pass run's directory (removed with its
+# logs) is every case above that leaves no test.* behind.
+tab="$(printf '\t')"
+printf '#!/bin/sh\necho "passed lex/a"\necho "passed lex/b"\necho "failed run/c"\nexit 1\n' > "$tmp/golden"; chmod +x "$tmp/golden"
+printf '#!/bin/sh\necho "== src/lexer"\necho "◆ 2 passed · ✗ 1 failed · 0.9s"\necho "== lib/std/core"\necho "◆ 5 passed · 1.2s"\n' > "$tmp/bayan"; chmod +x "$tmp/bayan"
+printf '#!/bin/sh\necho "PASS cli-build 4 cases"\necho "PASS cli-dist 2 cases"\n' > "$tmp/parity"; chmod +x "$tmp/parity"
+printf '#!/bin/sh\necho "== scripts/ci/env.test.sh"\necho "env.test: all passed"\necho "script-tests: 1 passed (bash 3.2.57)"\n' > "$tmp/scripts"; chmod +x "$tmp/scripts"
+printf '#!/bin/sh\necho "7 ok, 0 failed, 1 skipped"\n' > "$tmp/runtime"; chmod +x "$tmp/runtime"
+rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --skip parity --jobs 3 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing run: $out" ;; esac
+[ -f "$logs/units.tsv" ] || fail "the failing run wrote no units.tsv in $logs: $out"
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "units.tsv has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts runtime " ] || fail "units.tsv rows are not one per part in part order: $rows"
+n=0
+while IFS= read -r row; do
+  n=$((n + 1))
+  printf '%s\n' "$row" | awk -F '\t' 'NF != 4 { exit 1 }' || fail "units.tsv row $n does not have four tab-separated fields: $row"
+  printf '%s\n' "$row" | awk -F '\t' '$2 !~ /^(pass|fail|skip|timeout|crash)$/ { exit 1 }' \
+    || fail "units.tsv row $n's outcome is not pass, fail, skip, timeout or crash: $row"
+  printf '%s\n' "$row" | awk -F '\t' '$4 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/ { exit 1 }' \
+    || fail "units.tsv row $n's tests or seconds is not a whole number: $row"
+done <<<"$rows"
+grep -qx "golden${tab}fail${tab}3${tab}[0-9]*" <<<"$rows" || fail "the failing golden part has no fail row with its case count: $rows"
+grep -qx "bayan${tab}pass${tab}8${tab}[0-9]*" <<<"$rows" || fail "the bayan part's row does not count its two module summaries: $rows"
+grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part --skip left out has no skip row: $rows"
+grep -qx "scripts${tab}pass${tab}1${tab}[0-9]*" <<<"$rows" || fail "the scripts part's row does not take its count from script-tests' own line: $rows"
+grep -qx "runtime${tab}pass${tab}8${tab}[0-9]*" <<<"$rows" || fail "the runtime part's row does not sum its ok, failed and skipped: $rows"
+
+# --only leaves the other parts out with skip rows; the runtime part fails without run.sh's summary line, so its row counts the
+# ok/FAIL/skip lines of its own output.
+printf '#!/bin/sh\necho "ok io-run-posix"\necho "FAIL std-fs-cases.c: exit 3"\necho "skip cov-flush.c: no counters"\nexit 4\n' > "$tmp/runtime"; chmod +x "$tmp/runtime"
+rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --only runtime 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/runtime\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing runtime part exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "an --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+grep -qx "runtime${tab}fail${tab}3${tab}[0-9]*" <<<"$rows" || fail "the runtime part's row does not count its ok, FAIL and skip lines: $rows"
+for p in golden bayan parity scripts; do
+  grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part --only excluded has no skip row: $rows"
+done
+
+# A part skip() routes out (parity and scripts on Windows; runtime with no C compiler cannot be faked here) still gets a skip row
+# when --only excludes it or --skip leaves it out: a fake uname first in PATH makes os=windows, and with their stub variables empty
+# both route through skip(), whose guards sit before the row.
+mkdir -p "$tmp/bin"
+printf '#!/bin/sh\necho MINGW64_NT-10.0-19045\n' > "$tmp/bin/uname"; chmod +x "$tmp/bin/uname"
+rm -f "$tmp"/*.args; stub golden 1; stub bayan 0; stub runtime 0
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= "$BASH" "$s" --only golden 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 5 ] || fail "a windows --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+for p in bayan parity scripts runtime; do
+  grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --only: $rows"
+done
+rm -f "$tmp"/*.args
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
+case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
+rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
+[ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts runtime " ] \
+  || fail "a windows --skip run's rows are not one per part in part order: $rows"
+grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row: $rows"
+grep -qx "scripts${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --skip: $rows"
+rm -rf "$tmp/bin"
+for p in golden bayan parity scripts runtime; do stub "$p" 0; done
+
+# The result cache (spec 020 T9). A stand-in for result-cache.byn (TEST_SH_RESULT_CACHE) logs each call to $tmp/rc.calls and
+# answers from files in $tmp/rc: nokey makes `key` unavailable (exit 2), hit-<part> makes `lookup` a hit of entry e<part>, whose
+# entry is under BAYAN_RESULT_CACHE_DIR, bar-<part> a barred miss, anything else a miss; `store` keeps its units.tsv row in
+# $tmp/rc/stored-<part>. Every run here passes, so its log directory is gone, unless a case says otherwise.
+mkdir -p "$tmp/rc"
+cat > "$tmp/rcache" <<EOF
+#!/bin/sh
+echo "\$*" >> "$tmp/rc.calls"
+echo "\$1 \${BAYAN_TEST_SHARD-unset}" >> "$tmp/rc.shard"
+case "\$1" in
+  key) [ ! -f "$tmp/rc/nokey" ] || { echo "result cache: key unavailable: no zig on this host"; exit 2; }; echo "key: 0123abcd" ;;
+  lookup) if [ -f "$tmp/rc/hit-\$2" ]; then echo "hit \$2 e\$2"; elif [ -f "$tmp/rc/bar-\$2" ]; then echo "miss \$2: barred: never row: reads the clock"
+    else echo "miss \$2: no entry"; fi ;;
+  store) awk -F '\t' -v p="\$2" '\$1 == p' "\$3" > "$tmp/rc/stored-\$2"; echo "stored \$2 e\$2" ;;
+esac
+EOF
+chmod +x "$tmp/rcache"
+export TEST_SH_RESULT_CACHE="$tmp/rcache" BAYAN_RESULT_CACHE_DIR="$tmp/store"
+unset BAYAN_RESULT_CACHE
+for p in golden bayan parity scripts runtime; do
+  mkdir -p "$tmp/store/v1/parts/$p"
+  printf '{"version":1,"part":"%s","tests":[{"name":"%s","count":12,"seconds":3}],"recorded":{"commit":"abcdef0123456789","date":"2026-11-29T10:00:00Z","host":"mb1"},"checksum":"x"}' \
+    "$p" "$p" > "$tmp/store/v1/parts/$p/e$p.json"
+done
+rc_reset() { rm -rf "$tmp/rc" "$tmp/rc.calls" "$tmp"/*.args; mkdir -p "$tmp/rc"; touch "$tmp/rc.calls"; }
+ran() { local p r=""; for p in golden bayan parity scripts runtime; do [ ! -f "$tmp/$p.args" ] || r="$r $p"; done; echo "$r"; }
+
+# off, unset or named: one `result cache: off` line and no call to the tool; another value is a usage error naming the three.
+for v in unset off; do
+  rc_reset
+  rc=0; if [ $v = unset ]; then out="$("$BASH" "$s" 2>&1)" || rc=$?; else out="$(BAYAN_RESULT_CACHE=off "$BASH" "$s" 2>&1)" || rc=$?; fi
+  [ $rc = 0 ] && [ "$(grep -cx 'result cache: off' <<<"$out")" = 1 ] || fail "BAYAN_RESULT_CACHE $v has no one 'result cache: off' line (exit $rc): $out"
+  [ ! -s "$tmp/rc.calls" ] || fail "BAYAN_RESULT_CACHE $v called the result cache: $(cat "$tmp/rc.calls")"
+  [ "$(ran)" = " golden bayan parity scripts runtime" ] || fail "BAYAN_RESULT_CACHE $v did not run every part: $(ran)"
+done
+rc=0; out="$(BAYAN_RESULT_CACHE=yes "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "BAYAN_RESULT_CACHE must be off, on or record, got 'yes'" <<<"$out" || fail "BAYAN_RESULT_CACHE=yes exited $rc: $out"
+
+# A host whose key cannot be computed says so and runs every part, looking nothing up and storing nothing (R12).
+for v in on record; do
+  rc_reset; touch "$tmp/rc/nokey" "$tmp/rc/hit-golden"
+  rc=0; out="$(BAYAN_RESULT_CACHE=$v "$BASH" "$s" 2>&1)" || rc=$?
+  [ $rc = 0 ] || fail "$v with no key exited $rc: $out"
+  grep -qx 'result cache: key unavailable: no zig on this host' <<<"$out" || fail "$v with no key does not say why: $out"
+  [ "$(cat "$tmp/rc.calls")" = "key $root" ] || fail "$v with no key called more than key once: $(cat "$tmp/rc.calls")"
+  [ "$(ran)" = " golden bayan parity scripts runtime" ] || fail "$v with no key did not run every part: $(ran)"
+done
+
+# sample_count: max(1, ceil 5%) of the hits (R16).
+eval "$(grep '^sample_count() ' "$s")"
+for c in 0:0 1:1 20:1 21:2 40:2 41:3; do
+  [ "$(sample_count "${c%%:*}")" = "${c#*:}" ] || fail "sample_count ${c%%:*} is $(sample_count "${c%%:*}"), not ${c#*:}"
+done
+
+# on, every part a hit: the key once, one lookup per part, the sample (the hit first by sha256 of HEAD's commit + part) runs and
+# is stored, the other four are reported from their entries and not started.
+sha() { if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1; }
+commit="$(git -C "$root" rev-parse HEAD)"
+first="$(for p in golden bayan parity scripts runtime; do echo "$(sha "$commit$p") $p"; done | sort | head -n 1 | cut -d ' ' -f 2)"
+rc_reset; for p in golden bayan parity scripts runtime; do touch "$tmp/rc/hit-$p"; done
+rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "on with every part a hit exited $rc: $out"
+[ "$(grep -c '^key ' "$tmp/rc.calls")" = 1 ] && [ "$(grep -c '^lookup ' "$tmp/rc.calls")" = 5 ] \
+  || fail "on did not compute the key once and look each part up once: $(cat "$tmp/rc.calls")"
+[ "$(ran)" = " $first" ] || fail "on with every part a hit ran$(ran), not the sample $first"
+[ "$(grep '^store ' "$tmp/rc.calls" | cut -d ' ' -f 2)" = "$first" ] || fail "on stored other than the sample $first: $(cat "$tmp/rc.calls")"
+grep -qx "$first${tab}pass${tab}0${tab}[0-9]*" "$tmp/rc/stored-$first" || fail "the sample's stored row is not its pass: $(cat "$tmp/rc/stored-$first")"
+for p in golden bayan parity scripts runtime; do
+  [ $p = "$first" ] && continue
+  grep -q "^test: $p  *reused  *0s  12 tests from abcdef01 2026-11-29T10:00:00Z mb1, not run" <<<"$out" || fail "the hit $p has no reused summary line: $out"
+  grep -qx "reused $p (12 tests) from abcdef01 2026-11-29T10:00:00Z mb1" <<<"$out" || fail "the hit $p has no report line: $out"
+done
+grep -qx 'result cache: 4 parts (48 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred' <<<"$out" \
+  || fail "on with every part a hit has no count line: $out"
+
+# The sample that does not pass fails the run with a SOUNDNESS: line and its bar row, and its fail row goes to store.
+rc_reset; for p in golden bayan parity scripts runtime; do touch "$tmp/rc/hit-$p"; done; stub "$first" 1
+rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+logs="$(sed -n "s#.*log: \(.*\)/$first\.log).*#\1#p" <<<"$out")"; case "$logs" in "$root"/tmp/test.*) rm -rf "$logs" ;; esac
+[ $rc = 1 ] && grep -q "^SOUNDNESS: $first: entry e$first was a reused pass and did not pass" <<<"$out" \
+  && grep -q "^bar${tab}$first${tab}" <<<"$out" || fail "a failing sample did not fail the run with SOUNDNESS: (exit $rc): $out"
+grep -qx "$first${tab}fail${tab}0${tab}[0-9]*" "$tmp/rc/stored-$first" || fail "the failing sample's row did not go to store: $out"
+stub "$first" 0
+
+# on, every part a miss but one barred: every part runs and is stored from its pass row; the barred one is counted.
+rc_reset; touch "$tmp/rc/bar-scripts"
+rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts runtime" ] || fail "on with every part a miss exited $rc, ran$(ran): $out"
+for p in golden bayan parity scripts runtime; do
+  grep -qx "$p${tab}pass${tab}0${tab}[0-9]*" "$tmp/rc/stored-$p" 2>/dev/null || fail "the miss $p was not stored from its pass row: $out"
+done
+grep -qx 'result cache: 0 parts (0 tests) reused from cache, 5 parts run, 0 reused parts rerun as a sample, 1 barred' <<<"$out" \
+  || fail "on with every part a miss has no count line: $out"
+
+# record never looks up, a hit in the store or not: every part runs and is stored.
+rc_reset; for p in golden bayan parity scripts runtime; do touch "$tmp/rc/hit-$p"; done
+rc=0; out="$(BAYAN_RESULT_CACHE=record "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts runtime" ] || fail "record exited $rc, ran$(ran): $out"
+! grep -q '^lookup ' "$tmp/rc.calls" || fail "record looked a part up: $(cat "$tmp/rc.calls")"
+[ "$(grep -c '^store ' "$tmp/rc.calls")" = 5 ] || fail "record did not store every part: $(cat "$tmp/rc.calls")"
+
+# --shard i/n: key, lookup and store see BAYAN_TEST_SHARD as the golden part does, so the env row's value is in the key (R4)
+# and a shard's pass is never reused by a full run; without --shard they see none.
+for sh in 2/5 ""; do
+  rc_reset; rm -f "$tmp/rc.shard"
+  rc=0; out="$(BAYAN_TEST_SHARD=9/9 BAYAN_RESULT_CACHE=on "$BASH" "$s" ${sh:+--shard "$sh"} 2>&1)" || rc=$?
+  [ $rc = 0 ] || fail "on --shard '$sh' exited $rc: $out"
+  [ "$(sort -u "$tmp/rc.shard")" = "$(printf 'key %s\nlookup %s\nstore %s' "${sh:-unset}" "${sh:-unset}" "${sh:-unset}")" ] \
+    || fail "on --shard '$sh': the result cache saw BAYAN_TEST_SHARD as $(sort -u "$tmp/rc.shard" | tr '\n' ' ')"
+done
+
+# With on and record a part sees a new empty BAYAN_CACHE in the run's log directory, never the caller's (R6), and none of the
+# caller's variables off the allow-list (R4); off leaves both as they were.
+mkdir -p "$tmp/seeded"; touch "$tmp/seeded/prog"
+printf '#!/bin/sh\necho "$BAYAN_CACHE" > "%s/cache.dir"; ls -A "$BAYAN_CACHE" | wc -l | tr -d " " > "%s/cache.n"; echo "${LEAK-unset}" > "%s/leak"\n' \
+  "$tmp" "$tmp" "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
+for v in on record off; do
+  rc_reset
+  rc=0; out="$(BAYAN_CACHE="$tmp/seeded" LEAK=1 BAYAN_RESULT_CACHE=$v "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+  [ $rc = 0 ] || fail "$v --only runtime exited $rc: $out"
+  if [ $v = off ]; then
+    [ "$(cat "$tmp/cache.dir")" = "$tmp/seeded" ] && [ "$(cat "$tmp/leak")" = 1 ] || fail "off changed the part's environment"
+  else
+    case "$(cat "$tmp/cache.dir")" in "$root"/tmp/test.*/bayan-cache) ;; (*) fail "$v gave the part BAYAN_CACHE=$(cat "$tmp/cache.dir")" ;; esac
+    [ "$(cat "$tmp/cache.n")" = 0 ] || fail "$v gave the part a BAYAN_CACHE holding $(cat "$tmp/cache.n") entries"
+    [ "$(cat "$tmp/leak")" = unset ] || fail "$v let a variable off the allow-list reach the part"
+  fi
+  [ $v != on ] || [ "$(grep '^lookup ' "$tmp/rc.calls")" = "lookup runtime $root" ] \
+    || fail "on --only runtime looked up other than the asked part: $(cat "$tmp/rc.calls")"
+done
+stub runtime 0
+unset TEST_SH_RESULT_CACHE BAYAN_RESULT_CACHE_DIR
+
+# Without BAYAN_EXE the driver is built before the key, so result-cache.byn runs under it rather than the key being
+# unavailable; a driver that cannot be built makes the key unavailable with the build's reason.
+cat > "$tmp/pinned" <<EOF
+#!/bin/sh
+[ ! -f "$tmp/nodriver" ] || exit 1
+o=""; while [ \$# -gt 0 ]; do [ "\$1" = -o ] && o=\$2; shift; done
+printf '#!/bin/sh\necho "\$*" >> "%s/drv.calls"\n[ "\$1 \$4" != "run key" ] || echo "key: 0123abcd"\n' "$tmp" > "\$o"; chmod +x "\$o"
+EOF
+chmod +x "$tmp/pinned"
+rm -f "$tmp/drv.calls" "$tmp/runtime.args"
+rc=0; out="$(PINNED_BAYAN="$tmp/pinned" BAYAN_RESULT_CACHE=record BAYAN_RESULT_CACHE_DIR="$tmp/store" "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "record without BAYAN_EXE exited $rc: $out"
+! grep -q 'key unavailable' <<<"$out" || fail "record without BAYAN_EXE had no key: $out"
+grep -qx "run tools/selfhost/result-cache.byn -- key $root" "$tmp/drv.calls" || fail "the built driver did not compute the key: $(cat "$tmp/drv.calls" 2>&1)"
+touch "$tmp/nodriver"
+rc=0; out="$(PINNED_BAYAN="$tmp/pinned" BAYAN_RESULT_CACHE=record BAYAN_RESULT_CACHE_DIR="$tmp/store" "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/driver\.log.*#\1#p' <<<"$out" | head -n 1)"; case "$logs" in "$root"/tmp/test.*) rm -rf "$logs" ;; esac
+[ $rc = 0 ] && [ -f "$tmp/runtime.args" ] || fail "record with no driver did not run the runtime part (exit $rc): $out"
+grep -q '^result cache: key unavailable: building src/driver failed; log: ' <<<"$out" || fail "record with no driver does not say why: $out"
+rm -f "$tmp/nodriver"
+
 echo "test.test: all passed"

@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Tests scripts/ci/pre-merge.sh through a real `git merge` in a scratch repo under tmp/, its hooks directory holding a
+# pre-merge-commit hook that calls it, as the global hook does. golden-commit-check.sh and bootstrap-fresh.sh are the real ones;
+# freeze-check.sh and docs/check.sh are stubs that record their arguments and fail when the merged tree has a file `bad-<name>`.
+# A clean merge into dev commits; a branch with a source+golden commit, a stale bootstrap, a failing freeze or docs check is
+# refused with the merge left in progress; a merge into another branch is not checked; a usage error exits 2.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+fail() { echo "FAIL $1"; exit 1; }
+t="$root/tmp/pre-merge-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/repo/scripts/docs" "$t/hooks"; cd "$t/repo"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$t/hooks"
+printf '#!/bin/sh\nexec bash scripts/ci/pre-merge.sh "$(git symbolic-ref --short HEAD)"\n' > "$t/hooks/pre-merge-commit"
+chmod +x "$t/hooks/pre-merge-commit"
+git init -q -b dev .
+printf 'tmp/\n' > .gitignore
+cp "$root/scripts/ci/pre-merge.sh" "$root/scripts/ci/golden-commit-check.sh" "$root/scripts/ci/bootstrap-fresh.sh" scripts/ci/
+stub() { printf '#!/usr/bin/env bash\necho "$*" >> "%s/%s.args"\n[ ! -e bad-%s ] || { echo "%s: FAIL stub"; exit 1; }\n' "$t" "$1" "$1" "$1" > "$2"; }
+stub freeze scripts/ci/freeze-check.sh
+stub docs scripts/docs/check.sh
+mkdir -p tests/cases/lex src bootstrap
+echo 0 > tests/cases/FREEZE.tsv; echo 0 > src/a.byn; echo 0 > bootstrap/bayan.c
+git add -A; git commit -qm "chore: base"
+base="$(git rev-parse HEAD)"
+
+# branch <name> <commit-step>...: a branch off base, one commit per step "<message>|<path>[ <path>]"
+branch() {
+  local name="$1"; shift
+  git checkout -q -b "$name" "$base"
+  local step msg p
+  for step in "$@"; do
+    msg="${step%%|*}"
+    for p in ${step#*|}; do mkdir -p "$(dirname "$p")"; echo "$name" >> "$p"; done
+    git add -A; git commit -qm "$msg"
+  done
+  git checkout -q dev
+}
+# merge <branch>: rc of `git merge --no-ff`; err in $t/err
+merge() { local rc=0; git merge -q --no-ff -m "merge: $1" "$1" > /dev/null 2> "$t/err" || rc=$?; return $rc; }
+in_progress() { git rev-parse -q --verify MERGE_HEAD > /dev/null; }
+
+branch good "feat: source|src/g.byn" "chore: bootstrap|bootstrap/g.c" "test: expected of T1|tests/cases/lex/g.tokens"
+merge good || fail "a clean branch was refused: $(cat "$t/err")"
+in_progress && fail "a clean merge left MERGE_HEAD"
+grep -qx '' "$t/freeze.args" || fail "freeze-check did not run in worktree mode: $(cat "$t/freeze.args")"
+[ -s "$t/docs.args" ] || fail "the docs check did not run"
+
+branch mixed "feat: source and golden|src/m.byn tests/cases/lex/m.tokens" "chore: bootstrap|bootstrap/m.c"
+merge mixed && fail "a source+golden commit merged"
+grep -q 'golden-commit-check' "$t/err" || fail "the refusal does not name golden-commit-check: $(cat "$t/err")"
+grep -q 'merge --abort' "$t/err" || fail "the refusal does not say how to back out"
+in_progress || fail "a refused merge is not left in progress"
+git merge --abort
+
+branch stale "feat: source only|src/s.byn"
+merge stale && fail "a compiler change without a bootstrap regeneration merged"
+grep -q 'bootstrap-fresh' "$t/err" || fail "the refusal does not name bootstrap-fresh"
+git merge --abort
+
+branch freeze "chore: marker|bad-freeze"
+merge freeze && fail "a failing freeze-check merged"
+grep -q 'freeze-check failed' "$t/err" || fail "the refusal does not name freeze-check: $(cat "$t/err")"
+git merge --abort
+
+branch docs "docs: marker|bad-docs"
+merge docs && fail "a failing docs check merged"
+grep -q 'docs-check' "$t/err" || fail "the refusal does not name the docs check"
+git merge --abort
+
+git checkout -q -b other "$base"
+merge mixed || fail "a merge into a task branch was checked: $(cat "$t/err")"
+git checkout -q dev
+
+rc=0; bash scripts/ci/pre-merge.sh > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "no argument exited $rc"
+rc=0; bash scripts/ci/pre-merge.sh dev > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "dev with no merge in progress exited $rc"
+rm -rf "$t"
+echo "pre-merge.test: ok"

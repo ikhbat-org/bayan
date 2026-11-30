@@ -1,0 +1,8 @@
+// `unit` declarations (spec §3.4); `unit` stays a name where no declaration name follows.
+public unit Grams(g): i64
+unit Cents: i64
+unit Kilograms(kg) = 1000 g
+unit Tonnes = 1000 kg
+unit Speed = Meters / Seconds
+
+let unit = 1

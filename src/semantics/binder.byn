@@ -1623,3 +1623,207 @@ i64 bindArraySize(ref Binder b, through ref Ctx c, for in parser.Expr size) {
     report(ref b, through: ref c, for: .notConstant, at: span, by: ("an array length", "", "", "", ""))
     return -1
 }
+
+// ── Units (spec 028 T7) ──────────────────────────────────────────────────────
+
+/// A scaled unit waiting for pass 2: its `c.units` index, file, name, `N sym` span, factor and right-hand symbol, and
+/// its search state (0 unvisited, 1 on the stack, 2 done); `cycle` once it is reported as part of a cycle.
+struct T7ScaledUnit {
+    i64      unit
+    FileId   file
+    TextSpan name
+    TextSpan right
+    TextSpan rightSymbol
+    string   rightText
+    Big      factor
+    i64      state = 0
+    bool     cycle = false
+}
+
+/// Declares module `m`'s units (spec 028 R1–R3) in two passes. Pass 1 records each header and symbol, checks a base
+/// unit's storage (BYN2237) and a scaled unit's factor; pass 2 resolves each scaled unit's right-hand symbol depth-first
+/// with an on-stack mark and multiplies the factors (BYN2238). A unit that fails keeps the error type as its storage.
+void declareUnits(ref Ctx c, for ModId m) {
+    var scaled = List<T7ScaledUnit>()
+    for f in copyIds(in c.modules[m].files) {
+        for d in 0..c.files[f].unit.members.length {
+            var isUnit = false
+            switch c.files[f].unit.members[d] {
+                case .unitDecl(_): isUnit = true
+                default: break
+            }
+            continue if !isUnit
+            let decl = t8TakeDecl(ref c, from: f, at: d, by: .none)
+            switch decl {
+                case .unitDecl(let u): t7DeclareUnit(ref c, from: f, for: u.value, to: ref scaled)
+                default: break
+            }
+            let _ = t8TakeDecl(ref c, from: f, at: d, by: move decl)
+        }
+    }
+    var stack = List<i64>()
+    for i in 0..scaled.length {
+        t7ResolveScale(ref c, by: ref scaled, at: i, to: ref stack)
+    }
+}
+
+/// Pass 1 for one declaration: its entry, type name and casing (BYN2008); a compound right-hand side is BYN2022.
+void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
+    let name = t15Text(in c, from: file, at: u.name)
+    var symbol = ""
+    if (u.symbol is { } s) {
+        symbol = unitNormalizeSymbol(t15Text(in c, from: file, at: s))
+    }
+    let unit = c.units.length
+    let type = makeType(.unitType, at: unit)
+    c.units.append(UnitEntry {
+        name: name,
+        module: c.files[file].module,
+        isPublic: accessOf(u.modifiers) == .publicKeyword,
+        familyRoot: type,
+        storage: errorType(),
+        symbol: symbol,
+    })
+    let _ = addType(ref c, from: file, at: u.name, as: type)
+    checkType(ref c, from: file, at: u.name)
+    switch u.compound {
+        case .none: break
+        default:
+            let span = parser.exprSpan(in u.compound)
+            report(ref c, for: .unsupported, from: file, at: span, by: ("a compound unit declaration", "", "", "", ""))
+            return
+    }
+    if (u.rightSymbol is { } rightSymbol) {
+        var factor = bigZero()
+        var valid = false
+        switch u.scale {
+            case .literalExpr(let l):
+                if l.value.kind == .integer && l.value.suffix is null {
+                    let parsed = bigParse(l.value.text)
+                    // Above 2^127-1 the value is unspecified; any value above `u64` max fails the fit check.
+                    factor = parsed.overflow ? Big { lo: 0, hi: 1 } : parsed.value
+                    valid = parsed.ok && bigCmp(factor, as: bigFromI64(1)) > 0
+                }
+            default:
+                break
+        }
+        let factorSpan = parser.exprSpan(in u.scale)
+        if !valid {
+            let text = t15Text(in c, from: file, at: factorSpan)
+            report(
+                ref c,
+                for: .invalidUnitScale,
+                from: file,
+                at: factorSpan,
+                by: (name, $"the factor `{text}` is not an integer above 1", "", "", ""),
+            )
+            return
+        }
+        scaled.append(T7ScaledUnit {
+            unit: unit,
+            file: file,
+            name: u.name,
+            right: TextSpan.fromBounds(factorSpan.start, until: rightSymbol.end),
+            rightSymbol: rightSymbol,
+            rightText: t15Text(in c, from: file, at: rightSymbol),
+            factor: factor,
+        })
+        return
+    }
+    switch u.storageType {
+        case .none: return
+        default: break
+    }
+    let r = TypeResolver { file: file }
+    let storage = resolve(ref c, through: in r, for: in u.storageType)
+    return if isError(storage)
+    if !isInteger(storage) {
+        report(
+            ref c,
+            for: .unitStorageNotInteger,
+            from: file,
+            at: t8TypeSpan(in u.storageType),
+            by: (name, typeDisplay(ref c, by: storage), "", "", ""),
+        )
+        return
+    }
+    c.units[unit].storage = storage
+}
+
+/// Pass 2 for scaled unit `i`: finds the unit its right-hand symbol names, resolves that one first when it is a scaled
+/// unit of this module still waiting, then takes its family and storage and multiplies the scales. `stack` holds the
+/// units on the search path (state 1); meeting one of them again is a cycle, BYN2238 at each declaration on it.
+void t7ResolveScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref List<i64> stack) {
+    return if scaled[i].state != 0
+    scaled[i].state = 1
+    stack.append(i)
+    t7FollowScale(ref c, by: ref scaled, at: i, to: ref stack)
+    let _ = stack.removeLast()
+    scaled[i].state = 2
+}
+
+/// The body of `t7ResolveScale` while `i` is on the stack.
+void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref List<i64> stack) {
+    let file = scaled[i].file
+    let unit = scaled[i].unit
+    let name = c.units[unit].name
+    let found = unitBySymbol(ref c, from: file, for: scaled[i].rightText)
+    if (found is not { } target) {
+        let text = scaled[i].rightText
+        report(
+            ref c,
+            for: .invalidUnitScale,
+            from: file,
+            at: scaled[i].rightSymbol,
+            by: (name, $"no unit has the symbol `{text}`", "", "", ""),
+        )
+        return
+    }
+    let t = typeIndex(target)
+    var j: i64 = -1
+    for k in 0..scaled.length {
+        if scaled[k].unit == t {
+            j = k
+            break
+        }
+    }
+    if j >= 0 && scaled[j].state == 1 {
+        var onCycle = false
+        for k in stack {
+            if k == j {
+                onCycle = true
+            }
+            continue if !onCycle
+            scaled[k].cycle = true
+            report(
+                ref c,
+                for: .invalidUnitScale,
+                from: scaled[k].file,
+                at: scaled[k].name,
+                by: (c.units[scaled[k].unit].name, "the declaration is part of a cycle", "", "", ""),
+            )
+        }
+        return
+    }
+    if j >= 0 {
+        t7ResolveScale(ref c, by: ref scaled, at: j, to: ref stack)
+    }
+    return if scaled[i].cycle
+    let base = c.units[t]
+    return if isError(base.storage)
+    let max = bigMax(primitiveBits(primKindOf(typeIndex(base.storage))), signed: isSignedInteger(base.storage))
+    if bigCmp(scaled[i].factor, as: bigUDiv(max, by: bigFromU64(base.scale))) > 0 {
+        let storageName = typeDisplay(ref c, by: base.storage)
+        report(
+            ref c,
+            for: .invalidUnitScale,
+            from: file,
+            at: scaled[i].right,
+            by: (name, $"the scale does not fit `{storageName}`", "", "", ""),
+        )
+        return
+    }
+    c.units[unit].familyRoot = base.familyRoot
+    c.units[unit].storage = base.storage
+    c.units[unit].scale = bigMul(scaled[i].factor, by: bigFromU64(base.scale)).lo
+}

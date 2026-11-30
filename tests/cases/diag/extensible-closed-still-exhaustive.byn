@@ -1,0 +1,20 @@
+// Spec 026 R8: a closed set is checked case by case under BYN2410; naming every case needs no fallback arm.
+union error Closed {
+    a
+    b
+}
+
+i64 parse(i64 n) fails Closed {
+    fail .a if n == 0
+    fail .b if n < 0
+    return n
+}
+
+i64 missing(i64 n) => parse(n) catch switch {
+    .a => 1,
+}
+
+i64 every(i64 n) => parse(n) catch switch {
+    .a => 1,
+    .b => 2,
+}

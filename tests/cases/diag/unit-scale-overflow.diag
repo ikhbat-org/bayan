@@ -1,0 +1,4 @@
+error BYN2238: unit `Huge`: the scale does not fit `i64`
+
+  3 │ unit Huge(hg) = 9_223_372_036_854_775_807 kg
+    │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
