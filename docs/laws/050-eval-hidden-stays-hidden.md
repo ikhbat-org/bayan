@@ -9,6 +9,7 @@ kind: guard
 scope: tools/llm-eval.byn, evals/llm/tasks/**
 proof: scripts/evals/llm-eval.test.sh
 check: bash scripts/evals/llm-eval.test.sh L050
+timeout: 1500
 ---
 
 ## Statement
@@ -26,3 +27,4 @@ Mutation (i): appended the last two lines of std-001-json-iftar-guests/reference
 Mutation (ii): appended the whole of std-001-json-iftar-guests/checks/expected.stdout to that task's `prompt.md`; L050 failed 1: `std-001-json-iftar-guests: no file of checks/ or reference/ wholly in prompt.md (evals/llm/tasks/std-001-json-iftar-guests/checks/expected.stdout: every line is in prompt.md)`.
 Mutation (iii): in tools/llm-eval.byn the prompt got `checks/expected.stdout` appended; L050 failed 52 (110 passed), both the prompt-sent and the without-`checks/` cases of every task with that file, e.g. `contracts-004-iftar-seats: prompt sent differs from preamble, context and prompt.md` (extra lines `Aisha: 5 seats left`) and `port-001-python-guest-table: same prompt without checks/ and reference/`.
 Each mutation was restored by copying the saved original back (a worker may not run `git checkout`); the tree matches HEAD apart from the files listed in the task.
+Timing (2026-12-01): the seed grew to 511 cases; one L050 run took 774 s on mb1 at load 14 and 993 s at load 21-30, past the 600 s default of laws-check. The check now runs its two passes at once and compares hidden lines with `grep -f` in one call per file; `timeout: 1500` (about 1.5 times the loaded run) is a check setting, the statement is unchanged.
