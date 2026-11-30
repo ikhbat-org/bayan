@@ -3885,6 +3885,388 @@ test "the store directory comes from the environment and the CLI hits what store
     assert(x.exitCode == 0 && stripped(x.stdout) == $"hit golden {id}")
 }
 
+/// One row of the T10 mutation table (R18): the file whose one change the row is, and the text it holds while changed.
+struct T10Row {
+    string name = ""
+    string path = ""
+    string text = ""
+}
+
+/// A stand-in toolchain command `name` under `shared`: a script printing `<name>.version` beside it, so its version
+/// output and its executable's content change apart (R5).
+string t10Toolchain(string shared, for string name) uses fs, alloc, process {
+    write(shared, for: $"{name}.version", as: $"{name} 0.1\n")
+    let version = Path.fullPath(Path.combine(shared, $"{name}.version"))
+    write(shared, for: $"bin/{name}", as: $"#!/bin/sh\ncat '{version}'\n")
+    let exe = Path.fullPath(Path.combine(shared, $"bin/{name}"))
+    let args: List<string> = ["+x", exe]
+    let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
+    return exe
+}
+
+/// The one line `lookup golden` prints for the fixture `fix` with the toolchains `tools`.
+string t10Lookup(Fixture fix, by Toolchains tools) uses alloc, clock, env, fs, process {
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: tools, to: ref lines) == 0)
+    assert(lines.length == 1)
+    return lines[0]
+}
+
+/// Whether `name` is one of `names`, or one of them starts with `name` and a space.
+bool t10Covered(List<string> names, for string name) uses alloc {
+    for n in names {
+        return true if n == name || n.startsWith($"{name} ")
+    }
+    return false
+}
+
+test "mutation: one declared input, toolchain part or fingerprint file changed after a recorded pass is a miss, restored a hit (T10, R7, R18)" {
+    let shared = keyShared("t10-shared-mutation")
+    let tools = Toolchains { zig: t10Toolchain(shared, for: "zig"), cc: t10Toolchain(shared, for: "cc") }
+    let fix = t7Fixture("t10-mutation", at: shared, as: "golden\tpass\t3\t4\n")
+    let repo = Path.fullPath(fix.repo)
+    let units = Path.combine(repo, "units.tsv")
+    // one file in each group the key walks (keyGroups) and under each input row of the fixture's lists
+    var inputs = List<string>()
+    for g in keyGroups { inputs.append($"{g}") }
+    for row in rowsOf("input", from: read(Path.combine(repo, listsFile))) { inputs.append(stripped(columns(row)[1])) }
+    for rel in inputs { write(repo, for: $"{rel}/t10.txt", as: "one\n") }
+    for i in 0..admitPasses {
+        var lines = List<string>()
+        assert(storePart("golden", from: units, at: repo, by: fix.exe, as: fix.store, through: tools, to: ref lines) == 0)
+    }
+    // the control row: nothing changed, a hit
+    let hit = t10Lookup(fix, by: tools)
+    print(hit) unless hit.startsWith("hit golden ")
+    assert(hit.startsWith("hit golden "))
+    let files = Path.combine(repo, storeDirs[0])
+    let lists = Path.combine(repo, listsFile)
+    let law = Path.combine(repo, "docs/laws/001-a.md")
+    var rows = List<T10Row>()
+    rows.append(T10Row { name: "bayan exe", path: fix.exe, text: "another driver\n" })
+    for rel in inputs {
+        rows.append(T10Row { name: $"group {rel}", path: Path.combine(repo, $"{rel}/t10.txt"), text: "One\n" })
+    }
+    rows.append(T10Row { name: "group tests/cases/inputs pointed to (a file a tree names)", path: Path.combine(files, "aa"), text: "module App\n" })
+    rows.append(T10Row { name: "group tests/cases/inputs pointed to (a file+x a tree names)", path: Path.combine(files, "cc"), text: "module Lib\n" })
+    rows.append(T10Row { name: "group tests/cases/inputs pointed to (the tree an input.tsv names)", path: Path.combine(repo, $"{storeDirs[1]}/tt.tsv"), text: "main.byn\tfile:aa\nlib.byn\tfile:cc\n" })
+    rows.append(T10Row { name: "group tests/cases/inputs pointed to (a file a .ref names)", path: Path.combine(files, "bb"), text: "let x = 3\n" })
+    let toolchainRoots: List<string> = ["zigroot/lib/a.h", "ccroot/include/b.h"]
+    let toolchainNames: List<string> = ["zig", "cc"]
+    for i in 0..toolchainNames.length {
+        let name = toolchainNames[i]
+        let exe = name == "zig" ? tools.zig : tools.cc
+        rows.append(T10Row { name: $"toolchain {name} version", path: Path.combine(shared, $"{name}.version"), text: $"{name} 0.2\n" })
+        rows.append(T10Row { name: $"toolchain {name} exe", path: exe, text: $"{read(exe)}# another build\n" })
+        let rootFile = Path.combine(shared, toolchainRoots[i])
+        rows.append(T10Row { name: $"toolchain {name} root", path: rootFile, text: $"{read(rootFile)}int c;\n" })
+    }
+    rows.append(T10Row { name: "toolchain cc no file", path: lists, text: read(lists).replaced("some part with no file", by: "Some part with no file") })
+    rows.append(T10Row { name: "law proof", path: law, text: read(law).replaced("proof: tools/a.byn", by: "proof: tools/b.byn") })
+    rows.append(T10Row { name: "law check", path: law, text: read(law).replaced("check: bash a.sh", by: "check: bash b.sh") })
+    rows.append(T10Row { name: "known failures", path: Path.combine(repo, knownFailuresFile), text: "# none yet\n" })
+    for rel in toolFiles {
+        let path = Path.combine(repo, rel)
+        rows.append(T10Row { name: $"tool {rel}", path: path, text: $"{read(path)}# t10\n" })
+    }
+    // every line kind of `key -v` and of `fingerprint` has a row; the host lines (os, osVersion, arch, cpus) are the
+    // CLI table's below and the poisoning table's, and the env rows the CLI table's
+    var covered: List<string> = ["os", "osVersion", "arch", "cpus", "inputs"]
+    for row in rows { covered.append(row.name) }
+    var kinds = List<string>()
+    for line in key(repo, by: fix.exe, as: tools, at: true) { kinds.append(line) unless line.startsWith("key: ") }
+    for line in fingerprint(repo, by: tools) { kinds.append(line) }
+    for line in kinds {
+        let colon = line.position(": ", from: 0) ?? -1
+        let kind = colon < 0 ? line : $"{line[0..colon]}"
+        print($"no T10 row for the key line `{line}` (R18)") unless t10Covered(covered, for: kind)
+        assert(t10Covered(covered, for: kind))
+    }
+    for row in rows {
+        let before = read(row.path)
+        assert(before != "" && before != row.text)
+        Io.writeFile(row.path, row.text.bytes) catch { assert false }
+        let changed = t10Lookup(fix, by: tools)
+        print($"row {row.name}: {changed}") unless changed == "miss golden: no entry for the current key"
+        assert(changed == "miss golden: no entry for the current key")
+        Io.writeFile(row.path, before.bytes) catch { assert false }
+        let restored = t10Lookup(fix, by: tools)
+        print($"row {row.name} restored: {restored}") unless restored == hit
+        assert(restored == hit)
+    }
+}
+
+/// The tool built once into `dir` (`bayan build`), so a run of it sees only the environment it is given.
+string t10Tool(string dir) uses alloc, env, process, console {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let tool = Path.combine(dir, "result-cache")
+    let args: List<string> = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
+    let built = Io.run(exe, args.span) catch { panic($"cannot run {exe}") }
+    print(built.stderr) if built.exitCode != 0
+    assert(built.exitCode == 0)
+    return tool
+}
+
+/// A run of `program` with `args` and the environment changes `env`: its stdout then stderr, stripped, and its exit code.
+CliRun t10Run(string program, by List<string> args, as Map<string, string?> env) uses alloc, process {
+    let r = Io.run(program, args.span, env: env, timeout: Millis(600000)) catch { panic($"cannot run {program}") }
+    return CliRun { text: stripped($"{r.stdout}{r.stderr}"), code: r.exitCode }
+}
+
+/// The environment of a T10 CLI run: the store `store` and the `PATH` `path`.
+Map<string, string?> t10Env(string store, at string path) uses alloc {
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = store
+    env["PATH"] = path
+    return env
+}
+
+test "mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    let shared = keyShared("t10-shared-env")
+    let tool = t10Tool(shared)
+    let fix = t7Fixture("t10-env", at: shared, as: "golden\tpass\t3\t4\n")
+    let root = Path.fullPath(fix.repo)
+    // the fixture's env rows are the tree's own, so a variable added to the lists file gets its row here
+    let envRows = rowsOf("env", from: read(listsFile))
+    assert(envRows.length > 0)
+    var lists = StrBuf()
+    for row in envRows { lists.append($"{row}\n") }
+    lists.append(read(Path.combine(root, listsFile)).replaced("env\tPATH\tthe runner finds its programs through it\n", by: ""))
+    write(root, for: listsFile, as: lists.finish())
+    // the host's processor count and OS version come from stand-ins first on PATH, so PATH stays one value
+    let host = Path.combine(shared, "host")
+    write(host, for: "cpus", as: "4\n")
+    write(host, for: "version", as: "1.0\n")
+    write(host, for: "build", as: "A1\n")
+    write(shared, for: "shim/getconf", as: $"#!/bin/sh\ncat '{host}/cpus'\n")
+    if Target.os == "macos" {
+        write(shared, for: "shim/sw_vers", as: $"#!/bin/sh\nif [ \"$1\" = -productVersion ]; then cat '{host}/version'; else cat '{host}/build'; fi\n")
+    } else {
+        write(shared, for: "shim/uname", as: $"#!/bin/sh\ncase \"$1\" in\n-r) cat '{host}/version' ;;\n-v) cat '{host}/build' ;;\n*) for d in /usr/bin /bin; do [ -x \"$d/uname\" ] && exec \"$d/uname\" \"$@\"; done ;;\nesac\n")
+    }
+    let shim = Path.combine(shared, "shim")
+    for name in names(shim) {
+        let args: List<string> = ["+x", Path.combine(shim, name)]
+        let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
+    }
+    let path = $"{shim}:{Env.get("PATH") ?? ""}"
+    let store: List<string> = ["store", "golden", Path.combine(root, "units.tsv"), root]
+    for i in 0..admitPasses {
+        let r = t10Run(tool, by: store, as: t10Env(fix.store, at: path))
+        print(r.text) if !(r.code == 0 && r.text.startsWith("stored golden "))
+        assert(r.code == 0 && r.text.startsWith("stored golden "))
+    }
+    let lookup: List<string> = ["lookup", "golden", root]
+    let hit = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
+    print(hit.text) unless hit.text.startsWith("hit golden ")
+    assert(hit.code == 0 && hit.text.startsWith("hit golden "))
+    for row in envRows {
+        let name = stripped(columns(row)[1])
+        var env = t10Env(fix.store, at: path)
+        let now = name == "PATH" ? path : (Env.get(name) ?? "")
+        // one change of the value: the same driver by another name, a set value extended, an unset one set
+        var value = now == "" ? "t10" : $"{now}:t10"
+        value = $"{Path.directoryName(exe) ?? "."}/./{Path.fileName(exe)}" if name == "BAYAN_EXE"
+        env[name] = value
+        let r = t10Run(tool, by: lookup, as: env)
+        print($"row env {name}: {r.text}") unless r.text == "miss golden: no entry for the current key"
+        assert(r.code == 0 && r.text == "miss golden: no entry for the current key")
+    }
+    let hostFiles: List<string> = ["cpus", "version", "build"]
+    for file in hostFiles {
+        let before = read(Path.combine(host, file))
+        write(host, for: file, as: $"{stripped(before)}0\n")
+        let r = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
+        print($"row host {file}: {r.text}") unless r.text == "miss golden: no entry for the current key"
+        assert(r.code == 0 && r.text == "miss golden: no entry for the current key")
+        write(host, for: file, as: before)
+    }
+    let again = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
+    assert(again.text == hit.text)
+}
+
+/// A row of the T10 poisoning table (R20): golden's admitted entry with `was` replaced by `now` and its checksum
+/// refreshed, as one who knows the format would forge it, in `part`'s folder under the id its fields give (`renamed`) or
+/// its own; the line lookup of `part` prints, and whether the entry stays (a sound entry of another key does).
+struct T10Poison {
+    string name = ""
+    string part = "golden"
+    string was = ""
+    string now = ""
+    bool renamed = true
+    string line = ""
+    bool kept = true
+}
+
+/// The entry text `raw` with `was` replaced by `now` and its checksum refreshed, summed as `entryJson` sums it.
+string t10Resummed(string raw, from string was, to string now) uses alloc, process {
+    let mark = ",\"checksum\":\""
+    let at = raw.position(mark, from: 0) ?? -1
+    assert(at >= 0)
+    let body = $"{raw[0..at]}".replaced(was, by: now)
+    assert(body != $"{raw[0..at]}")
+    var empty = StrBuf()
+    empty.append(body)
+    empty.append(",\"checksum\":\"\"}")
+    var why = ""
+    let sum = textDigest(empty.finish(), by: ref why)
+    assert(why == "")
+    var full = StrBuf()
+    full.append(body)
+    full.append(mark)
+    full.append(sum)
+    full.append("\"}")
+    return full.finish()
+}
+
+/// The entry id of `part` from the key state `state` with `was` replaced by `now` in every field.
+string t10ForgedId(KeyState state, as string part, from string was, to string now) uses alloc, process {
+    var groups = List<string>()
+    for line in state.groups { groups.append(line.replaced(was, by: now)) }
+    var why = ""
+    let id = idOf(part, by: state.tool.replaced(was, by: now), from: state.fingerprint.replaced(was, by: now), as: state.env.replaced(was, by: now), at: state.key.replaced(was, by: now), through: groups, to: ref why)
+    assert(why == "")
+    return id
+}
+
+/// `hex` with its first digit changed: one byte off.
+string t10Flipped(string hex) uses alloc {
+    let first = hex.bytes[0] == '0' ? "1" : "0"
+    return $"{first}{hex[1..hex.length]}"
+}
+
+test "poisoning: an entry for another unit, input set or host, or a pass claiming inputs one byte off, is a miss (T10, R20)" {
+    // the rows here are the forged ones; an entry altered and not re-summed is the R17 test's, an input changed by one
+    // byte in the tree and an entry copied unchanged into another part's folder are the two R20 tests' above
+    let shared = keyShared("t10-shared-poison")
+    let fix = t7Fixture("t10-poison", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let id = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
+    let original = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    let raw = read(original)
+    let state = keyState(fix.repo, by: fix.exe, as: Toolchains {})
+    assert(!state.unavailable)
+    var src = ""
+    for line in state.groups { src = $"{line[line.length - 64..line.length]}" if line.startsWith("group src: ") }
+    assert(src.length == 64)
+    let current = "no entry for the current key"
+    var rows = List<T10Poison>()
+    rows.append(T10Poison { name: "another unit: golden's entry relabelled bayan under its own id", part: "bayan", was: "\"part\":\"golden\"", now: "\"part\":\"bayan\"", renamed: false, line: $"miss bayan: {id}.json is not the entry its id names", kept: false })
+    rows.append(T10Poison { name: "another input set: the src group one byte off", was: src, now: t10Flipped(src), line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "a pass claiming the key one byte off", was: state.key, now: t10Flipped(state.key), line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "a pass claiming the key one byte off under the current id", was: state.key, now: t10Flipped(state.key), renamed: false, line: $"miss golden: {id}.json is not the entry its id names", kept: false })
+    rows.append(T10Poison { name: "another host: os", was: $"\"os\": \"{Target.os}\"", now: "\"os\": \"t10\"", line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "another host: arch", was: $"\"arch\": \"{Target.arch}\"", now: "\"arch\": \"t10\"", line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "another host: osVersion", was: "\"osVersion\": \"", now: "\"osVersion\": \"t10 ", line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "another host: cpus", was: "\"cpus\": ", now: "\"cpus\": 1", line: $"miss golden: {current}" })
+    rows.append(T10Poison { name: "another host: the zig version", was: "\"name\": \"zig\", \"version\": \"", now: "\"name\": \"zig\", \"version\": \"t10 ", line: $"miss golden: {current}" })
+    for row in rows {
+        Io.remove(original) catch { assert false }
+        let forged = t10Resummed(raw, from: row.was, to: row.now)
+        let name = row.renamed ? t10ForgedId(state, as: row.part, from: row.was, to: row.now) : id
+        let dir = partDirOf(fix.store, for: row.part)
+        Io.createDirectory(dir) catch {}
+        let path = Path.combine(dir, $"{name}.json")
+        Io.writeFile(path, forged.bytes) catch { assert false }
+        var lines = List<string>()
+        assert(lookupPart(row.part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        print($"row {row.name}: {lines[0]}") if !(lines.length == 1 && lines[0] == row.line)
+        assert(lines.length == 1 && lines[0] == row.line)
+        print($"row {row.name}: kept is not {row.kept}") unless Fs.fileExists(path) == row.kept
+        assert(Fs.fileExists(path) == row.kept)
+        if row.kept { Io.remove(path) catch {} }
+        Io.writeFile(original, raw.bytes) catch { assert false }
+    }
+    // the control row: the entry as it was written still hits
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+/// Whether each part's stand-in left its mark in `marks`, as the words of the parts that ran.
+string t10Ran(string marks) uses alloc, fs {
+    var ran = StrBuf()
+    for part in partNames { ran.append($" {part}") if Fs.fileExists(Path.combine(marks, part)) }
+    return ran.finish()
+}
+
+test "switch: unset and off record and reuse nothing, record records and never reuses, on reuses and records, another value is a usage error (T10, R25)" {
+    let shared = keyShared("t10-shared-switch")
+    let tool = t10Tool(shared)
+    let fix = t7Fixture("t10-switch", at: shared, as: "")
+    let root = Path.fullPath(fix.repo)
+    // the tree's test.sh and the env.sh it sources, run in the fixture with a stand-in per part and the built tool
+    write(root, for: "scripts/test.sh", as: read("scripts/test.sh"))
+    write(root, for: "scripts/ci/env.sh", as: read("scripts/ci/env.sh"))
+    let marks = Path.combine(shared, "ran")
+    var env: Map<string, string?> = []
+    env["BAYAN_RESULT_CACHE_DIR"] = fix.store
+    env["TEST_SH_RESULT_CACHE"] = tool
+    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_RUNTIME"]
+    for i in 0..partNames.length {
+        write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
+        let stub = Path.combine(shared, $"stub/{partNames[i]}")
+        let args: List<string> = ["+x", stub]
+        let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
+        env[stubVars[i]] = stub
+    }
+    let testSh: List<string> = [Path.combine(root, "scripts/test.sh")]
+    let all = " golden bayan parity scripts runtime"
+    let v1 = Path.combine(fix.store, "v1")
+    let values: List<string> = ["unset", "off"]
+    for value in values {
+        fresh(marks)
+        if value == "unset" { env["BAYAN_RESULT_CACHE"] = null } else { env["BAYAN_RESULT_CACHE"] = value }
+        let r = t10Run("bash", by: testSh, as: env)
+        print($"row {value}: {r.text}") if !(r.code == 0 && has(outLines(r.text), for: "result cache: off"))
+        assert(r.code == 0 && has(outLines(r.text), for: "result cache: off"))
+        assert(t10Ran(marks) == all)
+        assert(!listable(v1))
+    }
+    // another value: test.sh refuses it, exit 2, before any part runs or anything is recorded
+    fresh(marks)
+    env["BAYAN_RESULT_CACHE"] = "yes"
+    let refused = t10Run("bash", by: testSh, as: env)
+    print($"row yes: {refused.text}") unless refused.code == 2
+    assert(refused.code == 2 && refused.text.contains("BAYAN_RESULT_CACHE must be off, on or record, got 'yes'"))
+    assert(t10Ran(marks) == "" && !listable(v1))
+    // on, from an empty store: every part misses, runs and is recorded
+    let none = "result cache: 0 parts (0 tests) reused from cache, 5 parts run, 0 reused parts rerun as a sample, 0 barred"
+    fresh(marks)
+    env["BAYAN_RESULT_CACHE"] = "on"
+    let first = t10Run("bash", by: testSh, as: env)
+    print($"row on, empty store: {first.text}") unless has(outLines(first.text), for: none)
+    assert(first.code == 0 && has(outLines(first.text), for: none))
+    assert(t10Ran(marks) == all)
+    for part in partNames { assert(entryNames(partDirOf(fix.store, for: part)).length == 1) }
+    // record: every part runs each time and is recorded, and once admitted still none is reused
+    env["BAYAN_RESULT_CACHE"] = "record"
+    for i in 0..admitPasses {
+        fresh(marks)
+        let r = t10Run("bash", by: testSh, as: env)
+        print($"row record {i}: {r.text}") unless has(outLines(r.text), for: none)
+        assert(r.code == 0 && has(outLines(r.text), for: none))
+        assert(t10Ran(marks) == all)
+    }
+    var lookupEnv: Map<string, string?> = []
+    lookupEnv["BAYAN_RESULT_CACHE_DIR"] = fix.store
+    let lookup: List<string> = ["lookup", "golden", root]
+    let admittedHit = t10Run(tool, by: lookup, as: lookupEnv)
+    print(admittedHit.text) unless admittedHit.text.startsWith("hit golden ")
+    assert(admittedHit.text.startsWith("hit golden "))
+    // on: four parts reused, one rerun as the sample (R16)
+    fresh(marks)
+    env["BAYAN_RESULT_CACHE"] = "on"
+    let reused = t10Run("bash", by: testSh, as: env)
+    let line = "result cache: 4 parts (0 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred"
+    print($"row on, admitted: {reused.text}") unless has(outLines(reused.text), for: line)
+    assert(reused.code == 0 && has(outLines(reused.text), for: line))
+    assert(t10Ran(marks).length > 0 && t10Ran(marks) != all)
+}
+
 /// The entry directory of `part` in the store `store`.
 string partDirOf(string store, for string part) uses alloc {
     return Path.combine(Path.combine(Path.combine(store, "v1"), "parts"), part)
