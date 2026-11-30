@@ -93,6 +93,8 @@ enum SemaCode {
     whileLetNotOptional
     spreadNotSequence
     mapLiteralMixed
+    unitStorageNotInteger
+    invalidUnitScale
     missingArgument
     tooManyArguments
     duplicateArgument
@@ -372,6 +374,8 @@ string codeText(SemaCode code) => code switch {
     .whileLetNotOptional         => "BYN2234",
     .spreadNotSequence           => "BYN2235",
     .mapLiteralMixed             => "BYN2236",
+    .unitStorageNotInteger       => "BYN2237",
+    .invalidUnitScale            => "BYN2238",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
     .duplicateArgument           => "BYN2303",
@@ -650,6 +654,8 @@ string messageFormat(SemaCode code) => code switch {
     .whileLetNotOptional => "`while let` needs a `T?` value, got `{0}`",
     .spreadNotSequence => "`..{0}` spreads a `{1}`, which is not a sequence",
     .mapLiteralMixed => "a map literal needs `key: value` in every element",
+    .unitStorageNotInteger => "unit `{0}` needs an integer storage type, not `{1}`",
+    .invalidUnitScale => "unit `{0}`: {1}",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
     .duplicateArgument => "`{0}` is passed twice",
