@@ -12,6 +12,12 @@
 // The probe sources are handed to their compiler as absolute paths: cc and zig run in the probe's scratch directory,
 // where a repo-relative source path does not resolve (the wp1 Debian run found exactly that), so every path a child
 // runs with elsewhere than the repo root is made absolute before it is passed.
+// Every probe takes its scratch directory as argv[1] and moves there first, and the recorder passes it (then the
+// kind's rest, only the zig-static child's child binary) after the probe path: the wp1 Debian run found the probes
+// recorded without it, so each returned 2 at argc < 2 and strace passed that exit on as its own. A smoke test runs
+// every probe directly, off Linux too, with the argv the recorder passes it after placing what its canary places,
+// so a probe that cannot run fails before any trace is judged; the zig-static child alone is skipped off Linux, its
+// child being a Linux binary no other host can run.
 // The parse the canaries prove is the T11 tool's own. tools/selfhost holds no other tool to import (its only
 // sibling is result-cache.byn, one file with a dash in its name, not a package directory a plain `import` could
 // name, and `import std.…` reads lib/std only), so this file copies no parser: each canary runs
@@ -323,13 +329,29 @@ string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
     return ""
 }
 
+/// The probe's own argv: its scratch directory first (every probe takes it as argv[1] and moves there), then `rest`
+/// (only the zig-static child passes one, its child binary). The recorder passes exactly this after its own flags.
+List<string> probeArgs(string scratch, by List<string> rest) uses alloc {
+    var args: List<string> = [scratch]
+    for extra in rest { args.append($"{extra}") }
+    return args
+}
+
+/// The `strace` argv that records the probe `probe` in its scratch directory `scratch`, its trace at `trace`: the
+/// probe path, then the probe's own argv.
+List<string> recordArgs(string scratch, at string trace, from string probe, by List<string> rest) uses alloc {
+    var args: List<string> = ["-f", "-e", "trace=file,process,network", "-o", trace, probe]
+    for extra in probeArgs(scratch, by: rest) { args.append($"{extra}") }
+    return args
+}
+
 /// Records the probe `probe` in `scratch` under `strace -f -o <trace>` the way the nightly runner records a part
 /// (T13): one trace, every line prefixed with its pid, the file, process and network calls only, no `-ff`. The probe
-/// runs in its scratch directory with `rest` after it; "" when it ran, the failure line when it did not.
+/// runs in its scratch directory with its own argv (scratch first, then `rest`); "" when it ran, the failure line
+/// when it did not.
 string canaryRecord(string scratch, at string probe, by List<string> rest, to ref string trace) uses alloc, process {
     trace = Path.combine(scratch, "trace")
-    var args: List<string> = ["-f", "-e", "trace=file,process,network", "-o", $"{trace}", probe]
-    for extra in rest { args.append($"{extra}") }
+    let args = recordArgs(scratch, at: trace, from: probe, by: rest)
     let r = Io.run("strace", args.span, directory: scratch, timeout: Millis(60000)) catch switch {
         IoError e => {
             return $"strace cannot run in {scratch}: {e}"
@@ -379,117 +401,189 @@ string canary(string kind, at string scratch, from string source, by List<string
     return ""
 }
 
+/// Makes `dir`/`name` a symlink to `target` (the builtins have no symlink).
+void linked(string dir, for string name, as string target) uses alloc, process {
+    let path = Path.combine(dir, name)
+    let args: List<string> = ["-s", target, path]
+    let r = Io.run("ln", args.span, timeout: Millis(60000)) catch { panic($"cannot run ln for {path}") }
+    panic($"ln -s {target} {path} exited {r.exitCode}") if r.exitCode != 0
+}
+
+/// What the canary kind `kind` places in its scratch before its probe runs: the probe's target file, directory or
+/// link (nothing for exec and absent, whose targets are the probe itself and a path never made). One placement the
+/// canary and the smoke test both run, so a probe is always judged against what its canary really places.
+void place(string kind, at string scratch) uses fs, alloc, process {
+    if kind == "read" {
+        write(scratch, for: "file", as: "canary read\n")
+        return
+    }
+    if kind == "exec" || kind == "absent" {
+        return
+    }
+    if kind == "listing" {
+        write(scratch, for: "dir/one", as: "one\n")
+        return
+    }
+    if kind == "link" {
+        write(scratch, for: "real", as: "canary link\n")
+        linked(scratch, for: "link", as: "real")
+        return
+    }
+    if kind == "child" {
+        write(scratch, for: "child-only", as: "canary child\n")
+        return
+    }
+    if kind == "grandchild" {
+        write(scratch, for: "grandchild-only", as: "canary grandchild\n")
+        return
+    }
+    if kind == "zig-static child" {
+        write(scratch, for: "static-only", as: "canary zig-static child\n")
+        return
+    }
+    if kind == "relative open after chdir in a child" {
+        write(scratch, for: "sub/target", as: "canary chdir\n")
+        return
+    }
+    if kind == "openat relative to a directory fd" {
+        write(scratch, for: "dir/file", as: "canary openat\n")
+        return
+    }
+    if kind == "read through a relative symlink" {
+        write(scratch, for: "real-file", as: "canary symlink\n")
+        linked(scratch, for: "rel-link", as: "real-file")
+        return
+    }
+    if kind == "control" {
+        write(scratch, for: "file", as: "canary read\n")
+        write(scratch, for: "never", as: "never read\n")
+        return
+    }
+}
+
+/// The probe source file of the canary kind `kind` (the control runs the read probe).
+string probeFile(string kind) uses alloc {
+    return "read.c" if kind == "read"
+    return "exec.c" if kind == "exec"
+    return "absent.c" if kind == "absent"
+    return "listing.c" if kind == "listing"
+    return "link.c" if kind == "link"
+    return "child.c" if kind == "child"
+    return "grandchild.c" if kind == "grandchild"
+    return "static-parent.c" if kind == "zig-static child"
+    return "chdir-relative.c" if kind == "relative open after chdir in a child"
+    return "openat-dirfd.c" if kind == "openat relative to a directory fd"
+    return "symlink-relative.c" if kind == "read through a relative symlink"
+    return "read.c" if kind == "control"
+    return ""
+}
+
+/// The probe's argv after its scratch directory (only the zig-static child passes one, its statically linked child
+/// binary, built here; `why` set when it cannot be).
+List<string> probeRest(string kind, at string scratch, to ref string why) uses fs, alloc, process {
+    var rest = List<string>()
+    return rest if kind != "zig-static child"
+    let child = staticBuild(scratch, to: ref why)
+    rest.append($"{child}") if child != ""
+    return rest
+}
+
 /// The read canary (R19): the file the probe read is in the observed list with the kind `read`, absolute.
 string canaryRead(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "file", as: "canary read\n")
-    let file = Path.combine(scratch, "file")
-    let want: List<string> = [$"read {file}"]
-    return canary("read", at: scratch, from: "read.c", by: List<string>(), for: want)
+    place("read", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "file")}"]
+    return canary("read", at: scratch, from: probeFile("read"), by: List<string>(), for: want)
 }
 
 /// The exec canary (R19): the probe's own execve is in the observed list with the kind `exec`, absolute.
 string canaryExec(string scratch) uses fs, alloc, process, env {
-    let probe = Path.combine(scratch, "probe")
-    let want: List<string> = [$"exec {probe}"]
-    return canary("exec", at: scratch, from: "exec.c", by: List<string>(), for: want)
+    place("exec", at: scratch)
+    let want: List<string> = [$"exec {Path.combine(scratch, "probe")}"]
+    return canary("exec", at: scratch, from: probeFile("exec"), by: List<string>(), for: want)
 }
 
 /// The absent canary (R19): the probe's failed lookup of a path nothing made is in the observed list with the kind
 /// `lookup-failed`, absolute.
 string canaryAbsent(string scratch) uses fs, alloc, process, env {
-    let missing = Path.combine(scratch, "missing")
-    let want: List<string> = [$"lookup-failed {missing}"]
-    return canary("absent", at: scratch, from: "absent.c", by: List<string>(), for: want)
+    place("absent", at: scratch)
+    let want: List<string> = [$"lookup-failed {Path.combine(scratch, "missing")}"]
+    return canary("absent", at: scratch, from: probeFile("absent"), by: List<string>(), for: want)
 }
 
 /// The listing canary (R19): the directory the probe listed is in the observed list with the kind `list`,
 /// absolute.
 string canaryListing(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "dir/one", as: "one\n")
-    let dir = Path.combine(scratch, "dir")
-    let want: List<string> = [$"list {dir}"]
-    return canary("listing", at: scratch, from: "listing.c", by: List<string>(), for: want)
+    place("listing", at: scratch)
+    let want: List<string> = [$"list {Path.combine(scratch, "dir")}"]
+    return canary("listing", at: scratch, from: probeFile("listing"), by: List<string>(), for: want)
 }
 
 /// The link canary (R19): the symlink the probe read with `readlink` and opened through is in the observed list
 /// with the kind `read`, absolute.
 string canaryLink(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "real", as: "canary link\n")
-    let linked = Io.run("ln", ["-s", "real", Path.combine(scratch, "link")].span, timeout: Millis(60000)) catch { panic($"cannot run ln in {scratch}") }
-    panic($"ln -s real {Path.combine(scratch, "link")} exited {linked.exitCode}") if linked.exitCode != 0
-    let link = Path.combine(scratch, "link")
-    let want: List<string> = [$"read {link}"]
-    return canary("link", at: scratch, from: "link.c", by: List<string>(), for: want)
+    place("link", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "link")}"]
+    return canary("link", at: scratch, from: probeFile("link"), by: List<string>(), for: want)
 }
 
 /// The child canary (R19): the file a forked child read, a file only it reads, is in the observed list with the
 /// kind `read`, absolute.
 string canaryChild(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "child-only", as: "canary child\n")
-    let file = Path.combine(scratch, "child-only")
-    let want: List<string> = [$"read {file}"]
-    return canary("child", at: scratch, from: "child.c", by: List<string>(), for: want)
+    place("child", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "child-only")}"]
+    return canary("child", at: scratch, from: probeFile("child"), by: List<string>(), for: want)
 }
 
 /// The grandchild canary (R19): the file a grandchild read, a file only it reads, is in the observed list with the
 /// kind `read`, absolute.
 string canaryGrandchild(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "grandchild-only", as: "canary grandchild\n")
-    let file = Path.combine(scratch, "grandchild-only")
-    let want: List<string> = [$"read {file}"]
-    return canary("grandchild", at: scratch, from: "grandchild.c", by: List<string>(), for: want)
+    place("grandchild", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "grandchild-only")}"]
+    return canary("grandchild", at: scratch, from: probeFile("grandchild"), by: List<string>(), for: want)
 }
 
 /// The zig-static child canary (R19): the probe forks and execs the child built with `zig cc -static` (else `zig cc
 /// -target x86_64-linux-musl`), a program with no dynamic loader and no system C library, and the file that static
 /// child read is in the observed list with the kind `read`, absolute.
 string canaryStaticChild(string scratch) uses fs, alloc, process, env {
+    place("zig-static child", at: scratch)
     var why = ""
-    let child = staticBuild(scratch, to: ref why)
+    let rest = probeRest("zig-static child", at: scratch, to: ref why)
     return $"canary zig-static child: {why}" if why != ""
-    write(scratch, for: "static-only", as: "canary zig-static child\n")
-    let rest: List<string> = [child]
-    let file = Path.combine(scratch, "static-only")
-    let want: List<string> = [$"read {file}"]
-    return canary("zig-static child", at: scratch, from: "static-parent.c", by: rest, for: want)
+    let want: List<string> = [$"read {Path.combine(scratch, "static-only")}"]
+    return canary("zig-static child", at: scratch, from: probeFile("zig-static child"), by: rest, for: want)
 }
 
 /// The relative-open-after-chdir-in-a-child canary (R19): a forked child moved into its own directory and opened a
 /// relative path, and that file is in the observed list with the kind `read`, absolute.
 string canaryChdirRelative(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "sub/target", as: "canary chdir\n")
-    let file = Path.combine(scratch, "sub/target")
-    let want: List<string> = [$"read {file}"]
-    return canary("relative open after chdir in a child", at: scratch, from: "chdir-relative.c", by: List<string>(), for: want)
+    place("relative open after chdir in a child", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "sub/target")}"]
+    return canary("relative open after chdir in a child", at: scratch, from: probeFile("relative open after chdir in a child"), by: List<string>(), for: want)
 }
 
 /// The openat-relative-to-a-directory-fd canary (R19): the file the probe opened through a directory fd is in the
 /// observed list with the kind `read`, absolute.
 string canaryOpenatDirfd(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "dir/file", as: "canary openat\n")
-    let file = Path.combine(scratch, "dir/file")
-    let want: List<string> = [$"read {file}"]
-    return canary("openat relative to a directory fd", at: scratch, from: "openat-dirfd.c", by: List<string>(), for: want)
+    place("openat relative to a directory fd", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "dir/file")}"]
+    return canary("openat relative to a directory fd", at: scratch, from: probeFile("openat relative to a directory fd"), by: List<string>(), for: want)
 }
 
 /// The read-through-a-relative-symlink canary (R19): the link the probe opened by its relative name, its own target
 /// relative too, is in the observed list with the kind `read`, absolute.
 string canarySymlinkRelative(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "real-file", as: "canary symlink\n")
-    let linked = Io.run("ln", ["-s", "real-file", Path.combine(scratch, "rel-link")].span, timeout: Millis(60000)) catch { panic($"cannot run ln in {scratch}") }
-    panic($"ln -s real-file {Path.combine(scratch, "rel-link")} exited {linked.exitCode}") if linked.exitCode != 0
-    let link = Path.combine(scratch, "rel-link")
-    let want: List<string> = [$"read {link}"]
-    return canary("read through a relative symlink", at: scratch, from: "symlink-relative.c", by: List<string>(), for: want)
+    place("read through a relative symlink", at: scratch)
+    let want: List<string> = [$"read {Path.combine(scratch, "rel-link")}"]
+    return canary("read through a relative symlink", at: scratch, from: probeFile("read through a relative symlink"), by: List<string>(), for: want)
 }
 
 /// The wrong-path control (R19): the file the probe read is in the observed list and a file beside it the probe
 /// never touched is not, so the canaries' check is not vacuous.
 string canaryControl(string scratch) uses fs, alloc, process, env {
-    write(scratch, for: "file", as: "canary control\n")
-    write(scratch, for: "never", as: "never read\n")
+    place("control", at: scratch)
     var why = ""
-    let probe = canaryBuild(scratch, from: "read.c", to: ref why)
+    let probe = canaryBuild(scratch, from: probeFile("control"), to: ref why)
     return $"canary control: {why}" if why != ""
     var trace = ""
     why = canaryRecord(scratch, at: probe, by: List<string>(), to: ref trace)
@@ -814,6 +908,57 @@ test "the compile argv's source path is absolute, though the compiler runs in th
     gone(scratch)
 }
 
+test "the strace argv is -f -e trace=file,process,network -o <trace> <probe> <scratch> <rest...> (R19)" {
+    // the wp1 Debian run found the probes recorded without their scratch directory as argv[1], so each returned 2
+    // at once and strace passed that exit on as its own; the argv is one pure function's, so it cannot drift from
+    // what the recorder runs or the smoke test hands a probe
+    let rest: List<string> = ["/scratch/static-child"]
+    let args = recordArgs("/scratch", at: "/scratch/trace", from: "/scratch/probe", by: rest)
+    assert(args.length == 8)
+    assert(args[0] == "-f")
+    assert(args[1] == "-e")
+    assert(args[2] == "trace=file,process,network")
+    assert(args[3] == "-o")
+    assert(args[4] == "/scratch/trace")
+    assert(args[5] == "/scratch/probe")
+    assert(args[6] == "/scratch")
+    assert(args[7] == "/scratch/static-child")
+}
+
+test "every probe runs to exit 0 with the argv the recorder passes it, off Linux too (R19)" {
+    // the check that would have caught the wp1 bug on any host: each probe built with the host cc and run directly,
+    // in its scratch, with its own argv (scratch first, then rest), after its canary's placement
+    for i in 0..canaryCount {
+        let kind = canaryKinds[i]
+        if kind == "zig-static child" && Target.os != "linux" {
+            print("skipped: the zig-static child's child is a Linux binary (zig cc -static, else the musl target); macOS cannot run it, and this smoke is about the argv, not the static build")
+            continue
+        }
+        let dir = canaryScratch($"smoke{i}")
+        place(kind, at: dir)
+        var why = ""
+        let probe = canaryBuild(dir, from: probeFile(kind), to: ref why)
+        print($"{kind}: {why}") if why != ""
+        assert(why == "")
+        assert(probe != "")
+        let rest = probeRest(kind, at: dir, to: ref why)
+        print($"{kind}: {why}") if why != ""
+        assert(why == "")
+        let own = probeArgs(dir, by: rest)
+        print($"{kind}: {probe} {shown(own)}")
+        let run = Io.run(probe, own.span, directory: dir, timeout: Millis(60000)) catch switch {
+            IoError e => {
+                print($"{kind}: {probe} cannot run in {dir}: {e}")
+                assert(false)
+                return
+            }
+        }
+        print($"{kind}: probe exit {run.exitCode}")
+        assert(run.exitCode == 0)
+        gone(dir)
+    }
+}
+
 test "the recorder-proven marker is written when every canary passes and removed when one fails (R12, R19)" {
     // the marker logic alone, the way the T8 fixtures stand: fake facts, a fake store beside a fake repo, no canary
     // run (none runs off Linux)
@@ -843,9 +988,7 @@ test "the recorder-proven marker is written when every canary passes and removed
     fresh(store)
     let away = canaryScratch("marker-link-target")
     let v1 = Path.combine(store, "v1")
-    let ln: List<string> = ["-s", away, v1]
-    let made = Io.run("ln", ln.span) catch { panic("cannot run ln") }
-    assert(made.exitCode == 0)
+    linked(store, for: "v1", as: away)
     assert(proveFinish(repo, at: store, by: none, for: "v", as: "k", through: "d") == 2)
     assert(!Fs.fileExists(Path.combine(away, provenName)))
     gone(away)
