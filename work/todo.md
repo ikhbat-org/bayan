@@ -86,6 +86,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 re-review LOW, pre-existing (fix/review-2026-12-01-2): outside the run scratch the trace parser folds `..` by text (`normalized`, tools/selfhost/result-cache.byn), so `<link>/../x` through a symlink elsewhere in the checkout is judged by its text, not by where it lands.
 - Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): verify resolves symlinks under the run scratch at verify time, not call time, so a link the part makes, reads through and deletes (or re-points) is judged by its final state; a deleted link excuses the read (tools/selfhost/result-cache.byn observed).
 - Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): `foldedPath` (tools/selfhost/result-cache.byn) walks physically only when the text-folded path ends under the scratch; a path entering the scratch, following a link and climbing out with `..` is folded as text.
+- Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): verify keys `created` by the trace path under the run scratch but checks the resolved path, so a file the part creates through a scratch symlink and reads back is UNDECLARED (tools/selfhost/result-cache.byn observed vs the created[...] writes).
+- Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): result-record.byn header (:7) still says the part sees env rows "with this process's values", but BAYAN_EXE now goes in absolute; the L071 env test (:676) fails when the runner's BAYAN_EXE is relative.
 
 ## Later
 
