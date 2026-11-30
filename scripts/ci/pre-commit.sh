@@ -7,7 +7,8 @@
 #   - it may stage no other file than expected files and tests/cases/FREEZE.tsv (spec 019 R14: goldens in their own commit);
 #     refused otherwise, naming the other files;
 #   - tests/cases/FREEZE.tsv is rewritten (scripts/ci/freeze-check.sh --write) and staged, so the commit carries the rows of the
-#     files it adds or changes (spec 028 and 0.4.0 were pushed without them).
+#     files it adds or changes (spec 028 and 0.4.0 were pushed without them); skipped, with a warning, while tests/cases has
+#     unstaged or untracked changes, since the rewrite reads the worktree.
 # The commit message must still name the cause (a sha, Q### or T##); scripts/ci/pre-merge.sh checks that at the merge.
 # Skip once: git commit --no-verify.
 # Exit 0 pass, 1 refused, 2 git error.
@@ -31,6 +32,16 @@ if [ -n "$others" ]; then
   exit 1
 fi
 [ -f "$manifest" ] || exit 0
+# freeze-check.sh --write reads the worktree, so rows written over unstaged or untracked case files would not be this commit's
+# rows, and staging FREEZE.tsv would take its unstaged edits along: leave the rows to pre-merge.sh then.
+unstaged="$( { git -c core.quotepath=off diff --name-only -- tests/cases; git -c core.quotepath=off ls-files --others --exclude-standard -- tests/cases; } | head -n 3)"
+if [ -n "$unstaged" ]; then
+  {
+    echo "pre-commit: tests/cases has changes outside this commit, so $manifest is not rewritten; scripts/ci/pre-merge.sh checks its rows at the merge."
+    printf '%s\n' "$unstaged" | sed 's/^/  not staged: /'
+  } >&2
+  exit 0
+fi
 bash scripts/ci/freeze-check.sh --write > /dev/null || { echo "pre-commit: freeze-check.sh --write failed" >&2; exit 1; }
 git diff --quiet -- "$manifest" && exit 0
 git add -- "$manifest" || exit 2
