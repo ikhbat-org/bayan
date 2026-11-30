@@ -54,6 +54,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1287 | 0.4.0 audit 05 (B): the failing path of a `try` or `catch` on a call of a `never … fails` function | see the entry | the failing path starts unreachable, as in csharp-final and dev | the user (designer) |
 | Q1288 | 0.4.0 audit 10 #2: restore the frontend skip for multi-module scripts with a full key | see the entry | a script that imports a module of its own is compiled on every run and never remembered | the user (designer) |
 | Q1289 | 0.4.0 audit 07 #3/#4: a `Span` argument or slice from a value that is not a writable place | see the entry | rejected, like a direct write: `fill(make())` and `fill(m["a"])` give BYN2106, `fill(m["a"][0..2])` gives a `ReadOnlySpan` (BYN2202) | the user (designer) |
+| Q1291 | 020 T16: R16's sample makes the `wp1-test.sh` pass cache rerun every hit | see the entry | T16 held: the existing cache stays as it is, untightened | the user |
 
 ### Q60
 
@@ -227,6 +228,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1289. **0.4.0 audit 07 #3/#4 (fix/audit-040-highs-2): a writable `Span` from a value that is not a writable place.** The fix checks the operand of every `List`/array → `Span` argument conversion, and of every non-span slice, with the rule a direct element write uses. Besides `let` places it now rejects temporaries (`fill(make())`, accepted on dev) and map values (`fill(m["a"])`; `m["a"][0] = 9` was already BYN2106 on dev). Spec §5 (`List<T>` → `Span<T>`, implicit only as a function argument) does not say which operands qualify. *Conservative option in force:* rejected, pinned by `tests/cases/diag/span-arg-not-a-place`. *Other option:* accept temporaries, since a write into a dropped value harms nothing. Status: open.
 
+
+### Q1291
+
+1291. **020 T16: R16's sample makes the `wp1-test.sh` pass cache rerun every hit.** Spec 020 decision 2 and T16 keep the `wp1-test.sh` pass cache and say "a whole-tree hit still runs R16's sample on the Windows side". R16 reruns max(1, ceil 5%) of a run's hits (`scripts/test.sh` `sample_count`). `wp1-test.sh` runs one part per call, so a whole-tree hit is one hit, its sample is that one part, and every hit reruns the whole part: the cache would never save a run. *Options:* (a) as written: the cache then only records, and could be dropped; (b) sample across runs, not within one: a hit reruns when SHA-256 of commit + part falls in the first 5% (repeatable per commit, 5% of hits over time, but a single run may rerun nothing, against R16's "never fewer than one unit"); (c) no sample for this cache: rely on R13 (gates never reuse) and the nightly checks, against decision 2's recommendation; (d) drop the pass cache now and rely on the remote `scripts/test.sh` reuse (R12), which has the same one-part problem for `--only` calls. *Conservative option in force:* T16 is held and the existing cache is unchanged (tree + part key, no fingerprint). Found 2026-12-01 while writing T16's criteria. Open.
 
 ## Self-hosting ports (specs 009 and 010)
 
