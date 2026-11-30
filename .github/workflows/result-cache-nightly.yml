@@ -1,5 +1,5 @@
 # Nightly result-cache run on dev (spec 020 T15; R13, R15, R21, R27): it proves the recorder (result-canary.byn), verifies every
-# part's reads under strace (result-record.byn), records the whole suite with BAYAN_RESULT_CACHE=record into its own store and
+# part's reads under strace (result-record.byn), records the suite with BAYAN_RESULT_CACHE=record into its own store and
 # replays a copy of the store it restored against that run (result-cache.byn shadow). It never reuses a result: the cache is
 # only ever written here (R13; L070's guard allows `record` in this file alone).
 # Why a new workflow (plan, Nightly job): bench-nightly.yml keeps 2 jobs of at most 30 minutes, and one traced golden part alone
@@ -8,22 +8,30 @@
 # pattern's other limits are kept: early exit when dev has not moved since the last successful night (sha.txt in a cache, as
 # bench-nightly does), contents: read except the bar-commit job, the store through actions/cache, artifacts kept 14 days.
 # Timing, from ci.yml's hosted ubuntu-latest numbers: a golden shard of 12 is 481 s x 2.60 = 1,251 s of tests (26 min with its
-# 5-minute build), so the golden part is 12 x 1,251 s = 250 min untraced; the other parts are bayan 464 s + parity 122 s +
-# scripts 1,679 s (fast 366 s and slow 1,313 s) + runtime 7 s = 2,272 s = 38 min. result-record.byn traces with
+# 5-minute build), so the golden part is 12 x 1,251 s = 250 min untraced on one runner; the other parts are bayan 464 s +
+# parity 122 s + scripts 1,679 s (fast 366 s and slow 1,313 s) + runtime 7 s = 2,272 s = 38 min. result-record.byn traces with
 # `strace -f` and no filter, so the overhead used is +29% (T1, bayan-test01: +8.5% only with --seccomp-bpf, which it does not use).
+# Setup per job (checkout, strace, freeing disk, zig, the build, the canaries) is taken as 10 min.
 # - verify-golden: N = 4 shards (scripts/test.sh --shard i/4): 250 / 4 x 1.29 = 81 min traced, well under result-record's
-#   3-hour partLimit; with the build, strace and the canaries about 10 min more, about 91 min. A shard whose traced run fails
-#   is rerun untraced (63 min): 154 min at worst. timeout-minutes 180, about twice the estimate as ci.yml sets it. N = 2
-#   would be 161 min traced, 19 min under partLimit; N = 4 keeps each shard under half of it.
+#   3-hour partLimit; with setup about 91 min. A shard whose traced run fails is rerun untraced (63 min): 154 min at worst.
+#   timeout-minutes 180, about twice the estimate as ci.yml sets it. N = 2 would be 161 min traced, 19 min under partLimit;
+#   N = 4 keeps each shard under half of it.
 # - verify-others: 38 x 1.29 = 49 min + 10 = 59 min; timeout-minutes 120.
-# - record: the whole suite untraced in one job (the store keys whole parts; a shard cannot be stored), 250 + 38 = 288 min + 10
-#   = 298 min. Twice that is over GitHub's 6-hour job limit, so timeout-minutes 350: 52 min over the estimate, 10 under 6 h.
-# - gate, bar, done: timeout-minutes 10 each.
+# - record, sliced as verify is: golden-i records `scripts/test.sh --only golden --shard i/4` (a shard's entries are keyed with
+#   its BAYAN_TEST_SHARD, an env row, so they never serve a full run or another shard), 250 / 4 = 63 min + 10 = 73 min,
+#   timeout-minutes 150; others records `--skip golden`, 38 + 10 = 48 min, timeout-minutes 100. The record overhead (one key,
+#   one store per part) is not measured and is inside the doubling.
+# - gate, bar, prune, done: timeout-minutes 10 each. Wall time about 10 + 180 + 150 min at the timeouts, under 6 h for every job.
+# Each record slice restores, records into and saves its own store (key prefix result-cache-nightly-store-<slice>-), prints
+# its size and saves it only when the record step passed or failed, not when it was cancelled or timed out; prune then keeps
+# the newest cache of each prefix (and of the state's) and deletes the older ones, with actions: write on that job alone.
 # A SOUNDNESS: or UNDECLARED: line fails its job; the `bar` rows the tools print go to the bar job, which appends the rows not
 # already in scripts/selfhost/result-cache.tsv, commits that file alone to dev and pushes with this workflow's token
-# (scripts/ci/result-cache-bar.sh: one rebase-and-retry, then the rows are printed for a human and the job fails). A push by
-# this token starts no other workflow. Traces may be several GB (the golden part's unfiltered strace), so they are uploaded
-# only when their job fails; the logs and the bar rows always.
+# (scripts/ci/result-cache-bar.sh: one rebase-and-retry, then the rows are printed for a human and the job fails). A push made
+# with this token starts no workflow, so ci.yml does not run on the bar commit (nor on an open dev pull request it updates).
+# Disk: ubuntu-latest has about 14 GB free and an unfiltered strace of a golden shard may be several GB; the trace size is
+# unmeasured until the first run, so each verify job frees /usr/share/dotnet, /usr/local/lib/android and /opt/ghc first and
+# prints `df -h /` before and after the traced run. Traces are uploaded only when their job fails; the logs and bar rows always.
 # The schedule fires only from the default branch (main), and the caches it saves are visible to runs on main only: dispatch
 # from main too. The cron is 19:00 UTC, clear of llm-eval 02:30, bench 03:00, laws 04:00 and ddc 05:00 (Mondays).
 name: result-cache-nightly
@@ -88,6 +96,14 @@ jobs:
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      # ubuntu-latest has about 14 GB free and an unfiltered strace of a golden shard may be several GB (unmeasured until the
+      # first run): the toolchains this suite never calls go first (the suite makes no dotnet call, scripts/test.sh).
+      - name: Free disk space
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
@@ -103,9 +119,9 @@ jobs:
       - name: Verify golden ${{ matrix.shard }}/4
         shell: bash
         run: |
-          mkdir -p tmp/nightly/traces tmp/nightly/bar
-          "$BAYAN_EXE" run tools/selfhost/result-record.byn -- golden . --shard ${{ matrix.shard }}/4 --keep-trace tmp/nightly/traces 2>&1 | tee tmp/nightly/golden-${{ matrix.shard }}.log
-          rc=${PIPESTATUS[0]}
+          rc=0; mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
+          "$BAYAN_EXE" run tools/selfhost/result-record.byn -- golden . --shard ${{ matrix.shard }}/4 --keep-trace tmp/nightly/traces 2>&1 | tee tmp/nightly/golden-${{ matrix.shard }}.log || rc=${PIPESTATUS[0]}
+          df -h /
           grep -E $'^bar\t' tmp/nightly/golden-${{ matrix.shard }}.log > tmp/nightly/bar/golden-${{ matrix.shard }}.txt || true
           ! grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/golden-${{ matrix.shard }}.log || rc=1
           exit $rc
@@ -151,6 +167,14 @@ jobs:
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      # ubuntu-latest has about 14 GB free and an unfiltered strace of a golden shard may be several GB (unmeasured until the
+      # first run): the toolchains this suite never calls go first (the suite makes no dotnet call, scripts/test.sh).
+      - name: Free disk space
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
@@ -166,10 +190,10 @@ jobs:
       - name: Verify bayan, parity, scripts, runtime
         shell: bash
         run: |
-          mkdir -p tmp/nightly/traces tmp/nightly/bar
+          mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
           for part in bayan parity scripts runtime; do
-            "$BAYAN_EXE" run tools/selfhost/result-record.byn -- "$part" . --keep-trace tmp/nightly/traces 2>&1 | tee "tmp/nightly/$part.log"
-            rc=${PIPESTATUS[0]}
+            rc=0; "$BAYAN_EXE" run tools/selfhost/result-record.byn -- "$part" . --keep-trace tmp/nightly/traces 2>&1 | tee "tmp/nightly/$part.log" || rc=${PIPESTATUS[0]}
+            df -h /
             grep -E $'^bar\t' "tmp/nightly/$part.log" > "tmp/nightly/bar/$part.txt" || true
             ! grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/$part.log" || rc=1
             [ $rc -eq 0 ] || exit $rc
@@ -199,14 +223,25 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The whole suite recorded into the nightly store, then shadow on the copy of the store as restored; runs after a verify
-  # failure too, so shadow still compares.
+  # The suite recorded into the nightly store in the slices verify uses (the golden shards and the other parts), then shadow on
+  # that slice's units.tsv against the copy of the slice's store as restored; runs after a verify failure too, so shadow still
+  # compares. Each slice has its own store cache (prefix result-cache-nightly-store-<slice>-), since the key of a golden shard's
+  # entry holds its BAYAN_TEST_SHARD (an env row of scripts/selfhost/result-cache.tsv) and the slices run on separate runners.
   record:
-    name: record and shadow
+    name: record and shadow ${{ matrix.slice }}
     needs: [gate, verify-golden, verify-others]
     if: always() && needs.gate.result == 'success' && needs.gate.outputs.skip != '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { slice: golden-1, args: --only golden --shard 1/4, shard: 1/4 }
+          - { slice: golden-2, args: --only golden --shard 2/4, shard: 2/4 }
+          - { slice: golden-3, args: --only golden --shard 3/4, shard: 3/4 }
+          - { slice: golden-4, args: --only golden --shard 4/4, shard: 4/4 }
+          - { slice: others, args: --skip golden, shard: '' }
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: ${{ matrix.slice == 'others' && 100 || 150 }}
     steps:
       - name: Checkout dev
         shell: bash
@@ -226,13 +261,13 @@ jobs:
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$HOME/.cache/bayan-results-nightly" >> "$GITHUB_ENV"
-      # The nightly store (R21: outside the checkout): the newest cache with this prefix.
+      # The slice's nightly store (R21: outside the checkout): the newest cache with its prefix.
       - name: Restore the store
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/bayan-results-nightly
-          key: result-cache-nightly-store-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: result-cache-nightly-store-
+          key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: result-cache-nightly-store-${{ matrix.slice }}-
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -243,38 +278,49 @@ jobs:
           mkdir -p "$BAYAN_RESULT_CACHE_DIR"
           cp -a "$BAYAN_RESULT_CACHE_DIR" "$RUNNER_TEMP/store-snapshot"
       - name: Record the suite
+        id: record
         shell: bash
         env:
           BAYAN_RESULT_CACHE: record
         run: |
-          mkdir -p tmp/nightly
-          bash scripts/test.sh 2>&1 | tee tmp/nightly/record.log
-          exit "${PIPESTATUS[0]}"
+          rc=0; mkdir -p tmp/nightly
+          bash scripts/test.sh ${{ matrix.args }} 2>&1 | tee tmp/nightly/record-${{ matrix.slice }}.log || rc=${PIPESTATUS[0]}
+          exit $rc
       # scripts/test.sh keeps its log directory (and units.tsv) only when a part failed; with every part passing there is no
-      # run that ended other than pass for shadow to find.
+      # run that ended other than pass for shadow to find. A `skip` row (a part --only or --skip left out) did not run, so it
+      # is left out of the comparison. Under a golden shard shadow sees BAYAN_TEST_SHARD as scripts/test.sh's lookups do (R4).
       - name: Shadow the copy
         if: always() && steps.copy.outcome == 'success'
         shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          SLICE: ${{ matrix.slice }}
         run: |
-          mkdir -p tmp/nightly/bar
-          units=$(ls -t tmp/test.*/units.tsv 2>/dev/null | head -n 1)
+          rc=0; mkdir -p tmp/nightly/bar
+          units=$(ls -t tmp/test.*/units.tsv 2>/dev/null | head -n 1) || true
           if [ -z "$units" ]; then echo "shadow: every part passed, nothing to compare"; exit 0; fi
-          "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot" "$units" . 2>&1 | tee tmp/nightly/shadow.log
-          rc=${PIPESTATUS[0]}
-          grep -E $'^bar\t' tmp/nightly/shadow.log > tmp/nightly/bar/shadow.txt || true
-          ! grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/shadow.log || rc=1
+          grep -v $'^[^\t]*\tskip\t' "$units" > tmp/nightly/units.tsv || true
+          [ -z "$SHARD" ] || export BAYAN_TEST_SHARD="$SHARD"
+          "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot" tmp/nightly/units.tsv . 2>&1 | tee "tmp/nightly/shadow-$SLICE.log" || rc=${PIPESTATUS[0]}
+          grep -E $'^bar\t' "tmp/nightly/shadow-$SLICE.log" > "tmp/nightly/bar/shadow-$SLICE.txt" || true
+          ! grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/shadow-$SLICE.log" || rc=1
           exit $rc
+      # A record step that was cancelled or timed out may have left a part half stored: that store is not kept.
+      - name: Print the store size
+        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')
+        shell: bash
+        run: du -sh "$BAYAN_RESULT_CACHE_DIR"
       - name: Save the store
-        if: always()
+        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/bayan-results-nightly
-          key: result-cache-nightly-store-${{ github.run_id }}-${{ github.run_attempt }}
+          key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload the bar rows
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: bar-rows-record
+          name: bar-rows-record-${{ matrix.slice }}
           path: tmp/nightly/bar/
           retention-days: 14
           if-no-files-found: ignore
@@ -282,12 +328,34 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: result-cache-nightly-record
+          name: result-cache-nightly-record-${{ matrix.slice }}
           path: |
             tmp/nightly/*.log
             tmp/test.*/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Every night saves a new state and a new store per slice: keep the newest cache of each key prefix (the key less its
+  # -<run id>-<attempt>) and delete the older ones, so the nightly does not crowd ci.yml's and bench's caches out of the
+  # repository's 10 GB. The only job with actions: write; it runs no code from the checkout.
+  prune:
+    name: prune the nightly caches
+    needs: [gate, record, done]
+    if: always() && needs.gate.outputs.skip != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the older caches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --key result-cache-nightly- --limit 100 --json id,key,createdAt \
+            --jq 'group_by(.key | sub("-[0-9]+-[0-9]+$"; "")) | map(sort_by(.createdAt) | reverse | .[1:][]) | .[].id')
+          for id in $ids; do gh cache delete --repo "$GITHUB_REPOSITORY" "$id"; done
+          gh cache list --repo "$GITHUB_REPOSITORY" --key result-cache-nightly- --json key,sizeInBytes --jq '.[] | "\(.key) \(.sizeInBytes)"'
 
   # The only job that may write: the bar rows every other job printed, committed to dev (result-cache.tsv alone).
   bar:
