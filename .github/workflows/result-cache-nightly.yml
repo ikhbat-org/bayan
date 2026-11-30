@@ -352,10 +352,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --key result-cache-nightly- --limit 100 --json id,key,createdAt \
+          ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key result-cache-nightly- --limit 100 --json id,key,createdAt \
             --jq 'group_by(.key | sub("-[0-9]+-[0-9]+$"; "")) | map(sort_by(.createdAt) | reverse | .[1:][]) | .[].id')
           for id in $ids; do gh cache delete --repo "$GITHUB_REPOSITORY" "$id"; done
-          gh cache list --repo "$GITHUB_REPOSITORY" --key result-cache-nightly- --json key,sizeInBytes --jq '.[] | "\(.key) \(.sizeInBytes)"'
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key result-cache-nightly- --json key,sizeInBytes --jq '.[] | "\(.key) \(.sizeInBytes)"'
 
   # The only job that may write: the bar rows every other job printed, committed to dev (result-cache.tsv alone).
   bar:

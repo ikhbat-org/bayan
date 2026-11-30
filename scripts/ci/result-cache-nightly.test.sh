@@ -70,6 +70,7 @@ step record "Save the store" | grep -qF 'key: result-cache-nightly-store-${{ mat
 step record "Shadow the copy" | grep -q 'result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot"' || fail "shadow does not run on the copy"
 job prune | grep -qx '    needs: \[gate, record, done\]' && job prune | grep -qE '^    if: always\(\) ' || fail "prune does not run after every record slice and the state"
 job prune | grep -q 'gh cache delete' && job prune | grep -qF '.[1:][]' || fail "prune does not delete all but the newest cache of each prefix"
+[ "$(job prune | grep -c 'gh cache list ')" = "$(job prune | grep -c 'gh cache list .*--ref "\$GITHUB_REF"')" ] || fail "prune lists caches of every ref, so a run on one ref deletes another ref's caches"
 for j in verify-golden verify-others; do
   step "$j" "Free disk space" | grep -q 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc' || fail "$j does not free disk first"
   job "$j" | awk '/result-record.byn --/{r=NR} /df -h \//{if (r) after=1; else before=1} END{exit !(before && after)}' || fail "$j does not print df -h / before and after the traced run"
