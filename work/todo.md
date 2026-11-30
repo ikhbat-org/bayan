@@ -1592,3 +1592,20 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - tools/selfhost/result-cache.byn:1410, :1468-1480 — R21 judges `dir` only; a symlinked `dir/v1`, `parts` or `tmp` into the checkout gets staged entries, renames and removes inside it, and the check is check-then-use (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:1048 physicalPath — every `Fs.realPath` failure counts as missing, EACCES/ELOOP included, so a link behind an unsearchable prefix is judged by its text (review 14727b278..7dc278cf5).
 - tools/selfhost/result-cache.byn:2276-2285 — the R21 test checks `why` once after two `ln` runs; check it after each (review 14727b278..7dc278cf5).
+- scripts/selfhost/result-cache.tsv — no `env HOME` row: scripts/test.sh keeps HOME for the runtime part (std-env-get-matches-dotnet needs it) but its value is not in the key (R4); add the row in T13a (spec 020 T9 writer, 2026-11-30)
+- tools/selfhost/result-cache.byn lookup/store — each call rebuilds the full key; an on-mode run makes ~11 calls (`--only runtime`: 6m01s, 5m45s in the tool); add a key argument from `key` so test.sh computes it once (spec 020 T9, 2026-11-30)
+- tools/selfhost/result-cache.byn lookup — prints only `hit <part> <id>`; scripts/test.sh reads the entry JSON with sed and copies storeDir's rule for the R24 line; have lookup print tests/commit/date/host (spec 020 T9, 2026-11-30)
+- tools/selfhost/result-cache.byn — the plan's `sample` sub-command does not exist; scripts/test.sh chooses the sample itself (spec 020 T9, 2026-11-30)
+- scripts/test.sh result cache — parts that skip() routes out (parity/scripts on Windows, runtime with no C compiler) are still looked up; bash passes `_` to children after the env scrub (spec 020 T9, 2026-11-30)
+- tools/selfhost/result-cache.byn keyState — recomputed on every failing store; a part that fails N times pays N full keys (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn — a skip or timeout bars the part permanently; a later clean run never clears the bar (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn readState — no version check; a corrupt state.tsv makes lookup exit 2 instead of a miss (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn stats/clean/admit/evict — lack the root/cwd pre-checks lookup and store do (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn admission — lines from separate runs of one key are not told apart, so one run's repeats count as several (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn rowsOf — silently drops a never/bar row with the wrong column count (review f862e121f..d901994e5, LOW, 2026-11-30)
+- src/semantics/types.byn isValidKeyInner — accepts `.unitType`, but the `switch kindOf` default sites have no unitType arm; check in spec 028 T7 (review f862e121f..d901994e5, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn state lock — the 60 s give-up has no test; a symlinked v1/tmp is unguarded and sweepStaging deletes through it (review fix rv1130-4, 2026-11-30)
+- tools/selfhost/result-cache.byn takeLock — two waiters that both judge one stale lock can both hold it (B removes A's fresh lock between its mtime read and removeDirectory); also steals from a live holder past 10 min (a huge `clean`); loses one state update at worst (re-review fix rv1130-4, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn takeLock — a mkdir failure other than "exists" (v1 unwritable, state.lock a file) spins with no sleep for 60 s, then says "is held"; fail at once on that error (re-review fix rv1130-4, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn dropKeys — a key line holding only `failed` has use time 0 and drops first; after 8 other keys K's failed flag is gone and a later pass admits instead of barring (re-review fix rv1130-4, LOW, 2026-11-30)
+- tools/selfhost/result-cache.byn isLink — a realPath failure other than a dangling link (no search permission) returns fileExists and refuses a real directory as "is a symlink" (re-review fix rv1130-4, LOW, 2026-11-30)
