@@ -1162,6 +1162,20 @@ string physicalPath(string path) uses fs, alloc {
     return rootedPath(stack)
 }
 
+/// The absolute `path` with its directories walked as `physicalPath` walks them and its last segment kept as written:
+/// the path a call that does not follow a final symlink (lstat, readlink, unlink, symlinkat, mkdir, rename) acts on.
+string linkPath(string path) uses fs, alloc {
+    var parts = List<string>()
+    for segment in path.parts(by: "/") {
+        if segment != "" { parts.append($"{segment}") }
+    }
+    let last = parts.length > 0 ? parts[parts.length - 1] : ""
+    return physicalPath(path) if last == "" || last == "." || last == ".."
+    parts.remove(at: parts.length - 1)
+    let dir = physicalPath(rootedPath(parts))
+    return dir == "/" ? $"/{last}" : $"{dir}/{last}"
+}
+
 /// Whether `path` is `top` or inside it; every absolute path is inside `/`.
 bool within(string path, at string top) uses alloc {
     return true if top == "/"
@@ -2679,7 +2693,7 @@ void traceFail(ref TraceJudge judge, at string word, for string path, as string 
 /// listing with the declared inputs — a read outside them is a bar row (R11) — allows outside a toolchain root and a
 /// `volatile` row and bars anything else, bars network use, and holds a write or create inside the checkout for the
 /// `git ls-files` pass (a write to a file the tree read first is barred here).
-void observed(ref TraceJudge judge, for string kind, at string seen) uses alloc, console, fs {
+void observed(ref TraceJudge judge, for string kind, at string seen, by bool own) uses alloc, console, fs {
     var path = seen
     if kind == "read" {
         judge.nRead += 1
@@ -2703,9 +2717,9 @@ void observed(ref TraceJudge judge, for string kind, at string seen) uses alloc,
         return
     }
     // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6); a path through a
-    // symlink in it is judged as the path it lands on
+    // symlink in it is judged as the path it lands on, a call on the link itself (`own`) as the link
     if judge.scratch != "" && within(path, at: judge.scratch) {
-        let real = physicalPath(path)
+        let real = own ? linkPath(path) : physicalPath(path)
         return if within(real, at: judge.scratch)
         path = real
     }
@@ -2774,7 +2788,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     let path = tracedPath(args, at: index, by: dirfdIndex, from: pid, through: judge.top, to: ref state)
     return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
     if result.startsWith("-1 ") {
-        observed(ref judge, for: "lookup-failed", at: path) if error == "ENOENT" && path != ""
+        observed(ref judge, for: "lookup-failed", at: path, by: false) if error == "ENOENT" && path != ""
         return
     }
     if name == "open" || name == "openat" {
@@ -2787,15 +2801,17 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             state.opened[pid] = numbers == "" ? $"{result}" : $"{numbers} {result}"
         }
         return if flags.contains("O_DIRECTORY")
+        // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
+        let own = flags.contains("O_NOFOLLOW") || (flags.contains("O_CREAT") && flags.contains("O_EXCL"))
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
             judge.created[path] = true
-            observed(ref judge, for: "create", at: path)
+            observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
-            observed(ref judge, for: "write", at: path)
+            observed(ref judge, for: "write", at: path, by: own)
         } else {
-            observed(ref judge, for: "read", at: path)
+            observed(ref judge, for: "read", at: path, by: own)
         }
         return
     }
@@ -2809,12 +2825,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 return
             }
         }
-        observed(ref judge, for: "exec", at: program)
+        observed(ref judge, for: "exec", at: program, by: false)
         return
     }
     if name == "stat" || name == "lstat" || name == "newfstatat" || name == "statx" || name == "access" || name == "faccessat" || name == "faccessat2" || name == "readlink" || name == "readlinkat" {
-        // "" with AT_EMPTY_PATH is the fstat of an fd whose open was observed already
-        observed(ref judge, for: "read", at: path) if path != ""
+        // "" with AT_EMPTY_PATH is the fstat of an fd whose open was observed already; lstat, readlink and
+        // AT_SYMLINK_NOFOLLOW look at a final symlink itself
+        var own = name == "lstat" || name == "readlink" || name == "readlinkat"
+        for arg in args { own = true if arg.contains("AT_SYMLINK_NOFOLLOW") }
+        observed(ref judge, for: "read", at: path, by: own) if path != ""
         return
     }
     if name == "getdents64" {
@@ -2824,31 +2843,31 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
             }
-            observed(ref judge, for: "list", at: dir)
+            observed(ref judge, for: "list", at: dir, by: false)
         }
         return
     }
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
             judge.created[path] = true
-            observed(ref judge, for: "create", at: path)
+            observed(ref judge, for: "create", at: path, by: true)
         }
         return
     }
     if name == "rename" || name == "renameat" || name == "renameat2" {
-        observed(ref judge, for: "write", at: path) if path != ""
+        observed(ref judge, for: "write", at: path, by: true) if path != ""
         let toIndex = name == "rename" ? 1 : 3
         let toDirfd = name == "rename" ? -1 : 2
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if moved != "" {
             judge.created[moved] = true
-            observed(ref judge, for: "create", at: moved)
+            observed(ref judge, for: "create", at: moved, by: true)
         }
         return
     }
     if name == "unlink" || name == "unlinkat" || name == "rmdir" {
-        observed(ref judge, for: "write", at: path)
+        observed(ref judge, for: "write", at: path, by: true)
         return
     }
     if name == "symlink" || name == "symlinkat" || name == "link" || name == "linkat" {
@@ -2859,7 +2878,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if link != "" {
             judge.created[link] = true
-            observed(ref judge, for: "create", at: link)
+            observed(ref judge, for: "create", at: link, by: true)
         }
         return
     }
@@ -2904,13 +2923,13 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     if name == "socket" {
         if args.length > 0 {
             let family = args[0].contains("AF_INET6") ? "AF_INET6" : (args[0].contains("AF_INET") ? "AF_INET" : "")
-            observed(ref judge, for: "network", at: family) if family != ""
+            observed(ref judge, for: "network", at: family, by: false) if family != ""
         }
         return
     }
     if name == "connect" {
         if args.length > 1 && (args[1].contains("AF_INET6") || args[1].contains("AF_INET")) {
-            observed(ref judge, for: "network", at: netAddress(args[1]))
+            observed(ref judge, for: "network", at: netAddress(args[1]), by: false)
         }
         return
     }
