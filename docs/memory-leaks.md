@@ -100,6 +100,7 @@ blocks of `src/driver/bounds.byn` (release gate, second line).
 | MEDIUM | 47,228 empty 6-char dirs in `$TMPDIR`, creator unknown | open: investigate |
 | LOW | `land.sh` leaves `tmp/land-*`; `dotnet-diagnostic-*` sockets; old pre-v1 cache | cleanup script; todo |
 | — | Test result store (spec 020, `tools/selfhost/result-cache.byn`, `~/.cache/bayan-results` or `BAYAN_RESULT_CACHE_DIR`) | bounded by construction (R22): `BAYAN_RESULT_CACHE_MAX_MB` cap, 512 MB when unset, evicted least recently used across parts after every write; at most 8 entries per part; staging older than 24 h swept; entries written to staging and moved in by an atomic rename; the store root carries `CACHEDIR.TAG`; in the *Release gate* (the four `(R22)` blocks) |
+| — | Verifier run scratch (spec 020 T13, `tools/selfhost/result-record.byn`): `<root>/tmp/result-record/<part>.<nanos>/`, the full `strace -f` trace of a part (up to 3 h) and a fresh `BAYAN_CACHE` with its zig cache | bounded: the run removes its scratch when it ends (pass, fail, timeout, refusal), `--keep-trace <dir>` first moving the trace out; each run first removes scratch there older than 24 h; `tmp/result-record` holds a CACHEDIR.TAG; test blocks "the run's scratch is removed when it ends and tagged …" and "a trace with no exit of its root process …" |
 
 ## Release gate
 
