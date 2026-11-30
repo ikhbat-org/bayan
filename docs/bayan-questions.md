@@ -230,7 +230,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1290
 
-1290. **020 R14: the cache "never reads the selection map", but the one whole-suite key (T6) hashes scripts/selfhost/test-map.tsv, because the scripts part reads it (scripts/selfhost/preflight.test.sh:105); per-part keys would let the other parts ignore map edits.** *Current choice (owner, 2026-11-30):* the map is a declared `input` row of scripts/selfhost/result-cache.tsv, pinned by the "the cache never selects" test (T10, R14) in tools/selfhost/result-cache.byn. Status: open.
+1290. **020 R14: the cache "never reads the selection map", but the one whole-suite key (T6) hashes scripts/selfhost/test-map.tsv, because the scripts part reads it (scripts/selfhost/preflight.test.sh:105); per-part keys would let the other parts ignore map edits.** *Current choice (owner, 2026-11-30):* the map is a declared `input` row of scripts/selfhost/result-cache.tsv, pinned by the "the cache never selects" test (T10, R14) in tools/selfhost/result-cache.byn. Status: open. The map is hashed twice: once in `group scripts` (keyGroups) and once by its `input` row, which adds no key coverage; the row documents the dependency, and the R14 test checks the map line changes, not that it is the only line to change.
 
 ## Self-hosting ports (specs 009 and 010)
 
