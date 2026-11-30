@@ -38,7 +38,9 @@
 // `prove [store dir]` runs every canary in one pass and, when each passes, writes the host's marker
 // `<store>/v1/recorder-proven` (staged in `<v1>/tmp` under a name of the process's own and renamed in): the first
 // line of `strace -V`, `uname -r` and the UTC date — the facts result-record.byn requires before it verifies
-// anything (R12, R19). Any failing canary writes no marker, removes a stale one and exits 1. The store is the one
+// anything (R12, R19). Any failing canary writes no marker, removes a stale one and exits 1; so does a host that
+// cannot record at all (off Linux, or Linux without strace) or one whose facts cannot be read, for this host proved
+// nothing and the recorder must not look proven. The store is the one
 // result-cache.byn resolves (`BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else
 // `~/.cache/bayan-results`) and refuses one inside the checkout or a `v1` that is a symlink (R21); both, and a
 // usage error, exit 2.
@@ -655,20 +657,45 @@ void provenRemove(string v1) uses fs, alloc {
     Io.remove(Path.combine(v1, provenName)) catch { return }
 }
 
+/// The store refusals `prove` makes before it touches any store (R21): "" when the store may be touched, else the
+/// line to print for it — a store at or inside the checkout, or one whose `v1` is a symlink.
+string storeRefusal(string root, at string store) uses fs, alloc {
+    if insideCheckout(root, for: store) {
+        return $"{store} is inside the checkout; the result store lives outside it (R21)"
+    }
+    let v1 = Path.combine(store, "v1")
+    if isLink(v1) {
+        return $"{v1} is a symlink; the result store holds no link (R21)"
+    }
+    return ""
+}
+
+/// The end of a `prove` run that cannot prove the recorder and never ran a canary to pass judgement: the host cannot
+/// record (off Linux, or Linux without strace) or the marker's facts could not be read. A stale marker from an
+/// earlier proven state is removed first — this host proved nothing, so the recorder must not look proven (R12,
+/// R19) — then `reason` prints, exit 1; a store `prove` refuses to touch is left alone, exit 2 (R21).
+i32 proveStopped(string root, at string store, as string reason) uses alloc, console, fs {
+    let refused = storeRefusal(root, at: store)
+    if refused != "" {
+        print($"prove: {refused}")
+        return 2
+    }
+    provenRemove(Path.combine(store, "v1"))
+    print(reason)
+    return 1
+}
+
 /// The end of a `prove` run: with no failure the marker `<store>/v1/recorder-proven` is written with the strace
 /// version, the kernel and the date (facts the caller read), exit 0; with any failure nothing is written, a stale
 /// marker is removed, exit 1. A store inside the checkout or a `v1` that is a symlink is refused first, exit 2
 /// (R21).
 i32 proveFinish(string root, at string store, by List<string> failures, for string version, as string kernel, through string date) uses alloc, clock, console, fs, random {
-    if insideCheckout(root, for: store) {
-        print($"prove: {store} is inside the checkout; the result store lives outside it (R21)")
+    let refused = storeRefusal(root, at: store)
+    if refused != "" {
+        print($"prove: {refused}")
         return 2
     }
     let v1 = Path.combine(store, "v1")
-    if isLink(v1) {
-        print($"prove: {v1} is a symlink; the result store holds no link (R21)")
-        return 2
-    }
     if failures.length > 0 {
         provenRemove(v1)
         print($"canary: {failures.length} of {canaryCount} canaries failed; no marker is written, a stale one is removed")
@@ -685,15 +712,15 @@ i32 proveFinish(string root, at string store, by List<string> failures, for stri
 }
 
 /// `prove [store dir]` (T12, R12, R19): every canary of `canaryKinds` in one pass, each in its own fresh scratch
-/// under tmp/, removed after; then the marker. Off Linux, or on Linux without strace, nothing is proven: the message
-/// prints and nothing is written, exit 1. A missing zig is a failure here, not a skip: the night's host builds the
-/// static child or proves nothing.
-i32 proveCommand(string store) uses alloc, clock, console, env, fs, process, random {
+/// under tmp/, removed after; then the marker. Off Linux, or on Linux without strace, nothing is proven: the
+/// message prints and a stale marker is removed, exit 1 — a Linux host that cannot prove the recorder must not
+/// look proven. A missing zig is a failure here, not a skip: the night's host builds the static child or proves
+/// nothing.
+i32 proveCommand(string root, at string store) uses alloc, clock, console, env, fs, process, random {
     var message = ""
     let host = canaryHost(by: ref message)
     if host != "run" {
-        print(message)
-        return 1
+        return proveStopped(root, at: store, as: message)
     }
     var failures = List<string>()
     for i in 0..canaryCount {
@@ -709,28 +736,25 @@ i32 proveCommand(string store) uses alloc, clock, console, env, fs, process, ran
         gone(dir)
     }
     if failures.length > 0 {
-        return proveFinish(".", at: store, by: failures, for: "", as: "", through: "")
+        return proveFinish(root, at: store, by: failures, for: "", as: "", through: "")
     }
     var trouble = ""
     let versionArgs: List<string> = ["-V"]
     let version = firstLine(output("strace", by: versionArgs, at: ".", from: "", to: ref trouble))
     if trouble != "" || version == "" {
-        print($"prove: cannot read the strace version: {trouble}")
-        return 1
+        return proveStopped(root, at: store, as: $"prove: cannot read the strace version: {trouble}")
     }
     let kernelArgs: List<string> = ["-r"]
     let kernel = firstLine(output("uname", by: kernelArgs, at: ".", from: "", to: ref trouble))
     if trouble != "" || kernel == "" {
-        print($"prove: cannot read the kernel: {trouble}")
-        return 1
+        return proveStopped(root, at: store, as: $"prove: cannot read the kernel: {trouble}")
     }
     let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
     let date = output("date", by: dateArgs, at: ".", from: "", to: ref trouble)
     if trouble != "" || date == "" {
-        print($"prove: cannot read the date: {trouble}")
-        return 1
+        return proveStopped(root, at: store, as: $"prove: cannot read the date: {trouble}")
     }
-    return proveFinish(".", at: store, by: failures, for: version, as: kernel, through: date)
+    return proveFinish(root, at: store, by: failures, for: version, as: kernel, through: date)
 }
 
 test "canary read: the file the probe read is in the observed list, absolute (R19)" {
@@ -1028,6 +1052,42 @@ test "the recorder-proven marker is written when every canary passes and removed
     gone(repo)
 }
 
+test "a prove run on a host that cannot record removes a stale marker and exits 1 (R12, R19)" {
+    // the branch `prove` takes off Linux (this Mac) and on Linux without strace — a Linux host that cannot prove
+    // the recorder must not look proven: the host's message prints, a stale marker from an earlier proven state is
+    // removed, nothing is written, exit 1
+    var message = ""
+    let host = canaryHost(by: ref message)
+    print("the canaries run on this host; this branch of prove is not judged here") if host == "run"
+    return if host == "run"
+    let repo = canaryScratch("stopped-repo")
+    let store = Path.combine(Path.combine("tmp", "result-canary"), "stopped-store")
+    fresh(store)
+    write(store, for: $"v1/{provenName}", as: "strace: an earlier run proved this host\nkernel: stale\ndate: stale\n")
+    let stopped = proveCommand(repo, at: store)
+    print($"host-stopped prove exit {stopped}")
+    assert(stopped == 1)
+    assert(!Fs.fileExists(Path.combine(Path.combine(store, "v1"), provenName)))
+    gone(store)
+    gone(repo)
+}
+
+test "a prove run whose marker facts cannot be read removes a stale marker and exits 1 (R12, R19)" {
+    // the branch `prove` takes when `strace -V`, `uname -r` or `date` cannot be read after every canary passed;
+    // this Mac cannot reach it through proveCommand (the canaries never run here), so the marker logic is judged
+    // directly, the way the T8 fixtures stand
+    let repo = canaryScratch("facts-repo")
+    let store = Path.combine(Path.combine("tmp", "result-canary"), "facts-store")
+    fresh(store)
+    write(store, for: $"v1/{provenName}", as: "strace: an earlier run proved this host\nkernel: stale\ndate: stale\n")
+    let stopped = proveStopped(repo, at: store, as: "prove: cannot read the strace version: no strace on PATH")
+    print($"facts-stopped prove exit {stopped}")
+    assert(stopped == 1)
+    assert(!Fs.fileExists(Path.combine(Path.combine(store, "v1"), provenName)))
+    gone(store)
+    gone(repo)
+}
+
 test "off Linux every canary skips naming Linux and strace, and on Linux a missing strace fails (R12, R19)" {
     var message = ""
     let host = canaryHost(by: ref message)
@@ -1044,7 +1104,7 @@ test "off Linux every canary skips naming Linux and strace, and on Linux a missi
 i32 main(ReadOnlySpan<string> argv) {
     if argv.length > 0 && argv[0] == "prove" {
         let store = argv.length > 1 ? argv[1] : storeDir()
-        return proveCommand(store)
+        return proveCommand(".", at: store)
     }
     print("usage: bayan run tools/selfhost/result-canary.byn -- prove [store dir]")
     print("       BAYAN_EXE=<bayan> <bayan> test tools/selfhost/result-canary.byn   (the canary test blocks)")
