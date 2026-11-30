@@ -77,6 +77,10 @@ Small, clear, and could be picked up without a design decision.
 - Audit 0.4.0 mediums LOW, m-lex: docs/laws/002-lexer-never-panics.md proof notes still say 21 lex cases / 10,021 inputs; the test now counts 23 (shebang, bom-shebang). Update the notes when the law owner next touches L002.
 - Audit 0.4.0 chunk 07 #4 follow-up: a `ref this` call on a `requires`/states/`@sealed` field inside a generic instance is not checked for BYN3216/BYN3208; `checkMutation` (src/semantics/generics.byn:1365) takes only the `checkGuardWrite` path when `functionIsInstance(fn)`.
 - Audit 0.4.0 chunk 07 #4 follow-up: `mutableSpan` taken from a `requires`/states/`@sealed` field is not covered; `checkWritable` stops at an index into a `Span` (src/semantics/calls4.byn, `.index` case), so writes through the span skip BYN3216/BYN3208. Untested.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): `shadowRun` (tools/selfhost/result-cache.byn) ignores `Io.remove`'s outcome and prints `removed …` even when the entry stayed in the live store.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): `shadowRun` returns 2 mid-loop when `takeLock` fails, after earlier parts were already removed; the summary line and later SOUNDNESS checks are lost.
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): tools/selfhost/result-record.byn: a traced run that hits `partLimit` (3 h) is followed by the untraced rerun with the same limit, so one part can take 6 h, the hosted job limit (T15 shards keep each part well under).
+- Review 2026-12-01 LOW (edcdc4b6c778..a2d267a20): result-record.byn's "never stores or admits" test (~688-695) greps the source for literals; a store through a helper or a renamed sub-command would pass it.
 
 ## Later
 
