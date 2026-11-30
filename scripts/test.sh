@@ -280,7 +280,12 @@ skip() {
 # on and record: the key once (R12: a host without it says why and runs every part unrecorded); on: one lookup per asked part,
 # then the sample of the hits.
 if [ $rcache != off ]; then
-  kout=$(result_cache key "$root" 2>&1); krc=$?
+  # the driver runs result-cache.byn, so it is built (and BAYAN_EXE exported) before the key, not first by the golden part
+  if [ -z "${TEST_SH_RESULT_CACHE:-}" ] && ! need_driver; then
+    kout="result cache: key unavailable: $driver_err"; krc=2
+  else
+    kout=$(result_cache key "$root" 2>&1); krc=$?
+  fi
   [ $krc != 0 ] || rkey=$(printf '%s\n' "$kout" | sed -n 's/^key: //p' | head -n 1)
   if [ -z "$rkey" ]; then
     kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)

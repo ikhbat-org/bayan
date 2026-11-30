@@ -334,4 +334,25 @@ done
 stub runtime 0
 unset TEST_SH_RESULT_CACHE BAYAN_RESULT_CACHE_DIR
 
+# Without BAYAN_EXE the driver is built before the key, so result-cache.byn runs under it rather than the key being
+# unavailable; a driver that cannot be built makes the key unavailable with the build's reason.
+cat > "$tmp/pinned" <<EOF
+#!/bin/sh
+[ ! -f "$tmp/nodriver" ] || exit 1
+o=""; while [ \$# -gt 0 ]; do [ "\$1" = -o ] && o=\$2; shift; done
+printf '#!/bin/sh\necho "\$*" >> "%s/drv.calls"\n[ "\$1 \$4" != "run key" ] || echo "key: 0123abcd"\n' "$tmp" > "\$o"; chmod +x "\$o"
+EOF
+chmod +x "$tmp/pinned"
+rm -f "$tmp/drv.calls" "$tmp/runtime.args"
+rc=0; out="$(PINNED_BAYAN="$tmp/pinned" BAYAN_RESULT_CACHE=record BAYAN_RESULT_CACHE_DIR="$tmp/store" "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "record without BAYAN_EXE exited $rc: $out"
+! grep -q 'key unavailable' <<<"$out" || fail "record without BAYAN_EXE had no key: $out"
+grep -qx "run tools/selfhost/result-cache.byn -- key $root" "$tmp/drv.calls" || fail "the built driver did not compute the key: $(cat "$tmp/drv.calls" 2>&1)"
+touch "$tmp/nodriver"
+rc=0; out="$(PINNED_BAYAN="$tmp/pinned" BAYAN_RESULT_CACHE=record BAYAN_RESULT_CACHE_DIR="$tmp/store" "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+logs="$(sed -n 's#.*log: \(.*\)/driver\.log.*#\1#p' <<<"$out" | head -n 1)"; case "$logs" in "$root"/tmp/test.*) rm -rf "$logs" ;; esac
+[ $rc = 0 ] && [ -f "$tmp/runtime.args" ] || fail "record with no driver did not run the runtime part (exit $rc): $out"
+grep -q '^result cache: key unavailable: building src/driver failed; log: ' <<<"$out" || fail "record with no driver does not say why: $out"
+rm -f "$tmp/nodriver"
+
 echo "test.test: all passed"
