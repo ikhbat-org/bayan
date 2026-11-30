@@ -745,6 +745,7 @@ void declare(ref Ctx c) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
         }
+        declareUnits(ref c, for: m)
     }
     // Before any signature names a `union error … except .c`, whose cases must already exist.
     for m in copyIds(in c.moduleOrder) {

@@ -747,6 +747,7 @@ void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan 
             case .enumType: access = c.enums[typeIndex(t)].access
             case .unionType: access = c.unions[typeIndex(t)].access
             case .interfaceType: access = c.interfaces[typeIndex(t)].access
+            case .unitType: access = c.units[typeIndex(t)].isPublic ? .publicKeyword : .module
             default: access = .publicKeyword
         }
     }

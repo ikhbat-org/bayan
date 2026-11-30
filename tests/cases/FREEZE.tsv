@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	923
+cases	diag	931
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15062,6 +15062,14 @@ file	a1acd3f14012d13350f6d4ca1cee68a2e6d617eb	tests/cases/diag/unique-param-stor
 file	593979a5278f6ae8f4f464f7bc6a01c9190c1761	tests/cases/diag/unique-state-copy.diag
 file	fc12d1dacca6a56c03ea4ea7d814676905863f9a	tests/cases/diag/unique-struct-containment.diag
 file	508214c5ad8b872cfa20413d4a290f7862e41c69	tests/cases/diag/unique-use-after-move.diag
+file	977efac28ace5de2de6e336d3a503616c44ff1fe	tests/cases/diag/unit-compound.diag
+file	555258a902c1a67116c7c0417cd4a12eb8b05583	tests/cases/diag/unit-lowercase.diag
+file	e02db76fb6bbc9460d299c4279aba3fb1fd5d481	tests/cases/diag/unit-scale-cycle.diag
+file	8f956d8b9fb5bee574efd89090cc9fc7ff780cf5	tests/cases/diag/unit-scale-one.diag
+file	0d114cc59735a43b426ebfb99f2b4cdb8365d69d	tests/cases/diag/unit-scale-overflow.diag
+file	74a2d37552a37a433883bba51c488dcfcf61d8a3	tests/cases/diag/unit-scale-unknown.diag
+file	b93e2030244960d96c017e00208800fa60b04295	tests/cases/diag/unit-scale-zero.diag
+file	b68f79d6dff84580345cf77ad33b686a95a077af	tests/cases/diag/unit-storage-float.diag
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag

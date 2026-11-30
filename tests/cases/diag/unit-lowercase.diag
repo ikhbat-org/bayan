@@ -1,0 +1,8 @@
+error BYN2008: type name `grams` must be PascalCase
+
+  1 │ unit grams(g): i64
+    │      ^^^^^
+    │
+  help: rename it `Grams`
+    │ 1 │ unit Grams(g): i64
+    │   │      +
