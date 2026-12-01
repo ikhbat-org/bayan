@@ -5795,6 +5795,17 @@ test "verify prints UNRESOLVED for a call against a directory fd the trace never
     assert(lines[3] == "bar\tgolden\tgetdents64 named 5/, a directory fd the trace does not show opened")
 }
 
+test "parse-trace keeps a forked child (no CLONE_FILES) from seeing an fd its parent opens after the fork (T13a)" {
+    let t = traceFixture("t13a-fork-parent-fd", as: "4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243\n4242  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4243  openat(5, \"lex/a.byn\", O_RDONLY) = 3\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 6\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 2)
+    assert(lines[0] == "unresolved 5/lex/a.byn")
+    assert(lines[1] == "read tests/cases/lex/b.byn")
+}
+
 test "parse-trace shares one fd table between a CLONE_FILES thread and its creator: an open, dup or close by either is the other's (T13a)" {
     // strace -f -o: the thread runs before its clone returns
     let o = traceFixture("t13a-thread-fd", as: "4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4243  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4242  <... clone resumed>, tls=0x7f0000000000) = 4243\n4242  openat(5, \"lex/a.byn\", O_RDONLY) = 6\n4243  dup2(5, 7) = 7\n4242  getdents64(7, 0x7ffd00000000, 32768) = 480\n4243  close(5) = 0\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 8\n")
