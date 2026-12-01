@@ -3092,7 +3092,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             joined = false
         } else {
             let head = state.pending.tryGet(at: pid) ?? ""
-            state.pending[kept(pid)] = ""
+            let _ = state.pending.remove(pid)
             let name = $"{rest[5..close]}"
             if head == "" || !head.startsWith($"{name}(") {
                 joined = false
@@ -3103,6 +3103,12 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     tracedCall(rest, at: pid, to: ref judge, for: ref state) if joined
     return if judge.nCalls > before
+    if note && pid != "" && (rest.startsWith("+++ exited ") || rest.startsWith("+++ killed by ")) {
+        // an exited process resumes nothing and holds no fd: its entries leave the maps `rehome` copies every window,
+        // so that walk grows with the live processes, not every process the trace has seen
+        let _ = state.pending.remove(pid)
+        let _ = state.opened.remove(pid)
+    }
     return if note
     // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
     return if !joined && (rest.startsWith("<... execve resumed>") || rest.startsWith("<... execveat resumed>"))
@@ -5411,7 +5417,7 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     assert(m.text.contains("UNDECLARED: golden tmp/t13a-fresh/moved/f.txt"))
 }
 
-test "verify keeps each open fd of a process once and drops it on close, so its state does not grow with reopens (T13a)" {
+test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
     var judge = TraceJudge {
         echo: false,
         top: "/t13a-top",
@@ -5450,6 +5456,16 @@ test "verify keeps each open fd of a process once and drops it on close, so its 
     traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state)
     assert((state.opened.tryGet(at: "4243") ?? "?") == "3")
     assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/b")
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
+    assert(state.pending.contains("4243"))
+    traceLine("4243  <... read resumed>\"\", 1) = 0", to: ref judge, for: ref state)
+    assert(!state.pending.contains("4243"))
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
+    traceLine("4243  +++ killed by SIGKILL +++", to: ref judge, for: ref state)
+    traceLine("4242  +++ exited with 0 +++", to: ref judge, for: ref state)
+    assert(!state.pending.contains("4243"))
+    assert(!state.opened.contains("4243"))
+    assert(!state.opened.contains("4242"))
 }
 
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
