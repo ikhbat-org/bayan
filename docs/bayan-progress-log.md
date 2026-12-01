@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-02 — 028 T11–T21: unit literals, checking, emitter, consts, formatting, run cases (`feat/028-units`).**
+  - T11–T14 (91098bc39..e56d9440e): unit literals (BYN2239/2240/2242/2243), implicit finer conversion in `convert`, binary/unary/cast checking (D-U6, D-U7), compound assignment (BYN3205 for `u += 500ms` on a coarser unit).
+  - T15–T17 (e02f96235..6fa9a6190): wrap and rounding methods in the checker, unit storage C types and checked operators in the emitter, `bynh_unit_floor/ceiling/rounded_N` helpers. LOWs in `work/todo.md` (T15 type argument on other builtin methods, T16 unit constants as a cast). Owner option C: a type argument on a builtin method is BYN2742; BYN2245 dropped (846f4f007).
+  - L052–L058 enacted by the owner (1c700452c).
+  - T18 (f1e3a93a2): unit `const` folding, finer-unit overflow is a compile error. T19 (61aead96b): unit formatting (`2500 ms`) and unit `Map` keys. Both gates PASS in 1 round; `src/semantics` 420 passed, `src/emitter` 526, `diag/unit-` 45.
+  - T20 (5cb2755d4): six run cases; `run/unit-` 9 passed; freeze-check ok. `10s / 0s` is BYN2205 at compile time, as integer `10 / 0`; the case divides by a variable and traps with 134. Recorded as Q1305 (open, owner); gate round 1 stopped on it, PASS after the criteria named the interim choice.
+  - T21 (248d0f7e9): `bootstrap/bayan.c` regenerated (new `unitFloor`); `bootstrap-check.sh` OK.
+  - Neon (gw-think, agy) unavailable all session; design picks went to Opus with a `review` critic.
 - **2026-12-01 — 028 T1–T10: unit declarations, core time units, duplicate symbols (`feat/028-units`).**
   - T1–T7 (earlier sessions on this branch): `unit` declarations parsed and bound, the unit table in `src/semantics/ctx.byn`, BYN2237/BYN2238 storage and scale checks, symbol lookup per file.
   - T8 (25b7de372, 3eefeb745): `core` declares `Nanoseconds` (ns) … `Hours` (h) and `type Duration = Nanoseconds`, visible in every module without `import`; no symbol `d`. Three open choices (core units `public`, a user `Seconds` hides the core one, `m.Nanoseconds` resolves through any import) in `work/todo.md`.
