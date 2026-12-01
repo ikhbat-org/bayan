@@ -57,6 +57,9 @@ run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHa
 # The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed.
 grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass")
 run bash scripts/pinned-bayan.test.sh
+run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
+# The four result-store bound blocks of spec 020 run on every host: fewer than four passing means one did not run.
+grep -qE '(^|[^0-9])4 passed' "$log" || failed+=("the result-store (R22) blocks did not all pass")
 run env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 # The block is pending only on Windows (no sh or ps); anywhere else pending, or a title that selects nothing, means it did
 # not run, which must not pass. A block that ran and failed is named once, by run.
