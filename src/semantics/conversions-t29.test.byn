@@ -180,3 +180,59 @@ test "conversions t29: dyn refs, states, results and error unions" {
     let oneArg = internFunction(ref c, for: in none, to: prim(.i64), by: in List<ErrorSetId>(), as: in List<string>())
     assert implicitFunction(ref c, from: fn, to: oneArg) == .toFunction
 }
+
+test "conversions t29: finer units convert implicitly (028 T12)" {
+    let text = """
+        unit Bits(b): i64
+        unit Two(tw) = 2 b
+        unit Three(th) = 3 b
+        unit Grams(g): i64
+        unit Tiny(ti): u64
+        unit Mid(mi) = 5000000000000000000 ti
+        unit Huge(hu) = 10000000000000000000 ti
+
+        void p0(Duration? x) {}
+
+        void main() {
+            p0(5s)
+            let m: Milliseconds = 2s
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let s = t29s1Type(in c, for: "Seconds")
+    let ms = t29s1Type(in c, for: "Milliseconds")
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    // D-U4: `ms` is finer than `s`, not the reverse.
+    assert isFinerUnit(ref c, for: ms, as: s)
+    assert !isFinerUnit(ref c, for: s, as: ms)
+    assert !isFinerUnit(ref c, for: s, as: s)
+    assert implicit(ref c, from: s, to: ms) == .toFinerUnit
+    assert implicit(ref c, from: ms, to: s) is null
+    assert common(ref c, for: s, as: ms) == ms
+    assert common(ref c, for: ms, as: s) == ms
+    // `Duration` is `Nanoseconds`; `Seconds` lifts into `Duration?`.
+    let duration = t028ParameterType(ref c, at: 0)
+    assert duration == internOptional(ref c, by: ns)
+    assert implicit(ref c, from: s, to: duration) == .toOptional
+    assert implicit(ref c, from: ns, to: internOptional(ref c, by: s)) is null
+    // ND1 (a): scales that do not divide are unordered.
+    let two = t29s1Type(in c, for: "Two")
+    let three = t29s1Type(in c, for: "Three")
+    assert implicit(ref c, from: two, to: three) is null
+    assert implicit(ref c, from: three, to: two) is null
+    assert common(ref c, for: two, as: three) == -1
+    assert implicit(ref c, from: two, to: t29s1Type(in c, for: "Bits")) == .toFinerUnit
+    // Unrelated families are not common.
+    let grams = t29s1Type(in c, for: "Grams")
+    assert implicit(ref c, from: s, to: grams) is null
+    assert common(ref c, for: s, as: grams) == -1
+    // A `u64` family with a scale above `i64` max.
+    let tiny = t29s1Type(in c, for: "Tiny")
+    let mid = t29s1Type(in c, for: "Mid")
+    let huge = t29s1Type(in c, for: "Huge")
+    assert implicit(ref c, from: huge, to: tiny) == .toFinerUnit
+    assert implicit(ref c, from: huge, to: mid) == .toFinerUnit
+    assert implicit(ref c, from: tiny, to: huge) is null
+    assert common(ref c, for: huge, as: mid) == mid
+}
