@@ -467,3 +467,36 @@ test "express3 t29: a local's constant finer conversion that overflows is BYN220
         """
     assert t028Diags(in c) == expected
 }
+
+test "express3 t29: `Uptime` operators and debug formatting (spec 028 T27, T28)" {
+    let text = """
+        import std.time
+
+        void main() {
+            let start = Uptime.now()
+            let a = start - start
+            let b = start + 5s
+            let c = start - 250ms
+            let d = start + a
+            let e = start == b
+            let f = start != b
+            let g = start < b
+            let h = start <= b
+            let i = start > b
+            let j = start >= b
+            let k = $"{start, as: .debug}"
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let uptime = builtinType(.uptime)
+    assert t028LocalType(in c, for: "a") == t29s1Type(in c, for: "Nanoseconds")
+    assert t028LocalType(in c, for: "b") == uptime
+    assert t028LocalType(in c, for: "c") == uptime
+    assert t028LocalType(in c, for: "d") == uptime
+    for name in ["e", "f", "g", "h", "i", "j"] {
+        assert t028LocalType(in c, for: name) == prim(.bool)
+    }
+    assert t028LocalType(in c, for: "k") == prim(.string)
+    assert isEquatable(ref c, for: uptime)
+}

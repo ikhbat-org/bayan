@@ -117,3 +117,14 @@ test "builtins t29: the core has exactly the six time units and none has the sym
     assert c.files[0].path == "a.byn" && unitBySymbol(ref c, from: 0, for: "d") is null
     assert unitBySymbol(ref c, from: 0, for: "\u{00b5}s") == unitBySymbol(ref c, from: 0, for: "us")
 }
+
+test "builtins t29: `Uptime.now()` binds to `uptimeNow` and returns `Uptime` (spec 028 T25)" {
+    let c = t29s1Compile("import std.time\n\nvoid main() {\n    let t = Uptime.now()\n}\n")
+    assert t29s1Diags(in c) == ""
+    var found = false
+    for call in c.bCalls {
+        found = found || (c.functions[call.function].builtin == .uptimeNow && call.type == builtinType(.uptime))
+    }
+    assert found
+    assert t028LocalType(in c, for: "t") == builtinType(.uptime)
+}
