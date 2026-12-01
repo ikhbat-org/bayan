@@ -68,6 +68,7 @@ enum SemaCode {
     invalidCast
     badUnaryOperand
     badBinaryOperands
+    badUnitNegation
     stringConcatenation
     coalesceNotOptional
     memberOfOptional
@@ -101,6 +102,7 @@ enum SemaCode {
     minutesNotMeters
     retiredDoubleSuffix
     unitFamilyMismatch
+    builtinTypeArguments
     missingArgument
     tooManyArguments
     duplicateArgument
@@ -357,6 +359,7 @@ string codeText(SemaCode code) => code switch {
     .invalidCast                 => "BYN2206",
     .badUnaryOperand             => "BYN2207",
     .badBinaryOperands           => "BYN2208",
+    .badUnitNegation             => "BYN2208",
     .stringConcatenation         => "BYN2209",
     .coalesceNotOptional         => "BYN2210",
     .memberOfOptional            => "BYN2211",
@@ -390,6 +393,7 @@ string codeText(SemaCode code) => code switch {
     .minutesNotMeters            => "BYN2242",
     .retiredDoubleSuffix         => "BYN2243",
     .unitFamilyMismatch          => "BYN2244",
+    .builtinTypeArguments        => "BYN2245",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
     .duplicateArgument           => "BYN2303",
@@ -645,6 +649,7 @@ string messageFormat(SemaCode code) => code switch {
     .invalidCast => "cannot convert `{0}` to `{1}`",
     .badUnaryOperand => "`{0}` cannot be applied to `{1}`",
     .badBinaryOperands => "`{0}` cannot be applied to `{1}` and `{2}`",
+    .badUnitNegation => "`{0}` cannot be applied to `{1}`",
     .stringConcatenation => "strings cannot be joined with `+`; use interpolation",
     .coalesceNotOptional => "`??` needs an optional value on the left, found `{0}`",
     .memberOfOptional => "`{0}` is not a member of `{1}`; the value may be null",
@@ -678,6 +683,7 @@ string messageFormat(SemaCode code) => code switch {
     .minutesNotMeters => "no unit has the symbol `m`",
     .retiredDoubleSuffix => "`d` is not a suffix",
     .unitFamilyMismatch => "`{0}` is not a coarser unit in the family of `{1}`",
+    .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
     .duplicateArgument => "`{0}` is passed twice",
