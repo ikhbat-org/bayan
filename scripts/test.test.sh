@@ -312,30 +312,13 @@ for sh in 2/5 ""; do
     || fail "on --shard '$sh': the result cache saw BAYAN_TEST_SHARD as $(sort -u "$tmp/rc.shard" | tr '\n' ' ')"
 done
 
-# With on and record a part sees a new empty BAYAN_CACHE in the run's log directory, never the caller's (R6), and none of the
-# caller's variables off the allow-list (R4); off leaves both as they were.
-mkdir -p "$tmp/seeded"; touch "$tmp/seeded/prog"
-printf '#!/bin/sh\necho "$BAYAN_CACHE" > "%s/cache.dir"; ls -A "$BAYAN_CACHE" | wc -l | tr -d " " > "%s/cache.n"; echo "${LEAK-unset}" > "%s/leak"\n' \
-  "$tmp" "$tmp" "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
-for v in on record off; do
-  rc_reset
-  rc=0; out="$(BAYAN_CACHE="$tmp/seeded" LEAK=1 BAYAN_RESULT_CACHE=$v "$BASH" "$s" --only runtime 2>&1)" || rc=$?
-  [ $rc = 0 ] || fail "$v --only runtime exited $rc: $out"
-  if [ $v = off ]; then
-    [ "$(cat "$tmp/cache.dir")" = "$tmp/seeded" ] && [ "$(cat "$tmp/leak")" = 1 ] || fail "off changed the part's environment"
-  else
-    case "$(cat "$tmp/cache.dir")" in "$root"/tmp/test.*/bayan-cache) ;; (*) fail "$v gave the part BAYAN_CACHE=$(cat "$tmp/cache.dir")" ;; esac
-    [ "$(cat "$tmp/cache.n")" = 0 ] || fail "$v gave the part a BAYAN_CACHE holding $(cat "$tmp/cache.n") entries"
-    [ "$(cat "$tmp/leak")" = unset ] || fail "$v let a variable off the allow-list reach the part"
-  fi
-  [ $v != on ] || [ "$(grep '^lookup ' "$tmp/rc.calls")" = "lookup runtime $root" ] \
-    || fail "on --only runtime looked up other than the asked part: $(cat "$tmp/rc.calls")"
-done
-
-# L071: one row per clause, the part's `env` dumped to $tmp/l071.env.<n> (n counts the runs). Every env row of the lists set
-# by the caller (its own value, or l071-<name> when unset) but BAYAN_TEST_SHARD, which test.sh drops before any part unless
-# --shard sets it for golden only; plus LEAK, which no row names. A copy of test.sh beside a copy of the lists without the HOME
+# With on and record a part sees a new empty BAYAN_CACHE in the run's log directory, never the caller's and another per run
+# (R6), and of the caller's variables only the env rows of the lists, each with the caller's value (R4); off leaves the
+# environment as it was. L071: one row per clause, the part's `env` dumped to $tmp/l071.env.<n> (n counts the runs). The caller
+# sets every env row (its own value, or l071-<name> when unset) but BAYAN_TEST_SHARD, which test.sh drops before any part unless
+# --shard sets it for golden only, and LEAK, which no row names. A copy of test.sh beside a copy of the lists without the HOME
 # row shows HOME arrives only through its row.
+mkdir -p "$tmp/seeded"; touch "$tmp/seeded/prog"
 printf '#!/bin/sh\nn=$(ls "%s"/l071.env.* 2>/dev/null | wc -l | tr -d " ")\nenv > "%s/l071.env.$((n + 1))"\nls -A "$BAYAN_CACHE" | wc -l | tr -d " " > "%s/l071.n.$((n + 1))"\n' \
   "$tmp" "$tmp" "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
 [ -n "${HOME:-}" ] || fail "L071: HOME is not set in the caller, so its row cannot be shown"
@@ -346,29 +329,36 @@ set_env=(LEAK=1); for v in $rows_env; do
   set_env+=("$v=${!v-l071-$v}")
 done
 names() { sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$1"; }
-for v in on record; do
+for v in on record off; do
   rc_reset; rm -f "$tmp"/l071.*
   for n in 1 2; do
-    rc=0; out="$(env "${set_env[@]}" BAYAN_RESULT_CACHE=$v "$BASH" "$s" --only runtime 2>&1)" || rc=$?
-    [ $rc = 0 ] && [ -f "$tmp/l071.env.$n" ] || fail "L071: $v run $n exited $rc: $out"
+    rc=0; out="$(env "${set_env[@]}" BAYAN_CACHE="$tmp/seeded" BAYAN_RESULT_CACHE=$v "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+    [ $rc = 0 ] && [ -f "$tmp/l071.env.$n" ] || fail "$v --only runtime run $n exited $rc: $out"
+    [ $v != off ] || break
   done
   e="$tmp/l071.env.1"
-  for clause in unlisted rows cache; do
-    case $clause in
-      (unlisted) for x in $(names "$e"); do
-          case " $rows_env BAYAN_CACHE PWD SHLVL _ OLDPWD " in (*" $x "*) ;; (*) fail "L071 $v unlisted: the part got $x, which no env row names" ;; esac
-        done
-        ! grep -q '^LEAK=' "$e" || fail "L071 $v unlisted: the caller's LEAK reached the part" ;;
-      (rows) for kv in "${set_env[@]}"; do
-          [ "${kv%%=*}" != LEAK ] || continue
-          grep -qxF "$kv" "$e" || fail "L071 $v rows: the env row ${kv%%=*} set by the caller is not ${kv#*=} in the part"
-        done ;;
-      (cache) c1="$(sed -n 's/^BAYAN_CACHE=//p' "$e")"; c2="$(sed -n 's/^BAYAN_CACHE=//p' "$tmp/l071.env.2")"
-        case "$c1" in "$root"/tmp/test.*/bayan-cache) ;; (*) fail "L071 $v cache: BAYAN_CACHE=$c1 is not in the run's log directory" ;; esac
-        [ "$c1" != "$c2" ] && [ "$(cat "$tmp/l071.n.1")" = 0 ] && [ "$(cat "$tmp/l071.n.2")" = 0 ] \
-          || fail "L071 $v cache: two runs' BAYAN_CACHE are $c1 and $c2, holding $(cat "$tmp/l071.n.1") and $(cat "$tmp/l071.n.2") entries" ;;
-    esac
-  done
+  if [ $v = off ]; then
+    grep -qxF "BAYAN_CACHE=$tmp/seeded" "$e" && grep -qx 'LEAK=1' "$e" || fail "off changed the part's environment"
+  else
+    for clause in unlisted rows cache; do
+      case $clause in
+        (unlisted) for x in $(names "$e"); do
+            case " $rows_env BAYAN_CACHE PWD SHLVL _ OLDPWD " in (*" $x "*) ;; (*) fail "L071 $v unlisted: the part got $x, which no env row names" ;; esac
+          done
+          ! grep -q '^LEAK=' "$e" || fail "L071 $v unlisted: the caller's LEAK reached the part" ;;
+        (rows) for kv in "${set_env[@]}"; do
+            [ "${kv%%=*}" != LEAK ] || continue
+            grep -qxF "$kv" "$e" || fail "L071 $v rows: the env row ${kv%%=*} set by the caller is not ${kv#*=} in the part"
+          done ;;
+        (cache) c1="$(sed -n 's/^BAYAN_CACHE=//p' "$e")"; c2="$(sed -n 's/^BAYAN_CACHE=//p' "$tmp/l071.env.2")"
+          case "$c1" in "$root"/tmp/test.*/bayan-cache) ;; (*) fail "L071 $v cache: BAYAN_CACHE=$c1 is not in the run's log directory" ;; esac
+          [ "$c1" != "$c2" ] && [ "$(cat "$tmp/l071.n.1")" = 0 ] && [ "$(cat "$tmp/l071.n.2")" = 0 ] \
+            || fail "L071 $v cache: two runs' BAYAN_CACHE are $c1 and $c2, holding $(cat "$tmp/l071.n.1") and $(cat "$tmp/l071.n.2") entries" ;;
+      esac
+    done
+  fi
+  [ $v != on ] || [ "$(grep '^lookup ' "$tmp/rc.calls" | sort -u)" = "lookup runtime $root" ] \
+    || fail "on --only runtime looked up other than the asked part: $(cat "$tmp/rc.calls")"
 done
 # home: the copy's lists with and without the HOME row; HOME reaches the part with it, not without.
 mkdir -p "$tmp/l071/scripts/ci" "$tmp/l071/scripts/selfhost"

@@ -709,53 +709,13 @@ test "a part not among the five is a usage error, exit 2, before anything runs (
     assert(r.stdout.startsWith("usage: "))
 }
 
-test "the part's environment is only the env rows with the caller's values, a fresh BAYAN_CACHE and BAYAN_RESULT_CACHE=off (T13, R4, R6)" {
-    return unless fakesRun()
-    let root = fakeRoot("env", by: "", as: true)
-    var lines = List<string>()
-    let code = fakeRun("golden", at: root, to: ref lines)
-    assert(code == 0)
-    let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
-    let dump = read(Path.combine(root, "strace.vars"))
-    let names = dumpNames(dump)
-    print($"{names.length} variables in the part's environment")
-    // what the shell adds itself, then the list and the two the tool sets; nothing else of the caller's
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE"]
-    for name in names {
-        print($"unexpected in the part's environment: {name}") unless holds(own, at: name)
-        assert(holds(own, at: name))
-    }
-    // a variable the caller has and the list does not name does not reach the part
-    var why = ""
-    let caller = callerNames(to: ref why)
-    var unlisted = ""
-    for name in caller {
-        if unlisted == "" && !holds(own, at: name) { unlisted = name }
-    }
-    print($"unlisted caller variable: {unlisted}")
-    assert(unlisted != "")
-    assert(!holds(names, at: unlisted))
-    // a listed variable keeps the caller's value; a listed one the caller lacks stays absent
-    assert(dump.contains($"\nPATH={Env.get("PATH") ?? ""}\n") || dump.startsWith($"PATH={Env.get("PATH") ?? ""}\n"))
-    assert(dump.contains($"BAYAN_EXE={Env.get("BAYAN_EXE") ?? ""}\n"))
-    assert(Env.get("TEST_SH_RUNTIME") is null)
-    assert(!holds(names, at: "TEST_SH_RUNTIME"))
-    let cache = dumpValue(dump, for: "BAYAN_CACHE")
-    print($"BAYAN_CACHE={cache}")
-    assert(cache.startsWith($"{top}/tmp/result-record/golden."))
-    assert(cache.endsWith("/bayan-cache"))
-    assert(dump.contains("BAYAN_RESULT_CACHE=off\n"))
-    gone(root)
-    gone(storeOf(root))
-}
-
 /// One clause of a guard law's table: its name and whether the run showed it.
 struct Clause {
     string name = ""
     bool holds = false
 }
 
-test "L071: the part's environment is the env rows set by the caller, a fresh BAYAN_CACHE per run and BAYAN_RESULT_CACHE=off; HOME only through its row (R4, R6)" {
+test "L071: the part's environment is the env rows set by the caller, a fresh BAYAN_CACHE per run and BAYAN_RESULT_CACHE=off; HOME only through its row (T13, R4, R6)" {
     return unless fakesRun()
     let home = Env.get("HOME") ?? ""
     print("HOME is not set in the caller, so its row cannot be shown") if home == ""
