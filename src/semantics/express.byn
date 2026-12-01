@@ -238,9 +238,7 @@ BExpr convert(
         // `Seconds` to `Duration?` scales to the inner unit first, then lifts (spec 028 R13).
         var operand = value
         let liftedTo = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
-        // The `Millis` bridge scales the same way until T43 deletes it (D-U2).
-        if kind == .toOptional
-                && (isFinerUnit(ref c, for: liftedTo, as: vt) || isMillisBridge(ref c, from: vt, to: liftedTo)) {
+        if kind == .toOptional && isFinerUnit(ref c, for: liftedTo, as: vt) {
             operand = t17SameSyntax(
                 ref c,
                 for: addConversion(
@@ -1589,11 +1587,6 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.time) }),
         at: syntax,
     ) if name == "Time"
-    return recordSyntaxNode(
-        ref c,
-        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.millis) }),
-        at: syntax,
-    ) if name == "Millis"
     // `Uptime` is a receiver only in a file that imports `std.time` (spec 028 D-U1).
     return recordSyntaxNode(
         ref c,

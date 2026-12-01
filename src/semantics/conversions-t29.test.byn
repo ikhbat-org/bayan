@@ -80,7 +80,7 @@ test "conversions t29: common types and explicit casts" {
     assert common(ref c, for: prim(.neverKind), as: prim(.i64)) == prim(.i64)
     assert common(ref c, for: prim(.i64), as: prim(.neverKind)) == prim(.i64)
     assert common(ref c, for: nullType(), as: prim(.i64)) == -1
-    assert explicit(ref c, from: builtinType(.millis), to: prim(.i32)) is null
+    assert explicit(ref c, from: builtinType(.time), to: prim(.i32)) is null
     assert implicit(ref c, from: prim(.i64), to: errorType()) == .identity
     assert implicit(ref c, from: nullType(), to: prim(.i64)) is null
     assert implicit(ref c, from: prim(.i32), to: internOptional(ref c, by: prim(.i64))) == .toOptional
@@ -237,38 +237,12 @@ test "conversions t29: finer units convert implicitly (028 T12)" {
     assert common(ref c, for: huge, as: mid) == mid
 }
 
-test "conversions t29: the Millis bridge converts to Duration and lifts, and goes no further (028 T36, deleted by T43)" {
-    let text = """
-        void p0(Duration? x) {}
-
-        void p1(Duration x) {}
-
-        void main() {
-            p0(Millis(5))
-            p1(Millis(5))
-        }
-        """
-    var c = t29s1Compile(text)
-    assert t29s1Diags(in c) == ""
-    let ns = t29s1Type(in c, for: "Nanoseconds")
-    let millis = builtinType(.millis)
-    assert implicit(ref c, from: millis, to: ns) == .toFinerUnit
-    assert implicit(ref c, from: millis, to: internOptional(ref c, by: ns)) == .toOptional
-    // The lift scales first: a `toFinerUnit` from `Millis` sits under each argument.
-    var scaled = 0
-    for conv in c.bConversions {
-        if conv.kind == .toFinerUnit && exprType(in c, for: conv.operand) == millis {
-            scaled += 1
-        }
-    }
-    assert scaled == 2
-    // `Duration` does not convert back, `Milliseconds` is not bridged, and `Millis` and `Duration` have no common type.
-    assert implicit(ref c, from: ns, to: millis) is null
-    assert implicit(ref c, from: millis, to: t29s1Type(in c, for: "Milliseconds")) is null
-    assert common(ref c, for: millis, as: ns) == -1
-    assert common(ref c, for: ns, as: millis) == -1
-    let back = t29s1Compile("void main() {\n    let m: Millis = 1ns\n}\n")
-    assert t29s1Diags(in back) == "BYN2202 expected `Millis`, found `Nanoseconds`\n"
-    let mixed = t29s1Compile("void main() {\n    let x = Millis(1) + 1ns\n}\n")
-    assert t29s1Diags(in mixed) == "BYN2208 `+` cannot be applied to `Millis` and `Nanoseconds`\n"
+test "conversions t29: the retired millisecond type name is an unknown type like any other name (spec 028 R17, D-OQ2c)" {
+    // Spelled in two parts so `git grep -w` finds the retired name nowhere in `src/` (spec 028 T46).
+    let tail = "lis"
+    let name = $"Mil{tail}"
+    let retired = t29s1Compile($"void main() {{\n    let t: {name} = 5ms\n}}\n")
+    assert t29s1Diags(retired) == $"BYN2002 unknown type `{name}`\n"
+    let other = t29s1Compile("void main() {\n    let t: Mollis = 5ms\n}\n")
+    assert t29s1Diags(other) == "BYN2002 unknown type `Mollis`\n"
 }

@@ -58,11 +58,11 @@ test "calls2 t29: `parts`, `trimmed` and `equals` with each argument form, and `
     )
 }
 
-test "calls2 t29: a struct whose default does not convert, `Owned`, `Untrusted`, `Millis`, `string(x)` and primitives" {
-    let text = "struct D {\n    i64 a = \"x\"\n}\n\nvoid main() {\n    let a = D()\n    let b = Owned(5)\n    let c = Owned<i64>()\n    let d = Owned()\n    let e = Owned(x: 1)\n    let f = Untrusted(5)\n    let g = Untrusted<i64>()\n    let h = Untrusted()\n    let i = Untrusted(x: 1)\n    let j = Owned(nope)\n    let k = Untrusted(nope)\n    let m = Millis(5)\n    let n = Millis(a: 5)\n    let o = string(1, as: .hex)\n    let p = string()\n    let r = string(a: 1)\n    let s = string(nope)\n    let t = string(\"ab\".bytes)\n    let u = rune(65)\n    let v = f64(1)\n    let w = i64(a: 1)\n    let x = bool(true)\n    let y = 5.trustUnchecked() because \"fine\"\n    let z = nope.trustUnchecked() because \"fine\"\n}\n"
+test "calls2 t29: a struct whose default does not convert, `Owned`, `Untrusted`, `Milliseconds`, `string(x)` and primitives" {
+    let text = "struct D {\n    i64 a = \"x\"\n}\n\nvoid main() {\n    let a = D()\n    let b = Owned(5)\n    let c = Owned<i64>()\n    let d = Owned()\n    let e = Owned(x: 1)\n    let f = Untrusted(5)\n    let g = Untrusted<i64>()\n    let h = Untrusted()\n    let i = Untrusted(x: 1)\n    let j = Owned(nope)\n    let k = Untrusted(nope)\n    let m = Milliseconds(5)\n    let n = Milliseconds(a: 5)\n    let o = string(1, as: .hex)\n    let p = string()\n    let r = string(a: 1)\n    let s = string(nope)\n    let t = string(\"ab\".bytes)\n    let u = rune(65)\n    let v = f64(1)\n    let w = i64(a: 1)\n    let x = bool(true)\n    let y = 5.trustUnchecked() because \"fine\"\n    let z = nope.trustUnchecked() because \"fine\"\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2202 23+3 expected `i64`, found `string`;BYN2301 93+12 missing argument `value` for `Owned`;BYN2301 118+7 missing argument `value` for `Owned`;BYN2021 144+1 `Owned` has no parameter `x`;BYN2220 187+14 `Untrusted<i64>` cannot be called;BYN2301 216+11 missing argument `value` for `Untrusted`;BYN2021 250+1 `Untrusted` has no parameter `x`;BYN2001 274+4 `nope` is not defined;BYN2001 302+4 `nope` is not defined;BYN2220 342+6 `Millis` cannot be called;BYN2220 399+6 `string` cannot be called;BYN2220 420+6 `string` cannot be called;BYN2001 452+4 `nope` is not defined;BYN2220 541+3 `i64` cannot be called;BYN2220 563+4 `bool` cannot be called;BYN2202 586+1 expected `Untrusted<i32>`, found `i32`;BYN2001 632+4 `nope` is not defined;",
+        as: "BYN2202 23+3 expected `i64`, found `string`;BYN2301 93+12 missing argument `value` for `Owned`;BYN2301 118+7 missing argument `value` for `Owned`;BYN2021 144+1 `Owned` has no parameter `x`;BYN2220 187+14 `Untrusted<i64>` cannot be called;BYN2301 216+11 missing argument `value` for `Untrusted`;BYN2021 250+1 `Untrusted` has no parameter `x`;BYN2001 274+4 `nope` is not defined;BYN2001 302+4 `nope` is not defined;BYN2220 348+12 `Milliseconds` cannot be called;BYN2220 411+6 `string` cannot be called;BYN2220 432+6 `string` cannot be called;BYN2001 464+4 `nope` is not defined;BYN2220 553+3 `i64` cannot be called;BYN2220 575+4 `bool` cannot be called;BYN2202 598+1 expected `Untrusted<i32>`, found `i32`;BYN2001 644+4 `nope` is not defined;",
     )
 }
 
@@ -90,11 +90,11 @@ test "calls2 t29: `try` around a checked literal, a checked literal inside a `tr
     )
 }
 
-test "calls2 t29: `StrBuf`, `Arena` and `Millis` calls with each argument form" {
-    let text = "void main() {\n    let a = StrBuf()\n    let b = StrBuf(capacity: 8)\n    let c = StrBuf(8)\n    let d = StrBuf(capacity: \"x\")\n    let e = Arena()\n    let f = Arena(1)\n    let g = Millis(5)\n    let h = Millis(ms: 5)\n    let i = Millis()\n    let j: Millis = Millis(5)\n}\n"
+test "calls2 t29: `StrBuf`, `Arena` and `Milliseconds` calls with each argument form" {
+    let text = "void main() {\n    let a = StrBuf()\n    let b = StrBuf(capacity: 8)\n    let c = StrBuf(8)\n    let d = StrBuf(capacity: \"x\")\n    let e = Arena()\n    let f = Arena(1)\n    let g = Milliseconds(5)\n    let h = Milliseconds(ms: 5)\n    let i = Milliseconds()\n    let j: Duration = Milliseconds(5)\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2202 86+1 expected `Span<u8>`, found `i32`;BYN2202 118+3 expected `i64`, found `string`;BYN2302 161+1 `Arena` takes 0 argument(s);BYN2220 198+6 `Millis` cannot be called;BYN2220 224+6 `Millis` cannot be called;",
+        as: "BYN2202 86+1 expected `Span<u8>`, found `i32`;BYN2202 118+3 expected `i64`, found `string`;BYN2302 161+1 `Arena` takes 0 argument(s);BYN2220 204+12 `Milliseconds` cannot be called;BYN2220 236+12 `Milliseconds` cannot be called;",
     )
 }
 

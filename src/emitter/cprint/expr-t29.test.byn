@@ -189,8 +189,8 @@ test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and k
     assert body.contains("if (err == BYN_IO_TIMEOUT && detail) *detail = timeout.value;")
 }
 
-test "cprint t29: the Millis bridge scales a Millis argument by 1000000 into Duration? (spec 028 T36, deleted by T43)" {
-    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Millis(5))\n}\n")
+test "cprint t29: a `Milliseconds` timeout scales by 1000000 into `Duration?` (spec 028 R17)" {
+    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n")
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}
