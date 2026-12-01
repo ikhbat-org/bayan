@@ -709,23 +709,32 @@ test "a part not among the five is a usage error, exit 2, before anything runs (
     assert(r.stdout.startsWith("usage: "))
 }
 
-test "the part's environment is only the env rows with the caller's values, a fresh BAYAN_CACHE and BAYAN_RESULT_CACHE=off (T13, R4, R6)" {
+/// One clause of a guard law's table: its name and whether the run showed it.
+struct Clause {
+    string name = ""
+    bool holds = false
+}
+
+test "L071: the part's environment is the env rows set by the caller, a fresh BAYAN_CACHE per run and BAYAN_RESULT_CACHE=off; HOME only through its row (T13, R4, R6)" {
     return unless fakesRun()
-    let root = fakeRoot("env", by: "", as: true)
+    let home = Env.get("HOME") ?? ""
+    print("HOME is not set in the caller, so its row cannot be shown") if home == ""
+    assert(home != "")
+    // two runs with the HOME row among the lists, one with the fake root's lists, which have none
+    let root = fakeRoot("l071", by: "", as: true)
+    write(root, for: listsFile, as: "env\tPATH\tthe part finds its programs through it\nenv\tBAYAN_EXE\tthe part runs this driver\nenv\tHOME\ttools resolve ~/.cache through it\nenv\tTEST_SH_RUNTIME\ta listed variable the caller lacks\n")
+    let bare = fakeRoot("l071-nohome", by: "", as: true)
     var lines = List<string>()
-    let code = fakeRun("golden", at: root, to: ref lines)
-    assert(code == 0)
+    assert(fakeRun("golden", at: root, to: ref lines) == 0)
+    assert(fakeRun("golden", at: root, to: ref lines) == 0)
+    assert(fakeRun("golden", at: bare, to: ref lines) == 0)
     let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
-    let dump = read(Path.combine(root, "strace.vars"))
-    let names = dumpNames(dump)
-    print($"{names.length} variables in the part's environment")
-    // what the shell adds itself, then the list and the two the tool sets; nothing else of the caller's
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE"]
-    for name in names {
-        print($"unexpected in the part's environment: {name}") unless holds(own, at: name)
-        assert(holds(own, at: name))
-    }
-    // a variable the caller has and the list does not name does not reach the part
+    let first = read(Path.combine(root, "env.1.log"))
+    let second = read(Path.combine(root, "env.2.log"))
+    let names = dumpNames(first)
+    let without = dumpNames(read(Path.combine(bare, "env.1.log")))
+    // what the shell adds itself, the rows and the two the tool sets
+    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE"]
     var why = ""
     let caller = callerNames(to: ref why)
     var unlisted = ""
@@ -733,20 +742,30 @@ test "the part's environment is only the env rows with the caller's values, a fr
         if unlisted == "" && !holds(own, at: name) { unlisted = name }
     }
     print($"unlisted caller variable: {unlisted}")
-    assert(unlisted != "")
-    assert(!holds(names, at: unlisted))
-    // a listed variable keeps the caller's value; a listed one the caller lacks stays absent
-    assert(dump.contains($"\nPATH={Env.get("PATH") ?? ""}\n") || dump.startsWith($"PATH={Env.get("PATH") ?? ""}\n"))
-    assert(dump.contains($"BAYAN_EXE={Env.get("BAYAN_EXE") ?? ""}\n"))
-    assert(Env.get("TEST_SH_RUNTIME") is null)
-    assert(!holds(names, at: "TEST_SH_RUNTIME"))
-    let cache = dumpValue(dump, for: "BAYAN_CACHE")
-    print($"BAYAN_CACHE={cache}")
-    assert(cache.startsWith($"{top}/tmp/result-record/golden."))
-    assert(cache.endsWith("/bayan-cache"))
-    assert(dump.contains("BAYAN_RESULT_CACHE=off\n"))
+    var onlyRows = unlisted != "" && !holds(names, at: unlisted)
+    for name in names {
+        print($"unexpected in the part's environment: {name}") unless holds(own, at: name)
+        onlyRows = onlyRows && holds(own, at: name)
+    }
+    let cache = dumpValue(first, for: "BAYAN_CACHE")
+    let again = dumpValue(second, for: "BAYAN_CACHE")
+    print($"BAYAN_CACHE={cache}, then {again}")
+    let trace = read(Path.combine(keptOf(root), "golden.trace"))
+    let rows: List<Clause> = [
+        Clause { name: "a caller variable no env row names is absent", holds: why == "" && onlyRows },
+        Clause { name: "every env row set by the caller is present with its value", holds: dumpValue(first, for: "PATH") == (Env.get("PATH") ?? "") && dumpValue(first, for: "BAYAN_EXE") == (Env.get("BAYAN_EXE") ?? "") && dumpValue(first, for: "HOME") == home && Env.get("TEST_SH_RUNTIME") is null && !holds(names, at: "TEST_SH_RUNTIME") },
+        Clause { name: "BAYAN_CACHE is a fresh per-run directory", holds: cache.startsWith($"{top}/tmp/result-record/golden.") && cache.endsWith("/bayan-cache") && again.startsWith($"{top}/tmp/result-record/golden.") && again != cache && trace.contains($"{top}/runtime/fake.h") },
+        Clause { name: "BAYAN_RESULT_CACHE=off", holds: first.contains("BAYAN_RESULT_CACHE=off\n") && second.contains("BAYAN_RESULT_CACHE=off\n") },
+        Clause { name: "HOME arrives only through its env row", holds: holds(names, at: "HOME") && !holds(without, at: "HOME") },
+    ]
+    for row in rows {
+        print($"L071 clause does not hold: {row.name}") unless row.holds
+    }
+    for row in rows { assert(row.holds) }
     gone(root)
     gone(storeOf(root))
+    gone(bare)
+    gone(storeOf(bare))
 }
 
 test "BAYAN_EXE not set, missing or not executable is exit 2 naming it, and nothing builds or runs (T13)" {
