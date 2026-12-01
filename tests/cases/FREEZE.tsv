@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	958
+cases	diag	964
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15073,6 +15073,11 @@ file	f9401ee2dcd2403a664e48d1ed30e56adf7eb35d	tests/cases/diag/unit-coarser.diag
 file	977efac28ace5de2de6e336d3a503616c44ff1fe	tests/cases/diag/unit-compound.diag
 file	dadcc8460d1b37c2e66e74fb762dd97cd43a4538	tests/cases/diag/unit-float-literal-base.diag
 file	686eef95cd71648f5438dc2342e46a404678c1c4	tests/cases/diag/unit-float-literal.diag
+file	c3f9807ca1c90a6faf2dc71657985399aad15bb3	tests/cases/diag/unit-floor-finer.diag
+file	678e328a9c4e549d2175ea0eb694acaea7cf3801	tests/cases/diag/unit-floor-no-type-argument.diag
+file	f8c85cf81792b6cbd9638baac6d26aa6b65608e7	tests/cases/diag/unit-floor-non-unit-target.diag
+file	d88aaaa22e16e12f562c57028839126bb749481e	tests/cases/diag/unit-floor-other-family.diag
+file	641064ddc01dcc40782fc9c1be1620ca28c9ed16	tests/cases/diag/unit-floor-same-unit.diag
 file	f246b6f0241b01afc92871c5267290214c69f44b	tests/cases/diag/unit-hex.diag
 file	4bdba96c0d0e58fc69cbffb342084c7646ad903f	tests/cases/diag/unit-literal-range.diag
 file	555258a902c1a67116c7c0417cd4a12eb8b05583	tests/cases/diag/unit-lowercase.diag
@@ -15097,6 +15102,7 @@ file	e2df5abf32c48245d7b34d3d70e14a31f2fbcca7	tests/cases/diag/unit-symbol-dupli
 file	635cf21c678a07b111fcde963c7dd44b44ba0e07	tests/cases/diag/unit-symbol-import-pt/main.diag
 file	f9b9fd47e999ad0102f3eb5ff856603a8cd10b84	tests/cases/diag/unit-symbol-unknown.diag
 file	ca41827ed755f2ad531f81235aa17b4340f3aa7b	tests/cases/diag/unit-unwrap-width.diag
+file	37506a0f508b4099c1247a6e2dc4920684ba492d	tests/cases/diag/unit-wrap-finer.diag
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag
