@@ -2562,7 +2562,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
         base = state.fds.tryGet(at: $"{pid}:{args[dirfdIndex]}") ?? ""
         if base == "" {
-            state.unresolved = $"{args[dirfdIndex]}/{path}"
+            state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
         }
     } else {
@@ -2577,15 +2577,21 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
 void childState(at string pid, for string child, to ref TraceState state) uses alloc {
     // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on
     return if state.known.contains(child)
-    state.known[child] = true
+    state.known[kept(child)] = true
     let work = state.cwd.tryGet(at: pid) ?? ""
-    state.cwd[child] = work if work != ""
+    state.cwd[kept(child)] = kept(work) if work != ""
     let numbers = state.opened.tryGet(at: pid) ?? ""
-    state.opened[child] = numbers if numbers != ""
+    state.opened[kept(child)] = kept(numbers) if numbers != ""
     for fd in words(numbers) {
         let known = state.fds.tryGet(at: $"{pid}:{fd}") ?? ""
-        state.fds[$"{child}:{fd}"] = known if known != ""
+        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
     }
+}
+
+/// `s` copied out of the per-window arena of `parseTrace` into storage that lives for the run, one copy per distinct
+/// text: every string the judge or the trace state keeps past its line goes through this (T13a).
+string kept(string s) uses alloc {
+    return Symbol.intern(s).text
 }
 
 /// `numbers` (a process's open fds, space-separated) with `fd` in it once. A process that opens and closes a million
@@ -2705,7 +2711,7 @@ string shownPath(ref TraceJudge judge, for string path) uses alloc {
 void traceFail(ref TraceJudge judge, at string word, for string path, as string reason) uses console, alloc {
     let key = $"{word}\t{path}"
     return if judge.reported.contains(key)
-    judge.reported[key] = true
+    judge.reported[kept(key)] = true
     judge.failed = true
     print($"{word}: {judge.part} {path}")
     print($"bar\t{judge.part}\t{reason}")
@@ -2755,15 +2761,15 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         if judge.top != "" && within(path, at: judge.top) && path != judge.top {
             let rel = $"{path[judge.top.length + 1..path.length]}"
             if !judge.marked.contains(rel) {
-                judge.marked[rel] = true
-                judge.writes.append(rel)
+                judge.marked[kept(rel)] = true
+                judge.writes.append(kept(rel))
             }
         }
         return
     }
     let mine = createdByTree(ref judge, at: path)
     if kind == "read" && !mine {
-        judge.reads[path] = true
+        judge.reads[kept(path)] = true
     }
     return if mine
     if judge.top != "" && within(path, at: judge.top) && path != judge.top {
@@ -2810,12 +2816,12 @@ bool createdByTree(ref TraceJudge judge, at string path) {
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
 /// one (`createdByTree`).
 void markForeign(ref TraceJudge judge, at string path) uses alloc {
-    judge.foreign[path] = true
+    judge.foreign[kept(path)] = true
     var p = path
     while true {
         let parent = Path.directoryName(p) ?? ""
         return if parent == "" || parent == p
-        judge.createdDirs[parent] = true if judge.createdDirs.contains(parent)
+        judge.createdDirs[kept(parent)] = true if judge.createdDirs.contains(parent)
         p = parent
     }
 }
@@ -2857,9 +2863,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let flags = flagIndex < args.length ? args[flagIndex] : ""
         return if path == ""
         if digits(result) {
-            state.fds[$"{pid}:{result}"] = path
+            state.fds[kept($"{pid}:{result}")] = kept(path)
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[pid] = withFd(numbers, for: result)
+            state.opened[kept(pid)] = kept(withFd(numbers, for: result))
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -2867,7 +2873,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
-            judge.created[path] = true
+            judge.created[kept(path)] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
             observed(ref judge, for: "write", at: path, by: own)
@@ -2910,8 +2916,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
-            judge.created[path] = true
-            judge.createdDirs[path] = false
+            judge.created[kept(path)] = true
+            judge.createdDirs[kept(path)] = false
             observed(ref judge, for: "create", at: path, by: true)
         }
         return
@@ -2923,7 +2929,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if moved != "" {
-            judge.created[moved] = true
+            judge.created[kept(moved)] = true
             markForeign(ref judge, at: moved)
             observed(ref judge, for: "create", at: moved, by: true)
         }
@@ -2940,14 +2946,14 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let link = tracedPath(args, at: linkIndex, by: linkDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if link != "" {
-            judge.created[link] = true
+            judge.created[kept(link)] = true
             markForeign(ref judge, at: link)
             observed(ref judge, for: "create", at: link, by: true)
         }
         return
     }
     if name == "chdir" {
-        state.cwd[pid] = path if path != ""
+        state.cwd[kept(pid)] = kept(path) if path != ""
         return
     }
     if name == "fchdir" {
@@ -2958,15 +2964,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
             }
-            state.cwd[pid] = dir
+            state.cwd[kept(pid)] = kept(dir)
         }
         return
     }
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
-            state.fds[$"{pid}:{args[0]}"] = ""
+            state.fds[kept($"{pid}:{args[0]}")] = ""
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[pid] = withoutFd(numbers, for: args[0]) if numbers != ""
+            state.opened[kept(pid)] = kept(withoutFd(numbers, for: args[0])) if numbers != ""
         }
         return
     }
@@ -2975,9 +2981,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             let copied = name == "dup" ? result : (args.length > 1 ? args[1] : "")
             if digits(copied) {
                 let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
-                state.fds[$"{pid}:{copied}"] = known if known != ""
+                state.fds[kept($"{pid}:{copied}")] = kept(known) if known != ""
                 let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[pid] = withFd(numbers, for: copied)
+                state.opened[kept(pid)] = kept(withFd(numbers, for: copied))
             }
         }
         return
@@ -3032,7 +3038,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         // rather than guessed (owner 2026-11-30); the nightly records with `strace -f -o`, which prefixes every line.
         // A note (exit, signal, strace's own) names no path, so it is no read to misattribute
         judge.nOdd += 1
-        judge.firstOdd = $"{whole} (no pid after a line that had one: record with strace -f -o)" if judge.firstOdd == ""
+        judge.firstOdd = kept($"{whole} (no pid after a line that had one: record with strace -f -o)") if judge.firstOdd == ""
         return
     }
     state.prefixed = true if pid != ""
@@ -3047,18 +3053,18 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             // (working directory, fds, an unfinished call) is its own
             childState(at: "", for: pid, to: ref state)
             let waiting = state.pending.tryGet(at: "") ?? ""
-            state.pending[pid] = waiting if waiting != ""
-            state.main = pid
-            state.forker = pid if state.forkWaits && state.forker == ""
+            state.pending[kept(pid)] = kept(waiting) if waiting != ""
+            state.main = kept(pid)
+            state.forker = kept(pid) if state.forkWaits && state.forker == ""
         }
         // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
     if rest.endsWith(unfinishedMark) {
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
-        state.pending[pid] = head
+        state.pending[kept(pid)] = kept(head)
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
             state.forkWaits = true
-            state.forker = pid
+            state.forker = kept(pid)
         }
         return
     }
@@ -3073,7 +3079,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             joined = false
         } else {
             let head = state.pending.tryGet(at: pid) ?? ""
-            state.pending[pid] = ""
+            state.pending[kept(pid)] = ""
             let name = $"{rest[5..close]}"
             if head == "" || !head.startsWith($"{name}(") {
                 joined = false
@@ -3089,7 +3095,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     return if !joined && (rest.startsWith("<... execve resumed>") || rest.startsWith("<... execveat resumed>"))
     // neither a call the parser read nor a note: the trace is not in the format verify judges (R27)
     judge.nOdd += 1
-    judge.firstOdd = whole if judge.firstOdd == ""
+    judge.firstOdd = kept(whole) if judge.firstOdd == ""
 }
 
 /// The trace `trace` parsed window by window, one complete line at a time (the last unterminated line at the end): the
@@ -3104,31 +3110,41 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         known: Map<string, bool>(),
         scratch: judge.scratch,
     }
+    using let keep = Arena()
     var carry = ""
     var skip: i64 = 0
-    while true {
-        let chunk = windowOf(trace, at: skip, by: ref why)
-        if why != "" { return }
-        if chunk == "" {
-            traceLine(carry, to: ref judge, for: ref state) if carry != ""
-            // a trace in another format would otherwise judge as clean, every line dropped (R27)
-            if judge.nOdd > 0 {
-                why = $"{trace}: {judge.nOdd} lines are no call or note the parser reads, the first: {judge.firstOdd}"
-            } else if judge.nCalls == 0 {
-                why = $"{trace} holds no call"
+    var done = false
+    while !done {
+        // each window's read, lines and per-line temporaries are freed with the window (T13a: 1.5 KB a line kept
+        // before, 15 GB at 16M lines); what outlives it is copied into `keep`
+        using let window = Arena()
+        provide allocator: window {
+            let chunk = windowOf(trace, at: skip, by: ref why)
+            if why != "" {
+                done = true
+            } else if chunk == "" {
+                traceLine(carry, to: ref judge, for: ref state) if carry != ""
+                done = true
+            } else {
+                skip += 1
+                let text = $"{carry}{chunk}"
+                var from: i64 = 0
+                var at = text.position("\n", from: from) ?? -1
+                while at >= 0 {
+                    traceLine($"{text[from..at]}", to: ref judge, for: ref state)
+                    from = at + 1
+                    at = text.position("\n", from: from) ?? -1
+                }
+                carry = text[from..text.length].copy(to: keep)
             }
-            return
         }
-        skip += 1
-        let text = $"{carry}{chunk}"
-        var from: i64 = 0
-        var at = text.position("\n", from: from) ?? -1
-        while at >= 0 {
-            traceLine($"{text[from..at]}", to: ref judge, for: ref state)
-            from = at + 1
-            at = text.position("\n", from: from) ?? -1
-        }
-        carry = $"{text[from..text.length]}"
+    }
+    return if why != ""
+    // a trace in another format would otherwise judge as clean, every line dropped (R27)
+    if judge.nOdd > 0 {
+        why = $"{trace}: {judge.nOdd} lines are no call or note the parser reads, the first: {judge.firstOdd}"
+    } else if judge.nCalls == 0 {
+        why = $"{trace} holds no call"
     }
 }
 
@@ -5211,6 +5227,27 @@ test "parse-trace reads a trace a window at a time, joining every line a window 
     assert(lines[1299] == "read tmp/big/a1299.byn")
     assert(lines[2599] == "read tmp/big/a2599.byn")
     assert(has(lines, for: "read tmp/big/a2599.byn"))
+}
+
+test "parse-trace keeps a process's directory, fds and unfinished call past the window that set them, whose memory is freed (T13a)" {
+    let dir = fixture("t13a-windows")
+    var text = StrBuf()
+    text.append("4242  chdir(\"tests/cases\") = 0\n")
+    text.append("4242  openat(AT_FDCWD, \"lex\", O_RDONLY|O_DIRECTORY) = 5\n")
+    text.append("4242  openat(AT_FDCWD, \"lex/a.byn\", O_RDONLY <unfinished ...>\n")
+    for i in 0..8000 { text.append($"4242  close({i % 50 + 10}) = 0\n") }
+    text.append("4242  <... openat resumed>) = 3\n")
+    text.append("4242  openat(5, \"b.byn\", O_RDONLY) = 4\n")
+    text.append("4242  openat(AT_FDCWD, \"lex/c.byn\", O_RDONLY) = 6\n")
+    write(dir, for: "windows.trace", as: text.finish())
+    let r = parseAt(Path.fullPath(Path.combine(dir, "windows.trace")), at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "read tests/cases/lex/b.byn")
+    assert(lines[2] == "read tests/cases/lex/c.byn")
 }
 
 /// A trace fixture of `text`, written to tmp/result-cache-t4/<name>/t.trace: its full path.
