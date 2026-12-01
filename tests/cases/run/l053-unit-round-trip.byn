@@ -1,0 +1,166 @@
+// Law=L053: Finer-then-coarser round-trip
+// Spec 028 R7, R8: a coarser value converted to any finer unit of its family and brought back
+// with `.floor`, `.ceiling` or `.rounded` is the value it started as. Raw values are generated:
+// every value in -300..=300 (0..=600 unsigned), and the values at each pair's overflow edge.
+unit Packets(pk): u64
+unit Bundles(bd) = 7 pk
+unit Crates(cr) = 3 bd
+
+type Trip = i64 -> bool
+type UTrip = u64 -> bool
+
+bool usToNs(i64 r) {
+    let u = Microseconds(r)
+    let f: Nanoseconds = u
+    return f.floor<Microseconds>() == u && f.ceiling<Microseconds>() == u && f.rounded<Microseconds>() == u
+}
+bool msToNs(i64 r) {
+    let u = Milliseconds(r)
+    let f: Nanoseconds = u
+    return f.floor<Milliseconds>() == u && f.ceiling<Milliseconds>() == u && f.rounded<Milliseconds>() == u
+}
+bool msToUs(i64 r) {
+    let u = Milliseconds(r)
+    let f: Microseconds = u
+    return f.floor<Milliseconds>() == u && f.ceiling<Milliseconds>() == u && f.rounded<Milliseconds>() == u
+}
+bool sToNs(i64 r) {
+    let u = Seconds(r)
+    let f: Nanoseconds = u
+    return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
+}
+bool sToUs(i64 r) {
+    let u = Seconds(r)
+    let f: Microseconds = u
+    return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
+}
+bool sToMs(i64 r) {
+    let u = Seconds(r)
+    let f: Milliseconds = u
+    return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
+}
+bool minToNs(i64 r) {
+    let u = Minutes(r)
+    let f: Nanoseconds = u
+    return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
+}
+bool minToUs(i64 r) {
+    let u = Minutes(r)
+    let f: Microseconds = u
+    return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
+}
+bool minToMs(i64 r) {
+    let u = Minutes(r)
+    let f: Milliseconds = u
+    return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
+}
+bool minToS(i64 r) {
+    let u = Minutes(r)
+    let f: Seconds = u
+    return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
+}
+bool hToNs(i64 r) {
+    let u = Hours(r)
+    let f: Nanoseconds = u
+    return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
+}
+bool hToUs(i64 r) {
+    let u = Hours(r)
+    let f: Microseconds = u
+    return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
+}
+bool hToMs(i64 r) {
+    let u = Hours(r)
+    let f: Milliseconds = u
+    return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
+}
+bool hToS(i64 r) {
+    let u = Hours(r)
+    let f: Seconds = u
+    return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
+}
+bool hToMin(i64 r) {
+    let u = Hours(r)
+    let f: Minutes = u
+    return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
+}
+bool bdToPk(u64 r) {
+    let u = Bundles(r)
+    let f: Packets = u
+    return f.floor<Bundles>() == u && f.ceiling<Bundles>() == u && f.rounded<Bundles>() == u
+}
+bool crToPk(u64 r) {
+    let u = Crates(r)
+    let f: Packets = u
+    return f.floor<Crates>() == u && f.ceiling<Crates>() == u && f.rounded<Crates>() == u
+}
+bool crToBd(u64 r) {
+    let u = Crates(r)
+    let f: Bundles = u
+    return f.floor<Crates>() == u && f.ceiling<Crates>() == u && f.rounded<Crates>() == u
+}
+
+// `factor` is the number of finer units in one coarser unit; the largest raw value that
+// converts without overflow is i64 max / factor.
+void pair(string name, for i64 factor, by Trip trip) uses console {
+    let lim: i64 = 9223372036854775807 / factor
+    var count: i64 = 0
+    var failed: i64 = 0
+    for r in -300..=300 {
+        count += 1
+        if !trip(r) {
+            failed += 1
+            print($"L053 {name} fails at {r}")
+        }
+    }
+    for r in [lim, lim - 1, -lim, -lim + 1] {
+        count += 1
+        if !trip(r) {
+            failed += 1
+            print($"L053 {name} fails at {r}")
+        }
+    }
+    print($"{name}: {count} values, {failed} failed")
+}
+
+void upair(string name, for u64 factor, by UTrip trip) uses console {
+    let lim: u64 = 18446744073709551615 / factor
+    var count: i64 = 0
+    var failed: i64 = 0
+    for r in 0..=600 {
+        count += 1
+        if !trip(u64(r)) {
+            failed += 1
+            print($"L053 {name} fails at {r}")
+        }
+    }
+    for r in [lim, lim - 1] {
+        count += 1
+        if !trip(r) {
+            failed += 1
+            print($"L053 {name} fails at {r}")
+        }
+    }
+    print($"{name}: {count} values, {failed} failed")
+}
+
+void main() {
+    pair("us->ns", for: 1000, by: usToNs)
+    pair("ms->ns", for: 1000000, by: msToNs)
+    pair("ms->us", for: 1000, by: msToUs)
+    pair("s->ns", for: 1000000000, by: sToNs)
+    pair("s->us", for: 1000000, by: sToUs)
+    pair("s->ms", for: 1000, by: sToMs)
+    pair("min->ns", for: 60000000000, by: minToNs)
+    pair("min->us", for: 60000000, by: minToUs)
+    pair("min->ms", for: 60000, by: minToMs)
+    pair("min->s", for: 60, by: minToS)
+    pair("h->ns", for: 3600000000000, by: hToNs)
+    pair("h->us", for: 3600000000, by: hToUs)
+    pair("h->ms", for: 3600000, by: hToMs)
+    pair("h->s", for: 3600, by: hToS)
+    pair("h->min", for: 60, by: hToMin)
+    upair("bd->pk", for: 7, by: bdToPk)
+    upair("cr->pk", for: 21, by: crToPk)
+    upair("cr->bd", for: 3, by: crToBd)
+}

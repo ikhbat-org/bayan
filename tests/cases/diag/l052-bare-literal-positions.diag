@@ -1,0 +1,4641 @@
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  17 │         return 0
+     │                ^
+     │
+  help: write `0s`
+     │ 17 │         return 0s
+     │    │                 +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  20 │         return 1
+     │                ^
+     │
+  help: write `1s`
+     │ 20 │         return 1s
+     │    │                 +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  23 │         return -1
+     │                ^^
+     │
+  help: write `Seconds(-1)`
+     │ 23 │         return Seconds(-1)
+     │    │                +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  26 │         return 2
+     │                ^
+     │
+  help: write `2s`
+     │ 26 │         return 2s
+     │    │                 +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  29 │         return 9
+     │                ^
+     │
+  help: write `9s`
+     │ 29 │         return 9s
+     │    │                 +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  32 │         return 60
+     │                ^^
+     │
+  help: write `60s`
+     │ 32 │         return 60s
+     │    │                  +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  35 │         return 500
+     │                ^^^
+     │
+  help: write `500s`
+     │ 35 │         return 500s
+     │    │                   +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  38 │         return 1000
+     │                ^^^^
+     │
+  help: write `1000s`
+     │ 38 │         return 1000s
+     │    │                    +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  41 │         return 4294967295
+     │                ^^^^^^^^^^
+     │
+  help: write `4294967295s`
+     │ 41 │         return 4294967295s
+     │    │                          +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  44 │         return 9223372036854775807
+     │                ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `9223372036854775807s`
+     │ 44 │         return 9223372036854775807s
+     │    │                                   +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  47 │         return 18446744073709551615
+     │                ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `18446744073709551615s`
+     │ 47 │         return 18446744073709551615s
+     │    │                                    +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  54 │     let init0: Seconds = 0
+     │                          ^
+     │
+  help: write `0s`
+     │ 54 │     let init0: Seconds = 0s
+     │    │                           +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  55 │     let init1: Seconds = 1
+     │                          ^
+     │
+  help: write `1s`
+     │ 55 │     let init1: Seconds = 1s
+     │    │                           +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  56 │     let init2: Seconds = -1
+     │                          ^^
+     │
+  help: write `Seconds(-1)`
+     │ 56 │     let init2: Seconds = Seconds(-1)
+     │    │                          +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  57 │     let init3: Seconds = 2
+     │                          ^
+     │
+  help: write `2s`
+     │ 57 │     let init3: Seconds = 2s
+     │    │                           +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  58 │     let init4: Seconds = 9
+     │                          ^
+     │
+  help: write `9s`
+     │ 58 │     let init4: Seconds = 9s
+     │    │                           +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  59 │     let init5: Seconds = 60
+     │                          ^^
+     │
+  help: write `60s`
+     │ 59 │     let init5: Seconds = 60s
+     │    │                            +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  60 │     let init6: Seconds = 500
+     │                          ^^^
+     │
+  help: write `500s`
+     │ 60 │     let init6: Seconds = 500s
+     │    │                             +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  61 │     let init7: Seconds = 1000
+     │                          ^^^^
+     │
+  help: write `1000s`
+     │ 61 │     let init7: Seconds = 1000s
+     │    │                              +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  62 │     let init8: Seconds = 4294967295
+     │                          ^^^^^^^^^^
+     │
+  help: write `4294967295s`
+     │ 62 │     let init8: Seconds = 4294967295s
+     │    │                                    +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  63 │     let init9: Seconds = 9223372036854775807
+     │                          ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `9223372036854775807s`
+     │ 63 │     let init9: Seconds = 9223372036854775807s
+     │    │                                             +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  64 │     let init10: Seconds = 18446744073709551615
+     │                           ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `18446744073709551615s`
+     │ 64 │     let init10: Seconds = 18446744073709551615s
+     │    │                                               +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  67 │     v = 0
+     │         ^
+     │
+  help: write `0s`
+     │ 67 │     v = 0s
+     │    │          +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  68 │     v = 1
+     │         ^
+     │
+  help: write `1s`
+     │ 68 │     v = 1s
+     │    │          +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  69 │     v = -1
+     │         ^^
+     │
+  help: write `Seconds(-1)`
+     │ 69 │     v = Seconds(-1)
+     │    │         +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  70 │     v = 2
+     │         ^
+     │
+  help: write `2s`
+     │ 70 │     v = 2s
+     │    │          +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  71 │     v = 9
+     │         ^
+     │
+  help: write `9s`
+     │ 71 │     v = 9s
+     │    │          +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  72 │     v = 60
+     │         ^^
+     │
+  help: write `60s`
+     │ 72 │     v = 60s
+     │    │           +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  73 │     v = 500
+     │         ^^^
+     │
+  help: write `500s`
+     │ 73 │     v = 500s
+     │    │            +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  74 │     v = 1000
+     │         ^^^^
+     │
+  help: write `1000s`
+     │ 74 │     v = 1000s
+     │    │             +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  75 │     v = 4294967295
+     │         ^^^^^^^^^^
+     │
+  help: write `4294967295s`
+     │ 75 │     v = 4294967295s
+     │    │                   +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  76 │     v = 9223372036854775807
+     │         ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `9223372036854775807s`
+     │ 76 │     v = 9223372036854775807s
+     │    │                            +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  77 │     v = 18446744073709551615
+     │         ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `18446744073709551615s`
+     │ 77 │     v = 18446744073709551615s
+     │    │                             +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  79 │     takeSec(0)
+     │             ^
+     │
+  help: write `0s`
+     │ 79 │     takeSec(0s)
+     │    │              +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  80 │     takeSec(1)
+     │             ^
+     │
+  help: write `1s`
+     │ 80 │     takeSec(1s)
+     │    │              +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  81 │     takeSec(-1)
+     │             ^^
+     │
+  help: write `Seconds(-1)`
+     │ 81 │     takeSec(Seconds(-1))
+     │    │             +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  82 │     takeSec(2)
+     │             ^
+     │
+  help: write `2s`
+     │ 82 │     takeSec(2s)
+     │    │              +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  83 │     takeSec(9)
+     │             ^
+     │
+  help: write `9s`
+     │ 83 │     takeSec(9s)
+     │    │              +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  84 │     takeSec(60)
+     │             ^^
+     │
+  help: write `60s`
+     │ 84 │     takeSec(60s)
+     │    │               +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  85 │     takeSec(500)
+     │             ^^^
+     │
+  help: write `500s`
+     │ 85 │     takeSec(500s)
+     │    │                +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  86 │     takeSec(1000)
+     │             ^^^^
+     │
+  help: write `1000s`
+     │ 86 │     takeSec(1000s)
+     │    │                 +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  87 │     takeSec(4294967295)
+     │             ^^^^^^^^^^
+     │
+  help: write `4294967295s`
+     │ 87 │     takeSec(4294967295s)
+     │    │                       +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  88 │     takeSec(9223372036854775807)
+     │             ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `9223372036854775807s`
+     │ 88 │     takeSec(9223372036854775807s)
+     │    │                                +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  89 │     takeSec(18446744073709551615)
+     │             ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `18446744073709551615s`
+     │ 89 │     takeSec(18446744073709551615s)
+     │    │                                 +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  91 │     let left0 = v + 0
+     │                     ^
+     │
+  help: write `0s`
+     │ 91 │     let left0 = v + 0s
+     │    │                      +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  92 │     let right0 = 0 + v
+     │                  ^
+     │
+  help: write `0s`
+     │ 92 │     let right0 = 0s + v
+     │    │                   +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  93 │     let left1 = v - 1
+     │                     ^
+     │
+  help: write `1s`
+     │ 93 │     let left1 = v - 1s
+     │    │                      +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  94 │     let right1 = 1 - v
+     │                  ^
+     │
+  help: write `1s`
+     │ 94 │     let right1 = 1s - v
+     │    │                   +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  95 │     let left2 = v == -1
+     │                      ^^
+     │
+  help: write `Seconds(-1)`
+     │ 95 │     let left2 = v == Seconds(-1)
+     │    │                      +++++++++++
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  96 │     let right2 = -1 == v
+     │                  ^^
+     │
+  help: write `Seconds(-1)`
+     │ 96 │     let right2 = Seconds(-1) == v
+     │    │                  +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  97 │     let left3 = v != 2
+     │                      ^
+     │
+  help: write `2s`
+     │ 97 │     let left3 = v != 2s
+     │    │                       +
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  98 │     let right3 = 2 != v
+     │                  ^
+     │
+  help: write `2s`
+     │ 98 │     let right3 = 2s != v
+     │    │                   +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  99 │     let left4 = v < 9
+     │                     ^
+     │
+  help: write `9s`
+     │ 99 │     let left4 = v < 9s
+     │    │                      +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  100 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `9s`
+      │ 100 │     let right4 = 9s < v
+      │     │                   +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  101 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `60s`
+      │ 101 │     let left5 = v <= 60s
+      │     │                        +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  102 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `60s`
+      │ 102 │     let right5 = 60s <= v
+      │     │                    +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  103 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `500s`
+      │ 103 │     let left6 = v > 500s
+      │     │                        +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  104 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `500s`
+      │ 104 │     let right6 = 500s > v
+      │     │                     +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  105 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `1000s`
+      │ 105 │     let left7 = v >= 1000s
+      │     │                          +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  106 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `1000s`
+      │ 106 │     let right7 = 1000s >= v
+      │     │                      +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  107 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `4294967295s`
+      │ 107 │     let left8 = v + 4294967295s
+      │     │                               +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  108 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `4294967295s`
+      │ 108 │     let right8 = 4294967295s + v
+      │     │                            +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  109 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807s`
+      │ 109 │     let left9 = v - 9223372036854775807s
+      │     │                                        +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  110 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807s`
+      │ 110 │     let right9 = 9223372036854775807s - v
+      │     │                                     +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  111 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615s`
+      │ 111 │     let left10 = v == 18446744073709551615s
+      │     │                                           +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  112 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615s`
+      │ 112 │     let right10 = 18446744073709551615s == v
+      │     │                                       +
+
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  114 │     v += 0
+      │          ^
+      │
+  help: write `0s`
+      │ 114 │     v += 0s
+      │     │           +
+
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  115 │     v -= 1
+      │          ^
+      │
+  help: write `1s`
+      │ 115 │     v -= 1s
+      │     │           +
+
+error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
+
+  116 │     v += -1
+      │          ^^
+      │
+  help: write `Seconds(-1)`
+      │ 116 │     v += Seconds(-1)
+      │     │          +++++++++++
+
+error BYN3203: `2` has no unit; `Seconds` needs a unit literal
+
+  117 │     v -= 2
+      │          ^
+      │
+  help: write `2s`
+      │ 117 │     v -= 2s
+      │     │           +
+
+error BYN3203: `9` has no unit; `Seconds` needs a unit literal
+
+  118 │     v += 9
+      │          ^
+      │
+  help: write `9s`
+      │ 118 │     v += 9s
+      │     │           +
+
+error BYN3203: `60` has no unit; `Seconds` needs a unit literal
+
+  119 │     v -= 60
+      │          ^^
+      │
+  help: write `60s`
+      │ 119 │     v -= 60s
+      │     │            +
+
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  120 │     v += 500
+      │          ^^^
+      │
+  help: write `500s`
+      │ 120 │     v += 500s
+      │     │             +
+
+error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
+
+  121 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `1000s`
+      │ 121 │     v -= 1000s
+      │     │              +
+
+error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
+
+  122 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `4294967295s`
+      │ 122 │     v += 4294967295s
+      │     │                    +
+
+error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
+
+  123 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807s`
+      │ 123 │     v -= 9223372036854775807s
+      │     │                             +
+
+error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
+
+  124 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615s`
+      │ 124 │     v += 18446744073709551615s
+      │     │                              +
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  132 │         return 0
+      │                ^
+      │
+  help: write `0ns`
+      │ 132 │         return 0ns
+      │     │                 ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  135 │         return 1
+      │                ^
+      │
+  help: write `1ns`
+      │ 135 │         return 1ns
+      │     │                 ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  138 │         return -1
+      │                ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 138 │         return Nanoseconds(-1)
+      │     │                +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  141 │         return 2
+      │                ^
+      │
+  help: write `2ns`
+      │ 141 │         return 2ns
+      │     │                 ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  144 │         return 9
+      │                ^
+      │
+  help: write `9ns`
+      │ 144 │         return 9ns
+      │     │                 ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  147 │         return 60
+      │                ^^
+      │
+  help: write `60ns`
+      │ 147 │         return 60ns
+      │     │                  ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  150 │         return 500
+      │                ^^^
+      │
+  help: write `500ns`
+      │ 150 │         return 500ns
+      │     │                   ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  153 │         return 1000
+      │                ^^^^
+      │
+  help: write `1000ns`
+      │ 153 │         return 1000ns
+      │     │                    ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  156 │         return 4294967295
+      │                ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 156 │         return 4294967295ns
+      │     │                          ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  159 │         return 9223372036854775807
+      │                ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 159 │         return 9223372036854775807ns
+      │     │                                   ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  162 │         return 18446744073709551615
+      │                ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 162 │         return 18446744073709551615ns
+      │     │                                    ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  169 │     let init0: Duration = 0
+      │                           ^
+      │
+  help: write `0ns`
+      │ 169 │     let init0: Duration = 0ns
+      │     │                            ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  170 │     let init1: Duration = 1
+      │                           ^
+      │
+  help: write `1ns`
+      │ 170 │     let init1: Duration = 1ns
+      │     │                            ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  171 │     let init2: Duration = -1
+      │                           ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 171 │     let init2: Duration = Nanoseconds(-1)
+      │     │                           +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  172 │     let init3: Duration = 2
+      │                           ^
+      │
+  help: write `2ns`
+      │ 172 │     let init3: Duration = 2ns
+      │     │                            ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  173 │     let init4: Duration = 9
+      │                           ^
+      │
+  help: write `9ns`
+      │ 173 │     let init4: Duration = 9ns
+      │     │                            ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  174 │     let init5: Duration = 60
+      │                           ^^
+      │
+  help: write `60ns`
+      │ 174 │     let init5: Duration = 60ns
+      │     │                             ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  175 │     let init6: Duration = 500
+      │                           ^^^
+      │
+  help: write `500ns`
+      │ 175 │     let init6: Duration = 500ns
+      │     │                              ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  176 │     let init7: Duration = 1000
+      │                           ^^^^
+      │
+  help: write `1000ns`
+      │ 176 │     let init7: Duration = 1000ns
+      │     │                               ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  177 │     let init8: Duration = 4294967295
+      │                           ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 177 │     let init8: Duration = 4294967295ns
+      │     │                                     ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  178 │     let init9: Duration = 9223372036854775807
+      │                           ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 178 │     let init9: Duration = 9223372036854775807ns
+      │     │                                              ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  179 │     let init10: Duration = 18446744073709551615
+      │                            ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 179 │     let init10: Duration = 18446744073709551615ns
+      │     │                                                ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  182 │     v = 0
+      │         ^
+      │
+  help: write `0ns`
+      │ 182 │     v = 0ns
+      │     │          ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  183 │     v = 1
+      │         ^
+      │
+  help: write `1ns`
+      │ 183 │     v = 1ns
+      │     │          ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  184 │     v = -1
+      │         ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 184 │     v = Nanoseconds(-1)
+      │     │         +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  185 │     v = 2
+      │         ^
+      │
+  help: write `2ns`
+      │ 185 │     v = 2ns
+      │     │          ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  186 │     v = 9
+      │         ^
+      │
+  help: write `9ns`
+      │ 186 │     v = 9ns
+      │     │          ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  187 │     v = 60
+      │         ^^
+      │
+  help: write `60ns`
+      │ 187 │     v = 60ns
+      │     │           ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  188 │     v = 500
+      │         ^^^
+      │
+  help: write `500ns`
+      │ 188 │     v = 500ns
+      │     │            ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  189 │     v = 1000
+      │         ^^^^
+      │
+  help: write `1000ns`
+      │ 189 │     v = 1000ns
+      │     │             ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  190 │     v = 4294967295
+      │         ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 190 │     v = 4294967295ns
+      │     │                   ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  191 │     v = 9223372036854775807
+      │         ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 191 │     v = 9223372036854775807ns
+      │     │                            ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  192 │     v = 18446744073709551615
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 192 │     v = 18446744073709551615ns
+      │     │                             ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  194 │     takeDur(0)
+      │             ^
+      │
+  help: write `0ns`
+      │ 194 │     takeDur(0ns)
+      │     │              ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  195 │     takeDur(1)
+      │             ^
+      │
+  help: write `1ns`
+      │ 195 │     takeDur(1ns)
+      │     │              ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  196 │     takeDur(-1)
+      │             ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 196 │     takeDur(Nanoseconds(-1))
+      │     │             +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  197 │     takeDur(2)
+      │             ^
+      │
+  help: write `2ns`
+      │ 197 │     takeDur(2ns)
+      │     │              ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  198 │     takeDur(9)
+      │             ^
+      │
+  help: write `9ns`
+      │ 198 │     takeDur(9ns)
+      │     │              ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  199 │     takeDur(60)
+      │             ^^
+      │
+  help: write `60ns`
+      │ 199 │     takeDur(60ns)
+      │     │               ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  200 │     takeDur(500)
+      │             ^^^
+      │
+  help: write `500ns`
+      │ 200 │     takeDur(500ns)
+      │     │                ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  201 │     takeDur(1000)
+      │             ^^^^
+      │
+  help: write `1000ns`
+      │ 201 │     takeDur(1000ns)
+      │     │                 ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  202 │     takeDur(4294967295)
+      │             ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 202 │     takeDur(4294967295ns)
+      │     │                       ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  203 │     takeDur(9223372036854775807)
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 203 │     takeDur(9223372036854775807ns)
+      │     │                                ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  204 │     takeDur(18446744073709551615)
+      │             ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 204 │     takeDur(18446744073709551615ns)
+      │     │                                 ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  206 │     let left0 = v + 0
+      │                     ^
+      │
+  help: write `0ns`
+      │ 206 │     let left0 = v + 0ns
+      │     │                      ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  207 │     let right0 = 0 + v
+      │                  ^
+      │
+  help: write `0ns`
+      │ 207 │     let right0 = 0ns + v
+      │     │                   ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  208 │     let left1 = v - 1
+      │                     ^
+      │
+  help: write `1ns`
+      │ 208 │     let left1 = v - 1ns
+      │     │                      ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  209 │     let right1 = 1 - v
+      │                  ^
+      │
+  help: write `1ns`
+      │ 209 │     let right1 = 1ns - v
+      │     │                   ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  210 │     let left2 = v == -1
+      │                      ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 210 │     let left2 = v == Nanoseconds(-1)
+      │     │                      +++++++++++++++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  211 │     let right2 = -1 == v
+      │                  ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 211 │     let right2 = Nanoseconds(-1) == v
+      │     │                  +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  212 │     let left3 = v != 2
+      │                      ^
+      │
+  help: write `2ns`
+      │ 212 │     let left3 = v != 2ns
+      │     │                       ++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  213 │     let right3 = 2 != v
+      │                  ^
+      │
+  help: write `2ns`
+      │ 213 │     let right3 = 2ns != v
+      │     │                   ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  214 │     let left4 = v < 9
+      │                     ^
+      │
+  help: write `9ns`
+      │ 214 │     let left4 = v < 9ns
+      │     │                      ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  215 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `9ns`
+      │ 215 │     let right4 = 9ns < v
+      │     │                   ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  216 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `60ns`
+      │ 216 │     let left5 = v <= 60ns
+      │     │                        ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  217 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `60ns`
+      │ 217 │     let right5 = 60ns <= v
+      │     │                    ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  218 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `500ns`
+      │ 218 │     let left6 = v > 500ns
+      │     │                        ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  219 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `500ns`
+      │ 219 │     let right6 = 500ns > v
+      │     │                     ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  220 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `1000ns`
+      │ 220 │     let left7 = v >= 1000ns
+      │     │                          ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  221 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `1000ns`
+      │ 221 │     let right7 = 1000ns >= v
+      │     │                      ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  222 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 222 │     let left8 = v + 4294967295ns
+      │     │                               ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  223 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 223 │     let right8 = 4294967295ns + v
+      │     │                            ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  224 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 224 │     let left9 = v - 9223372036854775807ns
+      │     │                                        ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  225 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 225 │     let right9 = 9223372036854775807ns - v
+      │     │                                     ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  226 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 226 │     let left10 = v == 18446744073709551615ns
+      │     │                                           ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  227 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 227 │     let right10 = 18446744073709551615ns == v
+      │     │                                       ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  229 │     v += 0
+      │          ^
+      │
+  help: write `0ns`
+      │ 229 │     v += 0ns
+      │     │           ++
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  230 │     v -= 1
+      │          ^
+      │
+  help: write `1ns`
+      │ 230 │     v -= 1ns
+      │     │           ++
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  231 │     v += -1
+      │          ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 231 │     v += Nanoseconds(-1)
+      │     │          +++++++++++++++
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  232 │     v -= 2
+      │          ^
+      │
+  help: write `2ns`
+      │ 232 │     v -= 2ns
+      │     │           ++
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  233 │     v += 9
+      │          ^
+      │
+  help: write `9ns`
+      │ 233 │     v += 9ns
+      │     │           ++
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  234 │     v -= 60
+      │          ^^
+      │
+  help: write `60ns`
+      │ 234 │     v -= 60ns
+      │     │            ++
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  235 │     v += 500
+      │          ^^^
+      │
+  help: write `500ns`
+      │ 235 │     v += 500ns
+      │     │             ++
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  236 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `1000ns`
+      │ 236 │     v -= 1000ns
+      │     │              ++
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  237 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 237 │     v += 4294967295ns
+      │     │                    ++
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  238 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 238 │     v -= 9223372036854775807ns
+      │     │                             ++
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  239 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 239 │     v += 18446744073709551615ns
+      │     │                              ++
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  247 │         return 0
+      │                ^
+      │
+  help: write `0h`
+      │ 247 │         return 0h
+      │     │                 +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  250 │         return 1
+      │                ^
+      │
+  help: write `1h`
+      │ 250 │         return 1h
+      │     │                 +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  253 │         return -1
+      │                ^^
+      │
+  help: write `Hours(-1)`
+      │ 253 │         return Hours(-1)
+      │     │                +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  256 │         return 2
+      │                ^
+      │
+  help: write `2h`
+      │ 256 │         return 2h
+      │     │                 +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  259 │         return 9
+      │                ^
+      │
+  help: write `9h`
+      │ 259 │         return 9h
+      │     │                 +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  262 │         return 60
+      │                ^^
+      │
+  help: write `60h`
+      │ 262 │         return 60h
+      │     │                  +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  265 │         return 500
+      │                ^^^
+      │
+  help: write `500h`
+      │ 265 │         return 500h
+      │     │                   +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  268 │         return 1000
+      │                ^^^^
+      │
+  help: write `1000h`
+      │ 268 │         return 1000h
+      │     │                    +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  271 │         return 4294967295
+      │                ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 271 │         return 4294967295h
+      │     │                          +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  274 │         return 9223372036854775807
+      │                ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 274 │         return 9223372036854775807h
+      │     │                                   +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  277 │         return 18446744073709551615
+      │                ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 277 │         return 18446744073709551615h
+      │     │                                    +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  284 │     let init0: Hours = 0
+      │                        ^
+      │
+  help: write `0h`
+      │ 284 │     let init0: Hours = 0h
+      │     │                         +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  285 │     let init1: Hours = 1
+      │                        ^
+      │
+  help: write `1h`
+      │ 285 │     let init1: Hours = 1h
+      │     │                         +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  286 │     let init2: Hours = -1
+      │                        ^^
+      │
+  help: write `Hours(-1)`
+      │ 286 │     let init2: Hours = Hours(-1)
+      │     │                        +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  287 │     let init3: Hours = 2
+      │                        ^
+      │
+  help: write `2h`
+      │ 287 │     let init3: Hours = 2h
+      │     │                         +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  288 │     let init4: Hours = 9
+      │                        ^
+      │
+  help: write `9h`
+      │ 288 │     let init4: Hours = 9h
+      │     │                         +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  289 │     let init5: Hours = 60
+      │                        ^^
+      │
+  help: write `60h`
+      │ 289 │     let init5: Hours = 60h
+      │     │                          +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  290 │     let init6: Hours = 500
+      │                        ^^^
+      │
+  help: write `500h`
+      │ 290 │     let init6: Hours = 500h
+      │     │                           +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  291 │     let init7: Hours = 1000
+      │                        ^^^^
+      │
+  help: write `1000h`
+      │ 291 │     let init7: Hours = 1000h
+      │     │                            +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  292 │     let init8: Hours = 4294967295
+      │                        ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 292 │     let init8: Hours = 4294967295h
+      │     │                                  +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  293 │     let init9: Hours = 9223372036854775807
+      │                        ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 293 │     let init9: Hours = 9223372036854775807h
+      │     │                                           +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  294 │     let init10: Hours = 18446744073709551615
+      │                         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 294 │     let init10: Hours = 18446744073709551615h
+      │     │                                             +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  297 │     v = 0
+      │         ^
+      │
+  help: write `0h`
+      │ 297 │     v = 0h
+      │     │          +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  298 │     v = 1
+      │         ^
+      │
+  help: write `1h`
+      │ 298 │     v = 1h
+      │     │          +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  299 │     v = -1
+      │         ^^
+      │
+  help: write `Hours(-1)`
+      │ 299 │     v = Hours(-1)
+      │     │         +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  300 │     v = 2
+      │         ^
+      │
+  help: write `2h`
+      │ 300 │     v = 2h
+      │     │          +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  301 │     v = 9
+      │         ^
+      │
+  help: write `9h`
+      │ 301 │     v = 9h
+      │     │          +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  302 │     v = 60
+      │         ^^
+      │
+  help: write `60h`
+      │ 302 │     v = 60h
+      │     │           +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  303 │     v = 500
+      │         ^^^
+      │
+  help: write `500h`
+      │ 303 │     v = 500h
+      │     │            +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  304 │     v = 1000
+      │         ^^^^
+      │
+  help: write `1000h`
+      │ 304 │     v = 1000h
+      │     │             +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  305 │     v = 4294967295
+      │         ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 305 │     v = 4294967295h
+      │     │                   +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  306 │     v = 9223372036854775807
+      │         ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 306 │     v = 9223372036854775807h
+      │     │                            +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  307 │     v = 18446744073709551615
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 307 │     v = 18446744073709551615h
+      │     │                             +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  309 │     takeHrs(0)
+      │             ^
+      │
+  help: write `0h`
+      │ 309 │     takeHrs(0h)
+      │     │              +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  310 │     takeHrs(1)
+      │             ^
+      │
+  help: write `1h`
+      │ 310 │     takeHrs(1h)
+      │     │              +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  311 │     takeHrs(-1)
+      │             ^^
+      │
+  help: write `Hours(-1)`
+      │ 311 │     takeHrs(Hours(-1))
+      │     │             +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  312 │     takeHrs(2)
+      │             ^
+      │
+  help: write `2h`
+      │ 312 │     takeHrs(2h)
+      │     │              +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  313 │     takeHrs(9)
+      │             ^
+      │
+  help: write `9h`
+      │ 313 │     takeHrs(9h)
+      │     │              +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  314 │     takeHrs(60)
+      │             ^^
+      │
+  help: write `60h`
+      │ 314 │     takeHrs(60h)
+      │     │               +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  315 │     takeHrs(500)
+      │             ^^^
+      │
+  help: write `500h`
+      │ 315 │     takeHrs(500h)
+      │     │                +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  316 │     takeHrs(1000)
+      │             ^^^^
+      │
+  help: write `1000h`
+      │ 316 │     takeHrs(1000h)
+      │     │                 +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  317 │     takeHrs(4294967295)
+      │             ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 317 │     takeHrs(4294967295h)
+      │     │                       +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  318 │     takeHrs(9223372036854775807)
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 318 │     takeHrs(9223372036854775807h)
+      │     │                                +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  319 │     takeHrs(18446744073709551615)
+      │             ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 319 │     takeHrs(18446744073709551615h)
+      │     │                                 +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  321 │     let left0 = v + 0
+      │                     ^
+      │
+  help: write `0h`
+      │ 321 │     let left0 = v + 0h
+      │     │                      +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  322 │     let right0 = 0 + v
+      │                  ^
+      │
+  help: write `0h`
+      │ 322 │     let right0 = 0h + v
+      │     │                   +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  323 │     let left1 = v - 1
+      │                     ^
+      │
+  help: write `1h`
+      │ 323 │     let left1 = v - 1h
+      │     │                      +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  324 │     let right1 = 1 - v
+      │                  ^
+      │
+  help: write `1h`
+      │ 324 │     let right1 = 1h - v
+      │     │                   +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  325 │     let left2 = v == -1
+      │                      ^^
+      │
+  help: write `Hours(-1)`
+      │ 325 │     let left2 = v == Hours(-1)
+      │     │                      +++++++++
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  326 │     let right2 = -1 == v
+      │                  ^^
+      │
+  help: write `Hours(-1)`
+      │ 326 │     let right2 = Hours(-1) == v
+      │     │                  +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  327 │     let left3 = v != 2
+      │                      ^
+      │
+  help: write `2h`
+      │ 327 │     let left3 = v != 2h
+      │     │                       +
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  328 │     let right3 = 2 != v
+      │                  ^
+      │
+  help: write `2h`
+      │ 328 │     let right3 = 2h != v
+      │     │                   +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  329 │     let left4 = v < 9
+      │                     ^
+      │
+  help: write `9h`
+      │ 329 │     let left4 = v < 9h
+      │     │                      +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  330 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `9h`
+      │ 330 │     let right4 = 9h < v
+      │     │                   +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  331 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `60h`
+      │ 331 │     let left5 = v <= 60h
+      │     │                        +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  332 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `60h`
+      │ 332 │     let right5 = 60h <= v
+      │     │                    +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  333 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `500h`
+      │ 333 │     let left6 = v > 500h
+      │     │                        +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  334 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `500h`
+      │ 334 │     let right6 = 500h > v
+      │     │                     +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  335 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `1000h`
+      │ 335 │     let left7 = v >= 1000h
+      │     │                          +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  336 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `1000h`
+      │ 336 │     let right7 = 1000h >= v
+      │     │                      +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  337 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 337 │     let left8 = v + 4294967295h
+      │     │                               +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  338 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 338 │     let right8 = 4294967295h + v
+      │     │                            +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  339 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 339 │     let left9 = v - 9223372036854775807h
+      │     │                                        +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  340 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 340 │     let right9 = 9223372036854775807h - v
+      │     │                                     +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  341 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 341 │     let left10 = v == 18446744073709551615h
+      │     │                                           +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  342 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 342 │     let right10 = 18446744073709551615h == v
+      │     │                                       +
+
+error BYN3203: `0` has no unit; `Hours` needs a unit literal
+
+  344 │     v += 0
+      │          ^
+      │
+  help: write `0h`
+      │ 344 │     v += 0h
+      │     │           +
+
+error BYN3203: `1` has no unit; `Hours` needs a unit literal
+
+  345 │     v -= 1
+      │          ^
+      │
+  help: write `1h`
+      │ 345 │     v -= 1h
+      │     │           +
+
+error BYN3203: `-1` has no unit; `Hours` needs a unit literal
+
+  346 │     v += -1
+      │          ^^
+      │
+  help: write `Hours(-1)`
+      │ 346 │     v += Hours(-1)
+      │     │          +++++++++
+
+error BYN3203: `2` has no unit; `Hours` needs a unit literal
+
+  347 │     v -= 2
+      │          ^
+      │
+  help: write `2h`
+      │ 347 │     v -= 2h
+      │     │           +
+
+error BYN3203: `9` has no unit; `Hours` needs a unit literal
+
+  348 │     v += 9
+      │          ^
+      │
+  help: write `9h`
+      │ 348 │     v += 9h
+      │     │           +
+
+error BYN3203: `60` has no unit; `Hours` needs a unit literal
+
+  349 │     v -= 60
+      │          ^^
+      │
+  help: write `60h`
+      │ 349 │     v -= 60h
+      │     │            +
+
+error BYN3203: `500` has no unit; `Hours` needs a unit literal
+
+  350 │     v += 500
+      │          ^^^
+      │
+  help: write `500h`
+      │ 350 │     v += 500h
+      │     │             +
+
+error BYN3203: `1000` has no unit; `Hours` needs a unit literal
+
+  351 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `1000h`
+      │ 351 │     v -= 1000h
+      │     │              +
+
+error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
+
+  352 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `4294967295h`
+      │ 352 │     v += 4294967295h
+      │     │                    +
+
+error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
+
+  353 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807h`
+      │ 353 │     v -= 9223372036854775807h
+      │     │                             +
+
+error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
+
+  354 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615h`
+      │ 354 │     v += 18446744073709551615h
+      │     │                              +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  362 │         return 0
+      │                ^
+      │
+  help: write `0g`
+      │ 362 │         return 0g
+      │     │                 +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  365 │         return 1
+      │                ^
+      │
+  help: write `1g`
+      │ 365 │         return 1g
+      │     │                 +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  368 │         return -1
+      │                ^^
+      │
+  help: write `Grams(-1)`
+      │ 368 │         return Grams(-1)
+      │     │                +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  371 │         return 2
+      │                ^
+      │
+  help: write `2g`
+      │ 371 │         return 2g
+      │     │                 +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  374 │         return 9
+      │                ^
+      │
+  help: write `9g`
+      │ 374 │         return 9g
+      │     │                 +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  377 │         return 60
+      │                ^^
+      │
+  help: write `60g`
+      │ 377 │         return 60g
+      │     │                  +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  380 │         return 500
+      │                ^^^
+      │
+  help: write `500g`
+      │ 380 │         return 500g
+      │     │                   +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  383 │         return 1000
+      │                ^^^^
+      │
+  help: write `1000g`
+      │ 383 │         return 1000g
+      │     │                    +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  386 │         return 4294967295
+      │                ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 386 │         return 4294967295g
+      │     │                          +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  389 │         return 9223372036854775807
+      │                ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 389 │         return 9223372036854775807g
+      │     │                                   +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  392 │         return 18446744073709551615
+      │                ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 392 │         return 18446744073709551615g
+      │     │                                    +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  399 │     let init0: Grams = 0
+      │                        ^
+      │
+  help: write `0g`
+      │ 399 │     let init0: Grams = 0g
+      │     │                         +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  400 │     let init1: Grams = 1
+      │                        ^
+      │
+  help: write `1g`
+      │ 400 │     let init1: Grams = 1g
+      │     │                         +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  401 │     let init2: Grams = -1
+      │                        ^^
+      │
+  help: write `Grams(-1)`
+      │ 401 │     let init2: Grams = Grams(-1)
+      │     │                        +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  402 │     let init3: Grams = 2
+      │                        ^
+      │
+  help: write `2g`
+      │ 402 │     let init3: Grams = 2g
+      │     │                         +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  403 │     let init4: Grams = 9
+      │                        ^
+      │
+  help: write `9g`
+      │ 403 │     let init4: Grams = 9g
+      │     │                         +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  404 │     let init5: Grams = 60
+      │                        ^^
+      │
+  help: write `60g`
+      │ 404 │     let init5: Grams = 60g
+      │     │                          +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  405 │     let init6: Grams = 500
+      │                        ^^^
+      │
+  help: write `500g`
+      │ 405 │     let init6: Grams = 500g
+      │     │                           +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  406 │     let init7: Grams = 1000
+      │                        ^^^^
+      │
+  help: write `1000g`
+      │ 406 │     let init7: Grams = 1000g
+      │     │                            +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  407 │     let init8: Grams = 4294967295
+      │                        ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 407 │     let init8: Grams = 4294967295g
+      │     │                                  +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  408 │     let init9: Grams = 9223372036854775807
+      │                        ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 408 │     let init9: Grams = 9223372036854775807g
+      │     │                                           +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  409 │     let init10: Grams = 18446744073709551615
+      │                         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 409 │     let init10: Grams = 18446744073709551615g
+      │     │                                             +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  412 │     v = 0
+      │         ^
+      │
+  help: write `0g`
+      │ 412 │     v = 0g
+      │     │          +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  413 │     v = 1
+      │         ^
+      │
+  help: write `1g`
+      │ 413 │     v = 1g
+      │     │          +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  414 │     v = -1
+      │         ^^
+      │
+  help: write `Grams(-1)`
+      │ 414 │     v = Grams(-1)
+      │     │         +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  415 │     v = 2
+      │         ^
+      │
+  help: write `2g`
+      │ 415 │     v = 2g
+      │     │          +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  416 │     v = 9
+      │         ^
+      │
+  help: write `9g`
+      │ 416 │     v = 9g
+      │     │          +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  417 │     v = 60
+      │         ^^
+      │
+  help: write `60g`
+      │ 417 │     v = 60g
+      │     │           +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  418 │     v = 500
+      │         ^^^
+      │
+  help: write `500g`
+      │ 418 │     v = 500g
+      │     │            +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  419 │     v = 1000
+      │         ^^^^
+      │
+  help: write `1000g`
+      │ 419 │     v = 1000g
+      │     │             +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  420 │     v = 4294967295
+      │         ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 420 │     v = 4294967295g
+      │     │                   +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  421 │     v = 9223372036854775807
+      │         ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 421 │     v = 9223372036854775807g
+      │     │                            +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  422 │     v = 18446744073709551615
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 422 │     v = 18446744073709551615g
+      │     │                             +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  424 │     takeGrm(0)
+      │             ^
+      │
+  help: write `0g`
+      │ 424 │     takeGrm(0g)
+      │     │              +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  425 │     takeGrm(1)
+      │             ^
+      │
+  help: write `1g`
+      │ 425 │     takeGrm(1g)
+      │     │              +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  426 │     takeGrm(-1)
+      │             ^^
+      │
+  help: write `Grams(-1)`
+      │ 426 │     takeGrm(Grams(-1))
+      │     │             +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  427 │     takeGrm(2)
+      │             ^
+      │
+  help: write `2g`
+      │ 427 │     takeGrm(2g)
+      │     │              +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  428 │     takeGrm(9)
+      │             ^
+      │
+  help: write `9g`
+      │ 428 │     takeGrm(9g)
+      │     │              +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  429 │     takeGrm(60)
+      │             ^^
+      │
+  help: write `60g`
+      │ 429 │     takeGrm(60g)
+      │     │               +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  430 │     takeGrm(500)
+      │             ^^^
+      │
+  help: write `500g`
+      │ 430 │     takeGrm(500g)
+      │     │                +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  431 │     takeGrm(1000)
+      │             ^^^^
+      │
+  help: write `1000g`
+      │ 431 │     takeGrm(1000g)
+      │     │                 +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  432 │     takeGrm(4294967295)
+      │             ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 432 │     takeGrm(4294967295g)
+      │     │                       +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  433 │     takeGrm(9223372036854775807)
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 433 │     takeGrm(9223372036854775807g)
+      │     │                                +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  434 │     takeGrm(18446744073709551615)
+      │             ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 434 │     takeGrm(18446744073709551615g)
+      │     │                                 +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  436 │     let left0 = v + 0
+      │                     ^
+      │
+  help: write `0g`
+      │ 436 │     let left0 = v + 0g
+      │     │                      +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  437 │     let right0 = 0 + v
+      │                  ^
+      │
+  help: write `0g`
+      │ 437 │     let right0 = 0g + v
+      │     │                   +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  438 │     let left1 = v - 1
+      │                     ^
+      │
+  help: write `1g`
+      │ 438 │     let left1 = v - 1g
+      │     │                      +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  439 │     let right1 = 1 - v
+      │                  ^
+      │
+  help: write `1g`
+      │ 439 │     let right1 = 1g - v
+      │     │                   +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  440 │     let left2 = v == -1
+      │                      ^^
+      │
+  help: write `Grams(-1)`
+      │ 440 │     let left2 = v == Grams(-1)
+      │     │                      +++++++++
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  441 │     let right2 = -1 == v
+      │                  ^^
+      │
+  help: write `Grams(-1)`
+      │ 441 │     let right2 = Grams(-1) == v
+      │     │                  +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  442 │     let left3 = v != 2
+      │                      ^
+      │
+  help: write `2g`
+      │ 442 │     let left3 = v != 2g
+      │     │                       +
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  443 │     let right3 = 2 != v
+      │                  ^
+      │
+  help: write `2g`
+      │ 443 │     let right3 = 2g != v
+      │     │                   +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  444 │     let left4 = v < 9
+      │                     ^
+      │
+  help: write `9g`
+      │ 444 │     let left4 = v < 9g
+      │     │                      +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  445 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `9g`
+      │ 445 │     let right4 = 9g < v
+      │     │                   +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  446 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `60g`
+      │ 446 │     let left5 = v <= 60g
+      │     │                        +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  447 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `60g`
+      │ 447 │     let right5 = 60g <= v
+      │     │                    +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  448 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `500g`
+      │ 448 │     let left6 = v > 500g
+      │     │                        +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  449 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `500g`
+      │ 449 │     let right6 = 500g > v
+      │     │                     +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  450 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `1000g`
+      │ 450 │     let left7 = v >= 1000g
+      │     │                          +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  451 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `1000g`
+      │ 451 │     let right7 = 1000g >= v
+      │     │                      +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  452 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 452 │     let left8 = v + 4294967295g
+      │     │                               +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  453 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 453 │     let right8 = 4294967295g + v
+      │     │                            +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  454 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 454 │     let left9 = v - 9223372036854775807g
+      │     │                                        +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  455 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 455 │     let right9 = 9223372036854775807g - v
+      │     │                                     +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  456 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 456 │     let left10 = v == 18446744073709551615g
+      │     │                                           +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  457 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 457 │     let right10 = 18446744073709551615g == v
+      │     │                                       +
+
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  459 │     v += 0
+      │          ^
+      │
+  help: write `0g`
+      │ 459 │     v += 0g
+      │     │           +
+
+error BYN3203: `1` has no unit; `Grams` needs a unit literal
+
+  460 │     v -= 1
+      │          ^
+      │
+  help: write `1g`
+      │ 460 │     v -= 1g
+      │     │           +
+
+error BYN3203: `-1` has no unit; `Grams` needs a unit literal
+
+  461 │     v += -1
+      │          ^^
+      │
+  help: write `Grams(-1)`
+      │ 461 │     v += Grams(-1)
+      │     │          +++++++++
+
+error BYN3203: `2` has no unit; `Grams` needs a unit literal
+
+  462 │     v -= 2
+      │          ^
+      │
+  help: write `2g`
+      │ 462 │     v -= 2g
+      │     │           +
+
+error BYN3203: `9` has no unit; `Grams` needs a unit literal
+
+  463 │     v += 9
+      │          ^
+      │
+  help: write `9g`
+      │ 463 │     v += 9g
+      │     │           +
+
+error BYN3203: `60` has no unit; `Grams` needs a unit literal
+
+  464 │     v -= 60
+      │          ^^
+      │
+  help: write `60g`
+      │ 464 │     v -= 60g
+      │     │            +
+
+error BYN3203: `500` has no unit; `Grams` needs a unit literal
+
+  465 │     v += 500
+      │          ^^^
+      │
+  help: write `500g`
+      │ 465 │     v += 500g
+      │     │             +
+
+error BYN3203: `1000` has no unit; `Grams` needs a unit literal
+
+  466 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `1000g`
+      │ 466 │     v -= 1000g
+      │     │              +
+
+error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
+
+  467 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `4294967295g`
+      │ 467 │     v += 4294967295g
+      │     │                    +
+
+error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
+
+  468 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807g`
+      │ 468 │     v -= 9223372036854775807g
+      │     │                             +
+
+error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
+
+  469 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615g`
+      │ 469 │     v += 18446744073709551615g
+      │     │                              +
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  477 │         return 0
+      │                ^
+      │
+  help: write `Cents(0)`
+      │ 477 │         return Cents(0)
+      │     │                ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  480 │         return 1
+      │                ^
+      │
+  help: write `Cents(1)`
+      │ 480 │         return Cents(1)
+      │     │                ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  483 │         return -1
+      │                ^^
+      │
+  help: write `Cents(-1)`
+      │ 483 │         return Cents(-1)
+      │     │                +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  486 │         return 2
+      │                ^
+      │
+  help: write `Cents(2)`
+      │ 486 │         return Cents(2)
+      │     │                ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  489 │         return 9
+      │                ^
+      │
+  help: write `Cents(9)`
+      │ 489 │         return Cents(9)
+      │     │                ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  492 │         return 60
+      │                ^^
+      │
+  help: write `Cents(60)`
+      │ 492 │         return Cents(60)
+      │     │                +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  495 │         return 500
+      │                ^^^
+      │
+  help: write `Cents(500)`
+      │ 495 │         return Cents(500)
+      │     │                ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  498 │         return 1000
+      │                ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 498 │         return Cents(1000)
+      │     │                +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  501 │         return 4294967295
+      │                ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 501 │         return Cents(4294967295)
+      │     │                +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  504 │         return 9223372036854775807
+      │                ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 504 │         return Cents(9223372036854775807)
+      │     │                ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  507 │         return 18446744073709551615
+      │                ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 507 │         return Cents(18446744073709551615)
+      │     │                +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  514 │     let init0: Cents = 0
+      │                        ^
+      │
+  help: write `Cents(0)`
+      │ 514 │     let init0: Cents = Cents(0)
+      │     │                        ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  515 │     let init1: Cents = 1
+      │                        ^
+      │
+  help: write `Cents(1)`
+      │ 515 │     let init1: Cents = Cents(1)
+      │     │                        ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  516 │     let init2: Cents = -1
+      │                        ^^
+      │
+  help: write `Cents(-1)`
+      │ 516 │     let init2: Cents = Cents(-1)
+      │     │                        +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  517 │     let init3: Cents = 2
+      │                        ^
+      │
+  help: write `Cents(2)`
+      │ 517 │     let init3: Cents = Cents(2)
+      │     │                        ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  518 │     let init4: Cents = 9
+      │                        ^
+      │
+  help: write `Cents(9)`
+      │ 518 │     let init4: Cents = Cents(9)
+      │     │                        ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  519 │     let init5: Cents = 60
+      │                        ^^
+      │
+  help: write `Cents(60)`
+      │ 519 │     let init5: Cents = Cents(60)
+      │     │                        +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  520 │     let init6: Cents = 500
+      │                        ^^^
+      │
+  help: write `Cents(500)`
+      │ 520 │     let init6: Cents = Cents(500)
+      │     │                        ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  521 │     let init7: Cents = 1000
+      │                        ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 521 │     let init7: Cents = Cents(1000)
+      │     │                        +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  522 │     let init8: Cents = 4294967295
+      │                        ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 522 │     let init8: Cents = Cents(4294967295)
+      │     │                        +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  523 │     let init9: Cents = 9223372036854775807
+      │                        ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 523 │     let init9: Cents = Cents(9223372036854775807)
+      │     │                        ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  524 │     let init10: Cents = 18446744073709551615
+      │                         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 524 │     let init10: Cents = Cents(18446744073709551615)
+      │     │                         +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  527 │     v = 0
+      │         ^
+      │
+  help: write `Cents(0)`
+      │ 527 │     v = Cents(0)
+      │     │         ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  528 │     v = 1
+      │         ^
+      │
+  help: write `Cents(1)`
+      │ 528 │     v = Cents(1)
+      │     │         ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  529 │     v = -1
+      │         ^^
+      │
+  help: write `Cents(-1)`
+      │ 529 │     v = Cents(-1)
+      │     │         +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  530 │     v = 2
+      │         ^
+      │
+  help: write `Cents(2)`
+      │ 530 │     v = Cents(2)
+      │     │         ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  531 │     v = 9
+      │         ^
+      │
+  help: write `Cents(9)`
+      │ 531 │     v = Cents(9)
+      │     │         ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  532 │     v = 60
+      │         ^^
+      │
+  help: write `Cents(60)`
+      │ 532 │     v = Cents(60)
+      │     │         +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  533 │     v = 500
+      │         ^^^
+      │
+  help: write `Cents(500)`
+      │ 533 │     v = Cents(500)
+      │     │         ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  534 │     v = 1000
+      │         ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 534 │     v = Cents(1000)
+      │     │         +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  535 │     v = 4294967295
+      │         ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 535 │     v = Cents(4294967295)
+      │     │         +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  536 │     v = 9223372036854775807
+      │         ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 536 │     v = Cents(9223372036854775807)
+      │     │         ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  537 │     v = 18446744073709551615
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 537 │     v = Cents(18446744073709551615)
+      │     │         +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  539 │     takeCnt(0)
+      │             ^
+      │
+  help: write `Cents(0)`
+      │ 539 │     takeCnt(Cents(0))
+      │     │             ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  540 │     takeCnt(1)
+      │             ^
+      │
+  help: write `Cents(1)`
+      │ 540 │     takeCnt(Cents(1))
+      │     │             ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  541 │     takeCnt(-1)
+      │             ^^
+      │
+  help: write `Cents(-1)`
+      │ 541 │     takeCnt(Cents(-1))
+      │     │             +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  542 │     takeCnt(2)
+      │             ^
+      │
+  help: write `Cents(2)`
+      │ 542 │     takeCnt(Cents(2))
+      │     │             ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  543 │     takeCnt(9)
+      │             ^
+      │
+  help: write `Cents(9)`
+      │ 543 │     takeCnt(Cents(9))
+      │     │             ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  544 │     takeCnt(60)
+      │             ^^
+      │
+  help: write `Cents(60)`
+      │ 544 │     takeCnt(Cents(60))
+      │     │             +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  545 │     takeCnt(500)
+      │             ^^^
+      │
+  help: write `Cents(500)`
+      │ 545 │     takeCnt(Cents(500))
+      │     │             ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  546 │     takeCnt(1000)
+      │             ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 546 │     takeCnt(Cents(1000))
+      │     │             +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  547 │     takeCnt(4294967295)
+      │             ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 547 │     takeCnt(Cents(4294967295))
+      │     │             +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  548 │     takeCnt(9223372036854775807)
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 548 │     takeCnt(Cents(9223372036854775807))
+      │     │             ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  549 │     takeCnt(18446744073709551615)
+      │             ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 549 │     takeCnt(Cents(18446744073709551615))
+      │     │             +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  551 │     let left0 = v + 0
+      │                     ^
+      │
+  help: write `Cents(0)`
+      │ 551 │     let left0 = v + Cents(0)
+      │     │                     ++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  552 │     let right0 = 0 + v
+      │                  ^
+      │
+  help: write `Cents(0)`
+      │ 552 │     let right0 = Cents(0) + v
+      │     │                  ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  553 │     let left1 = v - 1
+      │                     ^
+      │
+  help: write `Cents(1)`
+      │ 553 │     let left1 = v - Cents(1)
+      │     │                     ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  554 │     let right1 = 1 - v
+      │                  ^
+      │
+  help: write `Cents(1)`
+      │ 554 │     let right1 = Cents(1) - v
+      │     │                  ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  555 │     let left2 = v == -1
+      │                      ^^
+      │
+  help: write `Cents(-1)`
+      │ 555 │     let left2 = v == Cents(-1)
+      │     │                      +++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  556 │     let right2 = -1 == v
+      │                  ^^
+      │
+  help: write `Cents(-1)`
+      │ 556 │     let right2 = Cents(-1) == v
+      │     │                  +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  557 │     let left3 = v != 2
+      │                      ^
+      │
+  help: write `Cents(2)`
+      │ 557 │     let left3 = v != Cents(2)
+      │     │                      ++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  558 │     let right3 = 2 != v
+      │                  ^
+      │
+  help: write `Cents(2)`
+      │ 558 │     let right3 = Cents(2) != v
+      │     │                  ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  559 │     let left4 = v < 9
+      │                     ^
+      │
+  help: write `Cents(9)`
+      │ 559 │     let left4 = v < Cents(9)
+      │     │                     ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  560 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `Cents(9)`
+      │ 560 │     let right4 = Cents(9) < v
+      │     │                  ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  561 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `Cents(60)`
+      │ 561 │     let left5 = v <= Cents(60)
+      │     │                      +++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  562 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `Cents(60)`
+      │ 562 │     let right5 = Cents(60) <= v
+      │     │                  +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  563 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `Cents(500)`
+      │ 563 │     let left6 = v > Cents(500)
+      │     │                     ++++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  564 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `Cents(500)`
+      │ 564 │     let right6 = Cents(500) > v
+      │     │                  ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  565 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 565 │     let left7 = v >= Cents(1000)
+      │     │                      +++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  566 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 566 │     let right7 = Cents(1000) >= v
+      │     │                  +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  567 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 567 │     let left8 = v + Cents(4294967295)
+      │     │                     +++++++++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  568 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 568 │     let right8 = Cents(4294967295) + v
+      │     │                  +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  569 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 569 │     let left9 = v - Cents(9223372036854775807)
+      │     │                     ++++++++++++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  570 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 570 │     let right9 = Cents(9223372036854775807) - v
+      │     │                  ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  571 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 571 │     let left10 = v == Cents(18446744073709551615)
+      │     │                       +++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  572 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 572 │     let right10 = Cents(18446744073709551615) == v
+      │     │                   +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Cents` needs a unit literal
+
+  574 │     v += 0
+      │          ^
+      │
+  help: write `Cents(0)`
+      │ 574 │     v += Cents(0)
+      │     │          ++++++++
+
+error BYN3203: `1` has no unit; `Cents` needs a unit literal
+
+  575 │     v -= 1
+      │          ^
+      │
+  help: write `Cents(1)`
+      │ 575 │     v -= Cents(1)
+      │     │          ++++++++
+
+error BYN3203: `-1` has no unit; `Cents` needs a unit literal
+
+  576 │     v += -1
+      │          ^^
+      │
+  help: write `Cents(-1)`
+      │ 576 │     v += Cents(-1)
+      │     │          +++++++++
+
+error BYN3203: `2` has no unit; `Cents` needs a unit literal
+
+  577 │     v -= 2
+      │          ^
+      │
+  help: write `Cents(2)`
+      │ 577 │     v -= Cents(2)
+      │     │          ++++++++
+
+error BYN3203: `9` has no unit; `Cents` needs a unit literal
+
+  578 │     v += 9
+      │          ^
+      │
+  help: write `Cents(9)`
+      │ 578 │     v += Cents(9)
+      │     │          ++++++++
+
+error BYN3203: `60` has no unit; `Cents` needs a unit literal
+
+  579 │     v -= 60
+      │          ^^
+      │
+  help: write `Cents(60)`
+      │ 579 │     v -= Cents(60)
+      │     │          +++++++++
+
+error BYN3203: `500` has no unit; `Cents` needs a unit literal
+
+  580 │     v += 500
+      │          ^^^
+      │
+  help: write `Cents(500)`
+      │ 580 │     v += Cents(500)
+      │     │          ++++++++++
+
+error BYN3203: `1000` has no unit; `Cents` needs a unit literal
+
+  581 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `Cents(1000)`
+      │ 581 │     v -= Cents(1000)
+      │     │          +++++++++++
+
+error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
+
+  582 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `Cents(4294967295)`
+      │ 582 │     v += Cents(4294967295)
+      │     │          +++++++++++++++++
+
+error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
+
+  583 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(9223372036854775807)`
+      │ 583 │     v -= Cents(9223372036854775807)
+      │     │          ++++++++++++++++++++++++++
+
+error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
+
+  584 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `Cents(18446744073709551615)`
+      │ 584 │     v += Cents(18446744073709551615)
+      │     │          +++++++++++++++++++++++++++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  592 │         return 0
+      │                ^
+      │
+  help: write `0pk`
+      │ 592 │         return 0pk
+      │     │                 ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  595 │         return 1
+      │                ^
+      │
+  help: write `1pk`
+      │ 595 │         return 1pk
+      │     │                 ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  598 │         return -1
+      │                ^^
+      │
+  help: write `Packets(-1)`
+      │ 598 │         return Packets(-1)
+      │     │                +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  601 │         return 2
+      │                ^
+      │
+  help: write `2pk`
+      │ 601 │         return 2pk
+      │     │                 ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  604 │         return 9
+      │                ^
+      │
+  help: write `9pk`
+      │ 604 │         return 9pk
+      │     │                 ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  607 │         return 60
+      │                ^^
+      │
+  help: write `60pk`
+      │ 607 │         return 60pk
+      │     │                  ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  610 │         return 500
+      │                ^^^
+      │
+  help: write `500pk`
+      │ 610 │         return 500pk
+      │     │                   ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  613 │         return 1000
+      │                ^^^^
+      │
+  help: write `1000pk`
+      │ 613 │         return 1000pk
+      │     │                    ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  616 │         return 4294967295
+      │                ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 616 │         return 4294967295pk
+      │     │                          ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  619 │         return 9223372036854775807
+      │                ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 619 │         return 9223372036854775807pk
+      │     │                                   ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  622 │         return 18446744073709551615
+      │                ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 622 │         return 18446744073709551615pk
+      │     │                                    ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  629 │     let init0: Packets = 0
+      │                          ^
+      │
+  help: write `0pk`
+      │ 629 │     let init0: Packets = 0pk
+      │     │                           ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  630 │     let init1: Packets = 1
+      │                          ^
+      │
+  help: write `1pk`
+      │ 630 │     let init1: Packets = 1pk
+      │     │                           ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  631 │     let init2: Packets = -1
+      │                          ^^
+      │
+  help: write `Packets(-1)`
+      │ 631 │     let init2: Packets = Packets(-1)
+      │     │                          +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  632 │     let init3: Packets = 2
+      │                          ^
+      │
+  help: write `2pk`
+      │ 632 │     let init3: Packets = 2pk
+      │     │                           ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  633 │     let init4: Packets = 9
+      │                          ^
+      │
+  help: write `9pk`
+      │ 633 │     let init4: Packets = 9pk
+      │     │                           ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  634 │     let init5: Packets = 60
+      │                          ^^
+      │
+  help: write `60pk`
+      │ 634 │     let init5: Packets = 60pk
+      │     │                            ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  635 │     let init6: Packets = 500
+      │                          ^^^
+      │
+  help: write `500pk`
+      │ 635 │     let init6: Packets = 500pk
+      │     │                             ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  636 │     let init7: Packets = 1000
+      │                          ^^^^
+      │
+  help: write `1000pk`
+      │ 636 │     let init7: Packets = 1000pk
+      │     │                              ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  637 │     let init8: Packets = 4294967295
+      │                          ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 637 │     let init8: Packets = 4294967295pk
+      │     │                                    ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  638 │     let init9: Packets = 9223372036854775807
+      │                          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 638 │     let init9: Packets = 9223372036854775807pk
+      │     │                                             ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  639 │     let init10: Packets = 18446744073709551615
+      │                           ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 639 │     let init10: Packets = 18446744073709551615pk
+      │     │                                               ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  642 │     v = 0
+      │         ^
+      │
+  help: write `0pk`
+      │ 642 │     v = 0pk
+      │     │          ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  643 │     v = 1
+      │         ^
+      │
+  help: write `1pk`
+      │ 643 │     v = 1pk
+      │     │          ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  644 │     v = -1
+      │         ^^
+      │
+  help: write `Packets(-1)`
+      │ 644 │     v = Packets(-1)
+      │     │         +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  645 │     v = 2
+      │         ^
+      │
+  help: write `2pk`
+      │ 645 │     v = 2pk
+      │     │          ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  646 │     v = 9
+      │         ^
+      │
+  help: write `9pk`
+      │ 646 │     v = 9pk
+      │     │          ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  647 │     v = 60
+      │         ^^
+      │
+  help: write `60pk`
+      │ 647 │     v = 60pk
+      │     │           ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  648 │     v = 500
+      │         ^^^
+      │
+  help: write `500pk`
+      │ 648 │     v = 500pk
+      │     │            ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  649 │     v = 1000
+      │         ^^^^
+      │
+  help: write `1000pk`
+      │ 649 │     v = 1000pk
+      │     │             ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  650 │     v = 4294967295
+      │         ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 650 │     v = 4294967295pk
+      │     │                   ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  651 │     v = 9223372036854775807
+      │         ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 651 │     v = 9223372036854775807pk
+      │     │                            ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  652 │     v = 18446744073709551615
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 652 │     v = 18446744073709551615pk
+      │     │                             ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  654 │     takePkt(0)
+      │             ^
+      │
+  help: write `0pk`
+      │ 654 │     takePkt(0pk)
+      │     │              ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  655 │     takePkt(1)
+      │             ^
+      │
+  help: write `1pk`
+      │ 655 │     takePkt(1pk)
+      │     │              ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  656 │     takePkt(-1)
+      │             ^^
+      │
+  help: write `Packets(-1)`
+      │ 656 │     takePkt(Packets(-1))
+      │     │             +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  657 │     takePkt(2)
+      │             ^
+      │
+  help: write `2pk`
+      │ 657 │     takePkt(2pk)
+      │     │              ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  658 │     takePkt(9)
+      │             ^
+      │
+  help: write `9pk`
+      │ 658 │     takePkt(9pk)
+      │     │              ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  659 │     takePkt(60)
+      │             ^^
+      │
+  help: write `60pk`
+      │ 659 │     takePkt(60pk)
+      │     │               ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  660 │     takePkt(500)
+      │             ^^^
+      │
+  help: write `500pk`
+      │ 660 │     takePkt(500pk)
+      │     │                ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  661 │     takePkt(1000)
+      │             ^^^^
+      │
+  help: write `1000pk`
+      │ 661 │     takePkt(1000pk)
+      │     │                 ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  662 │     takePkt(4294967295)
+      │             ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 662 │     takePkt(4294967295pk)
+      │     │                       ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  663 │     takePkt(9223372036854775807)
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 663 │     takePkt(9223372036854775807pk)
+      │     │                                ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  664 │     takePkt(18446744073709551615)
+      │             ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 664 │     takePkt(18446744073709551615pk)
+      │     │                                 ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  666 │     let left0 = v + 0
+      │                     ^
+      │
+  help: write `0pk`
+      │ 666 │     let left0 = v + 0pk
+      │     │                      ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  667 │     let right0 = 0 + v
+      │                  ^
+      │
+  help: write `0pk`
+      │ 667 │     let right0 = 0pk + v
+      │     │                   ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  668 │     let left1 = v - 1
+      │                     ^
+      │
+  help: write `1pk`
+      │ 668 │     let left1 = v - 1pk
+      │     │                      ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  669 │     let right1 = 1 - v
+      │                  ^
+      │
+  help: write `1pk`
+      │ 669 │     let right1 = 1pk - v
+      │     │                   ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  670 │     let left2 = v == -1
+      │                      ^^
+      │
+  help: write `Packets(-1)`
+      │ 670 │     let left2 = v == Packets(-1)
+      │     │                      +++++++++++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  671 │     let right2 = -1 == v
+      │                  ^^
+      │
+  help: write `Packets(-1)`
+      │ 671 │     let right2 = Packets(-1) == v
+      │     │                  +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  672 │     let left3 = v != 2
+      │                      ^
+      │
+  help: write `2pk`
+      │ 672 │     let left3 = v != 2pk
+      │     │                       ++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  673 │     let right3 = 2 != v
+      │                  ^
+      │
+  help: write `2pk`
+      │ 673 │     let right3 = 2pk != v
+      │     │                   ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  674 │     let left4 = v < 9
+      │                     ^
+      │
+  help: write `9pk`
+      │ 674 │     let left4 = v < 9pk
+      │     │                      ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  675 │     let right4 = 9 < v
+      │                  ^
+      │
+  help: write `9pk`
+      │ 675 │     let right4 = 9pk < v
+      │     │                   ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  676 │     let left5 = v <= 60
+      │                      ^^
+      │
+  help: write `60pk`
+      │ 676 │     let left5 = v <= 60pk
+      │     │                        ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  677 │     let right5 = 60 <= v
+      │                  ^^
+      │
+  help: write `60pk`
+      │ 677 │     let right5 = 60pk <= v
+      │     │                    ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  678 │     let left6 = v > 500
+      │                     ^^^
+      │
+  help: write `500pk`
+      │ 678 │     let left6 = v > 500pk
+      │     │                        ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  679 │     let right6 = 500 > v
+      │                  ^^^
+      │
+  help: write `500pk`
+      │ 679 │     let right6 = 500pk > v
+      │     │                     ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  680 │     let left7 = v >= 1000
+      │                      ^^^^
+      │
+  help: write `1000pk`
+      │ 680 │     let left7 = v >= 1000pk
+      │     │                          ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  681 │     let right7 = 1000 >= v
+      │                  ^^^^
+      │
+  help: write `1000pk`
+      │ 681 │     let right7 = 1000pk >= v
+      │     │                      ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  682 │     let left8 = v + 4294967295
+      │                     ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 682 │     let left8 = v + 4294967295pk
+      │     │                               ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  683 │     let right8 = 4294967295 + v
+      │                  ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 683 │     let right8 = 4294967295pk + v
+      │     │                            ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  684 │     let left9 = v - 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 684 │     let left9 = v - 9223372036854775807pk
+      │     │                                        ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  685 │     let right9 = 9223372036854775807 - v
+      │                  ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 685 │     let right9 = 9223372036854775807pk - v
+      │     │                                     ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  686 │     let left10 = v == 18446744073709551615
+      │                       ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 686 │     let left10 = v == 18446744073709551615pk
+      │     │                                           ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  687 │     let right10 = 18446744073709551615 == v
+      │                   ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 687 │     let right10 = 18446744073709551615pk == v
+      │     │                                       ++
+
+error BYN3203: `0` has no unit; `Packets` needs a unit literal
+
+  689 │     v += 0
+      │          ^
+      │
+  help: write `0pk`
+      │ 689 │     v += 0pk
+      │     │           ++
+
+error BYN3203: `1` has no unit; `Packets` needs a unit literal
+
+  690 │     v -= 1
+      │          ^
+      │
+  help: write `1pk`
+      │ 690 │     v -= 1pk
+      │     │           ++
+
+error BYN3203: `-1` has no unit; `Packets` needs a unit literal
+
+  691 │     v += -1
+      │          ^^
+      │
+  help: write `Packets(-1)`
+      │ 691 │     v += Packets(-1)
+      │     │          +++++++++++
+
+error BYN3203: `2` has no unit; `Packets` needs a unit literal
+
+  692 │     v -= 2
+      │          ^
+      │
+  help: write `2pk`
+      │ 692 │     v -= 2pk
+      │     │           ++
+
+error BYN3203: `9` has no unit; `Packets` needs a unit literal
+
+  693 │     v += 9
+      │          ^
+      │
+  help: write `9pk`
+      │ 693 │     v += 9pk
+      │     │           ++
+
+error BYN3203: `60` has no unit; `Packets` needs a unit literal
+
+  694 │     v -= 60
+      │          ^^
+      │
+  help: write `60pk`
+      │ 694 │     v -= 60pk
+      │     │            ++
+
+error BYN3203: `500` has no unit; `Packets` needs a unit literal
+
+  695 │     v += 500
+      │          ^^^
+      │
+  help: write `500pk`
+      │ 695 │     v += 500pk
+      │     │             ++
+
+error BYN3203: `1000` has no unit; `Packets` needs a unit literal
+
+  696 │     v -= 1000
+      │          ^^^^
+      │
+  help: write `1000pk`
+      │ 696 │     v -= 1000pk
+      │     │              ++
+
+error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
+
+  697 │     v += 4294967295
+      │          ^^^^^^^^^^
+      │
+  help: write `4294967295pk`
+      │ 697 │     v += 4294967295pk
+      │     │                    ++
+
+error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
+
+  698 │     v -= 9223372036854775807
+      │          ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807pk`
+      │ 698 │     v -= 9223372036854775807pk
+      │     │                             ++
+
+error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
+
+  699 │     v += 18446744073709551615
+      │          ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615pk`
+      │ 699 │     v += 18446744073709551615pk
+      │     │                              ++
+
+error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
+
+  703 │     let u0x0 = t + 0
+      │                    ^
+      │
+  help: write `0ns`
+      │ 703 │     let u0x0 = t + 0ns
+      │     │                     ++
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  704 │     let u0x1 = 0 - t
+      │                ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  705 │     let u0x2 = t == 0
+      │                     ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  706 │     let u0x3 = 0 != t
+      │                ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  707 │     let u0x4 = t < 0
+      │                    ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  708 │     let u0x5 = 0 <= t
+      │                ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  709 │     let u0x6 = t > 0
+      │                    ^
+
+error BYN3203: `0` has no unit; `Uptime` needs a unit literal
+
+  710 │     let u0x7 = 0 >= t
+      │                ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  711 │     let u1x0 = 1 + t
+      │                ^
+
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  712 │     let u1x1 = t - 1
+      │                    ^
+      │
+  help: write `1ns`
+      │ 712 │     let u1x1 = t - 1ns
+      │     │                     ++
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  713 │     let u1x2 = 1 == t
+      │                ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  714 │     let u1x3 = t != 1
+      │                     ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  715 │     let u1x4 = 1 < t
+      │                ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  716 │     let u1x5 = t <= 1
+      │                     ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  717 │     let u1x6 = 1 > t
+      │                ^
+
+error BYN3203: `1` has no unit; `Uptime` needs a unit literal
+
+  718 │     let u1x7 = t >= 1
+      │                     ^
+
+error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
+
+  719 │     let u2x0 = t + -1
+      │                    ^^
+      │
+  help: write `Nanoseconds(-1)`
+      │ 719 │     let u2x0 = t + Nanoseconds(-1)
+      │     │                    +++++++++++++++
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  720 │     let u2x1 = -1 - t
+      │                ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  721 │     let u2x2 = t == -1
+      │                     ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  722 │     let u2x3 = -1 != t
+      │                ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  723 │     let u2x4 = t < -1
+      │                    ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  724 │     let u2x5 = -1 <= t
+      │                ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  725 │     let u2x6 = t > -1
+      │                    ^^
+
+error BYN3203: `-1` has no unit; `Uptime` needs a unit literal
+
+  726 │     let u2x7 = -1 >= t
+      │                ^^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  727 │     let u3x0 = 2 + t
+      │                ^
+
+error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
+
+  728 │     let u3x1 = t - 2
+      │                    ^
+      │
+  help: write `2ns`
+      │ 728 │     let u3x1 = t - 2ns
+      │     │                     ++
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  729 │     let u3x2 = 2 == t
+      │                ^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  730 │     let u3x3 = t != 2
+      │                     ^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  731 │     let u3x4 = 2 < t
+      │                ^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  732 │     let u3x5 = t <= 2
+      │                     ^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  733 │     let u3x6 = 2 > t
+      │                ^
+
+error BYN3203: `2` has no unit; `Uptime` needs a unit literal
+
+  734 │     let u3x7 = t >= 2
+      │                     ^
+
+error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
+
+  735 │     let u4x0 = t + 9
+      │                    ^
+      │
+  help: write `9ns`
+      │ 735 │     let u4x0 = t + 9ns
+      │     │                     ++
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  736 │     let u4x1 = 9 - t
+      │                ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  737 │     let u4x2 = t == 9
+      │                     ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  738 │     let u4x3 = 9 != t
+      │                ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  739 │     let u4x4 = t < 9
+      │                    ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  740 │     let u4x5 = 9 <= t
+      │                ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  741 │     let u4x6 = t > 9
+      │                    ^
+
+error BYN3203: `9` has no unit; `Uptime` needs a unit literal
+
+  742 │     let u4x7 = 9 >= t
+      │                ^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  743 │     let u5x0 = 60 + t
+      │                ^^
+
+error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
+
+  744 │     let u5x1 = t - 60
+      │                    ^^
+      │
+  help: write `60ns`
+      │ 744 │     let u5x1 = t - 60ns
+      │     │                      ++
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  745 │     let u5x2 = 60 == t
+      │                ^^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  746 │     let u5x3 = t != 60
+      │                     ^^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  747 │     let u5x4 = 60 < t
+      │                ^^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  748 │     let u5x5 = t <= 60
+      │                     ^^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  749 │     let u5x6 = 60 > t
+      │                ^^
+
+error BYN3203: `60` has no unit; `Uptime` needs a unit literal
+
+  750 │     let u5x7 = t >= 60
+      │                     ^^
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  751 │     let u6x0 = t + 500
+      │                    ^^^
+      │
+  help: write `500ns`
+      │ 751 │     let u6x0 = t + 500ns
+      │     │                       ++
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  752 │     let u6x1 = 500 - t
+      │                ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  753 │     let u6x2 = t == 500
+      │                     ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  754 │     let u6x3 = 500 != t
+      │                ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  755 │     let u6x4 = t < 500
+      │                    ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  756 │     let u6x5 = 500 <= t
+      │                ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  757 │     let u6x6 = t > 500
+      │                    ^^^
+
+error BYN3203: `500` has no unit; `Uptime` needs a unit literal
+
+  758 │     let u6x7 = 500 >= t
+      │                ^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  759 │     let u7x0 = 1000 + t
+      │                ^^^^
+
+error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
+
+  760 │     let u7x1 = t - 1000
+      │                    ^^^^
+      │
+  help: write `1000ns`
+      │ 760 │     let u7x1 = t - 1000ns
+      │     │                        ++
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  761 │     let u7x2 = 1000 == t
+      │                ^^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  762 │     let u7x3 = t != 1000
+      │                     ^^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  763 │     let u7x4 = 1000 < t
+      │                ^^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  764 │     let u7x5 = t <= 1000
+      │                     ^^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  765 │     let u7x6 = 1000 > t
+      │                ^^^^
+
+error BYN3203: `1000` has no unit; `Uptime` needs a unit literal
+
+  766 │     let u7x7 = t >= 1000
+      │                     ^^^^
+
+error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
+
+  767 │     let u8x0 = t + 4294967295
+      │                    ^^^^^^^^^^
+      │
+  help: write `4294967295ns`
+      │ 767 │     let u8x0 = t + 4294967295ns
+      │     │                              ++
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  768 │     let u8x1 = 4294967295 - t
+      │                ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  769 │     let u8x2 = t == 4294967295
+      │                     ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  770 │     let u8x3 = 4294967295 != t
+      │                ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  771 │     let u8x4 = t < 4294967295
+      │                    ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  772 │     let u8x5 = 4294967295 <= t
+      │                ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  773 │     let u8x6 = t > 4294967295
+      │                    ^^^^^^^^^^
+
+error BYN3203: `4294967295` has no unit; `Uptime` needs a unit literal
+
+  774 │     let u8x7 = 4294967295 >= t
+      │                ^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  775 │     let u9x0 = 9223372036854775807 + t
+      │                ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
+
+  776 │     let u9x1 = t - 9223372036854775807
+      │                    ^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `9223372036854775807ns`
+      │ 776 │     let u9x1 = t - 9223372036854775807ns
+      │     │                                       ++
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  777 │     let u9x2 = 9223372036854775807 == t
+      │                ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  778 │     let u9x3 = t != 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  779 │     let u9x4 = 9223372036854775807 < t
+      │                ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  780 │     let u9x5 = t <= 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  781 │     let u9x6 = 9223372036854775807 > t
+      │                ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `9223372036854775807` has no unit; `Uptime` needs a unit literal
+
+  782 │     let u9x7 = t >= 9223372036854775807
+      │                     ^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
+
+  783 │     let u10x0 = t + 18446744073709551615
+      │                     ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: write `18446744073709551615ns`
+      │ 783 │     let u10x0 = t + 18446744073709551615ns
+      │     │                                         ++
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  784 │     let u10x1 = 18446744073709551615 - t
+      │                 ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  785 │     let u10x2 = t == 18446744073709551615
+      │                      ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  786 │     let u10x3 = 18446744073709551615 != t
+      │                 ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  787 │     let u10x4 = t < 18446744073709551615
+      │                     ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  788 │     let u10x5 = 18446744073709551615 <= t
+      │                 ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  789 │     let u10x6 = t > 18446744073709551615
+      │                     ^^^^^^^^^^^^^^^^^^^^
+
+error BYN3203: `18446744073709551615` has no unit; `Uptime` needs a unit literal
+
+  790 │     let u10x7 = 18446744073709551615 >= t
+      │                 ^^^^^^^^^^^^^^^^^^^^

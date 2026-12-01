@@ -7,6 +7,8 @@ release: unscheduled
 sources: spec 028 R6, R15
 kind: guard
 scope: src/semantics/express.byn, src/semantics/express3.byn, src/semantics/calls4.byn
+proof: tests/cases/diag/l052-bare-literal-positions.byn
+check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'diag/l052-'
 ---
 
 ## Statement
@@ -22,3 +24,9 @@ let x = t + 1                // must report BYN3203 (R15), not BYN2208
 ```
 
 or one of them reported as BYN2208 instead.
+
+## Proof notes
+The case holds 550 sites, all reporting BYN3203 and nothing else: eleven literals (`0`, `1`, `-1`, `2`, `9`, `60`, `500`, `1000`, `4294967295`, i64 max, u64 max) in each of initialize, assign, return, pass, binary (literal on each side, the eight `+ - == != < <= > >=` operators in rotation) and compound assignment (`+=`, `-=`) against `Seconds`, `Duration`, `Hours`, `Grams`, `Cents` (no symbol) and `Packets` (`u64`), and the same literals against an `Uptime` parameter with each of the eight operators, the literal on either side. The `.diag` was written by `BAYAN_UPDATE=1`; 473 of the 550 carry the fix-it (`0s`, `0ns`, `0g`, `Cents(0)`, ...); the 77 `Uptime` comparison and literal-on-the-left sites (express3.byn `t19` path) report BYN3203 naming `Uptime` with no fix-it.
+Mutation: in src/semantics/express.byn:319 `kBare.kind == .integer` became `kBare.kind != .integer`; diag/l052-bare-literal-positions failed at expected line 1, `` error BYN3203: `0` has no unit; `Seconds` needs a unit literal ``, actual `` error BYN2202: expected `Seconds`, found `i32` ``.
+Restored by copying the saved original back and rebuilding.
+- Open gap (Q1308): 77 of the 550 sites (an `Uptime` compared with a bare literal, or a literal on the left of an `Uptime`) report BYN3203 naming `Uptime` with no fix-it; the expected file records that. The BYN3203-never-BYN2208 claim holds at every site.
