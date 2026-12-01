@@ -30,7 +30,7 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
         case .unitType: return $"({a} == {b})"
         case .builtin:
             return $"(({a}).id == ({b}).id)" if t == semantics.builtinType(.symbol)
-            return $"({a} == {b})" if t == semantics.builtinType(.millis)
+            return $"({a} == {b})" if t == semantics.builtinType(.millis) || t == semantics.builtinType(.uptime)
         case .errorSet or .errorUnion:
             // By code, then the payload of a case that has one (Q45, Q28). One helper serves every set, as the
             // `Result`, optional and tuple helpers are keyed without theirs; a case whose payload has no equality is

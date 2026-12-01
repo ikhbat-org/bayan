@@ -474,3 +474,9 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         ],
     )
 }
+
+test "func t29: Uptime's debug view is Uptime(<n> ns) (spec 028 D-U9)" {
+    var c = fnCompile(fnSource())
+    var cc = CCtx { packageRoot: c.packageRoot }
+    assert debug(ref cc, from: ref c, for: semantics.builtinType(.uptime), at: "v", to: "w") == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
+}

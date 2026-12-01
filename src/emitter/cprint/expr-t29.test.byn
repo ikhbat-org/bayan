@@ -165,3 +165,11 @@ test "cprint t29: Io.run with a lowered option argument calls the helper with op
     assert ran.length == 165
     assert cc.helpers.contains("bynh_io_run_with")
 }
+
+test "cprint t29: Uptime.now() calls byn_uptime_now (spec 028 R14)" {
+    var c = t29Ctx("import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n")
+    var cc = CCtx {}
+    var f = t29Frame(in c)
+    let t = T29Tree {}
+    assert call(ref cc, for: ref f, from: ref c, through: t, at: t29Call(in c, for: "now"), to: null) == "byn_uptime_now()"
+}

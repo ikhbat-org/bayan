@@ -694,6 +694,8 @@ public string call(
             return $"byn_fs_real_path({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
         case .timeNow:
             return "byn_time_now()"
+        case .uptimeNow:
+            return "byn_uptime_now()"
         case .timeFromNanos:
             return $"((byn_time){{{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}}})"
         case .hexEncode:
