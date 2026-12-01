@@ -171,3 +171,15 @@ test "typeresolve t29: unit names as types, imported ones only when public (spec
     let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
     assert t29s2bDiags(in c) == "BYN2005 `Secret` is not visible here\n"
 }
+
+test "typeresolve t29: `Uptime` is a type only in a file that imports std.time (spec 028 T24)" {
+    let imported = t29s1Compile("import std.time\n\nUptime keep(Uptime t) => t\n\nvoid main() {}\n")
+    assert t29s1Diags(in imported) == ""
+    var found = false
+    for f in imported.functions {
+        found = found || (f.name == "keep" && f.returnType == builtinType(.uptime))
+    }
+    assert found
+    let without = t29s1Compile("Uptime keep(Uptime t) => t\n\nvoid main() {}\n")
+    assert t29s1Diags(in without) == "BYN2002 unknown type `Uptime`\nBYN2002 unknown type `Uptime`\n"
+}

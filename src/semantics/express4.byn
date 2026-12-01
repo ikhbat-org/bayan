@@ -1110,6 +1110,8 @@ string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
 
 /// BinderExpressions.cs:2114 WhyNotDebugFormattable: as `whyNotFormattable`, under `as: .debug`: a struct formats when each of its fields does.
 string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
+    // `Uptime` has no `Display` but formats under `as: .debug` (spec 028 D-U9).
+    return null if t == builtinType(.uptime)
     if kindOf(t) == .structType && !t35TakesFormatSpec(ref c, for: t) {
         return null if listContains(in seen, by: t)
         seen.append(t)

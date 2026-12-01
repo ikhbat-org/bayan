@@ -114,6 +114,7 @@ public enum BuiltinFunction {
     fsRealPath
     timeNow
     timeFromNanos
+    uptimeNow
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

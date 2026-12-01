@@ -364,6 +364,15 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                     at: syntaxOfCall(ref c, from: in call),
                 )
             }
+            // `Uptime(x)` wraps nothing: BYN2206 for every `x` (spec 028 D-U6).
+            return t21BindConversion(
+                ref b,
+                through: ref c,
+                at: call.span,
+                to: type,
+                from: in call.args[0].value,
+                as: syntaxOfCall(ref c, from: in call),
+            ) if type == builtinType(.uptime) && call.args.length == 1 && call.args[0].name is null
         case .error:
             bindArgumentsForRecovery(ref b, through: ref c, for: in call)
             return recordSyntaxNode(

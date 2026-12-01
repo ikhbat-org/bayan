@@ -102,6 +102,7 @@ public enum BuiltinKind {
     fs
     time
     millis
+    uptime
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -190,6 +191,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 14: return .fs
         case 15: return .time
         case 16: return .millis
+        case 17: return .uptime
         default: return .path
     }
 }
@@ -695,6 +697,7 @@ string builtinName(BuiltinKind k) {
         case .fs: return "Fs"
         case .time: return "Time"
         case .millis: return "Millis"
+        case .uptime: return "Uptime"
         default: return "Path"
     }
 }
