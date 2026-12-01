@@ -26,6 +26,8 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
             return $"byn_str_eq({a}, {b})" if semantics.isString(t)
             return $"({a} == {b})"
         case .enumType: return $"({a} == {b})"
+        // A unit compares as its storage integer (spec 028 D-OQ1).
+        case .unitType: return $"({a} == {b})"
         case .builtin:
             return $"(({a}).id == ({b}).id)" if t == semantics.builtinType(.symbol)
             return $"({a} == {b})" if t == semantics.builtinType(.millis)
@@ -335,6 +337,11 @@ public string format(ref CCtx cc, from ref Ctx c, for Type t, at string v, to st
                     return $"byn_w_u64({w}, (uint64_t)({v}));"
             }
         case .errorSet or .errorUnion: return $"byn_w_error({w}, {v}.code);"
+        // A unit writes its value, then a space and its symbol when it has one (spec 028 R11).
+        case .unitType:
+            let value = format(ref cc, from: ref c, for: c.units[i].storage, at: v, to: w)
+            return value if c.units[i].symbol == ""
+            return $"{value} byn_w_str({w}, {stringLiteral($" {c.units[i].symbol}")});"
         case .enumType: return $"byn_w_str({w}, {enumNames(ref cc, from: ref c, for: i)}[{v}]);"
         case .builtin:
             if t == semantics.builtinType(.symbol) {
