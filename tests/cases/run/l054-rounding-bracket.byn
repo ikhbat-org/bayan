@@ -1,0 +1,234 @@
+// Law=L054: Rounding bracket
+// Spec 028 R8: for every value and every coarser unit of its family, floor <= rounded <= ceiling
+// and ceiling - floor is U(0) or U(1). Raw values are generated per pair: every value in
+// -300..=300 (0..=600 unsigned), k * factor plus offsets 0, +-1, +-half and +-half+-1 (the ties)
+// for k in -50..=50 (0..=100 unsigned), and the storage type's extremes.
+unit Ticks(tk): i64
+unit Trios(tr) = 3 tk
+unit Packets(pk): u64
+unit Dozens(dz) = 12 pk
+unit Grosses(gr) = 12 dz
+unit Bundles(bd) = 7 pk
+
+type Check = i64 -> bool
+type UCheck = u64 -> bool
+bool nsMicroseconds(i64 r) {
+    let x = Nanoseconds(r)
+    let lo = x.floor<Microseconds>()
+    let mid = x.rounded<Microseconds>()
+    let hi = x.ceiling<Microseconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Microseconds(0) || hi - lo == Microseconds(1))
+}
+bool nsMilliseconds(i64 r) {
+    let x = Nanoseconds(r)
+    let lo = x.floor<Milliseconds>()
+    let mid = x.rounded<Milliseconds>()
+    let hi = x.ceiling<Milliseconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Milliseconds(0) || hi - lo == Milliseconds(1))
+}
+bool nsSeconds(i64 r) {
+    let x = Nanoseconds(r)
+    let lo = x.floor<Seconds>()
+    let mid = x.rounded<Seconds>()
+    let hi = x.ceiling<Seconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Seconds(0) || hi - lo == Seconds(1))
+}
+bool nsMinutes(i64 r) {
+    let x = Nanoseconds(r)
+    let lo = x.floor<Minutes>()
+    let mid = x.rounded<Minutes>()
+    let hi = x.ceiling<Minutes>()
+    return lo <= mid && mid <= hi && (hi - lo == Minutes(0) || hi - lo == Minutes(1))
+}
+bool nsHours(i64 r) {
+    let x = Nanoseconds(r)
+    let lo = x.floor<Hours>()
+    let mid = x.rounded<Hours>()
+    let hi = x.ceiling<Hours>()
+    return lo <= mid && mid <= hi && (hi - lo == Hours(0) || hi - lo == Hours(1))
+}
+bool usMilliseconds(i64 r) {
+    let x = Microseconds(r)
+    let lo = x.floor<Milliseconds>()
+    let mid = x.rounded<Milliseconds>()
+    let hi = x.ceiling<Milliseconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Milliseconds(0) || hi - lo == Milliseconds(1))
+}
+bool usSeconds(i64 r) {
+    let x = Microseconds(r)
+    let lo = x.floor<Seconds>()
+    let mid = x.rounded<Seconds>()
+    let hi = x.ceiling<Seconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Seconds(0) || hi - lo == Seconds(1))
+}
+bool usMinutes(i64 r) {
+    let x = Microseconds(r)
+    let lo = x.floor<Minutes>()
+    let mid = x.rounded<Minutes>()
+    let hi = x.ceiling<Minutes>()
+    return lo <= mid && mid <= hi && (hi - lo == Minutes(0) || hi - lo == Minutes(1))
+}
+bool usHours(i64 r) {
+    let x = Microseconds(r)
+    let lo = x.floor<Hours>()
+    let mid = x.rounded<Hours>()
+    let hi = x.ceiling<Hours>()
+    return lo <= mid && mid <= hi && (hi - lo == Hours(0) || hi - lo == Hours(1))
+}
+bool msSeconds(i64 r) {
+    let x = Milliseconds(r)
+    let lo = x.floor<Seconds>()
+    let mid = x.rounded<Seconds>()
+    let hi = x.ceiling<Seconds>()
+    return lo <= mid && mid <= hi && (hi - lo == Seconds(0) || hi - lo == Seconds(1))
+}
+bool msMinutes(i64 r) {
+    let x = Milliseconds(r)
+    let lo = x.floor<Minutes>()
+    let mid = x.rounded<Minutes>()
+    let hi = x.ceiling<Minutes>()
+    return lo <= mid && mid <= hi && (hi - lo == Minutes(0) || hi - lo == Minutes(1))
+}
+bool msHours(i64 r) {
+    let x = Milliseconds(r)
+    let lo = x.floor<Hours>()
+    let mid = x.rounded<Hours>()
+    let hi = x.ceiling<Hours>()
+    return lo <= mid && mid <= hi && (hi - lo == Hours(0) || hi - lo == Hours(1))
+}
+bool sMinutes(i64 r) {
+    let x = Seconds(r)
+    let lo = x.floor<Minutes>()
+    let mid = x.rounded<Minutes>()
+    let hi = x.ceiling<Minutes>()
+    return lo <= mid && mid <= hi && (hi - lo == Minutes(0) || hi - lo == Minutes(1))
+}
+bool sHours(i64 r) {
+    let x = Seconds(r)
+    let lo = x.floor<Hours>()
+    let mid = x.rounded<Hours>()
+    let hi = x.ceiling<Hours>()
+    return lo <= mid && mid <= hi && (hi - lo == Hours(0) || hi - lo == Hours(1))
+}
+bool minHours(i64 r) {
+    let x = Minutes(r)
+    let lo = x.floor<Hours>()
+    let mid = x.rounded<Hours>()
+    let hi = x.ceiling<Hours>()
+    return lo <= mid && mid <= hi && (hi - lo == Hours(0) || hi - lo == Hours(1))
+}
+bool tkTrios(i64 r) {
+    let x = Ticks(r)
+    let lo = x.floor<Trios>()
+    let mid = x.rounded<Trios>()
+    let hi = x.ceiling<Trios>()
+    return lo <= mid && mid <= hi && (hi - lo == Trios(0) || hi - lo == Trios(1))
+}
+bool pkDozens(u64 r) {
+    let x = Packets(r)
+    let lo = x.floor<Dozens>()
+    let mid = x.rounded<Dozens>()
+    let hi = x.ceiling<Dozens>()
+    return lo <= mid && mid <= hi && (hi - lo == Dozens(0) || hi - lo == Dozens(1))
+}
+bool pkGrosses(u64 r) {
+    let x = Packets(r)
+    let lo = x.floor<Grosses>()
+    let mid = x.rounded<Grosses>()
+    let hi = x.ceiling<Grosses>()
+    return lo <= mid && mid <= hi && (hi - lo == Grosses(0) || hi - lo == Grosses(1))
+}
+bool dzGrosses(u64 r) {
+    let x = Dozens(r)
+    let lo = x.floor<Grosses>()
+    let mid = x.rounded<Grosses>()
+    let hi = x.ceiling<Grosses>()
+    return lo <= mid && mid <= hi && (hi - lo == Grosses(0) || hi - lo == Grosses(1))
+}
+bool pkBundles(u64 r) {
+    let x = Packets(r)
+    let lo = x.floor<Bundles>()
+    let mid = x.rounded<Bundles>()
+    let hi = x.ceiling<Bundles>()
+    return lo <= mid && mid <= hi && (hi - lo == Bundles(0) || hi - lo == Bundles(1))
+}
+void pair(string name, for i64 factor, by Check check) uses console, alloc {
+    let half = factor / 2
+    var count: i64 = 0
+    var failed: i64 = 0
+    var values: List<i64> = []
+    for r in -300..=300 {
+        values.append(r)
+    }
+    for k in -50..=50 {
+        for d in [half, -half, half - 1, half + 1, -half - 1, -half + 1, 0, 1, -1] {
+            values.append(k * factor + d)
+        }
+    }
+    for r in [9223372036854775807, 9223372036854775806, -9223372036854775807 - 1, -9223372036854775807] {
+        values.append(r)
+    }
+    for r in values {
+        count += 1
+        if !check(r) {
+            failed += 1
+            print($"L054 {name} fails at {r}")
+        }
+    }
+    print($"{name}: {count} values, {failed} failed")
+}
+
+void upair(string name, for u64 factor, by UCheck check) uses console, alloc {
+    let half = factor / 2
+    var count: i64 = 0
+    var failed: i64 = 0
+    var values: List<u64> = []
+    for r in 0..=600 {
+        values.append(u64(r))
+    }
+    for k in 0..=100 {
+        let base = u64(k) * factor
+        values.append(base)
+        values.append(base + 1)
+        values.append(base + half)
+        values.append(base + half + 1)
+        if base > 0 {
+            values.append(base - 1)
+            values.append(base - half)
+            values.append(base - half - 1)
+        }
+    }
+    values.append(18446744073709551615)
+    values.append(18446744073709551614)
+    for r in values {
+        count += 1
+        if !check(r) {
+            failed += 1
+            print($"L054 {name} fails at {r}")
+        }
+    }
+    print($"{name}: {count} values, {failed} failed")
+}
+
+void main() {
+    pair("ns->us", for: 1000, by: nsMicroseconds)
+    pair("ns->ms", for: 1000000, by: nsMilliseconds)
+    pair("ns->s", for: 1000000000, by: nsSeconds)
+    pair("ns->min", for: 60000000000, by: nsMinutes)
+    pair("ns->h", for: 3600000000000, by: nsHours)
+    pair("us->ms", for: 1000, by: usMilliseconds)
+    pair("us->s", for: 1000000, by: usSeconds)
+    pair("us->min", for: 60000000, by: usMinutes)
+    pair("us->h", for: 3600000000, by: usHours)
+    pair("ms->s", for: 1000, by: msSeconds)
+    pair("ms->min", for: 60000, by: msMinutes)
+    pair("ms->h", for: 3600000, by: msHours)
+    pair("s->min", for: 60, by: sMinutes)
+    pair("s->h", for: 3600, by: sHours)
+    pair("min->h", for: 60, by: minHours)
+    pair("tk->tr", for: 3, by: tkTrios)
+    upair("pk->dz", for: 12, by: pkDozens)
+    upair("pk->gr", for: 144, by: pkGrosses)
+    upair("dz->gr", for: 12, by: dzGrosses)
+    upair("pk->bd", for: 7, by: pkBundles)
+}
