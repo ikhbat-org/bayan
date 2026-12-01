@@ -343,7 +343,7 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     return uptimeBinary(
         ref b,
         through: ref c,
-        for: in e,
+        for: e,
         from: left,
         by: right,
         as: flags,
@@ -526,7 +526,7 @@ BExpr unitBinary(
 BExpr uptimeBinary(
     ref Binder b,
     through ref Ctx c,
-    for in parser.BinaryExpr e,
+    for parser.BinaryExpr e,
     from BExpr left,
     by BExpr right,
     as i64 flags
