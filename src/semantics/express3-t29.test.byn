@@ -418,3 +418,52 @@ test "express3 t29: an unsigned unit does not negate (spec 028 T13)" {
         """
     assert t028Diags(in c) == expected
 }
+
+test "express3 t29: a unit const folds through a finer conversion (spec 028 T18)" {
+    let text = """
+        const total: Milliseconds = 2s + 500ms
+        const quarters: i64 = 1s / 250ms
+
+        void main() {
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    var sb = StrBuf()
+    for k in 0..c.consts.length {
+        if (c.consts[k].value is { } v) && (c.consts[k].name == "total" || c.consts[k].name == "quarters") {
+            sb.append($"{c.consts[k].name}={bigText(v.integer)} ")
+        }
+    }
+    assert sb.finish() == "total=2500 quarters=4 "
+}
+
+test "express3 t29: a finer conversion of a constant that overflows is BYN2204 once (spec 028 T18)" {
+    let text = """
+        const big: Nanoseconds = 9_223_372_037s
+
+        void main() {
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2204 constant arithmetic overflows `Nanoseconds`
+
+        """
+    assert t028Diags(in c) == expected
+}
+
+test "express3 t29: a local's constant finer conversion that overflows is BYN2204 (spec 028 T18)" {
+    let text = """
+        void main() {
+            let x: Nanoseconds = 9_223_372_037s
+            let y: Nanoseconds = 3s
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2204 constant arithmetic overflows `Nanoseconds`
+
+        """
+    assert t028Diags(in c) == expected
+}

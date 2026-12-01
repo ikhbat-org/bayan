@@ -621,6 +621,34 @@ BExpr fold(ref Binder b, through ref Ctx c, for BExpr bound, from BExpr left, by
     return bound
 }
 
+/// A finer conversion of a constant unit carries value x scale, checked in the storage type (spec 028 R7); false
+/// when it overflows, reported as BYN2204 at the conversion.
+bool foldFinerUnit(ref Binder b, through ref Ctx c, for BExpr e) {
+    return true if boundKind(e) != .conversion || exprConstant(in c, for: e) is not null
+    let conv = c.bConversions[boundIndex(e)]
+    return true if conv.kind != .toFinerUnit
+    if (exprConstant(in c, for: conv.operand) is not { } k) {
+        return true
+    }
+    let to = c.units[typeIndex(conv.type)]
+    let storage = to.storage
+    return true if k.kind != .integer || kindOf(storage) != .primitive || !isInteger(storage)
+    let from = c.units[typeIndex(exprType(in c, for: conv.operand))]
+    let value = bigMul(k.integer, by: bigFromU64(from.scale / to.scale))
+    if !fits(value, for: primKindOf(typeIndex(storage))) {
+        report(
+            ref b,
+            through: ref c,
+            for: .constantOverflow,
+            at: conv.span,
+            by: (typeDisplay(ref c, by: conv.type), "", "", "", ""),
+        )
+        return false
+    }
+    setConstant(ref c, for: e, to: Constant { kind: .integer, integer: value })
+    return true
+}
+
 bool t19IsBareCase(in Ctx c, for BExpr e) {
     return c.bErrorVariants[boundIndex(e)].payload.length == 0 if boundKind(e) == .errorVariant
     if boundKind(e) == .conversion {

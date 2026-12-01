@@ -1,0 +1,4 @@
+const xs: Seconds[2] = [1s, 2s]
+
+void main() {
+}
