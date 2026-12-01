@@ -1,0 +1,7 @@
+error BYN3205: `Milliseconds` to `Seconds` loses precision
+
+  3 │     u += 500ms
+    │          ^^^^^
+    │
+  help: round explicitly: `500ms.floor<Seconds>()`, `500ms.ceiling<Seconds>()` or
+        `500ms.rounded<Seconds>()`
