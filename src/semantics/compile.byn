@@ -768,16 +768,18 @@ string t11CNameOf(string moduleName) {
 // ── Compilation.cs:184 Declare ───────────────────────────────────────────────
 
 void declare(ref Ctx c) {
-    t11DeclareBuiltinVariants(ref c, for: "IoError")
-    t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
     // The `core` time units and `Duration` (spec 028 R12, R13). The file joins the builtin module's list only while
-    // `declareUnits` reads it, so no pass over module files sees it.
+    // `declareUnits` reads it, so no pass over module files sees it. They come before the builtin variants, whose
+    // `IoError.timeout` payload is a `Duration` (R17).
     let core = t9Module(ref c)
     let coreFile = t9CoreUnits(ref c, by: core)
     declareFile(ref c, for: coreFile)
     c.modules[core].files.append(coreFile)
     declareUnits(ref c, for: core)
     let _ = c.modules[core].files.removeLast()
+    t9RunTimeoutIsDuration(ref c)
+    t11DeclareBuiltinVariants(ref c, for: "IoError")
+    t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
@@ -1025,15 +1027,15 @@ void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
                     code: c.errorVariants.length + 1,
                     doc: decl.value.variants[v].doc,
                 })
-                // A built-in payload field is a primitive or `Millis`: `invalidSequence(i64 at)`,
-                // `timeout(Millis after, string stdout, string stderr)`, `signaled(i32 signal, string stdout, string stderr)`.
+                // A built-in payload field is a primitive or `Duration`: `invalidSequence(i64 at)`,
+                // `timeout(Duration after, string stdout, string stderr)`, `signaled(i32 signal, string stdout, string stderr)`.
                 for field in decl.value.variants[v].fields {
                     var type = errorType()
                     switch field.type {
                         case .namedType(let n):
                             let typeName = t11Text(in c, from: file, at: n.value.path[0])
-                            type = typeName == "Millis" ? builtinType(.millis) : (primitiveByName(typeName)
-                                ?? panic("a built-in payload is a primitive or `Millis`"))
+                            type = typeName == "Duration" ? t9Type(ref c, for: "Nanoseconds") : (primitiveByName(typeName)
+                                ?? panic("a built-in payload is a primitive or `Duration`"))
                         default:
                             panic("a built-in payload is a named type")
                     }

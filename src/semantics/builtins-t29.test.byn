@@ -128,3 +128,26 @@ test "builtins t29: `Uptime.now()` binds to `uptimeNow` and returns `Uptime` (sp
     assert found
     assert t028LocalType(in c, for: "t") == builtinType(.uptime)
 }
+
+test "builtins t29: `Io.run` takes `timeout: Duration?` and `IoError.timeout` carries a `Duration` (spec 028 T35)" {
+    let text = """
+        void main() fails IoError {
+            let script: string[2] = ["-c", "true"]
+            let r = Io.run("sh", script.span, timeout: 2s) catch switch {
+                .timeout(let after, _, _) => {
+                    let d: Duration = after
+                    return
+                },
+                IoError e => return,
+            }
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    let run = t9Function(ref c, for: "Io.run")
+    assert c.locals[c.functions[run].parameters[5]].type == internOptional(ref c, by: ns)
+    let timeout = t9Variant(ref c, for: "IoError", by: "timeout")
+    assert c.locals[c.errorVariants[timeout].fields[0]].type == ns
+    assert t028LocalType(in c, for: "after") == ns
+}
