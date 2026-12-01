@@ -236,3 +236,39 @@ test "conversions t29: finer units convert implicitly (028 T12)" {
     assert implicit(ref c, from: tiny, to: huge) is null
     assert common(ref c, for: huge, as: mid) == mid
 }
+
+test "conversions t29: the Millis bridge converts to Duration and lifts, and goes no further (028 T36, deleted by T43)" {
+    let text = """
+        void p0(Duration? x) {}
+
+        void p1(Duration x) {}
+
+        void main() {
+            p0(Millis(5))
+            p1(Millis(5))
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    let millis = builtinType(.millis)
+    assert implicit(ref c, from: millis, to: ns) == .toFinerUnit
+    assert implicit(ref c, from: millis, to: internOptional(ref c, by: ns)) == .toOptional
+    // The lift scales first: a `toFinerUnit` from `Millis` sits under each argument.
+    var scaled = 0
+    for conv in c.bConversions {
+        if conv.kind == .toFinerUnit && exprType(in c, for: conv.operand) == millis {
+            scaled += 1
+        }
+    }
+    assert scaled == 2
+    // `Duration` does not convert back, `Milliseconds` is not bridged, and `Millis` and `Duration` have no common type.
+    assert implicit(ref c, from: ns, to: millis) is null
+    assert implicit(ref c, from: millis, to: t29s1Type(in c, for: "Milliseconds")) is null
+    assert common(ref c, for: millis, as: ns) == -1
+    assert common(ref c, for: ns, as: millis) == -1
+    let back = t29s1Compile("void main() {\n    let m: Millis = 1ns\n}\n")
+    assert t29s1Diags(in back) == "BYN2202 expected `Millis`, found `Nanoseconds`\n"
+    let mixed = t29s1Compile("void main() {\n    let x = Millis(1) + 1ns\n}\n")
+    assert t29s1Diags(in mixed) == "BYN2208 `+` cannot be applied to `Millis` and `Nanoseconds`\n"
+}
