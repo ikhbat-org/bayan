@@ -2882,21 +2882,26 @@ bool createdByTree(ref TraceJudge judge, at string path) {
 /// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
 /// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
 /// for before making it, no read outside (owner 2026-12-01, Q1293 (b)), and prints `EXCUSED: <part> <path>` for review;
-/// any other is UNDECLARED as `missing`, unless a later read of it printed it already.
+/// any other is UNDECLARED, as `created-then-read` when the run made it later (outside `tmp/`, or by a bare O_CREAT) and
+/// as `missing` when it never did, unless a later read of it printed it already.
 void laterLookups(ref TraceJudge judge) uses alloc, console {
     var unmade = List<string>()
+    var hows = List<string>()
     var excused = List<string>()
     for i in 0..judge.lookups.length {
         let path = judge.lookups[i]
         let rel = shownPath(ref judge, for: path)
-        if rel.startsWith("tmp/") && createdByTree(ref judge, at: path) {
+        let mine = createdByTree(ref judge, at: path)
+        if rel.startsWith("tmp/") && mine {
             excused.append(rel)
         } else {
             unmade.append(rel)
+            hows.append((mine || judge.made.contains(path)) ? "created-then-read" : "missing")
         }
     }
-    for rel in unmade {
-        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: "missing")
+    for i in 0..unmade.length {
+        let rel = unmade[i]
+        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: hows[i])
     }
     for rel in excused { print($"EXCUSED: {judge.part} {rel}") }
 }
@@ -5927,6 +5932,16 @@ test "verify ends each UNDECLARED line with how the part touched the path: read,
     assert(l.code == 1)
     assert(outLines(l.text).length == 2)
     assert(outLines(l.text)[0] == "UNDECLARED: golden docs/notes.md read")
+    // a failed lookup outside tmp/ the part then made (mkdir, O_CREAT, a rename's target) is not missing
+    let probed = traceFixture("t13a-how-probed", as: "4242  stat(\"docs/t13a-dir\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"docs/t13a-dir\", 0755) = 0\n4242  stat(\"docs/t13a-new.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"docs/t13a-new.txt\", O_WRONLY|O_CREAT, 0644) = 3\n4242  stat(\"docs/t13a-moved.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  rename(\"docs/t13a-new.txt\", \"docs/t13a-moved.txt\") = 0\n")
+    let pr = verifyAt(probed, at: ".")
+    let prl = outLines(pr.text)
+    print(pr.text)
+    assert(pr.code == 1)
+    assert(prl.length == 6)
+    assert(prl[0] == "UNDECLARED: golden docs/t13a-dir created-then-read")
+    assert(prl[2] == "UNDECLARED: golden docs/t13a-new.txt created-then-read")
+    assert(prl[4] == "UNDECLARED: golden docs/t13a-moved.txt created-then-read")
 }
 
 test "verify bars a part whose trace holds a <... ??? resumed> line, which strace could not name (T13a, R11)" {
