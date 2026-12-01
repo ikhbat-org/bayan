@@ -22,11 +22,11 @@ Totals before this branch: scripts 14421, parity 7632, bayan 2959, golden 176, r
 | bootstrap/bayan.c, bayan-rt.c, bayan-rt.h, README.md | scripts | 4 | declare `bootstrap` | scripts/ci/bootstrap-check.test.sh:45, prose-check.sh:26 |
 | CHANGELOG.md, README.md, VERSION, global.json, .zig-version, tests/windows-known-failures.txt, .gitattributes, .gitignore | scripts | 8 | declare each | check.sh (h), prose-check.sh:20,26, install-dotnet.test.sh, install-zig.test.sh, known-failures.test.sh, git |
 | tmp/<name>-test*/.git/objects/* missing, created-then-read (git object writes in a repo the test made) | scripts, parity | part of the tmp/ rows | verifier gap, fixed | git writes `tmp_obj_*` (O_EXCL) then `link()`s it; the link branch of tracedCall marked every link foreign, so `createdDirs` refused the whole made repository. Fixed: a hard link of a file the run made stays the run's |
-| tmp/parity/<class>/<case>/... under a made class dir | parity | ~6600 after the fix | verifier gap, Needs decision | one symlink (git's `symlink("testing", .git/tXXX)` probe, or the cli-cli audit cases' `d/alias.byn`, `..` links) flips `createdDirs` of every made ancestor up to tmp/parity; every later rename source is then not own and its target foreign. R3 created-first, (b) `laterLookups` and `scratch` all miss it: the paths were made by the run but sit under a poisoned dir |
+| tmp/parity/<class>/<case>/... under a made class dir | parity | ~6600 after the fix | verifier gap; picked: run in the scratch (done) | one symlink (git's `symlink("testing", .git/tXXX)` probe, or the cli-cli audit cases' `d/alias.byn`, `..` links) flips `createdDirs` of every made ancestor up to tmp/parity; every later rename source is then not own and its target foreign. R3 created-first, (b) `laterLookups` and `scratch` all miss it: the paths were made by the run but sit under a poisoned dir |
 | tmp/cli/* | golden | most of 176 | verifier gap (same cascade, not traced) | cli cases that make links |
-| tmp/zig-global read | scripts | 8092 | Needs decision | scripts/ci/env.sh:12 sets it to the checkout's tmp/zig-global, which predates the run |
-| tmp/cache/v1/runtime/*, tmp/golden-programs/* | bayan | most of 2959 | Needs decision | src/driver/build.byn:757 (goldenEnv, BAYAN_CACHE tmp/cache), src/driver/goldenprograms.byn:5-6: cross-run caches that predate the run (mkdir EEXIST) |
-| .git reads and misses | scripts, parity | many | Needs decision | git in the tests reads the checkout's own repository |
+| tmp/zig-global read | scripts | 8092 | picked (a): fresh per recorded run (done) | scripts/ci/env.sh:12 sets it to the checkout's tmp/zig-global, which predates the run |
+| tmp/cache/v1/runtime/*, tmp/golden-programs/* | bayan | most of 2959 | picked (a); Needs decision (src change) | src/driver/build.byn:757 (goldenEnv, BAYAN_CACHE tmp/cache), src/driver/goldenprograms.byn:5-6: cross-run caches that predate the run (mkdir EEXIST) |
+| .git reads and misses | scripts, parity | many | picked (c); Needs decision | git in the tests reads the checkout's own repository |
 | tmp/bootstrap-check-test* missing | scripts | 1337 | not classified | not traced on this branch |
 | package.byn, build.zig, csharp, a, a.byn, evals/.git, evals/HEAD, work/.gitattributes, tests/.gitattributes missing | all | ~15 | real undeclared, no row | upward project and git discovery lookups of paths that do not exist; a row would key nothing |
 | bootstrap/*.gch missing | scripts | 3 | real undeclared, no row | cc's precompiled-header probe beside each header |
@@ -35,15 +35,31 @@ Totals before this branch: scripts 14421, parity 7632, bayan 2959, golden 176, r
 | out/test, Log, C:\w\X/tmp, C:\s/main | bayan | 4 | real undeclared, no row | test blocks probing relative and Windows-shaped paths that do not exist |
 | .cache/bayan created-then-read | scripts | 1 | not classified | |
 
-Verdict counts: declare 11 classes (18 rows); verifier gap 3 (1 fixed); Needs decision 4 (plus the cascade); real undeclared 5, no row; not classified 2.
+Verdict counts: declare 11 classes (18 rows); verifier gap 3 (hard link fixed, symlink-read hole fixed, parity cascade moved to the scratch); picked 4 (zig-global and parity done; .git and golden-programs under Needs decision); real undeclared 5, no row; not classified 2.
 
-## Fix
+## Fixes
 
-tools/selfhost/result-cache.byn, tracedCall's link branch: `link`/`linkat` of a source that is not foreign and that createdByTree excuses does not mark the target foreign. A hard link holds bytes the run wrote and is never a directory, so no `..` passes through it. A symlink, or a hard link of a file the run did not make, still marks it. Kept trace tests/cases/result-cache/hard-link.trace; test "a hard link to a file the tree made keeps the made directory the tree's; one to an older file does not (020 wp1 undeclared, R3)". Without the `own` check, MERGE_HEAD comes back UNDECLARED and the test fails.
+- tools/selfhost/result-cache.byn, tracedCall's link branch: `link`/`linkat` of a source that is not foreign and that createdByTree excuses does not mark the target foreign. A hard link holds bytes the run wrote and is never a directory, so no `..` passes through it. A symlink, or a hard link of a file the run did not make, still marks it. Kept trace tests/cases/result-cache/hard-link.trace; test "a hard link to a file the tree made keeps the made directory the tree's; one to an older file does not (020 wp1 undeclared, R3)". Without the `own` check, MERGE_HEAD comes back UNDECLARED and the test fails.
+- tools/selfhost/result-cache.byn, createdByTree: a foreign path (or one below a foreign path) is refused before the exact `created` check. Every link's own path is in `created`, so a read through a run-made symlink to a file that predates the run (`notes/secret.md`) was excused. A call on the link itself (lstat, readlink: `own`) is still the run's. Kept trace symlink-read.trace; test "a read through a symlink the tree made is no read of the tree's own; the readlink of it is (020 wp1 undeclared, R3)". With the old order, verify exits 0 on the trace. Expect UNDECLARED counts to rise on the next wp1 run.
+
+## Picks (round 2)
+
+Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unavailable.
+
+| Class | Pick | Done here | Critic's risk |
+| --- | --- | --- | --- |
+| 1 tmp/zig-global | (a) fresh `ZIG_GLOBAL_CACHE_DIR` per recorded run | tools/selfhost/result-record.byn tracedRun sets it to `<scratch>/zig-global` in the part's env, before scripts/test.sh sources scripts/ci/env.sh, which keeps a caller's value (env.sh:9). Unrecorded runs keep tmp/zig-global. L071 test clause | every recorded run pays one cold libc and compiler_rt build; env.sh:4-5 records such rebuilds past the 300 s per-case limit (ci run 44276585184). The first golden or scripts case that links can time out and record a false failure: watch the next wp1 run |
+| 2 .git | (c) throwaway repos | no test changed; see Needs decision | a clone of the checkout reads .git again; a test git without `GIT_CEILING_DIRECTORIES` and isolated config reads outside its scratch |
+| 3 tmp/cache, tmp/golden-programs | (a) per-run dirs | not done; see Needs decision | goldenprograms.byn hard-codes the dir; R6 names only `BAYAN_CACHE` |
+| 4 symlink cascade | run the parity work dirs in the scratch | scripts/parity/run.sh takes `BAYAN_PARITY_DIR` (default tmp/parity); the recorder sets it to `<scratch>/parity`, where verify resolves links on disk (result-cache.byn `physicalPath`/`linkPath`). L071 test clause | text folding (option (b)) would excuse `link/..` reads landing in a pre-existing tmp/parity: not taken. Golden tmp/cli links are not moved |
 
 ## Needs decision
 
-- tmp/zig-global. (a) The recorder gives each run a fresh ZIG_GLOBAL_CACHE_DIR in its scratch (tools/selfhost/result-record.byn, outside this branch): sound, but each run rebuilds libc and compiler_rt. (b) Excuse it: unsound, because a zig cache hit hides the toolchain reads. (c) Declare it as an input: the key changes on every run.
-- .git. (a) Declare `.git`: the key changes on every commit. (b) Excuse the checkout's .git: unsound for tests whose result depends on history (refs, `dev`). (c) Run git-reading tests on a clone in scratch: a test change.
-- tmp/cache and tmp/golden-programs. (a) The bayan part uses a BAYAN_CACHE and golden-programs dir under the recorder scratch (R6): sound, but slower. (b) Excuse them: unsound, because a stale program hides compiler reads.
-- Symlink cascade under a made directory. (a) On unlink of a foreign symlink, clear `createdDirs` flags no other foreign path holds (needs a count per directory): sound for git's probe, since nothing resolves through the link after it is gone. Lookups made while it existed were already judged. It does not cover the cli-cli audit cases, whose `..` links stay. (b) Excuse the paths a rename makes from a bare O_CREAT temp under a poisoned dir: unsound once a `..` link can fold the temp's path onto an old file. (c) Leave it: thousands of rows per night.
+- .git (class 2). The scripts-part tests that read the checkout's own .git need its real index or history, so a throwaway repo would test something else:
+  - scripts/ci/bash32-parse.test.sh:124, scripts/ci/windows-paths.test.sh:36, scripts/ci/input-blobs.test.sh:15: `git ls-files` of the checkout (the tracked set is what they check).
+  - scripts/ci/bootstrap-check.test.sh:72 (`git rev-parse dev`), scripts/evals/llm-eval.test.sh:8 and every test that runs scripts/pinned-bayan.sh: they build the commit `dev` names.
+  - scripts/ci/script-tests.sh itself checks `dev` before the run.
+  - Tests that make their own repo under tmp/ (pre-push, pre-merge, pre-commit, freeze-check, golden-commit-check, bootstrap-fresh, open-dev-pr, reexport-check) read only their repo once the hard-link fix holds, except for git's upward discovery from a directory with no repo; setting `GIT_CEILING_DIRECTORIES` there needs the wp1 trace to name which ones do it.
+  - Options: (a) declare `.git`: the key changes on every commit. (b) Excuse it: unsound for history-dependent results. (c) Declare `.git/index` plus the refs these tests name: needs a verifier change to key part of .git.
+- tmp/golden-programs and tmp/cache (class 3). src/driver/goldenprograms.byn:190 hard-codes `tmp/golden-programs`, and R6 names only `BAYAN_CACHE`. A per-run directory needs a `src/` change (a setting the recorder can point at its scratch), a bootstrap regen and an R6 change. Until then the bayan part stays barred, which fails safe. Excusing the dirs is unsound: a stale program hides compiler reads.
+- Golden tmp/cli links (the class 4 cascade outside parity): the golden runner's cli case dirs stay under tmp/cli. Moving them into the scratch needs a `src/driver` change.

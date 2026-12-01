@@ -2824,7 +2824,8 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         }
         return
     }
-    let mine = createdByTree(ref judge, at: path)
+    // a call on a link the tree made (`own`: lstat, readlink) reads the link itself, the tree's own text
+    let mine = createdByTree(ref judge, at: path) || (own && judge.created.contains(path) && !foreignAt(ref judge, at: Path.directoryName(path) ?? ""))
     if kind == "read" && !mine {
         judge.reads[kept(path)] = true
     }
@@ -2860,14 +2861,15 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
 /// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
 /// (`foreign`: a rename can bring a whole old tree in, a link reads whatever it points at), and for every path below a
 /// made directory that holds such a link anywhere (`createdDirs` true): paths are folded as text, so `<dir>/link/../x`
-/// arrives here as `<dir>/x`.
+/// arrives here as `<dir>/x`. A foreign path is refused before the exact one: the tree created a link's own path, but a
+/// read through it reads what it points at.
 bool createdByTree(ref TraceJudge judge, at string path) {
+    return false if foreignAt(ref judge, at: path)
     return true if judge.created.contains(path)
     return false if judge.createdDirs.length == 0
     var found = false
     var p = path
     while true {
-        return false if judge.foreign.contains(p)
         let parent = Path.directoryName(p) ?? ""
         break if parent == "" || parent == p
         if judge.createdDirs.contains(parent) {
@@ -2877,6 +2879,19 @@ bool createdByTree(ref TraceJudge judge, at string path) {
         p = parent
     }
     return found
+}
+
+/// Whether `path` or a directory above it is `foreign` (moved or linked in by the tree).
+bool foreignAt(ref TraceJudge judge, at string path) {
+    return false if judge.foreign.length == 0
+    var p = path
+    while p != "" {
+        return true if judge.foreign.contains(p)
+        let parent = Path.directoryName(p) ?? ""
+        break if parent == p
+        p = parent
+    }
+    return false
 }
 
 /// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
@@ -2896,7 +2911,8 @@ void laterLookups(ref TraceJudge judge) uses alloc, console {
             excused.append(rel)
         } else {
             unmade.append(rel)
-            hows.append((mine || judge.made.contains(path)) ? "created-then-read" : "missing")
+            // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
+            hows.append((mine || judge.made.contains(path) || judge.created.contains(path)) ? "created-then-read" : "missing")
         }
     }
     for i in 0..unmade.length {
@@ -6094,6 +6110,17 @@ test "a hard link to a file the tree made keeps the made directory the tree's; o
     assert(lines.length == 2)
     assert(lines[0] == "UNDECLARED: golden tmp/t020-linked/HEAD missing")
     assert(lines[1] == "bar\tgolden\tread tmp/t020-linked/HEAD outside the declared inputs")
+}
+
+test "a read through a symlink the tree made is no read of the tree's own; the readlink of it is (020 wp1 undeclared, R3)" {
+    // the link's own path is created, but its target (notes/secret.md) predates the run
+    let r = verifyAt(Path.fullPath(keptTrace("symlink-read")), at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNDECLARED: golden tmp/t020-sym/s read")
+    assert(lines[1] == "bar\tgolden\tread tmp/t020-sym/s outside the declared inputs")
 }
 
 test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
