@@ -1,0 +1,8 @@
+error BYN2229: module-level `const` array `xs` must hold literal numbers, `bool`s, `rune`s or
+`string`s
+
+  1 │ const xs: Seconds[2] = [1s, 2s]
+    │           ^^^^^^^^^^
+    │
+  help: write `const T[N] xs = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only
+        literals or constants inside
