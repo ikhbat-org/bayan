@@ -371,6 +371,16 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
                 at: syntaxOfCall(ref c, from: in call),
             )
+        case .unitType:
+            // `U(x)` wraps, converts or reports as a cast does (spec 028 D-U6).
+            return t21BindConversion(
+                ref b,
+                through: ref c,
+                at: call.span,
+                to: type,
+                from: in call.args[0].value,
+                as: syntaxOfCall(ref c, from: in call),
+            ) if call.args.length == 1 && call.args[0].name is null
         case .primitive:
             return t21BindConversion(
                 ref b,
