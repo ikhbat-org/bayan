@@ -4450,10 +4450,19 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     let hit = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
     print(hit.text) unless hit.text.startsWith("hit golden ")
     assert(hit.code == 0 && hit.text.startsWith("hit golden "))
+    var unsetRecorded = 0
     for row in envRows {
         let name = stripped(columns(row)[1])
         var env = t10Env(fix.store, at: path)
         let now = name == "PATH" ? path : (Env.get(name) ?? "")
+        // a variable unset when the pass was recorded, now set empty: unset and empty are two keys
+        if name != "PATH" && Env.get(name) is null {
+            unsetRecorded += 1
+            env[name] = ""
+            let e = t10Run(tool, by: lookup, as: env)
+            print($"row env {name} empty: {e.text}") unless e.text == "miss golden: no entry for the current key"
+            assert(e.code == 0 && e.text == "miss golden: no entry for the current key")
+        }
         // one change of the value: the same driver by another name, a set value extended, an unset one set
         var value = now == "" ? "t10" : $"{now}:t10"
         value = $"{Path.directoryName(exe) ?? "."}/./{Path.fileName(exe)}" if name == "BAYAN_EXE"
@@ -4465,9 +4474,17 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
         continue if now == ""
         env[name] = null
         let u = t10Run(tool, by: lookup, as: env)
-        print($"row env {name} unset: {u.text}") unless u.text.startsWith("miss golden: ")
-        assert(u.code == 0 && u.text.startsWith("miss golden: "))
+        // a variable the key cannot be computed without: unset, lookup prints the tool's own line for it
+        var want = "miss golden: no entry for the current key"
+        want = "miss golden: key unavailable: BAYAN_EXE is not set" if name == "BAYAN_EXE"
+        want = "miss golden: key unavailable: toolchain zig: `zig` not found on PATH" if name == "PATH"
+        print($"row env {name} unset: {u.text}") unless u.text == want
+        assert(u.code == 0 && u.text == want)
+        // set and unset differ: a key unavailable line is not the set value's miss
+        assert(want == r.text || u.text != r.text)
     }
+    // the tests-only rows are never set here, so the empty-against-unset rows ran
+    assert(unsetRecorded > 0)
     let hostFiles: List<string> = ["cpus", "version", "build"]
     for file in hostFiles {
         let before = read(Path.combine(host, file))
