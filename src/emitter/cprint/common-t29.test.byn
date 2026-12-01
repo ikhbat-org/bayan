@@ -31,12 +31,12 @@ test "cprint t29: key and cType of builtin, error, text view, dyn ref and range 
         semantics.BuiltinKind.formatSpec,
         semantics.BuiltinKind.symbol,
         semantics.BuiltinKind.time,
-        semantics.BuiltinKind.millis,
+        semantics.BuiltinKind.uptime,
         semantics.BuiltinKind.ioStream,
     ] {
         keys.append($"{key(ref c, for: semantics.builtinType(k))} ")
     }
-    assert keys.finish() == "arena strbuf process panic formatspec sym time millis iostream "
+    assert keys.finish() == "arena strbuf process panic formatspec sym time uptime iostream "
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.ioStream)) == "int32_t"
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.ioInput)) == "int32_t"
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.hex)) == "bynt_iostream"

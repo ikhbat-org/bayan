@@ -448,7 +448,7 @@ byn_str* byn_args(int* argc, char** argv);
 #define BYN_IO_IS_DIRECTORY 9u
 /* detail-carrying: writes *detail (the signal number), field 0 of `IoError.signaled(i32 signal, string stdout, string stderr)`. */
 #define BYN_IO_SIGNALED 10u
-/* `IoError.timeout(Millis after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
+/* `IoError.timeout(Duration after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
  * captured streams are in `*out`, as for `BYN_IO_SIGNALED`. */
 #define BYN_IO_TIMEOUT 11u
 /* `Utf8Error.invalidSequence(i64 at)`: no runtime detail; `bynh_utf8_decode` writes it. */
