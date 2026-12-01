@@ -154,14 +154,16 @@ test "binder t29: unit declarations take their family, storage and scale (spec 0
         """
     let c = t29s1Compile(text)
     assert t29s1Diags(in c) == ""
-    let grams = makeType(.unitType, at: 0)
-    assert c.units[0].familyRoot == grams && c.units[0].scale == 1 && c.units[0].storage == prim(.i64)
-    assert c.units[1].familyRoot == grams && c.units[1].scale == 1000 && c.units[1].storage == prim(.i64)
-    assert c.units[2].familyRoot == grams && c.units[2].scale == 1_000_000 && c.units[2].isPublic
-    assert c.units[2].symbol == "" && !c.units[1].isPublic
-    assert c.units[3].storage == prim(.u32)
-    assert c.units[5].familyRoot == makeType(.unitType, at: 4) && c.units[5].storage == prim(.u64)
-    assert c.units[5].scale == 10_000_000_000_000_000_000
+    // The six `core` time units come first (spec 028 T8).
+    let o = 6
+    let grams = makeType(.unitType, at: o)
+    assert c.units[o].familyRoot == grams && c.units[o].scale == 1 && c.units[o].storage == prim(.i64)
+    assert c.units[o + 1].familyRoot == grams && c.units[o + 1].scale == 1000 && c.units[o + 1].storage == prim(.i64)
+    assert c.units[o + 2].familyRoot == grams && c.units[o + 2].scale == 1_000_000 && c.units[o + 2].isPublic
+    assert c.units[o + 2].symbol == "" && !c.units[o + 1].isPublic
+    assert c.units[o + 3].storage == prim(.u32)
+    assert c.units[o + 5].familyRoot == makeType(.unitType, at: o + 4) && c.units[o + 5].storage == prim(.u64)
+    assert c.units[o + 5].scale == 10_000_000_000_000_000_000
 }
 
 test "binder t29: unit declarations with a bad storage, factor, symbol or cycle (spec 028 T7)" {
@@ -187,5 +189,6 @@ test "binder t29: unit declarations with a bad storage, factor, symbol or cycle 
 
         """
     assert t29s1Diags(in c) == expected
-    assert isError(c.units[6].storage) && isError(c.units[7].storage)
+    let o = 6
+    assert isError(c.units[o + 6].storage) && isError(c.units[o + 7].storage)
 }
