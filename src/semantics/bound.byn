@@ -222,6 +222,8 @@ public enum ConversionKind {
     narrow
     toFunction
     toDynRef
+    /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
+    toFinerUnit
 }
 
 /// C# `IterationKind`.
