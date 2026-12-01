@@ -413,7 +413,7 @@ test "express3 t29: an unsigned unit does not negate (spec 028 T13)" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2208 `-` cannot be applied to `Packets` and `u32`; `Packets` stores the unsigned `u32`; only a unit with signed storage negates
+        BYN2208 `-` cannot be applied to `Packets`; `Packets` stores the unsigned `u32`; only a unit with signed storage negates
 
         """
     assert t028Diags(in c) == expected
