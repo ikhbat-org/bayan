@@ -1,0 +1,6 @@
+405700 mkdir("tmp/t020-sym", 0777) = 0
+405700 symlink("../../notes/secret.md", "tmp/t020-sym/s") = 0
+405700 readlink("tmp/t020-sym/s", "../../notes/secret.md", 4096) = 21
+405700 openat(AT_FDCWD, "tmp/t020-sym/s", O_RDONLY) = 3
+405700 close(3) = 0
+405700 +++ exited with 0 +++

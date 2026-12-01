@@ -25,3 +25,5 @@ created-first case:
 - hard-link.trace — git's object write in a repository the run made (an `O_EXCL` `tmp_obj_*`, `link` to its object
   name, `unlink`; from the wp1 scripts trace) and a later lookup there, none a read outside; then a `link` of a file
   the run never made into another made directory, whose later lookup stays UNDECLARED (R3)
+- symlink-read.trace — a `symlink` the run made to a file that predates it: the `readlink` of the link is the run's own,
+  the read through it is UNDECLARED (R3)
