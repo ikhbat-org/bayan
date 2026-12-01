@@ -227,6 +227,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1289. **0.4.0 audit 07 #3/#4 (fix/audit-040-highs-2): a writable `Span` from a value that is not a writable place.** The fix checks the operand of every `List`/array → `Span` argument conversion, and of every non-span slice, with the rule a direct element write uses. Besides `let` places it now rejects temporaries (`fill(make())`, accepted on dev) and map values (`fill(m["a"])`; `m["a"][0] = 9` was already BYN2106 on dev). Spec §5 (`List<T>` → `Span<T>`, implicit only as a function argument) does not say which operands qualify. *Conservative option in force:* rejected, pinned by `tests/cases/diag/span-arg-not-a-place`. *Other option:* accept temporaries, since a write into a dropped value harms nothing. Status: open.
 
+### Q1306
+
+1306. **020 undeclared inputs still barred (fix/020-declare-inputs).** Five classes of read cannot be declared or excused soundly without a choice; each is listed with its options under *Needs decision* in `docs/specs/020-test-result-cache/020-undeclared-classes.md`: (1) tests that read the checkout's own `.git` (declare `.git`, excuse it, or key `.git/index` plus named refs); (2) `tmp/golden-programs` and `tmp/cache` (a per-run directory needs a `src/` setting, a bootstrap regen and an R6 change); (3) the linker's cwd lookups of `-lm`, `-lc`, `-lgcc`, `-lgcc_s`, `libgcc_s.so.1`; (4) the pinned compiler cache `<main checkout>/.cache/bayan`; (5) the golden runner's `tmp/cli` link cascade (needs a `src/driver` change). *Conservative option in force:* all five stay UNDECLARED, so the parts that hit them stay barred from the cache (fails safe). Status: open.
+
 
 ## Self-hosting ports (specs 009 and 010)
 
