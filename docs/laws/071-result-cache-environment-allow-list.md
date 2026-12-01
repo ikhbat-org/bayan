@@ -7,7 +7,7 @@ release: unscheduled
 sources: spec 020 R4
 kind: guard
 scope: scripts/test.sh (`scrubbed`, the `env -i` path), tools/selfhost/result-record.byn (the `Io.run` `env:` path)
-proof: scripts/test.test.sh, tools/selfhost/result-record.byn
+proof: scripts/test.test.sh
 check: bash scripts/test.test.sh && bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tools/selfhost/result-record.byn --only 'L071:'
 ---
 
