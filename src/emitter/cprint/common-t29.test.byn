@@ -101,3 +101,10 @@ test "cprint t29: a unit's cType and key are its storage type's" {
     assert key(ref c, for: grams) == "i64"
     assert key(ref c, for: packets) == "u32"
 }
+
+test "cprint t29: Uptime's cType is int64_t (spec 028 R14)" {
+    var c = t29Ctx("void main() {}\n")
+    var cc = CCtx {}
+    assert cType(ref cc, from: ref c, for: semantics.builtinType(.uptime)) == "int64_t"
+    assert key(ref c, for: semantics.builtinType(.uptime)) == "uptime"
+}
