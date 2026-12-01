@@ -1,0 +1,7 @@
+// Law=L057: Effect boundary for `Uptime` and `Duration`
+// Spec 028 R14: a public caller of `Uptime.now()` without `uses clock` is rejected with BYN6002.
+import std.time
+
+public Uptime leak() => Uptime.now()
+
+public Duration since(Uptime start) => Uptime.now() - start

@@ -1,0 +1,19 @@
+// Law=L055: Monotonicity of `Uptime`
+// Spec 028 R14, R16: 100 000 consecutive `Uptime.now()` readings in one run never decrease; the first reading that
+// goes back is printed with its index.
+import std.time
+
+void main() uses clock, console {
+    let count = 100_000
+    var last = Uptime.now()
+    var decreases = 0
+    for i in 0..count {
+        let now = Uptime.now()
+        if now < last {
+            print($"reading {i} went back by {last - now}") if decreases == 0
+            decreases += 1
+        }
+        last = now
+    }
+    print($"readings {count} decreases {decreases}")
+}
