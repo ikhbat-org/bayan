@@ -741,11 +741,20 @@ string t11CNameOf(string moduleName) {
 void declare(ref Ctx c) {
     t11DeclareBuiltinVariants(ref c, for: "IoError")
     t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
+    // The `core` time units and `Duration` (spec 028 R12, R13). The file joins the builtin module's list only while
+    // `declareUnits` reads it, so no pass over module files sees it.
+    let core = t9Module(ref c)
+    let coreFile = t9CoreUnits(ref c, by: core)
+    declareFile(ref c, for: coreFile)
+    c.modules[core].files.append(coreFile)
+    declareUnits(ref c, for: core)
+    let _ = c.modules[core].files.removeLast()
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
         }
         declareUnits(ref c, for: m)
+        t11LoadCoreUnits(ref c, from: coreFile, by: m)
     }
     // Before any signature names a `union error … except .c`, whose cases must already exist.
     for m in copyIds(in c.moduleOrder) {
@@ -913,6 +922,24 @@ Work t11CopyWork(in Work w) => Work {
 }
 
 // ── Compilation.cs:244 DeclareBuiltinVariants ────────────────────────────────
+
+/// Adds each type `coreFile` declares (the `core` units and `Duration`) to module `m`'s table, so `m` names them without
+/// an `import` (spec 028 R12, R13); a type `m` declares under the same name keeps it.
+void t11LoadCoreUnits(ref Ctx c, from FileId coreFile, by ModId m) {
+    let core = c.files[coreFile].module
+    for d in 0..c.files[coreFile].unit.members.length {
+        var name = TextSpan { start: 0, length: 0 }
+        switch c.files[coreFile].unit.members[d] {
+            case .unitDecl(let u): name = u.value.name
+            case .typeAliasDecl(let a): name = a.value.name
+            default: continue
+        }
+        let text = t11Text(in c, from: coreFile, at: name)
+        if !c.modules[m].types.contains(text) {
+            c.modules[m].types[text] = c.modules[core].types[text]
+        }
+    }
+}
 
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
 /// to 11 directly; `Utf8Error` follows (12). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
