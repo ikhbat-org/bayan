@@ -14,6 +14,7 @@
 #   volatile  value: a system path verification ignores (R11, R27; T13a)
 #   never     value: a part that is never recorded or reused (R11; T13a)
 #   bar       value: a part barred by a failed verification or shadow comparison, as the nightly job prints it (R15, R27)
+# `bar` rows are R11's known-flaky list as well as its never-cache list.
 env	BAYAN_EXE	scripts/test.sh runs every part with this driver and src/driver/golden.byn starts its workers and case programs with it; the binary's content is keyed by R2, its path here
 env	CC	scripts/test.sh decides whether the runtime part runs or is skipped from it (no $CC, cc or zig)
 env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts part runs with it
