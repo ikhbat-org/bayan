@@ -7,6 +7,8 @@ release: unscheduled
 sources: spec 028 R14, R16
 kind: property
 scope: runtime/bayan-rt.c
+proof: tests/cases/run/l055-uptime-monotonic.byn
+check: bash runtime/tests/run.sh && bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'run/l055-'
 ---
 
 ## Statement
@@ -20,3 +22,6 @@ let a = Uptime.now()
 let b = Uptime.now()
 // b - a >= 0ns must hold (R14); a run where b < a is the counterexample
 ```
+
+## Proof notes
+Mutation: negated the macOS `byn_uptime_now` return in runtime/bayan-rt.c (and regenerated src/driver/runtime.byn); run/l055-uptime-monotonic printed `reading 0 went back by 42 ns` instead of `readings 100000 decreases 0`, and runtime/tests/uptime-clock.c failed with `bracket: before 2874724098945000 reading -2874724098956916 after 2874724098956958`.
