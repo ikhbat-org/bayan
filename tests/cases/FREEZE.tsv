@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	930
-cases	run	400
+cases	run	402
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -48716,6 +48716,7 @@ file	e66466d28535f3c8c113489084ba0ac10fe95743	tests/cases/run/const-string-array
 file	5a4e808846d1ce499f2662f56b3d6a46894025a5	tests/cases/run/control-flow.stdout
 file	bf298f65bc9f77f2bcd65ef49ef6a06101cd5d50	tests/cases/run/conversions.stdout
 file	2f4186b9aed098c9ad043a354c9667e755f21ba0	tests/cases/run/copy-default-allocator.stdout
+file	36c7afad66a163a4ed458709951f688404231ad6	tests/cases/run/core-time-units.stdout
 file	4506d47d89093979f54dcea1bce1624460293d8c	tests/cases/run/csharp-primitive-names.stdout
 file	384178740a4f70bf64aee37a0b2906473bd73fc3	tests/cases/run/ctor-init-control.stdout
 file	326601965a748fc84ec97d3df775e7c6e10ad888	tests/cases/run/ctor-init0-method.stdout
@@ -48735,6 +48736,7 @@ file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/distinct-field-ref
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/division-by-zero.exitcode
 file	93cd67d0adb76ccdb710255059b755172d14fc42	tests/cases/run/division-by-zero.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/division-by-zero.stdout
+file	6f735e3c0fe24950b1fd40b71d75d68d34e4f183	tests/cases/run/duration-pure.stdout
 file	2fb73a07ec2d7b737fbb6c160ff8bc78dadb6930	tests/cases/run/dyn-ref-argument-plain-field.stdout
 file	dc0f58b713ba701b74d1944a9ec3b9b009ac994e	tests/cases/run/dyn-ref-dispatch.stdout
 file	121c0f1fff652aa19f433234bf4945c90816b10c	tests/cases/run/dyn-ref-fails.stdout
