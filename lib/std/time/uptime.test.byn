@@ -1,6 +1,19 @@
 // Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
 
+import std.time
+
 test "a std.time module sees the core time units and Duration with no other import" {
     let d: Duration = 2s + 250ms
     assert d == 2_250_000_000ns
+}
+
+test "a later Uptime reading minus an earlier one is not negative" {
+    let a = Uptime.now()
+    let b = Uptime.now()
+    assert b - a >= 0ns
+}
+
+test "adding and then subtracting a Duration gives the same Uptime" {
+    let t = Uptime.now()
+    assert t + 5s - 5s == t
 }

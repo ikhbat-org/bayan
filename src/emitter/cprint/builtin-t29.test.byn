@@ -308,3 +308,44 @@ test "builtin t29: the rounding methods call bynh_unit_N helpers, each defined o
     assert count == 1
     assert cc.helpers["bynh_unit_rounded_u32"].body.startsWith("static uint32_t bynh_unit_rounded_u32(uint32_t x, uint64_t f) {")
 }
+
+string btUptimeSource() {
+    return """
+        import std.time
+
+        Uptime later(Uptime a, to Duration d) {
+            return a + d
+        }
+
+        Uptime earlier(Uptime a, to Seconds s) {
+            return a - s
+        }
+
+        Duration elapsed(Uptime a, from Uptime b) {
+            return a - b
+        }
+
+        bool before(Uptime a, to Uptime b) {
+            return a < b
+        }
+
+        bool same(Uptime a, to Uptime b) {
+            return a == b
+        }
+
+        void main() {}
+
+        """
+}
+
+test "builtin t29: Uptime operators are i64's checked helpers and compare as integers (spec 028 R15)" {
+    var c = btCompile(btUptimeSource())
+    assert btErrors(in c) == ""
+    var cc = CCtx { packageRoot: c.packageRoot }
+    assert btEmit(ref cc, from: ref c, for: "later") == "byn_add_i64(p_a, p_d, byn_file_0, 4)"
+    assert btEmit(ref cc, from: ref c, for: "earlier") == "byn_sub_i64(p_a, byn_mul_i64(p_s, 1000000000, byn_file_0, 8), byn_file_0, 8)"
+    assert btEmit(ref cc, from: ref c, for: "elapsed") == "byn_sub_i64(p_a, p_b, byn_file_0, 12)"
+    assert btEmit(ref cc, from: ref c, for: "before") == "(p_a < p_b)"
+    assert btEmit(ref cc, from: ref c, for: "same") == "(p_a == p_b)"
+    assert equalHelper(ref cc, from: ref c, for: semantics.builtinType(.uptime), at: "a", to: "b") == "(a == b)"
+}

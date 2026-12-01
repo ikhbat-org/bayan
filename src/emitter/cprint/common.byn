@@ -48,6 +48,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .symbol: return "byn_sym"
                 case .time: return "byn_time"
                 case .millis: return "int64_t"
+                // `Uptime` is its signed 64-bit nanosecond count (spec 028 R14).
+                case .uptime: return "int64_t"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
         case .textView: return "byn_text_view"
@@ -92,6 +94,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .symbol: return "sym"
                 case .time: return "time"
                 case .millis: return "millis"
+                case .uptime: return "uptime"
                 default: return "iostream"
             }
         case .structType:
