@@ -17,7 +17,7 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return null
     }
     return .widen if kindOf(a) == .primitive && kindOf(t) == .primitive && isWidening(a, to: t)
-    return .toFinerUnit if isFinerUnit(ref c, for: t, as: a) || isMillisBridge(ref c, from: a, to: t)
+    return .toFinerUnit if isFinerUnit(ref c, for: t, as: a)
     if kindOf(t) == .optional {
         let inner = c.optionalTypes[typeIndex(t)]
         let lift = implicit(ref c, from: a, to: inner)
@@ -136,14 +136,6 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     return .toFunction
 }
 
-/// The bridge of spec 028 D-U2: a `Millis` converts implicitly to `Duration` (x 1 000 000, `.toFinerUnit`) and lifts
-/// into `Duration?`, so the driver's `Io.run(…, timeout: Millis(n))` compiles until T43 deletes `Millis` and this.
-bool isMillisBridge(ref Ctx c, from Type a, to Type t) {
-    return false if a != builtinType(.millis) || kindOf(t) != .unitType
-    let u = c.units[typeIndex(t)]
-    return u.name == "Nanoseconds" && unitIsCore(ref c, by: u.module)
-}
-
 /// Unit `f` is finer than unit `u` (spec 028 D-U4): one family, and `f`'s scale divides `u`'s and differs from it.
 bool isFinerUnit(ref Ctx c, for Type f, as Type u) {
     return false if kindOf(f) != .unitType || kindOf(u) != .unitType
@@ -175,7 +167,6 @@ ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
     return .numericCast if isNumeric(a) && isNumeric(t)
     return .charToInteger if a == prim(.char) && isInteger(t)
     return .integerToChar if isInteger(a) && t == prim(.char)
-    return .widen if a == builtinType(.millis) && t == prim(.i64)
     return null
 }
 
@@ -194,8 +185,6 @@ Type common(ref Ctx c, for Type a, as Type b) {
         // fallback (spec 026 R5).
         return c.functionTypes[typeIndex(a)].marked.length > 0 || c.functionTypes[typeIndex(a)].markedSets.length > 0 ? a : b
     }
-    // The `Millis` bridge converts arguments only; it does not make `Millis` and `Duration` common (T43 deletes it).
-    return -1 if isMillisBridge(ref c, from: a, to: b) || isMillisBridge(ref c, from: b, to: a)
     if (implicit(ref c, from: a, to: b) is { } ab) {
         return b if ab != .fromNever
     }

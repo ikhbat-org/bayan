@@ -613,11 +613,7 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
         case .widen: return $"(({cType(ref cc, from: ref c, for: to)}){v})"
         // Coarser to finer unit (spec 028 R7): times the exact scale ratio, trapping on overflow.
         case .toFinerUnit:
-            // The `Millis` bridge (spec 028 D-U2): milliseconds to `Duration` nanoseconds, until T43 deletes it.
-            var scale = u64(1000000)
-            if from != semantics.builtinType(.millis) {
-                scale = c.units[i64(from & 0xFFFFFFFF)].scale / c.units[i64(to & 0xFFFFFFFF)].scale
-            }
+            let scale = c.units[i64(from & 0xFFFFFFFF)].scale / c.units[i64(to & 0xFFFFFFFF)].scale
             let n = intSuffix(storageOf(c, for: to))
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
