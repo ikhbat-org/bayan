@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	930
-cases	run	392
+cases	run	394
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49173,6 +49173,8 @@ file	bceec5ab039c69f8aa3893b51669669a2710fc17	tests/cases/run/unions.stdout
 file	a7d8df5701dd85cef793285a50288962281d3f12	tests/cases/run/unique-checker-clean.stdout
 file	66fc7923f9fad1e41dbf4c4c24f350ea056e045a	tests/cases/run/unique-move.stdout
 file	d7e86c70c84442b82ff97a88827dfe6c7c087969	tests/cases/run/unique-return.stdout
+file	71e6d6a35bb1761137d58596b0f6aba2b0ca0e12	tests/cases/run/unit-format.stdout
+file	814ccfee2df1908e26f5b53f091f6a3cc750e3cc	tests/cases/run/unit-map-const.stdout
 file	1af6f7e9dd6f2406120847b02d297f6f9350d0d7	tests/cases/run/unit-rounding.stdout
 file	c1f140239463a644c2e098c8ad03c664f58fe752	tests/cases/run/untrusted-clean-facts.stdout
 file	ffa2e01f28e498a3260f72bc0bf8ef21304b0b79	tests/cases/run/untrusted-trust.stdout
