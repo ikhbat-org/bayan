@@ -1,0 +1,3 @@
+import std.time
+
+public Uptime stamp() => Uptime.now()
