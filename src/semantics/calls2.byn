@@ -708,6 +708,15 @@ BExpr bindBuiltinMethodCall(
     by string name
 ) {
     var m = method(ref c, for: exprType(in c, for: receiver), by: name) ?? panic("bindBuiltinMethodCall: no method")
+    if m.member is .unitFloor or .unitCeiling or .unitRounded {
+        let target = unitRoundingTarget(ref b, through: ref c, for: in call, from: exprType(in c, for: receiver), by: name)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        ) if isError(target)
+        m.returns = target
+    }
     if m.member == .stringParts && call.args.length > 0 {
         let sep = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         b.prebound[call.args[0].span.start] = sep
@@ -888,6 +897,48 @@ BExpr bindBuiltinMethodCall(
     )
     setSyntaxFlags(ref c, for: n, to: syntaxCall)
     return n
+}
+
+/// The unit `U` of `t.floor<U>()`, `t.ceiling<U>()` or `t.rounded<U>()` when it is strictly coarser than `t`'s unit
+/// `from` (spec 028 D-U5); otherwise BYN2023 for a missing type argument or BYN2244 with the reason, and an error type.
+Type unitRoundingTarget(ref Binder b, through ref Ctx c, for in parser.CallExpr call, from Type from, by string name) {
+    var target = errorType()
+    switch call.callee {
+        case .memberExpr(let callee):
+            if callee.value.typeArgs.length != 1 {
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .wrongTypeArgumentCount,
+                    at: call.span,
+                    by: (name, "1", $"{callee.value.typeArgs.length}", "", ""),
+                    help: $"name the coarser unit to round to: `{name}<U>()`",
+                )
+                return errorType()
+            }
+            target = resolveType(ref b, through: ref c, for: in callee.value.typeArgs[0])
+        default: return errorType()
+    }
+    return target if isError(target)
+    let fromName = typeDisplay(ref c, by: from)
+    let toName = typeDisplay(ref c, by: target)
+    var why = ""
+    if kindOf(target) != .unitType {
+        why = $"`{toName}` is not a unit"
+    } else if c.units[typeIndex(target)].familyRoot != c.units[typeIndex(from)].familyRoot {
+        why = $"`{toName}` and `{fromName}` are in different families"
+    } else if target == from {
+        why = $"remove the call; the value is already `{toName}`"
+    } else if c.units[typeIndex(target)].scale == c.units[typeIndex(from)].scale {
+        why = $"`{toName}` has the scale of `{fromName}`; no rounding is needed"
+    } else if isFinerUnit(ref c, for: target, as: from) {
+        why = $"`{toName}` is finer than `{fromName}` and converts implicitly: `let t: {toName} = …`"
+    } else if !isFinerUnit(ref c, for: from, as: target) {
+        why = $"neither of `{toName}` and `{fromName}` is a whole multiple of the other"
+    }
+    return target if why == ""
+    report(ref b, through: ref c, for: .unitFamilyMismatch, at: call.span, by: (toName, fromName, "", "", ""), help: why)
+    return errorType()
 }
 
 /// BinderCalls.cs:858 IsDefaultable: whether `map.slot` can insert a default `t`: numbers, `bool`, `rune`, `string`,

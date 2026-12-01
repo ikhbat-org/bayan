@@ -1417,6 +1417,16 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                 mutating: true,
             } if name == "take"
                 && t9IsUnique(ref c, for: c.optionalTypes[i])
+        // `t.floor<U>()`, `t.ceiling<U>()`, `t.rounded<U>()`: `bindBuiltinMethodCall` checks `U` and returns it (spec 028 D-U5).
+        case .unitType:
+            switch name {
+                case "floor":
+                    return BuiltinMethod { member: .unitFloor, parameters: List<BuiltinParameter>(), returns: type }
+                case "ceiling":
+                    return BuiltinMethod { member: .unitCeiling, parameters: List<BuiltinParameter>(), returns: type }
+                case "rounded":
+                    return BuiltinMethod { member: .unitRounded, parameters: List<BuiltinParameter>(), returns: type }
+            }
         default: return null
     }
     return null
