@@ -142,3 +142,39 @@ test "calls2 t29: `mutableSpan()` of a constant static array" {
     let text = "const k = [1, 2, 3]\n\nvoid main() {\n    let s = k.mutableSpan()\n    print($\"{s.length}\")\n}\n"
     assert t29s0Same(t29s0Diags(text), as: "BYN2106 47+1 cannot modify this value;")
 }
+
+test "calls2 t29: `floor`, `ceiling` and `rounded` to a coarser unit (spec 028 T15)" {
+    let text = """
+        void main() {
+            let a = 1500ms.floor<Seconds>()
+            let b = 1500ms.ceiling<Seconds>()
+            let c = 1500ms.rounded<Seconds>()
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t028Diags(in c) == ""
+    let s = t29s1Type(in c, for: "Seconds")
+    assert t028LocalType(in c, for: "a") == s
+    assert t028LocalType(in c, for: "b") == s
+    assert t028LocalType(in c, for: "c") == s
+}
+
+test "calls2 t29: `floor` of a number and to an unordered unit (spec 028 T15)" {
+    let text = """
+        unit Bits(b): i64
+        unit Two(tw) = 2 b
+        unit Three(th) = 3 b
+
+        void main() {
+            let n = 5.floor<Seconds>()
+            let u = 5tw.floor<Three>()
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2003 `floor` is not a member of `i32`
+        BYN2244 `Three` is not a coarser unit in the family of `Two`; neither of `Three` and `Two` is a whole multiple of the other
+
+        """
+    assert t028Diags(in c) == expected
+}
