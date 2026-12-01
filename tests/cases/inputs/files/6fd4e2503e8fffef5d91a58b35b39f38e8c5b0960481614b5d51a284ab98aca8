@@ -1,0 +1,5 @@
+import std.time
+
+void main() uses clock {
+    let start = Uptime.now()
+}

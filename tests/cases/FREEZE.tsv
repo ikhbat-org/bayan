@@ -1,6 +1,6 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4492
+cases	cli	4493
 cases	diag	980
 cases	diag-json	2
 cases	emit	3
@@ -1616,6 +1616,9 @@ file	b70c012eacba2667b0ba7de115154c17ba6c900b	tests/cases/cli/SelfhostDefaultT12
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT12Tests/ThreeManifestTargetsAreBuilt/expected.stderr
 file	c0f0b1092ec922ab98d501fe75d255eb5457d240	tests/cases/cli/SelfhostDefaultT12Tests/ThreeManifestTargetsAreBuilt/expected.stdout
 file	dcd4f424a5bd5796994e37769ee8d0e97a1927c7	tests/cases/cli/SelfhostDefaultT12Tests/ThreeManifestTargetsAreBuilt/expected.tree
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDefaultT12Tests/UptimeOnWasm32/expected.exitcode
+file	a85aee8f980c7a05d5a1718cc596c270dce3183e	tests/cases/cli/SelfhostDefaultT12Tests/UptimeOnWasm32/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT12Tests/UptimeOnWasm32/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT12Tests/WithoutGitThereIsNoSource/expected.exitcode
 file	d4c51c989940ab41f965f6f53db49169e7a6fca4	tests/cases/cli/SelfhostDefaultT12Tests/WithoutGitThereIsNoSource/expected.inputs
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT12Tests/WithoutGitThereIsNoSource/expected.stderr

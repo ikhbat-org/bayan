@@ -1211,6 +1211,7 @@ test "diag t2: format matches string.Format" {
     want.append(
         "BYN4002\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
     )
+    want.append("BYN4003\ttarget `a0` has no monotonic clock that counts suspend time\n")
     want.append("BYN5001\t`a0` changes `this`; name it `a1`\n")
     want.append("BYN5002\t`a0` reads as state but modifies `this`\n")
     want.append("BYN5003\t`trya0` must return `a1?` or `bool`; it is derived from `a2() fails`\n")
@@ -1529,6 +1530,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append(
         "BYN4002\t0\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
     )
+    want.append("BYN4003\t0\ttarget `{0}` has no monotonic clock that counts suspend time\n")
     want.append("BYN5001\t0\t`{0}` changes `this`; name it `{1}`\n")
     want.append("BYN5002\t0\t`{0}` reads as state but modifies `this`\n")
     want.append("BYN5003\t0\t`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`\n")

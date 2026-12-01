@@ -88,6 +88,34 @@ public (string os, string arch) hostTargetSplit(string target) uses alloc {
     return (os: "", arch: "")
 }
 
+/// Spec 028 R16: BYN4003 at the first `Uptime.now()` when the build target's OS (the host's for a null target) has no
+/// monotonic clock that counts suspend time. An allowlist: `wasm32` (`wasi`) and any free-form OS fail.
+void checkUptimeTarget(ref Ctx c) uses alloc {
+    var os = Target.os
+    if (c.target is { } buildTarget) {
+        os = hostTargetSplit(buildTarget).os
+    }
+    return if os is "linux" or "macos" or "windows"
+    for m in 0..c.modules.length {
+        for fn in copyIds(in c.modules[m].allFunctions) {
+            continue if c.functions[fn].body == -1
+            for node in descendants(in c, for: c.functions[fn].body) {
+                continue if boundKind(node) != .call
+                let i = boundIndex(node)
+                continue if c.functions[c.bCalls[i].function].builtin != .uptimeNow
+                report(
+                    ref c,
+                    for: .noSuspendingClock,
+                    from: c.functions[fn].file,
+                    at: c.bCalls[i].span,
+                    by: (a0: c.target ?? Target.os, a1: "", a2: "", a3: "", a4: ""),
+                )
+                return
+            }
+        }
+    }
+}
+
 /// The C# `_testCases` value: the arguments of the test's first `@cases` attribute (`attribute`) that are cases.
 public struct TestCases {
     public i64       attribute
@@ -276,6 +304,7 @@ Ctx t2Create(
     buildLexicon(ref c)
     declare(ref c)
     bindAll(ref c)
+    checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.
     // (blocked: Q573) Untested: no current path produces a repeated diagnostic until T12's `checkOverloads` lands.
