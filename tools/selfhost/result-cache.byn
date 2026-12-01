@@ -2633,6 +2633,8 @@ struct TraceJudge {
     List<string> volatiles
     List<string> writes
     Map<string, bool> created
+    Map<string, bool> createdDirs
+    Map<string, bool> foreign
     Map<string, bool> reads
     Map<string, bool> reported
     Map<string, bool> marked
@@ -2738,10 +2740,11 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         }
         return
     }
-    if kind == "read" && !judge.created.contains(path) {
+    let mine = createdByTree(ref judge, at: path)
+    if kind == "read" && !mine {
         judge.reads[path] = true
     }
-    return if judge.created.contains(path)
+    return if mine
     if judge.top != "" && within(path, at: judge.top) && path != judge.top {
         let rel = $"{path[judge.top.length + 1..path.length]}"
         for group in judge.declared {
@@ -2757,6 +2760,43 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         return if path == allowed || within(path, at: allowed)
     }
     traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row")
+}
+
+/// Whether the tree made `path` itself (R3): it created that exact path first (as before), or `path` lies below a
+/// directory one of its `mkdir` calls made (a `mkdir` that succeeds proves the directory was not there, so nothing below
+/// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
+/// (`foreign`: a rename can bring a whole old tree in, a link reads whatever it points at), and for every path below a
+/// made directory that holds such a link anywhere (`createdDirs` true): paths are folded as text, so `<dir>/link/../x`
+/// arrives here as `<dir>/x`.
+bool createdByTree(ref TraceJudge judge, at string path) {
+    return true if judge.created.contains(path)
+    return false if judge.createdDirs.length == 0
+    var found = false
+    var p = path
+    while true {
+        return false if judge.foreign.contains(p)
+        let parent = Path.directoryName(p) ?? ""
+        break if parent == "" || parent == p
+        if judge.createdDirs.contains(parent) {
+            return false if judge.createdDirs[parent]
+            found = true
+        }
+        p = parent
+    }
+    return found
+}
+
+/// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
+/// one (`createdByTree`).
+void markForeign(ref TraceJudge judge, at string path) uses alloc {
+    judge.foreign[path] = true
+    var p = path
+    while true {
+        let parent = Path.directoryName(p) ?? ""
+        return if parent == "" || parent == p
+        judge.createdDirs[parent] = true if judge.createdDirs.contains(parent)
+        p = parent
+    }
 }
 
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
@@ -2850,6 +2890,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
             judge.created[path] = true
+            judge.createdDirs[path] = false
             observed(ref judge, for: "create", at: path, by: true)
         }
         return
@@ -2862,6 +2903,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if moved != "" {
             judge.created[moved] = true
+            markForeign(ref judge, at: moved)
             observed(ref judge, for: "create", at: moved, by: true)
         }
         return
@@ -2878,6 +2920,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if link != "" {
             judge.created[link] = true
+            markForeign(ref judge, at: link)
             observed(ref judge, for: "create", at: link, by: true)
         }
         return
@@ -3110,6 +3153,8 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         volatiles: List<string>(),
         writes: List<string>(),
         created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -3164,6 +3209,8 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         volatiles: List<string>(),
         writes: List<string>(),
         created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -5241,6 +5288,43 @@ test "verify judges a read after a bare O_CREAT open, which may have opened a fi
     assert(lines.length == 2)
     assert(lines[0] == "UNDECLARED: golden docs/x.txt")
     assert(lines[1] == "bar\tgolden\tread docs/x.txt outside the declared inputs")
+}
+
+test "verify excuses a read below a directory the tree made, even of a file a bare O_CREAT wrote (T13a, R3)" {
+    let t = traceFixture("t13a-made-dir", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/sub\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_RDONLY) = 3\nclose(3) = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/b.txt\", {st_mode=S_IFREG|0644, st_size=1, ...}, 0) = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "verify golden: 2 reads, 0 exec, 0 lookup-failed, 0 list, 1 writes, 2 creates, 0 network, every read declared")
+    // the same read with no mkdir above it is still undeclared: the bare O_CREAT may have opened a file already there
+    let bare = traceFixture("t13a-no-dir", as: "openat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_RDONLY) = 3\n")
+    let b = verifyAt(bare, at: ".")
+    print(b.text)
+    assert(b.code == 1)
+    assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/sub/a.case")
+    // a failed mkdir (the directory was there) excuses nothing below it
+    let failed = traceFixture("t13a-mkdir-exists", as: "mkdir(\"tmp/t13a-fresh\", 0755) = -1 EEXIST (File exists)\nopenat(AT_FDCWD, \"tmp/t13a-fresh/old.txt\", O_RDONLY) = 3\n")
+    let f = verifyAt(failed, at: ".")
+    print(f.text)
+    assert(f.code == 1)
+    assert(outLines(f.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/old.txt")
+}
+
+test "a made directory excuses nothing below a link or a rename into it, nor a folded path beside the link (T13a, R3)" {
+    // through a symlink the tree made: the read lands on what it points at
+    let link = traceFixture("t13a-link", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/sub\", 0755) = 0\nsymlink(\"../../docs\", \"tmp/t13a-fresh/d\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/d/secret.md\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/x.txt\", O_RDONLY) = 3\n")
+    let l = verifyAt(link, at: ".")
+    print(l.text)
+    assert(l.code == 1)
+    assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/d/secret.md"))
+    // `d/../sub/x.txt` is folded as text to this path, so a directory holding a link excuses nothing below it
+    assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/sub/x.txt"))
+    // a tree renamed in keeps its old files
+    let moved = traceFixture("t13a-rename", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nrename(\"tmp/t13a-old\", \"tmp/t13a-fresh/moved\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/moved/f.txt\", O_RDONLY) = 3\n")
+    let m = verifyAt(moved, at: ".")
+    print(m.text)
+    assert(m.code == 1)
+    assert(m.text.contains("UNDECLARED: golden tmp/t13a-fresh/moved/f.txt"))
 }
 
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
