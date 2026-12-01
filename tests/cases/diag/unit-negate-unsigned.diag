@@ -1,4 +1,4 @@
-error BYN2208: `-` cannot be applied to `Packets` and `u32`
+error BYN2208: `-` cannot be applied to `Packets`
 
   4 │     let p = -Packets(1)
     │             ^^^^^^^^^^^
