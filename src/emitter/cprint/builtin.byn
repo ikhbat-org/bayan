@@ -571,8 +571,10 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
     }
 }
 
-/// A unit's storage type (spec 028 R1: a unit is its storage at run time); any other type is itself.
+/// A unit's storage type (spec 028 R1: a unit is its storage at run time), `i64` for `Uptime` (R14); any other type is
+/// itself.
 Type storageOf(Ctx c, for Type t) {
+    return semantics.prim(.i64) if t == semantics.builtinType(.uptime)
     return semantics.kindOf(t) == .unitType ? c.units[i64(t & 0xFFFFFFFF)].storage : t
 }
 
