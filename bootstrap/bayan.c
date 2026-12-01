@@ -243279,7 +243279,7 @@ break_1:;
     {
         int64_t detail = 0;
         byn_process proc = {0};
-        t6 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), bynh_span_list_str(l0_args), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){true, byn_mul_i64(((int64_t)INT64_C(60000)), 1000000, byn_file_104, 3954)}), &proc, &detail) };
+        t6 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), bynh_span_list_str(l0_args), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){true, byn_mul_i64(((int64_t)60000), 1000000, byn_file_104, 3954)}), &proc, &detail) };
         if (t6.code == 0) t7 = proc;
         if (t6.code == UINT32_C(10)) t6.p.e10.signal = (int32_t)detail;
         if (t6.code == UINT32_C(10)) { t6.p.e10.stdout_ = proc.out; t6.p.e10.stderr_ = proc.err; }
