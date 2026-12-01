@@ -1,0 +1,4 @@
+void main() {
+    let s = "abc"
+    let t = s.copy<i64>()
+}
