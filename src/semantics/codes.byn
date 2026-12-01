@@ -218,7 +218,9 @@ enum SemaCode {
     movedWhileBorrowed
     unusedValue
     duplicateErrorCase
+    bareLiteralForUnit
     bareLiteralForDistinct
+    coarserUnitImplicit
     ruleTargetNotField
     literalNeedsTry
     checkedFieldAssignment
@@ -503,7 +505,9 @@ string codeText(SemaCode code) => code switch {
     .movedWhileBorrowed          => "BYN3006",
     .unusedValue                 => "BYN3201",
     .duplicateErrorCase          => "BYN3202",
+    .bareLiteralForUnit          => "BYN3203",
     .bareLiteralForDistinct      => "BYN3204",
+    .coarserUnitImplicit         => "BYN3205",
     .ruleTargetNotField          => "BYN3206",
     .literalNeedsTry             => "BYN3207",
     .checkedFieldAssignment      => "BYN3208",
@@ -788,7 +792,9 @@ string messageFormat(SemaCode code) => code switch {
     .movedWhileBorrowed => "`{0}` is moved while {1} still borrows it",
     .unusedValue => "the value of this `{0}` is unused",
     .duplicateErrorCase => "`{0}` and `{1}` both have a case `{2}`",
+    .bareLiteralForUnit => "`{0}` has no unit; `{1}` needs a unit literal",
     .bareLiteralForDistinct => "`{0}` is not a `{1}`",
+    .coarserUnitImplicit => "`{0}` to `{1}` loses precision",
     .ruleTargetNotField => "`at .{0}` names no field of `{1}`",
     .literalNeedsTry => "a literal of `{0}` can fail its `requires`; write `try {0} {{ … }}`",
     .checkedFieldAssignment => "fields of `{0}` cannot be assigned one at a time; its `requires` are checked at construction",

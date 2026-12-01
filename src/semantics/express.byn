@@ -235,9 +235,22 @@ BExpr convert(
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
         }
+        // `Seconds` to `Duration?` scales to the inner unit first, then lifts (spec 028 R13).
+        var operand = value
+        let liftedTo = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
+        if kind == .toOptional && isFinerUnit(ref c, for: liftedTo, as: vt) {
+            operand = t17SameSyntax(
+                ref c,
+                for: addConversion(
+                    ref c,
+                    from: BConversion { span: at, operand: value, type: liftedTo, kind: .toFinerUnit },
+                ),
+                from: value,
+            )
+        }
         let converted = t17SameSyntax(
             ref c,
-            for: addConversion(ref c, from: BConversion { span: at, operand: value, type: target, kind: kind }),
+            for: addConversion(ref c, from: BConversion { span: at, operand: operand, type: target, kind: kind }),
             from: value,
         )
         if (exprConstant(in c, for: value) is { } cConst) && kind == .widen {
@@ -292,6 +305,44 @@ BExpr convert(
             hasFix: true,
             fixSpan: span,
             fixReplacement: $"{sName}({text})",
+        )
+        return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+    }
+
+    let unitTarget = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
+    if kindOf(unitTarget) == .unitType
+            && (exprConstant(in c, for: value) is { } kBare)
+            && kBare.kind == .integer
+            && isInteger(vt) {
+        let u = c.units[typeIndex(unitTarget)]
+        let text = t15Text(in c, from: b.file, at: span)
+        let withSymbol = u.symbol != "" && hasSyntax(in c, for: value, by: syntaxLiteral)
+        let fix = withSymbol ? $"{text}{u.symbol}" : $"{u.name}({text})"
+        report(
+            ref b,
+            through: ref c,
+            for: .bareLiteralForUnit,
+            at: span,
+            by: (text, u.name, "", "", ""),
+            help: $"write `{fix}`",
+            hasFix: true,
+            fixSpan: span,
+            fixReplacement: fix,
+        )
+        return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+    }
+
+    if isFinerUnit(ref c, for: vt, as: unitTarget) {
+        let name = c.units[typeIndex(unitTarget)].name
+        let text = t15Text(in c, from: b.file, at: span)
+        let floor = $"`{text}.floor<{name}>()`"
+        report(
+            ref b,
+            through: ref c,
+            for: .coarserUnitImplicit,
+            at: span,
+            by: (typeDisplay(ref c, by: vt), name, "", "", ""),
+            help: $"round explicitly: {floor}, `{text}.ceiling<{name}>()` or `{text}.rounded<{name}>()`",
         )
         return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
     }
