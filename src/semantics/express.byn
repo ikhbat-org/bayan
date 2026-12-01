@@ -238,7 +238,9 @@ BExpr convert(
         // `Seconds` to `Duration?` scales to the inner unit first, then lifts (spec 028 R13).
         var operand = value
         let liftedTo = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
-        if kind == .toOptional && isFinerUnit(ref c, for: liftedTo, as: vt) {
+        // The `Millis` bridge scales the same way until T43 deletes it (D-U2).
+        if kind == .toOptional
+                && (isFinerUnit(ref c, for: liftedTo, as: vt) || isMillisBridge(ref c, from: vt, to: liftedTo)) {
             operand = t17SameSyntax(
                 ref c,
                 for: addConversion(
