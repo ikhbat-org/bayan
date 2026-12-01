@@ -1,0 +1,4 @@
+error BYN2241: `Gills` and `Grams` both use the symbol `g`
+
+  2 │ unit Gills(g): i64
+    │            ^

@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	931
+cases	diag	936
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15070,6 +15070,11 @@ file	0d114cc59735a43b426ebfb99f2b4cdb8365d69d	tests/cases/diag/unit-scale-overfl
 file	74a2d37552a37a433883bba51c488dcfcf61d8a3	tests/cases/diag/unit-scale-unknown.diag
 file	b93e2030244960d96c017e00208800fa60b04295	tests/cases/diag/unit-scale-zero.diag
 file	b68f79d6dff84580345cf77ad33b686a95a077af	tests/cases/diag/unit-storage-float.diag
+file	626ca98a83e08196c9cae12c87cce685b7a2d3c8	tests/cases/diag/unit-symbol-builtin-f.diag
+file	52ab524e5aa0f3ea3e405fe44d0e05e6af47c32d	tests/cases/diag/unit-symbol-core-micro.diag
+file	265c6ce15eea6be58e43b9b47949db428a3c4780	tests/cases/diag/unit-symbol-core-s.diag
+file	e2df5abf32c48245d7b34d3d70e14a31f2fbcca7	tests/cases/diag/unit-symbol-duplicate.diag
+file	635cf21c678a07b111fcde963c7dd44b44ba0e07	tests/cases/diag/unit-symbol-import-pt/main.diag
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag
