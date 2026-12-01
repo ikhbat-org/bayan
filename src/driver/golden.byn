@@ -910,7 +910,7 @@ string? goldenRun(in GoldenCase c, i64 deadline = 0) uses alloc, clock, console,
 string? goldenExeVersion(string path, for i64 limitMs = 10000) uses alloc, process {
     var args = List<string>()
     args.append("version")
-    let r = Io.run(path, args.span, timeout: Millis(limitMs)) catch { return null }
+    let r = Io.run(path, args.span, timeout: Milliseconds(limitMs)) catch { return null }
     return null if r.exitCode != 0
     var end = r.stdout.length
     for i in 0..r.stdout.length {
@@ -1019,7 +1019,7 @@ string? goldenInChild(in GoldenCase c, by string exe, until i64 deadline, string
         env["BAYAN_COVERAGE"] = prefix
     }
     let limit = goldenLimitMs(deadline)
-    let r = Io.run(exe, args.span, env: env, timeout: Millis(limit)) catch switch {
+    let r = Io.run(exe, args.span, env: env, timeout: Milliseconds(limit)) catch switch {
         .timeout(_, let streamOut, let streamErr) => return $"{c.input}\n`{exe} test --golden-case` did not exit within {goldenLimitText(limit)}\n{streamOut}{streamErr}",
         .signaled(let s, let streamOut, let streamErr) => return $"{c.input}\n`{exe} test --golden-case` was killed by signal {s}\n{streamOut}{streamErr}",
         IoError e => return $"{c.input}\ncannot run {exe}: {e}",
@@ -1880,7 +1880,7 @@ string goldenStyleRun(
     }
     let shown = line.finish()
     let limit = goldenLimitMs(deadline)
-    let r = Io.run(exe, args.span, env: env, timeout: Millis(limit)) catch switch {
+    let r = Io.run(exe, args.span, env: env, timeout: Milliseconds(limit)) catch switch {
         .signaled(let s, _, let streamErr) => {
             failure = $"`bayan {shown}` was killed by signal {s}\n{streamErr}"
             return ""
@@ -2091,7 +2091,7 @@ GoldenOutcome goldenChild(
         directory: directory,
         input: input.span,
         env: env ?? goldenEnv(),
-        timeout: Millis(limit),
+        timeout: Milliseconds(limit),
     ) catch switch {
         .signaled(let s, let streamOut, let streamErr) => return GoldenOutcome {
             stdout: streamOut,
@@ -3867,7 +3867,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     var env: Map<string, string?> = []
     env["BAYAN_TEST_SHARD"] = shard == "" ? null : shard
     let over = shard == "" ? "full tree" : $"shard {shard}"
-    let r = Io.run("sh", args.span, env: env, timeout: Millis(limit - 10000)) catch {
+    let r = Io.run("sh", args.span, env: env, timeout: Milliseconds(limit - 10000)) catch {
         panic($"the sampled run over the {over} did not end")
     }
     // The sampled run's report is in the work directory, deleted below: keep its `failed` and `timed out` rows (at most 20) for the message,
@@ -3951,7 +3951,7 @@ string goldenPeakFake(string root, for string fake) uses alloc, fs, process {
     for a in ["-c", goldenPeakScript, "sh", fake, "x", Path.combine(root, "golden-jobs-"), Path.combine(root, "exit")] {
         args.append(a)
     }
-    let r = Io.run("sh", args.span, timeout: Millis(60000)) catch { return "" }
+    let r = Io.run("sh", args.span, timeout: 60000ms) catch { return "" }
     return r.stdout.trimmed(from: .end)
 }
 
@@ -4008,7 +4008,7 @@ test "bound: cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-13 keeps its
     ] {
         args.append(a)
     }
-    let r = Io.run("sh", args.span, timeout: Millis(testTimeout() - 10000)) catch {
+    let r = Io.run("sh", args.span, timeout: Milliseconds(testTimeout() - 10000)) catch {
         panic("the sampled run of the case did not end")
     }
     deleteWorkDir(root)

@@ -270,7 +270,7 @@ struct ZigOrCc : ICCompiler {
         // Toolchain.cs:397-402: the runtime object first. A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode`.
         let runtimeArgs = ccRuntimeArguments(in compiler, for: dir, by: mode, through: resolved)
         let limit = t9CompileTimeout() / 1000000
-        let rt = Io.run(compiler[0], runtimeArgs.span, env: zigCacheEnv(compiler), timeout: Millis(limit)) catch switch {
+        let rt = Io.run(compiler[0], runtimeArgs.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
             .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
             // coverage-exempt: Q1286 a compiler killed by a signal: no case's `BAYAN_CC` script kills itself
             .signaled(let s, let streamOut, let streamErr) => return NativeBuild {
@@ -287,7 +287,7 @@ struct ZigOrCc : ICCompiler {
             // coverage-exempt: Q1286 a compiler that exits 0 without writing bayan-rt.o
             || !t1FileExists(Path.combine(dir, "bayan-rt.o"))
         // A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode` (Toolchain.cs:440).
-        let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Millis(limit)) catch switch {
+        let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
             .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
             // coverage-exempt: Q1286 a compiler killed by a signal: no case's `BAYAN_CC` script kills itself
             .signaled(let s, let streamOut, let streamErr) => return NativeBuild {
