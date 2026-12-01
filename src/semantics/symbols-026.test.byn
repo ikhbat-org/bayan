@@ -40,6 +40,8 @@ test "symbols 026: the extensible mark and its inheritance" {
         }
     }
     for a in 0..c.aliases.length {
+        // `core`'s `Duration` (spec 028 T8) is not one of the declarations here.
+        continue if t8IsBuiltinFile(in c, for: c.aliases[a].file)
         sb.append($"{c.aliases[a].name} {isExtensibleError(ref c, for: c.aliases[a].target)}\n")
     }
     sb.append(t29s2bDiags(in c))
