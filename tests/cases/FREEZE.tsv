@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	966
+cases	diag	969
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15072,6 +15072,9 @@ file	07a20e6eab113950d72bb6adaabc29f55acedb6a	tests/cases/diag/unit-bare-zero.di
 file	162e0691cc18480cb7ab891e9e509ae905d97b13	tests/cases/diag/unit-cast-other-family.diag
 file	f9401ee2dcd2403a664e48d1ed30e56adf7eb35d	tests/cases/diag/unit-coarser.diag
 file	977efac28ace5de2de6e336d3a503616c44ff1fe	tests/cases/diag/unit-compound.diag
+file	2b7ac9611cba82511c64eb5e71ffcac5feab74f4	tests/cases/diag/unit-const-array.diag
+file	922f4f6f191cf3122af095b1ed71ea05a89a0a10	tests/cases/diag/unit-const-overflow.diag
+file	cc3c1377dd64df396137414d2ee24a88e2cd23b4	tests/cases/diag/unit-finer-overflow-local.diag
 file	dadcc8460d1b37c2e66e74fb762dd97cd43a4538	tests/cases/diag/unit-float-literal-base.diag
 file	686eef95cd71648f5438dc2342e46a404678c1c4	tests/cases/diag/unit-float-literal.diag
 file	c3f9807ca1c90a6faf2dc71657985399aad15bb3	tests/cases/diag/unit-floor-finer.diag
