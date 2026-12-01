@@ -468,6 +468,41 @@ test "express3 t29: a local's constant finer conversion that overflows is BYN220
     assert t028Diags(in c) == expected
 }
 
+test "express3 t29: an explicit finer conversion of a constant folds (spec 028 R7, D-OQ1)" {
+    let text = """
+        const a: Milliseconds = Milliseconds(2s)
+
+        void main() {
+            let s = 3s
+            let b = Milliseconds(s)
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    var sb = StrBuf()
+    for k in 0..c.consts.length {
+        if (c.consts[k].value is { } v) && c.consts[k].name == "a" {
+            sb.append($"{c.consts[k].name}={bigText(v.integer)} ")
+        }
+    }
+    assert sb.finish() == "a=2000 "
+}
+
+test "express3 t29: an explicit finer conversion of a constant that overflows is BYN2204 (spec 028 R7)" {
+    let text = """
+        void main() {
+            let x = Nanoseconds(9_223_372_037s)
+            let y = Nanoseconds(3s)
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2204 constant arithmetic overflows `Nanoseconds`
+
+        """
+    assert t028Diags(in c) == expected
+}
+
 test "express3 t29: `Uptime` operators and debug formatting (spec 028 T27, T28)" {
     let text = """
         import std.time
