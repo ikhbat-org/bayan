@@ -11,8 +11,7 @@ void main() {
     let waits: Map<Duration, i64> = [1500ms: 1, 2s: 2]
     print($"{waits[1500ms] == 1}")
     print($"{waits[2000ms] == 2}")
-    // `const` folding of `2s + 500ms` lands with T18; a `let` until then.
-    let total: Milliseconds = 2s + 500ms
+    const total: Milliseconds = 2s + 500ms
     print($"{total == 2500ms}")
     print($"{limit == 1min + 30s}")
 }
