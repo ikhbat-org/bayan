@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	930
-cases	run	405
+cases	run	406
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -48883,6 +48883,7 @@ file	ca08499fe4efd3c64a8daa9cba2c52c969279f6d	tests/cases/run/io-run-signal.stdo
 file	9d70c68b0904e34de07b7f19fe69a7cac63d851c	tests/cases/run/io-run-timeout-closed-pipes.stdout
 file	16d791a9f4e9c5d33bda14484db93ddba8cbe944	tests/cases/run/io-run-timeout-exit.stdout
 file	17b03e39f986019fd5d94fc45d4cd82a08f4301b	tests/cases/run/io-run-timeout-output.stdout
+file	22e3c8ae8f897b5b8138eb441cf171cde5126e05	tests/cases/run/io-run-timeout-sub-ms.stdout
 file	da4ca86fdfbfd9d80e919e2fa6483e15a1b6115b	tests/cases/run/io-run-timeout.stdout
 file	0c6705093159bb045e99a147a573422804ce45ac	tests/cases/run/io-run.stdout
 file	065fd3e79c93500fd6b1588a36d15692c9ed1c8e	tests/cases/run/io-stdin-bytes-flush.exitcode
