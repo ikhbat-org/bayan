@@ -1,0 +1,51 @@
+// Law=L056: `Uptime` addition and subtraction inverse
+// Spec 028 R15: for generated `Uptime` `t` and `Duration` `d` where `t + d` does not overflow, `(t + d) - t == d` and
+// `(t + d) - d == t`. Each `t` is `Uptime.now()` plus an offset within ±2^61 ns and each `d` lies within ±2^62 ns, so
+// no sum overflows. The edge offsets and durations (0, ±1, the bounds and the time units) are crossed, then xorshift
+// rows follow. A failing row is printed with its index.
+import std.time
+
+u64 next(ref u64 state) {
+    var x = state
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    state = x
+    return x
+}
+
+/// 1 when `t` and `d` break either inverse, after printing row `row`; else 0.
+i64 broken(i64 row, at Uptime t, by Duration d) uses console {
+    let s = t + d
+    return 0 if s - t == d && s - d == t
+    print($"row {row}: d {d}, (t + d) - t {s - t}, (t + d) - d == t {s - d == t}")
+    return 1
+}
+
+void main() uses clock, console {
+    let start = Uptime.now()
+    let offsets = [
+        Nanoseconds(0), 1ns, -1ns, 1s, -1s, Nanoseconds(2_305_843_009_213_693_952), Nanoseconds(-2_305_843_009_213_693_952),
+    ]
+    let durations = [
+        Nanoseconds(0), 1ns, -1ns, 1us, 500ms, -500ms, 1s, -5s, 1min, 1h, -1h,
+        Nanoseconds(4_611_686_018_427_387_903), Nanoseconds(4_611_686_018_427_387_904),
+        Nanoseconds(-4_611_686_018_427_387_903), Nanoseconds(-4_611_686_018_427_387_904),
+    ]
+    var row = 0
+    var failures = 0
+    for off in offsets {
+        for d in durations {
+            failures += broken(row, at: start + off, by: d)
+            row += 1
+        }
+    }
+    var state: u64 = 0x9E3779B97F4A7C15
+    for _ in 0..400 {
+        let off = i64(next(ref state) >> 2) - 2_305_843_009_213_693_952
+        let d = Nanoseconds(i64(next(ref state) >> 1) - 4_611_686_018_427_387_904)
+        failures += broken(row, at: start + Nanoseconds(off), by: d)
+        row += 1
+    }
+    print($"pairs {row} failures {failures}")
+}
