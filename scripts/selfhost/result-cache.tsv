@@ -40,7 +40,7 @@ input	docs	scripts/docs/check.sh (scripts part, docs group of scripts/ci/script-
 input	evals/llm	scripts/evals/llm-eval.test.sh and scripts/evals/llm-sandbox.test.sh (scripts part) read the tasks and the preamble
 input	editors	scripts/release/editor-gate.test.sh, memory-gate.test.sh and scripts/dist.test.sh (scripts part) read editors/language-server; scripts/docs/prose-check.sh reads editors/README.md
 input	site	scripts/docs/prose-check.sh (scripts part) reads site/content/*.page; scripts/ci/bash32-parse.test.sh parses site/*.sh
-input	work	the scripts part reads work/ (README.md, todo.md, done/, status/: wp1 trace, 020 wp1 undeclared rows)
+input	work	scripts/evals/llm-eval.test.sh (scripts part) runs `git status --porcelain --ignored --untracked-files=all` in the checkout (line 517), which reads every tracked file, work/ included (wp1 trace pid 574154)
 input	.github/workflows	scripts/ci/install-dotnet.test.sh, scripts/selfhost/mutate-batch.test.sh and scripts/ci/inventory-check.sh (scripts part) read the workflows
 input	examples/hello	tests/parity/cli-cli build cases (parity part) build examples/hello/main.byn
 input	examples/tally-lite	tests/parity/cli-cli tally-lite cases (parity part) build and test it; the bayan part reads examples/tally-lite/money

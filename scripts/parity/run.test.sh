@@ -34,6 +34,12 @@ printf '#!/bin/sh\necho "$PWD/a ${PWD}b"\n' > "$t/impl.sh"
 bash "$root/scripts/parity/run.sh" probe --impl "bash $t/impl.sh" spans > /dev/null || true
 got=$(cat "$root/tmp/parity/probe/spans/got/stdout")
 [ "$got" = "\$WORK/a \$ROOT/tmp/parity/probe/spans/workb" ] || fail "path rewrite went past a path boundary: $got"
+# BAYAN_PARITY_DIR (the result recorder's scratch, spec 020) holds the work directories in place of tmp/parity.
+printf '#!/bin/sh\npwd -P > "%s/pwd"\n' "$t" > "$t/impl.sh"
+rm -rf "$root/tmp/parity/probe/spans" "$t/pdir" "$t/pwd"
+BAYAN_PARITY_DIR="$t/pdir" bash "$root/scripts/parity/run.sh" probe --impl "bash $t/impl.sh" spans > /dev/null || true
+[ -d "$t/pdir/probe/spans/work" ] && [ "$(cat "$t/pwd")" = "$(cd "$t/pdir/probe/spans/work" && pwd -P)" ] && [ ! -e "$root/tmp/parity/probe/spans" ] \
+  || fail "BAYAN_PARITY_DIR did not hold the work directory: $(cat "$t/pwd" 2>/dev/null)"
 # Traceback caret lines (Python 3.11+ only) are dropped from stderr; other stderr lines stay.
 printf '#!/bin/sh\nprintf "  x = 1\\n      ^^^^^\\n   ~~~^^\\nE: ^ not alone\\n" >&2\n' > "$t/impl.sh"
 bash "$root/scripts/parity/run.sh" probe --impl "bash $t/impl.sh" spans > /dev/null || true
