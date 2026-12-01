@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	969
+cases	diag	980
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14306,6 +14306,7 @@ file	1cb2e02bf2d4296588bb2147dfff2ef2e61e0321	tests/cases/diag/duplicate-main.di
 file	38bf571de0f9781a472e61d15a3922c66dde4b33	tests/cases/diag/duplicate-overload-types.diag
 file	513a50ca4f5b3efddd0f52c1f5ca0171ccfeb1a8	tests/cases/diag/duplicate-union-value.diag
 file	88b9fd119afc3a5d501e7a00ee0b241db8f85920	tests/cases/diag/duplicate-union-variant.diag
+file	07310f977ff64b23ac5a82389522cd5bd94d87b8	tests/cases/diag/duration-plus-uptime.diag
 file	121e96ab7fed3203cb83f5605e3d954e6355bc9f	tests/cases/diag/dyn-by-value.diag
 file	e7754c0a736aca399a4bf4c6cfde72c2ff066e04	tests/cases/diag/dyn-not-dyn-safe.diag
 file	ab73245dbef96f1e22cd429afba4a4ab928046df	tests/cases/diag/dyn-readonly-mutation.diag
@@ -15132,6 +15133,16 @@ file	e88f8155b5943b7fae8c54b9bbc3fd80d814d952	tests/cases/diag/unreachable-code.
 file	f0ad997a85352fc9b39ecd0df492b34ff9714c7f	tests/cases/diag/unsupported.diag
 file	e2cf0c1ae66b5495d2f8197d2e4c1cc72ba097d0	tests/cases/diag/untrusted-no-implicit.diag
 file	f80cf402349816df9bc55c1815717ad11e076ea2	tests/cases/diag/unused-value.diag
+file	7ad07ff4acfdc8c70e686b275140f3228240da12	tests/cases/diag/uptime-bare.diag
+file	b797f126fb4967f9d1c25f00e680b299ca936766	tests/cases/diag/uptime-const.diag
+file	e133dc3279b5fcbcb4c1a663a8a085afdda593bf	tests/cases/diag/uptime-format.diag
+file	305d3db8ebf0f2bfc7877b2d3785aad0a311e895	tests/cases/diag/uptime-map-key.diag
+file	8b18368cc35be3d264fdea1005e8f8998c77078e	tests/cases/diag/uptime-no-clock.diag
+file	63e70c3fc42d8c98722d1868b49323185ae098b4	tests/cases/diag/uptime-no-import.diag
+file	6e0aa699124aeebc5ec63d30d278bc40c8d5e6e4	tests/cases/diag/uptime-plus-grams.diag
+file	4dc8706fe8ffe1cf2761b2146979f8fb6544fed8	tests/cases/diag/uptime-plus-uptime.diag
+file	0ea7cfe4492c01818c5f614547f92f930f1a5177	tests/cases/diag/uptime-unwrap.diag
+file	b4a5443a1d93b8292ed423f44ff75c6e6ebfe95c	tests/cases/diag/uptime-wrap.diag
 file	2bfc5c289f18f2638e03d53501e6d699101e5d8d	tests/cases/diag/use-before-assign.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/valid-borrows.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/valid-calls.diag
