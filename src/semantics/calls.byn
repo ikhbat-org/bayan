@@ -240,6 +240,26 @@ BExpr bindCall(
     }
     if kind == .builtinGroup {
         let name = c.bBuiltinGroups[i].name
+        // Only a unit's `floor<U>`, `ceiling<U>` and `rounded<U>` take a type argument; on any other builtin it is BYN2245.
+        switch call.callee {
+            case .memberExpr(let member):
+                let rt = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+                let rounding = kindOf(rt) == .unitType && (name == "floor" || name == "ceiling" || name == "rounded")
+                if member.value.typeArgs.length > 0 && !rounding {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .builtinTypeArguments,
+                        at: parser.exprSpan(in call.callee),
+                        by: (name, "", "", "", ""),
+                        help: $"remove the type arguments: `{name}(…)`",
+                    )
+                    bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+                    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }), from: in syntax)
+                }
+            default:
+                break
+        }
         // `Io.stdin.readAllBytes()` fails like `Io.readFile`: a call of a failing builtin function, not a builtin member.
         return bindFunctionCall(
             ref b,
