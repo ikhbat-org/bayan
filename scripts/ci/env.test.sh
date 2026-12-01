@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/env.sh: unset, ZIG_GLOBAL_CACHE_DIR is <root>/tmp/zig-global; a set one is passed through; the default's o/,
-# past 2000 entries, loses an old main.o-only entry and keeps one holding libcompiler_rt.a; sourcing it twice, under the caller's
+# past 2000 entries, loses an old main.o-only entry and keeps one holding libcompiler_rt.a; its tmp/ loses the entries older than a
+# day and keeps a fresh one; sourcing it twice, under the caller's
 # set -euo pipefail, changes nothing and leaves none of its variables. A copy under $tmp/fake makes the default $tmp/fake/tmp/zig-global,
 # so the checkout's own cache is not touched.
 set -euo pipefail
@@ -26,7 +27,8 @@ mkdir -p "$z/o" "$tmp/own/o"
   && mkdir rt && touch rt/libcompiler_rt.a && touch -t 202001010000 * && touch -t 201901010000 rt && mkdir new)
 (cd "$tmp/own/o" && seq 1 2001 | xargs mkdir && touch -t 202001010000 *)
 mkdir -p "$z/h"; printf '0 1 2 abc /w/tmp/x/main.c\n' > "$z/h/prog.txt"; printf '0 1 2 abc /zig/lib/compiler_rt.zig\n' > "$z/h/rt.txt"
-left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zig_(o|h|keep|gone|e|other)=' || true)" \
+mkdir -p "$z/tmp/old" "$z/tmp/young"; touch "$z/tmp/old/f" "$z/tmp/stale"; touch -t 202001010000 "$z/tmp/old" "$z/tmp/stale"
+left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zig_(o|h|keep|gone|e|other|tmp)=' || true)" \
   || fail "sourcing twice under set -euo pipefail failed"
 [ -z "$left" ] || fail "env.sh left its variables set: $left"
 [ "$(ls -A "$z/o" | wc -l | tr -d ' ')" = 1502 ] || fail "the default o/ has $(ls -A "$z/o" | wc -l | tr -d ' ') entries, not 1502"
@@ -35,6 +37,8 @@ left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zi
 [ -d "$z/o/new" ] || fail "an o/ entry written in the last 10 minutes was trimmed"
 [ ! -e "$z/h/prog.txt" ] || fail "a manifest naming main.c outlived the o/ trim"
 [ -f "$z/h/rt.txt" ] || fail "a manifest naming only zig's sources was removed"
+[ ! -e "$z/tmp/old" ] && [ ! -e "$z/tmp/stale" ] || fail "a tmp/ entry older than a day was not removed"
+[ -d "$z/tmp/young" ] || fail "a tmp/ entry written now was removed"
 # Sourced again, nothing more goes: 1502 is under the threshold.
 (unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh") || fail "a third source failed"
 [ "$(ls -A "$z/o" | wc -l | tr -d ' ')" = 1502 ] || fail "a second trim removed more entries"
