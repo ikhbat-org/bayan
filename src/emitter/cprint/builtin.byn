@@ -472,6 +472,11 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    if ({check}) byn_panic(\"{message}\", file, line);\n    return {field};\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {loc(in c, by: in f, at: syntax)})"
+        // Spec 028 R8: rounds to the coarser unit `bType` by the constant scale ratio, through a per-storage helper.
+        case .unitFloor or .unitCeiling or .unitRounded:
+            let factor = c.units[i64(bType & 0xFFFFFFFF)].scale / c.units[ri].scale
+            let name = unitRounding(ref cc, from: ref c, for: member, as: storageOf(c, for: rt))
+            return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, UINT64_C({factor}))"
         default:
             panic($"cannot emit {csName($"{member}")}")
     }
