@@ -574,10 +574,28 @@ List<string> probeRest(string kind, at string scratch, to ref string why) uses f
     return rest
 }
 
+/// The want of the canary kind `kind` run in `dir` (R19): the observation lines its canary asserts (`execWant` and
+/// `chdirWant` where it has one); the control's judgement is `controlHeld`, so it wants nothing here.
+List<string> canaryWant(string kind, at string dir) uses alloc {
+    return execWant(dir) if kind == "exec"
+    return chdirWant(dir) if kind == "relative open after chdir in a child"
+    var want = List<string>()
+    want.append($"read {Path.combine(dir, "file")}") if kind == "read"
+    want.append($"lookup-failed {Path.combine(dir, "missing")}") if kind == "absent"
+    want.append($"list {Path.combine(dir, "dir")}") if kind == "listing"
+    want.append($"read {Path.combine(dir, "link")}") if kind == "link"
+    want.append($"read {Path.combine(dir, "child-only")}") if kind == "child"
+    want.append($"read {Path.combine(dir, "grandchild-only")}") if kind == "grandchild"
+    want.append($"read {Path.combine(dir, "static-only")}") if kind == "zig-static child"
+    want.append($"read {Path.combine(dir, "dir/file")}") if kind == "openat relative to a directory fd"
+    want.append($"read {Path.combine(dir, "rel-link")}") if kind == "read through a relative symlink"
+    return want
+}
+
 /// The read canary (R19): the file the probe read is in the observed list with the kind `read`, absolute.
 string canaryRead(string scratch) uses fs, alloc, process, env {
     place("read", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "file")}"]
+    let want = canaryWant("read", at: scratch)
     return canary("read", at: scratch, from: probeFile("read"), by: List<string>(), for: want)
 }
 
@@ -595,14 +613,14 @@ string canaryExec(string scratch) uses fs, alloc, process, env {
     var why = ""
     let rest = probeRest("exec", at: scratch, to: ref why)
     return $"canary exec: {why}" if why != ""
-    return canary("exec", at: scratch, from: probeFile("exec"), by: rest, for: execWant(scratch))
+    return canary("exec", at: scratch, from: probeFile("exec"), by: rest, for: canaryWant("exec", at: scratch))
 }
 
 /// The absent canary (R19): the probe's failed lookup of a path nothing made is in the observed list with the kind
 /// `lookup-failed`, absolute.
 string canaryAbsent(string scratch) uses fs, alloc, process, env {
     place("absent", at: scratch)
-    let want: List<string> = [$"lookup-failed {Path.combine(scratch, "missing")}"]
+    let want = canaryWant("absent", at: scratch)
     return canary("absent", at: scratch, from: probeFile("absent"), by: List<string>(), for: want)
 }
 
@@ -610,7 +628,7 @@ string canaryAbsent(string scratch) uses fs, alloc, process, env {
 /// absolute.
 string canaryListing(string scratch) uses fs, alloc, process, env {
     place("listing", at: scratch)
-    let want: List<string> = [$"list {Path.combine(scratch, "dir")}"]
+    let want = canaryWant("listing", at: scratch)
     return canary("listing", at: scratch, from: probeFile("listing"), by: List<string>(), for: want)
 }
 
@@ -618,7 +636,7 @@ string canaryListing(string scratch) uses fs, alloc, process, env {
 /// with the kind `read`, absolute.
 string canaryLink(string scratch) uses fs, alloc, process, env {
     place("link", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "link")}"]
+    let want = canaryWant("link", at: scratch)
     return canary("link", at: scratch, from: probeFile("link"), by: List<string>(), for: want)
 }
 
@@ -626,7 +644,7 @@ string canaryLink(string scratch) uses fs, alloc, process, env {
 /// kind `read`, absolute.
 string canaryChild(string scratch) uses fs, alloc, process, env {
     place("child", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "child-only")}"]
+    let want = canaryWant("child", at: scratch)
     return canary("child", at: scratch, from: probeFile("child"), by: List<string>(), for: want)
 }
 
@@ -634,7 +652,7 @@ string canaryChild(string scratch) uses fs, alloc, process, env {
 /// kind `read`, absolute.
 string canaryGrandchild(string scratch) uses fs, alloc, process, env {
     place("grandchild", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "grandchild-only")}"]
+    let want = canaryWant("grandchild", at: scratch)
     return canary("grandchild", at: scratch, from: probeFile("grandchild"), by: List<string>(), for: want)
 }
 
@@ -646,7 +664,7 @@ string canaryStaticChild(string scratch) uses fs, alloc, process, env {
     var why = ""
     let rest = probeRest("zig-static child", at: scratch, to: ref why)
     return $"canary zig-static child: {why}" if why != ""
-    let want: List<string> = [$"read {Path.combine(scratch, "static-only")}"]
+    let want = canaryWant("zig-static child", at: scratch)
     return canary("zig-static child", at: scratch, from: probeFile("zig-static child"), by: rest, for: want)
 }
 
@@ -667,7 +685,7 @@ List<string> chdirWant(string scratch) uses alloc {
 /// its own after the child moved; all three files are in the observed list with the kind `read`, absolute.
 string canaryChdirRelative(string scratch) uses fs, alloc, process, env {
     place("relative open after chdir in a child", at: scratch)
-    let want = chdirWant(scratch)
+    let want = canaryWant("relative open after chdir in a child", at: scratch)
     return canary("relative open after chdir in a child", at: scratch, from: probeFile("relative open after chdir in a child"), by: List<string>(), for: want)
 }
 
@@ -675,7 +693,7 @@ string canaryChdirRelative(string scratch) uses fs, alloc, process, env {
 /// observed list with the kind `read`, absolute.
 string canaryOpenatDirfd(string scratch) uses fs, alloc, process, env {
     place("openat relative to a directory fd", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "dir/file")}"]
+    let want = canaryWant("openat relative to a directory fd", at: scratch)
     return canary("openat relative to a directory fd", at: scratch, from: probeFile("openat relative to a directory fd"), by: List<string>(), for: want)
 }
 
@@ -683,7 +701,7 @@ string canaryOpenatDirfd(string scratch) uses fs, alloc, process, env {
 /// relative too, is in the observed list with the kind `read`, absolute.
 string canarySymlinkRelative(string scratch) uses fs, alloc, process, env {
     place("read through a relative symlink", at: scratch)
-    let want: List<string> = [$"read {Path.combine(scratch, "rel-link")}"]
+    let want = canaryWant("read through a relative symlink", at: scratch)
     return canary("read through a relative symlink", at: scratch, from: probeFile("read through a relative symlink"), by: List<string>(), for: want)
 }
 
@@ -897,6 +915,50 @@ i32 provePass(string root, at string store, as string host, for string reason) u
         return proveStopped(root, at: store, as: $"prove: cannot read the date: {trouble}")
     }
     return proveFinish(root, at: store, by: failures, for: version, as: kernel, through: date)
+}
+
+/// L069's recorded shape of the canary kind `kind` run in `dir`: the `strace -f -o` lines its probe makes after its
+/// launch and its chdir into `dir`, with the one call that consults its input left out when `dropped` (the miss the
+/// canary must catch). The control's dropped shape adds the read of the path it never touched instead. The exec and
+/// chdir canaries' shapes are their own `L069:` parse tests'.
+string l069Trace(string kind, at string dir, by bool dropped) uses alloc {
+    var text = StrBuf()
+    let probe = Path.combine(dir, "probe")
+    text.append($"8801  execve(\"{probe}\", [\"{probe}\", \"{dir}\"], 0x0 /* 40 vars */) = 0\n")
+    text.append($"8801  chdir(\"{dir}\") = 0\n")
+    let fork = "8801  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x55d00000010) = 8802\n"
+    if kind == "read" || kind == "control" {
+        text.append("8801  openat(AT_FDCWD, \"file\", O_RDONLY) = 3\n") if !dropped || kind == "control"
+        text.append("8801  openat(AT_FDCWD, \"never\", O_RDONLY) = 3\n") if dropped && kind == "control"
+    } else if kind == "absent" {
+        text.append("8801  openat(AT_FDCWD, \"missing\", O_RDONLY) = -1 ENOENT (No such file or directory)\n") unless dropped
+    } else if kind == "listing" {
+        text.append("8801  openat(AT_FDCWD, \"dir\", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3\n")
+        text.append("8801  getdents64(3, 0x55d00000020 /* 3 entries */, 32768) = 72\n") unless dropped
+    } else if kind == "link" {
+        text.append("8801  readlink(\"link\", \"real\", 4096) = 4\n") unless dropped
+        text.append("8801  openat(AT_FDCWD, \"link\", O_RDONLY) = 3\n") unless dropped
+    } else if kind == "child" {
+        text.append(fork)
+        text.append("8802  openat(AT_FDCWD, \"child-only\", O_RDONLY) = 3\n") unless dropped
+    } else if kind == "grandchild" {
+        text.append(fork)
+        text.append("8802  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x55d00000030) = 8803\n")
+        text.append("8803  openat(AT_FDCWD, \"grandchild-only\", O_RDONLY) = 3\n") unless dropped
+    } else if kind == "zig-static child" {
+        let child = Path.combine(dir, "static-child")
+        text.append(fork)
+        text.append($"8802  execve(\"{child}\", [\"{child}\", \"{dir}\"], 0x0 /* 40 vars */) = 0\n")
+        text.append("8802  openat(AT_FDCWD, \"static-only\", O_RDONLY) = 3\n") unless dropped
+    } else if kind == "openat relative to a directory fd" {
+        text.append("8801  openat(AT_FDCWD, \"dir\", O_RDONLY|O_DIRECTORY) = 3\n")
+        text.append("8801  openat(3, \"file\", O_RDONLY) = 4\n") unless dropped
+    } else if kind == "read through a relative symlink" {
+        text.append("8801  openat(AT_FDCWD, \"rel-link\", O_RDONLY) = 3\n") unless dropped
+    }
+    text.append("8801  exit_group(0) = ?\n")
+    text.append("8801  +++ exited with 0 +++\n")
+    return text.finish()
 }
 
 test "canary read: the file the probe read is in the observed list, absolute (R19)" {
@@ -1285,7 +1347,7 @@ test "the recorder-proven marker is written when every canary passes and removed
     gone(repo)
 }
 
-test "a prove run on a host that cannot record removes a stale marker and exits 1 (R12, R19)" {
+test "L069: a prove run on a host that cannot record removes a stale marker and exits 1 (R12, R19)" {
     // the branch `prove` takes off Linux (this Mac) and on Linux without strace — a Linux host that cannot prove
     // the recorder must not look proven: the host's message prints, a stale marker from an earlier proven state is
     // removed, nothing is written, exit 1
@@ -1360,7 +1422,7 @@ test "the chdir canary wants the inherited, the child's and the parent's read (R
     gone(dir)
 }
 
-test "a trace of a forked child that moves keeps the parent's directory and the child's apart (R19)" {
+test "L069: a trace of a forked child that moves keeps the parent's directory and the child's apart (R19)" {
     // the parse-level proof of the chdir canary, runnable off Linux: the child reads against the working directory it
     // inherited across the fork before it moves, then against its own after its chdir, and the parent, after the child
     // moved, reads against its own — a parse with one working directory for the tree resolves the parent's read into
@@ -1399,7 +1461,7 @@ test "a trace of a forked child that moves keeps the parent's directory and the 
     gone(dir)
 }
 
-test "a trace whose probe execs a second binary holds that binary's exec line (R19)" {
+test "L069: a trace whose probe execs a second binary holds that binary's exec line (R19)" {
     // the exec canary's trace shape through the real parse, runnable off Linux: strace's launch execve names the
     // probe, the probe's own execve names the second binary, and the canary's want — the second line, a path the
     // launch never printed — is observed with the kind `exec`, absolute
@@ -1557,6 +1619,85 @@ test "a block whose tool the host lacks skips naming the tool (R12, R19)" {
     let here = toolHost("sh", for: "a block that needs it", by: ref found)
     print(found)
     assert(here == "run")
+}
+
+test "L069: every canary kind's input is observed absolute, a miss writes no marker and names the canary, a host that cannot record does not pass" {
+    // the guard table, one row per consultation kind the statement names plus the control, in the order prove runs them
+    let named: List<string> = ["read", "exec", "absent", "listing", "link", "child", "grandchild", "zig-static child", "relative open after chdir in a child", "openat relative to a directory fd", "read through a relative symlink", "control"]
+    assert(named.length == canaryCount)
+    var message = ""
+    let links = toolHost("ln", for: "the link canaries' scratch holds links made with ln", by: ref message)
+    if links == "skip" {
+        print(message)
+        return
+    }
+    for i in 0..canaryCount {
+        let kind = canaryKinds[i]
+        assert(kind == named[i])
+        assert(Fs.fileExists(probeSource(probeFile(kind))))
+        // the exec and chdir rows are their own `L069:` parse tests
+        continue if kind == "exec" || kind == "relative open after chdir in a child"
+        // the canary's recorded shape through the real parse-trace: every wanted input is in the observed list, absolute
+        let dir = canaryScratch($"l069-{i}")
+        place(kind, at: dir)
+        write(dir, for: "trace", as: l069Trace(kind, at: dir, by: false))
+        var why = ""
+        let lines = canaryObserved(Path.combine(dir, "trace"), to: ref why)
+        print($"{kind}: {shown(lines)}")
+        assert(why == "")
+        for line in canaryWant(kind, at: dir) {
+            assert(line.contains(" /"))
+            print($"canary {kind}: {line} is not in the observed list: {shown(lines)}") unless holds(lines, at: line)
+            assert(holds(lines, at: line))
+        }
+        assert(kind != "control" || controlHeld(lines, at: dir) == "")
+        // the same shape with the input's call left out: the canary's own predicate misses it, so the row is not vacuous
+        write(dir, for: "trace", as: l069Trace(kind, at: dir, by: true))
+        let missed = canaryObserved(Path.combine(dir, "trace"), to: ref why)
+        assert(why == "")
+        var held = true
+        for line in canaryWant(kind, at: dir) { held = held && holds(missed, at: line) }
+        assert(kind == "control" || !held)
+        assert(kind != "control" || controlHeld(missed, at: dir) != "")
+        gone(dir)
+    }
+    // the gate: every canary through the real canaryOne, then the real provePass with the host forced to "run"; a host
+    // without strace makes every canary miss, so the marker gate is judged on this host too
+    let repo = canaryScratch("l069-repo")
+    let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-canary"), "l069-store"))
+    let marker = Path.combine(Path.combine(store, "v1"), provenName)
+    let stale = "strace: an earlier run proved this host\nkernel: stale\ndate: stale\n"
+    var failures = List<string>()
+    for i in 0..canaryCount {
+        let kind = canaryKinds[i]
+        let dir = canaryScratch($"l069-one-{i}")
+        let failed = canaryOne(kind, at: dir)
+        print(failed) if failed != ""
+        assert(failed == "" || failed.startsWith($"canary {kind}: "))
+        failures.append($"{failed}") if failed != ""
+        gone(dir)
+    }
+    fresh(store)
+    write(store, for: $"v1/{provenName}", as: stale)
+    let passed = provePass(repo, at: store, as: "run", for: "")
+    print($"L069 provePass exit {passed}, {failures.length} canaries failed")
+    assert(failures.length == 0 || (passed == 1 && !Fs.fileExists(marker)))
+    assert(failures.length > 0 || (passed == 0 && Fs.fileExists(marker)))
+    // a host that cannot record, off Linux or on Linux without strace: it reports that it did not run, exit 1, and a
+    // stale marker is removed rather than left to look proven
+    let host = canaryHost(by: ref message)
+    print(message) if host != "run"
+    assert(host != "skip" || (Target.os != "linux" && message.contains("proves nothing")))
+    assert(host != "fail" || (Target.os == "linux" && message.contains("no strace")))
+    let verdicts: List<string> = ["skip", "fail"]
+    for verdict in verdicts {
+        fresh(store)
+        write(store, for: $"v1/{provenName}", as: stale)
+        assert(provePass(repo, at: store, as: verdict, for: $"{verdict}: this host cannot record") == 1)
+        assert(!Fs.fileExists(marker))
+    }
+    gone(store)
+    gone(repo)
 }
 
 i32 main(ReadOnlySpan<string> argv) {
