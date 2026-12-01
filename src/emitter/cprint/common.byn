@@ -61,6 +61,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             let k = key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
             return named(ref cc, from: ref c, for: t, as: $"byn_dyn_{k}")
         case .range: return cType(ref cc, from: ref c, for: semantics.rangeLayout(ref c, by: t))
+        // A unit has no runtime representation: it is its storage type (spec 028 R1).
+        case .unitType: return cType(ref cc, from: ref c, for: c.units[i].storage)
         default: return named(ref cc, from: ref c, for: t, as: null)
     }
 }
@@ -131,6 +133,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
             }
             return $"{sb.finish()}"
         case .range: return key(ref c, for: semantics.rangeLayout(ref c, by: t))
+        case .unitType: return key(ref c, for: c.units[i].storage)
         // The fails and uses markers come before the return key, so a nested function type cannot share a key with an outer one.
         case .function:
             var parameters = List<Type>()
