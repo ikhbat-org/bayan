@@ -50,5 +50,10 @@ EOF
       done
     fi
   fi
-  unset zig_o zig_h zig_keep zig_gone zig_e zig_other
+  # Its tmp/ holds zig's in-flight files, left behind by a killed zig: entries older than a day go.
+  zig_tmp="$ZIG_GLOBAL_CACHE_DIR/tmp"
+  if [ -d "$zig_tmp" ]; then
+    find "$zig_tmp" -mindepth 1 -maxdepth 1 -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
+  fi
+  unset zig_o zig_h zig_keep zig_gone zig_e zig_other zig_tmp
 fi
