@@ -1,0 +1,8 @@
+error BYN6002: `stamp` uses `clock` but does not declare it
+
+  3 │ public Uptime stamp() => Uptime.now()
+    │                          ^^^^^^^^^^^^ uses `clock`
+    │
+  help: add `clock` to the `uses` clause, or remove the call
+    │ 3 │ public Uptime stamp() uses clock => Uptime.now()
+    │   │                      +++++++++++

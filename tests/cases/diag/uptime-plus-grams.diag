@@ -1,0 +1,4 @@
+error BYN2208: `+` cannot be applied to `Uptime` and `Grams`
+
+  5 │ Uptime heavier(Uptime start) => start + 5g
+    │                                 ^^^^^^^^^^
