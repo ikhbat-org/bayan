@@ -829,7 +829,7 @@ test "verify's lines pass through unchanged and its exit code is the run's: an u
     assert(v.exitCode == 1)
     let want = verbatimLines(v.stdout)
     assert(want.length > 0)
-    assert(want[0] == "UNDECLARED: golden docs/secret.md")
+    assert(want[0] == "UNDECLARED: golden docs/secret.md read")
     assert(lines.length >= want.length)
     let at = lines.length - want.length
     for i in 0..want.length { assert(lines[at + i] == want[i]) }
@@ -986,7 +986,7 @@ test "the part's reads of its fresh BAYAN_CACHE are not undeclared; a read of an
     write(other, for: "calls.txt", as: $"{own}openat(AT_FDCWD, \"@TOP@/tmp/elsewhere.txt\", O_RDONLY) = 3\nclose(3) = 0\n")
     var lines = List<string>()
     assert(fakeRun("golden", at: other, to: ref lines) == 1)
-    assert(holds(lines, at: "UNDECLARED: golden tmp/elsewhere.txt"))
+    assert(holds(lines, at: "UNDECLARED: golden tmp/elsewhere.txt read"))
     for line in lines { assert(!(line.startsWith("UNDECLARED:") && line.contains("result-record"))) }
     // verify refuses a scratch that is not strictly inside the checkout's tmp/, so it excuses nothing else
     let exe = Env.get("BAYAN_EXE") ?? ""
@@ -1019,11 +1019,11 @@ test "a read through a symlink the part made in its scratch is judged as the fil
     write(root, for: "calls.txt", as: $"{own}openat(AT_FDCWD, \"@CACHE@/docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/up/../tmp/elsewhere.txt\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"@CACHE@/v1/CACHEDIR.TAG\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
     var lines = List<string>()
     assert(fakeRun("golden", at: root, to: ref lines) == 1)
-    assert(holds(lines, at: "UNDECLARED: golden docs/secret.md"))
-    assert(holds(lines, at: "UNDECLARED: golden tmp/elsewhere.txt"))
+    assert(holds(lines, at: "UNDECLARED: golden docs/secret.md read"))
+    assert(holds(lines, at: "UNDECLARED: golden tmp/elsewhere.txt read"))
     // the plain lookup under the scratch stays excused, and so do the links themselves
     for line in lines { assert(!(line.startsWith("UNDECLARED:") && line.contains("result-record"))) }
-    assert(!holds(lines, at: "UNDECLARED: golden docs"))
+    for line in lines { assert(!line.startsWith("UNDECLARED: golden docs ")) }
     for line in lines { assert(!line.startsWith("TRACKED WRITE")) }
     gone(root)
     gone(storeOf(root))
