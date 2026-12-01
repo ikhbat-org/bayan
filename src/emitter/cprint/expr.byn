@@ -818,3 +818,37 @@ public string call(
     }
     return $"{callee}({t10Join(in args)})"
 }
+
+/// The helper `bynh_unit_floor_N`, `bynh_unit_ceiling_N` or `bynh_unit_rounded_N` for storage type `storage` (spec 028
+/// R8): `v` divided by factor `f` (a constant >= 2) toward negative infinity, toward positive infinity, or to nearest
+/// with ties away from zero, in 64-bit arithmetic that never overflows; the result fits since `|result| <= |v|`.
+string unitRounding(ref CCtx cc, from ref Ctx c, for semantics.BuiltinMember member, as Type storage) uses alloc {
+    let n = intSuffix(storage)
+    let ct = cType(ref cc, from: ref c, for: storage)
+    let op = member == .unitFloor ? "floor" : member == .unitCeiling ? "ceiling" : "rounded"
+    let name = $"bynh_unit_{op}_{n}"
+    let proto = $"static {ct} {name}({ct} x, uint64_t f)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = ""
+    if semantics.isSignedInteger(storage) {
+        var pre = ""
+        switch member {
+            case .unitFloor:
+                body = "v >= 0 ? (int64_t)((uint64_t)v / f) : -(int64_t)((((0ULL - (uint64_t)v) - 1ULL) / f) + 1ULL)"
+            case .unitCeiling:
+                body = "v > 0 ? (int64_t)((((uint64_t)v - 1ULL) / f) + 1ULL) : -(int64_t)((0ULL - (uint64_t)v) / f)"
+            default:
+                pre = "    uint64_t u = v < 0 ? 0ULL - (uint64_t)v : (uint64_t)v;\n    uint64_t q = u / f + (u % f >= (f >> 1) + (f & 1ULL));\n"
+                body = "v < 0 ? -(int64_t)q : (int64_t)q"
+        }
+        body = $"    int64_t v = (int64_t)x;\n{pre}    return ({ct})({body});\n"
+    } else {
+        switch member {
+            case .unitFloor: body = "u / f"
+            case .unitCeiling: body = "u ? (u - 1) / f + 1 : 0"
+            default: body = "u / f + (u % f >= (f >> 1) + (f & 1))"
+        }
+        body = $"    uint64_t u = (uint64_t)x;\n    return ({ct})({body});\n"
+    }
+    return helperFill(ref cc, for: name, from: proto, as: $"{{\n{body}}}\n")
+}
