@@ -36,6 +36,24 @@ input	tools	scripts/bayan-tool.sh runs tools/<name>.byn for scripts/quality/cove
 input	tests/quality-baseline.json	scripts/quality/coverage.sh ratchets the bayan part's coverage against it under --coverage
 input	tests/cases/inputs	scripts/ci/input-blobs.test.sh (scripts part) checks every tracked store file, named by a case or not, against its name (from its git blob)
 input	scripts/selfhost/test-map.tsv	scripts/selfhost/preflight.test.sh (scripts part) checks the selectors the real map gives; selection itself never reaches the cache (R14)
+input	docs	scripts/docs/check.sh (scripts part, docs group of scripts/ci/script-tests.sh) reads every docs/*.md it finds; the bayan part's src/driver/cinventory.byn tests read docs/specs/011-self-hosted-emitter
+input	evals/llm	scripts/evals/llm-eval.test.sh and scripts/evals/llm-sandbox.test.sh (scripts part) read the tasks and the preamble
+input	editors	scripts/release/editor-gate.test.sh, memory-gate.test.sh and scripts/dist.test.sh (scripts part) read editors/language-server; scripts/docs/prose-check.sh reads editors/README.md
+input	site	scripts/docs/prose-check.sh (scripts part) reads site/content/*.page; scripts/ci/bash32-parse.test.sh parses site/*.sh
+input	work	scripts/evals/llm-eval.test.sh (scripts part) runs `git status --porcelain --ignored --untracked-files=all` in the checkout (line 517), which reads every tracked file, work/ included (wp1 trace pid 574154)
+input	.github/workflows	scripts/ci/install-dotnet.test.sh, scripts/selfhost/mutate-batch.test.sh and scripts/ci/inventory-check.sh (scripts part) read the workflows
+input	examples/hello	tests/parity/cli-cli build cases (parity part) build examples/hello/main.byn
+input	examples/tally-lite	tests/parity/cli-cli tally-lite cases (parity part) build and test it; the bayan part reads examples/tally-lite/money
+input	bench	scripts/ci/bash32-parse.test.sh (scripts part) parses every tracked bench/*.sh
+input	bootstrap	scripts/ci/bootstrap-check.test.sh (scripts part) reads bootstrap/bayan.c, bayan-rt.c, bayan-rt.h; scripts/docs/prose-check.sh reads bootstrap/README.md
+input	CHANGELOG.md	scripts/docs/check.sh (scripts part) reads the released versions from it
+input	README.md	scripts/docs/prose-check.sh (scripts part) checks it
+input	VERSION	scripts/docs/prose-check.sh (scripts part) reads the version from it
+input	global.json	scripts/ci/install-dotnet.test.sh (scripts part) reads the SDK line
+input	.zig-version	scripts/ci/install-zig.test.sh (scripts part) reads the pinned zig version
+input	tests/windows-known-failures.txt	scripts/ci/known-failures.test.sh (scripts part) reads the list
+input	.gitattributes	git in the scripts part's tests (scripts/ci/windows-paths.test.sh git ls-files) reads it
+input	.gitignore	git in the scripts part's tests (scripts/ci/windows-paths.test.sh git ls-files) reads it
 root	zig * lib_dir	zig's install directory: the lib_dir `zig env` prints holds the libc headers, compiler_rt and std sources every zig cc build reads; the executable is hashed apart
 root	cc macos /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain	the Xcode toolchain the /usr/bin/cc shim runs (clang, its resource headers, ld) when xcode-select points at Xcode
 root	cc macos /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs	the macOS SDK the Xcode clang compiles against (headers, libSystem .tbd stubs)

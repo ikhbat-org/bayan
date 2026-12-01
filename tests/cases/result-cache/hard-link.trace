@@ -1,0 +1,16 @@
+405698 mkdir("tmp/t020-git", 0777) = 0
+405698 mkdir("tmp/t020-git/.git", 0777) = 0
+405698 mkdir("tmp/t020-git/.git/objects", 0777) = 0
+405698 openat(AT_FDCWD, "tmp/t020-git/.git/objects/4b/tmp_obj_V3OGQg", O_RDWR|O_CREAT|O_EXCL, 0444) = -1 ENOENT (No such file or directory)
+405698 mkdir("tmp/t020-git/.git/objects/4b", 0777) = 0
+405698 openat(AT_FDCWD, "tmp/t020-git/.git/objects/4b/tmp_obj_7WHKbQ", O_RDWR|O_CREAT|O_EXCL, 0444) = 4
+405698 close(4) = 0
+405698 link("tmp/t020-git/.git/objects/4b/tmp_obj_7WHKbQ", "tmp/t020-git/.git/objects/4b/825dc642cb6eb9a060e54bf8d69288fbee4904") = 0
+405698 unlink("tmp/t020-git/.git/objects/4b/tmp_obj_7WHKbQ") = 0
+405698 openat(AT_FDCWD, "tmp/t020-git/.git/objects/4b/825dc642cb6eb9a060e54bf8d69288fbee4904", O_RDONLY) = 4
+405698 close(4) = 0
+405698 newfstatat(AT_FDCWD, "tmp/t020-git/.git/MERGE_HEAD", 0x7ffc00000000, 0) = -1 ENOENT (No such file or directory)
+405698 mkdir("tmp/t020-linked", 0777) = 0
+405698 link("tmp/t020-old/f.txt", "tmp/t020-linked/f.txt") = 0
+405698 newfstatat(AT_FDCWD, "tmp/t020-linked/HEAD", 0x7ffc00000000, 0) = -1 ENOENT (No such file or directory)
+405698 +++ exited with 0 +++
