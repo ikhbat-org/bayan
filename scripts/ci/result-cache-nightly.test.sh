@@ -6,7 +6,7 @@
 # record slices agree; record needs the verify jobs and runs after their failure; each slice's store restored and saved under
 # its own key, saved only after a record step that passed or failed, its size printed; prune keeps the newest caches; every
 # `| tee` pipeline in a run step keeps its status with `|| rc=${PIPESTATUS[0]}` (bash -eo pipefail would end the step there);
-# each verify job frees disk and prints df -h / before and after the traced run.
+# the verify and record jobs set PINNED_BAYAN_REF: HEAD (no local dev in a CI checkout); each verify job frees disk and prints df -h / before and after the traced run.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -50,6 +50,7 @@ want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only g
 [ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
 step record "Record the suite" | grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' || fail "the record step does not run the slice's arguments"
 for j in verify-golden verify-others record; do
+  job "$j" | grep -qx '      PINNED_BAYAN_REF: HEAD' || fail "$j does not set PINNED_BAYAN_REF: HEAD"
   t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
   for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
   [ -n "$t" ] || fail "$j has no timeout-minutes"
