@@ -21,7 +21,7 @@ created-first case:
   files of the checkout (R11)
 - volatile.trace — `/etc/ld.so.cache` outside the volatile rows, `/etc/ssl/cert.pem` on one, `/opt/cc/lib/libz.a`
   under a `root` row (R11)
-- undeclared.trace — a read of `docs/notes.md`, outside the part's declared inputs (R11, R27)
+- undeclared.trace — a read of `notes/notes.md`, outside the part's declared inputs (R11, R27)
 - hard-link.trace — git's object write in a repository the run made (an `O_EXCL` `tmp_obj_*`, `link` to its object
   name, `unlink`; from the wp1 scripts trace) and a later lookup there, none a read outside; then a `link` of a file
   the run never made into another made directory, whose later lookup stays UNDECLARED (R3)
