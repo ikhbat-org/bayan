@@ -2581,11 +2581,24 @@ void childState(at string pid, for string child, to ref TraceState state) uses a
     let work = state.cwd.tryGet(at: pid) ?? ""
     state.cwd[kept(child)] = kept(work) if work != ""
     let numbers = state.opened.tryGet(at: pid) ?? ""
-    state.opened[kept(child)] = kept(numbers) if numbers != ""
+    state.opened[kept(child)] = numbers if numbers != ""
     for fd in words(numbers) {
         let known = state.fds.tryGet(at: $"{pid}:{fd}") ?? ""
         state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
     }
+}
+
+/// Each process's unfinished call and open fd list copied into `heads` after it is emptied: only the live values
+/// survive, so values that change line by line (a pending head, an fd list) take memory per process, not per line as
+/// interned copies would. `heads` must hold nothing else still read; the caller copies the carried line into it after.
+void rehome(ref TraceState state, to ref Arena heads) uses alloc {
+    heads.reset()
+    var pids = List<string>()
+    for (pid, head) in state.pending { pids.append(pid) if head != "" }
+    for pid in pids { state.pending[pid] = state.pending[pid].copy(to: heads) }
+    pids = List<string>()
+    for (pid, numbers) in state.opened { pids.append(pid) if numbers != "" }
+    for pid in pids { state.opened[pid] = state.opened[pid].copy(to: heads) }
 }
 
 /// `s` copied out of the per-window arena of `parseTrace` into storage that lives for the run, one copy per distinct
@@ -2865,7 +2878,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if digits(result) {
             state.fds[kept($"{pid}:{result}")] = kept(path)
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = kept(withFd(numbers, for: result))
+            state.opened[kept(pid)] = withFd(numbers, for: result)
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -2972,7 +2985,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if args.length > 0 && digits(args[0]) {
             state.fds[kept($"{pid}:{args[0]}")] = ""
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = kept(withoutFd(numbers, for: args[0])) if numbers != ""
+            state.opened[kept(pid)] = withoutFd(numbers, for: args[0]) if numbers != ""
         }
         return
     }
@@ -2983,7 +2996,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
                 state.fds[kept($"{pid}:{copied}")] = kept(known) if known != ""
                 let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[kept(pid)] = kept(withFd(numbers, for: copied))
+                state.opened[kept(pid)] = withFd(numbers, for: copied)
             }
         }
         return
@@ -3053,7 +3066,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             // (working directory, fds, an unfinished call) is its own
             childState(at: "", for: pid, to: ref state)
             let waiting = state.pending.tryGet(at: "") ?? ""
-            state.pending[kept(pid)] = kept(waiting) if waiting != ""
+            state.pending[kept(pid)] = waiting if waiting != ""
             state.main = kept(pid)
             state.forker = kept(pid) if state.forkWaits && state.forker == ""
         }
@@ -3061,7 +3074,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     if rest.endsWith(unfinishedMark) {
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
-        state.pending[kept(pid)] = kept(head)
+        state.pending[kept(pid)] = head
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
             state.forkWaits = true
             state.forker = kept(pid)
@@ -3110,7 +3123,10 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         known: Map<string, bool>(),
         scratch: judge.scratch,
     }
-    using let keep = Arena()
+    // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
+    // window k copies them into one after emptying it, while the other still holds window k-1's copies it reads
+    using var even = Arena()
+    using var odd = Arena()
     var carry = ""
     var skip: i64 = 0
     var done = false
@@ -3136,7 +3152,14 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
                     from = at + 1
                     at = text.position("\n", from: from) ?? -1
                 }
-                carry = text[from..text.length].copy(to: keep)
+                let rest = $"{text[from..text.length]}"
+                if skip % 2 == 0 {
+                    rehome(ref state, to: ref even)
+                    carry = rest.copy(to: even)
+                } else {
+                    rehome(ref state, to: ref odd)
+                    carry = rest.copy(to: odd)
+                }
             }
         }
     }
