@@ -1181,7 +1181,9 @@ test "diag t2: format matches string.Format" {
     want.append("BYN3006\t`a0` is moved while a1 still borrows it\n")
     want.append("BYN3201\tthe value of this `a0` is unused\n")
     want.append("BYN3202\t`a0` and `a1` both have a case `a2`\n")
+    want.append("BYN3203\t`a0` has no unit; `a1` needs a unit literal\n")
     want.append("BYN3204\t`a0` is not a `a1`\n")
+    want.append("BYN3205\t`a0` to `a1` loses precision\n")
     want.append("BYN3206\t`at .a0` names no field of `a1`\n")
     want.append("BYN3207\ta literal of `a0` can fail its `requires`; write `try a0 { … }`\n")
     want.append(
@@ -1494,7 +1496,9 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN3006\t0\t`{0}` is moved while {1} still borrows it\n")
     want.append("BYN3201\t0\tthe value of this `{0}` is unused\n")
     want.append("BYN3202\t0\t`{0}` and `{1}` both have a case `{2}`\n")
+    want.append("BYN3203\t0\t`{0}` has no unit; `{1}` needs a unit literal\n")
     want.append("BYN3204\t0\t`{0}` is not a `{1}`\n")
+    want.append("BYN3205\t0\t`{0}` to `{1}` loses precision\n")
     want.append("BYN3206\t0\t`at .{0}` names no field of `{1}`\n")
     want.append("BYN3207\t0\ta literal of `{0}` can fail its `requires`; write `try {0} {{ … }}`\n")
     want.append(
