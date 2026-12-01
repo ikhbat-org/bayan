@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	949
+cases	diag	955
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15063,8 +15063,11 @@ file	593979a5278f6ae8f4f464f7bc6a01c9190c1761	tests/cases/diag/unique-state-copy
 file	fc12d1dacca6a56c03ea4ea7d814676905863f9a	tests/cases/diag/unique-struct-containment.diag
 file	508214c5ad8b872cfa20413d4a290f7862e41c69	tests/cases/diag/unique-use-after-move.diag
 file	c9572858cae1368d1f3418ce40ac01436c000402	tests/cases/diag/unit-assign-other-family.diag
+file	52f2c2afdeede9a8c0b78c5c94615cda40f06b5e	tests/cases/diag/unit-bare-compare.diag
 file	7bf0a64a74f64ee58c2d504802e7f192ddd15c61	tests/cases/diag/unit-bare-nosymbol.diag
+file	bfb1b5e070b995ef13386e305cc6f4e2b79a5a28	tests/cases/diag/unit-bare-plus.diag
 file	07a20e6eab113950d72bb6adaabc29f55acedb6a	tests/cases/diag/unit-bare-zero.diag
+file	162e0691cc18480cb7ab891e9e509ae905d97b13	tests/cases/diag/unit-cast-other-family.diag
 file	f9401ee2dcd2403a664e48d1ed30e56adf7eb35d	tests/cases/diag/unit-coarser.diag
 file	977efac28ace5de2de6e336d3a503616c44ff1fe	tests/cases/diag/unit-compound.diag
 file	dadcc8460d1b37c2e66e74fb762dd97cd43a4538	tests/cases/diag/unit-float-literal-base.diag
@@ -15072,6 +15075,8 @@ file	686eef95cd71648f5438dc2342e46a404678c1c4	tests/cases/diag/unit-float-litera
 file	f246b6f0241b01afc92871c5267290214c69f44b	tests/cases/diag/unit-hex.diag
 file	4bdba96c0d0e58fc69cbffb342084c7646ad903f	tests/cases/diag/unit-literal-range.diag
 file	555258a902c1a67116c7c0417cd4a12eb8b05583	tests/cases/diag/unit-lowercase.diag
+file	d6a95a5de7d0db83b4068c6a4135b280e3e85381	tests/cases/diag/unit-mixed-family.diag
+file	9fb5fe78b5ea2470c87e2db84fb1eea714052de7	tests/cases/diag/unit-negate-unsigned.diag
 file	51641cf4c37f3a4fbabe56c950932c9f474866ed	tests/cases/diag/unit-private-import/main.diag
 file	e02db76fb6bbc9460d299c4279aba3fb1fd5d481	tests/cases/diag/unit-scale-cycle.diag
 file	8f956d8b9fb5bee574efd89090cc9fc7ff780cf5	tests/cases/diag/unit-scale-one.diag
@@ -15088,6 +15093,7 @@ file	265c6ce15eea6be58e43b9b47949db428a3c4780	tests/cases/diag/unit-symbol-core-
 file	e2df5abf32c48245d7b34d3d70e14a31f2fbcca7	tests/cases/diag/unit-symbol-duplicate.diag
 file	635cf21c678a07b111fcde963c7dd44b44ba0e07	tests/cases/diag/unit-symbol-import-pt/main.diag
 file	f9b9fd47e999ad0102f3eb5ff856603a8cd10b84	tests/cases/diag/unit-symbol-unknown.diag
+file	ca41827ed755f2ad531f81235aa17b4340f3aa7b	tests/cases/diag/unit-unwrap-width.diag
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag
