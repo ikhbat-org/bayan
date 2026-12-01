@@ -209,3 +209,18 @@ test "compile t29: more main signatures, aliases twice and top-level values in a
         """
     assert sb.finish() == expected
 }
+
+/// `text` compiled as `a.byn` for build target `target`.
+Ctx t33Compile(string text, for string target) uses alloc, clock, fs {
+    var sources = List<lexer.SourceText>()
+    sources.append(t29s1Source("a.byn", from: text))
+    return create(from: move sources, at: ".", by: CompilationOptions { target: target })
+}
+
+test "compile t33: `Uptime.now()` needs a target with a suspend-counting clock (spec 028 R16)" {
+    let uptime = "import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n"
+    let wasm = t33Compile(uptime, for: "wasm32")
+    assert t29s1Diags(in wasm) == "BYN4003 target `wasm32` has no monotonic clock that counts suspend time\n"
+    assert t29s1Diags(in t33Compile(uptime, for: "linux-x64")) == ""
+    assert t29s1Diags(in t33Compile("void main() {\n    print(\"a\")\n}\n", for: "wasm32")) == ""
+}
