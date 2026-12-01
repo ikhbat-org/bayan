@@ -4,6 +4,9 @@
 #       recorder scratch (tmp/result-record) of the d7aacc761 clone, whose record logs are kept. Written 2026-12-01.
 # usage: bash scripts/cleanup/wp1-wsl-020-scratch.sh [--execute] [--delete-traces]   (dry run by default; run from a checkout on dev)
 #        --delete-traces adds section 3, the kept T13a traces: leave it off until T13a has calibrated from them.
+#        Section 4 (added 2026-12-01, when the disk hit 7 MB free and voided a fan-out shard): older leftovers, the
+#        2026-11-20..22 run checkouts ~/bayan-runs/<sha8> and their zig cache ~/bayan-runs/zig-global (16 GB, nothing
+#        uses it now), and the T12, hf0003 and t5verify2 clones. Kept: ~/bayan-warm (fan-out), ~/bayan-wsl, d7aacc761.
 # Leaves alone everything else in the WSL home (other projects, the actions runners, ~/bayan-hardening-*).
 set -euo pipefail
 execute=0; traces=0
@@ -37,8 +40,20 @@ elif [ ! -d "$d" ]; then echo "skip:  $d gone"
 elif pgrep -f 'result-record.byn' >/dev/null; then echo "refuse: a recording is running; left alone"; failed=1
 elif [ "$execute" = 1 ]; then rm -rf -- "$d"; echo "removed $d"
 else echo "would remove $d ($(du -sh "$d" | cut -f1))"; fi
+echo "== 4. older leftovers (run checkouts 2026-11-20..22, T12/hf0003/t5verify2 clones)"
+for d in "$HOME"/bayan-runs/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] "$HOME"/bayan-t12-* "$HOME"/bayan-hf0003-* "$HOME"/bayan-t5verify2-*; do
+  [ -d "$d" ] || { echo "skip:  $d gone"; continue; }
+  if [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    echo "refuse: $d has changes to tracked files; left alone"; failed=1; continue
+  fi
+  if [ "$execute" = 1 ]; then rm -rf -- "$d"; echo "removed $d"; else echo "would remove $d ($(du -sh "$d" | cut -f1))"; fi
+done
+d="$HOME/bayan-runs/zig-global"
+if [ ! -d "$d" ]; then echo "skip:  $d gone"
+elif [ "$execute" = 1 ]; then rm -rf -- "$d"; echo "removed $d"
+else echo "would remove $d ($(du -sh "$d" | cut -f1))"; fi
 echo "== remaining"
 df -h "$HOME" | tail -1
-ls -d "$HOME"/bayan-t1-* "$HOME"/bayan-t13-* 2>/dev/null || true
+ls -d "$HOME"/bayan-t1-* "$HOME"/bayan-t13-* "$HOME"/bayan-t12-* "$HOME"/bayan-runs/* 2>/dev/null || true
 exit $failed
 EOF
