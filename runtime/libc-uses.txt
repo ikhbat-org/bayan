@@ -97,6 +97,8 @@ getrandom
 kill
 longjmp
 lstat
+mach_continuous_time
+mach_timebase_info
 malloc
 memchr
 memcmp
