@@ -1,0 +1,5 @@
+unit Packets(pk): u32
+
+void main() {
+    let p = -Packets(1)
+}
