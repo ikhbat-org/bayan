@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	955
+cases	diag	958
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15065,6 +15065,7 @@ file	508214c5ad8b872cfa20413d4a290f7862e41c69	tests/cases/diag/unique-use-after-
 file	c9572858cae1368d1f3418ce40ac01436c000402	tests/cases/diag/unit-assign-other-family.diag
 file	52f2c2afdeede9a8c0b78c5c94615cda40f06b5e	tests/cases/diag/unit-bare-compare.diag
 file	7bf0a64a74f64ee58c2d504802e7f192ddd15c61	tests/cases/diag/unit-bare-nosymbol.diag
+file	740b1710fee60b3943aeb0e15cb91b1a146c2285	tests/cases/diag/unit-bare-plus-assign.diag
 file	bfb1b5e070b995ef13386e305cc6f4e2b79a5a28	tests/cases/diag/unit-bare-plus.diag
 file	07a20e6eab113950d72bb6adaabc29f55acedb6a	tests/cases/diag/unit-bare-zero.diag
 file	162e0691cc18480cb7ab891e9e509ae905d97b13	tests/cases/diag/unit-cast-other-family.diag
@@ -15077,6 +15078,8 @@ file	4bdba96c0d0e58fc69cbffb342084c7646ad903f	tests/cases/diag/unit-literal-rang
 file	555258a902c1a67116c7c0417cd4a12eb8b05583	tests/cases/diag/unit-lowercase.diag
 file	d6a95a5de7d0db83b4068c6a4135b280e3e85381	tests/cases/diag/unit-mixed-family.diag
 file	9fb5fe78b5ea2470c87e2db84fb1eea714052de7	tests/cases/diag/unit-negate-unsigned.diag
+file	a06905d7294d369a7f325336094db412c40613a0	tests/cases/diag/unit-ops-rejected.diag
+file	965cd89a55b132a38ff03707f469b8993dd47706	tests/cases/diag/unit-plus-assign-finer.diag
 file	51641cf4c37f3a4fbabe56c950932c9f474866ed	tests/cases/diag/unit-private-import/main.diag
 file	e02db76fb6bbc9460d299c4279aba3fb1fd5d481	tests/cases/diag/unit-scale-cycle.diag
 file	8f956d8b9fb5bee574efd89090cc9fc7ff780cf5	tests/cases/diag/unit-scale-one.diag
