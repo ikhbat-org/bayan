@@ -1229,14 +1229,19 @@ BExpr unitConversion(
         let u = c.units[typeIndex(target)]
         if kindOf(ot) == .unitType && c.units[typeIndex(ot)].familyRoot == u.familyRoot {
             return operand if ot == target
-            return recordSyntaxNode(
-                ref c,
-                for: addConversion(
+            if isFinerUnit(ref c, for: target, as: ot) {
+                let conv = recordSyntaxNode(
                     ref c,
-                    from: BConversion { span: span, operand: operand, type: target, kind: .toFinerUnit },
-                ),
-                at: syntax,
-            ) if isFinerUnit(ref c, for: target, as: ot)
+                    for: addConversion(
+                        ref c,
+                        from: BConversion { span: span, operand: operand, type: target, kind: .toFinerUnit },
+                    ),
+                    at: syntax,
+                )
+                // A constant operand folds to value x scale; overflow is BYN2204 (spec 028 R7).
+                return conv if foldFinerUnit(ref b, through: ref c, for: conv)
+                return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+            }
             let text = t15Text(in c, from: b.file, at: operandSpan)
             report(
                 ref b,
