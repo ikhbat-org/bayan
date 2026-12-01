@@ -7,6 +7,8 @@ release: unscheduled
 sources: spec 028 R15
 kind: property
 scope: src/semantics/express3.byn, src/emitter/cprint/builtin.byn
+proof: tests/cases/run/l056-uptime-inverse.byn
+check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'run/l056-'
 ---
 
 ## Statement
@@ -23,3 +25,6 @@ let d = 500ms
 ```
 
 a pair where either comparison is `false`.
+
+## Proof notes
+Mutation: bound every `Uptime ± Duration` in `uptimeBinary` (src/semantics/express3.byn) as `+`; run/l056-uptime-inverse failed at its first nonzero row, `row 1: d 1 ns, (t + d) - t 1 ns, (t + d) - d == t false`, and later rows trapped on overflow.
