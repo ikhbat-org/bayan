@@ -6,6 +6,15 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-02 — 028 T22–T37: core units, `std.time`, `Uptime`, BYN4003, bootstrap, the `Millis` bridge (`feat/028-units`).**
+  - T22 (c7b405b37, 91c506c2d): core time units and pure `Duration` run cases with expected output and FREEZE rows.
+  - T23 (039f7bc23, 27e46757d): `std.time` with no declarations and its first test; `stdsource.byn` regenerated. T23a not needed.
+  - T24–T28 (5a3c93a88..7dd1b2a2d): `Uptime` type, `Uptime.now()` with `clock`, operators and casts; diag cases. T28a not needed.
+  - T29, T29a, T30 (d94058a0e): the runtime's `byn_uptime_now`; `runtime/tests/run.sh` ok on macOS 26, Linux (wp1) 15 and Windows 26.
+  - T31, T32, T32a, T32b (03b287bbf, 243a82327, 21f7affd5): `Uptime` as `int64_t` with checked `i64` operators, `Uptime.now` and debug text in the emitter; run cases. Q1307 (`Uptime` compound assignment) open.
+  - T33 (ece45f743, 7e8c0a40d): BYN4003 when `Uptime.now()` is bound for a target without a suspend-counting clock; `cli` case `UptimeOnWasm32`. T34 (1f7e15a51): runtime copied and `bootstrap/bayan.c` regenerated; `bootstrap-check.sh` OK.
+  - L052–L058 ticked as enacted (f4b0a6e79).
+  - T35–T37: `Io.run(…, timeout: Duration?)` and `IoError.timeout(Duration after, …)`; the core units are declared before the builtin error variants. Temporary bridge (D-U2, deleted by T43): `Millis` converts to `Duration` (×1 000 000) and lifts into `Duration?` for arguments only, so `common` still rejects `Millis(1) + 1ns` (BYN2208). The emitter lowers the timeout per D-U8 (null -1, `<= 0ns` 0, else ceiling milliseconds); the payload keeps the nanoseconds. New case `run/io-run-timeout-sub-ms` (`500us`). `bootstrap/bayan.c` regenerated.
 - **2026-12-02 — 028 T11–T21: unit literals, checking, emitter, consts, formatting, run cases (`feat/028-units`).**
   - T11–T14 (91098bc39..e56d9440e): unit literals (BYN2239/2240/2242/2243), implicit finer conversion in `convert`, binary/unary/cast checking (D-U6, D-U7), compound assignment (BYN3205 for `u += 500ms` on a coarser unit).
   - T15–T17 (e02f96235..6fa9a6190): wrap and rounding methods in the checker, unit storage C types and checked operators in the emitter, `bynh_unit_floor/ceiling/rounded_N` helpers. LOWs in `work/todo.md` (T15 type argument on other builtin methods, T16 unit constants as a cast). Owner option C: a type argument on a builtin method is BYN2742; BYN2245 dropped (846f4f007).
