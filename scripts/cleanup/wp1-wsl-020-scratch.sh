@@ -46,7 +46,9 @@ for d in "$HOME"/bayan-runs/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9
   if [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
     echo "refuse: $d has changes to tracked files; left alone"; failed=1; continue
   fi
-  if [ "$execute" = 1 ]; then rm -rf -- "$d"; echo "removed $d"; else echo "would remove $d ($(du -sh "$d" | cut -f1))"; fi
+  # test fixtures (an unreadable-directory case) leave mode-000 dirs that rm -rf cannot enter
+  if [ "$execute" = 1 ]; then chmod -R u+rwx -- "$d" 2>/dev/null; rm -rf -- "$d"; echo "removed $d"
+  else echo "would remove $d ($(du -sh "$d" 2>/dev/null | cut -f1))"; fi
 done
 d="$HOME/bayan-runs/zig-global"
 if [ ! -d "$d" ]; then echo "skip:  $d gone"
