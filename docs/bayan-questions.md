@@ -231,6 +231,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1305. **028 T20: `10s / 0s` is a compile error, not a runtime trap.** The R10 acceptance line (`028-spec.md:210`) says "given `10s / 0s`, execution traps on division by zero". With T18's unit constant folding, the compiler reports BYN2205 (division by zero) for the constant, as it does for `10 / 0` on integers. *Current choice (stricter, matches integers):* keep BYN2205 for a constant divisor; `run/unit-divide-zero` divides by a variable (`let zero = 0s`) and traps with exit 134. *Options:* (a) keep this and reword the acceptance line to a non-constant divisor; (b) skip constant folding for unit division so the literal case traps at run time. Open.
 
+### Q1307
+
+1307. **028 T32a: `t += 5s` on an `Uptime` is rejected.** R15 allows `Uptime + d` and `Uptime - d` (`d` a `Duration` or coarser time unit), and D7 gives units `+=`/`-=`, but nothing names compound assignment on `Uptime`. Today `var t = Uptime.now()` then `t += 5s` (or `t -= 5s`, `t += Nanoseconds(5)`) reports BYN2208, while `t = t + 5s` compiles: the compound branch of the assign binder (`src/semantics/calls4.byn`, near `unitApplies`) has an arm for unit targets but none for `uptime`, and it converts the right side to the target type, where `Uptime` would need `Duration`. *Current choice (conservative):* rejected; `run/uptime-arithmetic` covers R14 and the R15 equalities without compound lines. *Options:* (a) keep it rejected and say so in §16.5; (b) allow `+=`/`-=` with a `Duration` or coarser time unit on an `Uptime` target (a `calls4.byn` arm, a `run/` case, a `diag/` case for `t += start`). Open.
+
 ## Self-hosting ports (specs 009 and 010)
 
 Recorded while the parser and checker were ported. Those specs are done; no later answer is recorded for these entries, so they stay here until someone confirms or closes them.
