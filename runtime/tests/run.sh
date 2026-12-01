@@ -253,6 +253,10 @@ else bad cov-flush.c "build failed: $(cat "$work/cov-flush.build")"; fi
 check runtime-properties "ok
 "
 
+# uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
+check uptime-clock "ok
+"
+
 # run-terminate-fails.c: Windows only, against a runtime whose TerminateJobObject call always fails.
 if [ $windows = 0 ]; then skip run-terminate-fails.c "Windows only"
 else
