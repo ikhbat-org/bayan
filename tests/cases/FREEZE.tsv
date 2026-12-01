@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	982
+cases	diag	985
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	930
-cases	run	411
+cases	run	412
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -15080,6 +15080,7 @@ file	f9401ee2dcd2403a664e48d1ed30e56adf7eb35d	tests/cases/diag/unit-coarser.diag
 file	977efac28ace5de2de6e336d3a503616c44ff1fe	tests/cases/diag/unit-compound.diag
 file	2b7ac9611cba82511c64eb5e71ffcac5feab74f4	tests/cases/diag/unit-const-array.diag
 file	922f4f6f191cf3122af095b1ed71ea05a89a0a10	tests/cases/diag/unit-const-overflow.diag
+file	cad7e12d79d5f703a6815b1e015c84a79b5c69ca	tests/cases/diag/unit-explicit-finer-overflow.diag
 file	cc3c1377dd64df396137414d2ee24a88e2cd23b4	tests/cases/diag/unit-finer-overflow-local.diag
 file	dadcc8460d1b37c2e66e74fb762dd97cd43a4538	tests/cases/diag/unit-float-literal-base.diag
 file	686eef95cd71648f5438dc2342e46a404678c1c4	tests/cases/diag/unit-float-literal.diag
@@ -15111,6 +15112,8 @@ file	52ab524e5aa0f3ea3e405fe44d0e05e6af47c32d	tests/cases/diag/unit-symbol-core-
 file	265c6ce15eea6be58e43b9b47949db428a3c4780	tests/cases/diag/unit-symbol-core-s.diag
 file	e2df5abf32c48245d7b34d3d70e14a31f2fbcca7	tests/cases/diag/unit-symbol-duplicate.diag
 file	635cf21c678a07b111fcde963c7dd44b44ba0e07	tests/cases/diag/unit-symbol-import-pt/main.diag
+file	f8fe853183f4db76a993a2ba698a573bf1b3233e	tests/cases/diag/unit-symbol-local-import-after/main.diag
+file	e50ed1f8ee2267106088458cc0fb3670bb27f078	tests/cases/diag/unit-symbol-local-import-before/main.diag
 file	f9b9fd47e999ad0102f3eb5ff856603a8cd10b84	tests/cases/diag/unit-symbol-unknown.diag
 file	ca41827ed755f2ad531f81235aa17b4340f3aa7b	tests/cases/diag/unit-unwrap-width.diag
 file	37506a0f508b4099c1247a6e2dc4920684ba492d	tests/cases/diag/unit-wrap-finer.diag
@@ -49201,6 +49204,7 @@ file	67483d58208d1450761b7e60c9d5fbd600efa399	tests/cases/run/unit-arithmetic.st
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/unit-divide-zero.exitcode
 file	0d4ffa1f862e62c217884eb4af7f8a3b56072c8a	tests/cases/run/unit-divide-zero.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/unit-divide-zero.stdout
+file	063700d57b1dfa564da5b5cf18f7bc4e56891e9e	tests/cases/run/unit-explicit-finer-const.stdout
 file	71e6d6a35bb1761137d58596b0f6aba2b0ca0e12	tests/cases/run/unit-format.stdout
 file	cde452a06769fa662866c5c63c5dce9802183c46	tests/cases/run/unit-import/main.stdout
 file	9d4f20ad3837766b5058f75720528ab5c0b8048a	tests/cases/run/unit-keyword-identifier.stdout
