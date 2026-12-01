@@ -86,6 +86,9 @@ jobs:
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
+    env:
+      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash
@@ -157,6 +160,9 @@ jobs:
     if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
+    env:
+      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash
@@ -242,6 +248,9 @@ jobs:
           - { slice: others, args: --skip golden, shard: '' }
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.slice == 'others' && 100 || 150 }}
+    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
+    env:
+      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash

@@ -1,18 +1,22 @@
 ---
 id: L071
 title: Result-cache environment allow-list
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 020 R4
 kind: guard
 scope: scripts/test.sh (`scrubbed`, the `env -i` path), tools/selfhost/result-record.byn (the `Io.run` `env:` path)
+proof: scripts/test.test.sh
 check: bash scripts/test.test.sh && bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tools/selfhost/result-record.byn --only 'L071:'
 ---
 
 ## Statement
-For every part and every variable of the caller's environment that no `env` row of `scripts/selfhost/result-cache.tsv` names, a run whose results may be recorded or reused does not see that variable: it is absent from the environment of the part's process tree, through both scrubbing paths (`scripts/test.sh` under `BAYAN_RESULT_CACHE=on` or `record` once the key is computed, and `result-record.byn`). The variables each path adds on its own (`HOME`, `BAYAN_TEST_SHARD` under `--shard` and a fresh `BAYAN_CACHE` in `scripts/test.sh`; a fresh `BAYAN_CACHE` and `BAYAN_RESULT_CACHE=off` in `result-record.byn`) are the only exceptions, and each is named in its tool's header. Every allow-listed variable's value is part of the key.
+When scripts/test.sh (under on/record once the key is computed, R12) or result-record.byn invokes a part, both scrub caller env to only result-cache.tsv env rows (each keyed, R2/R4) plus fresh BAYAN_CACHE (R6) and, in result-record.byn, BAYAN_RESULT_CACHE=off; wp1-test.sh is outside scope until T16.
 
-Draft note (2026-12-01): `scripts/test.sh` passes `HOME` without an `env` row, so its value is not in the key today, and `result-record.byn` does not pass it. Calibration (spec 020 T13a) decides whether `HOME` becomes an `env` row; until then this statement's last sentence does not hold for `HOME`, which is why the law stays proposed.
 
 ## Counterexample looks like
 A part, a variable the caller set that no `env` row names, and a line from the part's process tree showing that variable with its value.
+
+## Proof notes
+Tests: scripts/test.test.sh's `L071` rows, which extend its on/record/off BAYAN_CACHE and allow-list case (on and record, two runs each, the runtime part a stub dumping its `env`; off leaves the caller's BAYAN_CACHE and LEAK; rows `unlisted` (LEAK and any name not an env row, BAYAN_CACHE or the shell's own), `rows` (every env row of the tree's lists set by the caller, its value or `l071-<name>`, but BAYAN_TEST_SHARD, which test.sh drops before any part unless `--shard` sets it for golden), `cache` (two runs: distinct, empty, in the run's log directory), `home` (a copy of test.sh beside the lists with and without the HOME row)) and result-record.byn's `L071: ...` block, the former T13 environment test extended (fake strace and fake part, one `Clause` row each for the unlisted caller variable, the rows PATH/BAYAN_EXE/HOME present and TEST_SH_RUNTIME absent when unset, a fresh BAYAN_CACHE per run, BAYAN_RESULT_CACHE=off, HOME absent with no HOME row). The caller variable in the byn test is the first of its own the rows do not name, since a test block cannot set one (no `Env.set`); off Linux the trace is the fake strace's; Windows skips through `fakesRun`. wp1-test.sh is out of scope (T16). Break: test.sh:294 `allow=" $(awk` changed to `allow=" HOME $(awk` fails `FAIL: L071 home without: HOME reached the part with no HOME row`; `env["HOME"] = Env.get("HOME")` added to result-record.byn `childEnv` fails at result-record.byn:765 with `L071 clause does not hold: HOME arrives only through its env row`; both undone.
