@@ -86,9 +86,6 @@ jobs:
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
-    env:
-      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash
@@ -96,6 +93,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
@@ -160,9 +160,6 @@ jobs:
     if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
-    env:
-      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash
@@ -170,6 +167,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
@@ -248,9 +248,6 @@ jobs:
           - { slice: others, args: --skip golden, shard: '' }
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.slice == 'others' && 100 || 150 }}
-    # scripts/test.sh runs ported tools on the pinned bayan; a nightly checkout has no local `dev`, so pin the commit under test.
-    env:
-      PINNED_BAYAN_REF: HEAD
     steps:
       - name: Checkout dev
         shell: bash
@@ -258,6 +255,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
