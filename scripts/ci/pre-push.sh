@@ -5,7 +5,8 @@
 # A passing tree is recorded in tmp/pre-push/passed, so the same tree is not tested twice.
 # Before the tests it runs scripts/ci/golden-commit-check.sh over the commits not yet on origin/dev or origin/main (skipped with neither),
 # then scripts/ci/freeze-check.sh on <sha> when the commit has it and tests/cases/FREEZE.tsv, then scripts/ci/bootstrap-fresh.sh
-# over the same commits.
+# over the same commits. In the checkout, before the tests, it runs ci's static checks (api-index, printer-boundary,
+# libc-inventory, inventory), each present in the commit.
 # PRE_PUSH_TEST_CMD names the test command, run in the checkout (default: /bin/bash scripts/ci/script-tests.sh quick, or bash if there is no /bin/bash).
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)" || { echo "pre-push: not in a git repo" >&2; exit 2; }
@@ -66,6 +67,13 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 echo "pre-push: testing ${sha:0:10} (script tests, about 90 s)"
 git -C "$root" worktree add --detach -q "$wt" "$sha" || exit 1
+# ci's "other parts" static checks (ci.yml), on the checkout's own scripts and files, each when the commit has it (PR #1 went
+# red on a stale 010-api.md line)
+for c in api-index-check printer-boundary-check libc-inventory-check inventory-check; do
+  [ -f "$wt/scripts/ci/$c.sh" ] || continue
+  rc=0; (cd "$wt" && bash "scripts/ci/$c.sh") > "$out" 2>&1 || rc=$?
+  [ "$rc" = 0 ] || { head -20 "$out" >&2; echo "pre-push: FAILED $c on ${sha:0:10}" >&2; exit "$rc"; }
+done
 (cd "$wt" && bash -c "$cmd") 2>&1 | tee "$out"
 status=${PIPESTATUS[0]}
 if [ "$status" = 0 ]; then

@@ -25,7 +25,7 @@
 # and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
 # $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
 # as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
-# scripts/selfhost/result-cache.tsv, R4, and HOME, which the runtime part's env cases read) and a new empty BAYAN_CACHE in the log
+# scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
 # directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
 # reported from its entry and not started, except the sample (R16: max(1, ceil 5%) of the hits, ordered by sha256 of HEAD's commit + part), which reruns, and fails the run with a
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
@@ -215,7 +215,7 @@ reuse() {
 "
 }
 
-# scrubbed <command...>: the command in a subshell holding only the allow-listed variables (R4, HOME) and BAYAN_CACHE, the run's
+# scrubbed <command...>: the command in a subshell holding only the allow-listed variables (R4) and BAYAN_CACHE, the run's
 # new empty program cache (R6): env -i plus the list, with the shell functions still callable.
 scrubbed() (
   local v
@@ -280,14 +280,18 @@ skip() {
 # on and record: the key once (R12: a host without it says why and runs every part unrecorded); on: one lookup per asked part,
 # then the sample of the hits.
 if [ $rcache != off ]; then
-  kout=$(result_cache key "$root" 2>&1); krc=$?
+  # the driver runs result-cache.byn, so it is built (and BAYAN_EXE exported) before the key, not first by the golden part
+  if [ -z "${TEST_SH_RESULT_CACHE:-}" ] && ! need_driver; then
+    kout="result cache: key unavailable: $driver_err"; krc=2
+  else
+    kout=$(result_cache key "$root" 2>&1); krc=$?
+  fi
   [ $krc != 0 ] || rkey=$(printf '%s\n' "$kout" | sed -n 's/^key: //p' | head -n 1)
   if [ -z "$rkey" ]; then
     kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)
     echo "${kline:-result cache: key unavailable: key exited $krc: $(printf '%s\n' "$kout" | head -n 1)}"
   else
-    # HOME as well as the rows: runtime/tests' std-env-get-matches-dotnet case reads it from the host
-    allow=" HOME $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
+    allow=" $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
     mkdir -p "$logs/bayan-cache"
   fi
 fi

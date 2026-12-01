@@ -5,9 +5,9 @@
 // Programs. Each is built from this checkout's src/ with `$BAYAN_EXE build --mode fast --package <src>` (`BAYAN_CACHE` tmp/cache) once and
 // kept in tmp/golden-programs/<key>, `key` the SHA-256 of the driver's bytes, the package sources it reads and the program's own changes, so
 // every case of a run (and the next run, until the driver or a source changes) reuses it; a build first removes the staging directories
-// older than a day (`goldenProgramsSweep`). A build that fails is kept as a `failed` file and reported by
-// each case that needs it. The generated `main` sources the C# held as string constants are in tests/cases/programs (the cases directory's
-// `programs/` first); a row whose program file is missing fails naming it.
+// older than a day and the entries unused for more than 3 days (`goldenProgramsSweep`). A build that fails is kept as a `failed` file and
+// reported by each case that needs it. The generated `main` sources the C# held as string constants are in tests/cases/programs (the cases
+// directory's `programs/` first); a row whose program file is missing fails naming it.
 //
 // Inputs. A case's `input.<ext>` and its `input/` (T17a: `input.tsv` over `<cases>/inputs`; an older export: the directory itself) are placed
 // in a fresh scratch directory tmp/p/<hash> (`goldenProgramScratch`), which stands for the repo and for the C#'s temp directories; what the
@@ -273,6 +273,9 @@ string goldenProgram(
         Fs.rename(stage, to: final) catch {
             deleteWorkDir(stage)
         }
+    } else {
+        // a reuse: `goldenProgramsSweep` removes a `<key>` entry by this time
+        Fs.setModified(final, to: Time.now()) catch {}
     }
     if Fs.fileExists(prog) {
         if snapshot != "" {
@@ -348,13 +351,15 @@ void goldenSnapshotBuild(string dir, for string binary, through ref string failu
     }
 }
 
-/// The staging directories `<key>.<n>` of `root` (tmp/golden-programs) written more than a day ago, left by a build killed before its
-/// rename, removed before a build; the `<key>` entries stay. Errors are ignored.
+/// The entries of `root` (tmp/golden-programs) removed before a build: the staging directories `<key>.<n>` written more than a day ago,
+/// left by a build killed before its rename, and the `<key>` entries unused for more than 3 days (`goldenProgram` sets an entry's
+/// modification time on each reuse, so one a run or another shard uses stays). Errors are ignored.
 void goldenProgramsSweep(string root) uses alloc, clock, fs {
-    let cutoff = Time.now().nanos - 24 * 60 * 60 * 1000000000
+    let day: i64 = 24 * 60 * 60 * 1000000000
+    let now = Time.now().nanos
     let listed = Io.listDir(root) catch return
     for name in listed {
-        continue if goldenOffset(name, for: ".") < 0
+        let cutoff = goldenOffset(name, for: ".") < 0 ? now - 3 * day : now - day
         let path = Path.combine(root, name)
         let written = Fs.modified(path) catch continue
         continue if written.nanos >= cutoff
@@ -3080,6 +3085,48 @@ test "one driver copied to two paths builds a program once, and a build removes 
     assert(first == "" && second == "")
     assert(builds == 1)
     assert(swept && kept)
+}
+
+test "a build removes the program entries unused for more than 3 days: one reused since stays, as does a fresh one; staging keeps its day" {
+    if Target.os == "windows" {
+        todo("the fake driver is a `sh` script")
+    }
+    let root = goldenPrebuildRoot("used")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(root, as: $"cat '{Path.combine(root, "tokens")}'", for: "0")
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    let dir = Path.combine(root, "cases/lex/SelfhostLexerTests/LexGolden-1")
+    let first = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
+    let built = goldenPrebuildBuilds(root)
+    let used = built.length == 1 ? built[0] : ""
+    let programs = Path.combine(Path.fullPath("tmp"), "golden-programs")
+    let fresh = Path.combine(programs, $"{Path.fileName(root)}-fresh")
+    let aged = Path.combine(programs, $"{Path.fileName(root)}-aged")
+    let stage = Path.combine(programs, $"{Path.fileName(root)}.1")
+    for entry in [fresh, aged, stage] {
+        Io.createDirectory(entry) catch { panic($"cannot create {entry}") }
+    }
+    let old = Time.fromNanos(Time.now().nanos - 4 * 24 * 60 * 60 * 1000000000)
+    for entry in [used, aged] {
+        Fs.setModified(entry, to: old) catch { panic($"cannot stamp {entry}") }
+    }
+    Fs.setModified(
+        stage,
+        to: Time.fromNanos(Time.now().nanos - 25 * 60 * 60 * 1000000000),
+    ) catch { panic($"cannot stamp {stage}") }
+    let second = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
+    goldenProgramsSweep(programs)
+    let builds = goldenPrebuildBuilds(root).length
+    let kept = t6DirectoryExists(used) && t6DirectoryExists(fresh)
+    let swept = !t6DirectoryExists(aged) && !t6DirectoryExists(stage)
+    for entry in [fresh, aged, stage] {
+        deleteWorkDir(entry)
+    }
+    goldenPrebuildClean(root)
+    assert(first == "" && second == "")
+    assert(used != "" && builds == 1)
+    assert(kept && swept)
 }
 
 // Spec 019 T48c: the recording under BAYAN_SNAPSHOT (SelfhostSemanticsHarness.cs:84-140, :283-315), through the fake driver, whose `env` file
