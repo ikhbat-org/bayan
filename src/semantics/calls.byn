@@ -240,7 +240,7 @@ BExpr bindCall(
     }
     if kind == .builtinGroup {
         let name = c.bBuiltinGroups[i].name
-        // Only a unit's `floor<U>`, `ceiling<U>` and `rounded<U>` take a type argument; on any other builtin it is BYN2245.
+        // Only a unit's `floor<U>`, `ceiling<U>` and `rounded<U>` take a type argument; on any other builtin it is BYN2742 in its builtin form.
         switch call.callee {
             case .memberExpr(let member):
                 let rt = exprType(in c, for: c.bBuiltinGroups[i].receiver)
