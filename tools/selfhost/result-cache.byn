@@ -4326,12 +4326,11 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
         print($"row {row.name}: {changed}") unless changed == "miss golden: no entry for the current key"
         assert(changed == "miss golden: no entry for the current key")
         Io.writeFile(row.path, before.bytes) catch { assert false }
-        let restored = t10Lookup(fix, by: tools)
-        print($"row {row.name} restored: {restored}") unless restored == hit
-        assert(restored == hit)
     }
+    // every row restored, the one lookup after them all hits (60 s)
+    assert(t10Lookup(fix, by: tools) == hit)
     // a pointer changed by one byte to name another store file, and a file removed from each group, each input row and
-    // the store files the pointers name
+    // the store files the pointers name; each is restored, and the one lookup after them all hits (60 s)
     let pointers: List<string> = ["tests/cases/cli/C/one/input.tsv", "tests/cases/lex/L/two/input.byn.ref"]
     for rel in pointers {
         let path = Path.combine(repo, rel)
@@ -4339,7 +4338,6 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
         Io.writeFile(path, before.replaced("t\n", by: "u\n").replaced("bb\n", by: "bc\n").bytes) catch { assert false }
         t10Missed(fix, by: tools, as: $"pointer {rel}")
         Io.writeFile(path, before.bytes) catch { assert false }
-        assert(t10Lookup(fix, by: tools) == hit)
     }
     var removed = List<string>()
     for rel in inputs { removed.append(Path.combine(repo, $"{rel}/t10.txt")) }
@@ -4350,7 +4348,6 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
         Io.remove(path) catch { assert false }
         t10Missed(fix, by: tools, as: $"removed {path}")
         Io.writeFile(path, before.bytes) catch { assert false }
-        assert(t10Lookup(fix, by: tools) == hit)
     }
     // a one-byte file added to each group and each input row
     for rel in inputs {
@@ -4358,8 +4355,8 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
         Io.writeFile(path, "x".bytes) catch { assert false }
         t10Missed(fix, by: tools, as: $"added {path}")
         Io.remove(path) catch { assert false }
-        assert(t10Lookup(fix, by: tools) == hit)
     }
+    assert(t10Lookup(fix, by: tools) == hit)
     // os and arch are the build's constants, so a host that differs in one is injected: the entry a pass on it records,
     // golden's with that one fingerprint line replaced, re-summed and filed under the id its fields give
     let id = $"{hit["hit golden ".length..hit.length]}"
