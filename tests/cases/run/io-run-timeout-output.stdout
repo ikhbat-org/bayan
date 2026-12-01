@@ -1,3 +1,3 @@
-timeout 500 stdout 'out
+timeout 5000000000 ns stdout 'out
 ' stderr 'err
 '

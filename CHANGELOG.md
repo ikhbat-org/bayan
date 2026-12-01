@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
+
 ## [0.4.2] - 2026-11-28
 
 All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression golden that fails on 0.4.1.

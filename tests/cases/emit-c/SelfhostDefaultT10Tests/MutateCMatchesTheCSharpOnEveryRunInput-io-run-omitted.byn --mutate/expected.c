@@ -13,7 +13,6 @@ typedef struct bynt_span_str bynt_span_str;
 typedef struct bynt_opt_str bynt_opt_str;
 typedef struct bynt_opt_span_u8 bynt_opt_span_u8;
 typedef struct bynt_opt_map_str_opt_str bynt_opt_map_str_opt_str;
-typedef struct bynt_opt_millis bynt_opt_millis;
 typedef struct bynt_map_str_opt_str bynt_map_str_opt_str;
 
 struct byn_err {
@@ -64,11 +63,6 @@ struct bynt_map_str_opt_str {
 struct bynt_opt_map_str_opt_str {
     bool has;
     bynt_map_str_opt_str value;
-};
-
-struct bynt_opt_millis {
-    bool has;
-    int64_t value;
 };
 
 static const byn_str byn_errors[] = {
@@ -143,14 +137,15 @@ static void byn_mutant_read(void) {
 
 byn_err byn_main__main(void);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail);
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
 static bynt_opt_i64 bynh_position(int64_t p);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
 static byn_str bynh_utf8_decode_replace(bynt_span_u8 bytes);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail) {
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
+    int64_t timeout_ms = !timeout.has ? -1 : timeout.value <= 0 ? 0 : timeout.value / 1000000 + (timeout.value % 1000000 != 0);
     int64_t n = 0;
     byn_str* keys = NULL;
     byn_str* vals = NULL;
@@ -170,7 +165,7 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
     }
     uint32_t err = byn_io_run_with(program, args.ptr, args.len, directory.has ? &directory.value : NULL,
         input.has ? input.value.ptr : NULL, input.has ? input.value.len : -1,
-        keys, vals, unset, n, timeout.has ? timeout.value : -1, out, detail, byn_context);
+        keys, vals, unset, n, timeout_ms, out, detail, byn_context);
     free(keys);
     free(vals);
     free(unset);
@@ -222,7 +217,7 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         byn_process proc = {0};
-        t2 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l0_script.v, 2}), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){true, ((int64_t)(byn_mutant_is(1) ? INT64_C(60001) : (byn_mutant_is(2) ? INT64_C(59999) : INT64_C(60000))))}), &proc, &detail) };
+        t2 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l0_script.v, 2}), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){true, byn_mul_i64(((int64_t)60), 1000000000, byn_file_0, 7)}), &proc, &detail) };
         if (t2.code == 0) t3 = proc;
         if (t2.code == UINT32_C(10)) t2.p.e10.signal = (int32_t)detail;
         if (t2.code == UINT32_C(10)) { t2.p.e10.stdout_ = proc.out; t2.p.e10.stderr_ = proc.err; }
@@ -241,13 +236,13 @@ byn_err byn_main__main(void) {
 #line 9 "io-run-omitted.byn"
     t6 = bynh_position(byn_str_position(l4_s, BYN_STR("\012", 1), 0, byn_file_0, 9));
 #line 9 "io-run-omitted.byn"
-    l5_first = (t6.has ? t6.value : (byn_mutant_is(3) ? INT64_C(0) : (byn_mutant_is(4) ? INT64_C(-2) : INT64_C(-1))));
+    l5_first = (t6.has ? t6.value : (byn_mutant_is(1) ? INT64_C(0) : (byn_mutant_is(2) ? INT64_C(-2) : INT64_C(-1))));
 #line 10 "io-run-omitted.byn"
     t8 = bynh_position(byn_str_last_position(l4_s, BYN_STR("\012", 1)));
 #line 10 "io-run-omitted.byn"
-    l7_last = (t8.has ? t8.value : (byn_mutant_is(5) ? INT64_C(0) : (byn_mutant_is(6) ? INT64_C(-2) : INT64_C(-1))));
+    l7_last = (t8.has ? t8.value : (byn_mutant_is(3) ? INT64_C(0) : (byn_mutant_is(4) ? INT64_C(-2) : INT64_C(-1))));
 #line 11 "io-run-omitted.byn"
-    if (byn_mutant_is(7)) {
+    if (byn_mutant_is(5)) {
     } else {
         {
 #line 11 "io-run-omitted.byn"
@@ -266,24 +261,24 @@ byn_err byn_main__main(void) {
                 byn_w_str(w, BYN_STR(" bytes, head ", 13));
                 byn_w_i64(w, (int64_t)(l5_first));
                 byn_w_str(w, BYN_STR(" bytes, tail ", 13));
-                byn_w_i64(w, (int64_t)((byn_mutant_is(8) ? byn_add_i64((byn_mutant_is(9) ? byn_add_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11) : byn_sub_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11)), (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 11) : byn_sub_i64((byn_mutant_is(9) ? byn_add_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11) : byn_sub_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11)), (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 11))));
+                byn_w_i64(w, (int64_t)((byn_mutant_is(6) ? byn_add_i64((byn_mutant_is(7) ? byn_add_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11) : byn_sub_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11)), (byn_mutant_is(8) ? INT64_C(2) : (byn_mutant_is(9) ? INT64_C(0) : INT64_C(1))), byn_file_0, 11) : byn_sub_i64((byn_mutant_is(7) ? byn_add_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11) : byn_sub_i64(bynh_str_bytes(l4_s).len, l7_last, byn_file_0, 11)), (byn_mutant_is(8) ? INT64_C(2) : (byn_mutant_is(9) ? INT64_C(0) : INT64_C(1))), byn_file_0, 11))));
                 byn_w_str(w, BYN_STR(" bytes", 6));
                 byn_w_println(w);
             }
         }
     }
 #line 12 "io-run-omitted.byn"
-    if (byn_mutant_is(12)) {
+    if (byn_mutant_is(10)) {
     } else {
         {
 #line 12 "io-run-omitted.byn"
             t11 = bynh_str_bytes(l4_s);
 #line 12 "io-run-omitted.byn"
-            (void)byn_print(((byn_builtin_Stream)0), bynh_utf8_decode_replace(bynh_slice_span_u8(t11, (int64_t)(byn_mutant_is(13) ? byn_sub_i64(l5_first, (byn_mutant_is(14) ? INT64_C(2) : (byn_mutant_is(15) ? INT64_C(0) : INT64_C(1))), byn_file_0, 12) : byn_add_i64(l5_first, (byn_mutant_is(14) ? INT64_C(2) : (byn_mutant_is(15) ? INT64_C(0) : INT64_C(1))), byn_file_0, 12)), 0, (int64_t)l7_last, 0, false, byn_file_0, 12)));
+            (void)byn_print(((byn_builtin_Stream)0), bynh_utf8_decode_replace(bynh_slice_span_u8(t11, (int64_t)(byn_mutant_is(11) ? byn_sub_i64(l5_first, (byn_mutant_is(12) ? INT64_C(2) : (byn_mutant_is(13) ? INT64_C(0) : INT64_C(1))), byn_file_0, 12) : byn_add_i64(l5_first, (byn_mutant_is(12) ? INT64_C(2) : (byn_mutant_is(13) ? INT64_C(0) : INT64_C(1))), byn_file_0, 12)), 0, (int64_t)l7_last, 0, false, byn_file_0, 12)));
         }
     }
 #line 13 "io-run-omitted.byn"
-    if (byn_mutant_is(16)) {
+    if (byn_mutant_is(14)) {
     } else {
         {
 #line 13 "io-run-omitted.byn"
@@ -316,7 +311,7 @@ byn_err byn_main__main(void) {
 #line 14 "io-run-omitted.byn"
     l12_whole = t14;
 #line 15 "io-run-omitted.byn"
-    if (byn_mutant_is(17)) {
+    if (byn_mutant_is(15)) {
     } else {
         {
 #line 15 "io-run-omitted.byn"
@@ -333,7 +328,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 337 "main.c"
+#line 332 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

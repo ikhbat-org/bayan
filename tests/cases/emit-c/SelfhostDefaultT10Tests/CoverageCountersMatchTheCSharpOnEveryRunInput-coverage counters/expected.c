@@ -2196,8 +2196,8 @@ count 27 statements 18 branches 3 errors 3
 2 branch io-error-signaled-timeout.byn 7:58 - - - false
 3 error io-error-signaled-timeout.byn 7:5 job IoError.signaled fail -
 4 line io-error-signaled-timeout.byn 8:5 - - - -
-5 branch io-error-signaled-timeout.byn 8:66 - - - true
-6 branch io-error-signaled-timeout.byn 8:66 - - - false
+5 branch io-error-signaled-timeout.byn 8:57 - - - true
+6 branch io-error-signaled-timeout.byn 8:57 - - - false
 7 error io-error-signaled-timeout.byn 8:5 job IoError.timeout fail -
 8 line io-error-signaled-timeout.byn 9:5 - - - -
 9 branch io-error-signaled-timeout.byn 9:19 - - - true

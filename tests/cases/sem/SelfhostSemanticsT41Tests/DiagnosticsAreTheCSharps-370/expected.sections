@@ -1,2 +1,4 @@
 == diags.diag/millis-bare-literal
-BYN2202 3:21 expected `Millis`, found `i32`
+BYN3203 3:27 `5` has no unit; `Milliseconds` needs a unit literal
+  help write `5ms`
+  fix 3:27-3:28 5ms
