@@ -331,6 +331,57 @@ for v in on record off; do
   [ $v != on ] || [ "$(grep '^lookup ' "$tmp/rc.calls")" = "lookup runtime $root" ] \
     || fail "on --only runtime looked up other than the asked part: $(cat "$tmp/rc.calls")"
 done
+
+# L071: one row per clause, the part's `env` dumped to $tmp/l071.env.<n> (n counts the runs). Every env row of the lists set
+# by the caller (its own value, or l071-<name> when unset) but BAYAN_TEST_SHARD, which test.sh drops before any part unless
+# --shard sets it for golden only; plus LEAK, which no row names. A copy of test.sh beside a copy of the lists without the HOME
+# row shows HOME arrives only through its row.
+printf '#!/bin/sh\nn=$(ls "%s"/l071.env.* 2>/dev/null | wc -l | tr -d " ")\nenv > "%s/l071.env.$((n + 1))"\nls -A "$BAYAN_CACHE" | wc -l | tr -d " " > "%s/l071.n.$((n + 1))"\n' \
+  "$tmp" "$tmp" "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
+[ -n "${HOME:-}" ] || fail "L071: HOME is not set in the caller, so its row cannot be shown"
+rows_env="$(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' "$root/scripts/selfhost/result-cache.tsv")"
+case " $rows_env" in (*" HOME "*) ;; (*) false ;; esac || fail "L071: HOME is not an env row of scripts/selfhost/result-cache.tsv"
+set_env=(LEAK=1); for v in $rows_env; do
+  [ "$v" != BAYAN_TEST_SHARD ] || continue
+  set_env+=("$v=${!v-l071-$v}")
+done
+names() { sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$1"; }
+for v in on record; do
+  rc_reset; rm -f "$tmp"/l071.*
+  for n in 1 2; do
+    rc=0; out="$(env "${set_env[@]}" BAYAN_RESULT_CACHE=$v "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+    [ $rc = 0 ] && [ -f "$tmp/l071.env.$n" ] || fail "L071: $v run $n exited $rc: $out"
+  done
+  e="$tmp/l071.env.1"
+  for clause in unlisted rows cache; do
+    case $clause in
+      (unlisted) for x in $(names "$e"); do
+          case " $rows_env BAYAN_CACHE PWD SHLVL _ OLDPWD " in (*" $x "*) ;; (*) fail "L071 $v unlisted: the part got $x, which no env row names" ;; esac
+        done
+        ! grep -q '^LEAK=' "$e" || fail "L071 $v unlisted: the caller's LEAK reached the part" ;;
+      (rows) for kv in "${set_env[@]}"; do
+          [ "${kv%%=*}" != LEAK ] || continue
+          grep -qxF "$kv" "$e" || fail "L071 $v rows: the env row ${kv%%=*} set by the caller is not ${kv#*=} in the part"
+        done ;;
+      (cache) c1="$(sed -n 's/^BAYAN_CACHE=//p' "$e")"; c2="$(sed -n 's/^BAYAN_CACHE=//p' "$tmp/l071.env.2")"
+        case "$c1" in "$root"/tmp/test.*/bayan-cache) ;; (*) fail "L071 $v cache: BAYAN_CACHE=$c1 is not in the run's log directory" ;; esac
+        [ "$c1" != "$c2" ] && [ "$(cat "$tmp/l071.n.1")" = 0 ] && [ "$(cat "$tmp/l071.n.2")" = 0 ] \
+          || fail "L071 $v cache: two runs' BAYAN_CACHE are $c1 and $c2, holding $(cat "$tmp/l071.n.1") and $(cat "$tmp/l071.n.2") entries" ;;
+    esac
+  done
+done
+# home: the copy's lists with and without the HOME row; HOME reaches the part with it, not without.
+mkdir -p "$tmp/l071/scripts/ci" "$tmp/l071/scripts/selfhost"
+cp "$s" "$tmp/l071/scripts/test.sh"; cp "$root/scripts/ci/env.sh" "$tmp/l071/scripts/ci/"
+for row in with without; do
+  rc_reset; rm -f "$tmp"/l071.*
+  if [ $row = with ]; then cp "$root/scripts/selfhost/result-cache.tsv" "$tmp/l071/scripts/selfhost/"
+  else awk -F '\t' '!($1 == "env" && $2 == "HOME")' "$root/scripts/selfhost/result-cache.tsv" > "$tmp/l071/scripts/selfhost/result-cache.tsv"; fi
+  rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$tmp/l071/scripts/test.sh" --only runtime 2>&1)" || rc=$?
+  [ $rc = 0 ] && [ -f "$tmp/l071.env.1" ] || fail "L071 home $row: the copy of test.sh exited $rc: $out"
+  if [ $row = with ]; then grep -qxF "HOME=$HOME" "$tmp/l071.env.1" || fail "L071 home with: the HOME row did not pass the caller's HOME"
+  else ! grep -q '^HOME=' "$tmp/l071.env.1" || fail "L071 home without: HOME reached the part with no HOME row"; fi
+done
 stub runtime 0
 unset TEST_SH_RESULT_CACHE BAYAN_RESULT_CACHE_DIR
 
