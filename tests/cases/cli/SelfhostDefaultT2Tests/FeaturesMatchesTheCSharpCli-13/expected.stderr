@@ -624,11 +624,11 @@ warning BYN2311: `params` is never reassigned; declare it with `let`
       │     │     +++
 
 warning BYN2311: `sets` is never reassigned; declare it with `let`
-  --> semantics/types.byn:729:9
+  --> semantics/types.byn:728:9
 
-  729 │     var sets = copyIds(in c.errorUnionTypes[idx].sets)
+  728 │     var sets = copyIds(in c.errorUnionTypes[idx].sets)
       │         ^^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 729 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
+      │ 728 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
       │     │     +++
