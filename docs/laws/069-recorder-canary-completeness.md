@@ -1,7 +1,8 @@
 ---
 id: L069
 title: Recorder canary completeness
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 020 R19
 kind: guard
