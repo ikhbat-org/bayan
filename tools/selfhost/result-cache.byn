@@ -3474,6 +3474,49 @@ test "a value ended by a quote or a semicolon still fails" {
     assert(has(failures, for: ".github/workflows/probe.yml:7: BAYAN_RESULT_CACHE=record"))
 }
 
+/// A row of the L070 guard table: the one file a fixture repo holds, its text, and the one failure the guard prints for
+/// it ("" for none).
+struct GuardCase {
+    string file = ""
+    string text = ""
+    string failure = ""
+}
+
+test "L070: the guard fails each forbidden assignment and missing off export with its file and line, and passes the allowed ones (R13)" {
+    let off = "export BAYAN_RESULT_CACHE=off\n"
+    let law = "---\nid: L001\ntitle: test\nstatus: enacted\ncheck: BAYAN_RESULT_CACHE="
+    var rows = List<GuardCase>()
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: on\n", failure: ".github/workflows/ci.yml:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: record\n", failure: ".github/workflows/ci.yml:2: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: $".github/workflows/{nightlyWorkflow}", text: "env:\n  BAYAN_RESULT_CACHE: on\n", failure: $".github/workflows/{nightlyWorkflow}:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: $".github/workflows/{nightlyWorkflow}", text: "env:\n  BAYAN_RESULT_CACHE: record\n" })
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: off\n" })
+    rows.append(GuardCase { file: "scripts/release/other.sh", text: "BAYAN_RESULT_CACHE=on make\n", failure: "scripts/release/other.sh:1: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "scripts/release/other.sh", text: "BAYAN_RESULT_CACHE=record make\n", failure: "scripts/release/other.sh:1: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "scripts/selfhost/pre-push-laws.sh", text: $"{off}export BAYAN_RESULT_CACHE=on\n", failure: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "scripts/selfhost/pre-push-laws.sh", text: $"{off}export BAYAN_RESULT_CACHE=record\n", failure: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}on bash a.sh\n---\n", failure: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}record bash a.sh\n---\n", failure: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}off bash a.sh\n---\n" })
+    for rel in gateScripts {
+        rows.append(GuardCase { file: rel, text: $"set -euo pipefail\n{off}" })
+        rows.append(GuardCase { file: rel, text: "set -euo pipefail\n", failure: $"{rel}: missing `export BAYAN_RESULT_CACHE=off`" })
+        rows.append(GuardCase { file: rel, text: $"set -euo pipefail\n# {off}", failure: $"{rel}: missing `export BAYAN_RESULT_CACHE=off`" })
+        rows.append(GuardCase { file: rel, text: $"{off}BAYAN_RESULT_CACHE=on make\n", failure: $"{rel}:2: BAYAN_RESULT_CACHE=on" })
+    }
+    for row in rows {
+        let dir = fixture("l070-guard")
+        write(dir, for: row.file, as: row.text)
+        let failures = guardScan(dir)
+        let right = row.failure == "" ? failures.isEmpty : failures.length == 1 && failures[0].startsWith(row.failure)
+        if !right {
+            print($"row {row.file} `{row.text}`: expected `{row.failure}`, got {failures.length}:")
+            for f in failures { print(f) }
+        }
+        assert(right)
+    }
+}
+
 /// A good lists file for the fixtures: one row of each kind T5 fills, the toolchain roots `zigRoot` and `ccRoot`.
 string goodLists(string zigRoot, for string ccRoot) uses alloc {
     var text = StrBuf()
@@ -4206,7 +4249,14 @@ bool t10Covered(List<string> names, for string name) uses alloc {
     return false
 }
 
-test "mutation: one declared input, toolchain part or fingerprint file changed after a recorded pass is a miss, restored a hit (T10, R7, R18)" {
+/// Asserts that `lookup golden` of the fixture `fix` misses for the current key while the change `name` is made.
+void t10Missed(Fixture fix, by Toolchains tools, as string name) uses alloc, clock, env, fs, process, console {
+    let changed = t10Lookup(fix, by: tools)
+    print($"row {name}: {changed}") unless changed == "miss golden: no entry for the current key"
+    assert(changed == "miss golden: no entry for the current key")
+}
+
+test "L066: mutation: one declared input, toolchain part or fingerprint file changed after a recorded pass is a miss, restored a hit (T10, R7, R18)" {
     let shared = keyShared("t10-shared-mutation")
     let tools = Toolchains { zig: t10Toolchain(shared, for: "zig"), cc: t10Toolchain(shared, for: "cc") }
     let fix = t7Fixture("t10-mutation", at: shared, as: "golden\tpass\t3\t4\n")
@@ -4280,6 +4330,55 @@ test "mutation: one declared input, toolchain part or fingerprint file changed a
         print($"row {row.name} restored: {restored}") unless restored == hit
         assert(restored == hit)
     }
+    // a pointer changed by one byte to name another store file, and a file removed from each group, each input row and
+    // the store files the pointers name
+    let pointers: List<string> = ["tests/cases/cli/C/one/input.tsv", "tests/cases/lex/L/two/input.byn.ref"]
+    for rel in pointers {
+        let path = Path.combine(repo, rel)
+        let before = read(path)
+        Io.writeFile(path, before.replaced("t\n", by: "u\n").replaced("bb\n", by: "bc\n").bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"pointer {rel}")
+        Io.writeFile(path, before.bytes) catch { assert false }
+        assert(t10Lookup(fix, by: tools) == hit)
+    }
+    var removed = List<string>()
+    for rel in inputs { removed.append(Path.combine(repo, $"{rel}/t10.txt")) }
+    removed.append(Path.combine(files, "aa"))
+    removed.append(Path.combine(files, "bb"))
+    for path in removed {
+        let before = read(path)
+        Io.remove(path) catch { assert false }
+        t10Missed(fix, by: tools, as: $"removed {path}")
+        Io.writeFile(path, before.bytes) catch { assert false }
+        assert(t10Lookup(fix, by: tools) == hit)
+    }
+    // a one-byte file added to each group and each input row
+    for rel in inputs {
+        let path = Path.combine(repo, $"{rel}/t10-added.txt")
+        Io.writeFile(path, "x".bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"added {path}")
+        Io.remove(path) catch { assert false }
+        assert(t10Lookup(fix, by: tools) == hit)
+    }
+    // os and arch are the build's constants, so a host that differs in one is injected: the entry a pass on it records,
+    // golden's with that one fingerprint line replaced, re-summed and filed under the id its fields give
+    let id = $"{hit["hit golden ".length..hit.length]}"
+    let original = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    let raw = read(original)
+    let state = keyState(repo, by: fix.exe, as: tools)
+    assert(!state.unavailable)
+    let hostLines: List<string> = [$"\"os\": \"{Target.os}\"", $"\"arch\": \"{Target.arch}\""]
+    for was in hostLines {
+        let now = was.replaced(": \"", by: ": \"t10")
+        Io.remove(original) catch { assert false }
+        let forged = Path.combine(partDirOf(fix.store, for: "golden"), $"{t10ForgedId(state, as: "golden", from: was, to: now)}.json")
+        Io.writeFile(forged, t10Resummed(raw, from: was, to: now).bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"host {now}")
+        assert(Fs.fileExists(forged))
+        Io.remove(forged) catch { assert false }
+        Io.writeFile(original, raw.bytes) catch { assert false }
+        assert(t10Lookup(fix, by: tools) == hit)
+    }
 }
 
 /// The tool built once into `dir` (`bayan build`), so a run of it sees only the environment it is given.
@@ -4309,7 +4408,7 @@ Map<string, string?> t10Env(string store, at string path) uses alloc {
     return env
 }
 
-test "mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
+test "L066: mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     let shared = keyShared("t10-shared-env")
     let tool = t10Tool(shared)
@@ -4360,6 +4459,12 @@ test "mutation: one allow-listed variable, the OS version or the processor count
         let r = t10Run(tool, by: lookup, as: env)
         print($"row env {name}: {r.text}") unless r.text == "miss golden: no entry for the current key"
         assert(r.code == 0 && r.text == "miss golden: no entry for the current key")
+        // and a set value unset
+        continue if now == ""
+        env[name] = null
+        let u = t10Run(tool, by: lookup, as: env)
+        print($"row env {name} unset: {u.text}") unless u.text.startsWith("miss golden: ")
+        assert(u.code == 0 && u.text.startsWith("miss golden: "))
     }
     let hostFiles: List<string> = ["cpus", "version", "build"]
     for file in hostFiles {
@@ -4472,6 +4577,66 @@ test "poisoning: an entry for another unit, input set or host, or a pass claimin
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
 }
 
+/// A row of the L068 table: golden's admitted entry as `text`, and the reason lookup names for it ("" for any).
+struct AlteredEntry {
+    string name = ""
+    string text = ""
+    string why = ""
+}
+
+test "L068: any byte of an admitted entry changed, or a re-summed entry of another version, body, part or key, is a miss naming why and deleted (R17, R20)" {
+    let shared = keyShared("l068-shared")
+    let fix = t7Fixture("l068", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let path = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    let raw = read(path)
+    let state = keyState(fix.repo, by: fix.exe, as: Toolchains {})
+    assert(!state.unavailable)
+    var rows = List<AlteredEntry>()
+    // a byte flipped, inserted or removed at seeded offsets, and the entry truncated, none re-summed
+    var seed: i64 = 68
+    for i in 0..12 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let at = seed % raw.length
+        let flipped = raw.bytes[at] == 'x' ? "y" : "x"
+        rows.append(AlteredEntry { name: $"flip at {at}", text: $"{raw[0..at]}{flipped}{raw[at + 1..raw.length]}" })
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let put = seed % (raw.length + 1)
+        rows.append(AlteredEntry { name: $"insert at {put}", text: $"{raw[0..put]}x{raw[put..raw.length]}" })
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let cut = seed % raw.length
+        rows.append(AlteredEntry { name: $"remove at {cut}", text: $"{raw[0..cut]}{raw[cut + 1..raw.length]}" })
+        if i % 2 == 0 {
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            let end = seed % raw.length
+            rows.append(AlteredEntry { name: $"truncate at {end}", text: $"{raw[0..end]}" })
+        }
+    }
+    rows.append(AlteredEntry { name: "count edited", text: raw.replaced("\"count\":3", by: "\"count\":4"), why: "fails its checksum" })
+    rows.append(AlteredEntry { name: "key edited", text: raw.replaced(state.key, by: t10Flipped(state.key)), why: "fails its checksum" })
+    // re-summed, as one who knows the format would forge it
+    rows.append(AlteredEntry { name: "version 2", text: t10Resummed(raw, from: "\"version\":1", to: "\"version\":2"), why: "has version 2" })
+    rows.append(AlteredEntry { name: "unparseable body", text: t10Resummed(raw, from: "\"tests\":[", to: "\"tests\":[["), why: "does not parse" })
+    rows.append(AlteredEntry { name: "wrong part", text: t10Resummed(raw, from: "\"part\":\"golden\"", to: "\"part\":\"bayan\""), why: "is for part bayan" })
+    rows.append(AlteredEntry { name: "key and id mismatched", text: t10Resummed(raw, from: state.key, to: t10Flipped(state.key)), why: "is not the entry its id names" })
+    for row in rows {
+        assert(row.text != raw)
+        Io.writeFile(path, row.text.bytes) catch { assert false }
+        var lines = List<string>()
+        assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        let named = $"miss golden: {id}.json "
+        let right = lines.length == 1 && lines[0].startsWith(named) && lines[0].length > named.length && (row.why == "" || lines[0] == $"{named}{row.why}")
+        print($"row {row.name}: {lines[0]}") unless right
+        print($"row {row.name}: {path} is still there") if Fs.fileExists(path)
+        assert(right && !Fs.fileExists(path))
+    }
+    // the control row: the entry as it was written still hits
+    Io.writeFile(path, raw.bytes) catch { assert false }
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
 /// Whether each part's stand-in left its mark in `marks`, as the words of the parts that ran.
 string t10Ran(string marks) uses alloc, fs {
     var ran = StrBuf()
@@ -4479,7 +4644,7 @@ string t10Ran(string marks) uses alloc, fs {
     return ran.finish()
 }
 
-test "switch: unset and off record and reuse nothing, record records and never reuses, on reuses and records, another value is a usage error (T10, R25)" {
+test "L070: switch: unset and off record and reuse nothing, record records and never reuses, on reuses and records, another value is a usage error (T10, R25)" {
     let shared = keyShared("t10-shared-switch")
     let tool = t10Tool(shared)
     let fix = t7Fixture("t10-switch", at: shared, as: "")
@@ -4543,6 +4708,19 @@ test "switch: unset and off record and reuse nothing, record records and never r
     let admittedHit = t10Run(tool, by: lookup, as: lookupEnv)
     print(admittedHit.text) unless admittedHit.text.startsWith("hit golden ")
     assert(admittedHit.text.startsWith("hit golden "))
+    // off over a store holding every part's admitted entry: every part runs and nothing is recorded (R13)
+    let stateFile = Path.combine(v1, "state.json")
+    let stateBefore = read(stateFile)
+    var entriesBefore = StrBuf()
+    for part in partNames { for name in entryNames(partDirOf(fix.store, for: part)) { entriesBefore.append($"{part}/{name}\n") } }
+    fresh(marks)
+    env["BAYAN_RESULT_CACHE"] = "off"
+    let offRun = t10Run("bash", by: testSh, as: env)
+    print($"row off, admitted: {offRun.text}") if !(offRun.code == 0 && t10Ran(marks) == all)
+    assert(offRun.code == 0 && t10Ran(marks) == all)
+    var entriesAfter = StrBuf()
+    for part in partNames { for name in entryNames(partDirOf(fix.store, for: part)) { entriesAfter.append($"{part}/{name}\n") } }
+    assert(read(stateFile) == stateBefore && entriesAfter.finish() == entriesBefore.finish())
     // on: four parts reused, one rerun as the sample (R16)
     fresh(marks)
     env["BAYAN_RESULT_CACHE"] = "on"

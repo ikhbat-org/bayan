@@ -7,6 +7,7 @@ release: unscheduled
 sources: spec 020 R13
 kind: guard
 scope: tools/selfhost/result-cache.byn (the file guard), .github/workflows/*.yml, scripts/release/*.sh, scripts/selfhost/pre-push-laws.sh, docs/laws/*.md `check:` lines
+proof: tools/selfhost/result-cache.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tools/selfhost/result-cache.byn --only 'L070:'
 ---
 
@@ -16,3 +17,6 @@ The file guard fails (file, line) if scanned gate files set BAYAN_RESULT_CACHE=o
 
 ## Counterexample looks like
 A gate, a store holding a sound entry for a part, and the gate's log showing that part not started; or a scanned file with a forbidden assignment the guard passes.
+
+## Proof notes
+Tests `L070: the guard fails each forbidden assignment and missing off export with its file and line, and passes the allowed ones (R13)` (a table of 40 one-file fixture repos: `on` and `record` in a workflow, `on` in result-cache-nightly.yml, `record` there allowed, `on`/`record` in a release script, pre-push-laws.sh and a law's `check:` line, an `off` workflow and law allowed, and for each of the 7 gate scripts the off export present, absent, commented out, and followed by an `on`; each row asserts the one `file:line` or `file: missing` failure, or none) and `L070: switch: ...` (scripts/test.sh in a fixture with a stand-in per part: unset and off run all 5 parts into an empty store and record nothing, each record run starts all 5, the last over an admitted store, and off over that store starts all 5 and leaves state.json and every entry name unchanged). wp1-test.sh is excluded until T16, as the statement allows. Break: result-cache.byn:287 `let s = stripped(line)` in `exportsOff` changed to `stripped(line).replaced("# ", by: "")` fails at result-cache.byn:3516 with `row scripts/release/package.sh ...: expected scripts/release/package.sh: missing ..., got 0`; undone.
