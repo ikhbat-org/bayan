@@ -1,0 +1,18 @@
+const limit: Seconds = 90s
+
+void main() {
+    // Spec 028 D-OQ1: a unit is a Map key and a scalar const.
+    var names = Map<Seconds, string>()
+    names[1s] = "one"
+    names[2s] = "two"
+    print($"{names[1s] == "one"}")
+    print($"{names[2s] == "two"}")
+    print($"{!names.contains(3s)}")
+    let waits: Map<Duration, i64> = [1500ms: 1, 2s: 2]
+    print($"{waits[1500ms] == 1}")
+    print($"{waits[2000ms] == 2}")
+    // `const` folding of `2s + 500ms` lands with T18; a `let` until then.
+    let total: Milliseconds = 2s + 500ms
+    print($"{total == 2500ms}")
+    print($"{limit == 1min + 30s}")
+}
