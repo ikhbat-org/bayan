@@ -3121,6 +3121,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         provide allocator: window {
             let chunk = windowOf(trace, at: skip, by: ref why)
             if why != "" {
+                why = Symbol.intern(why).text
                 done = true
             } else if chunk == "" {
                 traceLine(carry, to: ref judge, for: ref state) if carry != ""
