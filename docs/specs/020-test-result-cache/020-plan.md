@@ -99,7 +99,7 @@ Rejected: tracing as the key (the Neon holes above); a sandbox that denies undec
 | R8 | entry `tool` digest (cache tool, lists, runner scripts) and `version` |
 | R9 | `store` outcome rule; `result-cache.byn` test blocks |
 | R10 | `state.json` admission counts; `admit` |
-| R11 | `verify` bars; `never`, `bar` and `volatile` rows; law `proof:`/`check:` scan; known-failures lists |
+| R11 | `verify` bars; `never`, `bar` and `volatile` rows; known-failures lists |
 | R12 | every host computes the key; refusal when it cannot; `recorder-proven` marker for verification |
 | R13 | switch exported off in gate scripts; guard test over workflows, scripts and law `check:` lines |
 | R14 | `scripts/test.sh` per-part lookup; `preflight.sh` and `test-map.tsv` untouched; no-read test |
