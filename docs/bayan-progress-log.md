@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-02 — 028 T38–T51a: `Millis` retired, test inputs, frozen copies, bootstrap, changelog (`feat/028-units`).**
+  - T38–T40a (f57c8bd14, 225fcb7cd): driver call sites pass `Milliseconds`; `bootstrap/bayan.c` regenerated.
+  - T41–T46 (8ffb9920f, 7e6af7a49): `Millis` and the bridge removed from the compiler and runtime; `Millis` is an ordinary unknown type (BYN2002); runtime header copied to `bootstrap/`.
+  - T47, T48 (7c4675a55): the spec, BYN1043 and spec 023 say `Duration`.
+  - T49–T49c: the five timeout run inputs pass `5s` and print `after` (`timeout 5000000000 ns`); `io-run-timeout` waits on `sleep 7` so the 5 s kill still lands before the grandchild writes; `io-run-omitted` takes `60s`; `run/millis.byn` names `Milliseconds`; `diag/millis-bare-literal` replaced by `diag/millis-unknown` (BYN2002).
+  - T49d, T49e: 25 frozen input blobs naming `Millis` got rewritten copies (spec 026 T9 precedent; old blobs kept); 2570 cases repointed, one DIVERGENCES row each (Q1309, open for the owner). The four frozen timeout copies print `{i64(after)}`, not `{after}`: the frozen T11 emitter harness panics (`cannot emit BoundBlockExpr`) on a `Duration` interpolation (LOW in `work/todo.md`). `freeze-check.sh --write` rewrote 119 rows (the task line said 22). `CorpusFormatsAsCliApp-2/-3/expected.tree` and DIVERGENCES reason text still name `Millis`: frozen records the harness does not read.
+  - T50: `bootstrap/bayan.c` regenerated; `bootstrap-check.sh` OK. T51, T51a: CHANGELOG breaking entry, STATUS units row; `gen-spec-index` no change.
+
 - **2026-12-02 — 028 T22–T37: core units, `std.time`, `Uptime`, BYN4003, bootstrap, the `Millis` bridge (`feat/028-units`).**
   - T22 (c7b405b37, 91c506c2d): core time units and pure `Duration` run cases with expected output and FREEZE rows.
   - T23 (039f7bc23, 27e46757d): `std.time` with no declarations and its first test; `stdsource.byn` regenerated. T23a not needed.

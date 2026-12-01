@@ -24,7 +24,7 @@ variant IoError.unsupported 7
 variant IoError.crossDevice 8 
 variant IoError.isDirectory 9 
 variant IoError.signaled 10 signal:i32,stdout:string,stderr:string
-variant IoError.timeout 11 after:Millis,stdout:string,stderr:string
+variant IoError.timeout 11 after:Nanoseconds,stdout:string,stderr:string
 variant Utf8Error.invalidSequence 12 at:i64
 variant ParseError.badDigit 13 at:i64
 variant ParseError.overflow 14 
