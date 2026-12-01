@@ -353,3 +353,19 @@ test "express4 t29: which formatInto takes a spec and which types cannot be infe
         """
     assert $"{t29s1Diags(in c)}{sb.finish()}" == expected
 }
+
+test "express4 t29: a unit formats in a hole, in string(…) and under as: .debug with no diagnostic (spec 028 R11)" {
+    let text = """
+        unit Bytes(B): i64
+        unit Cents: i64
+
+        void main() {
+            print($"{Bytes(524288)}")
+            print($"{Cents(50)}")
+            print(string(Cents(50)))
+            print($"{Cents(50), as: .debug}")
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+}

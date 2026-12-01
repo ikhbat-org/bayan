@@ -193,3 +193,30 @@ test "cprint t29: equalHelper and format of a builtin with no inline form call i
     assert format(ref cc, from: ref c, for: time, at: "v", to: "w") == "bynh_fmt_time(w, v);"
     assert cc.helperOrder.length == 2
 }
+
+test "cprint t29: a unit formats its value, then a space and its symbol only when it has one (spec 028 R11)" {
+    var c = t29Ctx("unit Bytes(B): i64\n\nunit Cents: i64\n\nunit Big(big): u64\n\nvoid main() {}\n")
+    var cc = CCtx {}
+    var bytes = semantics.prim(.void)
+    var cents = semantics.prim(.void)
+    var big = semantics.prim(.void)
+    for i in 0..c.units.length {
+        bytes = semantics.makeType(.unitType, at: i) if c.units[i].name == "Bytes"
+        cents = semantics.makeType(.unitType, at: i) if c.units[i].name == "Cents"
+        big = semantics.makeType(.unitType, at: i) if c.units[i].name == "Big"
+    }
+    assert format(ref cc, from: ref c, for: bytes, at: "v", to: "w") == "byn_w_i64(w, (int64_t)(v)); byn_w_str(w, BYN_STR(\" B\", 2));"
+    assert format(ref cc, from: ref c, for: cents, at: "v", to: "w") == "byn_w_i64(w, (int64_t)(v));"
+    assert format(ref cc, from: ref c, for: big, at: "v", to: "w") == "byn_w_u64(w, (uint64_t)(v)); byn_w_str(w, BYN_STR(\" big\", 4));"
+}
+
+test "cprint t29: a unit-keyed Map compares keys as their storage integers (spec 028 D-OQ1)" {
+    var c = t29Ctx("unit Ticks(tk): u32\n\nvoid main() {}\n")
+    var cc = CCtx {}
+    var ticks = semantics.prim(.void)
+    for i in 0..c.units.length {
+        ticks = semantics.makeType(.unitType, at: i) if c.units[i].name == "Ticks"
+    }
+    assert equalHelper(ref cc, from: ref c, for: ticks, at: "a", to: "b") == "(a == b)"
+    assert t8KeyHash(ref cc, from: ref c, for: ticks) == "bynh_hash_u32"
+}
