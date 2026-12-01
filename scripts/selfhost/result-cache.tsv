@@ -14,6 +14,7 @@
 #   volatile  value: a system path verification ignores (R11, R27; T13a)
 #   never     value: a part that is never recorded or reused (R11; T13a)
 #   bar       value: a part barred by a failed verification or shadow comparison, as the nightly job prints it (R15, R27)
+# `bar` rows are R11's known-flaky list as well as its never-cache list.
 env	BAYAN_EXE	scripts/test.sh runs every part with this driver and src/driver/golden.byn starts its workers and case programs with it; the binary's content is keyed by R2, its path here
 env	CC	scripts/test.sh decides whether the runtime part runs or is skipped from it (no $CC, cc or zig)
 env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts part runs with it
@@ -29,6 +30,7 @@ env	BAYAN_SNAPSHOT	src/driver/golden.byn and goldenprograms.byn snapshot case fi
 env	BAYAN_SNAPSHOT_FILES	src/driver/goldenprograms.byn keeps only these files of a snapshot
 env	BAYAN_GOLDEN_BOUND_SHARD	src/driver/golden.byn's runner bound test block samples this shard of tests/cases
 env	PATH	src/driver/goldenexport.byn puts it into the PATH of cli cases, and every part finds its programs through it
+env	HOME	runtime/tests' std-env-get-matches-dotnet case reads it from the host, and tools resolve ~/.cache through it
 env	ZIG_GLOBAL_CACHE_DIR	src/driver/goldenexport.byn passes it to cli cases' zig cc; the driver trims its own zig cache when it is unset
 input	tools	scripts/bayan-tool.sh runs tools/<name>.byn for scripts/quality/coverage.sh (coverage-gate) and for the script tests that call it
 input	tests/quality-baseline.json	scripts/quality/coverage.sh ratchets the bayan part's coverage against it under --coverage

@@ -1602,8 +1602,8 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
 }
 
 /// The part of `store` that holds `<v1>/state.lock` (R10, R11): the state is read again under the lock, a part barred
-/// since is not stored, and an outcome that differs from one recorded for the same key, in either order, bars the
-/// part and removes its entries. A non-pass sets its key's `failed`; a pass writes the entry and adds one to its key's
+/// since (by the state or a row, `rowBar`) is not stored, and an outcome that differs from one recorded for the same
+/// key, in either order, bars the part and removes its entries. A non-pass sets its key's `failed`; a pass writes the entry and adds one to its key's
 /// count. The part keeps at most `partEntries` keys, dropped least recently used with their entries (`dropKeys`).
 i32 storeLocked(string part, from PartRow row, at string root, by KeyState state, as string id, through string v1, until i64 cap, to ref List<string> lines) uses alloc, clock, fs, process, random {
     var why = ""
@@ -1615,6 +1615,11 @@ i32 storeLocked(string part, from PartRow row, at string root, by KeyState state
     let barAt = barIndex(parts, for: part)
     if barAt >= 0 {
         lines.append($"{part}: barred: {parts[barAt].reason}; not stored (R11)")
+        return 0
+    }
+    let barRow = rowBar(root, for: part)
+    if barRow != "" {
+        lines.append($"{part}: barred: {barRow}; not stored (R11)")
         return 0
     }
     let partsDir = Path.combine(Path.combine(v1, "parts"), part)
@@ -2516,19 +2521,22 @@ i64 firstPathIndex(string name, to ref i64 dirfdIndex) {
 /// of the file descriptors it opened (an `openat` against a directory fd and the `getdents64` that lists one), the call
 /// it left unfinished, the open fd numbers a forked or cloned child inherits, the pids whose state is set (a child at
 /// its fork, the main process at its first prefixed line), and the relative path whose directory fd `tracedPath` last
-/// could not name.
+/// could not name. `fds` and `opened` are keyed by fd table, not pid: `tables` maps each live process that shares one
+/// (a `CLONE_FILES` clone and its creator) to the table's id; any other process's table is its own pid.
 struct TraceState {
     Map<string, string> cwd
     Map<string, string> fds
     Map<string, string> pending
     Map<string, string> opened
     Map<string, bool> known
+    Map<string, string> tables
     string unresolved = ""
     // the main process's pid once a prefixed line named it ("" until then)
     string main = ""
-    // a process whose fork-family call is unfinished, so a pid no fork has named yet is its child
-    bool forkWaits = false
-    string forker = ""
+    // the processes whose fork-family call is unfinished: a pid no fork has named yet is the child of the one, or, while
+    // several wait, of one the returning call names (`orphans` until then)
+    Map<string, bool> forkers
+    Map<string, bool> orphans
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
     // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
@@ -2560,7 +2568,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     if path.startsWith("/") { return foldedPath(path, for: state.scratch) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
-        base = state.fds.tryGet(at: $"{pid}:{args[dirfdIndex]}") ?? ""
+        base = state.fds.tryGet(at: $"{tableOf(pid, for: ref state)}:{args[dirfdIndex]}") ?? ""
         if base == "" {
             state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
@@ -2572,20 +2580,46 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     return foldedPath($"{base}/{path}", for: state.scratch)
 }
 
-/// A forked or cloned process (the parent's call returned the child's pid) starts with its parent's working directory
-/// and open file descriptors, the way the kernel copies them.
-void childState(at string pid, for string child, to ref TraceState state) uses alloc {
-    // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on
-    return if state.known.contains(child)
+/// The id of the fd table process `pid` uses: the one it shares (`tables`), else its own pid.
+string tableOf(string pid, for ref TraceState state) {
+    return state.tables.tryGet(at: pid) ?? pid
+}
+
+/// A forked or cloned process (the parent's call `call` returned the child's pid) starts with its parent's working
+/// directory and open file descriptors, the way the kernel copies them; a `clone`/`clone3` with `CLONE_FILES` (a
+/// thread) copies no fds but shares its parent's table, so an fd either opens, closes or dups later is the other's too.
+void childState(at string pid, for string child, by string call, to ref TraceState state) uses alloc {
+    // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on;
+    // an orphan (several forks waited) took none, and takes it now under what it opened or moved to since
+    if state.known.contains(child) {
+        return unless state.orphans.contains(child)
+        let _ = state.orphans.remove(child)
+    }
     state.known[kept(child)] = true
     let work = state.cwd.tryGet(at: pid) ?? ""
-    state.cwd[kept(child)] = kept(work) if work != ""
-    let numbers = state.opened.tryGet(at: pid) ?? ""
-    state.opened[kept(child)] = numbers if numbers != ""
-    for fd in words(numbers) {
-        let known = state.fds.tryGet(at: $"{pid}:{fd}") ?? ""
-        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
+    state.cwd[kept(child)] = kept(work) if work != "" && !state.cwd.contains(child)
+    let table = tableOf(pid, for: ref state)
+    let own = state.opened.tryGet(at: child) ?? ""
+    if (call.startsWith("clone(") || call.startsWith("clone3(")) && call.contains("CLONE_FILES") {
+        for fd in words(own) {
+            state.fds[kept($"{table}:{fd}")] = state.fds.tryGet(at: $"{child}:{fd}") ?? ""
+            state.opened[kept(table)] = withFd(state.opened.tryGet(at: table) ?? "", for: fd)
+        }
+        let _ = state.opened.remove(child)
+        state.tables[kept(pid)] = kept(table)
+        state.tables[kept(child)] = kept(table)
+        return
     }
+    var numbers = own
+    for fd in words(state.opened.tryGet(at: table) ?? "") {
+        var mine = false
+        for n in words(own) { mine = true if n == fd }
+        continue if mine
+        let known = state.fds.tryGet(at: $"{table}:{fd}") ?? ""
+        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
+        numbers = withFd(numbers, for: fd)
+    }
+    state.opened[kept(child)] = numbers if numbers != ""
 }
 
 /// Each process's unfinished call and open fd list copied into `heads` after it is emptied: only the live values
@@ -2672,6 +2706,9 @@ struct TraceJudge {
     List<string> toolRoots
     List<string> volatiles
     List<string> writes
+    // failed lookups under the checkout's `tmp/` outside the declared inputs, judged at the end (Q1293 (b))
+    List<string> lookups
+    Map<string, bool> looked
     Map<string, bool> created
     Map<string, bool> createdDirs
     Map<string, bool> foreign
@@ -2692,8 +2729,8 @@ struct TraceJudge {
 }
 
 /// A call whose relative path, directory listing or `fchdir` names a directory fd the trace never showed opened (a
-/// `CLONE_FILES` sibling opened it, or the open was cut): what it reads cannot be judged, so `verify` fails it (R11)
-/// and `parse-trace` prints it.
+/// process without a shared fd table opened it, or the open was cut): what it reads cannot be judged, so `verify` fails
+/// it (R11) and `parse-trace` prints it.
 void unresolvedCall(ref TraceJudge judge, for string name, at string what) uses alloc, console {
     print($"unresolved {what}") if judge.echo
     return unless judge.verify
@@ -2790,6 +2827,14 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         for group in judge.declared {
             return if rel == group || rel.startsWith($"{group}/")
         }
+        if kind == "lookup-failed" && rel.startsWith("tmp/") {
+            // the run may make it later, which excuses the lookup (`laterLookups`)
+            if !judge.looked.contains(path) {
+                judge.looked[kept(path)] = true
+                judge.lookups.append(kept(path))
+            }
+            return
+        }
         traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
         return
     }
@@ -2824,6 +2869,21 @@ bool createdByTree(ref TraceJudge judge, at string path) {
         p = parent
     }
     return found
+}
+
+/// The failed lookups under the checkout's `tmp/` `observed` held, each judged once the whole trace is read: one the run
+/// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
+/// for before making it, no read outside (owner 2026-12-01, Q1293 (b)); any other is UNDECLARED.
+void laterLookups(ref TraceJudge judge) uses alloc, console {
+    var unmade = List<string>()
+    for i in 0..judge.lookups.length {
+        let path = judge.lookups[i]
+        unmade.append(path) unless createdByTree(ref judge, at: path)
+    }
+    for path in unmade {
+        let rel = shownPath(ref judge, for: path)
+        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
+    }
 }
 
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
@@ -2879,6 +2939,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     let body = stripped($"{rest[open + 1..eq]}")
     return unless body.endsWith(")")
     let args = callArgs($"{body[0..body.length - 1]}")
+    let table = tableOf(pid, for: ref state)
     judge.nCalls += 1
     var dirfdIndex: i64 = -1
     let index = firstPathIndex(name, to: ref dirfdIndex)
@@ -2893,9 +2954,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let flags = flagIndex < args.length ? args[flagIndex] : ""
         return if path == ""
         if digits(result) {
-            state.fds[kept($"{pid}:{result}")] = kept(path)
-            let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = withFd(numbers, for: result)
+            state.fds[kept($"{table}:{result}")] = kept(path)
+            let numbers = state.opened.tryGet(at: table) ?? ""
+            state.opened[kept(table)] = withFd(numbers, for: result)
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -2916,7 +2977,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         var program = path
         if program == "" && name == "execveat" && args.length > 0 && digits(args[0]) {
             // execveat(fd, "", …, AT_EMPTY_PATH) runs the file the fd names
-            program = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            program = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if program == "" {
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
@@ -2935,7 +2996,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "getdents64" {
         if args.length > 0 && digits(args[0]) {
-            let dir = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            let dir = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if dir == "" {
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
@@ -3007,7 +3068,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "fchdir" {
         if args.length > 0 && digits(args[0]) {
-            let dir = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            let dir = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if dir == "" {
                 // the later relative opens would resolve against a working directory the process left
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
@@ -3019,9 +3080,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
-            state.fds[kept($"{pid}:{args[0]}")] = ""
-            let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = withoutFd(numbers, for: args[0]) if numbers != ""
+            state.fds[kept($"{table}:{args[0]}")] = ""
+            let numbers = state.opened.tryGet(at: table) ?? ""
+            state.opened[kept(table)] = withoutFd(numbers, for: args[0]) if numbers != ""
         }
         return
     }
@@ -3029,16 +3090,16 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if args.length > 0 && digits(args[0]) {
             let copied = name == "dup" ? result : (args.length > 1 ? args[1] : "")
             if digits(copied) {
-                let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
-                state.fds[kept($"{pid}:{copied}")] = kept(known) if known != ""
-                let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[kept(pid)] = withFd(numbers, for: copied)
+                let known = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
+                state.fds[kept($"{table}:{copied}")] = kept(known) if known != ""
+                let numbers = state.opened.tryGet(at: table) ?? ""
+                state.opened[kept(table)] = withFd(numbers, for: copied)
             }
         }
         return
     }
     if name == "clone" || name == "clone3" || name == "fork" || name == "vfork" {
-        childState(at: pid, for: result, to: ref state) if digits(result)
+        childState(at: pid, for: result, by: rest, to: ref state) if digits(result)
         return
     }
     if name == "socket" {
@@ -3092,19 +3153,29 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     state.prefixed = true if pid != ""
     if pid != "" && !state.known.contains(pid) {
-        let mainResumes = state.main == "" && state.forker == "" && rest.startsWith("<... ")
-        if state.forkWaits && !mainResumes {
+        let mainResumes = state.main == "" && state.forkers.contains("") && rest.startsWith("<... ")
+        if state.forkers.length == 1 && !mainResumes {
             // a child that runs before its parent's fork returned: it starts from the parent's state
-            let parent = state.forker
-            childState(at: parent, for: pid, to: ref state)
+            var parent = ""
+            for (forker, _) in state.forkers { parent = forker }
+            childState(at: parent, for: pid, by: state.pending.tryGet(at: parent) ?? "", to: ref state)
+        } else if state.forkers.length > 1 && !mainResumes {
+            // several forks wait (one process's thread and another's child): which made it is known when one returns it
+            state.known[kept(pid)] = true
+            state.orphans[kept(pid)] = true
         } else if state.main == "" {
             // the main process: strace prefixes its lines once a second process exists, so its unprefixed state
             // (working directory, fds, an unfinished call) is its own
-            childState(at: "", for: pid, to: ref state)
+            childState(at: "", for: pid, by: "", to: ref state)
+            // the same process: a table its unprefixed lines share with a thread stays shared
+            state.tables[kept(pid)] = state.tables[""] if state.tables.contains("")
             let waiting = state.pending.tryGet(at: "") ?? ""
             state.pending[kept(pid)] = waiting if waiting != ""
             state.main = kept(pid)
-            state.forker = kept(pid) if state.forkWaits && state.forker == ""
+            if state.forkers.contains("") {
+                let _ = state.forkers.remove("")
+                state.forkers[kept(pid)] = true
+            }
         }
         // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
@@ -3112,13 +3183,12 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
         state.pending[kept(pid)] = head
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
-            state.forkWaits = true
-            state.forker = kept(pid)
+            state.forkers[kept(pid)] = true
         }
         return
     }
-    if state.forkWaits && pid == state.forker && rest.startsWith("<... ") {
-        state.forkWaits = false
+    if rest.startsWith("<... ") && state.forkers.contains(pid) {
+        let _ = state.forkers.remove(pid)
     }
     let before = judge.nCalls
     var joined = true
@@ -3143,7 +3213,14 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         // an exited process resumes nothing and holds no fd: its entries leave the maps `rehome` copies every window,
         // so that walk grows with the live processes, not every process the trace has seen
         let _ = state.pending.remove(pid)
-        let _ = state.opened.remove(pid)
+        let _ = state.forkers.remove(pid)
+        let _ = state.orphans.remove(pid)
+        let table = tableOf(pid, for: ref state)
+        let _ = state.tables.remove(pid)
+        // a shared table outlives the process while another still uses it
+        var used = false
+        for (_, other) in state.tables { used = true if other == table }
+        if !used { let _ = state.opened.remove(table) }
     }
     return if note
     // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
@@ -3163,6 +3240,9 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
         scratch: judge.scratch,
     }
     // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
@@ -3257,6 +3337,8 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -3313,6 +3395,8 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -3348,6 +3432,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         print($"verify: {why}")
         return 2
     }
+    laterLookups(ref judge)
     trackedWrites(top, to: ref judge, by: ref why)
     if why != "" {
         print($"verify: {why}")
@@ -3472,6 +3557,49 @@ test "a value ended by a quote or a semicolon still fails" {
     assert(has(failures, for: ".github/workflows/probe.yml:5: BAYAN_RESULT_CACHE=on"))
     assert(has(failures, for: ".github/workflows/probe.yml:6: BAYAN_RESULT_CACHE=on"))
     assert(has(failures, for: ".github/workflows/probe.yml:7: BAYAN_RESULT_CACHE=record"))
+}
+
+/// A row of the L070 guard table: the one file a fixture repo holds, its text, and the one failure the guard prints for
+/// it ("" for none).
+struct GuardCase {
+    string file = ""
+    string text = ""
+    string failure = ""
+}
+
+test "L070: the guard fails each forbidden assignment and missing off export with its file and line, and passes the allowed ones (R13)" {
+    let off = "export BAYAN_RESULT_CACHE=off\n"
+    let law = "---\nid: L001\ntitle: test\nstatus: enacted\ncheck: BAYAN_RESULT_CACHE="
+    var rows = List<GuardCase>()
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: on\n", failure: ".github/workflows/ci.yml:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: record\n", failure: ".github/workflows/ci.yml:2: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: $".github/workflows/{nightlyWorkflow}", text: "env:\n  BAYAN_RESULT_CACHE: on\n", failure: $".github/workflows/{nightlyWorkflow}:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: $".github/workflows/{nightlyWorkflow}", text: "env:\n  BAYAN_RESULT_CACHE: record\n" })
+    rows.append(GuardCase { file: ".github/workflows/ci.yml", text: "env:\n  BAYAN_RESULT_CACHE: off\n" })
+    rows.append(GuardCase { file: "scripts/release/other.sh", text: "BAYAN_RESULT_CACHE=on make\n", failure: "scripts/release/other.sh:1: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "scripts/release/other.sh", text: "BAYAN_RESULT_CACHE=record make\n", failure: "scripts/release/other.sh:1: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "scripts/selfhost/pre-push-laws.sh", text: $"{off}export BAYAN_RESULT_CACHE=on\n", failure: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "scripts/selfhost/pre-push-laws.sh", text: $"{off}export BAYAN_RESULT_CACHE=record\n", failure: "scripts/selfhost/pre-push-laws.sh:2: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}on bash a.sh\n---\n", failure: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}record bash a.sh\n---\n", failure: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=record" })
+    rows.append(GuardCase { file: "docs/laws/001-test.md", text: $"{law}off bash a.sh\n---\n" })
+    for rel in gateScripts {
+        rows.append(GuardCase { file: rel, text: $"set -euo pipefail\n{off}" })
+        rows.append(GuardCase { file: rel, text: "set -euo pipefail\n", failure: $"{rel}: missing `export BAYAN_RESULT_CACHE=off`" })
+        rows.append(GuardCase { file: rel, text: $"set -euo pipefail\n# {off}", failure: $"{rel}: missing `export BAYAN_RESULT_CACHE=off`" })
+        rows.append(GuardCase { file: rel, text: $"{off}BAYAN_RESULT_CACHE=on make\n", failure: $"{rel}:2: BAYAN_RESULT_CACHE=on" })
+    }
+    for row in rows {
+        let dir = fixture("l070-guard")
+        write(dir, for: row.file, as: row.text)
+        let failures = guardScan(dir)
+        let right = row.failure == "" ? failures.isEmpty : failures.length == 1 && failures[0].startsWith(row.failure)
+        if !right {
+            print($"row {row.file} `{row.text}`: expected `{row.failure}`, got {failures.length}:")
+            for f in failures { print(f) }
+        }
+        assert(right)
+    }
 }
 
 /// A good lists file for the fixtures: one row of each kind T5 fills, the toolchain roots `zigRoot` and `ccRoot`.
@@ -4206,7 +4334,14 @@ bool t10Covered(List<string> names, for string name) uses alloc {
     return false
 }
 
-test "mutation: one declared input, toolchain part or fingerprint file changed after a recorded pass is a miss, restored a hit (T10, R7, R18)" {
+/// Asserts that `lookup golden` of the fixture `fix` misses for the current key while the change `name` is made.
+void t10Missed(Fixture fix, by Toolchains tools, as string name) uses alloc, clock, env, fs, process, console {
+    let changed = t10Lookup(fix, by: tools)
+    print($"row {name}: {changed}") unless changed == "miss golden: no entry for the current key"
+    assert(changed == "miss golden: no entry for the current key")
+}
+
+test "L066: mutation: one declared input, toolchain part or fingerprint file changed after a recorded pass is a miss, restored a hit (T10, R7, R18)" {
     let shared = keyShared("t10-shared-mutation")
     let tools = Toolchains { zig: t10Toolchain(shared, for: "zig"), cc: t10Toolchain(shared, for: "cc") }
     let fix = t7Fixture("t10-mutation", at: shared, as: "golden\tpass\t3\t4\n")
@@ -4276,9 +4411,55 @@ test "mutation: one declared input, toolchain part or fingerprint file changed a
         print($"row {row.name}: {changed}") unless changed == "miss golden: no entry for the current key"
         assert(changed == "miss golden: no entry for the current key")
         Io.writeFile(row.path, before.bytes) catch { assert false }
-        let restored = t10Lookup(fix, by: tools)
-        print($"row {row.name} restored: {restored}") unless restored == hit
-        assert(restored == hit)
+    }
+    // every row restored, the one lookup after them all hits (60 s)
+    assert(t10Lookup(fix, by: tools) == hit)
+    // a pointer changed by one byte to name another store file, and a file removed from each group, each input row and
+    // the store files the pointers name; each is restored, and the one lookup after them all hits (60 s)
+    let pointers: List<string> = ["tests/cases/cli/C/one/input.tsv", "tests/cases/lex/L/two/input.byn.ref"]
+    for rel in pointers {
+        let path = Path.combine(repo, rel)
+        let before = read(path)
+        Io.writeFile(path, before.replaced("t\n", by: "u\n").replaced("bb\n", by: "bc\n").bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"pointer {rel}")
+        Io.writeFile(path, before.bytes) catch { assert false }
+    }
+    var removed = List<string>()
+    for rel in inputs { removed.append(Path.combine(repo, $"{rel}/t10.txt")) }
+    removed.append(Path.combine(files, "aa"))
+    removed.append(Path.combine(files, "bb"))
+    for path in removed {
+        let before = read(path)
+        Io.remove(path) catch { assert false }
+        t10Missed(fix, by: tools, as: $"removed {path}")
+        Io.writeFile(path, before.bytes) catch { assert false }
+    }
+    // a one-byte file added to each group and each input row
+    for rel in inputs {
+        let path = Path.combine(repo, $"{rel}/t10-added.txt")
+        Io.writeFile(path, "x".bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"added {path}")
+        Io.remove(path) catch { assert false }
+    }
+    assert(t10Lookup(fix, by: tools) == hit)
+    // os and arch are the build's constants, so a host that differs in one is injected: the entry a pass on it records,
+    // golden's with that one fingerprint line replaced, re-summed and filed under the id its fields give
+    let id = $"{hit["hit golden ".length..hit.length]}"
+    let original = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    let raw = read(original)
+    let state = keyState(repo, by: fix.exe, as: tools)
+    assert(!state.unavailable)
+    let hostLines: List<string> = [$"\"os\": \"{Target.os}\"", $"\"arch\": \"{Target.arch}\""]
+    for was in hostLines {
+        let now = was.replaced(": \"", by: ": \"t10")
+        Io.remove(original) catch { assert false }
+        let forged = Path.combine(partDirOf(fix.store, for: "golden"), $"{t10ForgedId(state, as: "golden", from: was, to: now)}.json")
+        Io.writeFile(forged, t10Resummed(raw, from: was, to: now).bytes) catch { assert false }
+        t10Missed(fix, by: tools, as: $"host {now}")
+        assert(Fs.fileExists(forged))
+        Io.remove(forged) catch { assert false }
+        Io.writeFile(original, raw.bytes) catch { assert false }
+        assert(t10Lookup(fix, by: tools) == hit)
     }
 }
 
@@ -4309,7 +4490,7 @@ Map<string, string?> t10Env(string store, at string path) uses alloc {
     return env
 }
 
-test "mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
+test "L066: mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     let shared = keyShared("t10-shared-env")
     let tool = t10Tool(shared)
@@ -4349,10 +4530,19 @@ test "mutation: one allow-listed variable, the OS version or the processor count
     let hit = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
     print(hit.text) unless hit.text.startsWith("hit golden ")
     assert(hit.code == 0 && hit.text.startsWith("hit golden "))
+    var unsetRecorded = 0
     for row in envRows {
         let name = stripped(columns(row)[1])
         var env = t10Env(fix.store, at: path)
         let now = name == "PATH" ? path : (Env.get(name) ?? "")
+        // a variable unset when the pass was recorded, now set empty: unset and empty are two keys
+        if name != "PATH" && Env.get(name) is null {
+            unsetRecorded += 1
+            env[name] = ""
+            let e = t10Run(tool, by: lookup, as: env)
+            print($"row env {name} empty: {e.text}") unless e.text == "miss golden: no entry for the current key"
+            assert(e.code == 0 && e.text == "miss golden: no entry for the current key")
+        }
         // one change of the value: the same driver by another name, a set value extended, an unset one set
         var value = now == "" ? "t10" : $"{now}:t10"
         value = $"{Path.directoryName(exe) ?? "."}/./{Path.fileName(exe)}" if name == "BAYAN_EXE"
@@ -4360,7 +4550,21 @@ test "mutation: one allow-listed variable, the OS version or the processor count
         let r = t10Run(tool, by: lookup, as: env)
         print($"row env {name}: {r.text}") unless r.text == "miss golden: no entry for the current key"
         assert(r.code == 0 && r.text == "miss golden: no entry for the current key")
+        // and a set value unset
+        continue if now == ""
+        env[name] = null
+        let u = t10Run(tool, by: lookup, as: env)
+        // a variable the key cannot be computed without: unset, lookup prints the tool's own line for it
+        var want = "miss golden: no entry for the current key"
+        want = "miss golden: key unavailable: BAYAN_EXE is not set" if name == "BAYAN_EXE"
+        want = "miss golden: key unavailable: toolchain zig: `zig` not found on PATH" if name == "PATH"
+        print($"row env {name} unset: {u.text}") unless u.text == want
+        assert(u.code == 0 && u.text == want)
+        // set and unset differ: a key unavailable line is not the set value's miss
+        assert(want == r.text || u.text != r.text)
     }
+    // the tests-only rows are never set here, so the empty-against-unset rows ran
+    assert(unsetRecorded > 0)
     let hostFiles: List<string> = ["cpus", "version", "build"]
     for file in hostFiles {
         let before = read(Path.combine(host, file))
@@ -4472,6 +4676,66 @@ test "poisoning: an entry for another unit, input set or host, or a pass claimin
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
 }
 
+/// A row of the L068 table: golden's admitted entry as `text`, and the reason lookup names for it ("" for any).
+struct AlteredEntry {
+    string name = ""
+    string text = ""
+    string why = ""
+}
+
+test "L068: any byte of an admitted entry changed, or a re-summed entry of another version, body, part or key, is a miss naming why and deleted (R17, R20)" {
+    let shared = keyShared("l068-shared")
+    let fix = t7Fixture("l068", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let path = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    let raw = read(path)
+    let state = keyState(fix.repo, by: fix.exe, as: Toolchains {})
+    assert(!state.unavailable)
+    var rows = List<AlteredEntry>()
+    // a byte flipped, inserted or removed at seeded offsets, and the entry truncated, none re-summed
+    var seed: i64 = 68
+    for i in 0..12 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let at = seed % raw.length
+        let flipped = raw.bytes[at] == 'x' ? "y" : "x"
+        rows.append(AlteredEntry { name: $"flip at {at}", text: $"{raw[0..at]}{flipped}{raw[at + 1..raw.length]}" })
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let put = seed % (raw.length + 1)
+        rows.append(AlteredEntry { name: $"insert at {put}", text: $"{raw[0..put]}x{raw[put..raw.length]}" })
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let cut = seed % raw.length
+        rows.append(AlteredEntry { name: $"remove at {cut}", text: $"{raw[0..cut]}{raw[cut + 1..raw.length]}" })
+        if i % 2 == 0 {
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            let end = seed % raw.length
+            rows.append(AlteredEntry { name: $"truncate at {end}", text: $"{raw[0..end]}" })
+        }
+    }
+    rows.append(AlteredEntry { name: "count edited", text: raw.replaced("\"count\":3", by: "\"count\":4"), why: "fails its checksum" })
+    rows.append(AlteredEntry { name: "key edited", text: raw.replaced(state.key, by: t10Flipped(state.key)), why: "fails its checksum" })
+    // re-summed, as one who knows the format would forge it
+    rows.append(AlteredEntry { name: "version 2", text: t10Resummed(raw, from: "\"version\":1", to: "\"version\":2"), why: "has version 2" })
+    rows.append(AlteredEntry { name: "unparseable body", text: t10Resummed(raw, from: "\"tests\":[", to: "\"tests\":[["), why: "does not parse" })
+    rows.append(AlteredEntry { name: "wrong part", text: t10Resummed(raw, from: "\"part\":\"golden\"", to: "\"part\":\"bayan\""), why: "is for part bayan" })
+    rows.append(AlteredEntry { name: "key and id mismatched", text: t10Resummed(raw, from: state.key, to: t10Flipped(state.key)), why: "is not the entry its id names" })
+    for row in rows {
+        assert(row.text != raw)
+        Io.writeFile(path, row.text.bytes) catch { assert false }
+        var lines = List<string>()
+        assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+        let named = $"miss golden: {id}.json "
+        let right = lines.length == 1 && lines[0].startsWith(named) && lines[0].length > named.length && (row.why == "" || lines[0] == $"{named}{row.why}")
+        print($"row {row.name}: {lines[0]}") unless right
+        print($"row {row.name}: {path} is still there") if Fs.fileExists(path)
+        assert(right && !Fs.fileExists(path))
+    }
+    // the control row: the entry as it was written still hits
+    Io.writeFile(path, raw.bytes) catch { assert false }
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
 /// Whether each part's stand-in left its mark in `marks`, as the words of the parts that ran.
 string t10Ran(string marks) uses alloc, fs {
     var ran = StrBuf()
@@ -4479,7 +4743,7 @@ string t10Ran(string marks) uses alloc, fs {
     return ran.finish()
 }
 
-test "switch: unset and off record and reuse nothing, record records and never reuses, on reuses and records, another value is a usage error (T10, R25)" {
+test "L070: switch: unset and off record and reuse nothing, record records and never reuses, on reuses and records, another value is a usage error (T10, R25)" {
     let shared = keyShared("t10-shared-switch")
     let tool = t10Tool(shared)
     let fix = t7Fixture("t10-switch", at: shared, as: "")
@@ -4543,6 +4807,19 @@ test "switch: unset and off record and reuse nothing, record records and never r
     let admittedHit = t10Run(tool, by: lookup, as: lookupEnv)
     print(admittedHit.text) unless admittedHit.text.startsWith("hit golden ")
     assert(admittedHit.text.startsWith("hit golden "))
+    // off over a store holding every part's admitted entry: every part runs and nothing is recorded (R13)
+    let stateFile = Path.combine(v1, "state.json")
+    let stateBefore = read(stateFile)
+    var entriesBefore = StrBuf()
+    for part in partNames { for name in entryNames(partDirOf(fix.store, for: part)) { entriesBefore.append($"{part}/{name}\n") } }
+    fresh(marks)
+    env["BAYAN_RESULT_CACHE"] = "off"
+    let offRun = t10Run("bash", by: testSh, as: env)
+    print($"row off, admitted: {offRun.text}") if !(offRun.code == 0 && t10Ran(marks) == all)
+    assert(offRun.code == 0 && t10Ran(marks) == all)
+    var entriesAfter = StrBuf()
+    for part in partNames { for name in entryNames(partDirOf(fix.store, for: part)) { entriesAfter.append($"{part}/{name}\n") } }
+    assert(read(stateFile) == stateBefore && entriesAfter.finish() == entriesBefore.finish())
     // on: four parts reused, one rerun as the sample (R16)
     fresh(marks)
     env["BAYAN_RESULT_CACHE"] = "on"
@@ -4744,6 +5021,137 @@ test "a never row and a bar row bar their part on lookup and store with the row'
     assert(lookupPart("bayan", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == "miss bayan: barred: bar row: read outside its inputs")
     assert(!listable(Path.combine(fix.store, "v1")))
+}
+
+/// One part of the L067 sequence and, when it is barred, the reason its lookup names (`why` "" for the part whose
+/// outcome is not a pass).
+struct L067Case {
+    string part = ""
+    string why = ""
+}
+
+/// Bars `part` of `fix` by R10's differing outcomes: a pass from `units`, then a fail of the same key from `failed`.
+void barByOutcome(string part, from string units, as string failed, at Fixture fix) uses alloc, clock, env, fs, process, random {
+    var lines = List<string>()
+    assert(storePart(part, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    lines = List<string>()
+    assert(storePart(part, from: failed, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 2 && lines[1] == $"{part}: barred: {differsReason}")
+}
+
+test "L067: invariant: after a seeded sequence of store, lookup, admit, evict and clean, no barred or failed part holds an entry and every barred part misses (R9, R11)" {
+    let shared = keyShared("l067-shared")
+    // (a) never row, (b) bar row, (c) barred by differing outcomes in state.json, (f) a fail, (g) runtime the control
+    let fix = t7Fixture("l067-rows", at: shared, as: "golden\tpass\t1\t1\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tfail\t1\t1\nruntime\tpass\t1\t1\n")
+    write(fix.repo, for: listsFile, as: $"{read(Path.combine(fix.repo, listsFile))}never\tgolden\treads the clock\nbar\tbayan\tflaky on a loaded host\n")
+    write(fix.repo, for: "units-fail.tsv", as: "parity\tfail\t1\t1\n")
+    var cases = List<L067Case>()
+    cases.append(L067Case { part: "golden", why: "never row: reads the clock" })
+    cases.append(L067Case { part: "bayan", why: "bar row: flaky on a loaded host" })
+    cases.append(L067Case { part: "parity", why: differsReason })
+    cases.append(L067Case { part: "scripts", why: "" })
+    cases.append(L067Case { part: "runtime", why: "" })
+    let units = Path.combine(fix.repo, "units.tsv")
+    let failed = Path.combine(fix.repo, "units-fail.tsv")
+    barByOutcome("parity", from: units, as: failed, at: fix)
+    let ops: List<string> = ["store", "lookup", "admit", "evict", "clean"]
+    // seed 19's 30 steps store every part, the control three times, admit parity and clean the store
+    var seed: i64 = 19
+    for step in 0..30 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let c = cases[seed % cases.length]
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let op = ops[seed % ops.length]
+        var lines = List<string>()
+        var code: i32 = 0
+        if op == "store" {
+            code = storePart(c.part, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+        } else if op == "lookup" {
+            code = lookupPart(c.part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+        } else if op == "admit" {
+            code = admitPart(c.part, at: fix.repo, as: fix.store, to: ref lines)
+        } else if op == "evict" {
+            code = evictCommand(fix.repo, as: fix.store, to: ref lines)
+        } else {
+            code = cleanStore(fix.repo, as: fix.store, to: ref lines)
+        }
+        for line in lines { print($"L067 step {step}: {op} {c.part}: {line}") }
+        assert(code == 0)
+        // admit and clean clear state.json, the human's unbar (R10): parity is barred again by differing outcomes
+        if op == "clean" || (op == "admit" && c.part == "parity") {
+            barByOutcome("parity", from: units, as: failed, at: fix)
+        }
+        for k in cases {
+            continue if k.part == "runtime"
+            let held = entryNames(partDirOf(fix.store, for: k.part))
+            print($"L067: {k.part} holds {held.length} entries after step {step}, {op} {c.part}") unless held.isEmpty
+            assert(held.isEmpty)
+            continue if k.why == ""
+            var seen = List<string>()
+            assert(lookupPart(k.part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref seen) == 0)
+            let want = $"miss {k.part}: barred: {k.why}"
+            let got = seen.length == 1 ? seen[0] : $"{seen.length} lines"
+            print($"L067: lookup {k.part} after step {step}, {op} {c.part}: {got}, not {want}") if got != want
+            assert(got == want)
+        }
+    }
+    // the control is not barred: three passes hit
+    var lines = List<string>()
+    assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
+    for i in 0..admitPasses {
+        lines = List<string>()
+        assert(storePart("runtime", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    }
+    let id = $"{lines[0][15..79]}"
+    lines = List<string>()
+    assert(lookupPart("runtime", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit runtime {id}")
+}
+
+test "L067: an entry admitted before a bar row was added is never served; store writes nothing and says why (R11)" {
+    let shared = keyShared("l067-shared-planted")
+    let fix = t7Fixture("l067-planted", at: shared, as: "golden\tpass\t1\t1\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let partDir = partDirOf(fix.store, for: "golden")
+    let id = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+    // a bar row added after the entry: it is never served, and store writes nothing
+    write(fix.repo, for: listsFile, as: $"{read(Path.combine(fix.repo, listsFile))}bar\tgolden\tflaky on a loaded host\n")
+    let why = "bar row: flaky on a loaded host"
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"miss golden: barred: {why}")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"golden: barred: {why}; not stored (R11)")
+    assert(entryNames(partDir).length == 1 && Fs.fileExists(Path.combine(partDir, $"{id}.json")))
+    lines = List<string>()
+    assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
+    assert(lines[0].endsWith($"barred: {why}"))
+    // the lists file is in the key, so the bar row also changed it: plant a sound, admitted entry of the current key,
+    // written under the lock with a twin checkout's (unbarred) rows, and lookup still misses on the bar
+    fresh(fix.store)
+    let twin = keyFixture("l067-planted-twin", at: shared)
+    let state = keyState(fix.repo, by: fix.exe, as: Toolchains {})
+    assert(!state.unavailable)
+    var bad = ""
+    let current = idOf("golden", by: state.tool, from: state.fingerprint, as: state.env, at: state.key, through: state.groups, to: ref bad)
+    assert(bad == "")
+    let row = partRow("golden", from: read(units))
+    for i in 0..admitPasses {
+        lines = List<string>()
+        assert(storeLocked("golden", from: row, at: twin, by: state, as: current, through: Path.combine(fix.store, "v1"), until: defaultCapMb * 1048576, to: ref lines) == 0)
+        assert(lines[0] == $"stored golden {current}")
+    }
+    let check = checkEntry(Path.combine(partDir, $"{current}.json"), for: "golden")
+    assert(check.ok && check.id == current)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"miss golden: barred: {why}")
 }
 
 test "a size cap of 0 or not a whole number is a usage error, exit 2 (R22)" {
@@ -5374,8 +5782,8 @@ test "parse-trace follows a child that outlives the main process in a strace -f 
 }
 
 test "verify prints UNRESOLVED for a call against a directory fd the trace never opened, exit 1 (T11, R11)" {
-    // a CLONE_FILES thread opens the fd; the main thread uses it
-    let t = traceFixture("t11-unknown-fd", as: "clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD) = 4243\n[pid  4243] openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"etc/passwd\", O_RDONLY) = 6\n[pid  4242] getdents64(5, 0x7ffd00000000, 32768) = 480\n[pid  4242] openat(9, \"gone\", O_RDONLY) = -1 EBADF (Bad file descriptor)\n")
+    // a forked child (no CLONE_FILES) opens the fd after the fork, into its own copy of the table; the parent uses it
+    let t = traceFixture("t11-unknown-fd", as: "clone(child_stack=NULL, flags=SIGCHLD) = 4243\n[pid  4243] openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"etc/passwd\", O_RDONLY) = 6\n[pid  4242] getdents64(5, 0x7ffd00000000, 32768) = 480\n[pid  4242] openat(9, \"gone\", O_RDONLY) = -1 EBADF (Bad file descriptor)\n")
     let v = verifyAt(t, at: ".")
     let lines = outLines(v.text)
     print(v.text)
@@ -5385,6 +5793,72 @@ test "verify prints UNRESOLVED for a call against a directory fd the trace never
     assert(lines[1] == "bar\tgolden\topenat named 5/etc/passwd, a directory fd the trace does not show opened")
     assert(lines[2] == "UNRESOLVED: golden 5/")
     assert(lines[3] == "bar\tgolden\tgetdents64 named 5/, a directory fd the trace does not show opened")
+}
+
+test "parse-trace keeps a forked child (no CLONE_FILES) from seeing an fd its parent opens after the fork (T13a)" {
+    let t = traceFixture("t13a-fork-parent-fd", as: "4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243\n4242  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4243  openat(5, \"lex/a.byn\", O_RDONLY) = 3\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 6\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 2)
+    assert(lines[0] == "unresolved 5/lex/a.byn")
+    assert(lines[1] == "read tests/cases/lex/b.byn")
+}
+
+test "parse-trace shares one fd table between a CLONE_FILES thread and its creator: an open, dup or close by either is the other's (T13a)" {
+    // strace -f -o: the thread runs before its clone returns
+    let o = traceFixture("t13a-thread-fd", as: "4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4243  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4242  <... clone resumed>, tls=0x7f0000000000) = 4243\n4242  openat(5, \"lex/a.byn\", O_RDONLY) = 6\n4243  dup2(5, 7) = 7\n4242  getdents64(7, 0x7ffd00000000, 32768) = 480\n4243  close(5) = 0\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 8\n")
+    let r = parseAt(o, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "list tests/cases")
+    assert(lines[2] == "unresolved 5/lex/b.byn")
+    // the main process's unprefixed lines and its first prefixed one are one process, on one shared table
+    let u = traceFixture("t13a-thread-fd-main", as: "clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD) = 4243\n[pid  4242] close(9) = 0\n[pid  4243] openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"lex/a.byn\", O_RDONLY) = 6\n")
+    let v = verifyAt(u, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(!v.text.contains("UNRESOLVED"))
+}
+
+test "parse-trace gives a child that runs while two forks wait the state of the one whose call returns it (T13a)" {
+    // 4243 is 4242's thread, though 4300's vfork started last; until 4242's clone returns it, its own open stays its own
+    let t = traceFixture("t13a-two-forks", as: "4242  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4242  fork() = 4300\n4300  close(5) = 0\n4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4300  vfork( <unfinished ...>\n4243  openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 7\n4242  <... clone resumed>, tls=0x7f0000000000) = 4243\n4243  openat(5, \"lex/a.byn\", O_RDONLY) = 8\n4242  getdents64(7, 0x7ffd00000000, 32768) = 48\n4300  <... vfork resumed>) = 4301\n4301  openat(5, \"lex/b.byn\", O_RDONLY) = 3\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "list /")
+    assert(lines[2] == "unresolved 5/lex/b.byn")
+}
+
+test "verify excuses a failed lookup under tmp/ when the run makes the path or a directory above it later (T13a, Q1293 (b))" {
+    let t = traceFixture("t13a-lookup-made", as: "4242  stat(\"tmp/q1293-made/y\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"tmp/q1293-made\", 0777) = 0\n4242  openat(AT_FDCWD, \"tmp/q1293-made/y\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 0)
+    assert(lines.length == 1)
+    assert(lines[0] == "verify golden: 0 reads, 0 exec, 2 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
+}
+
+test "verify still prints UNDECLARED for a failed lookup under tmp/ the run never makes and for a tmp/ file it reads but never made (T13a, Q1293 (b))" {
+    let t = traceFixture("t13a-lookup-never", as: "4242  stat(\"tmp/q1293-never/y\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"tmp/q1293-old/v\", O_RDONLY) = 3\n4242  mkdir(\"tmp/q1293-other\", 0777) = 0\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 4)
+    assert(lines[0] == "UNDECLARED: golden tmp/q1293-old/v")
+    assert(lines[1] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden tmp/q1293-never/y")
+    assert(lines[3] == "bar\tgolden\tread tmp/q1293-never/y outside the declared inputs")
 }
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {
@@ -5483,6 +5957,8 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -5496,6 +5972,9 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
     }
     for i in 0..2000 {
         traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
