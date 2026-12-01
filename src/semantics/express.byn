@@ -253,6 +253,10 @@ BExpr convert(
             for: addConversion(ref c, from: BConversion { span: at, operand: operand, type: target, kind: kind }),
             from: value,
         )
+        // A constant finer conversion carries value x scale; overflow is BYN2204 (spec 028 R7).
+        if !foldFinerUnit(ref b, through: ref c, for: operand) || !foldFinerUnit(ref b, through: ref c, for: converted) {
+            return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+        }
         if (exprConstant(in c, for: value) is { } cConst) && kind == .widen {
             setConstant(ref c, for: converted, to: t17WidenConstant(in cConst, to: target))
         }
