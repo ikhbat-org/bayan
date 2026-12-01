@@ -421,10 +421,6 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.time)
         }
-        if text == "Millis" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.millis)
-        }
         if text == "Uptime" && importsStdTime(ref c, from: r.file) {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.uptime)
@@ -1090,7 +1086,6 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "FormatSpec",
         "Symbol",
         "Time",
-        "Millis",
     ]
     for name in builtins {
         return name if t8Lower(name) == lower
