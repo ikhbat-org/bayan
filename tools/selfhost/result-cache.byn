@@ -2588,6 +2588,27 @@ void childState(at string pid, for string child, to ref TraceState state) uses a
     }
 }
 
+/// `numbers` (a process's open fds, space-separated) with `fd` in it once. A process that opens and closes a million
+/// files on fd 3 keeps one `3`: the list grew by every open before, and verify of the 020 T13a scripts trace (one pid with
+/// 171,449 opens) reached 15.5 GB and was killed.
+string withFd(string numbers, for string fd) uses alloc {
+    return $"{fd}" if numbers == ""
+    for n in words(numbers) {
+        return numbers if n == fd
+    }
+    return $"{numbers} {fd}"
+}
+
+/// `numbers` without `fd`: a closed descriptor is not copied into a later fork's child.
+string withoutFd(string numbers, for string fd) uses alloc {
+    var kept = ""
+    for n in words(numbers) {
+        continue if n == fd
+        kept = kept == "" ? $"{n}" : $"{kept} {n}"
+    }
+    return kept
+}
+
 /// The address a `connect` argument shows: strace's `inet_addr("1.2.3.4")` or `inet_pton(AF_INET6, "…")` with its
 /// `htons` port, else the family it names.
 string netAddress(string arg) uses alloc {
@@ -2838,7 +2859,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if digits(result) {
             state.fds[$"{pid}:{result}"] = path
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[pid] = numbers == "" ? $"{result}" : $"{numbers} {result}"
+            state.opened[pid] = withFd(numbers, for: result)
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -2944,6 +2965,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
             state.fds[$"{pid}:{args[0]}"] = ""
+            let numbers = state.opened.tryGet(at: pid) ?? ""
+            state.opened[pid] = withoutFd(numbers, for: args[0]) if numbers != ""
         }
         return
     }
@@ -2954,7 +2977,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
                 state.fds[$"{pid}:{copied}"] = known if known != ""
                 let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[pid] = numbers == "" ? $"{copied}" : $"{numbers} {copied}"
+                state.opened[pid] = withFd(numbers, for: copied)
             }
         }
         return
@@ -5325,6 +5348,47 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     print(m.text)
     assert(m.code == 1)
     assert(m.text.contains("UNDECLARED: golden tmp/t13a-fresh/moved/f.txt"))
+}
+
+test "verify keeps each open fd of a process once and drops it on close, so its state does not grow with reopens (T13a)" {
+    var judge = TraceJudge {
+        echo: false,
+        top: "/t13a-top",
+        declared: List<string>(),
+        toolRoots: List<string>(),
+        volatiles: List<string>(),
+        writes: List<string>(),
+        created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
+        reads: Map<string, bool>(),
+        reported: Map<string, bool>(),
+        marked: Map<string, bool>(),
+    }
+    var state = TraceState {
+        cwd: Map<string, string>(),
+        fds: Map<string, string>(),
+        pending: Map<string, string>(),
+        opened: Map<string, string>(),
+        known: Map<string, bool>(),
+    }
+    for i in 0..2000 {
+        traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
+        traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+    }
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "")
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 4", to: ref judge, for: ref state)
+    traceLine("4242  dup2(3, 4) = 4", to: ref judge, for: ref state)
+    assert((state.fds.tryGet(at: "4242:4") ?? "?") == "/t13a-top/a")
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "3 4")
+    traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "4 3")
+    traceLine("4242  close(4) = 0", to: ref judge, for: ref state)
+    traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state)
+    assert((state.opened.tryGet(at: "4243") ?? "?") == "3")
+    assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/b")
 }
 
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
