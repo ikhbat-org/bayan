@@ -59,6 +59,9 @@ const ruleSource: string = "public union Rule {\n    /// `it.runeCount in a..=b`
 
 const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Millis after, string stdout, string stderr),\n}"
 
+/// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
+const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
+
 /// The builtin module, built on first use (the C# `Builtins.Module`).
 ModId t9Module(ref Ctx c) {
     for i in 0..c.modules.length {
@@ -608,6 +611,9 @@ ModId t9Create(ref Ctx c) {
     let _ = t9Interface(ref c, from: iteration, at: 1)
     return m
 }
+
+/// The `core` units file of the builtin module `m`, parsed from `coreUnitsSource`; `declare` declares it.
+FileId t9CoreUnits(ref Ctx c, by ModId m) => t9Parse(ref c, for: coreUnitsSource, by: m)
 
 /// Parses `text` as a `"<builtin>"` file of module `m`.
 FileId t9Parse(ref Ctx c, for string text, by ModId m) {
