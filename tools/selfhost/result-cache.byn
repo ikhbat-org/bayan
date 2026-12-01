@@ -3230,9 +3230,10 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
                 traceFail(ref judge, at: "UNRESOLVED", for: "<... ??? resumed>", as: "a <... ??? resumed> line: strace could not name the call it resumed, so what it read cannot be judged", by: "")
                 return
             }
-            if name == "wait4" && (head == "" || !head.startsWith("wait4(")) {
+            if name == "wait4" && head == "" {
                 // a wait4 whose unfinished head the trace does not hold (its status-struct form) names no path and
-                // moves no state the parse keeps: its return reads as a wait4 alone
+                // moves no state the parse keeps: its return reads as a wait4 alone. A pending head of another call
+                // is a desynced pairing, not a lost head: it stays a parse failure so that call is never dropped
                 rest = $"wait4({rest[close + 9..rest.length]}"
             } else if head == "" || !head.startsWith($"{name}(") {
                 joined = false
@@ -5972,6 +5973,10 @@ test "verify reads a resumed wait4 in its status-struct form as a wait4 return, 
     print(h.text)
     assert(h.code == 0)
     assert(outLines(h.text)[0] == want)
+    let other = traceFixture("t13a-wait4-other-head", as: "4242  openat(AT_FDCWD, \"docs/x\", O_RDONLY <unfinished ...>\n4242  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
+    let o = verifyAt(other, at: ".")
+    print(o.text)
+    assert(o.code == 2)
 }
 
 test "verify still prints UNDECLARED for a failed lookup under tmp/ the run never makes and for a tmp/ file it reads but never made (T13a, Q1293 (b))" {
