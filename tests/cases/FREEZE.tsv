@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	981
+cases	diag	982
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	930
-cases	run	408
+cases	run	410
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14524,6 +14524,7 @@ file	593cdcb41543f7485b50d07e1fcfd0d63546a8f6	tests/cases/diag/io-run-named.diag
 file	211140ea5e270d33a0657f727ae9ab8c8c4183cd	tests/cases/diag/io-unknown-member-suggests-directory.diag
 file	82eab087611db3f0e7074d1f7b9d6161ac31309a	tests/cases/diag/jump-out-of-defer.diag
 file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop.diag
+file	afdafecbc9d23b08d8e7d58964f73809dd00971a	tests/cases/diag/l052-bare-literal-positions.diag
 file	a974e6e5e5f23fa263d3a5236a673ca5a26f22ee	tests/cases/diag/l057-uptime-no-clock.diag
 file	0a9569b8bbd97316c42865e53901d274323b9fc0	tests/cases/diag/label-not-on-loop.diag
 file	29edb746a191bd84ddb33f1ca0bc1aceb654b068	tests/cases/diag/lambda-arity.diag
@@ -48897,6 +48898,8 @@ file	ffebcd57f5ae11280c6749eef98df1fe1b1864a1	tests/cases/run/io-stdin-read.stdo
 file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
+file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
+file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
 file	8234e2df1ac4da62399b382124a6c2c05763c3ed	tests/cases/run/l056-uptime-inverse.stdout
 file	eda7ee2eee4c4b5c94b9ff1bf4418101d52e61ee	tests/cases/run/l057-effect-boundary.stdout
