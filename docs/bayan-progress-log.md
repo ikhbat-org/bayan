@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-01 — 028 T1–T10: unit declarations, core time units, duplicate symbols (`feat/028-units`).**
+  - T1–T7 (earlier sessions on this branch): `unit` declarations parsed and bound, the unit table in `src/semantics/ctx.byn`, BYN2237/BYN2238 storage and scale checks, symbol lookup per file.
+  - T8 (25b7de372, 3eefeb745): `core` declares `Nanoseconds` (ns) … `Hours` (h) and `type Duration = Nanoseconds`, visible in every module without `import`; no symbol `d`. Three open choices (core units `public`, a user `Seconds` hides the core one, `m.Nanoseconds` resolves through any import) in `work/todo.md`.
+  - T9 (74ac46d60..342283f16): BYN2241 for a unit symbol that repeats a `core` symbol, a same-module symbol, a built-in suffix (`u`, `l`, `ul`, `f`, `dec`; `µs`/`μs` as `us`) or one an earlier `import` brought in; five `diag/` cases, page `docs/diagnostics/BYN2241.md`. diag 936 passed, run 388 passed (3 pending), `src/semantics` 406 passed. The worker gate failed three rounds ($3.61) only on a commit-split criterion a writer cannot meet; the split was done at landing.
+  - T10: `bootstrap/bayan.c` regenerated with land.sh's chain; `bootstrap-check.sh` OK.
+  - gw-think (Neon on the Gemini web app) failed 5 of 5 calls today (exit 4, no final answer); the T17 rounding helpers and the explain pages stay with their writer tasks.
 - **2026-11-28 — owner decisions 012, review fixes, 0027 held, 020 revised (`fix/review-2026-11-28-4`, `docs/script-reuse-rule`).**
   - Decisions: `docs/decisions/2026-11-28-012-scripts-speed-interop-hardening-wasm.md` (Bayān scripts with a bootstrap and cleanup-script exception, superseding decision 002's shell rule; Rust-and-Zig speed bar; C interop best in class; hardening default for the compiler, opt-in for apps; sabk and wasm32 continue; Go bench nightly on Actions) and its §7 reuse rule (search with semble and `structure-audit.js --scripts` first, parameterize, `tools/<area>/`, `what:`/`usage:` headers).
   - Review of 066acde10..ecfb1afd: 027 laws renumbered L059–L065 (028 holds L051–L058); the cleanup script keeps a marker when its folder delete fails and exits non-zero on ssh failure; roadmap rows 3b, 6, 8 updated. Watermark at 582ad6bb2.
