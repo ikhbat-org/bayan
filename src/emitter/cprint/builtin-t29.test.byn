@@ -271,3 +271,40 @@ test "builtin t29: a coarser unit operand is scaled to the finer unit with byn_m
     assert btEmit(ref cc, from: ref c, for: "later") == "(byn_mul_i64(p_a, 1000, byn_file_0, 32) > p_b)"
     assert btEmit(ref cc, from: ref c, for: "literal") == "byn_add_i64(byn_mul_i64(((int64_t)2), 1000, byn_file_0, 36), ((int64_t)500), byn_file_0, 36)"
 }
+
+string btRoundingSource() {
+    return """
+        unit Packets(pk): u32
+        unit Bundles(bd) = 4 pk
+
+        Seconds floored() {
+            return 1500ms.floor<Seconds>()
+        }
+
+        Bundles roundedOnce(Packets p) {
+            return p.rounded<Bundles>()
+        }
+
+        Bundles roundedTwice(Packets p) {
+            return p.rounded<Bundles>()
+        }
+
+        void main() {}
+
+        """
+}
+
+test "builtin t29: the rounding methods call bynh_unit_N helpers, each defined once" {
+    var c = btCompile(btRoundingSource())
+    assert btErrors(in c) == ""
+    var cc = CCtx { packageRoot: c.packageRoot }
+    assert btEmit(ref cc, from: ref c, for: "floored") == "bynh_unit_floor_i64(((int64_t)1500), UINT64_C(1000))"
+    assert btEmit(ref cc, from: ref c, for: "roundedOnce") == "bynh_unit_rounded_u32(p_p, UINT64_C(4))"
+    assert btEmit(ref cc, from: ref c, for: "roundedTwice") == "bynh_unit_rounded_u32(p_p, UINT64_C(4))"
+    var count = 0
+    for name in cc.helperOrder {
+        count += 1 if name == "bynh_unit_rounded_u32"
+    }
+    assert count == 1
+    assert cc.helpers["bynh_unit_rounded_u32"].body.startsWith("static uint32_t bynh_unit_rounded_u32(uint32_t x, uint64_t f) {")
+}
