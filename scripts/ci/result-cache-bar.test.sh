@@ -2,7 +2,8 @@
 # Tests scripts/ci/result-cache-bar.sh in a scratch repo under tmp/ with a local bare repo as origin, whose pre-receive hook
 # refuses a push while $t/refuse holds a count above 0 (each refusal takes one off; "always" refuses every push) and, when
 # $t/move names a commit, first moves dev to it, so a retry without a rebase is refused as not a fast-forward.
-# The rows of a log are appended to scripts/selfhost/result-cache.tsv on dev's tip, each once, and committed alone (another
+# One row bars a part: the first row printed for it, with ` (and N more; nightly run <id>)` for N more; a part with a bar row
+# already adds nothing. The rows of a log are appended to scripts/selfhost/result-cache.tsv on dev's tip, and committed alone (another
 # modified file is left out) as `chore(result-cache): bar <parts>`; rows already there add no commit; a log with no bar row
 # commits nothing; a push refused once is retried after a rebase and lands; refused twice it prints the rows for a human,
 # exit 1; a usage error exits 2.
@@ -41,9 +42,32 @@ echo other > other.txt
 base=$(tip)
 out="$(bash $bar "$t/log")" || fail "rows already there exited non-zero: $out"
 [ "$(tip)" = "$base" ] || fail "rows already there made a commit"
-grep -q 'already in' <<< "$out" || fail "rows already there said: $out"
+grep -q 'already barred.*golden, bayan' <<< "$out" || fail "rows already there said: $out"
+
+printf 'bar\tscripts\tfirst reason\nbar\tscripts\tsecond reason\nbar\tscripts\tthird reason\nbar\tscripts\tfirst reason\n' > "$t/many"
+base=$(tip)
+out="$(GITHUB_RUN_ID=7 bash $bar "$t/many")" || fail "three rows for one part exited non-zero: $out"
+[ "$(git -C "$t/origin.git" diff "$base" dev | grep -c $'^+bar\t')" = 1 ] || fail "three rows for one part did not add exactly one row"
+git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tscripts\tfirst reason (and 2 more; nightly run 7)' || fail "the capped row is not 'first reason (and 2 more; nightly run 7)'"
+
+printf 'bar\tsingle\tonly reason\n' > "$t/single"
+out="$(GITHUB_RUN_ID=7 bash $bar "$t/single")" || fail "one row exited non-zero: $out"
+git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tsingle\tonly reason' || fail "a single row got a suffix or is missing"
+
+printf 'bar\tscripts\tanother reason\n' > "$t/barred"
+base=$(tip)
+out="$(bash $bar "$t/barred")" || fail "a barred part exited non-zero: $out"
+[ "$(tip)" = "$base" ] || fail "a part already barred made a commit"
+grep -q 'already barred.*scripts' <<< "$out" || fail "a part already barred said: $out"
+
+printf 'bar\talpha\ta1\nbar\tbeta\tb1\nbar\talpha\ta2\n' > "$t/two"
+out="$(bash $bar "$t/two")" || fail "two parts exited non-zero: $out"
+[ "$(git -C "$t/origin.git" log -1 --format=%s dev)" = "chore(result-cache): bar alpha, beta" ] || fail "two parts: the commit message is $(git -C "$t/origin.git" log -1 --format=%s dev)"
+git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\talpha\ta1 (and 1 more)' || fail "two parts: the alpha row is wrong"
+git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tbeta\tb1' || fail "two parts: the beta row is wrong"
 
 printf 'verify golden: 3 reads, every read declared\n' > "$t/clean"
+base=$(tip)
 out="$(bash $bar "$t/clean")" || fail "a log with no bar row exited non-zero"
 [ "$(tip)" = "$base" ] || fail "a log with no bar row made a commit"
 
