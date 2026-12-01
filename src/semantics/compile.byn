@@ -755,6 +755,9 @@ void declare(ref Ctx c) {
         }
         declareUnits(ref c, for: m)
         t11LoadCoreUnits(ref c, from: coreFile, by: m)
+        for f in copyIds(in c.modules[m].files) {
+            t11CheckImportedUnitSymbols(ref c, for: f)
+        }
     }
     // Before any signature names a `union error … except .c`, whose cases must already exist.
     for m in copyIds(in c.moduleOrder) {
@@ -937,6 +940,37 @@ void t11LoadCoreUnits(ref Ctx c, from FileId coreFile, by ModId m) {
         let text = t11Text(in c, from: coreFile, at: name)
         if !c.modules[m].types.contains(text) {
             c.modules[m].types[text] = c.modules[core].types[text]
+        }
+    }
+}
+
+/// BYN2241 at each `import` in `file` for each `public` unit it brings in whose symbol a unit from an earlier import already
+/// uses (spec 028 R5). Imported modules are declared before their importers, so their units are in the table.
+void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
+    var seen = Map<string, i64>()
+    var modules = Map<ModId, bool>()
+    for d in 0..c.files[file].unit.members.length {
+        var span = TextSpan { start: 0, length: 0 }
+        var alias = ""
+        switch c.files[file].unit.members[d] {
+            case .importDecl(let node):
+                span = node.value.span
+                alias = t11Text(in c, from: file, at: node.value.alias ?? node.value.path[node.value.path.length - 1])
+            default: continue
+        }
+        continue if !c.files[file].imports.contains(alias)
+        let m = c.files[file].imports[alias]
+        continue if modules.contains(m)
+        modules[m] = true
+        for i in 0..c.units.length {
+            let u = c.units[i]
+            continue if u.module != m || !u.isPublic || u.symbol == ""
+            if seen.contains(u.symbol) {
+                let other = c.units[seen[u.symbol]].name
+                report(ref c, for: .duplicateUnitSymbol, from: file, at: span, by: (u.name, other, u.symbol, "", ""))
+            } else {
+                seen[u.symbol] = i
+            }
         }
     }
 }
