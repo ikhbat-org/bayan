@@ -2521,19 +2521,22 @@ i64 firstPathIndex(string name, to ref i64 dirfdIndex) {
 /// of the file descriptors it opened (an `openat` against a directory fd and the `getdents64` that lists one), the call
 /// it left unfinished, the open fd numbers a forked or cloned child inherits, the pids whose state is set (a child at
 /// its fork, the main process at its first prefixed line), and the relative path whose directory fd `tracedPath` last
-/// could not name.
+/// could not name. `fds` and `opened` are keyed by fd table, not pid: `tables` maps each live process that shares one
+/// (a `CLONE_FILES` clone and its creator) to the table's id; any other process's table is its own pid.
 struct TraceState {
     Map<string, string> cwd
     Map<string, string> fds
     Map<string, string> pending
     Map<string, string> opened
     Map<string, bool> known
+    Map<string, string> tables
     string unresolved = ""
     // the main process's pid once a prefixed line named it ("" until then)
     string main = ""
-    // a process whose fork-family call is unfinished, so a pid no fork has named yet is its child
-    bool forkWaits = false
-    string forker = ""
+    // the processes whose fork-family call is unfinished: a pid no fork has named yet is the child of the one, or, while
+    // several wait, of one the returning call names (`orphans` until then)
+    Map<string, bool> forkers
+    Map<string, bool> orphans
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
     // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
@@ -2565,7 +2568,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     if path.startsWith("/") { return foldedPath(path, for: state.scratch) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
-        base = state.fds.tryGet(at: $"{pid}:{args[dirfdIndex]}") ?? ""
+        base = state.fds.tryGet(at: $"{tableOf(pid, for: ref state)}:{args[dirfdIndex]}") ?? ""
         if base == "" {
             state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
@@ -2577,20 +2580,46 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     return foldedPath($"{base}/{path}", for: state.scratch)
 }
 
-/// A forked or cloned process (the parent's call returned the child's pid) starts with its parent's working directory
-/// and open file descriptors, the way the kernel copies them.
-void childState(at string pid, for string child, to ref TraceState state) uses alloc {
-    // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on
-    return if state.known.contains(child)
+/// The id of the fd table process `pid` uses: the one it shares (`tables`), else its own pid.
+string tableOf(string pid, for ref TraceState state) {
+    return state.tables.tryGet(at: pid) ?? pid
+}
+
+/// A forked or cloned process (the parent's call `call` returned the child's pid) starts with its parent's working
+/// directory and open file descriptors, the way the kernel copies them; a `clone`/`clone3` with `CLONE_FILES` (a
+/// thread) copies no fds but shares its parent's table, so an fd either opens, closes or dups later is the other's too.
+void childState(at string pid, for string child, by string call, to ref TraceState state) uses alloc {
+    // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on;
+    // an orphan (several forks waited) took none, and takes it now under what it opened or moved to since
+    if state.known.contains(child) {
+        return unless state.orphans.contains(child)
+        let _ = state.orphans.remove(child)
+    }
     state.known[kept(child)] = true
     let work = state.cwd.tryGet(at: pid) ?? ""
-    state.cwd[kept(child)] = kept(work) if work != ""
-    let numbers = state.opened.tryGet(at: pid) ?? ""
-    state.opened[kept(child)] = numbers if numbers != ""
-    for fd in words(numbers) {
-        let known = state.fds.tryGet(at: $"{pid}:{fd}") ?? ""
-        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
+    state.cwd[kept(child)] = kept(work) if work != "" && !state.cwd.contains(child)
+    let table = tableOf(pid, for: ref state)
+    let own = state.opened.tryGet(at: child) ?? ""
+    if (call.startsWith("clone(") || call.startsWith("clone3(")) && call.contains("CLONE_FILES") {
+        for fd in words(own) {
+            state.fds[kept($"{table}:{fd}")] = state.fds.tryGet(at: $"{child}:{fd}") ?? ""
+            state.opened[kept(table)] = withFd(state.opened.tryGet(at: table) ?? "", for: fd)
+        }
+        let _ = state.opened.remove(child)
+        state.tables[kept(pid)] = kept(table)
+        state.tables[kept(child)] = kept(table)
+        return
     }
+    var numbers = own
+    for fd in words(state.opened.tryGet(at: table) ?? "") {
+        var mine = false
+        for n in words(own) { mine = true if n == fd }
+        continue if mine
+        let known = state.fds.tryGet(at: $"{table}:{fd}") ?? ""
+        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
+        numbers = withFd(numbers, for: fd)
+    }
+    state.opened[kept(child)] = numbers if numbers != ""
 }
 
 /// Each process's unfinished call and open fd list copied into `heads` after it is emptied: only the live values
@@ -2677,6 +2706,9 @@ struct TraceJudge {
     List<string> toolRoots
     List<string> volatiles
     List<string> writes
+    // failed lookups under the checkout's `tmp/` outside the declared inputs, judged at the end (Q1293 (b))
+    List<string> lookups
+    Map<string, bool> looked
     Map<string, bool> created
     Map<string, bool> createdDirs
     Map<string, bool> foreign
@@ -2697,8 +2729,8 @@ struct TraceJudge {
 }
 
 /// A call whose relative path, directory listing or `fchdir` names a directory fd the trace never showed opened (a
-/// `CLONE_FILES` sibling opened it, or the open was cut): what it reads cannot be judged, so `verify` fails it (R11)
-/// and `parse-trace` prints it.
+/// process without a shared fd table opened it, or the open was cut): what it reads cannot be judged, so `verify` fails
+/// it (R11) and `parse-trace` prints it.
 void unresolvedCall(ref TraceJudge judge, for string name, at string what) uses alloc, console {
     print($"unresolved {what}") if judge.echo
     return unless judge.verify
@@ -2795,6 +2827,14 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         for group in judge.declared {
             return if rel == group || rel.startsWith($"{group}/")
         }
+        if kind == "lookup-failed" && rel.startsWith("tmp/") {
+            // the run may make it later, which excuses the lookup (`laterLookups`)
+            if !judge.looked.contains(path) {
+                judge.looked[kept(path)] = true
+                judge.lookups.append(kept(path))
+            }
+            return
+        }
         traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
         return
     }
@@ -2829,6 +2869,21 @@ bool createdByTree(ref TraceJudge judge, at string path) {
         p = parent
     }
     return found
+}
+
+/// The failed lookups under the checkout's `tmp/` `observed` held, each judged once the whole trace is read: one the run
+/// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
+/// for before making it, no read outside (owner 2026-12-01, Q1293 (b)); any other is UNDECLARED.
+void laterLookups(ref TraceJudge judge) uses alloc, console {
+    var unmade = List<string>()
+    for i in 0..judge.lookups.length {
+        let path = judge.lookups[i]
+        unmade.append(path) unless createdByTree(ref judge, at: path)
+    }
+    for path in unmade {
+        let rel = shownPath(ref judge, for: path)
+        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
+    }
 }
 
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
@@ -2884,6 +2939,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     let body = stripped($"{rest[open + 1..eq]}")
     return unless body.endsWith(")")
     let args = callArgs($"{body[0..body.length - 1]}")
+    let table = tableOf(pid, for: ref state)
     judge.nCalls += 1
     var dirfdIndex: i64 = -1
     let index = firstPathIndex(name, to: ref dirfdIndex)
@@ -2898,9 +2954,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let flags = flagIndex < args.length ? args[flagIndex] : ""
         return if path == ""
         if digits(result) {
-            state.fds[kept($"{pid}:{result}")] = kept(path)
-            let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = withFd(numbers, for: result)
+            state.fds[kept($"{table}:{result}")] = kept(path)
+            let numbers = state.opened.tryGet(at: table) ?? ""
+            state.opened[kept(table)] = withFd(numbers, for: result)
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -2921,7 +2977,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         var program = path
         if program == "" && name == "execveat" && args.length > 0 && digits(args[0]) {
             // execveat(fd, "", …, AT_EMPTY_PATH) runs the file the fd names
-            program = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            program = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if program == "" {
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
@@ -2940,7 +2996,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "getdents64" {
         if args.length > 0 && digits(args[0]) {
-            let dir = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            let dir = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if dir == "" {
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
@@ -3012,7 +3068,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "fchdir" {
         if args.length > 0 && digits(args[0]) {
-            let dir = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
+            let dir = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
             if dir == "" {
                 // the later relative opens would resolve against a working directory the process left
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
@@ -3024,9 +3080,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
-            state.fds[kept($"{pid}:{args[0]}")] = ""
-            let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[kept(pid)] = withoutFd(numbers, for: args[0]) if numbers != ""
+            state.fds[kept($"{table}:{args[0]}")] = ""
+            let numbers = state.opened.tryGet(at: table) ?? ""
+            state.opened[kept(table)] = withoutFd(numbers, for: args[0]) if numbers != ""
         }
         return
     }
@@ -3034,16 +3090,16 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if args.length > 0 && digits(args[0]) {
             let copied = name == "dup" ? result : (args.length > 1 ? args[1] : "")
             if digits(copied) {
-                let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
-                state.fds[kept($"{pid}:{copied}")] = kept(known) if known != ""
-                let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[kept(pid)] = withFd(numbers, for: copied)
+                let known = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
+                state.fds[kept($"{table}:{copied}")] = kept(known) if known != ""
+                let numbers = state.opened.tryGet(at: table) ?? ""
+                state.opened[kept(table)] = withFd(numbers, for: copied)
             }
         }
         return
     }
     if name == "clone" || name == "clone3" || name == "fork" || name == "vfork" {
-        childState(at: pid, for: result, to: ref state) if digits(result)
+        childState(at: pid, for: result, by: rest, to: ref state) if digits(result)
         return
     }
     if name == "socket" {
@@ -3097,19 +3153,29 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     state.prefixed = true if pid != ""
     if pid != "" && !state.known.contains(pid) {
-        let mainResumes = state.main == "" && state.forker == "" && rest.startsWith("<... ")
-        if state.forkWaits && !mainResumes {
+        let mainResumes = state.main == "" && state.forkers.contains("") && rest.startsWith("<... ")
+        if state.forkers.length == 1 && !mainResumes {
             // a child that runs before its parent's fork returned: it starts from the parent's state
-            let parent = state.forker
-            childState(at: parent, for: pid, to: ref state)
+            var parent = ""
+            for (forker, _) in state.forkers { parent = forker }
+            childState(at: parent, for: pid, by: state.pending.tryGet(at: parent) ?? "", to: ref state)
+        } else if state.forkers.length > 1 && !mainResumes {
+            // several forks wait (one process's thread and another's child): which made it is known when one returns it
+            state.known[kept(pid)] = true
+            state.orphans[kept(pid)] = true
         } else if state.main == "" {
             // the main process: strace prefixes its lines once a second process exists, so its unprefixed state
             // (working directory, fds, an unfinished call) is its own
-            childState(at: "", for: pid, to: ref state)
+            childState(at: "", for: pid, by: "", to: ref state)
+            // the same process: a table its unprefixed lines share with a thread stays shared
+            state.tables[kept(pid)] = state.tables[""] if state.tables.contains("")
             let waiting = state.pending.tryGet(at: "") ?? ""
             state.pending[kept(pid)] = waiting if waiting != ""
             state.main = kept(pid)
-            state.forker = kept(pid) if state.forkWaits && state.forker == ""
+            if state.forkers.contains("") {
+                let _ = state.forkers.remove("")
+                state.forkers[kept(pid)] = true
+            }
         }
         // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
@@ -3117,13 +3183,12 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
         state.pending[kept(pid)] = head
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
-            state.forkWaits = true
-            state.forker = kept(pid)
+            state.forkers[kept(pid)] = true
         }
         return
     }
-    if state.forkWaits && pid == state.forker && rest.startsWith("<... ") {
-        state.forkWaits = false
+    if rest.startsWith("<... ") && state.forkers.contains(pid) {
+        let _ = state.forkers.remove(pid)
     }
     let before = judge.nCalls
     var joined = true
@@ -3148,7 +3213,14 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         // an exited process resumes nothing and holds no fd: its entries leave the maps `rehome` copies every window,
         // so that walk grows with the live processes, not every process the trace has seen
         let _ = state.pending.remove(pid)
-        let _ = state.opened.remove(pid)
+        let _ = state.forkers.remove(pid)
+        let _ = state.orphans.remove(pid)
+        let table = tableOf(pid, for: ref state)
+        let _ = state.tables.remove(pid)
+        // a shared table outlives the process while another still uses it
+        var used = false
+        for (_, other) in state.tables { used = true if other == table }
+        if !used { let _ = state.opened.remove(table) }
     }
     return if note
     // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
@@ -3168,6 +3240,9 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
         scratch: judge.scratch,
     }
     // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
@@ -3262,6 +3337,8 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -3318,6 +3395,8 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -3353,6 +3432,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         print($"verify: {why}")
         return 2
     }
+    laterLookups(ref judge)
     trackedWrites(top, to: ref judge, by: ref why)
     if why != "" {
         print($"verify: {why}")
@@ -5702,8 +5782,8 @@ test "parse-trace follows a child that outlives the main process in a strace -f 
 }
 
 test "verify prints UNRESOLVED for a call against a directory fd the trace never opened, exit 1 (T11, R11)" {
-    // a CLONE_FILES thread opens the fd; the main thread uses it
-    let t = traceFixture("t11-unknown-fd", as: "clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD) = 4243\n[pid  4243] openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"etc/passwd\", O_RDONLY) = 6\n[pid  4242] getdents64(5, 0x7ffd00000000, 32768) = 480\n[pid  4242] openat(9, \"gone\", O_RDONLY) = -1 EBADF (Bad file descriptor)\n")
+    // a forked child (no CLONE_FILES) opens the fd after the fork, into its own copy of the table; the parent uses it
+    let t = traceFixture("t11-unknown-fd", as: "clone(child_stack=NULL, flags=SIGCHLD) = 4243\n[pid  4243] openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"etc/passwd\", O_RDONLY) = 6\n[pid  4242] getdents64(5, 0x7ffd00000000, 32768) = 480\n[pid  4242] openat(9, \"gone\", O_RDONLY) = -1 EBADF (Bad file descriptor)\n")
     let v = verifyAt(t, at: ".")
     let lines = outLines(v.text)
     print(v.text)
@@ -5713,6 +5793,72 @@ test "verify prints UNRESOLVED for a call against a directory fd the trace never
     assert(lines[1] == "bar\tgolden\topenat named 5/etc/passwd, a directory fd the trace does not show opened")
     assert(lines[2] == "UNRESOLVED: golden 5/")
     assert(lines[3] == "bar\tgolden\tgetdents64 named 5/, a directory fd the trace does not show opened")
+}
+
+test "parse-trace keeps a forked child (no CLONE_FILES) from seeing an fd its parent opens after the fork (T13a)" {
+    let t = traceFixture("t13a-fork-parent-fd", as: "4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243\n4242  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4243  openat(5, \"lex/a.byn\", O_RDONLY) = 3\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 6\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 2)
+    assert(lines[0] == "unresolved 5/lex/a.byn")
+    assert(lines[1] == "read tests/cases/lex/b.byn")
+}
+
+test "parse-trace shares one fd table between a CLONE_FILES thread and its creator: an open, dup or close by either is the other's (T13a)" {
+    // strace -f -o: the thread runs before its clone returns
+    let o = traceFixture("t13a-thread-fd", as: "4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4243  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4242  <... clone resumed>, tls=0x7f0000000000) = 4243\n4242  openat(5, \"lex/a.byn\", O_RDONLY) = 6\n4243  dup2(5, 7) = 7\n4242  getdents64(7, 0x7ffd00000000, 32768) = 480\n4243  close(5) = 0\n4242  openat(5, \"lex/b.byn\", O_RDONLY) = 8\n")
+    let r = parseAt(o, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "list tests/cases")
+    assert(lines[2] == "unresolved 5/lex/b.byn")
+    // the main process's unprefixed lines and its first prefixed one are one process, on one shared table
+    let u = traceFixture("t13a-thread-fd-main", as: "clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD) = 4243\n[pid  4242] close(9) = 0\n[pid  4243] openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n[pid  4242] openat(5, \"lex/a.byn\", O_RDONLY) = 6\n")
+    let v = verifyAt(u, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(!v.text.contains("UNRESOLVED"))
+}
+
+test "parse-trace gives a child that runs while two forks wait the state of the one whose call returns it (T13a)" {
+    // 4243 is 4242's thread, though 4300's vfork started last; until 4242's clone returns it, its own open stays its own
+    let t = traceFixture("t13a-two-forks", as: "4242  openat(AT_FDCWD, \"tests/cases\", O_RDONLY|O_DIRECTORY) = 5\n4242  fork() = 4300\n4300  close(5) = 0\n4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4300  vfork( <unfinished ...>\n4243  openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 7\n4242  <... clone resumed>, tls=0x7f0000000000) = 4243\n4243  openat(5, \"lex/a.byn\", O_RDONLY) = 8\n4242  getdents64(7, 0x7ffd00000000, 32768) = 48\n4300  <... vfork resumed>) = 4301\n4301  openat(5, \"lex/b.byn\", O_RDONLY) = 3\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "list /")
+    assert(lines[2] == "unresolved 5/lex/b.byn")
+}
+
+test "verify excuses a failed lookup under tmp/ when the run makes the path or a directory above it later (T13a, Q1293 (b))" {
+    let t = traceFixture("t13a-lookup-made", as: "4242  stat(\"tmp/q1293-made/y\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"tmp/q1293-made\", 0777) = 0\n4242  openat(AT_FDCWD, \"tmp/q1293-made/y\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 0)
+    assert(lines.length == 1)
+    assert(lines[0] == "verify golden: 0 reads, 0 exec, 2 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
+}
+
+test "verify still prints UNDECLARED for a failed lookup under tmp/ the run never makes and for a tmp/ file it reads but never made (T13a, Q1293 (b))" {
+    let t = traceFixture("t13a-lookup-never", as: "4242  stat(\"tmp/q1293-never/y\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"tmp/q1293-old/v\", O_RDONLY) = 3\n4242  mkdir(\"tmp/q1293-other\", 0777) = 0\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 4)
+    assert(lines[0] == "UNDECLARED: golden tmp/q1293-old/v")
+    assert(lines[1] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden tmp/q1293-never/y")
+    assert(lines[3] == "bar\tgolden\tread tmp/q1293-never/y outside the declared inputs")
 }
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {
@@ -5811,6 +5957,8 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, bool>(),
         created: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
@@ -5824,6 +5972,9 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
     }
     for i in 0..2000 {
         traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
