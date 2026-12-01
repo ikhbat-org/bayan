@@ -183,7 +183,7 @@ byn_str byn_main__describe(byn_str p_path) {
                 w->file = byn_file_0;
                 w->line = 13;
                 byn_w_str(w, BYN_STR("timed out after ", 16));
-                byn_w_i64(w, l6_after); byn_w_str(w, BYN_STR(" ms", 3));
+                byn_w_i64(w, (int64_t)(l6_after)); byn_w_str(w, BYN_STR(" ns", 3));
             }
 #line 13 "io-missing-file.byn"
             t3 = byn_strbuf_str(t7);

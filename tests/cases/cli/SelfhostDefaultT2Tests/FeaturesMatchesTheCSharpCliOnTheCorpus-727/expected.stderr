@@ -1,5 +1,9 @@
-error BYN2202: expected `Millis`, found `i32`
-  --> <repo>/tests/cases/diag/millis-bare-literal.byn:3:21
+error BYN3203: `5` has no unit; `Milliseconds` needs a unit literal
+  --> <repo>/tests/cases/diag/millis-bare-literal.byn:3:27
 
-  3 │     let t: Millis = 5
-    │                     ^
+  3 │     let t: Milliseconds = 5
+    │                           ^
+    │
+  help: write `5ms`
+    │ 3 │     let t: Milliseconds = 5ms
+    │   │                            ++

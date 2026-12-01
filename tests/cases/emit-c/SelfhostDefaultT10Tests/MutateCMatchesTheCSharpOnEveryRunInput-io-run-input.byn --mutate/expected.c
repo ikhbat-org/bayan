@@ -13,7 +13,7 @@ typedef struct bynt_list_u8 bynt_list_u8;
 typedef struct bynt_opt_str bynt_opt_str;
 typedef struct bynt_opt_span_u8 bynt_opt_span_u8;
 typedef struct bynt_opt_map_str_opt_str bynt_opt_map_str_opt_str;
-typedef struct bynt_opt_millis bynt_opt_millis;
+typedef struct bynt_opt_i64 bynt_opt_i64;
 typedef struct bynt_span_u8 bynt_span_u8;
 typedef struct bynt_map_str_opt_str bynt_map_str_opt_str;
 
@@ -73,7 +73,7 @@ struct bynt_opt_map_str_opt_str {
     bynt_map_str_opt_str value;
 };
 
-struct bynt_opt_millis {
+struct bynt_opt_i64 {
     bool has;
     int64_t value;
 };
@@ -150,11 +150,12 @@ static void byn_mutant_read(void) {
 
 byn_err byn_main__main(void);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail);
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail) {
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
+    int64_t timeout_ms = !timeout.has ? -1 : timeout.value <= 0 ? 0 : timeout.value / 1000000 + (timeout.value % 1000000 != 0);
     int64_t n = 0;
     byn_str* keys = NULL;
     byn_str* vals = NULL;
@@ -174,7 +175,7 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
     }
     uint32_t err = byn_io_run_with(program, args.ptr, args.len, directory.has ? &directory.value : NULL,
         input.has ? input.value.ptr : NULL, input.has ? input.value.len : -1,
-        keys, vals, unset, n, timeout.has ? timeout.value : -1, out, detail, byn_context);
+        keys, vals, unset, n, timeout_ms, out, detail, byn_context);
     free(keys);
     free(vals);
     free(unset);
@@ -232,7 +233,7 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t3 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t2, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, ((bynt_span_u8){l0_hello.v, 6})}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){0}), &proc, &detail) };
+                t3 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t2, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, ((bynt_span_u8){l0_hello.v, 6})}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
                 if (t3.code == 0) t4 = proc;
                 if (t3.code == UINT32_C(10)) t3.p.e10.signal = (int32_t)detail;
                 if (t3.code == UINT32_C(10)) { t3.p.e10.stdout_ = proc.out; t3.p.e10.stderr_ = proc.err; }
@@ -262,7 +263,7 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t8 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t7, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l5_none)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){0}), &proc, &detail) };
+                t8 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t7, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l5_none)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
                 if (t8.code == 0) t9 = proc;
                 if (t8.code == UINT32_C(10)) t8.p.e10.signal = (int32_t)detail;
                 if (t8.code == UINT32_C(10)) { t8.p.e10.stdout_ = proc.out; t8.p.e10.stderr_ = proc.err; }
@@ -314,7 +315,7 @@ break_1:;
     {
         int64_t detail = 0;
         byn_process proc = {0};
-        t17 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t16, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l10_big)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){0}), &proc, &detail) };
+        t17 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t16, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l10_big)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
         if (t17.code == 0) t18 = proc;
         if (t17.code == UINT32_C(10)) t17.p.e10.signal = (int32_t)detail;
         if (t17.code == UINT32_C(10)) { t17.p.e10.stdout_ = proc.out; t17.p.e10.stderr_ = proc.err; }
@@ -364,7 +365,7 @@ break_1:;
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t23 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t22, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l10_big)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){0}), &proc, &detail) };
+                t23 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t22, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l10_big)}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
                 if (t23.code == 0) t24 = proc;
                 if (t23.code == UINT32_C(10)) t23.p.e10.signal = (int32_t)detail;
                 if (t23.code == UINT32_C(10)) { t23.p.e10.stdout_ = proc.out; t23.p.e10.stderr_ = proc.err; }
@@ -389,7 +390,7 @@ break_1:;
     }
     return (byn_err){0};
 }
-#line 393 "main.c"
+#line 394 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
