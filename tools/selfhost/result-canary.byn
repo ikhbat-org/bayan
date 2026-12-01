@@ -874,6 +874,12 @@ i32 proveCommand(string root, at string store) uses alloc, clock, console, env, 
 /// "run"): the store is judged first and a refusal prints its one line and exits 2 before any canary is built or run,
 /// then a host that cannot record is stopped, then the canary pass and the marker.
 i32 provePass(string root, at string store, as string host, for string reason) uses alloc, clock, console, env, fs, process, random {
+    var failures = List<string>()
+    return provePassBy(root, at: store, as: host, for: reason, to: ref failures)
+}
+
+/// provePass with the canary failure lines it judged left in `failures`, so a test judges the exit against the same run.
+i32 provePassBy(string root, at string store, as string host, for string reason, to ref List<string> failures) uses alloc, clock, console, env, fs, process, random {
     let refused = storeRefusal(root, at: store)
     if refused != "" {
         print($"prove: {refused}")
@@ -882,7 +888,6 @@ i32 provePass(string root, at string store, as string host, for string reason) u
     if host != "run" {
         return proveStopped(root, at: store, as: reason)
     }
-    var failures = List<string>()
     for i in 0..canaryCount {
         let kind = canaryKinds[i]
         let dir = proveScratch(i)
@@ -1661,25 +1666,22 @@ test "L069: every canary kind's input is observed absolute, a miss writes no mar
         assert(kind != "control" || controlHeld(missed, at: dir) != "")
         gone(dir)
     }
-    // the gate: every canary through the real canaryOne, then the real provePass with the host forced to "run"; a host
-    // without strace makes every canary miss, so the marker gate is judged on this host too
+    // the gate: every canary once through the real provePass with the host forced to "run", judged against the failures
+    // of that same run; a host without strace makes every canary miss, so the marker gate is judged on this host too
     let repo = canaryScratch("l069-repo")
     let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-canary"), "l069-store"))
     let marker = Path.combine(Path.combine(store, "v1"), provenName)
     let stale = "strace: an earlier run proved this host\nkernel: stale\ndate: stale\n"
-    var failures = List<string>()
-    for i in 0..canaryCount {
-        let kind = canaryKinds[i]
-        let dir = canaryScratch($"l069-one-{i}")
-        let failed = canaryOne(kind, at: dir)
-        print(failed) if failed != ""
-        assert(failed == "" || failed.startsWith($"canary {kind}: "))
-        failures.append($"{failed}") if failed != ""
-        gone(dir)
-    }
     fresh(store)
     write(store, for: $"v1/{provenName}", as: stale)
-    let passed = provePass(repo, at: store, as: "run", for: "")
+    var failures = List<string>()
+    let passed = provePassBy(repo, at: store, as: "run", for: "", to: ref failures)
+    for failed in failures {
+        var kindNamed = false
+        for i in 0..canaryCount { kindNamed = kindNamed || failed.startsWith($"canary {canaryKinds[i]}: ") }
+        print(failed) unless kindNamed
+        assert(kindNamed)
+    }
     print($"L069 provePass exit {passed}, {failures.length} canaries failed")
     assert(failures.length == 0 || (passed == 1 && !Fs.fileExists(marker)))
     assert(failures.length > 0 || (passed == 0 && Fs.fileExists(marker)))
