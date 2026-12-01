@@ -178,3 +178,26 @@ test "calls2 t29: `floor` of a number and to an unordered unit (spec 028 T15)" {
         """
     assert t028Diags(in c) == expected
 }
+
+test "calls2 t29: a type argument on a builtin method other than the unit roundings (spec 028 T15)" {
+    let text = """
+        i64 sized<T>(i64 n) => n
+
+        void main() {
+            let s = "abc"
+            let a = s.copy<i64>()
+            let xs = List<i64>()
+            let b = xs.copy<string>()
+            let w = 1500ms.floor<Seconds>()
+            let k = sized<string>(1)
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2245 `copy` takes no type arguments; remove the type arguments: `copy(…)`
+        BYN2245 `copy` takes no type arguments; remove the type arguments: `copy(…)`
+
+        """
+    assert t028Diags(in c) == expected
+    assert t028LocalType(in c, for: "w") == t29s1Type(in c, for: "Seconds")
+}
