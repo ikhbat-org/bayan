@@ -2558,7 +2558,8 @@ string foldedPath(string path, for string scratch) uses alloc, fs {
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
 /// `dirfdIndex` (a number, kept from the open that made it; an unknown one is unknown, not the working directory) or
 /// the process's working directory, its `.` and `..` folded (`foldedPath`); "" when the argument is no path or its
-/// base is unknown, with `state.unresolved` set to `<fd>/<path>` for an unknown base.
+/// base is unknown, with `state.unresolved` set to `<fd>/<path>` for an unknown base (`AT_FDCWD/<path>` for an orphan's
+/// working directory).
 string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc, fs {
     return "" if index < 0 || index >= args.length
     let raw = args[index]
@@ -2573,6 +2574,10 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
             state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
         }
+    } else if state.orphans.contains(pid) && !state.cwd.contains(pid) {
+        // an orphan's working directory is its parent's, unknown until a fork returns it: not the checkout's
+        state.unresolved = kept($"AT_FDCWD/{path}")
+        return ""
     } else {
         base = state.cwd.tryGet(at: pid) ?? top
     }
@@ -5836,6 +5841,20 @@ test "parse-trace gives a child that runs while two forks wait the state of the 
     assert(lines[0] == "read tests/cases/lex/a.byn")
     assert(lines[1] == "list /")
     assert(lines[2] == "unresolved 5/lex/b.byn")
+}
+
+test "parse-trace leaves an orphan's relative path unresolved until a fork returns it, and judges its absolute one (T13a)" {
+    // 4301 runs while 4242's clone and 4300's vfork wait: its working directory is 4300's (tests/cases), not the checkout's
+    let t = traceFixture("t13a-orphan-cwd", as: "4242  chdir(\"tests/cases\") = 0\n4242  fork() = 4300\n4242  clone(child_stack=0x7f0000000000, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_THREAD <unfinished ...>\n4300  vfork( <unfinished ...>\n4301  openat(AT_FDCWD, \"lex/a.byn\", O_RDONLY) = 3\n4301  stat(\"lex/c.byn\", 0x7ffd00000000) = 0\n4301  openat(AT_FDCWD, \"/t13a-abs/x\", O_RDONLY) = 4\n4300  <... vfork resumed>) = 4301\n4301  openat(AT_FDCWD, \"lex/b.byn\", O_RDONLY) = 5\n")
+    let r = parseAt(t, at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 4)
+    assert(lines[0] == "unresolved AT_FDCWD/lex/a.byn")
+    assert(lines[1] == "unresolved AT_FDCWD/lex/c.byn")
+    assert(lines[2] == "read /t13a-abs/x")
+    assert(lines[3] == "read tests/cases/lex/b.byn")
 }
 
 test "verify excuses a failed lookup under tmp/ when the run makes the path or a directory above it later (T13a, Q1293 (b))" {
