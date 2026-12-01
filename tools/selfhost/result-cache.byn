@@ -5380,12 +5380,15 @@ test "verify keeps each open fd of a process once and drops it on close, so its 
     traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
     traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 4", to: ref judge, for: ref state)
     traceLine("4242  dup2(3, 4) = 4", to: ref judge, for: ref state)
-    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    assert((state.fds.tryGet(at: "4242:4") ?? "?") == "/t13a-top/a")
     assert((state.opened.tryGet(at: "4242") ?? "?") == "3 4")
+    traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "4 3")
     traceLine("4242  close(4) = 0", to: ref judge, for: ref state)
     traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state)
     assert((state.opened.tryGet(at: "4243") ?? "?") == "3")
-    assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/a")
+    assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/b")
 }
 
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
