@@ -69,8 +69,8 @@
 // call holds more than a window and a line of it; a directory fd or a `chdir` resolves a relative path, and a forked or
 // cloned child starts with its parent's working directory and fds.
 // `verify <part> <trace> [root] [scratch]` (T11, R27) compares every read, exec, failed lookup and listing with the
-// part's declared inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>`
-// and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
+// part's declared inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>
+// <how>` (`read`, `missing` or `created-then-read`) and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
 // the process tree created first (O_CREAT, `mkdir`, a rename's target) is no read outside (R3). Outside the checkout a
 // toolchain `root` row or a `volatile` row is fine; anything else is a read outside (R11). Network use (a `socket` or
 // `connect` with an AF_INET/AF_INET6 address), a write to a tracked file (one `git ls-files` pass at the end, or a read
@@ -2711,10 +2711,12 @@ struct TraceJudge {
     List<string> toolRoots
     List<string> volatiles
     List<string> writes
-    // failed lookups under the checkout's `tmp/` outside the declared inputs, judged at the end (Q1293 (b))
+    // failed lookups in the checkout outside the declared inputs, judged at the end (Q1293 (b), `laterLookups`)
     List<string> lookups
     Map<string, bool> looked
     Map<string, bool> created
+    // paths a bare O_CREAT open may have made: a later read of one is `created-then-read`
+    Map<string, bool> made
     Map<string, bool> createdDirs
     Map<string, bool> foreign
     Map<string, bool> reads
@@ -2739,7 +2741,7 @@ struct TraceJudge {
 void unresolvedCall(ref TraceJudge judge, for string name, at string what) uses alloc, console {
     print($"unresolved {what}") if judge.echo
     return unless judge.verify
-    traceFail(ref judge, at: "UNRESOLVED", for: what, as: $"{name} named {what}, a directory fd the trace does not show opened")
+    traceFail(ref judge, at: "UNRESOLVED", for: what, as: $"{name} named {what}, a directory fd the trace does not show opened", by: "")
 }
 
 /// The relative path `tracedPath` could not resolve, reported and cleared: true when there was one. A call that failed
@@ -2762,13 +2764,13 @@ string shownPath(ref TraceJudge judge, for string path) uses alloc {
 
 /// One failure, printed the moment its observation is judged and once per kind and path (R27): the line `verify`
 /// prints, and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying
-/// why (R11).
-void traceFail(ref TraceJudge judge, at string word, for string path, as string reason) uses console, alloc {
+/// why (R11). `how`, when not "", is the line's trailing field: how the part touched an UNDECLARED path.
+void traceFail(ref TraceJudge judge, at string word, for string path, as string reason, by string how) uses console, alloc {
     let key = $"{word}\t{path}"
     return if judge.reported.contains(key)
     judge.reported[kept(key)] = true
     judge.failed = true
-    print($"{word}: {judge.part} {path}")
+    print(how == "" ? $"{word}: {judge.part} {path}" : $"{word}: {judge.part} {path} {how}")
     print($"bar\t{judge.part}\t{reason}")
 }
 
@@ -2797,7 +2799,7 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     print($"{kind} {shownPath(ref judge, for: path)}") if judge.echo
     return unless judge.verify
     if kind == "network" {
-        traceFail(ref judge, at: "NETWORK", for: path, as: $"used the network ({path})")
+        traceFail(ref judge, at: "NETWORK", for: path, as: $"used the network ({path})", by: "")
         return
     }
     // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6); a path through a
@@ -2810,7 +2812,7 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     if kind == "write" || kind == "create" {
         if judge.reads.contains(path) {
             let shown = shownPath(ref judge, for: path)
-            traceFail(ref judge, at: "TRACKED WRITE", for: shown, as: $"read then wrote {shown}")
+            traceFail(ref judge, at: "TRACKED WRITE", for: shown, as: $"read then wrote {shown}", by: "")
             return
         }
         if judge.top != "" && within(path, at: judge.top) && path != judge.top {
@@ -2832,15 +2834,16 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         for group in judge.declared {
             return if rel == group || rel.startsWith($"{group}/")
         }
-        if kind == "lookup-failed" && rel.startsWith("tmp/") {
-            // the run may make it later, which excuses the lookup (`laterLookups`)
+        if kind == "lookup-failed" {
+            // judged at the end (`laterLookups`): the run may make a `tmp/` one later, which excuses it, or read it later
             if !judge.looked.contains(path) {
                 judge.looked[kept(path)] = true
                 judge.lookups.append(kept(path))
             }
             return
         }
-        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
+        let how = judge.made.contains(path) ? "created-then-read" : "read"
+        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: how)
         return
     }
     for allowed in judge.toolRoots {
@@ -2849,7 +2852,7 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     for allowed in judge.volatiles {
         return if path == allowed || within(path, at: allowed)
     }
-    traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row")
+    traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row", by: "")
 }
 
 /// Whether the tree made `path` itself (R3): it created that exact path first (as before), or `path` lies below a
@@ -2876,19 +2879,31 @@ bool createdByTree(ref TraceJudge judge, at string path) {
     return found
 }
 
-/// The failed lookups under the checkout's `tmp/` `observed` held, each judged once the whole trace is read: one the run
+/// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
 /// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
-/// for before making it, no read outside (owner 2026-12-01, Q1293 (b)); any other is UNDECLARED.
+/// for before making it, no read outside (owner 2026-12-01, Q1293 (b)), and prints `EXCUSED: <part> <path>` for review;
+/// any other is UNDECLARED, as `created-then-read` when the run made it later (outside `tmp/`, or by a bare O_CREAT) and
+/// as `missing` when it never did, unless a later read of it printed it already.
 void laterLookups(ref TraceJudge judge) uses alloc, console {
     var unmade = List<string>()
+    var hows = List<string>()
+    var excused = List<string>()
     for i in 0..judge.lookups.length {
         let path = judge.lookups[i]
-        unmade.append(path) unless createdByTree(ref judge, at: path)
-    }
-    for path in unmade {
         let rel = shownPath(ref judge, for: path)
-        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs")
+        let mine = createdByTree(ref judge, at: path)
+        if rel.startsWith("tmp/") && mine {
+            excused.append(rel)
+        } else {
+            unmade.append(rel)
+            hows.append((mine || judge.made.contains(path)) ? "created-then-read" : "missing")
+        }
     }
+    for i in 0..unmade.length {
+        let rel = unmade[i]
+        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: hows[i])
+    }
+    for rel in excused { print($"EXCUSED: {judge.part} {rel}") }
 }
 
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
@@ -2972,6 +2987,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             judge.created[kept(path)] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
+            judge.made[kept(path)] = true if flags.contains("O_CREAT")
             observed(ref judge, for: "write", at: path, by: own)
         } else {
             observed(ref judge, for: "read", at: path, by: own)
@@ -3205,7 +3221,20 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             let head = state.pending.tryGet(at: pid) ?? ""
             let _ = state.pending.remove(pid)
             let name = $"{rest[5..close]}"
-            if head == "" || !head.startsWith($"{name}(") {
+            if name == "???" {
+                // strace could not name the call it resumed: what that call read cannot be judged, so the part is
+                // barred (R11), the way an unresolved directory fd is
+                judge.nCalls += 1
+                print("unresolved <... ??? resumed>") if judge.echo
+                return unless judge.verify
+                traceFail(ref judge, at: "UNRESOLVED", for: "<... ??? resumed>", as: "a <... ??? resumed> line: strace could not name the call it resumed, so what it read cannot be judged", by: "")
+                return
+            }
+            if name == "wait4" && (head == "" || !head.startsWith("wait4(")) {
+                // a wait4 whose unfinished head the trace does not hold (its status-struct form) names no path and
+                // moves no state the parse keeps: its return reads as a wait4 alone
+                rest = $"wait4({rest[close + 9..rest.length]}"
+            } else if head == "" || !head.startsWith($"{name}(") {
                 joined = false
             } else {
                 rest = $"{head}{rest[close + 9..rest.length]}"
@@ -3320,7 +3349,7 @@ void trackedWrites(string top, to ref TraceJudge judge, by ref string why) uses 
         }
         for line in r.stdout.parts(by: "\n") {
             let rel = stripped(line)
-            traceFail(ref judge, at: "TRACKED WRITE", for: rel, as: $"wrote the tracked file {rel}") if rel != ""
+            traceFail(ref judge, at: "TRACKED WRITE", for: rel, as: $"wrote the tracked file {rel}", by: "") if rel != ""
         }
         start = end
     }
@@ -3345,6 +3374,7 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         lookups: List<string>(),
         looked: Map<string, bool>(),
         created: Map<string, bool>(),
+        made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
@@ -3362,8 +3392,9 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
 
 /// `verify <part> <trace> [root] [scratch]` (T11, R27): the trace of `part`'s run compared with its declared inputs —
 /// the key groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
-/// listing outside them prints `UNDECLARED: <part> <path>` and the exact `bar` row to commit; a path the tree created
-/// first is no read outside (R3). Outside the checkout a toolchain `root` row or a `volatile` row is fine and anything
+/// listing outside them prints `UNDECLARED: <part> <path> <how>` (`read`: it was there; `missing`: every lookup failed;
+/// `created-then-read`: a bare O_CREAT open came first) and the exact `bar` row to commit; a path the tree created first
+/// is no read outside (R3), and a `tmp/` path it looked for before making it prints `EXCUSED: <part> <path>`, no bar. Outside the checkout a toolchain `root` row or a `volatile` row is fine and anything
 /// else is a read outside. Network use, a write to a tracked file (git ls-files, or a read then a write of the same
 /// path) and a volatile path outside the rows each print their line and their row (R11). Any failure exits 1; a clean
 /// trace prints one summary line with its counts, exit 0; a usage error, an unreadable trace or a git that cannot
@@ -3403,6 +3434,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         lookups: List<string>(),
         looked: Map<string, bool>(),
         created: Map<string, bool>(),
+        made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
@@ -5615,7 +5647,7 @@ test "verify prints UNDECLARED and the exact bar row for a read outside the decl
     print(r.text)
     assert(r.code == 1)
     assert(lines.length == 2)
-    assert(lines[0] == "UNDECLARED: golden docs/notes.md")
+    assert(lines[0] == "UNDECLARED: golden docs/notes.md read")
     assert(lines[1] == "bar\tgolden\tread docs/notes.md outside the declared inputs")
 }
 
@@ -5863,8 +5895,83 @@ test "verify excuses a failed lookup under tmp/ when the run makes the path or a
     let lines = outLines(v.text)
     print(v.text)
     assert(v.code == 0)
-    assert(lines.length == 1)
-    assert(lines[0] == "verify golden: 0 reads, 0 exec, 2 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
+    assert(lines.length == 2)
+    assert(lines[0] == "EXCUSED: golden tmp/q1293-made/y")
+    assert(lines[1] == "verify golden: 0 reads, 0 exec, 2 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
+}
+
+test "verify lists a tmp/ path the run probed for and then made as EXCUSED, which does not bar it (T13a, Q1293 (b))" {
+    let t = traceFixture("t13a-excused", as: "4242  stat(\"tmp/t13a-excused/a.o\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"tmp/t13a-excused/a.o\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 0)
+    assert(lines.length == 2)
+    assert(lines[0] == "EXCUSED: golden tmp/t13a-excused/a.o")
+    assert(lines[1] == "verify golden: 0 reads, 0 exec, 1 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
+}
+
+test "verify ends each UNDECLARED line with how the part touched the path: read, missing or created-then-read (T13a, R27)" {
+    // the stat's ENOENT comes on its resumed line; the bare O_CREAT may have opened a file already there
+    let t = traceFixture("t13a-how", as: "4242  stat(\"docs/t13a-gone.md\", 0x7ffd00000000 <unfinished ...>\n4243  openat(AT_FDCWD, \"docs/notes.md\", O_RDONLY) = 3\n4242  <... stat resumed>) = -1 ENOENT (No such file or directory)\n4243  openat(AT_FDCWD, \"docs/t13a-made.txt\", O_WRONLY|O_CREAT, 0644) = 4\n4243  openat(AT_FDCWD, \"docs/t13a-made.txt\", O_RDONLY) = 5\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 6)
+    assert(lines[0] == "UNDECLARED: golden docs/notes.md read")
+    assert(lines[1] == "bar\tgolden\tread docs/notes.md outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden docs/t13a-made.txt created-then-read")
+    assert(lines[3] == "bar\tgolden\tread docs/t13a-made.txt outside the declared inputs")
+    assert(lines[4] == "UNDECLARED: golden docs/t13a-gone.md missing")
+    assert(lines[5] == "bar\tgolden\tread docs/t13a-gone.md outside the declared inputs")
+    // a failed lookup the part reads later is printed once, as the read
+    let later = traceFixture("t13a-how-later", as: "4242  stat(\"docs/notes.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"docs/notes.md\", O_RDONLY) = 3\n")
+    let l = verifyAt(later, at: ".")
+    print(l.text)
+    assert(l.code == 1)
+    assert(outLines(l.text).length == 2)
+    assert(outLines(l.text)[0] == "UNDECLARED: golden docs/notes.md read")
+    // a failed lookup outside tmp/ the part then made (mkdir, O_CREAT, a rename's target) is not missing
+    let probed = traceFixture("t13a-how-probed", as: "4242  stat(\"docs/t13a-dir\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"docs/t13a-dir\", 0755) = 0\n4242  stat(\"docs/t13a-new.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"docs/t13a-new.txt\", O_WRONLY|O_CREAT, 0644) = 3\n4242  stat(\"docs/t13a-moved.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  rename(\"docs/t13a-new.txt\", \"docs/t13a-moved.txt\") = 0\n")
+    let pr = verifyAt(probed, at: ".")
+    let prl = outLines(pr.text)
+    print(pr.text)
+    assert(pr.code == 1)
+    assert(prl.length == 6)
+    assert(prl[0] == "UNDECLARED: golden docs/t13a-dir created-then-read")
+    assert(prl[2] == "UNDECLARED: golden docs/t13a-new.txt created-then-read")
+    assert(prl[4] == "UNDECLARED: golden docs/t13a-moved.txt created-then-read")
+}
+
+test "verify bars a part whose trace holds a <... ??? resumed> line, which strace could not name (T13a, R11)" {
+    let t = traceFixture("t13a-unnamed", as: "4242  openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\n4242  <... ??? resumed>) = 0\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNRESOLVED: golden <... ??? resumed>")
+    assert(lines[1] == "bar\tgolden\ta <... ??? resumed> line: strace could not name the call it resumed, so what it read cannot be judged")
+}
+
+test "verify reads a resumed wait4 in its status-struct form as a wait4 return, with or without its unfinished head (T13a)" {
+    let plain = traceFixture("t13a-wait4-plain", as: "4242  wait4(-1, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
+    let p = verifyAt(plain, at: ".")
+    print(p.text)
+    assert(p.code == 0)
+    let want = "verify golden: 0 reads, 0 exec, 0 lookup-failed, 0 list, 0 writes, 0 creates, 0 network, every read declared"
+    assert(outLines(p.text)[0] == want)
+    let joined = traceFixture("t13a-wait4-joined", as: "4242  wait4(-1,  <unfinished ...>\n4243  +++ exited with 0 +++\n4242  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
+    let j = verifyAt(joined, at: ".")
+    print(j.text)
+    assert(j.code == 0)
+    assert(outLines(j.text)[0] == want)
+    let headless = traceFixture("t13a-wait4-headless", as: "4242  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
+    let h = verifyAt(headless, at: ".")
+    print(h.text)
+    assert(h.code == 0)
+    assert(outLines(h.text)[0] == want)
 }
 
 test "verify still prints UNDECLARED for a failed lookup under tmp/ the run never makes and for a tmp/ file it reads but never made (T13a, Q1293 (b))" {
@@ -5874,9 +5981,9 @@ test "verify still prints UNDECLARED for a failed lookup under tmp/ the run neve
     print(v.text)
     assert(v.code == 1)
     assert(lines.length == 4)
-    assert(lines[0] == "UNDECLARED: golden tmp/q1293-old/v")
+    assert(lines[0] == "UNDECLARED: golden tmp/q1293-old/v read")
     assert(lines[1] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
-    assert(lines[2] == "UNDECLARED: golden tmp/q1293-never/y")
+    assert(lines[2] == "UNDECLARED: golden tmp/q1293-never/y missing")
     assert(lines[3] == "bar\tgolden\tread tmp/q1293-never/y outside the declared inputs")
 }
 
@@ -5885,7 +5992,7 @@ test "verify reads strace -o pid prefixes and refuses a trace it cannot read, ex
     let v = verifyAt(prefixed, at: ".")
     print(v.text)
     assert(v.code == 1)
-    assert(outLines(v.text)[0] == "UNDECLARED: golden docs/notes.md")
+    assert(outLines(v.text)[0] == "UNDECLARED: golden docs/notes.md read")
     let odd = traceFixture("t11-odd", as: "openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\nopenat AT_FDCWD docs/notes.md\n")
     let o = verifyAt(odd, at: ".")
     print(o.text)
@@ -5905,7 +6012,7 @@ test "verify judges a read after a bare O_CREAT open, which may have opened a fi
     print(v.text)
     assert(v.code == 1)
     assert(lines.length == 2)
-    assert(lines[0] == "UNDECLARED: golden docs/x.txt")
+    assert(lines[0] == "UNDECLARED: golden docs/x.txt created-then-read")
     assert(lines[1] == "bar\tgolden\tread docs/x.txt outside the declared inputs")
 }
 
@@ -5920,13 +6027,13 @@ test "verify excuses a read below a directory the tree made, even of a file a ba
     let b = verifyAt(bare, at: ".")
     print(b.text)
     assert(b.code == 1)
-    assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/sub/a.case")
+    assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/sub/a.case created-then-read")
     // a failed mkdir (the directory was there) excuses nothing below it
     let failed = traceFixture("t13a-mkdir-exists", as: "mkdir(\"tmp/t13a-fresh\", 0755) = -1 EEXIST (File exists)\nopenat(AT_FDCWD, \"tmp/t13a-fresh/old.txt\", O_RDONLY) = 3\n")
     let f = verifyAt(failed, at: ".")
     print(f.text)
     assert(f.code == 1)
-    assert(outLines(f.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/old.txt")
+    assert(outLines(f.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/old.txt read")
 }
 
 test "a made directory excuses nothing below a link or a rename into it, nor a folded path beside the link (T13a, R3)" {
@@ -5979,6 +6086,7 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         lookups: List<string>(),
         looked: Map<string, bool>(),
         created: Map<string, bool>(),
+        made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
