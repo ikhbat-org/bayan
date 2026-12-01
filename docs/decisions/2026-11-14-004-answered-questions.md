@@ -3459,3 +3459,7 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1275
 
 1275. **Plan 011: `Io.randomU64` is an A1 exception (decided).** The self-hosted driver needs `Guid.NewGuid` uniqueness across processes (Q1149 (1)), and no builtin read OS randomness. The user decided 2026-11-13 ("Builtin first"), as an A1 exception like Q1042 and Q1111: `u64 Io.randomU64() uses random`, 8 bytes from the runtime's existing `byn_os_random` (the hash seed's source; failure panics), in the C# (`Builtins.cs:87`, `EffectAnalysis.cs:267`, `CEmitter.cs:2009`, `bayan-rt.c` `byn_io_random_u64`) and the self-hosted compiler (`builtins.byn`, `effects.byn`, `cprint/expr.byn`). No new diagnostic and no new libc call. Tests: `run/io-random-u64`, `diag/effect-random-not-declared`. Status: done. *Owner:* none.
+
+### Q1290
+
+1290. **020 R14: the cache "never reads the selection map", but the one whole-suite key (T6) hashes scripts/selfhost/test-map.tsv, because the scripts part reads it (scripts/selfhost/preflight.test.sh:105); per-part keys would let the other parts ignore map edits.** *Decided (owner, 2026-12-01):* keep the map as a declared `input` row of scripts/selfhost/result-cache.tsv and the one whole-suite key; R14 now says the cache never uses the map to choose units, and a map edit reruns the suite once. Per-part keys rejected (would undo the 2026-11-29 single-key choice). The map is hashed twice (`group scripts` in keyGroups and its `input` row); the row documents the dependency. Status: done. *Owner:* none.

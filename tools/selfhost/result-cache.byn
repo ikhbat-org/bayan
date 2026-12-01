@@ -68,16 +68,27 @@
 // trace is read a window at a time (one `dd` read of 61440 bytes, under the 64 KiB an `Io.run` `timeout:` keeps), so no
 // call holds more than a window and a line of it; a directory fd or a `chdir` resolves a relative path, and a forked or
 // cloned child starts with its parent's working directory and fds.
-// `verify <part> <trace> [root]` (T11, R27) compares every read, exec, failed lookup and listing with the part's declared
-// inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>` and the exact
-// `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
+// `verify <part> <trace> [root] [scratch]` (T11, R27) compares every read, exec, failed lookup and listing with the
+// part's declared inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>`
+// and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
 // the process tree created first (O_CREAT, `mkdir`, a rename's target) is no read outside (R3). Outside the checkout a
 // toolchain `root` row or a `volatile` row is fine; anything else is a read outside (R11). Network use (a `socket` or
 // `connect` with an AF_INET/AF_INET6 address), a write to a tracked file (one `git ls-files` pass at the end, or a read
 // then a write of the same path) and a volatile path outside the `volatile` rows each print their line and their row and
-// exit 1. A clean trace prints one summary line with its counts, exit 0. The kept traces of tests/cases/result-cache
+// exit 1. A clean trace prints one summary line with its counts, exit 0. `scratch`, when given, is the recorder's own
+// scratch for this run (result-record.byn makes it, fresh and empty, before the trace starts: the part's new
+// `BAYAN_CACHE` and the trace itself): every path at or under it counts as created by the run (R3, R6), since its
+// path changes every run and no row can name it. It must lie strictly inside the checkout's `tmp/`, else exit 2, so
+// it excuses nothing else there. The kept traces of tests/cases/result-cache
 // (hand-trimmed strace format, README.md there lists them) are this pair's input, so the tests run on macOS with no
 // strace; a usage error, an unreadable trace or a git that cannot judge tracked writes is exit 2.
+// `shadow <snapshot store dir> <units.tsv> [root]` (T14, R15) compares, for every part units.tsv names, what `lookup`
+// answers from the snapshot (the copy of the nightly store taken before the run recorded anything, so an entry this
+// run recorded is never compared) with the part's outcome. A would-be hit on a part that did not pass prints
+// `SOUNDNESS: <part> <entry id>: …` and the exact `bar` row for scripts/selfhost/result-cache.tsv, and removes the
+// part's entries from the live nightly store, the store every other command uses (`BAYAN_RESULT_CACHE_DIR`); exit 1
+// when any, else one summary line with its counts, exit 0. A usage error, a snapshot that is the live store or an
+// unreadable units.tsv or store is exit 2.
 // Run the tests with `bayan test tools/selfhost/result-cache.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-cache.byn -- [root]
 //        bayan run tools/selfhost/result-cache.byn -- fingerprint [root]
@@ -89,7 +100,8 @@
 //        bayan run tools/selfhost/result-cache.byn -- clean [root]
 //        bayan run tools/selfhost/result-cache.byn -- evict [root]
 //        bayan run tools/selfhost/result-cache.byn -- parse-trace <trace> [root]
-//        bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]
+//        bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]
+//        bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]
 
 import std.json
 
@@ -1148,6 +1160,20 @@ string physicalPath(string path) uses fs, alloc {
         }
     }
     return rootedPath(stack)
+}
+
+/// The absolute `path` with its directories walked as `physicalPath` walks them and its last segment kept as written:
+/// the path a call that does not follow a final symlink (lstat, readlink, unlink, symlinkat, mkdir, rename) acts on.
+string linkPath(string path) uses fs, alloc {
+    var parts = List<string>()
+    for segment in path.parts(by: "/") {
+        if segment != "" { parts.append($"{segment}") }
+    }
+    let last = parts.length > 0 ? parts[parts.length - 1] : ""
+    return physicalPath(path) if last == "" || last == "." || last == ".."
+    parts.remove(at: parts.length - 1)
+    let dir = physicalPath(rootedPath(parts))
+    return dir == "/" ? $"/{last}" : $"{dir}/{last}"
 }
 
 /// Whether `path` is `top` or inside it; every absolute path is inside `/`.
@@ -2283,6 +2309,71 @@ i32 evictCommand(string root, as string dir, to ref List<string> lines) uses all
     return 0
 }
 
+/// `shadow` (T14, R15): for every part `units` names, what `lookupPart` answers from `snapshot`, the copy of the
+/// nightly store taken before this run recorded anything, so an entry recorded in this run is never compared. A
+/// would-be hit on a part that did not pass prints `SOUNDNESS:` and the exact `bar` row, and its entries are removed
+/// from the live store `dir`; exit 1 when any. The lookup's own work (a hit's mtime, a rejected entry's deletion, R17)
+/// lands in the snapshot, never in `dir`.
+i32 shadowRun(string snapshot, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
+    if insideCheckout(root, for: dir) {
+        lines.append($"shadow: {dir} is inside the checkout; the result store lives outside it (R21)")
+        return 2
+    }
+    let linked = linkedStore(root, for: dir)
+    if linked != "" {
+        lines.append($"shadow: {linked}")
+        return 2
+    }
+    let snapReal = Fs.realPath(snapshot) catch Path.fullPath(snapshot)
+    let liveReal = Fs.realPath(dir) catch Path.fullPath(dir)
+    if snapReal == liveReal {
+        lines.append($"shadow: the snapshot {snapshot} is the live store; it is the copy taken before the run recorded (R15)")
+        return 2
+    }
+    let raw = Io.readText(units) catch {
+        lines.append($"shadow: cannot read {units}")
+        return 2
+    }
+    let text = raw.replaced("\r\n", by: "\n").replaced("\r", by: "\n")
+    var compared = 0
+    var hits = 0
+    var failures = 0
+    for part in partNames {
+        let row = partRow(part, from: text)
+        if row.refused {
+            lines.append($"shadow: {units}: {part}: {row.reason}")
+            return 2
+        }
+        continue unless row.found
+        var answer = List<string>()
+        let code = lookupPart(part, at: root, by: exe, as: snapshot, through: tools, to: ref answer)
+        if code != 0 {
+            for line in answer { lines.append($"shadow: {line}") }
+            return 2
+        }
+        compared += 1
+        let prefix = $"hit {part} "
+        continue if answer.length != 1 || !answer[0].startsWith(prefix)
+        hits += 1
+        continue if row.outcome == "pass"
+        failures += 1
+        let id = $"{answer[0][prefix.length..answer[0].length]}"
+        lines.append($"SOUNDNESS: {part} {id}: the cache would have reused it and the run ended {row.outcome}")
+        lines.append($"bar\t{part}\tthe cache would have reused entry {id} for a run that ended {row.outcome}")
+        let v1 = Path.combine(dir, "v1")
+        continue unless listable(v1)
+        unless takeLock(v1, as: "shadow", to: ref lines) { return 2 }
+        let partDir = Path.combine(Path.combine(v1, "parts"), part)
+        for name in entryNames(partDir) {
+            Io.remove(Path.combine(partDir, name)) catch {}
+            lines.append($"removed {part} {name} from {dir}")
+        }
+        releaseLock(v1)
+    }
+    lines.append($"shadow: {compared} parts compared, {hits} would-be hits, {compared - hits} misses, {failures} soundness failures")
+    return failures > 0 ? 1 : 0
+}
+
 /// The bytes of window `skip` of the trace `trace`, "" past its end: one `dd` read of `traceWindow` bytes, so no call
 /// holds more than a window and a line of the trace (`dd`'s statistics go to its stderr, which is dropped); `why` set
 /// when the trace cannot be read.
@@ -2440,31 +2531,45 @@ struct TraceState {
     string forker = ""
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
+    // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
+    string scratch = ""
+}
+
+/// `path` with its `.` and `..` folded: by text, except that a `..` whose folded path lands at or under `scratch` (not
+/// "") is walked the way the OS walks it (`physicalPath`), so `<scratch>/link/../x` with `link` a symlink is not taken
+/// for `<scratch>/x` and excused (R3, R6).
+string foldedPath(string path, for string scratch) uses alloc, fs {
+    let flat = normalized(path)
+    return flat if scratch == "" || !within(flat, at: scratch)
+    for segment in path.parts(by: "/") {
+        return physicalPath(path) if segment == ".."
+    }
+    return flat
 }
 
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
 /// `dirfdIndex` (a number, kept from the open that made it; an unknown one is unknown, not the working directory) or
-/// the process's working directory, its `.` and `..` folded; "" when the argument is no path or its base is unknown,
-/// with `state.unresolved` set to `<fd>/<path>` for an unknown base.
-string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc {
+/// the process's working directory, its `.` and `..` folded (`foldedPath`); "" when the argument is no path or its
+/// base is unknown, with `state.unresolved` set to `<fd>/<path>` for an unknown base.
+string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc, fs {
     return "" if index < 0 || index >= args.length
     let raw = args[index]
     return "" if !(raw.length >= 2 && raw.startsWith("\""))
     let path = unquoted(raw)
     return "" if path == ""
-    if path.startsWith("/") { return normalized(path) }
+    if path.startsWith("/") { return foldedPath(path, for: state.scratch) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
         base = state.fds.tryGet(at: $"{pid}:{args[dirfdIndex]}") ?? ""
         if base == "" {
-            state.unresolved = $"{args[dirfdIndex]}/{path}"
+            state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
         }
     } else {
         base = state.cwd.tryGet(at: pid) ?? top
     }
     return "" if base == ""
-    return normalized($"{base}/{path}")
+    return foldedPath($"{base}/{path}", for: state.scratch)
 }
 
 /// A forked or cloned process (the parent's call returned the child's pid) starts with its parent's working directory
@@ -2472,15 +2577,55 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
 void childState(at string pid, for string child, to ref TraceState state) uses alloc {
     // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on
     return if state.known.contains(child)
-    state.known[child] = true
+    state.known[kept(child)] = true
     let work = state.cwd.tryGet(at: pid) ?? ""
-    state.cwd[child] = work if work != ""
+    state.cwd[kept(child)] = kept(work) if work != ""
     let numbers = state.opened.tryGet(at: pid) ?? ""
-    state.opened[child] = numbers if numbers != ""
+    state.opened[kept(child)] = numbers if numbers != ""
     for fd in words(numbers) {
         let known = state.fds.tryGet(at: $"{pid}:{fd}") ?? ""
-        state.fds[$"{child}:{fd}"] = known if known != ""
+        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
     }
+}
+
+/// Each process's unfinished call and open fd list copied into `heads` after it is emptied: only the live values
+/// survive, so values that change line by line (a pending head, an fd list) take memory per process, not per line as
+/// interned copies would. `heads` must hold nothing else still read; the caller copies the carried line into it after.
+void rehome(ref TraceState state, to ref Arena heads) uses alloc {
+    heads.reset()
+    var pids = List<string>()
+    for (pid, head) in state.pending { pids.append(pid) if head != "" }
+    for pid in pids { state.pending[pid] = state.pending[pid].copy(to: heads) }
+    pids = List<string>()
+    for (pid, numbers) in state.opened { pids.append(pid) if numbers != "" }
+    for pid in pids { state.opened[pid] = state.opened[pid].copy(to: heads) }
+}
+
+/// `s` copied out of the per-window arena of `parseTrace` into storage that lives for the run, one copy per distinct
+/// text: every string the judge or the trace state keeps past its line goes through this (T13a).
+string kept(string s) uses alloc {
+    return Symbol.intern(s).text
+}
+
+/// `numbers` (a process's open fds, space-separated) with `fd` in it once. A process that opens and closes a million
+/// files on fd 3 keeps one `3`: the list grew by every open before, and verify of the 020 T13a scripts trace (one pid with
+/// 171,449 opens) reached 15.5 GB and was killed.
+string withFd(string numbers, for string fd) uses alloc {
+    return $"{fd}" if numbers == ""
+    for n in words(numbers) {
+        return numbers if n == fd
+    }
+    return $"{numbers} {fd}"
+}
+
+/// `numbers` without `fd`: a closed descriptor is not copied into a later fork's child.
+string withoutFd(string numbers, for string fd) uses alloc {
+    var kept = ""
+    for n in words(numbers) {
+        continue if n == fd
+        kept = kept == "" ? $"{n}" : $"{kept} {n}"
+    }
+    return kept
 }
 
 /// The address a `connect` argument shows: strace's `inet_addr("1.2.3.4")` or `inet_pton(AF_INET6, "…")` with its
@@ -2522,11 +2667,14 @@ struct TraceJudge {
     bool verify = false
     string part = ""
     string top = ""
+    string scratch = ""
     List<string> declared
     List<string> toolRoots
     List<string> volatiles
     List<string> writes
     Map<string, bool> created
+    Map<string, bool> createdDirs
+    Map<string, bool> foreign
     Map<string, bool> reads
     Map<string, bool> reported
     Map<string, bool> marked
@@ -2576,7 +2724,7 @@ string shownPath(ref TraceJudge judge, for string path) uses alloc {
 void traceFail(ref TraceJudge judge, at string word, for string path, as string reason) uses console, alloc {
     let key = $"{word}\t{path}"
     return if judge.reported.contains(key)
-    judge.reported[key] = true
+    judge.reported[kept(key)] = true
     judge.failed = true
     print($"{word}: {judge.part} {path}")
     print($"bar\t{judge.part}\t{reason}")
@@ -2587,7 +2735,8 @@ void traceFail(ref TraceJudge judge, at string word, for string path, as string 
 /// listing with the declared inputs — a read outside them is a bar row (R11) — allows outside a toolchain root and a
 /// `volatile` row and bars anything else, bars network use, and holds a write or create inside the checkout for the
 /// `git ls-files` pass (a write to a file the tree read first is barred here).
-void observed(ref TraceJudge judge, for string kind, at string path) uses alloc, console {
+void observed(ref TraceJudge judge, for string kind, at string seen, by bool own) uses alloc, console, fs {
+    var path = seen
     if kind == "read" {
         judge.nRead += 1
     } else if kind == "exec" {
@@ -2609,6 +2758,13 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
         traceFail(ref judge, at: "NETWORK", for: path, as: $"used the network ({path})")
         return
     }
+    // the recorder's scratch for this run, made fresh before the trace: created by the run (R3, R6); a path through a
+    // symlink in it is judged as the path it lands on, a call on the link itself (`own`) as the link
+    if judge.scratch != "" && within(path, at: judge.scratch) {
+        let real = own ? linkPath(path) : physicalPath(path)
+        return if within(real, at: judge.scratch)
+        path = real
+    }
     if kind == "write" || kind == "create" {
         if judge.reads.contains(path) {
             let shown = shownPath(ref judge, for: path)
@@ -2618,16 +2774,17 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
         if judge.top != "" && within(path, at: judge.top) && path != judge.top {
             let rel = $"{path[judge.top.length + 1..path.length]}"
             if !judge.marked.contains(rel) {
-                judge.marked[rel] = true
-                judge.writes.append(rel)
+                judge.marked[kept(rel)] = true
+                judge.writes.append(kept(rel))
             }
         }
         return
     }
-    if kind == "read" && !judge.created.contains(path) {
-        judge.reads[path] = true
+    let mine = createdByTree(ref judge, at: path)
+    if kind == "read" && !mine {
+        judge.reads[kept(path)] = true
     }
-    return if judge.created.contains(path)
+    return if mine
     if judge.top != "" && within(path, at: judge.top) && path != judge.top {
         let rel = $"{path[judge.top.length + 1..path.length]}"
         for group in judge.declared {
@@ -2645,13 +2802,67 @@ void observed(ref TraceJudge judge, for string kind, at string path) uses alloc,
     traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row")
 }
 
+/// Whether the tree made `path` itself (R3): it created that exact path first (as before), or `path` lies below a
+/// directory one of its `mkdir` calls made (a `mkdir` that succeeds proves the directory was not there, so nothing below
+/// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
+/// (`foreign`: a rename can bring a whole old tree in, a link reads whatever it points at), and for every path below a
+/// made directory that holds such a link anywhere (`createdDirs` true): paths are folded as text, so `<dir>/link/../x`
+/// arrives here as `<dir>/x`.
+bool createdByTree(ref TraceJudge judge, at string path) {
+    return true if judge.created.contains(path)
+    return false if judge.createdDirs.length == 0
+    var found = false
+    var p = path
+    while true {
+        return false if judge.foreign.contains(p)
+        let parent = Path.directoryName(p) ?? ""
+        break if parent == "" || parent == p
+        if judge.createdDirs.contains(parent) {
+            return false if judge.createdDirs[parent]
+            found = true
+        }
+        p = parent
+    }
+    return found
+}
+
+/// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
+/// one (`createdByTree`).
+void markForeign(ref TraceJudge judge, at string path) uses alloc {
+    judge.foreign[kept(path)] = true
+    var p = path
+    while true {
+        let parent = Path.directoryName(p) ?? ""
+        return if parent == "" || parent == p
+        judge.createdDirs[kept(parent)] = true if judge.createdDirs.contains(parent)
+        p = parent
+    }
+}
+
+/// Drops the mark of a foreign `path` the tree removed (git's probe symlink, made and unlinked at once): nothing reaches
+/// through it any more. Each directory the tree made above it holds a foreign path again only if one is left inside it.
+void forgetForeign(ref TraceJudge judge, at string path) uses alloc {
+    let _ = judge.foreign.remove(path)
+    var p = path
+    while true {
+        let parent = Path.directoryName(p) ?? ""
+        return if parent == "" || parent == p
+        if judge.createdDirs.contains(parent) && judge.createdDirs[parent] {
+            var holds = false
+            for (other, _) in judge.foreign { holds = true if within(other, at: parent) }
+            judge.createdDirs[parent] = holds
+        }
+        p = parent
+    }
+}
+
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
 /// failed lookup of its first path and nothing else — no call that failed opens, creates or writes. An `open`/`openat`
 /// keeps its fd for the `getdents64` that lists it and for the `openat` relative to a directory fd; `chdir` moves the
 /// process; a fork or clone hands the child its parent's directory and fds; a write is an `O_WRONLY`/`O_RDWR` open, a
 /// rename or an unlink, a create an `O_CREAT` open, a `mkdir` or the target of a rename or a link (R3); `socket` and
 /// `connect` with an AF_INET or AF_INET6 address are network use (R11).
-void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state) uses alloc, console {
+void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
     let eq = lastPosition(rest, for: " = ")
     return if eq < 0
     let open = rest.position("(", from: 0) ?? -1
@@ -2674,7 +2885,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     let path = tracedPath(args, at: index, by: dirfdIndex, from: pid, through: judge.top, to: ref state)
     return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
     if result.startsWith("-1 ") {
-        observed(ref judge, for: "lookup-failed", at: path) if error == "ENOENT" && path != ""
+        observed(ref judge, for: "lookup-failed", at: path, by: false) if error == "ENOENT" && path != ""
         return
     }
     if name == "open" || name == "openat" {
@@ -2682,20 +2893,22 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let flags = flagIndex < args.length ? args[flagIndex] : ""
         return if path == ""
         if digits(result) {
-            state.fds[$"{pid}:{result}"] = path
+            state.fds[kept($"{pid}:{result}")] = kept(path)
             let numbers = state.opened.tryGet(at: pid) ?? ""
-            state.opened[pid] = numbers == "" ? $"{result}" : $"{numbers} {result}"
+            state.opened[kept(pid)] = withFd(numbers, for: result)
         }
         return if flags.contains("O_DIRECTORY")
+        // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
+        let own = flags.contains("O_NOFOLLOW") || (flags.contains("O_CREAT") && flags.contains("O_EXCL"))
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
-            judge.created[path] = true
-            observed(ref judge, for: "create", at: path)
+            judge.created[kept(path)] = true
+            observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
-            observed(ref judge, for: "write", at: path)
+            observed(ref judge, for: "write", at: path, by: own)
         } else {
-            observed(ref judge, for: "read", at: path)
+            observed(ref judge, for: "read", at: path, by: own)
         }
         return
     }
@@ -2709,12 +2922,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 return
             }
         }
-        observed(ref judge, for: "exec", at: program)
+        observed(ref judge, for: "exec", at: program, by: false)
         return
     }
     if name == "stat" || name == "lstat" || name == "newfstatat" || name == "statx" || name == "access" || name == "faccessat" || name == "faccessat2" || name == "readlink" || name == "readlinkat" {
-        // "" with AT_EMPTY_PATH is the fstat of an fd whose open was observed already
-        observed(ref judge, for: "read", at: path) if path != ""
+        // "" with AT_EMPTY_PATH is the fstat of an fd whose open was observed already; lstat, readlink and
+        // AT_SYMLINK_NOFOLLOW look at a final symlink itself
+        var own = name == "lstat" || name == "readlink" || name == "readlinkat"
+        for arg in args { own = true if arg.contains("AT_SYMLINK_NOFOLLOW") }
+        observed(ref judge, for: "read", at: path, by: own) if path != ""
         return
     }
     if name == "getdents64" {
@@ -2724,31 +2940,52 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
             }
-            observed(ref judge, for: "list", at: dir)
+            observed(ref judge, for: "list", at: dir, by: false)
         }
         return
     }
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
-            judge.created[path] = true
-            observed(ref judge, for: "create", at: path)
+            judge.created[kept(path)] = true
+            judge.createdDirs[kept(path)] = false
+            observed(ref judge, for: "create", at: path, by: true)
         }
         return
     }
     if name == "rename" || name == "renameat" || name == "renameat2" {
-        observed(ref judge, for: "write", at: path) if path != ""
+        observed(ref judge, for: "write", at: path, by: true) if path != ""
         let toIndex = name == "rename" ? 1 : 3
         let toDirfd = name == "rename" ? -1 : 2
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if moved != "" {
-            judge.created[moved] = true
-            observed(ref judge, for: "create", at: moved)
+            // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
+            // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
+            // anything else moved in may hold what the trace never saw written, so it is foreign
+            let own = path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
+            judge.created[kept(moved)] = true
+            if own {
+                let _ = judge.foreign.remove(moved)
+                judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
+                if judge.createdDirs.contains(path) && judge.createdDirs[path] {
+                    // the foreign paths inside move with it, so `forgetForeign` still finds them under the new name
+                    var inside = List<string>()
+                    for (other, _) in judge.foreign { inside.append(other) if within(other, at: path) }
+                    for other in inside {
+                        let _ = judge.foreign.remove(other)
+                        judge.foreign[kept($"{moved}{other[path.length..other.length]}")] = true
+                    }
+                }
+            } else {
+                markForeign(ref judge, at: moved)
+            }
+            observed(ref judge, for: "create", at: moved, by: true)
         }
         return
     }
     if name == "unlink" || name == "unlinkat" || name == "rmdir" {
-        observed(ref judge, for: "write", at: path)
+        forgetForeign(ref judge, at: path) if path != "" && judge.foreign.contains(path)
+        observed(ref judge, for: "write", at: path, by: true)
         return
     }
     if name == "symlink" || name == "symlinkat" || name == "link" || name == "linkat" {
@@ -2758,13 +2995,14 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let link = tracedPath(args, at: linkIndex, by: linkDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if link != "" {
-            judge.created[link] = true
-            observed(ref judge, for: "create", at: link)
+            judge.created[kept(link)] = true
+            markForeign(ref judge, at: link)
+            observed(ref judge, for: "create", at: link, by: true)
         }
         return
     }
     if name == "chdir" {
-        state.cwd[pid] = path if path != ""
+        state.cwd[kept(pid)] = kept(path) if path != ""
         return
     }
     if name == "fchdir" {
@@ -2775,13 +3013,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
             }
-            state.cwd[pid] = dir
+            state.cwd[kept(pid)] = kept(dir)
         }
         return
     }
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
-            state.fds[$"{pid}:{args[0]}"] = ""
+            state.fds[kept($"{pid}:{args[0]}")] = ""
+            let numbers = state.opened.tryGet(at: pid) ?? ""
+            state.opened[kept(pid)] = withoutFd(numbers, for: args[0]) if numbers != ""
         }
         return
     }
@@ -2790,9 +3030,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             let copied = name == "dup" ? result : (args.length > 1 ? args[1] : "")
             if digits(copied) {
                 let known = state.fds.tryGet(at: $"{pid}:{args[0]}") ?? ""
-                state.fds[$"{pid}:{copied}"] = known if known != ""
+                state.fds[kept($"{pid}:{copied}")] = kept(known) if known != ""
                 let numbers = state.opened.tryGet(at: pid) ?? ""
-                state.opened[pid] = numbers == "" ? $"{copied}" : $"{numbers} {copied}"
+                state.opened[kept(pid)] = withFd(numbers, for: copied)
             }
         }
         return
@@ -2804,13 +3044,13 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     if name == "socket" {
         if args.length > 0 {
             let family = args[0].contains("AF_INET6") ? "AF_INET6" : (args[0].contains("AF_INET") ? "AF_INET" : "")
-            observed(ref judge, for: "network", at: family) if family != ""
+            observed(ref judge, for: "network", at: family, by: false) if family != ""
         }
         return
     }
     if name == "connect" {
         if args.length > 1 && (args[1].contains("AF_INET6") || args[1].contains("AF_INET")) {
-            observed(ref judge, for: "network", at: netAddress(args[1]))
+            observed(ref judge, for: "network", at: netAddress(args[1]), by: false)
         }
         return
     }
@@ -2821,7 +3061,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
 /// one is counted in `nOdd`, since it may be any process's), an `<unfinished …>`/`<… resumed>`
 /// pair of one process joined into the call it is, and the call handed to `tracedCall`. A signal, exit or strace note is
 /// dropped; any other line `tracedCall` does not read is counted in `nOdd`, which fails the parse at its end.
-void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console {
+void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
     let whole = stripped(line)
     return if whole == ""
     var rest = whole
@@ -2847,7 +3087,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         // rather than guessed (owner 2026-11-30); the nightly records with `strace -f -o`, which prefixes every line.
         // A note (exit, signal, strace's own) names no path, so it is no read to misattribute
         judge.nOdd += 1
-        judge.firstOdd = $"{whole} (no pid after a line that had one: record with strace -f -o)" if judge.firstOdd == ""
+        judge.firstOdd = kept($"{whole} (no pid after a line that had one: record with strace -f -o)") if judge.firstOdd == ""
         return
     }
     state.prefixed = true if pid != ""
@@ -2862,18 +3102,18 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             // (working directory, fds, an unfinished call) is its own
             childState(at: "", for: pid, to: ref state)
             let waiting = state.pending.tryGet(at: "") ?? ""
-            state.pending[pid] = waiting if waiting != ""
-            state.main = pid
-            state.forker = pid if state.forkWaits && state.forker == ""
+            state.pending[kept(pid)] = waiting if waiting != ""
+            state.main = kept(pid)
+            state.forker = kept(pid) if state.forkWaits && state.forker == ""
         }
         // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
     if rest.endsWith(unfinishedMark) {
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
-        state.pending[pid] = head
+        state.pending[kept(pid)] = head
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
             state.forkWaits = true
-            state.forker = pid
+            state.forker = kept(pid)
         }
         return
     }
@@ -2888,7 +3128,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             joined = false
         } else {
             let head = state.pending.tryGet(at: pid) ?? ""
-            state.pending[pid] = ""
+            let _ = state.pending.remove(pid)
             let name = $"{rest[5..close]}"
             if head == "" || !head.startsWith($"{name}(") {
                 joined = false
@@ -2899,50 +3139,78 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     }
     tracedCall(rest, at: pid, to: ref judge, for: ref state) if joined
     return if judge.nCalls > before
+    if note && pid != "" && (rest.startsWith("+++ exited ") || rest.startsWith("+++ killed by ")) {
+        // an exited process resumes nothing and holds no fd: its entries leave the maps `rehome` copies every window,
+        // so that walk grows with the live processes, not every process the trace has seen
+        let _ = state.pending.remove(pid)
+        let _ = state.opened.remove(pid)
+    }
     return if note
     // a thread's execve resumes on the leader's pid, which had no unfinished head of its own
     return if !joined && (rest.startsWith("<... execve resumed>") || rest.startsWith("<... execveat resumed>"))
     // neither a call the parser read nor a note: the trace is not in the format verify judges (R27)
     judge.nOdd += 1
-    judge.firstOdd = whole if judge.firstOdd == ""
+    judge.firstOdd = kept(whole) if judge.firstOdd == ""
 }
 
 /// The trace `trace` parsed window by window, one complete line at a time (the last unterminated line at the end): the
 /// per-process state — working directory, open fds, an unfinished call — is kept across windows, so nothing but one
 /// window and the state is ever held; `why` set when the trace cannot be read.
-void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses alloc, console, process {
+void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses alloc, console, fs, process {
     var state = TraceState {
         cwd: Map<string, string>(),
         fds: Map<string, string>(),
         pending: Map<string, string>(),
         opened: Map<string, string>(),
         known: Map<string, bool>(),
+        scratch: judge.scratch,
     }
+    // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
+    // window k copies them into one after emptying it, while the other still holds window k-1's copies it reads
+    using var even = Arena()
+    using var odd = Arena()
     var carry = ""
     var skip: i64 = 0
-    while true {
-        let chunk = windowOf(trace, at: skip, by: ref why)
-        if why != "" { return }
-        if chunk == "" {
-            traceLine(carry, to: ref judge, for: ref state) if carry != ""
-            // a trace in another format would otherwise judge as clean, every line dropped (R27)
-            if judge.nOdd > 0 {
-                why = $"{trace}: {judge.nOdd} lines are no call or note the parser reads, the first: {judge.firstOdd}"
-            } else if judge.nCalls == 0 {
-                why = $"{trace} holds no call"
+    var done = false
+    while !done {
+        // each window's read, lines and per-line temporaries are freed with the window (T13a: 1.5 KB a line kept
+        // before, 15 GB at 16M lines); what outlives it is copied into `keep`
+        using let window = Arena()
+        provide allocator: window {
+            let chunk = windowOf(trace, at: skip, by: ref why)
+            if why != "" {
+                why = Symbol.intern(why).text
+                done = true
+            } else if chunk == "" {
+                traceLine(carry, to: ref judge, for: ref state) if carry != ""
+                done = true
+            } else {
+                skip += 1
+                let text = $"{carry}{chunk}"
+                var from: i64 = 0
+                var at = text.position("\n", from: from) ?? -1
+                while at >= 0 {
+                    traceLine($"{text[from..at]}", to: ref judge, for: ref state)
+                    from = at + 1
+                    at = text.position("\n", from: from) ?? -1
+                }
+                let rest = $"{text[from..text.length]}"
+                if skip % 2 == 0 {
+                    rehome(ref state, to: ref even)
+                    carry = rest.copy(to: even)
+                } else {
+                    rehome(ref state, to: ref odd)
+                    carry = rest.copy(to: odd)
+                }
             }
-            return
         }
-        skip += 1
-        let text = $"{carry}{chunk}"
-        var from: i64 = 0
-        var at = text.position("\n", from: from) ?? -1
-        while at >= 0 {
-            traceLine($"{text[from..at]}", to: ref judge, for: ref state)
-            from = at + 1
-            at = text.position("\n", from: from) ?? -1
-        }
-        carry = $"{text[from..text.length]}"
+    }
+    return if why != ""
+    // a trace in another format would otherwise judge as clean, every line dropped (R27)
+    if judge.nOdd > 0 {
+        why = $"{trace}: {judge.nOdd} lines are no call or note the parser reads, the first: {judge.firstOdd}"
+    } else if judge.nCalls == 0 {
+        why = $"{trace} holds no call"
     }
 }
 
@@ -2990,6 +3258,8 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         volatiles: List<string>(),
         writes: List<string>(),
         created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -3003,15 +3273,16 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
     return 0
 }
 
-/// `verify <part> <trace> [root]` (T11, R27): the trace of `part`'s run compared with its declared inputs — the key
-/// groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
+/// `verify <part> <trace> [root] [scratch]` (T11, R27): the trace of `part`'s run compared with its declared inputs —
+/// the key groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
 /// listing outside them prints `UNDECLARED: <part> <path>` and the exact `bar` row to commit; a path the tree created
 /// first is no read outside (R3). Outside the checkout a toolchain `root` row or a `volatile` row is fine and anything
 /// else is a read outside. Network use, a write to a tracked file (git ls-files, or a read then a write of the same
 /// path) and a volatile path outside the rows each print their line and their row (R11). Any failure exits 1; a clean
 /// trace prints one summary line with its counts, exit 0; a usage error, an unreadable trace or a git that cannot
-/// judge tracked writes is exit 2.
-i32 verifyCommand(string part, at string trace, as string root) uses alloc, console, fs, process {
+/// judge tracked writes is exit 2. `scratch`, when not "", is the recorder's scratch for this run: every path at or
+/// under it is created by the run (R3, R6); one not strictly inside `<root>/tmp` is exit 2.
+i32 verifyCommand(string part, at string trace, as string root, for string scratch) uses alloc, console, fs, process {
     unless safePart(part) {
         print($"verify: `{part}` is not one of the five parts a units.tsv names")
         return 2
@@ -3020,16 +3291,31 @@ i32 verifyCommand(string part, at string trace, as string root) uses alloc, cons
         print($"verify: {root} cannot be resolved")
         return 2
     }
+    var own = ""
+    if scratch != "" {
+        own = Fs.realPath(scratch) catch {
+            print($"verify: {scratch} cannot be resolved")
+            return 2
+        }
+        let tmp = Path.combine(top, "tmp")
+        if own == tmp || !within(own, at: tmp) {
+            print($"verify: the scratch {scratch} is not inside {tmp}; only the recorder's own scratch counts as created by the run (R3, R6)")
+            return 2
+        }
+    }
     let lists = read(Path.combine(root, listsFile))
     var judge = TraceJudge {
         verify: true,
         part: part,
         top: top,
+        scratch: own,
         declared: List<string>(),
         toolRoots: List<string>(),
         volatiles: List<string>(),
         writes: List<string>(),
         created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -5009,6 +5295,27 @@ test "parse-trace reads a trace a window at a time, joining every line a window 
     assert(has(lines, for: "read tmp/big/a2599.byn"))
 }
 
+test "parse-trace keeps a process's directory, fds and unfinished call past the window that set them, whose memory is freed (T13a)" {
+    let dir = fixture("t13a-windows")
+    var text = StrBuf()
+    text.append("4242  chdir(\"tests/cases\") = 0\n")
+    text.append("4242  openat(AT_FDCWD, \"lex\", O_RDONLY|O_DIRECTORY) = 5\n")
+    text.append("4242  openat(AT_FDCWD, \"lex/a.byn\", O_RDONLY <unfinished ...>\n")
+    for i in 0..8000 { text.append($"4242  close({i % 50 + 10}) = 0\n") }
+    text.append("4242  <... openat resumed>) = 3\n")
+    text.append("4242  openat(5, \"b.byn\", O_RDONLY) = 4\n")
+    text.append("4242  openat(AT_FDCWD, \"lex/c.byn\", O_RDONLY) = 6\n")
+    write(dir, for: "windows.trace", as: text.finish())
+    let r = parseAt(Path.fullPath(Path.combine(dir, "windows.trace")), at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 0)
+    assert(lines.length == 3)
+    assert(lines[0] == "read tests/cases/lex/a.byn")
+    assert(lines[1] == "read tests/cases/lex/b.byn")
+    assert(lines[2] == "read tests/cases/lex/c.byn")
+}
+
 /// A trace fixture of `text`, written to tmp/result-cache-t4/<name>/t.trace: its full path.
 string traceFixture(string name, as string text) uses fs, alloc, process {
     let dir = fixture(name)
@@ -5109,6 +5416,116 @@ test "verify judges a read after a bare O_CREAT open, which may have opened a fi
     assert(lines[1] == "bar\tgolden\tread docs/x.txt outside the declared inputs")
 }
 
+test "verify excuses a read below a directory the tree made, even of a file a bare O_CREAT wrote (T13a, R3)" {
+    let t = traceFixture("t13a-made-dir", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/sub\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_RDONLY) = 3\nclose(3) = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/b.txt\", {st_mode=S_IFREG|0644, st_size=1, ...}, 0) = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "verify golden: 2 reads, 0 exec, 0 lookup-failed, 0 list, 1 writes, 2 creates, 0 network, every read declared")
+    // the same read with no mkdir above it is still undeclared: the bare O_CREAT may have opened a file already there
+    let bare = traceFixture("t13a-no-dir", as: "openat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/a.case\", O_RDONLY) = 3\n")
+    let b = verifyAt(bare, at: ".")
+    print(b.text)
+    assert(b.code == 1)
+    assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/sub/a.case")
+    // a failed mkdir (the directory was there) excuses nothing below it
+    let failed = traceFixture("t13a-mkdir-exists", as: "mkdir(\"tmp/t13a-fresh\", 0755) = -1 EEXIST (File exists)\nopenat(AT_FDCWD, \"tmp/t13a-fresh/old.txt\", O_RDONLY) = 3\n")
+    let f = verifyAt(failed, at: ".")
+    print(f.text)
+    assert(f.code == 1)
+    assert(outLines(f.text)[0] == "UNDECLARED: golden tmp/t13a-fresh/old.txt")
+}
+
+test "a made directory excuses nothing below a link or a rename into it, nor a folded path beside the link (T13a, R3)" {
+    // through a symlink the tree made: the read lands on what it points at
+    let link = traceFixture("t13a-link", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/sub\", 0755) = 0\nsymlink(\"../../docs\", \"tmp/t13a-fresh/d\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/d/secret.md\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/sub/x.txt\", O_RDONLY) = 3\n")
+    let l = verifyAt(link, at: ".")
+    print(l.text)
+    assert(l.code == 1)
+    assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/d/secret.md"))
+    // `d/../sub/x.txt` is folded as text to this path, so a directory holding a link excuses nothing below it
+    assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/sub/x.txt"))
+    // a tree renamed in keeps its old files
+    let moved = traceFixture("t13a-rename", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nrename(\"tmp/t13a-old\", \"tmp/t13a-fresh/moved\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/moved/f.txt\", O_RDONLY) = 3\n")
+    let m = verifyAt(moved, at: ".")
+    print(m.text)
+    assert(m.code == 1)
+    assert(m.text.contains("UNDECLARED: golden tmp/t13a-fresh/moved/f.txt"))
+    // a temp directory the tree made and renamed to its final name (a cache entry) stays the tree's; one holding a file
+    // renamed in from outside is judged whole, since the files the tree made in it are not tracked by name past the move
+    let own = traceFixture("t13a-rename-own", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/entry.tmp\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry.tmp/f.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"tmp/t13a-old/g.txt\", \"tmp/t13a-fresh/entry.tmp/g.txt\") = 0\nrename(\"tmp/t13a-fresh/entry.tmp\", \"tmp/t13a-fresh/entry\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/f.txt\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/g.txt\", O_RDONLY) = 3\n")
+    let o = verifyAt(own, at: ".")
+    print(o.text)
+    assert(o.code == 1)
+    assert(o.text.contains("UNDECLARED: golden tmp/t13a-fresh/entry/g.txt"))
+    let clean = traceFixture("t13a-rename-own-clean", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/entry.tmp\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry.tmp/f.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"tmp/t13a-fresh/entry.tmp\", \"tmp/t13a-fresh/entry\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/f.txt\", O_RDONLY) = 3\n")
+    let c = verifyAt(clean, at: ".")
+    print(c.text)
+    assert(c.code == 0)
+    // a probe link the tree makes and unlinks (git's symlink test) leaves the directory the tree's again
+    let probe = traceFixture("t13a-probe-link", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/git\", 0755) = 0\nsymlink(\"testing\", \"tmp/t13a-fresh/git/probe\") = 0\nunlink(\"tmp/t13a-fresh/git/probe\") = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/git/HEAD\", 0x7ffd0, AT_SYMLINK_NOFOLLOW) = -1 ENOENT (No such file or directory)\n")
+    let p = verifyAt(probe, at: ".")
+    print(p.text)
+    assert(p.code == 0)
+    // a link still inside a directory renamed into place keeps it judged after another link in it is unlinked
+    let kept2 = traceFixture("t13a-probe-renamed", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/e.tmp\", 0755) = 0\nsymlink(\"../../docs\", \"tmp/t13a-fresh/e.tmp/d\") = 0\nrename(\"tmp/t13a-fresh/e.tmp\", \"tmp/t13a-fresh/e\") = 0\nsymlink(\"testing\", \"tmp/t13a-fresh/e/probe\") = 0\nunlink(\"tmp/t13a-fresh/e/probe\") = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/e/HEAD\", 0x7ffd0, AT_SYMLINK_NOFOLLOW) = -1 ENOENT (No such file or directory)\n")
+    let k = verifyAt(kept2, at: ".")
+    print(k.text)
+    assert(k.code == 1)
+    assert(k.text.contains("UNDECLARED: golden tmp/t13a-fresh/e/HEAD"))
+}
+
+test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
+    var judge = TraceJudge {
+        echo: false,
+        top: "/t13a-top",
+        declared: List<string>(),
+        toolRoots: List<string>(),
+        volatiles: List<string>(),
+        writes: List<string>(),
+        created: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
+        reads: Map<string, bool>(),
+        reported: Map<string, bool>(),
+        marked: Map<string, bool>(),
+    }
+    var state = TraceState {
+        cwd: Map<string, string>(),
+        fds: Map<string, string>(),
+        pending: Map<string, string>(),
+        opened: Map<string, string>(),
+        known: Map<string, bool>(),
+    }
+    for i in 0..2000 {
+        traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
+        traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+    }
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "")
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 4", to: ref judge, for: ref state)
+    traceLine("4242  dup2(3, 4) = 4", to: ref judge, for: ref state)
+    assert((state.fds.tryGet(at: "4242:4") ?? "?") == "/t13a-top/a")
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "3 4")
+    traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    assert((state.opened.tryGet(at: "4242") ?? "?") == "4 3")
+    traceLine("4242  close(4) = 0", to: ref judge, for: ref state)
+    traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state)
+    assert((state.opened.tryGet(at: "4243") ?? "?") == "3")
+    assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/b")
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
+    assert(state.pending.contains("4243"))
+    traceLine("4243  <... read resumed>\"\", 1) = 0", to: ref judge, for: ref state)
+    assert(!state.pending.contains("4243"))
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
+    traceLine("4243  +++ killed by SIGKILL +++", to: ref judge, for: ref state)
+    traceLine("4242  +++ exited with 0 +++", to: ref judge, for: ref state)
+    assert(!state.pending.contains("4243"))
+    assert(!state.opened.contains("4243"))
+    assert(!state.opened.contains("4242"))
+}
+
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
     let noTrace = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "parse-trace"])
     print(noTrace.text)
@@ -5117,7 +5534,7 @@ test "parse-trace and verify refuse a usage error, a bad part and an unreadable 
     let noPart = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden"])
     print(noPart.text)
     assert(noPart.code == 2)
-    assert(outLines(noPart.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]")
+    assert(outLines(noPart.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]")
     let gone = parseAt(Path.fullPath(Path.combine(fixture("t11-gone"), "none.trace")), at: ".")
     print(gone.text)
     assert(gone.code == 2)
@@ -5126,6 +5543,101 @@ test "parse-trace and verify refuse a usage error, a bad part and an unreadable 
     print(badPart.text)
     assert(badPart.code == 2)
     assert(outLines(badPart.text)[0] == "verify: `nope` is not one of the five parts a units.tsv names")
+}
+
+/// A copy of the store `store`, made the way the nightly job makes its snapshot before the run records (T14, R15).
+string snapshotOf(string store, as string name) uses alloc, fs, process {
+    let snap = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), $"{name}-snapshot"))
+    fresh(snap)
+    Io.removeDirectory(snap) catch {}
+    let args: List<string> = ["-R", store, snap]
+    let r = Io.run("cp", args.span) catch { panic("cannot run cp") }
+    assert(r.exitCode == 0)
+    return snap
+}
+
+test "shadow: a would-be hit on a part that did not pass prints SOUNDNESS and the exact bar row, removes its entries, exit 1 (T14, R15)" {
+    let shared = keyShared("t14-shared-unsound")
+    let fix = t7Fixture("t14-unsound", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-unsound")
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 1)
+    for line in lines { print(line) }
+    assert(lines.length == 4)
+    assert(lines[0] == $"SOUNDNESS: golden {id}: the cache would have reused it and the run ended fail")
+    assert(lines[1] == $"bar\tgolden\tthe cache would have reused entry {id} for a run that ended fail")
+    assert(lines[2] == $"removed golden {id}.json from {fix.store}")
+    assert(lines[3] == "shadow: 1 parts compared, 1 would-be hits, 0 misses, 1 soundness failures")
+    // the row is one a human appends to the lists file verbatim
+    assert(refusals(listsFile, for: $"{lines[1]}\n").isEmpty)
+    assert(entryNames(partDirOf(fix.store, for: "golden")).isEmpty)
+}
+
+test "shadow: a would-be hit on a pass and a miss of any outcome exit 0 with the counts (T14, R15)" {
+    let shared = keyShared("t14-shared-sound")
+    let fix = t7Fixture("t14-sound", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-sound")
+    write(fix.repo, for: "run.tsv", as: "golden\tpass\t3\t4\nbayan\tfail\t2\t3\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 2 parts compared, 1 would-be hits, 1 misses, 0 soundness failures")
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: an entry recorded in this run, after the snapshot, is never compared against itself (T14, R15)" {
+    let shared = keyShared("t14-shared-fresh")
+    let fix = t7Fixture("t14-fresh", at: shared, as: "golden\tpass\t3\t4\n")
+    let snap = snapshotOf(fix.store, as: "t14-fresh")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 1 parts compared, 0 would-be hits, 1 misses, 0 soundness failures")
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: a corrupt snapshot entry is a miss, not a crash (T14, R17)" {
+    let shared = keyShared("t14-shared-corrupt")
+    let fix = t7Fixture("t14-corrupt", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-corrupt")
+    let snapEntry = Path.combine(partDirOf(snap, for: "golden"), $"{id}.json")
+    let raw = read(snapEntry)
+    Io.writeFile(snapEntry, raw.replaced("\"count\":3", by: "\"count\":4").bytes) catch { assert false }
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == "shadow: 1 parts compared, 0 would-be hits, 1 misses, 0 soundness failures")
+    assert(!Fs.fileExists(snapEntry))
+    assert(Fs.fileExists(Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")))
+}
+
+test "shadow: a usage error, the live store as the snapshot and a bad units.tsv are exit 2 (T14)" {
+    let usage = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "shadow", "tmp"])
+    print(usage.text)
+    assert(usage.code == 2)
+    assert(outLines(usage.text)[0] == "usage: bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]")
+    let shared = keyShared("t14-shared-usage")
+    let fix = t7Fixture("t14-usage", at: shared, as: "golden\tpass\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let snap = snapshotOf(fix.store, as: "t14-usage")
+    var lines = List<string>()
+    assert(shadowRun(fix.store, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: the snapshot {fix.store} is the live store; it is the copy taken before the run recorded (R15)")
+    lines = List<string>()
+    let gone = Path.combine(fix.repo, "none.tsv")
+    assert(shadowRun(snap, from: gone, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: cannot read {gone}")
+    write(fix.repo, for: "short.tsv", as: "golden\tpass\t3\n")
+    lines = List<string>()
+    assert(shadowRun(snap, from: Path.combine(fix.repo, "short.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"shadow: {Path.combine(fix.repo, "short.tsv")}: golden: 3 columns; a row is part, outcome, tests and seconds")
 }
 
 i32 main(ReadOnlySpan<string> argv) {
@@ -5165,6 +5677,16 @@ i32 main(ReadOnlySpan<string> argv) {
         for line in lines { print(line) }
         return code
     }
+    if argv.length > 0 && argv[0] == "shadow" {
+        if argv.length < 3 {
+            print("usage: bayan run tools/selfhost/result-cache.byn -- shadow <snapshot store dir> <units.tsv> [root]")
+            return 2
+        }
+        var lines = List<string>()
+        let code = shadowRun(argv[1], from: argv[2], at: argv.length > 3 ? argv[3] : ".", by: Env.get("BAYAN_EXE") ?? "", as: storeDir(), through: Toolchains {}, to: ref lines)
+        for line in lines { print(line) }
+        return code
+    }
     if argv.length > 0 && argv[0] == "admit" {
         if argv.length < 2 {
             print("usage: bayan run tools/selfhost/result-cache.byn -- admit <part> [root]")
@@ -5184,10 +5706,10 @@ i32 main(ReadOnlySpan<string> argv) {
     }
     if argv.length > 0 && argv[0] == "verify" {
         if argv.length < 3 {
-            print("usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root]")
+            print("usage: bayan run tools/selfhost/result-cache.byn -- verify <part> <trace> [root] [scratch]")
             return 2
         }
-        return verifyCommand(argv[1], at: argv[2], as: argv.length > 3 ? argv[3] : ".")
+        return verifyCommand(argv[1], at: argv[2], as: argv.length > 3 ? argv[3] : ".", for: argv.length > 4 ? argv[4] : "")
     }
     if argv.length > 0 && (argv[0] == "stats" || argv[0] == "clean" || argv[0] == "evict") {
         let root = argv.length > 1 ? argv[1] : "."
