@@ -118,6 +118,22 @@ test "compile t29: std imports with no std and imported twice" {
     assert t29s1Diags(in twice) == "BYN2006 `m` is declared twice\n"
 }
 
+test "compile t29: a local unit symbol an imported public unit uses is BYN2241 (spec 028 R5)" {
+    let expected = "BYN2241 `Grams` and `Gallons` both use the symbol `g`\n"
+    var before = List<StdSource>()
+    before.append(StdSource { path: "w/a.byn", text: "public unit Grams(g): i64\n" })
+    let first = t29s1CompileStd("import std.w\nunit Gallons(g): i64\n\nvoid main() {}\n", from: move before)
+    assert t29s1Diags(in first) == expected
+    var after = List<StdSource>()
+    after.append(StdSource { path: "w/a.byn", text: "public unit Grams(g): i64\n" })
+    let second = t29s1CompileStd("unit Gallons(g): i64\nimport std.w\n\nvoid main() {}\n", from: move after)
+    assert t29s1Diags(in second) == expected
+    var hidden = List<StdSource>()
+    hidden.append(StdSource { path: "w/a.byn", text: "unit Grams(g): i64\n" })
+    let unexported = t29s1CompileStd("import std.w\nunit Gallons(g): i64\n\nvoid main() {}\n", from: move hidden)
+    assert t29s1Diags(in unexported) == ""
+}
+
 test "compile t29: a file replaced twice" {
     let c = t29s1Compile("void main() {}\n")
     let once = withFile(in c, from: t29s1Source("b.byn", from: "i64 two() => 2\n"))
