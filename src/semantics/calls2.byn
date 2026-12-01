@@ -431,6 +431,16 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
     ) if kindOf(vt) == .span
         && c.spanTypes[typeIndex(vt)].element == prim(.u8)
         && call.args.length == 1
+    // `string(u)` of a unit is the hole `$"{u}"`: its value, then a space and its symbol when it has one (spec 028 R11).
+    if kindOf(vt) == .unitType && call.args.length == 1 {
+        var parts = List<BInterpolationPart>()
+        parts.append(BInterpolationPart { text: null, value: value })
+        return recordSyntaxNode(
+            ref c,
+            for: addInterpolated(ref c, from: BInterpolated { span: call.span, parts: move parts }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
     if !isInteger(vt) {
         // `string(x)` as the `Display` conversion of every type is step 5.4a's later chunk.
         report(
