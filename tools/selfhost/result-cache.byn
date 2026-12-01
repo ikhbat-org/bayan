@@ -2942,8 +2942,17 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if moved != "" {
+            // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
+            // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
+            // anything else moved in may hold what the trace never saw written, so it is foreign
+            let own = path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
             judge.created[kept(moved)] = true
-            markForeign(ref judge, at: moved)
+            if own {
+                let _ = judge.foreign.remove(moved)
+                judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
+            } else {
+                markForeign(ref judge, at: moved)
+            }
             observed(ref judge, for: "create", at: moved, by: true)
         }
         return
@@ -5415,6 +5424,17 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     print(m.text)
     assert(m.code == 1)
     assert(m.text.contains("UNDECLARED: golden tmp/t13a-fresh/moved/f.txt"))
+    // a temp directory the tree made and renamed to its final name (a cache entry) stays the tree's; one holding a file
+    // renamed in from outside is judged whole, since the files the tree made in it are not tracked by name past the move
+    let own = traceFixture("t13a-rename-own", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/entry.tmp\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry.tmp/f.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"tmp/t13a-old/g.txt\", \"tmp/t13a-fresh/entry.tmp/g.txt\") = 0\nrename(\"tmp/t13a-fresh/entry.tmp\", \"tmp/t13a-fresh/entry\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/f.txt\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/g.txt\", O_RDONLY) = 3\n")
+    let o = verifyAt(own, at: ".")
+    print(o.text)
+    assert(o.code == 1)
+    assert(o.text.contains("UNDECLARED: golden tmp/t13a-fresh/entry/g.txt"))
+    let clean = traceFixture("t13a-rename-own-clean", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/entry.tmp\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry.tmp/f.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"tmp/t13a-fresh/entry.tmp\", \"tmp/t13a-fresh/entry\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/entry/f.txt\", O_RDONLY) = 3\n")
+    let c = verifyAt(clean, at: ".")
+    print(c.text)
+    assert(c.code == 0)
 }
 
 test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
