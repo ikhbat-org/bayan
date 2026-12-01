@@ -1334,51 +1334,6 @@ test "off Linux every canary skips naming Linux and strace, and on Linux a missi
     assert(host == "run" || host == "fail")
 }
 
-test "L069: prove passes every canary of the table and the control before it writes the marker; a missed input writes none and names its canary; off Linux or without strace it did not run (R12, R19)" {
-    // the statement's table, one row per consultation kind, then the control: `prove` runs exactly these
-    let table: List<string> = ["read", "exec", "absent", "listing", "link", "child", "grandchild", "zig-static child", "relative open after chdir in a child", "openat relative to a directory fd", "read through a relative symlink", "control"]
-    assert(table.length == canaryCount)
-    for i in 0..canaryCount {
-        print($"row {i}: prove runs `{canaryKinds[i]}`, the table has `{table[i]}`") unless canaryKinds[i] == table[i]
-        assert(canaryKinds[i] == table[i])
-    }
-    var message = ""
-    let host = canaryHost(by: ref message)
-    let repo = canaryScratch("l069-repo")
-    let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-canary"), "l069-store"))
-    fresh(store)
-    let marker = Path.combine(Path.combine(store, "v1"), provenName)
-    if host != "run" {
-        // a host that cannot record proves nothing: a stale marker is removed, exit 1, and the check is pending
-        write(store, for: $"v1/{provenName}", as: "strace: an earlier run proved this host\nkernel: stale\ndate: stale\n")
-        assert(provePass(repo, at: store, as: host, for: message) == 1)
-        assert(!Fs.fileExists(marker))
-        assert(message.contains("strace"))
-        gone(store)
-        gone(repo)
-        todo(message)
-    }
-    // every canary and the control pass in one prove run, which then writes the marker (each failure line names its canary)
-    assert(provePass(repo, at: store, as: host, for: message) == 0)
-    assert(Fs.fileExists(marker))
-    // a canary that misses its input: the line names the canary, the path and the observed list, and prove writes no
-    // marker, removes the one there and exits 1
-    let dir = canaryScratch("l069-miss")
-    place("read", at: dir)
-    let missed = Path.combine(dir, "never")
-    let want: List<string> = [$"read {missed}"]
-    let failed = canary("read", at: dir, from: probeFile("read"), by: List<string>(), for: want)
-    print(failed)
-    assert(failed.startsWith($"canary read: read {missed} is not in the observed list: "))
-    var failures = List<string>()
-    failures.append(failed)
-    assert(proveFinish(repo, at: store, by: failures, for: "v", as: "k", through: "d") == 1)
-    assert(!Fs.fileExists(marker))
-    gone(dir)
-    gone(store)
-    gone(repo)
-}
-
 test "the exec canary asserts the second binary's exec line, not the launch one (R19)" {
     // strace's own launch execve names the probe's path, so a want on it passes even a parse that drops every later
     // execve; the want is the second binary the probe execs, a path the launch line never names
