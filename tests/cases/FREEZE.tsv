@@ -14231,7 +14231,7 @@ file	da142fca1b8b1270efb8a9f7e94d35345a759770	tests/cases/diag/borrow-stored-thr
 file	e3cc17e7d39c334cc20e2c4c032394dcd870866f	tests/cases/diag/borrow-then-mutated-in-initializer.diag
 file	cee04349e90f3a835a757001029111e513eefd53	tests/cases/diag/bracket-attribute.diag
 file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-mismatch.diag
-file	618480d5427bb8a5dc5020d9e9a6068502e04975	tests/cases/diag/builtin-type-argument.diag
+file	af65d2aec8ad636aeaab8881b99062ecc58b7b1a	tests/cases/diag/builtin-type-argument.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	0a9a399f4dbedb76a1d70dd5b4b7dba6f03bb813	tests/cases/diag/cannot-infer-type.diag
