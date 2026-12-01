@@ -86,3 +86,18 @@ test "cprint t29: key of a state type is its struct's key, and lineOf is 0 in a 
     f.lineStarts.append(14)
     assert lineOf(in c, by: in f, at: TextSpan { start: 18, length: 1 }) == 0
 }
+
+test "cprint t29: a unit's cType and key are its storage type's" {
+    var c = t29Ctx("unit Grams(g): i64\n\nunit Packets(pk): u32\n\nvoid main() {}\n")
+    var cc = CCtx {}
+    var grams = semantics.prim(.void)
+    var packets = semantics.prim(.void)
+    for i in 0..c.units.length {
+        grams = semantics.makeType(.unitType, at: i) if c.units[i].name == "Grams"
+        packets = semantics.makeType(.unitType, at: i) if c.units[i].name == "Packets"
+    }
+    assert cType(ref cc, from: ref c, for: grams) == "int64_t"
+    assert cType(ref cc, from: ref c, for: packets) == "uint32_t"
+    assert key(ref c, for: grams) == "i64"
+    assert key(ref c, for: packets) == "u32"
+}

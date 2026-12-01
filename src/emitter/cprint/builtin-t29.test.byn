@@ -206,3 +206,68 @@ test "builtin t29: a signed integer to char, and a null to an optional" {
 test "builtin t29: csName raises the first letter" {
     assert csName("listTake") == "ListTake"
 }
+
+string btUnitSource() {
+    return """
+        unit Packets(pk): u32
+
+        Packets packets(Packets a, to Packets b) {
+            return a + b
+        }
+
+        Seconds minus(Seconds a, to Seconds b) {
+            return a - b
+        }
+
+        Milliseconds scaledLeft(i64 n, to Milliseconds b) {
+            return n * b
+        }
+
+        Milliseconds scaledRight(Milliseconds b, to i64 n) {
+            return b * n
+        }
+
+        i64 ratio(Milliseconds a, to Milliseconds b) {
+            return a / b
+        }
+
+        Seconds negated(Seconds a) {
+            return -a
+        }
+
+        Milliseconds mixed(Seconds a, to Milliseconds b) {
+            return a + b
+        }
+
+        bool later(Seconds a, to Milliseconds b) {
+            return a > b
+        }
+
+        Milliseconds literal() {
+            return 2s + 500ms
+        }
+
+        void main() {}
+
+        """
+}
+
+test "builtin t29: unit operators are the storage type's checked helpers" {
+    var c = btCompile(btUnitSource())
+    assert btErrors(in c) == ""
+    var cc = CCtx { packageRoot: c.packageRoot }
+    assert btEmit(ref cc, from: ref c, for: "packets") == "byn_add_u32(p_a, p_b, byn_file_0, 4)"
+    assert btEmit(ref cc, from: ref c, for: "minus") == "byn_sub_i64(p_a, p_b, byn_file_0, 8)"
+    assert btEmit(ref cc, from: ref c, for: "scaledLeft") == "byn_mul_i64(p_n, p_b, byn_file_0, 12)"
+    assert btEmit(ref cc, from: ref c, for: "scaledRight") == "byn_mul_i64(p_b, p_n, byn_file_0, 16)"
+    assert btEmit(ref cc, from: ref c, for: "ratio") == "byn_div_i64(p_a, p_b, byn_file_0, 20)"
+    assert btEmit(ref cc, from: ref c, for: "negated") == "byn_neg_i64(p_a, byn_file_0, 24)"
+}
+
+test "builtin t29: a coarser unit operand is scaled to the finer unit with byn_mul_N" {
+    var c = btCompile(btUnitSource())
+    var cc = CCtx { packageRoot: c.packageRoot }
+    assert btEmit(ref cc, from: ref c, for: "mixed") == "byn_add_i64(byn_mul_i64(p_a, 1000, byn_file_0, 28), p_b, byn_file_0, 28)"
+    assert btEmit(ref cc, from: ref c, for: "later") == "(byn_mul_i64(p_a, 1000, byn_file_0, 32) > p_b)"
+    assert btEmit(ref cc, from: ref c, for: "literal") == "byn_add_i64(byn_mul_i64(((int64_t)2), 1000, byn_file_0, 36), ((int64_t)500), byn_file_0, 36)"
+}
