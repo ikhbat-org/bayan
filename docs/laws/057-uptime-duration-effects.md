@@ -1,7 +1,8 @@
 ---
 id: L057
 title: Effect boundary for `Uptime` and `Duration`
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R13, R14, R15
 kind: guard

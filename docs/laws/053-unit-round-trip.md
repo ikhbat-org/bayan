@@ -1,7 +1,8 @@
 ---
 id: L053
 title: Finer-then-coarser round-trip
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R7, R8
 kind: property

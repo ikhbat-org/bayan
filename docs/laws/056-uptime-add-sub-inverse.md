@@ -1,7 +1,8 @@
 ---
 id: L056
 title: `Uptime` addition and subtraction inverse
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R15
 kind: property
