@@ -119,6 +119,15 @@ const unavailablePrefix: string = "result cache: key unavailable: "
 const toolLinePrefix: string = "tool: sha256 "
 /// The parts scripts/test.sh runs (T3's units.tsv has one row per part); a store path is built from the name.
 const partNames: string[5] = ["golden", "bayan", "parity", "scripts", "runtime"]
+/// `<part>\t<command>` for each plain command line scripts/test.sh runs for a part (R11: a part that runs an enacted law's
+/// `check:` line is barred). Golden, parity and the bayan part's test blocks run the driver by its path from a test.sh
+/// function, a line no `check:` line is.
+const partCommands: string[4] = [
+    "bayan\tbash scripts/quality/coverage.sh",
+    "scripts\tbash scripts/ci/script-tests.sh unix",
+    "scripts\tbash scripts/ci/script-tests.sh unix docs",
+    "runtime\tbash runtime/tests/run.sh",
+]
 /// The outcomes a units.tsv row names (T3 writes pass, fail and skip; T9's caller and a rerun can name the rest).
 const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
 /// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
@@ -1602,7 +1611,7 @@ i32 storePart(string part, from string units, at string root, by string exe, as 
 }
 
 /// The part of `store` that holds `<v1>/state.lock` (R10, R11): the state is read again under the lock, a part barred
-/// since is not stored, and an outcome that differs from one recorded for the same key, in either order, bars the
+/// since (by the state, a row or a law, `rowBar`) is not stored, and an outcome that differs from one recorded for the same key, in either order, bars the
 /// part and removes its entries. A non-pass sets its key's `failed`; a pass writes the entry and adds one to its key's
 /// count. The part keeps at most `partEntries` keys, dropped least recently used with their entries (`dropKeys`).
 i32 storeLocked(string part, from PartRow row, at string root, by KeyState state, as string id, through string v1, until i64 cap, to ref List<string> lines) uses alloc, clock, fs, process, random {
@@ -1615,6 +1624,11 @@ i32 storeLocked(string part, from PartRow row, at string root, by KeyState state
     let barAt = barIndex(parts, for: part)
     if barAt >= 0 {
         lines.append($"{part}: barred: {parts[barAt].reason}; not stored (R11)")
+        return 0
+    }
+    let barRow = rowBar(root, for: part)
+    if barRow != "" {
+        lines.append($"{part}: barred: {barRow}; not stored (R11)")
         return 0
     }
     let partsDir = Path.combine(Path.combine(v1, "parts"), part)
@@ -1837,13 +1851,43 @@ struct PartState {
     string date = ""
 }
 
-/// The reason of the first `never` or `bar` row of the lists file at `root` whose value is `part` (R11), or "".
+/// The reason of the first `never` or `bar` row of the lists file at `root` whose value is `part` (R11; the `bar` rows
+/// are the known-flaky list too), else of the enacted law that bars it (`lawBar`), or "".
 string rowBar(string root, for string part) uses alloc, fs {
     let lists = read(Path.combine(root, listsFile))
     for kind in barKinds {
         for row in rowsOf(kind, from: lists) {
             let cols = columns(row)
             return $"{kind} row: {stripped(cols[2])}" if stripped(cols[1]) == part
+        }
+    }
+    return lawBar(root, for: part, from: lists)
+}
+
+/// `law proof <path> (<law file>)` when an enacted law's `proof:` names a file of `part`'s declared inputs (at or below
+/// a key group or an `input` row of `lists`, the inputs every part shares), `law check <line> (<law file>)` when its
+/// `check:` line is a command `part` runs (`partCommands`), or "" (R11). The lines are `lawScan`'s.
+string lawBar(string root, for string part, from string lists) uses alloc, fs {
+    var declared = List<string>()
+    for g in keyGroups { declared.append(g) }
+    for row in rowsOf("input", from: lists) { declared.append(stripped(columns(row)[1])) }
+    for line in lawScan(root) {
+        // `law proof: <path> (docs/laws/<name>)` or `law check: <line> (docs/laws/<name>)`
+        let proof = line.startsWith("law proof: ")
+        let at = line.position(" (docs/laws/", from: 0) ?? -1
+        continue if at < 0
+        // both prefixes are 11 bytes
+        let value = line[11..at]
+        let law = line[at + 2..line.length - 1]
+        if proof {
+            for d in declared {
+                return $"law proof {value} ({law})" if value == d || value.startsWith($"{d}/")
+            }
+        } else {
+            for c in partCommands {
+                let cols = columns(c)
+                return $"law check {value} ({law})" if cols[0] == part && cols[1] == value
+            }
         }
     }
     return ""
@@ -4919,6 +4963,136 @@ test "a never row and a bar row bar their part on lookup and store with the row'
     assert(lookupPart("bayan", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == "miss bayan: barred: bar row: read outside its inputs")
     assert(!listable(Path.combine(fix.store, "v1")))
+}
+
+/// One part of the L067 sequence: its fixture in the test's list and, when it is barred, the reason its lookup names
+/// (`why` "" for the part whose outcome is not a pass).
+struct L067Case {
+    i64 fix = 0
+    string part = ""
+    string why = ""
+}
+
+/// Bars `part` of `fix` by R10's differing outcomes: a pass from `units`, then a fail of the same key from `failed`.
+void barByOutcome(string part, from string units, as string failed, at Fixture fix) uses alloc, clock, env, fs, process, random {
+    var lines = List<string>()
+    assert(storePart(part, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    lines = List<string>()
+    assert(storePart(part, from: failed, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 2 && lines[1] == $"{part}: barred: {differsReason}")
+}
+
+test "L067: invariant: after a seeded sequence of store, lookup, admit, evict and clean, no barred or failed part holds an entry and every barred part misses (R9, R11)" {
+    let shared = keyShared("l067-shared")
+    // (a) never row, (b) bar row, (c) barred by differing outcomes in state.json, (f) a fail
+    let rows = t7Fixture("l067-rows", at: shared, as: "golden\tpass\t1\t1\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tfail\t1\t1\n")
+    write(rows.repo, for: listsFile, as: $"{read(Path.combine(rows.repo, listsFile))}never\tgolden\treads the clock\nbar\tbayan\tflaky on a loaded host\n")
+    write(rows.repo, for: "units-fail.tsv", as: "parity\tfail\t1\t1\n")
+    // (d) an enacted law's proof: names tools/extra/a.txt, a declared input (`input` row) of every part
+    let proof = t7Fixture("l067-proof", at: shared, as: "golden\tpass\t1\t1\n")
+    write(proof.repo, for: "docs/laws/067-x.md", as: "---\nid: L067\nstatus: enacted\nproof: tools/extra/a.txt\ncheck: bash b.sh\n---\n")
+    // (e) an enacted law's check: is the runtime part's command; (g) golden there is the unbarred control
+    let check = t7Fixture("l067-check", at: shared, as: "runtime\tpass\t1\t1\ngolden\tpass\t1\t1\n")
+    write(check.repo, for: "docs/laws/067-x.md", as: "---\nid: L067\nstatus: enacted\ncheck: bash runtime/tests/run.sh\n---\n")
+    var fixes = List<Fixture>()
+    fixes.append(rows)
+    fixes.append(proof)
+    fixes.append(check)
+    var cases = List<L067Case>()
+    cases.append(L067Case { fix: 0, part: "golden", why: "never row: reads the clock" })
+    cases.append(L067Case { fix: 0, part: "bayan", why: "bar row: flaky on a loaded host" })
+    cases.append(L067Case { fix: 0, part: "parity", why: differsReason })
+    cases.append(L067Case { fix: 0, part: "scripts", why: "" })
+    cases.append(L067Case { fix: 1, part: "golden", why: "law proof tools/extra/a.txt (docs/laws/067-x.md)" })
+    cases.append(L067Case { fix: 2, part: "runtime", why: "law check bash runtime/tests/run.sh (docs/laws/067-x.md)" })
+    cases.append(L067Case { fix: 2, part: "golden", why: "" })
+    let units = Path.combine(rows.repo, "units.tsv")
+    let failed = Path.combine(rows.repo, "units-fail.tsv")
+    barByOutcome("parity", from: units, as: failed, at: rows)
+    let ops: List<string> = ["store", "lookup", "admit", "evict", "clean"]
+    // seed 26's 30 steps store every part, admit parity and the law-barred golden, and clean the law's store
+    var seed: i64 = 26
+    for step in 0..30 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let c = cases[seed % cases.length]
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        let op = ops[seed % ops.length]
+        let fix = fixes[c.fix]
+        var lines = List<string>()
+        var code: i32 = 0
+        if op == "store" {
+            code = storePart(c.part, from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+        } else if op == "lookup" {
+            code = lookupPart(c.part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+        } else if op == "admit" {
+            code = admitPart(c.part, at: fix.repo, as: fix.store, to: ref lines)
+        } else if op == "evict" {
+            code = evictCommand(fix.repo, as: fix.store, to: ref lines)
+        } else {
+            code = cleanStore(fix.repo, as: fix.store, to: ref lines)
+        }
+        for line in lines { print($"L067 step {step}: {op} {c.part}: {line}") }
+        assert(code == 0)
+        // admit and clean clear state.json, the human's unbar (R10): parity is barred again by differing outcomes
+        if c.fix == 0 && (op == "clean" || (op == "admit" && c.part == "parity")) {
+            barByOutcome("parity", from: units, as: failed, at: rows)
+        }
+        for k in cases {
+            continue if k.fix == 2 && k.part == "golden"
+            let at = fixes[k.fix]
+            let held = entryNames(partDirOf(at.store, for: k.part))
+            print($"L067: {k.part} ({at.repo}) holds {held.length} entries after step {step}, {op} {c.part}") unless held.isEmpty
+            assert(held.isEmpty)
+            continue if k.why == ""
+            var seen = List<string>()
+            assert(lookupPart(k.part, at: at.repo, by: at.exe, as: at.store, through: Toolchains {}, to: ref seen) == 0)
+            let want = $"miss {k.part}: barred: {k.why}"
+            let got = seen.length == 1 ? seen[0] : $"{seen.length} lines"
+            print($"L067: lookup {k.part} ({at.repo}) after step {step}, {op} {c.part}: {got}, not {want}") if got != want
+            assert(got == want)
+        }
+    }
+    // the control is not barred: three passes hit
+    var lines = List<string>()
+    assert(cleanStore(check.repo, as: check.store, to: ref lines) == 0)
+    let id = admitted("golden", from: Path.combine(check.repo, "units.tsv"), at: check.repo, by: check.exe, as: check.store)
+    lines = List<string>()
+    assert(lookupPart("golden", at: check.repo, by: check.exe, as: check.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "L067: an entry stored before a law naming a declared input was enacted is never served; store writes nothing and says why (R11)" {
+    let shared = keyShared("l067-shared-planted")
+    let fix = t7Fixture("l067-planted", at: shared, as: "golden\tpass\t1\t1\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let partDir = partDirOf(fix.store, for: "golden")
+    let id = admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store)
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+    // a proposed law bars nothing and is not in the key
+    write(fix.repo, for: "docs/laws/067-x.md", as: "---\nid: L067\nstatus: proposed\nproof: tools/extra/a.txt\n---\n")
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+    // enacted, the planted entry is never served, and store writes nothing
+    write(fix.repo, for: "docs/laws/067-x.md", as: "---\nid: L067\nstatus: enacted\nproof: tools/extra/a.txt\n---\n")
+    let why = "law proof tools/extra/a.txt (docs/laws/067-x.md)"
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"miss golden: barred: {why}")
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"golden: barred: {why}; not stored (R11)")
+    assert(entryNames(partDir).length == 1 && Fs.fileExists(Path.combine(partDir, $"{id}.json")))
+    lines = List<string>()
+    assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
+    assert(lines[0].endsWith($"barred: {why}"))
+    // a check: line equal to a command of the part bars it too, and one that is not bars nothing
+    write(fix.repo, for: "docs/laws/067-x.md", as: "---\nid: L067\nstatus: enacted\ncheck: bash runtime/tests/run.sh\n---\n")
+    assert(rowBar(fix.repo, for: "runtime") == "law check bash runtime/tests/run.sh (docs/laws/067-x.md)")
+    assert(rowBar(fix.repo, for: "golden") == "")
 }
 
 test "a size cap of 0 or not a whole number is a usage error, exit 2 (R22)" {
