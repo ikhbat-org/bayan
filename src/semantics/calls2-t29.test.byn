@@ -194,8 +194,8 @@ test "calls2 t29: a type argument on a builtin method other than the unit roundi
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2245 `copy` takes no type arguments; remove the type arguments: `copy(…)`
-        BYN2245 `copy` takes no type arguments; remove the type arguments: `copy(…)`
+        BYN2742 `copy` takes no type arguments; remove the type arguments: `copy(…)`
+        BYN2742 `copy` takes no type arguments; remove the type arguments: `copy(…)`
 
         """
     assert t028Diags(in c) == expected
