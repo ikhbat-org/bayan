@@ -1,6 +1,6 @@
 # Kept traces for T11 (spec 020, R3/R11/R27)
 
-Hand-trimmed records of `strace -f -e trace=file,process,network` output: the exact format `parse-trace` and `verify`
+Hand-trimmed records of `strace -f -e trace=file,process,network` output (stderr format, `[pid N]` prefixes; the nightly records with `-o`, which prefixes every line with `N  `): the exact format `parse-trace` and `verify`
 read, kept small so the test blocks of tools/selfhost/result-cache.byn run them on any host with no strace — they are
 inputs the tests read, not recordings the tests make. Paths inside the checkout are relative and resolve against the
 `root` argument, so the traces work at any checkout path. One per observation kind and per bar reason, plus a

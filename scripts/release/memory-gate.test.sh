@@ -47,13 +47,13 @@ echo "${ZIG_GLOBAL_CACHE_DIR-unset}" > "$LOG.zig"
 if [ -n "$PENDING" ]; then echo "  ◆ driver: $6 (pending)"; echo "◆ 0 passed · 1 pending · 1s"
 elif [ -n "$NOMATCH" ]; then echo "◆ 0 passed · 1s"
 elif [ -n "$RANFAIL" ]; then echo "◆ 0 passed · ✗ 1 failed · 0 pending · 1s"; exit 1
-else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
+else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*R22*) echo "◆ ${R22PASSED:-4} passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
 STUB
 chmod +x "$tmp/bin/bayan"
 printf '#!/bin/bash\necho "pinned ref=$PINNED_BAYAN_REF" >> "$LOG"\necho "$BIN/bayan"\n' > "$w/scripts/pinned-bayan.sh"
 title='a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 grep -qxF "test \"$title\" {" "$root/src/driver/golden.byn" || fail "src/driver/golden.byn has no test block titled: $title"
-export LOG="$tmp/log" BIN="$tmp/bin" BAYAN_EXE="$tmp/bin/bayan" PATH="$tmp/bin:$PATH" PENDING= NOMATCH= RANFAIL=
+export LOG="$tmp/log" BIN="$tmp/bin" BAYAN_EXE="$tmp/bin/bayan" PATH="$tmp/bin:$PATH" PENDING= NOMATCH= RANFAIL= R22PASSED=
 
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero: $(cat "$tmp/err")"
@@ -63,20 +63,26 @@ ZIG_GLOBAL_CACHE_DIR=/z FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev
 [ "$(cat "$LOG.zig")" = /z ] || fail "a set ZIG_GLOBAL_CACHE_DIR was not passed through: $(cat "$LOG.zig")"
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 5 ] || fail "the gate did not run all 5 commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 6 ] || fail "the gate did not run all 6 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
 grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"
 grep -qE "^bayan timeout=[0-9]* test --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks: $(cat "$LOG")"
 ! grep -q 'dotnet' <(grep -v '^#' "$gate") || fail "memory-gate.sh still runs dotnet"
 grep -qxF "bayan timeout= test --package editors/language-server/src editors/language-server/src/bounds" "$LOG" || fail "the gate did not run the bayan-lsp bounds: $(cat "$LOG")"
+grep -qxF "bayan timeout= test tools/selfhost/result-cache.byn --only (R22)" "$LOG" || fail "the gate did not run the result-store (R22) blocks: $(cat "$LOG")"
+[ "$(grep -c '^test ".*(R22)" {$' "$root/tools/selfhost/result-cache.byn")" = 4 ] || fail "tools/selfhost/result-cache.byn does not have four (R22) test blocks"
 ! grep -qE 'CliMemoryBounds|SelfhostDefaultBounds' "$gate" || fail "memory-gate.sh still runs the .NET bound tests"
 grep -q '^test "bound: ' "$root/src/driver/bounds.byn" || fail "src/driver/bounds.byn has no test block titled bound: ..."
 
 : > "$LOG"
 if FAIL_ON="bound: " bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a failing bound: run passed the gate"; fi
 grep -q "FAILED: $BAYAN_EXE test --package src src/driver --only bound: " "$tmp/err" || fail "the failing command was not named: $(cat "$tmp/err")"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 5 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 6 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
 ! grep -q PASS "$tmp/out" || fail "a failing gate printed PASS"
+
+: > "$LOG"
+if R22PASSED=3 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a gate where 3 of the 4 (R22) blocks passed exited 0"; fi
+grep -qF "FAILED: the result-store (R22) blocks did not all pass" "$tmp/err" || fail "fewer than four (R22) passes was not named: $(cat "$tmp/err")"
 
 : > "$LOG"
 if FAIL_ON=pinned bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing pinned-bayan test passed the gate"; fi

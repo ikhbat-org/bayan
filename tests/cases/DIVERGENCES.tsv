@@ -2959,3 +2959,4 @@ run/io-run-timeout-closed-pipes	1309	driver	the input passes `5s` and prints `af
 run/io-run-timeout-output	1309	driver	the input passes `5s` and prints `after`, a `Duration` printed as `5000000000 ns`, where it passed a `Millis` (spec 028 R17: Millis retired)
 sem/SelfhostSemanticsT11Tests/CaseMatchesCSharp-23	1309	driver	the variant row reads `IoError.timeout 11 after:Nanoseconds` (`Duration` is `Nanoseconds`) where the C# reads `after:Millis` (spec 028 R17: Millis retired)
 sem/SelfhostSemanticsT11Tests/CaseMatchesCSharp-27	1309	driver	the variant row reads `IoError.timeout 11 after:Nanoseconds` (`Duration` is `Nanoseconds`) where the C# reads `after:Millis` (spec 028 R17: Millis retired)
+run/format-spec-struct	974e0bc64	driver	audit 0.4.0 09 #2/#7/#8: a radix hole evaluates its operand once, an over-capacity StrBuf write goes through BYN_WRITE_OVER, and setjmp-live locals are volatile (C# emitted the old C); its run-c.sha256 line is the tree's

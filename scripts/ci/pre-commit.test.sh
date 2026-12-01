@@ -35,5 +35,11 @@ rc=0; git commit -qm "feat: both" > /dev/null 2> "$t/err" || rc=$?
 [ $rc != 0 ] || fail "a source+golden commit was made"
 grep -q 'other: src/a.byn' "$t/err" || fail "the refusal does not name the other file: $(cat "$t/err")"
 [ "$(git rev-parse HEAD)" = "$before" ] || fail "a refused commit moved HEAD"
+
+git reset -q; git add tests/cases/lex/b.tokens; echo v > tests/cases/lex/c.tokens; echo local >> tests/cases/FREEZE.tsv
+git commit -qm "test: expected of T2" > /dev/null 2> "$t/err" || fail "a golden commit beside untracked cases was refused: $(cat "$t/err")"
+grep -q 'not staged: tests/cases/FREEZE.tsv' "$t/err" || fail "the skipped rewrite does not say why: $(cat "$t/err")"
+git show --name-only --format= HEAD | grep -qx tests/cases/FREEZE.tsv && fail "FREEZE.tsv was staged with unstaged edits beside the commit"
+[ "$(tail -n 1 tests/cases/FREEZE.tsv)" = local ] || fail "the skipped rewrite still wrote FREEZE.tsv"
 rm -rf "$t"
 echo "pre-commit.test: ok"
