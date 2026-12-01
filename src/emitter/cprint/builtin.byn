@@ -487,7 +487,7 @@ string csName(string name) uses alloc {
 public string unary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
     let u = i64(e & 0xFFFFFFFF)
     let op = c.bUnaries[u].op
-    let type = c.bUnaries[u].type
+    let type = storageOf(c, for: c.bUnaries[u].type)
     let span = c.bUnaries[u].span
     let v = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: c.bUnaries[u].operand)
     switch op {
@@ -523,7 +523,7 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
     let span = c.bBinaries[bi].span
     let l = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: left)
     let r = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: right)
-    let type = ltree.typeOf(in c, through: in t, for: left)
+    let type = storageOf(c, for: ltree.typeOf(in c, through: in t, for: left))
     if semantics.isInteger(type) {
         let n = intSuffix(type)
         switch op {
@@ -566,6 +566,11 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
     }
 }
 
+/// A unit's storage type (spec 028 R1: a unit is its storage at run time); any other type is itself.
+Type storageOf(Ctx c, for Type t) {
+    return semantics.kindOf(t) == .unitType ? c.units[i64(t & 0xFFFFFFFF)].storage : t
+}
+
 /// CEmitter.cs:2362 `Op`: the C operator of `op`.
 string opText(parser.BinaryOp op) uses alloc {
     switch op {
@@ -599,6 +604,11 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
     switch kind {
         case .identity or .fromNever: return v
         case .widen: return $"(({cType(ref cc, from: ref c, for: to)}){v})"
+        // Coarser to finer unit (spec 028 R7): times the exact scale ratio, trapping on overflow.
+        case .toFinerUnit:
+            let scale = c.units[i64(from & 0xFFFFFFFF)].scale / c.units[i64(to & 0xFFFFFFFF)].scale
+            let n = intSuffix(storageOf(c, for: to))
+            return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
     }
     return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .numericCast
