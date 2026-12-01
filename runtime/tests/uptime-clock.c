@@ -1,3 +1,4 @@
+// Law=L055: Monotonicity of `Uptime`
 /* byn_uptime_now against the platform clock it reads: one reading lies between two direct reads of that clock, 10 000
  * consecutive readings never decrease, and on macOS the split timebase scale (the expression in bayan-rt.c, repeated
  * here) equals a 128-bit reference for a 125/3 timebase. Prints "ok", else one line per failed check. */

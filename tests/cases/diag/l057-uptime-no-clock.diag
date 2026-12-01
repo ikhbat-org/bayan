@@ -1,0 +1,17 @@
+error BYN6002: `leak` uses `clock` but does not declare it
+
+  5 │ public Uptime leak() => Uptime.now()
+    │                         ^^^^^^^^^^^^ uses `clock`
+    │
+  help: add `clock` to the `uses` clause, or remove the call
+    │ 5 │ public Uptime leak() uses clock => Uptime.now()
+    │   │                     +++++++++++
+
+error BYN6002: `since` uses `clock` but does not declare it
+
+  7 │ public Duration since(Uptime start) => Uptime.now() - start
+    │                                        ^^^^^^^^^^^^ uses `clock`
+    │
+  help: add `clock` to the `uses` clause, or remove the call
+    │ 7 │ public Duration since(Uptime start) uses clock => Uptime.now() - start
+    │   │                                    +++++++++++
