@@ -361,3 +361,60 @@ test "express3 t29: equatability of results, unions and repeated sets" {
     sb.append($"{isEquatable(ref c, for: wt)}")
     assert $"{t29s1Diags(in c)}{sb.finish()}" == "false false true false false true false a:true b:true true"
 }
+
+test "express3 t29: unit operators and conversions (spec 028 T13)" {
+    let text = """
+        void main() {
+            let a = 2s + 500ms
+            let b = 1s / 250ms
+            let c = 3 * 250ms
+            let d = 250ms * 3
+            let e = 2s < 500ms
+            let f = -2s
+            let g = Milliseconds(2s)
+            let h = i64(Seconds(42))
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let ms = t29s1Type(in c, for: "Milliseconds")
+    assert t028LocalType(in c, for: "a") == ms
+    assert t028LocalType(in c, for: "b") == prim(.i64)
+    assert t028LocalType(in c, for: "c") == ms
+    assert t028LocalType(in c, for: "d") == ms
+    assert t028LocalType(in c, for: "e") == prim(.bool)
+    assert t028LocalType(in c, for: "f") == t29s1Type(in c, for: "Seconds")
+    assert t028LocalType(in c, for: "g") == ms
+    assert t028LocalType(in c, for: "h") == prim(.i64)
+    assert isEquatable(ref c, for: ms)
+}
+
+test "express3 t29: a finer unit does not wrap into a coarser one (spec 028 T13)" {
+    let text = """
+        void main() {
+            let s = Seconds(1500ms)
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN3205 `Milliseconds` to `Seconds` loses precision; round explicitly: `1500ms.floor<Seconds>()`, `1500ms.ceiling<Seconds>()` or `1500ms.rounded<Seconds>()`
+
+        """
+    assert t028Diags(in c) == expected
+}
+
+test "express3 t29: an unsigned unit does not negate (spec 028 T13)" {
+    let text = """
+        unit Packets(pk): u32
+
+        void main() {
+            let p = -Packets(1)
+        }
+        """
+    let c = t29s1Compile(text)
+    let expected = """
+        BYN2208 `-` cannot be applied to `Packets` and `u32`; `Packets` stores the unsigned `u32`; only a unit with signed storage negates
+
+        """
+    assert t028Diags(in c) == expected
+}
