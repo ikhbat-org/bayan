@@ -3,6 +3,7 @@ id: L067
 title: No result-cache entry for a failed or barred part
 status: enacted
 enacted: 2026-12-01
+amended: 2026-12-01
 release: unscheduled
 sources: spec 020 R9, R11
 kind: invariant
@@ -11,7 +12,7 @@ check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/boots
 ---
 
 ## Statement
-After any sequence of `store`, `lookup`, `admit`, `evict` and `clean` calls, `<store>/v1/parts/<part>/` holds no entry from a non-`pass` outcome or for a part barred when written (`never`/`bar` row, known-flaky list, `state.json` including R10 differing outcomes, or declared input/command matching an enacted law's `proof:`/`check:`); `lookup` of a barred part prints `miss`, whatever the store holds.
+After any sequence of `store`, `lookup`, `admit`, `evict` and `clean` calls, `<store>/v1/parts/<part>/` holds no entry from a non-`pass` outcome or for a part barred when written (`never`/`bar` row, known-flaky list, `state.json` including R10 differing outcomes); `lookup` of a barred part prints `miss`, whatever the store holds.
 
 
 ## Counterexample looks like
