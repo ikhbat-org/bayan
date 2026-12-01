@@ -1,0 +1,5 @@
+import std.time
+
+unit Grams(g): i64
+
+Uptime heavier(Uptime start) => start + 5g

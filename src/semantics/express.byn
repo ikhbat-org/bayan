@@ -1592,6 +1592,12 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.millis) }),
         at: syntax,
     ) if name == "Millis"
+    // `Uptime` is a receiver only in a file that imports `std.time` (spec 028 D-U1).
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.uptime) }),
+        at: syntax,
+    ) if name == "Uptime" && importsStdTime(ref c, from: b.file)
 
     t17ReportUndefined(ref b, through: ref c, for: n.name)
     return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax)

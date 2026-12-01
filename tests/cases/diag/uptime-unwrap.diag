@@ -1,0 +1,4 @@
+error BYN2206: cannot convert `Uptime` to `i64`
+
+  3 │ i64 nanos(Uptime t) => i64(t)
+    │                        ^^^^^^

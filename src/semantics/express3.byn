@@ -340,6 +340,14 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
 
     constrain(ref b, through: ref c, for: left, as: right, from: in e.right)
     constrain(ref b, through: ref c, for: right, as: left, from: in e.left)
+    return uptimeBinary(
+        ref b,
+        through: ref c,
+        for: e,
+        from: left,
+        by: right,
+        as: flags,
+    ) if exprType(in c, for: left) == builtinType(.uptime) || exprType(in c, for: right) == builtinType(.uptime)
     return unitBinary(
         ref b,
         through: ref c,
@@ -510,6 +518,69 @@ BExpr unitBinary(
     )
     setSyntaxFlags(ref c, for: bound, to: flags)
     return fold(ref b, through: ref c, for: bound, from: l, by: r, as: common)
+}
+
+/// A binary operator with an `Uptime` operand (spec 028 R15, D-U7): `Uptime - Uptime` is a `Duration`, `Uptime ± d`
+/// with `d` a `Duration` or a coarser time unit is an `Uptime`, and two readings compare. A bare integer constant
+/// beside a reading is BYN3203; anything else (`Uptime + Uptime`, `Duration + Uptime`, `start + 5g`) is BYN2208.
+BExpr uptimeBinary(
+    ref Binder b,
+    through ref Ctx c,
+    for parser.BinaryExpr e,
+    from BExpr left,
+    by BExpr right,
+    as i64 flags
+) {
+    let uptime = builtinType(.uptime)
+    let duration = t9Type(ref c, for: "Nanoseconds")
+    let lt = exprType(in c, for: left)
+    let rt = exprType(in c, for: right)
+    let other = lt == uptime ? right : left
+    let ot = lt == uptime ? rt : lt
+    var bare = false
+    if (exprConstant(in c, for: other) is { } k) {
+        bare = k.kind == .integer && isInteger(ot)
+    }
+    var r = right
+    var type: Type = -1
+    if lt == uptime && rt == uptime {
+        if e.op == .sub {
+            type = duration
+        } else if t19IsComparison(e.op) {
+            type = prim(.bool)
+        }
+    } else if lt == uptime && (e.op is .add or .sub) && (bare || implicit(ref c, from: rt, to: duration) is not null) {
+        // `start + 1` reports BYN3203 here, with the `1ns` fix.
+        r = convert(ref b, through: ref c, for: right, to: duration, at: parser.exprSpan(in e.right), constrains: false)
+        type = isError(exprType(in c, for: r)) ? errorType() : uptime
+    } else if bare && ((e.op is .add or .sub) || t19IsComparison(e.op)) {
+        let span = lt == uptime ? parser.exprSpan(in e.right) : parser.exprSpan(in e.left)
+        report(
+            ref b,
+            through: ref c,
+            for: .bareLiteralForUnit,
+            at: span,
+            by: (t15Text(in c, from: b.file, at: span), "Uptime", "", "", ""),
+        )
+        type = errorType()
+    }
+    return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if type == -1
+    if isError(type) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
+    let bound = recordSyntaxNode(
+        ref c,
+        for: addBinary(ref c, from: BBinary { span: e.span, op: e.op, left: left, right: r, type: type }),
+        at: syntaxOfBinary(ref c, from: in e),
+    )
+    setSyntaxFlags(ref c, for: bound, to: flags)
+    return bound
 }
 
 /// The C# local function `Operand`: a comparison of an untrusted value is a clean fact (spec §15.1).
@@ -694,7 +765,7 @@ bool t19IsEquatable(ref Ctx c, for Type t, by ref List<i64> seen) {
         case .owned: return t19IsEquatable(ref c, for: c.ownedTypes[i], by: ref seen)
         case .untrusted: return t19IsEquatable(ref c, for: c.untrustedTypes[i], by: ref seen)
         case .enumType or .typeParam or .unitType: return true
-        case .builtin: return t == builtinType(.symbol) || t == builtinType(.millis)
+        case .builtin: return t == builtinType(.symbol) || t == builtinType(.millis) || t == builtinType(.uptime)
         case .errorSet:
             return true if listContains(in seen, by: t)
             seen.append(t)

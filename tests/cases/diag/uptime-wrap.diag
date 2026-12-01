@@ -1,0 +1,4 @@
+error BYN2206: cannot convert `i32` to `Uptime`
+
+  3 │ Uptime zero() => Uptime(0)
+    │                  ^^^^^^^^^
