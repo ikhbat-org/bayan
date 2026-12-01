@@ -95,6 +95,7 @@ enum SemaCode {
     mapLiteralMixed
     unitStorageNotInteger
     invalidUnitScale
+    duplicateUnitSymbol
     missingArgument
     tooManyArguments
     duplicateArgument
@@ -376,6 +377,7 @@ string codeText(SemaCode code) => code switch {
     .mapLiteralMixed             => "BYN2236",
     .unitStorageNotInteger       => "BYN2237",
     .invalidUnitScale            => "BYN2238",
+    .duplicateUnitSymbol         => "BYN2241",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
     .duplicateArgument           => "BYN2303",
@@ -656,6 +658,7 @@ string messageFormat(SemaCode code) => code switch {
     .mapLiteralMixed => "a map literal needs `key: value` in every element",
     .unitStorageNotInteger => "unit `{0}` needs an integer storage type, not `{1}`",
     .invalidUnitScale => "unit `{0}`: {1}",
+    .duplicateUnitSymbol => "`{0}` and `{1}` both use the symbol `{2}`",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
     .duplicateArgument => "`{0}` is passed twice",
