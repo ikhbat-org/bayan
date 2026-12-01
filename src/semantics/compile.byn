@@ -975,11 +975,18 @@ void t11LoadCoreUnits(ref Ctx c, from FileId coreFile, by ModId m) {
     }
 }
 
-/// BYN2241 at each `import` in `file` for each `public` unit it brings in whose symbol a unit from an earlier import already
-/// uses (spec 028 R5). Imported modules are declared before their importers, so their units are in the table.
+/// BYN2241 at each `import` in `file` for each `public` unit it brings in whose symbol a unit of `file`'s own module or
+/// from an earlier import already uses (spec 028 R5). Imported modules are declared before their importers, so their
+/// units are in the table.
 void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
     var seen = Map<string, i64>()
     var modules = Map<ModId, bool>()
+    let own = c.files[file].module
+    for i in 0..c.units.length {
+        if c.units[i].module == own && c.units[i].symbol != "" && !seen.contains(c.units[i].symbol) {
+            seen[c.units[i].symbol] = i
+        }
+    }
     for d in 0..c.files[file].unit.members.length {
         var span = TextSpan { start: 0, length: 0 }
         var alias = ""
