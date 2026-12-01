@@ -1,4 +1,4 @@
-error BYN2245: `copy` takes no type arguments
+error BYN2742: `copy` takes no type arguments
 
   3 │     let t = s.copy<i64>()
     │             ^^^^^^^^^^^
