@@ -2839,6 +2839,23 @@ void markForeign(ref TraceJudge judge, at string path) uses alloc {
     }
 }
 
+/// Drops the mark of a foreign `path` the tree removed (git's probe symlink, made and unlinked at once): nothing reaches
+/// through it any more. Each directory the tree made above it holds a foreign path again only if one is left inside it.
+void forgetForeign(ref TraceJudge judge, at string path) uses alloc {
+    let _ = judge.foreign.remove(path)
+    var p = path
+    while true {
+        let parent = Path.directoryName(p) ?? ""
+        return if parent == "" || parent == p
+        if judge.createdDirs.contains(parent) && judge.createdDirs[parent] {
+            var holds = false
+            for (other, _) in judge.foreign { holds = true if within(other, at: parent) }
+            judge.createdDirs[parent] = holds
+        }
+        p = parent
+    }
+}
+
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
 /// failed lookup of its first path and nothing else — no call that failed opens, creates or writes. An `open`/`openat`
 /// keeps its fd for the `getdents64` that lists it and for the `openat` relative to a directory fd; `chdir` moves the
@@ -2950,6 +2967,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             if own {
                 let _ = judge.foreign.remove(moved)
                 judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
+                if judge.createdDirs.contains(path) && judge.createdDirs[path] {
+                    // the foreign paths inside move with it, so `forgetForeign` still finds them under the new name
+                    var inside = List<string>()
+                    for (other, _) in judge.foreign { inside.append(other) if within(other, at: path) }
+                    for other in inside {
+                        let _ = judge.foreign.remove(other)
+                        judge.foreign[kept($"{moved}{other[path.length..other.length]}")] = true
+                    }
+                }
             } else {
                 markForeign(ref judge, at: moved)
             }
@@ -2958,6 +2984,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         return
     }
     if name == "unlink" || name == "unlinkat" || name == "rmdir" {
+        forgetForeign(ref judge, at: path) if path != "" && judge.foreign.contains(path)
         observed(ref judge, for: "write", at: path, by: true)
         return
     }
@@ -5435,6 +5462,17 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     let c = verifyAt(clean, at: ".")
     print(c.text)
     assert(c.code == 0)
+    // a probe link the tree makes and unlinks (git's symlink test) leaves the directory the tree's again
+    let probe = traceFixture("t13a-probe-link", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/git\", 0755) = 0\nsymlink(\"testing\", \"tmp/t13a-fresh/git/probe\") = 0\nunlink(\"tmp/t13a-fresh/git/probe\") = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/git/HEAD\", 0x7ffd0, AT_SYMLINK_NOFOLLOW) = -1 ENOENT (No such file or directory)\n")
+    let p = verifyAt(probe, at: ".")
+    print(p.text)
+    assert(p.code == 0)
+    // a link still inside a directory renamed into place keeps it judged after another link in it is unlinked
+    let kept2 = traceFixture("t13a-probe-renamed", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nmkdir(\"tmp/t13a-fresh/e.tmp\", 0755) = 0\nsymlink(\"../../docs\", \"tmp/t13a-fresh/e.tmp/d\") = 0\nrename(\"tmp/t13a-fresh/e.tmp\", \"tmp/t13a-fresh/e\") = 0\nsymlink(\"testing\", \"tmp/t13a-fresh/e/probe\") = 0\nunlink(\"tmp/t13a-fresh/e/probe\") = 0\nnewfstatat(AT_FDCWD, \"tmp/t13a-fresh/e/HEAD\", 0x7ffd0, AT_SYMLINK_NOFOLLOW) = -1 ENOENT (No such file or directory)\n")
+    let k = verifyAt(kept2, at: ".")
+    print(k.text)
+    assert(k.code == 1)
+    assert(k.text.contains("UNDECLARED: golden tmp/t13a-fresh/e/HEAD"))
 }
 
 test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
