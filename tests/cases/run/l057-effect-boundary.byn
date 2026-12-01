@@ -1,0 +1,53 @@
+// Law=L057: Effect boundary for `Uptime` and `Duration`
+// Spec 028 R13, R15: every unit, `Duration` and `Uptime` conversion, comparison and arithmetic in a public function
+// with no `uses` clause checks; only `main` reads the clock. The BYN6002 half is diag/l057-uptime-no-clock.byn.
+import std.time
+
+unit Ticks(tk): i64
+unit Trios(tr) = 3 tk
+
+public Duration pad(Seconds s) => s + 250ms
+
+public Milliseconds finer(Seconds s) => s
+
+public Milliseconds wrapFiner(Seconds s) => Milliseconds(s)
+
+public Seconds wrap(i64 n) => Seconds(n)
+
+public i64 unwrap(Seconds s) => i64(s)
+
+public Seconds floor(Milliseconds m) => m.floor<Seconds>()
+
+public Seconds ceiling(Milliseconds m) => m.ceiling<Seconds>()
+
+public Trios rounded(Ticks t) => t.rounded<Trios>()
+
+public Duration arithmetic(Duration a, by Duration b) => a + b - (-a) + 3 * b + b * 2
+
+public i64 ratio(Duration a, by Duration b) => a / b
+
+public Duration compound(Duration a) {
+    var d = a
+    d += 1s
+    d -= 1ms
+    return d
+}
+
+public bool compare(Duration a, to Seconds b) => a == b || a != b && (a < b || a <= b || a > b || a >= b)
+
+public Uptime later(Uptime t, by Duration d) => t + d
+
+public Uptime earlier(Uptime t, by Duration d) => t - d
+
+public Duration between(Uptime a, from Uptime b) => a - b
+
+public bool order(Uptime a, to Uptime b) => a == b || a != b && (a < b || a <= b || a > b || a >= b)
+
+void main() uses clock, console {
+    print($"{pad(2s)}")
+    print($"{finer(2s)} {wrapFiner(3s)} {wrap(4)} {unwrap(5s)}")
+    print($"{floor(1500ms)} {ceiling(1500ms)} {rounded(5tk)}")
+    print($"{arithmetic(2s, by: 1ms)} {ratio(1s, by: 250ms)} {compound(1min)} {compare(1000ms, to: 1s)}")
+    let start = Uptime.now()
+    print($"{between(later(start, by: 5s), from: start)} {earlier(later(start, by: 5s), by: 5s) == start} {order(start, to: start)}")
+}
