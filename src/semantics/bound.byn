@@ -202,6 +202,9 @@ public enum BuiltinMember {
     formatSpecDigits
     floatTryParse
     timeNanos
+    unitFloor
+    unitCeiling
+    unitRounded
 }
 
 /// C# `ConversionKind`, in C# order.
