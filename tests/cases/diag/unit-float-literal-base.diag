@@ -1,0 +1,6 @@
+error BYN2240: a unit suffix needs an integer literal
+
+  2 │     let t = 1.5ns
+    │             ^^^^^
+    │
+  help: write a whole number of `Nanoseconds`
