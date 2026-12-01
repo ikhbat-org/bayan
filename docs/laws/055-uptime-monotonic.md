@@ -1,7 +1,8 @@
 ---
 id: L055
 title: Monotonicity of `Uptime`
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R14, R16
 kind: property

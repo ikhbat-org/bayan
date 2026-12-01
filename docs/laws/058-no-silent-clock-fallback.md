@@ -1,7 +1,8 @@
 ---
 id: L058
 title: No silent clock fallback
-status: proposed
+status: enacted
+enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R16
 kind: guard
