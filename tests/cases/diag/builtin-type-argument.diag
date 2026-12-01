@@ -1,0 +1,6 @@
+error BYN2245: `copy` takes no type arguments
+
+  3 │     let t = s.copy<i64>()
+    │             ^^^^^^^^^^^
+    │
+  help: remove the type arguments: `copy(…)`

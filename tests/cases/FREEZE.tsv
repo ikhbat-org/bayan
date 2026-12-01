@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4492
-cases	diag	964
+cases	diag	966
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14231,6 +14231,7 @@ file	da142fca1b8b1270efb8a9f7e94d35345a759770	tests/cases/diag/borrow-stored-thr
 file	e3cc17e7d39c334cc20e2c4c032394dcd870866f	tests/cases/diag/borrow-then-mutated-in-initializer.diag
 file	cee04349e90f3a835a757001029111e513eefd53	tests/cases/diag/bracket-attribute.diag
 file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-mismatch.diag
+file	618480d5427bb8a5dc5020d9e9a6068502e04975	tests/cases/diag/builtin-type-argument.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	0a9a399f4dbedb76a1d70dd5b4b7dba6f03bb813	tests/cases/diag/cannot-infer-type.diag
@@ -15078,11 +15079,12 @@ file	678e328a9c4e549d2175ea0eb694acaea7cf3801	tests/cases/diag/unit-floor-no-typ
 file	f8c85cf81792b6cbd9638baac6d26aa6b65608e7	tests/cases/diag/unit-floor-non-unit-target.diag
 file	d88aaaa22e16e12f562c57028839126bb749481e	tests/cases/diag/unit-floor-other-family.diag
 file	641064ddc01dcc40782fc9c1be1620ca28c9ed16	tests/cases/diag/unit-floor-same-unit.diag
+file	7ede2da62725b340c1221c91a061dfb4700bd57e	tests/cases/diag/unit-floor-type-argument.diag
 file	f246b6f0241b01afc92871c5267290214c69f44b	tests/cases/diag/unit-hex.diag
 file	4bdba96c0d0e58fc69cbffb342084c7646ad903f	tests/cases/diag/unit-literal-range.diag
 file	555258a902c1a67116c7c0417cd4a12eb8b05583	tests/cases/diag/unit-lowercase.diag
 file	d6a95a5de7d0db83b4068c6a4135b280e3e85381	tests/cases/diag/unit-mixed-family.diag
-file	9fb5fe78b5ea2470c87e2db84fb1eea714052de7	tests/cases/diag/unit-negate-unsigned.diag
+file	3959a2ce756a911a477f935b1cce293701fdbcbb	tests/cases/diag/unit-negate-unsigned.diag
 file	a06905d7294d369a7f325336094db412c40613a0	tests/cases/diag/unit-ops-rejected.diag
 file	965cd89a55b132a38ff03707f469b8993dd47706	tests/cases/diag/unit-plus-assign-finer.diag
 file	51641cf4c37f3a4fbabe56c950932c9f474866ed	tests/cases/diag/unit-private-import/main.diag
