@@ -25,7 +25,8 @@ land in separate commits.
   and an unknown `statfs` type reports not-holding.
 - [ ] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
   SIGQUIT blocked from before `fork`/`posix_spawnp` until the entry is written (child mask restored on the fork
-  path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the entry removed on every return path, including the
+  path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the reap and the removal in one blocked step (`runGroup` waits
+  with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
   unreaped-timeout path (`bayan-rt.c:4415`, `:4458`) and `BYN_WAIT_FAILED`; the handler (`sa_mask` holding all four
   signals; forward, wait until each leader is reaped (`ECHILD` counts as reaped) and its group empty, SIGKILL after
   the grace (plan N2) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
@@ -56,7 +57,7 @@ land in separate commits.
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
 - [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
-  `Rt.Internal.runGroup` in the test driver, the golden runner (`golden.byn:1581`) and `--mutate`'s `t13Workers`;
+  `Rt.Internal.runGroup` in the test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s `t13Workers`;
   the watcher ignores SIGTTOU, runs until `finished`, and on an early exit the script runs
   `[ -e finished ] || kill -TERM 0` before `wait` and the run fails) — files: `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, `bootstrap/` —
   covers: R6 — done when: the R6 acceptance run (sleeping blocks, `@serial` blocks and `--jobs 1` alike, plus timed

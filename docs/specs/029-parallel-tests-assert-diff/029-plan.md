@@ -56,7 +56,10 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
   (`sigprocmask`) from before `fork`/`posix_spawnp` until the entry is written, so no signal finds the child started
   and unlisted. The child does not keep that mask: the fork child restores the caller's mask before exec, and the spawn
   path passes it with `POSIX_SPAWN_SETSIGMASK`. The entry is removed on every return path of `byn_io_run_with`, with
-  the signals blocked again: after the reap, and also when the timeout loop gives up on an unkillable child (`:4415`,
+  the signals blocked again: on the timed path the block covers the `waitpid(WNOHANG)` that reaps (`:4448`) and the
+  removal together, so no signal sees an entry whose leader is reaped and whose id may be free; the untimed
+  `runGroup` path first waits with `waitid(P_PID, pid, …, WEXITED | WNOWAIT)` (the leader stays a zombie and keeps
+  the id), then blocks the signals, removes the entry and reaps. The entry is also removed when the timeout loop gives up on an unkillable child (`:4415`,
   `:4458`) or `waitpid` fails (`BYN_WAIT_FAILED`), so a stale entry never fills the array. The array is sized for the
   runtime's one child at a time plus `runGroup` (0.x has no concurrency, `golden.byn:1380`); a full array refuses the
   spawn.
@@ -83,7 +86,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
   the fork and `_exit(127)` when they differ (the parent died before the `prctl`), then `setpgid`, then execs. This
   ends the leader only: other members of its group, and a set-user-ID leader (the setting is cleared on exec), are
   not. macOS has no equivalent (Risks).
-- **Worker `sh`.** The test driver, the golden runner (`golden.byn:1581`) and `--mutate`'s external workers
+- **Worker `sh`.** The test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s external workers
   (`mutate.byn`, `t13Workers`) start `sh` through `Rt.Internal.runGroup` instead of `Io.run`: `byn_fork_exec` with
   `setpgid(0, 0)` in the child before exec, no timeout, and an entry flagged `runGroup`. The runtime's untimed path
   keeps the caller's group because of SIGTTIN/SIGTTOU; `sh` reads no terminal input, its background jobs getting
@@ -139,7 +142,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
   - the handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT, installed at the first entry unless the signal is ignored;
   - `byn_fork_exec` (`:4191-4240`): `chdir` only when a directory is given;
   - Linux: timed children always take the fork path, with `PR_SET_PDEATHSIG` and the `getppid` check.
-- **Worker `sh` in its own group (R6)** — `src/driver/test.byn` (new script), `src/driver/golden.byn:1581` and
+- **Worker `sh` in its own group (R6)** — `src/driver/test.byn` (new script), `src/driver/golden.byn:1628` and
   `src/driver/mutate.byn` (`t13Workers`): start `sh` through `Rt.Internal.runGroup` instead of `Io.run`.
 - **Windows (R3, R6)** — `test.byn`: warn on an explicit `--jobs` greater than 1 and run serially. Runtime: none;
   the Job Object per timed child exists (`bayan-rt.c:3936-3990`).
@@ -188,7 +191,9 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
   normal course. Runtime C tests (forward, grace kill, inherited ignore, empty list) plus the R6 acceptance run
   with nested timed children on macOS and Linux.
 - **Behaviour change for every program** (decision 2026-12-03-016): a Bayān program with a timed child running now
-  ends that child on SIGINT/SIGTERM and exits by the signal; before, the child kept running. `run/` cases cover it,
+  ends that child on SIGINT, SIGTERM, SIGHUP or SIGQUIT and exits by the signal; before, the child kept running. A
+  forwarded SIGQUIT makes a timed child with the default action dump core (a `core` file in its working directory
+  where `ulimit -c` allows), which may take longer than the grace. `run/` cases cover it,
   and the progress log names it.
 - **Linux fork path** for every timed child: `run/` cases cover timeout and kill on both paths; the runtime C tests
   run on Linux (VM) and macOS.
