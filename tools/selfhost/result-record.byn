@@ -3,7 +3,7 @@
 // hands its trace to the T11 verifier. `<part> [root]` runs `bash scripts/test.sh --only <part>` in the checkout
 // `root` under `strace -f -o <trace>` — the format T12's canaries prove: every line prefixed with its pid, no `-ff`
 // and no `-e` filter, since `getdents64` is a `desc` call, not a `file` one, and a `trace=file` filter hides every
-// listing (T12, the wp1 Debian run). The part is one of the five `partNames`; any other name is a usage error.
+// listing (T12, the wp1 Debian run). The part is one of the six `partNames`; any other name is a usage error.
 // The part sees only the `env` rows of scripts/selfhost/result-cache.tsv with this process's values (a row whose
 // variable this process lacks stays absent), `BAYAN_CACHE` set to a new empty directory under the run's scratch
 // `<root>/tmp/result-record/<part>.<nanos>` (R6: no test program comes from an earlier build, so the trace
@@ -46,7 +46,7 @@
 
 const listsFile: string = "scripts/selfhost/result-cache.tsv"
 /// The parts scripts/test.sh runs (result-cache.byn's `partNames`).
-const partNames: string[5] = ["golden", "bayan", "parity", "scripts", "runtime"]
+const partNames: string[6] = ["golden", "bayan", "parity", "scripts", "repo", "runtime"]
 /// The marker's name under `<store>/v1` (result-canary.byn's `provenName`).
 const provenName: string = "recorder-proven"
 /// How long one run of a part may take (3 h), and verify of its trace; the bound also keeps at most 64 KiB of each end
@@ -246,7 +246,7 @@ string storeRefusal(string root, at string store) uses fs, alloc {
     return ""
 }
 
-/// Whether `part` is one of the five parts scripts/test.sh runs.
+/// Whether `part` is one of the six parts scripts/test.sh runs.
 bool partKnown(string part) {
     for name in partNames {
         return true if part == name
@@ -256,7 +256,7 @@ bool partKnown(string part) {
 
 /// The one line printed for a usage error.
 string usageLine() uses alloc {
-    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, runtime; i/n: 1 <= i <= n <= 64)"
+    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, repo, runtime; i/n: 1 <= i <= n <= 64)"
 }
 
 /// Whether `s` is a nonempty run of ASCII digits (copied verbatim from result-cache.byn, where it is file-local).
@@ -704,7 +704,7 @@ test "the recorder argv is -f -o <trace> bash scripts/test.sh --only <part>, wit
     gone(storeOf(root))
 }
 
-test "a part not among the five is a usage error, exit 2, before anything runs (T13)" {
+test "a part not among the six is a usage error, exit 2, before anything runs (T13)" {
     var lines = List<string>()
     let code = recordRun(Asked { part: "goldens" }, at: ".", by: "/nonexistent/strace", as: "/nonexistent/store", through: "/nonexistent/bayan", from: List<string>(), for: "", until: partLimit, to: ref lines)
     assert(code == 2)
