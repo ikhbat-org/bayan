@@ -141,7 +141,11 @@ the bound follows the size of src/driver, as the check reads the whole package. 
 at 780,342 bytes of `.byn` (package `selfhost` 3,441,419 bytes); at bd0ba8688 src/driver is 1,745,700 bytes (package `src`
 4,950,529 bytes) and peaked at 481 MB on the hosted macos-15 runner (release dry run 44688158908) and at 429, 486, 299, 318 and
 290 MB in five runs on macOS arm64 (stage-1 driver, loaded machine), so the peak per source byte fell. 486 MB plus 5%, rounded
-up to the next 10. Linux (560) and Windows (1,700) are unchanged.
+up to the next 10. Windows (1,700) is unchanged.
+The Linux bound is 590 MB (2026-12-02; was 560): at e83fc2634 src/driver is 1,969,254 bytes and peaked at 561 MB in three
+runs on Debian WSL (wp1, stage-1 driver) and at 561 MB on the hosted ubuntu runner (ci 46829388485), which failed the old
+bound by 1 MB. 285 MB of peak per MB of source, against 278 for macOS at bd0ba8688: growth of the source, not a leak.
+561 MB plus 5%, rounded up to the next 10.
 
 The third line runs the cli cases `TheInputsHashDoesNotFollowLinks` and `-2` (the M4 row, exported from the C# tests before 019b); the gate fails unless both passed.
 
