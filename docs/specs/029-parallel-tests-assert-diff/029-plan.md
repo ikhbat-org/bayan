@@ -2,7 +2,7 @@
 Spec: ./029-spec.md
 Status: draft (N1 decided 2026-12-03)
 Release: unscheduled (after spec 020 and the build-cache key task; before spec 027)
-Sources: `./029-spec.md`; decision 2026-12-03-015; grounding `tmp/p029/ground.out` (2026-12-03); `src/driver/golden.byn:1381-1393`; `runtime/bayan-rt.c`
+Sources: `./029-spec.md`; decisions 2026-12-03-015 and 2026-12-03-016; grounding `tmp/p029/ground.out` (2026-12-03); `src/driver/golden.byn:1381-1393`; `runtime/bayan-rt.c`
 
 ## Approach
 `bayan test` keeps the golden runner's process model, the only concurrency the 0.x runtime has: `Io.run` waits for
@@ -29,77 +29,77 @@ background and waits for (`goldenWorkersScript`, `golden.byn:1393`). What differ
     ( exe --test-worker <dir> serial; echo $? > done-serial )
     : > finished ) &
   exe --test-watch <dir>
+  [ -e finished ] || kill -TERM 0
   wait
   ```
   The pool, then the `@serial` blocks (R8), then `finished` run in one background subshell; the watcher is the
-  foreground job and exits on `finished`; the final `wait` collects the subshell. The serial worker claims only
+  foreground job and exits on `finished`; if it exits before `finished` exists, `kill -TERM 0` ends the script's
+  group (the workers forward to their children) and the driver reports the run as failed; the final `wait` collects
+  the subshell. The serial worker claims only
   `@serial` block indices, one at a time in source order, through the same `runTest` path as a pool worker (block
   timeout, captured output into `result-<i>`, `running-<i>` marker, timed children in their own groups), and as a
   background job its stdin is `/dev/null`. `--jobs 1` is a pool of one worker. `done-<k>` exists whatever way a
   worker ends, and the driver reports a claimed block with no `result-<i>` as failed with the worker's exit status.
-- **Normal finish.** After the script returns, the driver ends every group still in `groups` (the interrupt's kill
-  pass, without `_exit`), so a test child orphaned by a killed worker, or a background member a test child left
-  behind, does not outlive the run.
-- **No record, today's loop.** Windows (R3) and `--mutate` (R10) keep today's in-process loop; they open no record
-  and install no handler, so an interrupt there behaves as today. Golden-case runs keep their own runner
-  (`goldenWorkersScript`) and open no record either. Both are listed under Risks as outside R6 until decided.
+- **Windows and `--mutate`** (R3, R10) keep today's in-process loop. Golden-case runs keep their own runner
+  (`goldenWorkersScript`). Both are covered by R6 through the runtime (below), not through the test driver.
 
 The rejected alternative is a non-blocking spawn in the runtime, which would let the driver poll children itself. That
 is the general child API spec 027 owns (`scope`/`spawn`), and 029 must not pre-empt it.
 
-**Interrupts (R6).** Non-interactive `sh` starts background jobs with SIGINT ignored (POSIX), and timed test children
-run in their own process groups (`bayan-rt.c:4217`, `:4346`). A terminal interrupt therefore reaches neither the
-workers nor the children; the driver has to end them itself.
-- The driver makes a pipe and places its write end at fixed descriptor 3 (decision 2026-12-03-015) for every
-  descendant. **Marked as the record** (R6): the runtime treats descriptor 3 as the record only when both hold:
-  - `fstat` shows a FIFO;
-  - `BAYAN_TEST_RUN_ID` is set: the runner-owned variable Q1 already delivers to every descendant, so no new
-    variable is added.
+**Interrupts (R6, decision 2026-12-03-016).** Non-interactive `sh` starts background jobs with SIGINT and SIGQUIT
+ignored (POSIX), and timed children run in their own process groups (`bayan-rt.c:4217`, `:4346`). A terminal
+interrupt therefore reaches neither the workers nor the children. Whoever creates a group stops it:
+- **Signals.** SIGINT, SIGTERM, SIGHUP and SIGQUIT are forwarded ("the forwarded signals" below). SIGTSTP is not:
+  `^Z` stops the driver alone (Risks).
+- **The list.** The runtime keeps a fixed-size static array of the process groups this process created (timed
+  children and `runGroup` children), each `{ group, runGroup flag, reaped flag }`. The forwarded signals are blocked
+  (`sigprocmask`) from before `fork`/`posix_spawnp` until the entry is written, so no signal finds the child started
+  and unlisted. The child does not keep that mask: the fork child restores the caller's mask before exec, and the spawn
+  path passes it with `POSIX_SPAWN_SETSIGMASK`. The entry is removed on every return path of `byn_io_run_with`, with
+  the signals blocked again: on the timed path the block covers the `waitpid(WNOHANG)` that reaps (`:4448`) and the
+  removal together, so no signal sees an entry whose leader is reaped and whose id may be free; the untimed
+  `runGroup` path first waits with `waitid(P_PID, pid, …, WEXITED | WNOWAIT)` (the leader stays a zombie and keeps
+  the id), then blocks the signals, removes the entry and reaps. The entry is also removed when the timeout loop gives up on an unkillable child (`:4415`,
+  `:4458`) or `waitpid` fails (`BYN_WAIT_FAILED`), so a stale entry never fills the array. The array is sized for the
+  runtime's one child at a time plus `runGroup` (0.x has no concurrency, `golden.byn:1380`); a full array refuses the
+  spawn.
+- **The handler** (C; calls only `kill`, `waitpid`, `nanosleep`, `sigaction`, `sigprocmask`, `sigpending`, `raise`, all
+  async-signal-safe), installed with every forwarded signal in `sa_mask`, at the first entry added, and only for a
+  signal whose disposition at that moment is not `SIG_IGN` (an inherited ignore stays):
+  1. for each entry, `kill(-g, sig)`, or `kill(-g, SIGTERM)` for a `runGroup` entry (its workers ignore SIGINT and
+     SIGQUIT);
+  2. every 10 ms, `waitpid(leader, WNOHANG)` each entry not yet reaped (`ECHILD` counts as reaped: the main path
+     reaped it just before the signal), and `kill(-g, 0)` each reaped one; an entry is done when its leader is reaped
+     and `kill(-g, 0)` fails with `ESRCH`. Reaping in the handler cannot race the main thread: the handler never
+     returns;
+  3. when the grace ends (decision N2), or at once when `sigpending` shows another forwarded signal (a supervisor's
+     SIGINT then SIGTERM), `kill(-g, SIGKILL)` each entry not done, then poll as in step 2 for at most 200 ms more; no wait in the handler blocks;
+  4. restore `SIG_DFL` for `sig`, unblock it, `raise(sig)`.
 
-  A descriptor 3 opened for anything else (`3>file`), or any program outside a `bayan test` run, fails the check:
-  nothing is written and the spawn path is unchanged. A FIFO at fd 3 inside a run that is not the record remains
-  possible; it gets `+pid`/`-pid` lines, and the case is listed under Risks.
-  Within test parts the driver always sets `BAYAN_TEST_RUN_ID`, so its presence never differs between a unit spec
-  020 records and the same unit replayed; its value stays unhashed (020 R4) and only presence gates the record.
-- **Nested run (Q3):** fixed descriptor 4 is the record the run inherited (its parent run's), and fixed descriptor 5
-  the outermost run's. The runtime writes every `+pid`/`-pid` line to each of fd 3, fd 4 and fd 5 that is a valid
-  record, in the forked child and the parent alike, so no copying step exists that an interrupt could outrun. At
-  start a `bayan test` sets them up:
-  - no valid record at fd 3 (a top-level run): `/dev/null` is placed on fd 4 and fd 5, so an unrelated pipe the
-    caller left there (a `make` jobserver, a CI wrapper) never receives a line;
-  - a valid record at fd 3: fd 5 becomes the inherited fd 5 when that is valid, else the inherited fd 4 when that is
-    valid, else the inherited fd 3; then the inherited fd 3 moves to fd 4. Both stay inherited (not `FD_CLOEXEC`).
-
-  Each run then sees the groups of its own descendants down two run levels (fd 3, and fd 4 of its nested run's
-  descendants), and the outermost run sees every level (fd 5), as R6 and Q3 ask. From four run levels on, a middle
-  run's own interrupt misses groups more than two run levels below it; the outermost interrupt still ends them
-  (Risks).
-- Descriptor order at driver start: fd 5, then fd 4, then the new pipe at fd 3, then every other descriptor (the run
-  lock included, opened `O_CLOEXEC`). Nothing the driver opens can land on fd 3, 4 or 5 and be closed by a later
-  `dup2`.
-- The driver starts `sh` through `Rt.Internal.runGroup` (`byn_fork_exec` with `setpgid(0, 0)` in the child before
-  exec and no timeout; the runtime's untimed path keeps the caller's group because of SIGTTIN/SIGTTOU, and `sh`
-  reads no terminal input, its background jobs getting `/dev/null`). Every worker and the watcher inherit that
-  group, and the driver records it in `groups` first. The driver stays in its caller's group and never signals that
-  group, so an interrupt sent to `bayan test` alone ends nothing outside it.
-- When the record descriptor is open, the runtime starts a timed child through `byn_fork_exec` (not `posix_spawnp`).
-  After the fork the child writes `+<pid>` to the record, then calls `setpgid`, then execs, so no window exists in
-  which a group exists unrecorded. After `waitpid`, the parent writes `-<pid>` only when `kill(-pid, 0)` fails with
-  `ESRCH` (the group is empty). A group whose leader exited while members live (`sleep 100 &`) stays recorded, and
-  the watcher drops it from `groups` at the first 100 ms poll where `kill(-g, 0)` fails with `ESRCH`. A group id is
-  not reused while its group has members, so a recorded live group is never another program's.
-- The watcher drains the pipe continuously into `groups`, the set of live groups, so the pipe never fills (a macOS
-  pipe holds 64 KiB).
-- The driver's SIGINT handler (C, async-signal-safe) runs these steps:
-  1. ignore SIGTERM for itself;
-  2. `kill(-shgroup, SIGTERM)`, which ends `sh`, the workers and the watcher, and nothing in the caller's group;
-  3. read `groups` and send `SIGSTOP` to each (`kill(-g, SIGSTOP)`), so no recorded process starts another group;
-  4. drain the pipe and stop each newly read group the same way; repeat until one drain reads nothing (a child
-     writes `+pid` before `setpgid`, so a group being created is either read here or not yet able to fork);
-  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each group read;
-  6. `_exit(130)`.
-- **Windows:** runs are serial (R3). The driver puts itself in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
-  at startup of `bayan test`, so every descendant dies with it. No environment variable is used.
+  With an empty list the handler goes straight to step 4, so a program whose timed child has finished behaves as
+  today. Probes and the SIGKILL go only to groups the handler has just seen non-empty, so a reused group id is not
+  signalled in the normal course.
+- **Linux parent death.** On Linux a timed child is always started through `byn_fork_exec` (`posix_spawnp` cannot
+  set it). `byn_fork_exec` skips `chdir` when no directory is given (it calls `chdir(dir)` unconditionally today,
+  `:4217`); it already resolves the program with `byn_resolve_program`, the search `posix_spawnp` does (`:4116`).
+  The child calls `prctl(PR_SET_PDEATHSIG, SIGKILL)`, then checks `getppid()` against the parent pid read before
+  the fork and `_exit(127)` when they differ (the parent died before the `prctl`), then `setpgid`, then execs. This
+  ends the leader only: other members of its group, and a set-user-ID leader (the setting is cleared on exec), are
+  not. macOS has no equivalent (Risks).
+- **Worker `sh`.** The test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s external workers
+  (`mutate.byn`, `t13Workers`) start `sh` through `Rt.Internal.runGroup` instead of `Io.run`: `byn_fork_exec` with
+  `setpgid(0, 0)` in the child before exec, no timeout, and an entry flagged `runGroup`. The runtime's untimed path
+  keeps the caller's group because of SIGTTIN/SIGTTOU; `sh` reads no terminal input, its background jobs getting
+  `/dev/null`. Every worker and the watcher inherit that group. The driver stays in its caller's group and never
+  signals that group, so an interrupt sent to `bayan test` alone ends nothing outside it.
+- **The chain.** A terminal SIGINT reaches the driver (and anything else in the caller's foreground group). The
+  driver sends SIGTERM to the `sh` group: `sh` and the watcher end by it; each worker (SIGINT ignored, SIGTERM not)
+  forwards SIGTERM to its test child's group, and so on down. A nested `bayan test` in a test child is one more level
+  of the same (Q3).
+- **Windows:** runs are serial (R3). The runtime already puts each timed child in a Job Object of its own with
+  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, created suspended and resumed after assignment (`bayan-rt.c:3936-3990`,
+  closed at `:4079`), so the child and everything it starts die when the run ends or the parent exits. 029 adds no
+  Windows mechanism; T6 checks it. No environment variable is used.
 
 ## Tech / dependencies
 - Bayān self-hosted compiler and C runtime. No new dependency.
@@ -114,14 +114,10 @@ workers nor the children; the driver has to end them itself.
   - `cpuCount`;
   - `createExclusive`;
   - `lockFile` / `tryLockFile`;
-  - `recordOpen` (the pipe at descriptor 3, an inherited record moved to descriptor 4);
-  - `runGroup` (start a child in a process group of its own, no timeout);
-  - `recordDrain`;
-  - `installInterrupt`.
+  - `runGroup` (start a child in a process group of its own, no timeout, listed for forwarding).
 
-  They live under `Rt.Internal.*`, so they never show in std docs or completion. The `+pid`/`-pid` record writes
-  happen inside `byn_fork_exec` and need no builtin, and pipe setup can fold into `installInterrupt` at the task
-  level. Gate (N1, decided):
+  They live under `Rt.Internal.*`, so they never show in std docs or completion. Forwarding itself (the list and the
+  handler) lives inside the runtime's spawn path and needs no builtin. Gate (N1, decided):
   - a new `src/package.byn` names the package `bayan`;
   - semantics refuses an `Rt.Internal.*` call in any other package with a new BYN diagnostic (a `diag/` case);
   - `bayan new` refuses the name `bayan`; the registry refusal is deferred until a registry publish check exists
@@ -139,13 +135,17 @@ workers nor the children; the driver has to end them itself.
   - Help text names both defaults (R2).
 - **Progress (R5)** — `src/driver/progress.byn:101-103`: the line lists every running block, cut to the terminal
   width.
-- **Interrupt record (R6)** — `runtime/bayan-rt.c`:
-  - `byn_io_run_with` (`:4247`) takes the fork path when the record is open;
-  - the fork child writes `+pid` (`:4191-4240`);
-  - the parent writes `-pid` after `waitpid`;
-  - the handler is built only on request, so other programs are unchanged.
-- **Windows (R3, R6)** — `test.byn`: warn on an explicit `--jobs` greater than 1 and run serially. Runtime: a Job
-  Object at `installInterrupt`.
+- **Interrupt forwarding (R6)** — `runtime/bayan-rt.c`:
+  - the group list: blocked from before the start until the entry is written, the child's mask restored (fork path)
+    or passed with `POSIX_SPAWN_SETSIGMASK` (spawn path), removal on every return path of `byn_io_run_with`
+    (`:4247`), the unreaped-timeout and `BYN_WAIT_FAILED` exits included;
+  - the handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT, installed at the first entry unless the signal is ignored;
+  - `byn_fork_exec` (`:4191-4240`): `chdir` only when a directory is given;
+  - Linux: timed children always take the fork path, with `PR_SET_PDEATHSIG` and the `getppid` check.
+- **Worker `sh` in its own group (R6)** — `src/driver/test.byn` (new script), `src/driver/golden.byn:1628` and
+  `src/driver/mutate.byn` (`t13Workers`): start `sh` through `Rt.Internal.runGroup` instead of `Io.run`.
+- **Windows (R3, R6)** — `test.byn`: warn on an explicit `--jobs` greater than 1 and run serially. Runtime: none;
+  the Job Object per timed child exists (`bayan-rt.c:3936-3990`).
 - **`@serial` (R8)** — the parser already reads any `@attr because "…"` (`src/parser/decls.byn:299-376`). This change
   validates `serial` on test blocks only (a new `diag/` case for misuse), carries the flag into the block table, and
   has the driver run those blocks after the pool.
@@ -179,28 +179,41 @@ workers nor the children; the driver has to end them itself.
 ## Data / interfaces
 - Run dir `tmp/test-<runid>/` holds `cases` (one block index and name per line), `claim-<i>`, `running-<i>`,
   `result-<i>` (`status\tms\toutbytes\n`, then exactly `outbytes` bytes of output, then the counters; a length prefix,
-  so output holding NUL bytes parses the same), `done-<k>`, `finished` and `groups`.
-- Record pipe line format: `+<pid>\n` / `-<pid>\n`, each one write under `PIPE_BUF`, so writes are atomic.
+  so output holding NUL bytes parses the same), `done-<k>` and `finished`.
+- Group list (per process, not shared): a static array of `{ pid_t group; bool runGroup; bool reaped; }`; no file,
+  pipe, descriptor or environment variable carries group ids (decision 2026-12-03-016).
 - `BAYAN_TEST_RUN_ID` is a decimal string: the driver pid and its start time in ms.
 
 ## Risks & mitigations
-- **Signal handler correctness** (security-adjacent: it kills process groups). It kills only pids read from its own
-  record, and a `-pid` entry removes a reaped group, so a reused pid is not killed. Unit test plus the R6 acceptance
-  run with nested timed children on macOS and Linux.
-- **The fork path when the record is open** changes how timed children start inside `bayan test` only. `run/` cases
-  cover timeout and kill on both paths.
-- **Pipe overflow**: the watcher drains the pipe. Record writes block, so no record is ever dropped. The watcher is
-  the `sh` script's foreground job. If it exits before `finished` exists, the script sends SIGKILL to its own
-  group (workers included), then the driver reads every group left in the pipe and in `groups`, ends them as the
-  interrupt path does, and reports the run as failed (`test: the progress watcher stopped early`). A worker blocked on
-  a full pipe is ended by that kill, so the run cannot hang, and no recorded group outlives it.
-- **Outside R6 until decided** (`work/todo.md`): an interrupt during `--mutate` or a golden-case run behaves as
-  today (no record, no handler), and a group whose id is reused within one 100 ms poll after it empties could be
-  signalled by the handler, and at four or more nested run levels a middle run's own interrupt misses groups more
-  than two run levels below it (the outermost interrupt ends them).
-- **A FIFO at fd 3 that is not the record**, inside a run: it receives `+pid`/`-pid` lines. This is accepted: inside
-  a run, fd 3 belongs to the runner, and a test that opens its own FIFO there gets lines it did not ask for, not lost
-  data.
+- **Signal handler correctness** (security-adjacent: it kills process groups). It signals only groups this process
+  created; a leader not yet reaped keeps its id from reuse, and after reaping the handler sends only `kill(-g, 0)`
+  probes and the post-grace SIGKILL to a group it has just seen non-empty, so a reused id is not signalled in the
+  normal course. Runtime C tests (forward, grace kill, inherited ignore, empty list) plus the R6 acceptance run
+  with nested timed children on macOS and Linux.
+- **Behaviour change for every program** (decision 2026-12-03-016): a Bayān program with a timed child running now
+  ends that child on SIGINT, SIGTERM, SIGHUP or SIGQUIT and exits by the signal; before, the child kept running. A
+  forwarded SIGQUIT makes a timed child with the default action dump core (a `core` file in its working directory
+  where `ulimit -c` allows), which may take longer than the grace. `run/` cases cover it,
+  and the progress log names it.
+- **Linux fork path** for every timed child: `run/` cases cover timeout and kill on both paths; the runtime C tests
+  run on Linux (VM) and macOS.
+- **Watcher early exit**: the script's `kill -TERM 0` step (Approach); the driver reports the run as failed
+  (`test: the progress watcher stopped early`).
+- **Worker `sh` leaves the foreground group**: signals the terminal sends to the foreground group and the runtime
+  does not forward no longer reach the workers. `^Z` (SIGTSTP) stops the driver while workers run on until it is
+  resumed; a descendant that opens `/dev/tty` or calls `tcsetattr` (a `--mutate --run` command, `sudo`) gets
+  SIGTTIN/SIGTTOU and stops, and the run waits until interrupted. Test and mutation commands must not use the
+  terminal; the progress log names it.
+- **Pool children start with SIGINT and SIGQUIT ignored**, as background jobs of `sh` (golden workers' children
+  already do today); on Windows and in the pre-029 serial loop they did not. A test that relies on receiving SIGINT
+  behaves differently in a pool run, and such a child does not forward SIGINT (decision 016 item 3); SIGTERM still
+  reaches it.
+- **Outside R6** (decision 2026-12-03-016): on macOS, a parent killed with SIGKILL (a worker killed by OOM) leaves
+  its timed children running until their timeouts, and on Linux it leaves their non-leader group members; a process
+  left in a group after its leader was reaped in the normal course; a non-Bayān child that leaves its group.
+- **Grace across levels** (N2, open): every level counts its grace from its own receipt, and a child level receives
+  the signal a few ms after its parent, so the parent's SIGKILL reaches a forwarding child before that child sends
+  its own SIGKILL. A process two or more levels down that ignores SIGTERM then survives the SIGKILL pass.
 - **drvfs lock detection**: when `statfs` is unknown, treat the lock as not holding (Q4, conservative).
 - **Memory** (`docs/memory-leaks.md`): result files are read one at a time, and a block's captured output keeps
   today's cap.
@@ -215,7 +228,7 @@ workers nor the children; the driver has to end them itself.
 | R3 | Windows |
 | R4 | Results by file, source-order print |
 | R5 | Progress |
-| R6 | Interrupt record, Windows Job Object |
+| R6 | Interrupt forwarding, worker `sh` in its own group, Windows Job Object |
 | R7 | `Test.tempDir()`, lock, `{tmp}` |
 | R8 | `@serial` |
 | R9 | std tests |
@@ -249,3 +262,23 @@ Law candidates:
   and an undocumented compiler flag (CLI surface anyone can pass). Flips if `extern c` lowering is scheduled before
   029 lands, or if code outside the driver needs these functions (then they are public API and belong to 027 or an
   `Os` module).
+- **N2 (open, 2026-12-03): the grace across levels.** Found by the review of decision 016. Each level SIGKILLs the
+  groups it created when its grace ends, and a parent's grace ends a few ms before its child's, because the child
+  received the signal later. So the parent kills a forwarding child before that child kills a process below it that
+  ignores SIGTERM (`sh -c 'trap "" TERM; sleep 100'` started by a test child's own timed child). On macOS that
+  process runs on; on Linux a leader dies by `PR_SET_PDEATHSIG`, other group members run on.
+
+  Options:
+  - **(a) One fixed grace (1 s) everywhere; record the limit.** A process that honours SIGTERM ends at any depth
+    within R6's 2 s; one that ignores it is ended only when it is a direct child's group member or, on Linux, a
+    leader. Smallest.
+  - **(b) Grace shrinks with depth, depth read from the process tree.** At the first spawn the runtime counts its
+    own ancestors (Linux `/proc/<pid>/stat`, macOS `sysctl` `KERN_PROC_PID`), and its grace is
+    `max(200 ms, 1800 ms - 100 ms x ancestors)`. A child always has one ancestor more than its parent, so the deeper
+    level always kills first, with no pipe, descriptor or variable. Costs: one walk per process, a 100 ms margin per
+    level that heavy load could eat, and past about 16 levels every grace is the 200 ms floor again.
+  - **(c) Return to the record (decision 015 item 4).** One process sees every group and stops them all first; it
+    brings back the run-kind, reuse and depth limits 016 removed.
+
+  Dispatcher's pick: (a) meanwhile (conservative, built that way unless the owner picks otherwise); (b) if the
+  owner wants R6 to hold for processes that ignore SIGTERM.

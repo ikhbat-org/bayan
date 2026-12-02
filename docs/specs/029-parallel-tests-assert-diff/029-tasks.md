@@ -2,7 +2,7 @@
 
 Status: draft
 Release: unscheduled (after spec 020 and the build-cache key task; before spec 027)
-Sources: `./029-spec.md`; `./029-plan.md` (N1 decided 2026-12-03)
+Sources: `./029-spec.md`; `./029-plan.md` (N1 decided 2026-12-03; interrupts per decision 2026-12-03-016)
 
 Plan: ./029-plan.md
 
@@ -23,16 +23,27 @@ land in separate commits.
 - [ ] T4 `Rt.Internal.lockFile`/`tryLockFile` with the drvfs/Windows "does not hold" answer — files:
   `runtime/bayan-rt.c`, builtins, `bootstrap/` — covers: R7 (Q4) — done when: a held lock refuses a second process,
   and an unknown `statfs` type reports not-holding.
-- [ ] T5 Process-group record: fd 3 pipe, `+pid` before `setpgid` in `byn_fork_exec`, `-pid` after `waitpid` only
-  once the group is empty, each line also to fd 4 and fd 5 when each is a valid record, the fork path taken when the
-  record is open; the record mark (fd 3 is a FIFO and `BAYAN_TEST_RUN_ID` is set) — files: `runtime/bayan-rt.c`,
-  `bootstrap/` — covers: R6 — done when: `run/` cases for timed children pass (golden runs open no record: the
-  `posix_spawnp` path), and C tests on the fork path read the expected `+`/`-` lines at fd 3, 4 and 5, show a leader that leaves
-  `sleep &` behind gets no `-pid`, and show a `3>file` descriptor or an unset run id gets no line and keeps
-  `posix_spawnp`.
-- [ ] T6 `Rt.Internal.installInterrupt` (SIGINT handler; Windows Job Object) — files: `runtime/bayan-rt.c`, builtins,
-  `bootstrap/` — covers: R6 — done when: a C test sends SIGINT to a driver stand-in with nested timed children and no
-  process outlives it; other programs' SIGINT behaviour is unchanged (existing `run/` cases).
+- [ ] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
+  SIGQUIT blocked from before `fork`/`posix_spawnp` until the entry is written (child mask restored on the fork
+  path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the reap and the removal in one blocked step (`runGroup` waits
+  with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
+  unreaped-timeout path (`bayan-rt.c:4415`, `:4458`) and `BYN_WAIT_FAILED`; the handler (`sa_mask` holding all four
+  signals; forward, wait until each leader is reaped (`ECHILD` counts as reaped) and its group empty, SIGKILL after
+  the grace (plan N2) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
+  installed at the first entry unless the signal is ignored; `byn_fork_exec` skips `chdir` when `dir` is NULL; on
+  Linux every timed child forks with `PR_SET_PDEATHSIG` and the `getppid` check — files: `runtime/bayan-rt.c`,
+  `bootstrap/` — covers: R6 — done when: runtime C tests on macOS and Linux show: each of the four signals to a
+  parent with a sleeping timed child ends the child and the parent dies by that signal; a child ignoring the signal
+  is killed after the grace, within 2 s; a second signal during the grace kills at once; a leader reaped elsewhere
+  (`ECHILD`) does not hang the handler; a parent started with SIGINT ignored does not forward SIGINT; a parent whose
+  timed child already finished, or timed out unreaped, dies by the signal as before with an empty list; on Linux, a
+  parent killed with SIGKILL takes its timed child (the leader) with it; and the existing `run/` cases for timeout
+  and kill pass on both paths.
+- [ ] T6 `Rt.Internal.runGroup` and the Windows Job Object per timed child — files: `runtime/bayan-rt.c`, builtins,
+  emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
+  listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
+  a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
+  when the parent exits. No Windows runtime change.
 
 ## Parallel runner
 - [ ] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
@@ -40,20 +51,20 @@ land in separate commits.
   R10 — done when: the report of `--jobs 4` equals `--jobs 1` (a pool of one) on macOS and Linux, and equals the
   in-process loop's report on wp1 (Windows), on a package with pass/fail/pending/timeout blocks; `--changed`,
   `--only`, `--json` and the coverage merge match a serial run; a worker killed mid-block still writes `done-<k>`,
-  its claimed block is reported failed with the exit status, and its orphaned test child is ended at the run's end.
+  and its claimed block is reported failed with the exit status. A worker killed with SIGKILL on macOS leaves its
+  timed children until their timeouts end (plan Risks, outside R6); not tested.
 - [ ] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
-- [ ] T9 Interrupt wiring in the driver (descriptor order: fd 5, fd 4 (`/dev/null` on both at top level), pipe at
-  fd 3, then the rest; the fixed script shape with the serial worker; `sh` started by `Rt.Internal.runGroup` in its
-  own process group; watcher ignores SIGTTOU, drains to `groups`, prunes empty groups, runs until `finished` and
-  fails the run if it stops early; handler stops, drains until empty, then kills; groups left at a normal finish
-  are ended) — files:
-  `src/driver/test.byn`, `runtime/bayan-rt.c` (`runGroup`), builtins, `bootstrap/` — covers: R6 — done when: the R6
-  acceptance run (sleeping blocks, `@serial` blocks and `--jobs 1` alike, plus timed children, SIGINT) leaves no
-  process on macOS and Linux, a SIGINT sent to `bayan test` alone leaves its caller running, a nested `bayan test`
-  child's timed grandchildren are ended by the outer interrupt (three run levels: also by the middle run's own
-  interrupt), a pipe the caller left at fd 4 receives nothing, and a tty run under `stty tostop` does not stop.
+- [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
+  `Rt.Internal.runGroup` in the test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s `t13Workers`;
+  the watcher ignores SIGTTOU, runs until `finished`, and on an early exit the script runs
+  `[ -e finished ] || kill -TERM 0` before `wait` and the run fails) — files: `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, `bootstrap/` —
+  covers: R6 — done when: the R6 acceptance run (sleeping blocks, `@serial` blocks and `--jobs 1` alike, plus timed
+  children, SIGINT) leaves no process within 2 s on macOS and Linux; the same holds for a golden run with `--jobs 4`
+  and a `--mutate` run with external workers; a SIGINT sent to `bayan test` alone leaves its caller running; a
+  nested `bayan test` child's timed grandchildren are ended at three run levels (SIGTERM-ignoring processes at
+  depth per the N2 outcome); and a tty run under `stty tostop` does not stop.
 - [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
