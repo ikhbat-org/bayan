@@ -1,0 +1,4 @@
+error BYN2241: `Feet` and `the built-in suffix `f`` both use the symbol `f`
+
+  1 │ unit Feet(f): i64
+    │           ^

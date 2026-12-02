@@ -1,0 +1,4 @@
+error BYN2204: constant arithmetic overflows `Nanoseconds`
+
+  1 │ const big: Nanoseconds = 9_223_372_037s
+    │                          ^^^^^^^^^^^^^^

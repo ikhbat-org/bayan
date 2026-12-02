@@ -1,34 +1,34 @@
 == tests/cases/run/millis.byn
-129..283 blockStmt
-135..154 localDecl
-143..154 callExpr
-150..153 literalExpr integer
-159..186 localDecl
-175..186 callExpr
-182..185 literalExpr integer
-191..209 exprStmt
-191..209 callExpr
-197..208 interpolatedExpr
-200..206 callExpr
-204..205 nameExpr
-191..209 callExpr
-214..232 exprStmt
-214..232 callExpr
-220..231 interpolatedExpr
-223..229 binaryExpr eq right 228..229
-223..224 nameExpr
+135..313 blockStmt
+141..166 localDecl
+149..166 callExpr
+162..165 literalExpr integer
+171..210 localDecl
+193..210 callExpr
+206..209 literalExpr integer
+215..233 exprStmt
+215..233 callExpr
+221..232 interpolatedExpr
+224..230 callExpr
 228..229 nameExpr
-214..232 callExpr
-237..263 exprStmt
-237..263 callExpr
-243..262 interpolatedExpr
-246..260 binaryExpr eq right 251..260
-246..247 nameExpr
-251..260 callExpr
-258..259 literalExpr integer
-237..263 callExpr
-268..281 exprStmt
-268..281 callExpr
-274..280 interpolatedExpr
-277..278 nameExpr
-268..281 callExpr
+215..233 callExpr
+238..256 exprStmt
+238..256 callExpr
+244..255 interpolatedExpr
+247..253 binaryExpr eq right 252..253
+247..248 nameExpr
+252..253 nameExpr
+238..256 callExpr
+261..293 exprStmt
+261..293 callExpr
+267..292 interpolatedExpr
+270..290 binaryExpr eq right 275..290
+270..271 nameExpr
+275..290 callExpr
+288..289 literalExpr integer
+261..293 callExpr
+298..311 exprStmt
+298..311 callExpr
+304..310 interpolatedExpr
+307..308 nameExpr
+298..311 callExpr

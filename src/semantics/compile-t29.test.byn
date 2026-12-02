@@ -118,6 +118,22 @@ test "compile t29: std imports with no std and imported twice" {
     assert t29s1Diags(in twice) == "BYN2006 `m` is declared twice\n"
 }
 
+test "compile t29: a local unit symbol an imported public unit uses is BYN2241 (spec 028 R5)" {
+    let expected = "BYN2241 `Grams` and `Gallons` both use the symbol `g`\n"
+    var before = List<StdSource>()
+    before.append(StdSource { path: "w/a.byn", text: "public unit Grams(g): i64\n" })
+    let first = t29s1CompileStd("import std.w\nunit Gallons(g): i64\n\nvoid main() {}\n", from: move before)
+    assert t29s1Diags(in first) == expected
+    var after = List<StdSource>()
+    after.append(StdSource { path: "w/a.byn", text: "public unit Grams(g): i64\n" })
+    let second = t29s1CompileStd("unit Gallons(g): i64\nimport std.w\n\nvoid main() {}\n", from: move after)
+    assert t29s1Diags(in second) == expected
+    var hidden = List<StdSource>()
+    hidden.append(StdSource { path: "w/a.byn", text: "unit Grams(g): i64\n" })
+    let unexported = t29s1CompileStd("import std.w\nunit Gallons(g): i64\n\nvoid main() {}\n", from: move hidden)
+    assert t29s1Diags(in unexported) == ""
+}
+
 test "compile t29: a file replaced twice" {
     let c = t29s1Compile("void main() {}\n")
     let once = withFile(in c, from: t29s1Source("b.byn", from: "i64 two() => 2\n"))
@@ -208,4 +224,35 @@ test "compile t29: more main signatures, aliases twice and top-level values in a
 
         """
     assert sb.finish() == expected
+}
+
+/// `text` compiled as `a.byn` for build target `target`.
+Ctx t33Compile(string text, for string target) uses alloc, clock, fs {
+    var sources = List<lexer.SourceText>()
+    sources.append(t29s1Source("a.byn", from: text))
+    return create(from: move sources, at: ".", by: CompilationOptions { target: target })
+}
+
+test "compile t33: `Uptime.now()` needs a target with a suspend-counting clock (spec 028 R16)" {
+    let uptime = "import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n"
+    let wasm = t33Compile(uptime, for: "wasm32")
+    assert t29s1Diags(in wasm) == "BYN4003 target `wasm32` has no monotonic clock that counts suspend time\n"
+    assert t29s1Diags(in t33Compile(uptime, for: "linux-x64")) == ""
+    assert t29s1Diags(in t33Compile("void main() {\n    print(\"a\")\n}\n", for: "wasm32")) == ""
+}
+
+// Law=L058: No silent clock fallback
+test "L058: `Uptime.now()` fails with BYN4003 on every target outside linux, macos and windows" {
+    let uptime = "import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n"
+    let refused = [
+        "wasm32", "wasi-wasm32", "plain", "freebsd-x64", "netbsd-arm64", "openbsd-x64", "android-arm64", "ios-arm64",
+        "darwin-arm64", "win-x64", "Linux-x64", "MACOS-arm64", "linuxx-x64", "-x64", "emscripten-wasm32",
+    ]
+    for target in refused {
+        let c = t33Compile(uptime, for: target)
+        assert t29s1Diags(in c) == $"BYN4003 target `{target}` has no monotonic clock that counts suspend time\n"
+    }
+    for target in ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"] {
+        assert t29s1Diags(in t33Compile(uptime, for: target)) == ""
+    }
 }

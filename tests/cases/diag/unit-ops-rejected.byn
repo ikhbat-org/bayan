@@ -1,0 +1,7 @@
+void main() {
+    var t = 2s
+    let a = 2s * 3s
+    let b = 10s / 2
+    let c = 10s % 3s
+    t *= 2
+}

@@ -1,1 +1,1 @@
-{"code":"BYN2202","severity":"error","file":"input.byn","span":{"start":116,"end":117,"line":3,"column":21,"endLine":3,"endColumn":22},"message":"expected `Millis`, found `i32`","label":null,"help":null,"fixes":[]}
+{"code":"BYN3203","severity":"error","file":"input.byn","span":{"start":134,"end":135,"line":3,"column":27,"endLine":3,"endColumn":28},"message":"`5` has no unit; `Milliseconds` needs a unit literal","label":null,"help":"write `5ms`","fixes":[{"span":{"start":134,"end":135,"line":3,"column":27,"endLine":3,"endColumn":28},"replacement":"5ms"}]}

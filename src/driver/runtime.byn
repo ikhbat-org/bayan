@@ -9,7 +9,7 @@ const runtimeHeader: string = """/* Bayan runtime: the C support every compiled 
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 4
+#define BYN_RUNTIME_VERSION 5
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -448,7 +448,7 @@ byn_str* byn_args(int* argc, char** argv);
 #define BYN_IO_IS_DIRECTORY 9u
 /* detail-carrying: writes *detail (the signal number), field 0 of `IoError.signaled(i32 signal, string stdout, string stderr)`. */
 #define BYN_IO_SIGNALED 10u
-/* `IoError.timeout(Millis after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
+/* `IoError.timeout(Duration after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
  * captured streams are in `*out`, as for `BYN_IO_SIGNALED`. */
 #define BYN_IO_TIMEOUT 11u
 /* `Utf8Error.invalidSequence(i64 at)`: no runtime detail; `bynh_utf8_decode` writes it. */
@@ -519,6 +519,9 @@ uint32_t byn_io_run_batch(byn_str path, const byn_str* args, int64_t nargs, byn_
 /* `Io.stdout.write` (fd 1, buffered with print) and `Io.stderr.write` (fd 2). No newline. */
 void byn_io_write(int32_t fd, byn_str s);
 int64_t byn_io_monotonic_nanos(void);
+/* `Uptime.now()`: nanoseconds of the clock that counts through sleep (Linux CLOCK_BOOTTIME, macOS mach_continuous_time,
+ * Windows QueryInterruptTimePrecise); panics if it cannot be read. Defined on Linux, macOS and Windows only. */
+int64_t byn_uptime_now(void);
 /* `Io.randomU64`: 8 bytes from the operating system's CSPRNG (the hash seed's source); panics if it cannot be read. */
 uint64_t byn_io_random_u64(void);
 
@@ -663,6 +666,7 @@ const runtimeSource: string = """/* Bayan runtime implementation. See bayan-rt.h
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
+#include <mach/mach_time.h>
 #include <xlocale.h>
 #endif
 #ifdef _WIN32
@@ -5170,6 +5174,33 @@ int64_t byn_io_monotonic_nanos(void) {
     return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
 #endif
 }
+
+#if defined(__linux__)
+int64_t byn_uptime_now(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) byn_panic("cannot read the uptime clock", NULL, 0);
+    return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+}
+#elif defined(__APPLE__)
+int64_t byn_uptime_now(void) {
+    /* The timebase is read on each call, so there is no shared state to initialize. */
+    mach_timebase_info_data_t tb;
+    if (mach_timebase_info(&tb) != KERN_SUCCESS || tb.denom == 0) byn_panic("cannot read the uptime clock", NULL, 0);
+    uint64_t t = mach_continuous_time();
+    return (int64_t)(t / tb.denom * tb.numer + t % tb.denom * tb.numer / tb.denom);
+}
+#elif defined(_WIN32)
+int64_t byn_uptime_now(void) {
+    /* Looked up at run time from System32: x86_64-windows-gnu links it only with -lapi-ms-win-core-realtime-l1-1-1. */
+    typedef VOID WINAPI byn_interrupt_time_fn(PULONGLONG t);
+    HMODULE realtime = LoadLibraryExW(L"api-ms-win-core-realtime-l1-1-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    byn_interrupt_time_fn* byn_query_interrupt_time = realtime ? (byn_interrupt_time_fn*)(void (*)(void))GetProcAddress(realtime, "QueryInterruptTimePrecise") : NULL;
+    if (!byn_query_interrupt_time) byn_panic("cannot read the uptime clock", NULL, 0);
+    ULONGLONG t;
+    byn_query_interrupt_time(&t);
+    return (int64_t)t * 100;
+}
+#endif
 
 byn_time byn_time_now(void) {
 #ifdef _WIN32

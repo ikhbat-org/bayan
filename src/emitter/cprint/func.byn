@@ -863,6 +863,10 @@ string debug(ref CCtx cc, from ref Ctx c, for Type type, at string v, to string 
         )
         return $"{quoted}({w}, {v});"
     }
+    // `Uptime` has no display; its debug view is `Uptime(<n> ns)` (spec 028 D-U9).
+    if type == semantics.builtinType(.uptime) {
+        return $"byn_w_str({w}, {stringLiteral("Uptime(")}); byn_w_i64({w}, {v}); byn_w_str({w}, {stringLiteral(" ns)")});"
+    }
     return format(ref cc, from: ref c, for: type, at: v, to: w) if semantics.kindOf(type) != .structType
     let s = type & 0xFFFFFFFF
     let into = formatInto(ref c, for: s)

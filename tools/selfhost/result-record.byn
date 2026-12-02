@@ -97,7 +97,7 @@ List<string> outLines(string text) uses alloc {
 /// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
 /// Copied verbatim from result-cache.byn, where it is file-local.
 string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
-    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: 600s) catch switch {
         IoError e => {
             why = $"`{program}` cannot run in {dir}: {e}"
             return ""
@@ -320,7 +320,7 @@ string exeRefusal(string exe) uses alloc, process {
     let hint = "this tool builds nothing; build the driver first (scripts/bootstrap-build.sh) and set BAYAN_EXE to it"
     return $"result-record: BAYAN_EXE is not set; {hint}" if exe == ""
     let args: List<string> = ["-c", "test -f \"$1\" && test -x \"$1\"", "sh", exe]
-    let r = Io.run("sh", args.span, timeout: Millis(60000)) catch {
+    let r = Io.run("sh", args.span, timeout: 60s) catch {
         return $"result-record: BAYAN_EXE={exe} cannot be checked; {hint}"
     }
     return "" if r.exitCode == 0
@@ -398,7 +398,7 @@ struct PartRun {
 
 /// `program args` run in `top` with the environment overrides `env`, bounded by `limit` ms.
 PartRun partRun(string program, by List<string> args, at string top, as Map<string, string?> env, until i64 limit) uses alloc, process {
-    let r = Io.run(program, args.span, directory: top, env: env, timeout: Millis(limit)) catch switch {
+    let r = Io.run(program, args.span, directory: top, env: env, timeout: Milliseconds(limit)) catch switch {
         IoError e => {
             return PartRun { code: -1, text: $"`{program}` did not run to its end in {top}: {e}" }
         }
@@ -419,7 +419,7 @@ List<string> verbatimLines(string text) uses alloc {
 bool rootExited(string trace, until i64 limit) uses alloc, process {
     let script = "pid=$(head -n 1 \"$1\" | sed 's/ .*//'); [ -n \"$pid\" ] && grep -Eq \"^$pid +[+]{3} (exited with|killed by) \" \"$1\""
     let args: List<string> = ["-c", script, "sh", trace]
-    let r = Io.run("sh", args.span, timeout: Millis(limit)) catch { return false }
+    let r = Io.run("sh", args.span, timeout: Milliseconds(limit)) catch { return false }
     return r.exitCode == 0
 }
 
@@ -485,7 +485,7 @@ i32 recordRun(Asked asked, at string root, by string tracer, as string store, th
         Io.createDirectory(keep) catch {}
         let kept = Path.combine(keep, keptName(asked.part, at: asked.shard))
         let moveArgs: List<string> = ["-f", trace, kept]
-        let r = Io.run("mv", moveArgs.span, timeout: Millis(partLimit)) catch {
+        let r = Io.run("mv", moveArgs.span, timeout: Milliseconds(partLimit)) catch {
             lines.append($"result-record: cannot keep the trace: `mv` cannot run")
             gone(logs)
             return code
@@ -537,7 +537,7 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     let saved = Path.combine(logs, "verify.out")
     let tool = Path.combine(top, "tools/selfhost/result-cache.byn")
     let verify: List<string> = ["-c", "out=$1; shift; exec \"$@\" >\"$out\"", "sh", saved, exe, "run", tool, "--", "verify", part, trace, top, logs]
-    let v = Io.run("sh", verify.span, directory: top, timeout: Millis(limit)) catch switch {
+    let v = Io.run("sh", verify.span, directory: top, timeout: Milliseconds(limit)) catch switch {
         IoError e => {
             lines.append($"result-record: {exe} cannot run verify in {top}: {e}")
             return 2
@@ -702,7 +702,7 @@ test "a part not among the five is a usage error, exit 2, before anything runs (
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
     let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "nosuch"]
-    let r = Io.run(exe, run.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(outLines(r.stdout).length == 1)
@@ -902,7 +902,7 @@ test "the trace holds the compiler's reads though the user's program cache alrea
     var warm: Map<string, string?> = []
     warm["BAYAN_CACHE"] = Path.combine(top, "user-cache")
     let control: List<string> = [Path.combine(top, "scripts/test.sh"), "--only", "golden"]
-    let c = Io.run("bash", control.span, directory: top, env: warm, timeout: Millis(60000)) catch { panic("cannot run bash") }
+    let c = Io.run("bash", control.span, directory: top, env: warm, timeout: 60s) catch { panic("cannot run bash") }
     assert(c.exitCode == 0)
     assert(!read(Path.combine(top, "reads.log")).contains("runtime/fake.h"))
     var lines = List<string>()
@@ -933,7 +933,7 @@ test "off Linux or without strace the run says what is missing in one line, exit
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
     let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden"]
-    let r = Io.run(exe, run.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(outLines(r.stdout).length == 1)
@@ -992,7 +992,7 @@ test "the part's reads of its fresh BAYAN_CACHE are not undeclared; a read of an
     let exe = Env.get("BAYAN_EXE") ?? ""
     let top = Fs.realPath(other) catch { panic($"cannot resolve {other}") }
     let wide: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(keptOf(other), "golden.trace"), top, Path.combine(top, "tmp")]
-    let v = Io.run(exe, wide.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    let v = Io.run(exe, wide.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(v.stdout)
     assert(v.exitCode == 2)
     assert(v.stdout.contains("only the recorder's own scratch"))
@@ -1011,7 +1011,7 @@ test "a read through a symlink the part made in its scratch is judged as the fil
     for step in ["init -q", "add docs/secret.md"] {
         var args: List<string> = ["-C", root]
         for word in step.parts(by: " ") { args.append($"{word}") }
-        let r = Io.run("git", args.span, timeout: Millis(60000)) catch { panic("cannot run git") }
+        let r = Io.run("git", args.span, timeout: 60s) catch { panic("cannot run git") }
         assert(r.exitCode == 0)
     }
     // the links' own calls as a real strace records them: made, lstat'd, read as links, stat'd without following
@@ -1036,7 +1036,7 @@ test "a relative BAYAN_EXE with another root still runs verify, exit 0, 1 or 2 (
     // a path relative to this process's directory (the repo), not to the root the part and verify run in
     let link = Path.combine(Path.combine("tmp", "result-record-test"), "relative-exe-bayan")
     let args: List<string> = ["-sf", Path.fullPath(Env.get("BAYAN_EXE") ?? ""), link]
-    let r = Io.run("ln", args.span, timeout: Millis(60000)) catch { panic("cannot run ln") }
+    let r = Io.run("ln", args.span, timeout: 60s) catch { panic("cannot run ln") }
     assert(r.exitCode == 0)
     var why = ""
     let caller = callerNames(to: ref why)
@@ -1183,13 +1183,13 @@ test "a --shard that is not i/n with 1 <= i <= n <= 64 is a usage error, exit 2,
     let cases: List<string> = ["0/4", "5/4", "x", ""]
     for shard in cases {
         let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard", shard]
-        let r = Io.run(exe, run.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+        let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
         print(r.stdout)
         assert(r.exitCode == 2)
         assert(outLines(r.stdout).length == 1 && r.stdout.startsWith("usage: "))
     }
     let missing: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard"]
-    let m = Io.run(exe, missing.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    let m = Io.run(exe, missing.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     assert(m.exitCode == 2 && m.stdout.startsWith("usage: "))
 }
 

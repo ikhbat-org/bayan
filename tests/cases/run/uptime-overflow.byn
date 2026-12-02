@@ -1,0 +1,8 @@
+// Spec 028 R15: Uptime arithmetic traps on signed 64-bit overflow.
+import std.time
+
+void main() uses clock, console {
+    print("before")
+    let t = Uptime.now() + Nanoseconds(9_223_372_036_854_775_807)
+    print($"after {t == t}")
+}
