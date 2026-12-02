@@ -101,6 +101,7 @@ blocks of `src/driver/bounds.byn` (release gate, second line).
 | LOW | `land.sh` leaves `tmp/land-*`; `dotnet-diagnostic-*` sockets; old pre-v1 cache | cleanup script; todo |
 | — | Test result store (spec 020, `tools/selfhost/result-cache.byn`, `~/.cache/bayan-results` or `BAYAN_RESULT_CACHE_DIR`) | bounded by construction (R22): `BAYAN_RESULT_CACHE_MAX_MB` cap, 512 MB when unset, evicted least recently used across parts after every write; at most 8 entries per part; staging older than 24 h swept; entries written to staging and moved in by an atomic rename; the store root carries `CACHEDIR.TAG`; in the *Release gate* (the four `(R22)` blocks) |
 | — | Verifier run scratch (spec 020 T13, `tools/selfhost/result-record.byn`): `<root>/tmp/result-record/<part>.<nanos>/`, the full `strace -f` trace of a part (up to 3 h) and a fresh `BAYAN_CACHE` with its zig cache | bounded: the run removes its scratch when it ends (pass, fail, timeout, refusal), `--keep-trace <dir>` first moving the trace out; each run first removes scratch there older than 24 h; `tmp/result-record` holds a CACHEDIR.TAG; test blocks "the run's scratch is removed when it ends and tagged …" and "a trace with no exit of its root process …" |
+| — | MCP server (`tools/mcp/`, plan 021 T4): one process for a whole client session, its children and their output | bounded: each request is read and handled in its own arena (the reader keeps only its 64 KiB chunk; a line over 1 MiB is drained, not kept); children run through `Io.run` with `timeout:` (120 s, `test` 600 s), so each stream keeps its first and last 64 KiB; `tests/tooling/mcp/bound.sh`: 2,000 requests (`server/discover`, `tools/list`, `explain`) peak at 1,776 KB, within 1 MiB of 200 requests (bound 8 MiB; macOS arm64, 2026-12-02); in the *Release gate* (`scripts/release/memory-gate.sh`) |
 
 ## Release gate
 
@@ -113,6 +114,7 @@ these fail:
 "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks  # inputs hash skips links
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
 "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
+bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,000 requests under its peak RSS bound
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 
@@ -130,6 +132,9 @@ messages would add 32768, 131072 and 524288 KB: the growth stays flat as the cou
 keeping pages, not a message kept. Break: the server kept each message read in a list; the block failed in 6 of 8 runs at
 +32928 to +33248 KB on the reads; the 2 passes came under heavier memory pressure (swap 5.5 of 7 GB), the kept pages
 compressed out of the resident set that `ps` reads.
+
+The `tests/tooling/mcp/bound.sh` line is the bayan-mcp bound (plan 021 T4): it builds `tools/mcp/` with `$BAYAN_EXE` and runs
+2,000 requests through the server under `scripts/release/peak-rss.sh`, failing past 8 MiB or on 1 MiB of growth from 200 requests.
 
 The second line runs the `bound: ` test blocks of `src/driver/bounds.byn` (spec 019 T28, R9, R15): the bounds
 the C# bound tests checked before 019b, with the same numbers, measured by
