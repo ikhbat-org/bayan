@@ -6,7 +6,7 @@
 #      tmp/landed-worker-t028-* (landed 028 worker tmp/ copies; the gate logs inside were read).
 #   3. wp1 Debian WSL: the 020 T13 rerun clones ~/bayan-t13-d7aacc761, ~/bayan-t13-40e0a8627 and
 #      ~/bayan-t13-store-40e0a8627 (the golden trace in the 40e0a8627 clone was 14 GB on 2026-12-02). A clone with changes to
-#      tracked files is refused.
+#      tracked files, or one a running process names in its command line, is refused.
 # Kept on purpose: tmp/w020, tmp/w028 (criteria, dispatch scripts and logs the progress log cites).
 # usage: bash scripts/cleanup/unattended-2026-12-02.sh [--execute|-e] [--delete-worktree-scratch] [--delete-wp1-clones]
 #   Dry run by default. --execute acts on sections 1 and 2; section 3 also needs --delete-wp1-clones.
@@ -44,6 +44,7 @@ set -u
 act=$1
 for d in "$HOME/bayan-t13-d7aacc761" "$HOME/bayan-t13-40e0a8627" "$HOME/bayan-t13-store-40e0a8627"; do
   [ -d "$d" ] || { echo "skip:  $d gone"; continue; }
+  if pgrep -f -- "$d/" >/dev/null; then echo "keep:  $d (a process still runs from it)"; continue; fi
   if [ -d "$d/.git" ] && [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
     echo "keep:  $d (tracked files changed; compare by hand)"; continue
   fi
