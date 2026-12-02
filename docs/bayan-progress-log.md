@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-02 — ci 46829388485 on dev e83fc2634: four failure causes fixed (`fix/028-t5-goldens`, `fix/020-bar-test-env`, `fix/019-linux-driver-bound`).**
+  - Golden shards on all three OSes: 8 frozen `cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput` cases (124, 129–133, 135, 137) still expected `bynt_opt_millis` and `<n> ms`, and `sem/SelfhostSemanticsT17Tests/ExpressionMatches-62` still expected BYN2022 for `kg`; T49d had only regenerated files naming `Millis`. Regenerated from the tree, one DIVERGENCES row each (Q1309; spec 028 R17, R4), FREEZE rows rewritten; DIVERGENCES and expected files in separate commits (pre-commit, spec 019 R14). T5 class 761/761, T17-62 pass, all laws hold.
+  - `scripts/ci/result-cache-bar.test.sh` failed on CI only: CI exports `GITHUB_RUN_ID`, which suffixed the two-parts row; the test now unsets it.
+  - "bound: check of the driver stays under its plan 014 bound": Linux peaked at 561 MB against 560 (three runs on wp1, same figure on ubuntu); src/driver is 1,969,254 bytes. Bound 590 MB by the macOS rule (peak + 5%, next 10); `docs/memory-leaks.md` records it.
+  - wp1 golden shards 1/4 (strace recorder): WSL stopped answering (`WSAETIMEDOUT`) during shard 1; `wsl --terminate Debian` waits for the owner.
+
 - **2026-12-02 — 020 undeclared classes, wp1 rerun, diagdocs fix (`fix/020-declare-inputs`, `fix/diagdocs-regen`).**
   - wp1 scripts rerun at 79e7a1fa4: UNDECLARED 14421 → 161, all in classes `020-undeclared-classes.md` already names; UNRESOLVED 66380 = the known `F_DUPFD` fd-tracking gap. Golden stayed unverified: strace hit the 10800 s timeout and WSL hung past its 15 GB cap (Needs decision in the classes doc).
   - The rerun's two failing tests: `scripts/parity/run.test.sh` now unsets the recorder's `BAYAN_PARITY_DIR`; `gen-driver-files.test.sh` failed on dev itself (diagdocs.byn stale after 028's BYN2241 text), fixed by `fix/diagdocs-regen` (486f17464, bootstrap 4ab971946).
