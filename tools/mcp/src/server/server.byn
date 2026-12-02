@@ -446,6 +446,10 @@ public struct Server {
             args.append(code)
             return text(t, by: args)
         }
+        // An `only` such as `--help` would be read by `bayan test` as an option.
+        if t.name == "test" && given[1] && values[1].startsWith("-") {
+            return failure($"Invalid arguments: argument `only` must not start with `-`, not `{values[1]}`")
+        }
         let path = resolve(values[0], at: root) catch switch {
             .empty => return failure("Invalid arguments: argument `path` is empty"),
             .nul => return failure("Invalid arguments: argument `path` holds a NUL character"),
@@ -464,7 +468,8 @@ public struct Server {
     }
 
     /// `check`: the diagnostics, one JSON object per line of the child's stderr (spec: `--diagnostics json`), kept as the child wrote
-    /// them; anything on its stdout as `stdout`.
+    /// them; anything on its stdout as `stdout`. A line that is not a JSON object is skipped and `truncated` is true: `Io.run` keeps each
+    /// stream's first and last 64 KiB, so a long stderr has its `… N bytes omitted …` line and a cut line at either edge.
     Outcome check(ref this, Tool t, by in List<string> args) uses alloc, process {
         var printed = ""
         var errors = ""
@@ -475,15 +480,20 @@ public struct Server {
         w.writeStartObject()
         w.writeNumber(i64(code), for: "exitCode")
         w.writeStartArray(for: "diagnostics")
+        var truncated = false
         for part in errors.parts(by: "\n") {
             let line = $"{part}"
             continue if line.length == 0
-            let _ = transport.JsonDocument.parse(transport.bytesOf(line)) catch {
-                return failure($"`bayan check` wrote a diagnostic line that is not JSON: {line}\n{printed}{errors}")
+            if isDiagnostic(line) {
+                w.writeRawValue(line.bytes)
+            } else {
+                truncated = true
             }
-            w.writeRawValue(line.bytes)
         }
         w.writeEndArray()
+        if truncated {
+            w.writeBoolean(value: true, for: "truncated")
+        }
         if printed.length > 0 {
             w.writeString(printed, for: "stdout")
         }
@@ -546,6 +556,12 @@ public struct Server {
         }
         return failure($"`{shown}` exited with code {code}\n{printed}{errors}")
     }
+}
+
+/// Whether `line` is a JSON object, as each diagnostic line of `check --diagnostics json` is.
+bool isDiagnostic(string line) uses alloc {
+    let doc = transport.JsonDocument.parse(transport.bytesOf(line)) catch { return false }
+    return doc.kind(doc.root) is .object
 }
 
 /// Whether `code` is `BYN` and four ASCII digits.
@@ -742,6 +758,14 @@ test "an argument given as the text \"\\0\" is given: `path` reaches the path ch
     values[1] = ""
     let all = childArgs(allTools()[2], by: "/r/t.byn", from: values, at: given)
     assert(all.length == 2 && all[0] == "test" && all[1] == "/r/t.byn")
+}
+
+test "a diagnostic line is a JSON object: the capture's omitted-bytes line and a line cut at either edge are not" {
+    assert(isDiagnostic("{\"code\":\"BYN2001\",\"severity\":\"error\"}"))
+    assert(!isDiagnostic("… 1234 bytes omitted …"))
+    assert(!isDiagnostic("{\"code\":\"BYN2001\",\"sever"))
+    assert(!isDiagnostic("ity\":\"error\"}"))
+    assert(!isDiagnostic("12") && !isDiagnostic("[]"))
 }
 
 test "a tool code is BYN and four ASCII digits" {
