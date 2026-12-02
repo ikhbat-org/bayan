@@ -78,9 +78,37 @@ Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 
 - Key rows: (a) now. The declared-input rows stay as built and the lower reuse they give is accepted. Per-part keys (c) are the next 020 follow-up (`work/todo.md`); (b) is not taken.
 - Golden part verification: (b), shard it; the four-shard wp1 run (`tmp/w020/golden-shards.sh`) is recorded below when it ends.
 
+## Golden shards on wp1 (2026-12-02)
+
+`tmp/w020/golden-shards.sh`, four shards in the Debian WSL; every shard's traced or rerun test result passed. Logs: `/home/sy/bayan-t13-<sha>/tmp-record-golden.<i>of4.log` on wp1.
+
+| Shard | Commit | Seconds | UNDECLARED | UNRESOLVED |
+| --- | --- | --- | --- | --- |
+| 1/4 | e83fc2634 | 7465 | 7 | 96 |
+| 2/4 | 968397215 | 4293 | 1551 | 8 |
+| 3/4 | d4192238e | 8833 | 94 | 167 |
+| 4/4 | 64583a2cd | 4365 | 7 | 14 |
+
+Every UNDECLARED prefix falls in a class above; no new class.
+
+| Prefix | Shards | Count | Class |
+| --- | --- | --- | --- |
+| tmp/cli/<test>/… missing, read, created-then-read | 2, 3 | 915 missing + 72 read (2); 81 read + 6 created-then-read (3) | golden tmp/cli links (Needs decision) |
+| tmp/cache/v1/… read | 2 | 505 | class 3 |
+| tmp/golden-programs/<hash>/… read | 2 | 27 | class 3 |
+| tmp/p/<hash>, tmp/p/<hash>.case read | 2 | 13 | class 3: the per-case golden program scratch, hard-coded at src/driver/goldenprograms.byn:1895 |
+| .git read; tmp/.git, tmp/HEAD missing | 2 | 7; 3 | class 2 |
+| package.byn, build.zig, tmp/package.byn, tmp/build.zig, tmp/scaffold, tmp/racedir, tmp/output missing | all | 1–3 each | upward discovery lookups and probes of paths that do not exist (real undeclared, no row) |
+| tmp read (the directory), tmp/bootstrap-build/bayan-stage1/… read | all | 1 each | directory stat; the stage-1 compiler under test, which predates the run |
+| out/test created-then-read, probed-then-created | all | 1 each | test blocks probing a relative path (real undeclared, no row) |
+
+The tmp/cache, tmp/golden-programs and tmp/p rows appear only in shard 2; why the other shards' cases read none was not traced (a warm clone is the likely cause). Under decision 9 they stay undeclared until class 3's per-run directories exist.
+
+UNRESOLVED: `*at()` calls relative to a dir fd the trace does not open (shard 3: `N/tally`, `N/SHA256SUMS`, `N/BUILDINFO.json`, the T12 dist tests; shard 1: `N/program`, `N/arithmetic`; shard 2: six zig object files, `units.tsv`, `golden.log`). The same `F_DUPFD` verifier gap as the scripts part; they bar the part, which fails safe.
+
 ## Needs decision
 
-- Golden part verification. The traced golden run does not finish inside 10800 s on wp1 and pushes WSL past its memory cap. Options: (a) a longer timeout with fewer jobs; (b) shard the golden part and verify per shard; (c) record golden as unverified (it stays barred from the cache, which fails safe).
+- Golden part verification: decided (b), shard it (2026-12-02). Done above: all four shards finish inside the timeout with WSL under its cap.
 
 - .git (class 2), decided 2026-12-02 (above). The scripts-part tests that read the checkout's own .git need its real index or history, so a throwaway repo would test something else:
   - scripts/ci/bash32-parse.test.sh:124, scripts/ci/windows-paths.test.sh:36, scripts/ci/input-blobs.test.sh:15: `git ls-files` of the checkout (the tracked set is what they check).
