@@ -1,0 +1,4 @@
+error BYN2202: expected `Grams`, found `Seconds`
+
+  4 │     let w: Grams = 5s
+    │                    ^^

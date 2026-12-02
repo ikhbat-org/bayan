@@ -2899,7 +2899,7 @@ test "an exported case whose program never exits is timed out at the case limit,
     for a in ["-A", "-ww", "-o", "args="] {
         args.append(a)
     }
-    let ps = Io.run("ps", args.span, timeout: Millis(10000)) catch { panic("ps did not run") }
+    let ps = Io.run("ps", args.span, timeout: 10000ms) catch { panic("ps did not run") }
     goldenPrebuildClean(root)
     assert(exit == exitTestFailure && results.length == 2 && entries.length == 1)
     assert(results[0].status == "timed out" && results[0].detail.startsWith("timed out after 3 s"))

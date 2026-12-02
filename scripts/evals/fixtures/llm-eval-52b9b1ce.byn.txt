@@ -176,7 +176,7 @@ Step launch(
         args.span,
         directory: Path.combine(p.sample, "src"),
         env: env,
-        timeout: Millis(limitMs),
+        timeout: Milliseconds(limitMs),
     ) catch switch {
         .timeout(_, _, _) => return Step { limit: true },
         IoError e         => fail .failed(message: $"cannot start {p.launcher}: {e}"),

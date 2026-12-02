@@ -1,0 +1,7 @@
+// Spec 028 D-U9: Uptime's debug view is `Uptime(<n> ns)`; the count varies, so the case prints its shape.
+import std.time
+
+void main() uses clock, console {
+    let text = $"{Uptime.now(), as: .debug}"
+    print($"{text.startsWith("Uptime(") && text.endsWith(" ns)")}")
+}

@@ -139,7 +139,7 @@ List<string> outLines(string text) uses alloc {
 /// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
 /// Copied verbatim from result-cache.byn, where it is file-local.
 string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
-    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: 600s) catch switch {
         IoError e => {
             why = $"`{program}` cannot run in {dir}: {e}"
             return ""
@@ -304,7 +304,7 @@ string zigSkip() uses alloc {
 /// judging the store as before.
 string checkoutTop() uses alloc, process {
     let args: List<string> = ["rev-parse", "--show-toplevel"]
-    let r = Io.run("git", args.span, timeout: Millis(60000)) catch {
+    let r = Io.run("git", args.span, timeout: 60s) catch {
         return "."
     }
     if r.exitCode != 0 { return "." }
@@ -366,7 +366,7 @@ List<string> buildArgs(string scratch, from string rel, as string name) uses fs,
 string canaryBuild(string scratch, from string source, as string name, to ref string why) uses fs, alloc, process {
     let binary = Path.combine(scratch, name)
     let args = buildArgs(scratch, from: source, as: name)
-    let r = Io.run("cc", args.span, directory: scratch, timeout: Millis(600000)) catch switch {
+    let r = Io.run("cc", args.span, directory: scratch, timeout: 600s) catch switch {
         IoError e => {
             why = $"cc cannot run in {scratch}: {e}"
             return ""
@@ -385,7 +385,7 @@ string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
     let binary = Path.combine(scratch, "static-child")
     let source = probeSource("static-child.c")
     let staticArgs: List<string> = ["cc", "-static", source, "-o", binary]
-    let first = Io.run("zig", staticArgs.span, directory: scratch, timeout: Millis(600000)) catch switch {
+    let first = Io.run("zig", staticArgs.span, directory: scratch, timeout: 600s) catch switch {
         IoError e => {
             why = $"zig cannot run in {scratch}: {e}"
             return ""
@@ -393,7 +393,7 @@ string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
     }
     return binary if first.exitCode == 0
     let muslArgs: List<string> = ["cc", "-target", "x86_64-linux-musl", source, "-o", binary]
-    let second = Io.run("zig", muslArgs.span, directory: scratch, timeout: Millis(600000)) catch switch {
+    let second = Io.run("zig", muslArgs.span, directory: scratch, timeout: 600s) catch switch {
         IoError e => {
             why = $"zig cannot run in {scratch}: {e}"
             return ""
@@ -429,7 +429,7 @@ List<string> recordArgs(string scratch, at string trace, from string probe, by L
 string canaryRecord(string scratch, at string probe, by List<string> rest, to ref string trace) uses alloc, process {
     trace = Path.combine(scratch, "trace")
     let args = recordArgs(scratch, at: trace, from: probe, by: rest)
-    let r = Io.run("strace", args.span, directory: scratch, timeout: Millis(60000)) catch switch {
+    let r = Io.run("strace", args.span, directory: scratch, timeout: 60s) catch switch {
         IoError e => {
             return $"strace cannot run in {scratch}: {e}"
         }
@@ -447,7 +447,7 @@ List<string> canaryObserved(string trace, to ref string why) uses fs, alloc, pro
         return List<string>()
     }
     let run: List<string> = ["run", toolFile("tools/selfhost/result-cache.byn"), "--", "parse-trace", trace, toolFile(probeDir)]
-    let r = Io.run(exe, run.span, timeout: Millis(600000)) catch switch {
+    let r = Io.run(exe, run.span, timeout: 600s) catch switch {
         IoError e => {
             why = $"{exe} cannot run: {e}"
             return List<string>()
@@ -482,7 +482,7 @@ string canary(string kind, at string scratch, from string source, by List<string
 void linked(string dir, for string name, as string target) uses alloc, process {
     let path = Path.combine(dir, name)
     let args: List<string> = ["-s", target, path]
-    let r = Io.run("ln", args.span, timeout: Millis(60000)) catch { panic($"cannot run ln for {path}") }
+    let r = Io.run("ln", args.span, timeout: 60s) catch { panic($"cannot run ln for {path}") }
     panic($"ln -s {target} {path} exited {r.exitCode}") if r.exitCode != 0
 }
 
@@ -1206,7 +1206,7 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
         assert(why == "")
         let own = probeArgs(dir, by: rest)
         print($"{kind}: {probe} {shown(own)}")
-        let run = Io.run(probe, own.span, directory: dir, timeout: Millis(60000)) catch switch {
+        let run = Io.run(probe, own.span, directory: dir, timeout: 60s) catch switch {
             IoError e => {
                 print($"{kind}: {probe} cannot run in {dir}: {e}")
                 assert(false)
@@ -1257,7 +1257,7 @@ test "a parent probe whose child fails exits non-zero itself, off Linux too (R19
         if kind == "zig-static child" { rest.append(Path.combine(dir, "no-such-child")) }
         let own = probeArgs(dir, by: rest)
         print($"{kind}: {probe} {shown(own)} in a scratch nothing was placed in")
-        let run = Io.run(probe, own.span, directory: dir, timeout: Millis(60000)) catch switch {
+        let run = Io.run(probe, own.span, directory: dir, timeout: 60s) catch switch {
             IoError e => {
                 print($"{kind}: {probe} cannot run in {dir}: {e}")
                 assert(false)
@@ -1541,7 +1541,7 @@ test "prove judges the store against the checkout top, not the working directory
     let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-canary"), "subdir-store"))
     fresh(store)
     let run: List<string> = ["run", Path.fullPath("tools/selfhost/result-canary.byn"), "--", "prove", store]
-    let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: Millis(60000)) catch switch {
+    let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: 60s) catch switch {
         IoError e => {
             print($"{exe} cannot run in tools/selfhost: {e}")
             assert(false)
@@ -1592,7 +1592,7 @@ test "the smoke builds and runs every probe from a subdirectory of the checkout 
     assert(exe != "")
     let only = "every probe runs to exit 0 with the argv the recorder passes it, off Linux too (R19)"
     let run: List<string> = ["test", "--only", only, Path.fullPath("tools/selfhost/result-canary.byn")]
-    let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: Millis(600000)) catch switch {
+    let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: 600s) catch switch {
         IoError e => {
             print($"{exe} cannot run in tools/selfhost: {e}")
             assert(false)

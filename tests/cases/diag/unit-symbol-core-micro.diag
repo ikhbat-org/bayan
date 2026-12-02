@@ -1,0 +1,4 @@
+error BYN2241: `Micros` and `Microseconds` both use the symbol `us`
+
+  1 │ unit Micros(µs): i64
+    │             ^^

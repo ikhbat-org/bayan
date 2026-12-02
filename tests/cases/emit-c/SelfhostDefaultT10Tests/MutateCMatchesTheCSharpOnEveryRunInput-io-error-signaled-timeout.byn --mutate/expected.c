@@ -123,7 +123,7 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
 #line 8 "io-error-signaled-timeout.byn"
     if ((byn_mutant_is(5) ? (!(p_n == (byn_mutant_is(7) ? INT64_C(3) : (byn_mutant_is(8) ? INT64_C(1) : INT64_C(2))))) : (byn_mutant_is(6) ? (!(p_n == (byn_mutant_is(7) ? INT64_C(3) : (byn_mutant_is(8) ? INT64_C(1) : INT64_C(2))))) : (p_n == (byn_mutant_is(7) ? INT64_C(3) : (byn_mutant_is(8) ? INT64_C(1) : INT64_C(2))))))) {
 #line 8 "io-error-signaled-timeout.byn"
-        t1 = ((byn_err){ .code = UINT32_C(11), .p.e11 = { ((int64_t)INT64_C(200)), BYN_STR("", 0), BYN_STR("", 0) } });
+        t1 = ((byn_err){ .code = UINT32_C(11), .p.e11 = { byn_mul_i64(((int64_t)5), 1000000000, byn_file_0, 8), BYN_STR("", 0), BYN_STR("", 0) } });
 #line 8 "io-error-signaled-timeout.byn"
         return t1;
     }
@@ -189,7 +189,7 @@ void byn_main__report(int64_t p_n) {
                         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 20};
                         byn_writer* w = &wv;
                         byn_w_str(w, BYN_STR("timeout ", 8));
-                        byn_w_i64(w, l6_after); byn_w_str(w, BYN_STR(" ms", 3));
+                        byn_w_i64(w, (int64_t)(((int64_t)l6_after)));
                         byn_w_println(w);
                     }
                 }

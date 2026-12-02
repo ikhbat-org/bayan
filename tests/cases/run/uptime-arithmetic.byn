@@ -1,0 +1,17 @@
+// Spec 028 R14 and R15: two readings never go back, and Uptime arithmetic and comparison through deadline and elapsed.
+import std.time
+
+public Uptime deadline(Uptime start, by Seconds after) => start + after
+
+public Duration elapsed(Uptime end, from Uptime start) => end - start
+
+void main() uses clock, console {
+    let a = Uptime.now()
+    let b = Uptime.now()
+    print($"{b - a >= 0ns}")
+    let start = Uptime.now()
+    print($"{elapsed(deadline(start, by: 5s), from: start) == 5s}")
+    print($"{deadline(start, by: 5s) - 5s == start}")
+    print($"{start < deadline(start, by: 5s)}")
+    print($"{start == start}")
+}

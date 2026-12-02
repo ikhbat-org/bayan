@@ -15,6 +15,16 @@ struct TypeResolver {
     Map<string, Type> typeArgs = []
 }
 
+/// Whether `file` sees `Uptime` (spec 028 D-U1): it imports `std.time`, or it is one of `std.time`'s own files.
+public bool importsStdTime(ref Ctx c, from FileId file) {
+    let own = c.files[file].module
+    return true if own != -1 && c.modules[own].directory == "<std>/time"
+    for (_, m) in c.files[file].imports {
+        return true if c.modules[m].directory == "<std>/time"
+    }
+    return false
+}
+
 // ── Aliases as types (Q555) ──────────────────────────────────────────────────
 
 const t8AliasKind: i64 = 25
@@ -411,9 +421,9 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.time)
         }
-        if text == "Millis" {
+        if text == "Uptime" && importsStdTime(ref c, from: r.file) {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.millis)
+            return builtinType(.uptime)
         }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
@@ -1076,7 +1086,6 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "FormatSpec",
         "Symbol",
         "Time",
-        "Millis",
     ]
     for name in builtins {
         return name if t8Lower(name) == lower

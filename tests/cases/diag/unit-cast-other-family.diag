@@ -1,0 +1,4 @@
+error BYN2206: cannot convert `Seconds` to `Grams`
+
+  5 │     let w = Grams(s)
+    │             ^^^^^^^^

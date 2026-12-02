@@ -1,0 +1,7 @@
+// Spec 028 R13: Duration is core's Nanoseconds; pad needs no import and no `uses` clause.
+public Duration pad(Seconds s) => s + 250ms
+
+void main() {
+    print($"{pad(2s)}")
+    print($"{pad(2s) == 2_250_000_000ns}")
+}

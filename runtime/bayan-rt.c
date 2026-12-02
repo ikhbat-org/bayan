@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
+#include <mach/mach_time.h>
 #include <xlocale.h>
 #endif
 #ifdef _WIN32
@@ -4526,6 +4527,33 @@ int64_t byn_io_monotonic_nanos(void) {
     return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
 #endif
 }
+
+#if defined(__linux__)
+int64_t byn_uptime_now(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) byn_panic("cannot read the uptime clock", NULL, 0);
+    return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+}
+#elif defined(__APPLE__)
+int64_t byn_uptime_now(void) {
+    /* The timebase is read on each call, so there is no shared state to initialize. */
+    mach_timebase_info_data_t tb;
+    if (mach_timebase_info(&tb) != KERN_SUCCESS || tb.denom == 0) byn_panic("cannot read the uptime clock", NULL, 0);
+    uint64_t t = mach_continuous_time();
+    return (int64_t)(t / tb.denom * tb.numer + t % tb.denom * tb.numer / tb.denom);
+}
+#elif defined(_WIN32)
+int64_t byn_uptime_now(void) {
+    /* Looked up at run time from System32: x86_64-windows-gnu links it only with -lapi-ms-win-core-realtime-l1-1-1. */
+    typedef VOID WINAPI byn_interrupt_time_fn(PULONGLONG t);
+    HMODULE realtime = LoadLibraryExW(L"api-ms-win-core-realtime-l1-1-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    byn_interrupt_time_fn* byn_query_interrupt_time = realtime ? (byn_interrupt_time_fn*)(void (*)(void))GetProcAddress(realtime, "QueryInterruptTimePrecise") : NULL;
+    if (!byn_query_interrupt_time) byn_panic("cannot read the uptime clock", NULL, 0);
+    ULONGLONG t;
+    byn_query_interrupt_time(&t);
+    return (int64_t)t * 100;
+}
+#endif
 
 byn_time byn_time_now(void) {
 #ifdef _WIN32

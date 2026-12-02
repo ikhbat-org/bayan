@@ -1,0 +1,19 @@
+error BYN2208: `*` cannot be applied to `Seconds` and `Seconds`
+
+  3 │     let a = 2s * 3s
+    │             ^^^^^^^
+
+error BYN2208: `/` cannot be applied to `Seconds` and `i32`
+
+  4 │     let b = 10s / 2
+    │             ^^^^^^^
+
+error BYN2208: `%` cannot be applied to `Seconds` and `Seconds`
+
+  5 │     let c = 10s % 3s
+    │             ^^^^^^^^
+
+error BYN2208: `*` cannot be applied to `Seconds` and `i32`
+
+  6 │     t *= 2
+    │     ^^^^^^

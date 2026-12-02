@@ -425,7 +425,7 @@ string firstLine(string s) uses alloc {
 /// The stdout of `program args`, run in `dir` with `text` on stdin, its surrounding space stripped; "" with `why` set
 /// when it cannot start, times out or exits non-zero. The output is bounded (`timeout:` keeps 64 KiB a half).
 string output(string program, by List<string> args, at string dir, from string text, to ref string why) uses alloc, process {
-    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: Millis(600000)) catch switch {
+    let r = Io.run(program, args.span, directory: dir, input: text.bytes, timeout: 600s) catch switch {
         IoError e => {
             why = $"`{program}` cannot run in {dir}: {e}"
             return ""
@@ -2384,7 +2384,7 @@ i32 shadowRun(string snapshot, from string units, at string root, by string exe,
 /// when the trace cannot be read.
 string windowOf(string trace, at i64 skip, by ref string why) uses alloc, process {
     let args: List<string> = [$"if={trace}", $"bs={traceWindow}", $"skip={skip}", "count=1"]
-    let r = Io.run("dd", args.span, timeout: Millis(600000)) catch switch {
+    let r = Io.run("dd", args.span, timeout: 600s) catch switch {
         IoError e => {
             why = $"cannot read {trace}: {e}"
             return ""
@@ -3359,7 +3359,7 @@ void trackedWrites(string top, to ref TraceJudge judge, by ref string why) uses 
         let end = start + hashBatch < judge.writes.length ? start + hashBatch : judge.writes.length
         var args: List<string> = ["ls-files", "--"]
         for i in start..end { args.append(judge.writes[i]) }
-        let r = Io.run("git", args.span, directory: top, timeout: Millis(600000)) catch switch {
+        let r = Io.run("git", args.span, directory: top, timeout: 600s) catch switch {
             IoError e => {
                 why = $"git ls-files cannot run in {top}: {e}"
                 return
@@ -4537,7 +4537,7 @@ string t10Tool(string dir) uses alloc, env, process, console {
 
 /// A run of `program` with `args` and the environment changes `env`: its stdout then stderr, stripped, and its exit code.
 CliRun t10Run(string program, by List<string> args, as Map<string, string?> env) uses alloc, process {
-    let r = Io.run(program, args.span, env: env, timeout: Millis(600000)) catch { panic($"cannot run {program}") }
+    let r = Io.run(program, args.span, env: env, timeout: 600s) catch { panic($"cannot run {program}") }
     return CliRun { text: stripped($"{r.stdout}{r.stderr}"), code: r.exitCode }
 }
 
@@ -5523,7 +5523,7 @@ struct CliRun {
 CliRun cliRun(List<string> args) uses alloc, process, env {
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
-    let r = Io.run(exe, args.span, timeout: Millis(600000)) catch { panic($"cannot run {exe}") }
+    let r = Io.run(exe, args.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     return CliRun { text: $"{r.stdout}", code: r.exitCode }
 }
 

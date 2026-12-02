@@ -1,0 +1,17 @@
+// os: unix
+// A `timeout:` under a millisecond still limits the run: it reaches the runtime as 1 ms, never 0, and `.timeout` carries
+// the caller's `Duration` unrounded (spec 028 R17, D-U8).
+void main() fails IoError {
+    let script: string[2] = ["-c", "sleep 30"]
+    let r = Io.run("sh", script.span, timeout: 500us) catch switch {
+        .timeout(let after, _, _) => {
+            print($"timeout {after}")
+            return
+        },
+        IoError e => {
+            print($"io {e}")
+            return
+        },
+    }
+    print($"exit {r.exitCode}")
+}

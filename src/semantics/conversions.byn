@@ -17,10 +17,12 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return null
     }
     return .widen if kindOf(a) == .primitive && kindOf(t) == .primitive && isWidening(a, to: t)
+    return .toFinerUnit if isFinerUnit(ref c, for: t, as: a)
     if kindOf(t) == .optional {
         let inner = c.optionalTypes[typeIndex(t)]
-        if a == inner || implicit(ref c, from: a, to: inner) == .widen
-                || (kindOf(a) == .state && implicit(ref c, from: a, to: inner) == .identity) {
+        let lift = implicit(ref c, from: a, to: inner)
+        if a == inner || lift == .widen || lift == .toFinerUnit
+                || (kindOf(a) == .state && lift == .identity) {
             return .toOptional
         }
     }
@@ -134,6 +136,14 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     return .toFunction
 }
 
+/// Unit `f` is finer than unit `u` (spec 028 D-U4): one family, and `f`'s scale divides `u`'s and differs from it.
+bool isFinerUnit(ref Ctx c, for Type f, as Type u) {
+    return false if kindOf(f) != .unitType || kindOf(u) != .unitType
+    let fu = c.units[typeIndex(f)]
+    let uu = c.units[typeIndex(u)]
+    return fu.familyRoot == uu.familyRoot && fu.scale != uu.scale && uu.scale % fu.scale == 0
+}
+
 /// Lossless numeric widening; 64-bit `isize`/`usize` are assumed.
 bool isWidening(Type a, to Type t) {
     if isInteger(a) && isInteger(t) {
@@ -157,12 +167,11 @@ ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
     return .numericCast if isNumeric(a) && isNumeric(t)
     return .charToInteger if a == prim(.char) && isInteger(t)
     return .integerToChar if isInteger(a) && t == prim(.char)
-    return .widen if a == builtinType(.millis) && t == prim(.i64)
     return null
 }
 
 /// The type both operands of a binary operator convert to: the wider of the two when one widens to the
-/// other, or -1.
+/// other, the finer of two ordered units of one family (spec 028 D-U4), or -1.
 Type common(ref Ctx c, for Type a, as Type b) {
     return a if a == b
     return b if isError(a)

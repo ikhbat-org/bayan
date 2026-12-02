@@ -251,7 +251,7 @@ string t9ComputeIdentity(in List<string> compiler) uses alloc, clock, env, fs, p
     // 30 s, or the compile timeout when that is shorter (Toolchain.cs:207-208).
     let compile = t9CompileTimeout() / 1000000
     // Not a compiler that reports its version; its command stands in.
-    let r = Io.run(compiler[0], args.span, timeout: Millis(compile < 30000 ? compile : 30000)) catch switch {
+    let r = Io.run(compiler[0], args.span, timeout: Milliseconds(compile < 30000 ? compile : 30000)) catch switch {
         IoError e => return $"{ccJoin(in compiler)}\0{stamp}",
     }
     // Toolchain.cs:211, :217.
@@ -579,7 +579,7 @@ T9Runtime t9RuntimeIn(
     args.append("-o")
     args.append(obj)
     let limit = t9CompileTimeout() / 1000000
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Millis(limit)) catch switch {
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:444-446.
         .timeout(_, _, _) => return T9Runtime { result: NativeBuild { errors: t9TimedOut(limit), rejected: true } },
         // A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode` (Toolchain.cs:397-402).
@@ -695,7 +695,7 @@ NativeBuild t9CompileIn(
     // `CommandLineToArgvW` (program arguments) is in shell32.
     args.append(windows ? "-lshell32" : "-lm")
     let limit = t9CompileTimeout() / 1000000
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Millis(limit)) catch switch {
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:486-497.
         .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
         // A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode` (Toolchain.cs:440).

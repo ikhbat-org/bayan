@@ -1,0 +1,4 @@
+void main() {
+    var u = 2s
+    u += 500ms
+}

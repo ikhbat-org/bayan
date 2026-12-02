@@ -80,7 +80,7 @@ test "conversions t29: common types and explicit casts" {
     assert common(ref c, for: prim(.neverKind), as: prim(.i64)) == prim(.i64)
     assert common(ref c, for: prim(.i64), as: prim(.neverKind)) == prim(.i64)
     assert common(ref c, for: nullType(), as: prim(.i64)) == -1
-    assert explicit(ref c, from: builtinType(.millis), to: prim(.i32)) is null
+    assert explicit(ref c, from: builtinType(.time), to: prim(.i32)) is null
     assert implicit(ref c, from: prim(.i64), to: errorType()) == .identity
     assert implicit(ref c, from: nullType(), to: prim(.i64)) is null
     assert implicit(ref c, from: prim(.i32), to: internOptional(ref c, by: prim(.i64))) == .toOptional
@@ -179,4 +179,70 @@ test "conversions t29: dyn refs, states, results and error unions" {
     none.append(prim(.i64))
     let oneArg = internFunction(ref c, for: in none, to: prim(.i64), by: in List<ErrorSetId>(), as: in List<string>())
     assert implicitFunction(ref c, from: fn, to: oneArg) == .toFunction
+}
+
+test "conversions t29: finer units convert implicitly (028 T12)" {
+    let text = """
+        unit Bits(b): i64
+        unit Two(tw) = 2 b
+        unit Three(th) = 3 b
+        unit Grams(g): i64
+        unit Tiny(ti): u64
+        unit Mid(mi) = 5000000000000000000 ti
+        unit Huge(hu) = 10000000000000000000 ti
+
+        void p0(Duration? x) {}
+
+        void main() {
+            p0(5s)
+            let m: Milliseconds = 2s
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let s = t29s1Type(in c, for: "Seconds")
+    let ms = t29s1Type(in c, for: "Milliseconds")
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    // D-U4: `ms` is finer than `s`, not the reverse.
+    assert isFinerUnit(ref c, for: ms, as: s)
+    assert !isFinerUnit(ref c, for: s, as: ms)
+    assert !isFinerUnit(ref c, for: s, as: s)
+    assert implicit(ref c, from: s, to: ms) == .toFinerUnit
+    assert implicit(ref c, from: ms, to: s) is null
+    assert common(ref c, for: s, as: ms) == ms
+    assert common(ref c, for: ms, as: s) == ms
+    // `Duration` is `Nanoseconds`; `Seconds` lifts into `Duration?`.
+    let duration = t028ParameterType(ref c, at: 0)
+    assert duration == internOptional(ref c, by: ns)
+    assert implicit(ref c, from: s, to: duration) == .toOptional
+    assert implicit(ref c, from: ns, to: internOptional(ref c, by: s)) is null
+    // ND1 (a): scales that do not divide are unordered.
+    let two = t29s1Type(in c, for: "Two")
+    let three = t29s1Type(in c, for: "Three")
+    assert implicit(ref c, from: two, to: three) is null
+    assert implicit(ref c, from: three, to: two) is null
+    assert common(ref c, for: two, as: three) == -1
+    assert implicit(ref c, from: two, to: t29s1Type(in c, for: "Bits")) == .toFinerUnit
+    // Unrelated families are not common.
+    let grams = t29s1Type(in c, for: "Grams")
+    assert implicit(ref c, from: s, to: grams) is null
+    assert common(ref c, for: s, as: grams) == -1
+    // A `u64` family with a scale above `i64` max.
+    let tiny = t29s1Type(in c, for: "Tiny")
+    let mid = t29s1Type(in c, for: "Mid")
+    let huge = t29s1Type(in c, for: "Huge")
+    assert implicit(ref c, from: huge, to: tiny) == .toFinerUnit
+    assert implicit(ref c, from: huge, to: mid) == .toFinerUnit
+    assert implicit(ref c, from: tiny, to: huge) is null
+    assert common(ref c, for: huge, as: mid) == mid
+}
+
+test "conversions t29: the retired millisecond type name is an unknown type like any other name (spec 028 R17, D-OQ2c)" {
+    // Spelled in two parts so `git grep -w` finds the retired name nowhere in `src/` (spec 028 T46).
+    let tail = "lis"
+    let name = $"Mil{tail}"
+    let retired = t29s1Compile($"void main() {{\n    let t: {name} = 5ms\n}}\n")
+    assert t29s1Diags(retired) == $"BYN2002 unknown type `{name}`\n"
+    let other = t29s1Compile("void main() {\n    let t: Mollis = 5ms\n}\n")
+    assert t29s1Diags(other) == "BYN2002 unknown type `Mollis`\n"
 }

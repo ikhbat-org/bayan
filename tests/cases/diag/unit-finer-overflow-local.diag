@@ -1,0 +1,14 @@
+error BYN2204: constant arithmetic overflows `Nanoseconds`
+
+  5 │     return 9_223_372_037s
+    │            ^^^^^^^^^^^^^^
+
+error BYN2204: constant arithmetic overflows `Nanoseconds`
+
+  9 │     let x: Nanoseconds = 9_223_372_037s
+    │                          ^^^^^^^^^^^^^^
+
+error BYN2204: constant arithmetic overflows `Nanoseconds`
+
+  10 │     wait(9_223_372_037s)
+     │          ^^^^^^^^^^^^^^

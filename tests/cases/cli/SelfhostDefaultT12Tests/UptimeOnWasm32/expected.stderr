@@ -1,0 +1,8 @@
+error BYN4003: target `wasm32` has no monotonic clock that counts suspend time
+  --> src/app/main.byn:4:17
+
+  4 │     let start = Uptime.now()
+    │                 ^^^^^^^^^^^^
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN4003

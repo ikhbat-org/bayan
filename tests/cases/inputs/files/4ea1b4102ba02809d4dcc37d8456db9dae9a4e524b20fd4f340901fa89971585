@@ -1,0 +1,4 @@
+error BYN2202: expected `Milliseconds`, found `i32`
+
+  3 │     let t: Milliseconds = 5
+    │                     ^

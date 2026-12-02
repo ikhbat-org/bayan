@@ -1,0 +1,4 @@
+build
+tally
+--target
+wasm32

@@ -1,0 +1,6 @@
+error BYN2206: cannot convert `Seconds` to `i32`
+
+  2 │     let n = i32(Seconds(42))
+    │             ^^^^^^^^^^^^^^^^
+    │
+  help: write `i32(i64(…))`

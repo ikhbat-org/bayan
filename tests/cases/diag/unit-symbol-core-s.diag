@@ -1,0 +1,4 @@
+error BYN2241: `Shakes` and `Seconds` both use the symbol `s`
+
+  1 │ unit Shakes(s): i64
+    │             ^

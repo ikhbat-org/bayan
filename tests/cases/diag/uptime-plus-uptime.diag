@@ -1,0 +1,4 @@
+error BYN2208: `+` cannot be applied to `Uptime` and `Uptime`
+
+  3 │ Uptime twice(Uptime a) => a + a
+    │                           ^^^^^

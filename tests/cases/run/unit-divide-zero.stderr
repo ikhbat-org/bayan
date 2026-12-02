@@ -1,0 +1,2 @@
+panic: division by zero
+  at unit-divide-zero.byn:6
