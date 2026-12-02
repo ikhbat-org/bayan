@@ -68,11 +68,21 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 - Two test failures, both fixed: scripts/parity/run.test.sh read tmp/parity while the recorder's `BAYAN_PARITY_DIR` pointed elsewhere (fixed here: the test unsets it); gen-driver-files.test.sh failed on dev itself (diagdocs.byn stale after the 028 BYN2241 doc revision, fixed on dev by fix/diagdocs-regen).
 - golden: not verified. The traced run hit the 10800 s strace timeout (40e0a8627), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
 
+## Decisions (owner, 2026-12-02)
+
+Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 6).
+
+- .git (class 2): (d), none of (a)–(c) below. The script tests that read the checkout's own .git (its `git ls-files` set, the commit `dev` names, `scripts/pinned-bayan.sh`) move to their own scripts part, which has no cache row and always runs. The script tests that read no checkout .git stay cacheable. Not built yet; two gaps to close when it is:
+  - the eight tests not yet isolated (bootstrap-fresh, open-dev-pr, pre-commit, ddc, preflight, script-tests, input-blobs, bootstrap-check) are each either isolated like the six above or moved to the uncached part;
+  - parity is not in class 2's list yet: check its scripts for .git reads before the split.
+- Key rows: (a) now. The declared-input rows stay as built and the lower reuse they give is accepted. Per-part keys (c) are the next 020 follow-up (`work/todo.md`); (b) is not taken.
+- Golden part verification: (b), shard it; the four-shard wp1 run (`tmp/w020/golden-shards.sh`) is recorded below when it ends.
+
 ## Needs decision
 
 - Golden part verification. The traced golden run does not finish inside 10800 s on wp1 and pushes WSL past its memory cap. Options: (a) a longer timeout with fewer jobs; (b) shard the golden part and verify per shard; (c) record golden as unverified (it stays barred from the cache, which fails safe).
 
-- .git (class 2). The scripts-part tests that read the checkout's own .git need its real index or history, so a throwaway repo would test something else:
+- .git (class 2), decided 2026-12-02 (above). The scripts-part tests that read the checkout's own .git need its real index or history, so a throwaway repo would test something else:
   - scripts/ci/bash32-parse.test.sh:124, scripts/ci/windows-paths.test.sh:36, scripts/ci/input-blobs.test.sh:15: `git ls-files` of the checkout (the tracked set is what they check).
   - scripts/ci/bootstrap-check.test.sh:72 (`git rev-parse dev`), scripts/evals/llm-eval.test.sh:8 and every test that runs scripts/pinned-bayan.sh: they build the commit `dev` names.
   - scripts/ci/script-tests.sh itself checks `dev` before the run.
