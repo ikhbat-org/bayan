@@ -6,6 +6,10 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-02 — 028 review, fixes, dev merge (`feat/028-units`).**
+  - Full review: HIGH tools still passing `Millis` (5ad61ad8c: `result-cache.byn` takes `600s`, `llm-eval.byn` and its fixture `Milliseconds(limitMs)`); `result-cache` test 71 passed. Two MEDIUMs confirmed by refutation: an explicit `U(x)` from a finer constant gave BYN2219 or a run-time panic instead of BYN2204 (M1), and a module's own unit symbol vs an imported public unit gave BYN2202 instead of BYN2241 (M2). Writer t028-revfix fixed both (d507d5a9d, tests babf1b29f, cases d86ccfcec, expected de6173550; gate PASS twice); bootstrap fd39badda. Loop-2 review: no defect; LOWs in `work/todo.md` (140f24a2c, c6ac1bb5d).
+  - Dev merged in (4633130c0): dev's 020 tools `result-canary.byn`, `result-record.byn` and `result-cache.byn` moved from `Millis` to `Duration` (`600s`, `60s`, `Milliseconds(n)`); `check` passes on all three. Laws L054, L055 and L058 take dev's revision-draft statements beside the branch's proofs, with Gap lines; the proof extensions are in `work/todo.md`. Bootstrap 684665907.
+
 - **2026-12-02 — 028 T38–T51a: `Millis` retired, test inputs, frozen copies, bootstrap, changelog (`feat/028-units`).**
   - T38–T40a (f57c8bd14, 225fcb7cd): driver call sites pass `Milliseconds`; `bootstrap/bayan.c` regenerated.
   - T41–T46 (8ffb9920f, 7e6af7a49): `Millis` and the bridge removed from the compiler and runtime; `Millis` is an ordinary unknown type (BYN2002); runtime header copied to `bootstrap/`.
