@@ -261,20 +261,28 @@ Per requirement:
 - A fiber stays on its worker: every fiber's suspends resume on the worker that started it (R15, phase 2).
 
 ## Open questions
-- Fiber stacks: fixed-size stacks with guard pages, or segmented/growable; default size. For `/plan`.
-- Event-loop backend per OS (kqueue, epoll, IOCP) or one portable layer first. For `/plan`.
+- Default fiber stack size (the reserved range and the per-spawn option are answered below). For `/plan`, measured.
 - Method names for the child handle, the split stream handles and the stdin reads (D4, R10, R11). For `/plan`.
 - The bounded kill-wait time and the per-line cap defaults (R10). For `/plan`, measured.
-- How R2 keeps a child's result and its writes through parent borrows out of the child arena (allocate them from
-  the parent's allocator, copy on return, or restrict result types). For `/plan`.
+- How R2 keeps a child's writes through parent borrows out of the child arena (its result is answered below:
+  copied out at join). For `/plan`.
 - `IoError` variants for the streamed child: the closed-stdin failure, and `signaled`, whose `stdout`/`stderr`
   payload a streamed child does not keep (empty, or a new variant). For `/plan`.
-- What `Io.Simulated` does with real stdin and child processes: pass through, or refuse. For `/plan`.
-- What owns a `CancelSource`'s shared state: copies cannot count themselves (only `unique` types have cleanup), so
-  a handle with a generation check (like §9.6's `Handle<T>`) fits "after, it does nothing", but a source canceled
-  and never attached still needs an owner. For `/plan`.
 
 Answered:
+- 2026-12-02 (owner), fiber stacks: fixed size with a guard page, over a large reserved virtual range whose pages
+  the OS commits as they are touched; a per-spawn stack size option for deep recursion. Was: fixed or growable.
+- 2026-12-02 (owner), event loop: kqueue and epoll first, Windows later, but the internal API is completion-based
+  (IOCP and io_uring style) from the start, so Windows does not force a rewrite of the layer. Was: per-OS or one
+  portable layer first.
+- 2026-12-02 (owner), `CancelSource` ownership: the creator owns it; once attached to a scope, the scope owns it; a
+  source never attached is freed when its creator drops it. `share()` switches it to atomic reference counting,
+  since cancellation can cross threads even with fibers pinned to threads.
+- 2026-12-02 (owner), R2 child results: copied out at join; the child's arena dies with the child, and writing
+  into the parent's allocator during the run would force that allocator to be thread-safe. Results must be
+  `ISendable`; plain values move without a copy, so only results that own heap memory pay for one.
+- 2026-12-02 (owner), `Io.Simulated` with real stdin and child processes: refuses, with an explicit opt-in for
+  pass-through when a test needs it.
 - 2026-11-27 (owner): the new stdin reads and the child-process reads return `Untrusted<…>` now (§15.1 lists stdin
   as a source), not `readAll`'s interim plain `string`. Was: whether they return `Untrusted<…>` now or follow
   `readAll`'s interim plain `string`.
