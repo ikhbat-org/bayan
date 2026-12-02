@@ -10,7 +10,7 @@
 #                 @long N      a line of N bytes of `x`;
 #                 @crlf TEXT   TEXT ended with CR LF instead of LF;
 #   out.jsonl   the server's stdout, with the workspace path (as copied and as resolved) replaced by <root> and a
-#               `bayan test` duration (` 0.41s` at the end of an output line) by ` Ts`.
+#               `bayan test` duration (the ` 0.41s` that ends its `◆ … · ` summary line, and no other) by ` Ts`.
 # A session whose output differs from out.jsonl, or whose server exits non-zero, fails: its name and the first differing line are
 # printed. BAYAN_UPDATE=1 rewrites out.jsonl instead. Exit 0 when every session passed, 1 on a failure, 2 on a usage or build error.
 # BAYAN_MCP  the server executable; unset, it is built from tools/mcp/src with BAYAN_EXE into tmp/mcp-replay-build/.
@@ -50,8 +50,8 @@ if [ -z "$server" ]; then
 fi
 [ -x "$server" ] || { echo "replay: $server is not executable" >&2; exit 2; }
 
-# The regular expression that matches $1 literally, for sed.
-literal() { printf '%s' "$1" | sed -e 's/[]\/$*.^|[]/\\&/g'; }
+# The extended regular expression that matches $1 literally, for sed -E.
+literal() { printf '%s' "$1" | sed -e 's/[]\/$*.^|[+?(){}]/\\&/g'; }
 
 failed=0
 for s in "${sessions[@]}"; do
@@ -74,8 +74,10 @@ for s in "${sessions[@]}"; do
     while IFS= read -r a || [ -n "$a" ]; do [ -n "$a" ] && flags+=("$a"); done < "$s/args"
   fi
   (cd "$ws" && "$server" ${flags[@]+"${flags[@]}"} < "$dir/in" > "$dir/raw" 2> "$dir/stderr"); code=$?
-  sed -e "s|$(literal "$real")|<root>|g" -e "s|$(literal "$ws")|<root>|g" \
-      -e 's/ [0-9][0-9]*\.[0-9][0-9]s\(\\\\*n\)/ Ts\1/g' "$dir/raw" > "$dir/out"
+  # The duration is the ` N.NNs` that ends a `◆ … · ` summary line of `bayan test`: in the JSON text the line starts after `"` or an
+  # escaped newline and ends before an escaped character or `"`.
+  LC_ALL=C sed -E -e "s|$(literal "$real")|<root>|g" -e "s|$(literal "$ws")|<root>|g" \
+      -e 's/((\\+n|")◆ [^\\"]*· )[0-9]+\.[0-9][0-9]s([\\"])/\1Ts\3/g' "$dir/raw" > "$dir/out"
   if [ $code -ne 0 ]; then
     echo "replay: $name: the server exited $code: $(head -c 300 "$dir/stderr")" >&2
     failed=1; continue
