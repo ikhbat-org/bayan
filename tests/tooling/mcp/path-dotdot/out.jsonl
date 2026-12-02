@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"Path outside the root: .."}],"isError":true,"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bayan-mcp","version":"0.0.1"}}}}
+{"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","content":[{"type":"text","text":"{\"exitCode\":0,\"diagnostics\":[]}"}],"structuredContent":{"exitCode":0,"diagnostics":[]},"isError":false,"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bayan-mcp","version":"0.0.1"}}}}
+{"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[{"type":"text","text":"Path outside the root: /etc/hosts"}],"isError":true,"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bayan-mcp","version":"0.0.1"}}}}
