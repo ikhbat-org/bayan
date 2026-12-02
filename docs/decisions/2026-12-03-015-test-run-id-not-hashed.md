@@ -1,7 +1,10 @@
 # 015 — Test run id: delivered, not hashed; process-group record over an inherited pipe
 
-Date: 2026-12-03. Owner decision on spec 029 Q1 (option A, tightened), with Q2–Q4 answered conservatively by the
-dispatcher meanwhile (spec 029 *Open questions*).
+Status: done; record, 2026-12-03.
+Release: unscheduled
+Sources: spec 029 Q1–Q4 (`docs/specs/029-parallel-tests-assert-diff/029-spec.md` *Open questions*); spec 020 R4, R27.
+
+Owner decision on spec 029 Q1 (option A, tightened), with Q2–Q4 answered conservatively by the dispatcher meanwhile.
 
 ## Problem
 Spec 029 needs two per-run values in every test child: the run id (`Test.tempDir()`, R7) and where the
