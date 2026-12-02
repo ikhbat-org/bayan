@@ -1,6 +1,6 @@
 # 029 — Plan
 Spec: ./029-spec.md
-Status: draft, blocked on Needs decision N1 (2026-12-03)
+Status: draft (N1 decided 2026-12-03)
 Release: unscheduled (after spec 020 and the build-cache key task; before spec 027)
 Sources: `./029-spec.md`; decision 2026-12-03-015; grounding `tmp/p029/ground.out` (2026-12-03); `src/driver/golden.byn:1381-1393`; `runtime/bayan-rt.c`
 
@@ -64,8 +64,15 @@ workers nor the children; the driver has to end them itself.
   - `recordDrain`;
   - `installInterrupt`.
 
-  Semantics refuses them outside the compiler's own package, so no std API is added. The spec's "an `extern` in
-  `src/driver`" becomes "a driver-only builtin" (spec text edit, see N1).
+  They live under `Rt.Internal.*`, so they never show in std docs or completion. The `+pid`/`-pid` record writes
+  happen inside `byn_fork_exec` and need no builtin, and pipe setup can fold into `installInterrupt` at the task
+  level. Gate (N1, decided):
+  - a new `src/package.byn` names the package `bayan`;
+  - semantics refuses an `Rt.Internal.*` call in any other package with a new BYN diagnostic (a `diag/` case);
+  - `bayan new` and the registry refuse the name `bayan`.
+
+  First task: check that `--package src` reads `src/package.byn`, and that every build of `src` picks it up
+  (bootstrap, CI, the `bootstrap/bayan.c` regen). This guards against misuse; it is not a sandbox.
 - **Worker pool (R1, R2, R4, R10)** — `src/driver/test.byn`:
   - Lift the refusal at `:268-271`.
   - Default `--jobs` is `min(cpuCount, 8)` for test blocks; golden keeps 4 (`:586`).
@@ -153,8 +160,8 @@ Law candidates:
 - the diff line bound (R16, R17): a property test over random value pairs;
 - unique temp dirs (R7): an invariant over concurrent claims.
 
-## Needs decision
-- **N1 (blocks /tasks):** R2 and R6 say the driver reaches its new runtime functions "through an `extern` in
+## Decisions
+- **N1 (decided 2026-12-03):** R2 and R6 say the driver reaches its new runtime functions "through an `extern` in
   `src/driver`, as `src/driver/runtime.byn` reaches the runtime today". No such mechanism exists:
   - `extern c` is parsed and type-checked but never lowered by the emitter;
   - `src/driver/runtime.byn` is generated C text, not an extern;
@@ -167,3 +174,8 @@ Law candidates:
     of 029.
 
   Dispatcher's pick: (a).
+  **Decided (owner 2026-12-03): (a)**, after independent reviews by Neon and Opus both picked it. Gate: the
+  package name `bayan` in a new `src/package.byn`, reserved. Rejected: a path gate (tied to the folder layout)
+  and an undocumented compiler flag (CLI surface anyone can pass). Flips if `extern c` lowering is scheduled before
+  029 lands, or if code outside the driver needs these functions (then they are public API and belong to 027 or an
+  `Os` module).
