@@ -1,0 +1,32 @@
+import server
+import transport
+
+/// stdio MCP host: `bayan-mcp [--root <dir>] [--allow-write]`. Logs go to stderr.
+i32 main(ReadOnlySpan<string> argv) uses alloc, console, env, fs, process {
+    var root = "."
+    var allowWrite = false
+    var i: i64 = 0
+    while i < argv.length {
+        if argv[i] == "--allow-write" {
+            allowWrite = true
+        } else if argv[i] == "--root" && i + 1 < argv.length {
+            i += 1
+            root = argv[i]
+        } else {
+            Io.stderr.write($"bayan-mcp: unknown argument `{argv[i]}`\nusage: bayan-mcp [--root <dir>] [--allow-write]\n")
+            return 2
+        }
+        i += 1
+    }
+    let real = Fs.realPath(root) catch switch {
+        IoError e => {
+            Io.stderr.write($"bayan-mcp: root {root}: {e}\n")
+            return 2
+        },
+    }
+    // The child is $BAYAN_EXE when it is set and not empty, else `bayan` on PATH.
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    var rpc = transport.Transport.create()
+    var s = server.Server.create(real, by: allowWrite, as: exe.length > 0 ? exe : "bayan")
+    return s.run(ref rpc)
+}

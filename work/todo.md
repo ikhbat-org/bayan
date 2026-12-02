@@ -90,6 +90,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 loop-2 LOW (fix/review-2026-12-01-2): `foldedPath` (tools/selfhost/result-cache.byn) walks physically only when the text-folded path ends under the scratch; a path entering the scratch, following a link and climbing out with `..` is folded as text.
 - Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): verify keys `created` by the trace path under the run scratch but checks the resolved path, so a file the part creates through a scratch symlink and reads back is UNDECLARED (tools/selfhost/result-cache.byn observed vs the created[...] writes).
 - Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): result-record.byn header (:7) still says the part sees env rows "with this process's values", but BAYAN_EXE now goes in absolute; the L071 env test (:676) fails when the runner's BAYAN_EXE is relative.
+- MCP T4 writer LOW (feat/021-t4-mcp round 3): tests/tooling/mcp/bound.sh sends 2,201 requests with no overall timeout; a hung bayan-mcp stalls the release memory gate until the job timeout (fixing task: spec 021 T5 or the next MCP change).
+- MCP T4 gate note (round 4): tests/tooling/mcp/replay.sh pads every workspace path to 400 bytes so check-truncated's 64 KiB cut is path-independent; it exits 2 when the repo's tmp/mcp-replay.XXXXXX path exceeds ~394 bytes. Goes away when Io.run gains a working-directory option (server then passes relative paths).
 
 ## Later
 
