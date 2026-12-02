@@ -70,10 +70,12 @@ public struct Transport {
     }
 
     /// The next line that is not blank (empty, or JSON whitespace only), or null at the end of input. A last line without its `\n` is
-    /// still a line. The line is allocated in the current allocator: `run` reads each in the arena of its request.
+    /// still a line. The line is allocated in the current allocator: `run` reads each in the arena of its request. Blank lines skipped
+    /// before it reuse its buffer, cleared, so a run of them costs one line's bytes in that arena, not one buffer each.
     public Line? read(ref this) uses alloc, console {
+        var line = List<u8>()
         while true {
-            var line = List<u8>()
+            line.clear()
             var tooLong = false
             var ended = false
             var any = false
