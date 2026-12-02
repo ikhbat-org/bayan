@@ -2719,6 +2719,8 @@ struct TraceJudge {
     Map<string, bool> made
     Map<string, bool> createdDirs
     Map<string, bool> foreign
+    // symlinks the tree made itself and has not removed or replaced: an lstat or readlink of one reads the tree's own text
+    Map<string, bool> symlinks
     Map<string, bool> reads
     Map<string, bool> reported
     Map<string, bool> marked
@@ -2824,8 +2826,9 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         }
         return
     }
-    // a call on a link the tree made (`own`: lstat, readlink) reads the link itself, the tree's own text
-    let mine = createdByTree(ref judge, at: path) || (own && judge.created.contains(path) && !foreignAt(ref judge, at: Path.directoryName(path) ?? ""))
+    // a call on a symlink the tree made (`own`: lstat, readlink) reads the link itself, the tree's own text; a hard link
+    // or a rename target is the file itself, so a no-follow open or stat of a foreign one still reads what it holds
+    let mine = createdByTree(ref judge, at: path) || (own && judge.symlinks.contains(path) && !foreignAt(ref judge, at: Path.directoryName(path) ?? ""))
     if kind == "read" && !mine {
         judge.reads[kept(path)] = true
     }
@@ -3062,6 +3065,16 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             // anything else moved in may hold what the trace never saw written, so it is foreign
             let own = path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
             judge.created[kept(moved)] = true
+            // the tree's symlinks move with the rename (the path itself or ones inside a moved directory); whatever stood
+            // at the new name is replaced
+            var links = List<string>()
+            for (other, _) in judge.symlinks { links.append(other) if other == moved || within(other, at: moved) || (path != "" && (other == path || within(other, at: path))) }
+            for other in links {
+                let _ = judge.symlinks.remove(other)
+                if path != "" && (other == path || within(other, at: path)) {
+                    judge.symlinks[kept($"{moved}{other[path.length..other.length]}")] = true
+                }
+            }
             if own {
                 let _ = judge.foreign.remove(moved)
                 judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
@@ -3083,6 +3096,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "unlink" || name == "unlinkat" || name == "rmdir" {
         forgetForeign(ref judge, at: path) if path != "" && judge.foreign.contains(path)
+        if path != "" {
+            let _ = judge.symlinks.remove(path)
+        }
         observed(ref judge, for: "write", at: path, by: true)
         return
     }
@@ -3100,6 +3116,11 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             let own = hard && path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
             judge.created[kept(link)] = true
             markForeign(ref judge, at: link) if !own
+            if hard {
+                let _ = judge.symlinks.remove(link)
+            } else {
+                judge.symlinks[kept(link)] = true
+            }
             observed(ref judge, for: "create", at: link, by: true)
         }
         return
@@ -3399,6 +3420,7 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
+        symlinks: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -3459,6 +3481,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
+        symlinks: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
@@ -6123,6 +6146,23 @@ test "a read through a symlink the tree made is no read of the tree's own; the r
     assert(lines[1] == "bar\tgolden\tread tmp/t020-sym/s outside the declared inputs")
 }
 
+test "a no-follow open or stat of a hard link or rename target to an older file reads that file; one of a symlink the tree made, moved with its directory, does not (review 2026-12-02)" {
+    let hard = traceFixture("t020-nofollow-hard", as: "mkdir(\"tmp/t020-nf\", 0755) = 0\nlink(\"notes/secret.md\", \"tmp/t020-nf/f\") = 0\nopenat(AT_FDCWD, \"tmp/t020-nf/f\", O_RDONLY|O_NOFOLLOW) = 3\nclose(3) = 0\n")
+    let h = verifyAt(hard, at: ".")
+    print(h.text)
+    assert(h.code == 1)
+    assert(h.text.contains("UNDECLARED: golden tmp/t020-nf/f read"))
+    let over = traceFixture("t020-nofollow-over", as: "mkdir(\"tmp/t020-nf\", 0755) = 0\nsymlink(\"x\", \"tmp/t020-nf/s\") = 0\nrename(\"notes/secret.md\", \"tmp/t020-nf/s\") = 0\nnewfstatat(AT_FDCWD, \"tmp/t020-nf/s\", 0x7ffd0, AT_SYMLINK_NOFOLLOW) = 0\n")
+    let o = verifyAt(over, at: ".")
+    print(o.text)
+    assert(o.code == 1)
+    assert(o.text.contains("UNDECLARED: golden tmp/t020-nf/s read"))
+    let moved = traceFixture("t020-nofollow-moved", as: "mkdir(\"tmp/t020-nf\", 0755) = 0\nmkdir(\"tmp/t020-nf/d.tmp\", 0755) = 0\nsymlink(\"x\", \"tmp/t020-nf/d.tmp/s\") = 0\nrename(\"tmp/t020-nf/d.tmp\", \"tmp/t020-nf/d\") = 0\nlstat(\"tmp/t020-nf/d/s\", 0x7ffd0) = 0\nreadlink(\"tmp/t020-nf/d/s\", \"x\", 4096) = 1\n")
+    let m = verifyAt(moved, at: ".")
+    print(m.text)
+    assert(m.code == 0)
+}
+
 test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {
     var judge = TraceJudge {
         echo: false,
@@ -6137,6 +6177,7 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         made: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
+        symlinks: Map<string, bool>(),
         reads: Map<string, bool>(),
         reported: Map<string, bool>(),
         marked: Map<string, bool>(),
