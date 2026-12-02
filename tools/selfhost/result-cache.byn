@@ -5397,13 +5397,14 @@ test "stats prints one line per part and a total; clean empties v1 and refuses a
     lines = List<string>()
     assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
     for line in lines { print(line) }
-    assert(lines.length == 6)
+    assert(lines.length == 7)
     assert(lines[0] == $"golden: 1 entries, {g} bytes, admitted (3 passes)")
     assert(lines[1] == $"bayan: 1 entries, {b} bytes, not admitted (1 of 3 passes)")
     assert(lines[2] == "parity: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
     assert(lines[3] == "scripts: 0 entries, 0 bytes, barred: never row: reads the clock")
-    assert(lines[4] == "runtime: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
-    assert(lines[5] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
+    assert(lines[4] == "repo: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[5] == "runtime: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[6] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
     // clean empties v1 and says what it removed
     lines = List<string>()
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
@@ -5492,7 +5493,7 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
     let shared = keyShared("t8-shared-lock")
-    let fix = t7Fixture("t8-lock", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tpass\t1\t1\nruntime\tpass\t1\t1\n")
+    let fix = t7Fixture("t8-lock", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tpass\t1\t1\nrepo\tpass\t1\t1\nruntime\tpass\t1\t1\n")
     write(fix.repo, for: "units-fail.tsv", as: "runtime\tfail\t1\t1\n")
     let units = Path.fullPath(Path.combine(fix.repo, "units.tsv"))
     let failed = Path.fullPath(Path.combine(fix.repo, "units-fail.tsv"))
@@ -5500,7 +5501,7 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
     // runtime has a pass of the key, so its fail in the first round bars it
     var lines = List<string>()
     assert(storePart("runtime", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    // five stores at once, three rounds: four passes and the runtime fail
+    // six stores at once, three rounds: five passes and the runtime fail
     let script = "r=1\nwhile [ $r -le 3 ]; do\n  for p in golden bayan parity scripts repo runtime; do\n    u=$3; [ $p = runtime ] && u=$4\n    ( out=$(\"$1\" run tools/selfhost/result-cache.byn -- store $p \"$u\" \"$2\" 2>&1); echo \"$p $r exit $? $out\" ) &\n  done\n  wait\n  r=$((r + 1))\ndone\n"
     let args: List<string> = ["-c", script, "sh", exe, repo, units, failed]
     var env: Map<string, string?> = []
@@ -5514,7 +5515,7 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
         ok += 1 if line.contains(" exit 0 ")
         assert(!line.contains(" exit 2 ") && !line.contains("cannot move"))
     }
-    assert(ok == 15)
+    assert(ok == 18)
     for part in partNames {
         lines = List<string>()
         assert(lookupPart(part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
