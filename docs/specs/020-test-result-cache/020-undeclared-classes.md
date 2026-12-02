@@ -61,7 +61,16 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 | 3 tmp/cache, tmp/golden-programs | (a) per-run dirs | not done; see Needs decision | goldenprograms.byn hard-codes the dir; R6 names only `BAYAN_CACHE` |
 | 4 symlink cascade | run the parity work dirs in the scratch | scripts/parity/run.sh takes `BAYAN_PARITY_DIR` (default tmp/parity); the recorder sets it to `<scratch>/parity`, where verify resolves links on disk (result-cache.byn `physicalPath`/`linkPath`). L071 test clause | text folding (option (b)) would excuse `link/..` reads landing in a pre-existing tmp/parity: not taken. Golden tmp/cli links are not moved |
 
+## wp1 rerun (79e7a1fa4, 2026-12-02)
+
+- scripts: rc=1 in 7071 s, UNDECLARED 161 (was 14421), UNRESOLVED 66380. Every UNDECLARED prefix falls in a class above: .git refs/objects/info 37 (class 2, Needs decision); tmp/glob-* 25 and tmp/llm-sandbox-test 10 (deliberate-symlink tests, Needs decision); .cache/bayan 4 (pinned compiler cache, Needs decision); tmp/zig-global 2 (tests that set their own zig cache); the rest single test-dir reads of the same symlink cascade. No new class.
+- UNRESOLVED: 46678 `newfstatat`, 18869 `unlinkat`, 829 `openat`, all `*at()` calls relative to a dir fd the trace does not open: `rm -rf`/`find` walking through `F_DUPFD` copies, the verifier gap already in work/todo.md (fcntl `F_DUPFD`/`F_DUPFD_CLOEXEC`, `CLONE_FILES`). Unresolved rows bar the part, which fails safe.
+- Two test failures, both fixed: scripts/parity/run.test.sh read tmp/parity while the recorder's `BAYAN_PARITY_DIR` pointed elsewhere (fixed here: the test unsets it); gen-driver-files.test.sh failed on dev itself (diagdocs.byn stale after the 028 BYN2241 doc revision, fixed on dev by fix/diagdocs-regen).
+- golden: not verified. The traced run hit the 10800 s strace timeout (40e0a8627), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
+
 ## Needs decision
+
+- Golden part verification. The traced golden run does not finish inside 10800 s on wp1 and pushes WSL past its memory cap. Options: (a) a longer timeout with fewer jobs; (b) shard the golden part and verify per shard; (c) record golden as unverified (it stays barred from the cache, which fails safe).
 
 - .git (class 2). The scripts-part tests that read the checkout's own .git need its real index or history, so a throwaway repo would test something else:
   - scripts/ci/bash32-parse.test.sh:124, scripts/ci/windows-paths.test.sh:36, scripts/ci/input-blobs.test.sh:15: `git ls-files` of the checkout (the tracked set is what they check).
