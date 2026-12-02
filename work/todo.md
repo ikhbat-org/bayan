@@ -93,6 +93,9 @@ Small, clear, and could be picked up without a design decision.
 
 Real, but needs a decision, a dependency, or more information first. Say which.
 
+- After spec 020, decided by the owner 2026-12-02 (work/tasklist.md T6, T7): first a small spec for parallel test blocks plus a diff on a failed `==`, then build the spec §20 test features that are not built yet (`@cases(constList)`, property, doctests, bench, fuzz, model test, `@pairwise`, `@nightly`).
+- Relative time ("5 min ago"), owner 2026-12-02: deferred. It goes in `kit.intl` (it needs CLDR plural rules), not in std. It waits on `Instant`/`Date` in `std.time`.
+- Fluent assertion API, owner 2026-12-02: not built. It stays out, per spec §20 ("No fluent assertion API"); `assert` with power output covers it.
 - `(T)-x` parses as subtraction (Q24); needs a language decision on cast-vs-binary for keyword types.
 - `i64.max` / `i64.min` style integer limits (Q25); needs a spec decision on syntax.
 
