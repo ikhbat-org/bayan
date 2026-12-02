@@ -29,9 +29,9 @@ stdin and writes one compact JSON object per line on stdout. Logs go to stderr. 
 
 | Tool | Arguments | Runs | Result | Not an error |
 |---|---|---|---|---|
-| `check` | `path` | `bayan check --diagnostics json <path>` | `{exitCode, diagnostics}`, each diagnostic the JSON object the CLI prints | exit 0, 1 |
+| `check` | `path` | `bayan check --diagnostics json <path>` | `{exitCode, diagnostics}`, each diagnostic the JSON object the CLI prints; `truncated: true` when the 64 KiB capture cut some | exit 0, 1 |
 | `explain` | `code` (`BYN` and four digits) | `bayan explain <code>` | `{exitCode, text}` | exit 0 |
-| `test` | `path`, `only`? | `bayan test <path> [--only <only>]` | `{exitCode, output}` | exit 0, 3 |
+| `test` | `path`, `only`? (not starting with `-`) | `bayan test <path> [--only <only>]` | `{exitCode, output}` | exit 0, 3 |
 | `format_check` | `path` | `bayan format --check <path>` | `{exitCode, output}` | exit 0, 1 |
 | `format` | `path` | `bayan format <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
 | `fix` | `path` | `bayan fix <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
@@ -77,7 +77,7 @@ Add `"--allow-write"` to `args` to let the client format and fix files. The clie
 
 - `bash tests/tooling/mcp/replay.sh [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
   `BAYAN_UPDATE=1` rewrites their `out.jsonl`.
-- `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests stay under 8 MiB peak RSS. The release memory gate
-  (`scripts/release/memory-gate.sh`) runs it.
-- `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta` and paths.
+- `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests, and 100 blank lines of 1 MB, stay under 8 MiB
+  peak RSS. The release memory gate (`scripts/release/memory-gate.sh`) runs it.
+- `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta`, paths and diagnostic lines.
 - `BAYAN_MCP` points the scripts at a built server; `BAYAN_EXE` names the compiler.

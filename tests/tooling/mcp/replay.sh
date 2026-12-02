@@ -13,7 +13,8 @@
 #               `bayan test` duration (the ` 0.41s` that ends its `◆ … · ` summary line, and no other) by ` Ts`.
 # A session whose output differs from out.jsonl, or whose server exits non-zero, fails: its name and the first differing line are
 # printed. BAYAN_UPDATE=1 rewrites out.jsonl instead. Exit 0 when every session passed, 1 on a failure, 2 on a usage or build error.
-# BAYAN_MCP  the server executable; unset, it is built from tools/mcp/src with BAYAN_EXE into tmp/mcp-replay-build/.
+# BAYAN_MCP  the server executable; unset, it is built from tools/mcp/src with BAYAN_EXE into this run's
+#            scratch directory (mktemp -d under tmp/, removed when the run ends).
 # BAYAN_EXE  the self-hosted compiler, also the `bayan` the server runs; unset, scripts/bootstrap-build.sh builds it.
 set -uo pipefail
 
@@ -42,10 +43,10 @@ fi
 export BAYAN_EXE
 server="${BAYAN_MCP:-}"
 if [ -z "$server" ]; then
-  build="$root/tmp/mcp-replay-build"
-  mkdir -p "$build"
+  build="$scratch/.build"
+  mkdir "$build"
   (cd "$root" && "$BAYAN_EXE" build --package tools/mcp/src -o "$build/bayan-mcp" tools/mcp/src/app) > "$build/build.log" 2>&1 \
-    || { echo "replay: build failed (see $build/build.log)" >&2; exit 2; }
+    || { echo "replay: build failed: $(tail -5 "$build/build.log")" >&2; exit 2; }
   server="$build/bayan-mcp"
 fi
 [ -x "$server" ] || { echo "replay: $server is not executable" >&2; exit 2; }
