@@ -1,0 +1,83 @@
+# Tooling
+
+Version: 0.4.2 (matches `bayan --version`)
+
+Tools that sit beside the compiler. Plan 021 (`docs/plans/2026-11-27-021-tooling.md`) is where they are planned.
+
+## MCP server (`bayan-mcp`)
+
+**Experimental.** Its tools, arguments and results may change in any release. `bayan-mcp` is a Model Context Protocol server written in
+Bayān, under `tools/mcp/`. It speaks MCP over stdio and runs the `bayan` CLI for the client. There is no `bayan mcp` command yet: a
+driver shim that runs it comes later (plan 021 T4).
+
+### Build and run
+
+```
+bayan build --package tools/mcp/src -o <out>/bayan-mcp tools/mcp/src/app
+<out>/bayan-mcp [--root <dir>] [--allow-write]
+```
+
+- `--root <dir>`: every `path` argument must resolve inside this directory. The default is the server's working directory.
+- `--allow-write`: adds the `format` and `fix` tools. Without it they are not listed, and a call to either gets `-32602`
+  "Unknown tool".
+
+The server runs `$BAYAN_EXE` when that is set and not empty, and otherwise `bayan` on `PATH`. It reads newline-delimited JSON-RPC on
+stdin and writes one compact JSON object per line on stdout. Logs go to stderr. A line over 1 MiB is skipped and answered with
+`-32700` (`id: null`). End of input exits 0.
+
+### Tools
+
+| Tool | Arguments | Runs | Result | Not an error |
+|---|---|---|---|---|
+| `check` | `path` | `bayan check --diagnostics json <path>` | `{exitCode, diagnostics}`, each diagnostic the JSON object the CLI prints; `truncated: true` when the 64 KiB capture cut some | exit 0, 1 |
+| `explain` | `code` (`BYN` and four digits) | `bayan explain <code>` | `{exitCode, text}` | exit 0 |
+| `test` | `path`, `only`? (not starting with `-`) | `bayan test <path> [--only <only>]` | `{exitCode, output}` | exit 0, 3 |
+| `format_check` | `path` | `bayan format --check <path>` | `{exitCode, output}` | exit 0, 1 |
+| `format` | `path` | `bayan format <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
+| `fix` | `path` | `bayan fix <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
+
+A relative `path` is taken against the root. A path that is empty, holds a NUL character, does not exist, or resolves (links followed)
+outside the root gives `isError: true`. So does an argument that is missing, unknown or not a string, any other exit code, a child
+that cannot be started, and a child stopped by its timeout (120 s; `test` 600 s) or by a signal. Child output is returned unchanged.
+A success has one text item in `content` and the same JSON in `structuredContent`.
+
+### Protocol revision
+
+The server implements MCP revision **2026-07-28** and only that one. In this revision:
+
+- There is no `initialize` handshake. Every request carries `params._meta` with `io.modelcontextprotocol/protocolVersion` and
+  `io.modelcontextprotocol/clientCapabilities`. If either is missing, the reply is `-32602`. A version other than 2026-07-28 gets
+  `-32022` "Unsupported protocol version", with `data: {supported: ["2026-07-28"], requested}`.
+- `server/discover` takes the place of `initialize`. It returns the supported versions, the capabilities (`{tools: {}}`) and the
+  server info.
+- Every result carries `resultType` and `_meta["io.modelcontextprotocol/serverInfo"]`.
+- An `initialize` from an older client gets `-32022`, with `data.requested` set to its `protocolVersion` when it sends one.
+
+A client that only speaks an earlier revision cannot use this server.
+
+### Registering it with a client
+
+Clients that read an `mcpServers` JSON configuration take an entry like this one:
+
+```json
+{
+  "mcpServers": {
+    "bayan": {
+      "command": "/path/to/bayan-mcp",
+      "args": ["--root", "/path/to/project"],
+      "env": { "BAYAN_EXE": "/path/to/bayan" }
+    }
+  }
+}
+```
+
+Add `"--allow-write"` to `args` to let the client format and fix files. The client must speak revision 2026-07-28.
+
+### Tests
+
+- `bash tests/tooling/mcp/replay.sh [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
+  `BAYAN_UPDATE=1` rewrites their `out.jsonl`.
+- `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests, and 100 blank lines of 1 MB, stay under 8 MiB
+  peak RSS. The release memory gate (`scripts/release/memory-gate.sh`) runs it.
+- `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta`, paths and diagnostic lines.
+- `BAYAN_MCP` points the scripts at a built server; `BAYAN_EXE` names the compiler.

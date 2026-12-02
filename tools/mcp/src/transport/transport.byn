@@ -1,0 +1,199 @@
+// Copied from editors/language-server/src/transport/transport.byn (its 64 KiB reader on `Io.stdin.read(to:)`, the feed the tests read
+// instead of standard input, and `begin`/`send`), reworked for the MCP stdio transport: newline-delimited JSON-RPC, one compact JSON
+// object per line on standard output.
+
+/// A line over this many bytes (its `\r` counted, its `\n` not) is read past to its `\n` and dropped.
+const maxLine: i64 = 1024 * 1024
+
+const chunk: i64 = 64 * 1024
+
+/// A line read: its bytes without the `\n` and one `\r` before it; `tooLong` (and no bytes) when it was over `maxLine`.
+public struct Line {
+    public List<u8> bytes
+    public bool     tooLong = false
+}
+
+/// Reads lines from standard input, or from a feed in the tests.
+public struct Transport {
+    List<u8> input
+    i64      pos    = 0
+    i64      filled = 0
+    /// Bytes read in place of standard input when `fromFeed` (the tests); `fed` of them are read, at most `step` a read.
+    List<u8> feed
+    bool     fromFeed = false
+    i64      fed      = 0
+    i64      step     = chunk
+
+    public static Transport create() uses alloc {
+        var input = List<u8>()
+        for _ in 0..chunk {
+            input.append(0)
+        }
+        return Transport { input: move input, feed: List<u8>() }
+    }
+
+    /// A transport that reads `bytes` instead of standard input, at most `step` bytes a read (a split read).
+    public static Transport reading(move List<u8> bytes, by i64 step = chunk) uses alloc {
+        var t = create()
+        t.feed = move bytes
+        t.fromFeed = true
+        t.step = step
+        return t
+    }
+
+    /// Bytes the transport keeps between lines: its input chunk.
+    public i64 bufferBytes => input.length
+
+    /// Refills `input` from standard input, or from `feed`; false at the end of input (a read error ends it too).
+    bool fill(ref this) uses console {
+        var n: i64 = 0
+        if fromFeed {
+            n = feed.length - fed
+            if n > step {
+                n = step
+            }
+            if n > input.length {
+                n = input.length
+            }
+            for i in 0..n {
+                input[i] = feed[fed + i]
+            }
+            fed += n
+        } else {
+            let r = Io.stdin.read(to: input.mutableSpan()) catch { return false }
+            n = r
+        }
+        return false if n <= 0
+        pos = 0
+        filled = n
+        return true
+    }
+
+    /// The next line that is not blank (empty, or JSON whitespace only), or null at the end of input. A last line without its `\n` is
+    /// still a line. The line is allocated in the current allocator: `run` reads each in the arena of its request. Blank lines skipped
+    /// before it reuse its buffer, cleared, so a run of them costs one line's bytes in that arena, not one buffer each.
+    public Line? read(ref this) uses alloc, console {
+        var line = List<u8>()
+        while true {
+            line.clear()
+            var tooLong = false
+            var ended = false
+            var any = false
+            while true {
+                if pos == filled {
+                    break if !fill()
+                }
+                var k = pos
+                while k < filled && input[k] != 10 {
+                    k += 1
+                }
+                any = any || k > pos
+                if !tooLong {
+                    if line.length + (k - pos) > maxLine {
+                        tooLong = true
+                        line.clear()
+                    } else {
+                        for i in pos..k {
+                            line.append(input[i])
+                        }
+                    }
+                }
+                pos = k
+                if k < filled {
+                    pos += 1
+                    ended = true
+                    break
+                }
+            }
+            return null if !ended && !any
+            return Line { bytes: List<u8>(), tooLong: true } if tooLong
+            if line.length > 0 && line[line.length - 1] == '\r' {
+                let _ = line.removeLast()
+            }
+            if !blank(line.span) {
+                return Line { bytes: move line }
+            }
+            return null if !ended
+        }
+    }
+}
+
+/// Whether `bytes` holds only JSON whitespace.
+bool blank(ReadOnlySpan<u8> bytes) {
+    for b in bytes {
+        return false if !(b == ' ' || b == '\t' || b == '\r' || b == '\n')
+    }
+    return true
+}
+
+/// Starts a message: `{"jsonrpc":"2.0","id":<id>` is written, `id` being JSON text; the caller writes the rest of the object's members.
+public JsonWriter begin(string id) uses alloc {
+    var w = JsonWriter.create()
+    w.writeStartObject()
+    w.writeString("2.0", for: "jsonrpc")
+    w.writePropertyName("id")
+    w.writeRawValue(id.bytes)
+    return w
+}
+
+/// Ends the object `w` holds; its text.
+public string finish(ref JsonWriter w) uses alloc {
+    w.writeEndObject()
+    return w.text ?? panic("bayan-mcp: the JSON writer wrote text that is not UTF-8")
+}
+
+/// Ends the message started by `begin` and writes it to standard output as one line.
+public void send(ref JsonWriter w) uses alloc, console {
+    Io.stdout.write($"{finish(ref w)}\n")
+}
+
+/// The bytes of `text`, for a feed.
+public List<u8> bytesOf(string text) uses alloc {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    return bytes
+}
+
+/// The text of each line `t` reads until the end of input; a dropped line reads `<too long>`.
+List<string> lines(ref Transport t) uses alloc, console {
+    var all = List<string>()
+    while true {
+        let line = t.read() ?? return all
+        all.append(line.tooLong ? "<too long>" : Utf8.tryDecode(line.bytes.span) ?? "<not UTF-8>")
+    }
+}
+
+test "lines split across reads of 1, 2 and 7 bytes read as the same lines as one read" {
+    let text = "{\"a\":1}\n{\"b\":\"xy\"}\n{\"c\":[1,2,3]}\n"
+    for step in [1, 2, 7, 64 * 1024] {
+        var t = Transport.reading(bytesOf(text), by: step)
+        let got = lines(ref t)
+        assert(got.length == 3 && got[0] == "{\"a\":1}" && got[1] == "{\"b\":\"xy\"}" && got[2] == "{\"c\":[1,2,3]}")
+    }
+}
+
+test "one trailing CR is stripped from each line, a second is kept, and a last line without its LF is still read" {
+    var t = Transport.reading(bytesOf("{}\r\n[1]\r\r\n\"x\""), by: 3)
+    let got = lines(ref t)
+    assert(got.length == 3 && got[0] == "{}" && got[1] == "[1]\r" && got[2] == "\"x\"")
+}
+
+test "blank lines (empty, CR only, spaces and tabs) are skipped, and blank input reads nothing" {
+    var t = Transport.reading(bytesOf("\n\r\n  \t\n{}\n\n \r\n[]\n\n"), by: 2)
+    let got = lines(ref t)
+    assert(got.length == 2 && got[0] == "{}" && got[1] == "[]")
+    var none = Transport.reading(bytesOf("\n \n\r\n"))
+    assert(lines(ref none).length == 0)
+}
+
+test "a line over 1 MiB is drained to its LF and dropped, the next line is read, and one of exactly 1 MiB is kept" {
+    let over = "x".repeated(maxLine + 1)
+    let exact = "y".repeated(maxLine)
+    var t = Transport.reading(bytesOf($"{over}\n{{\"after\":1}}\n{exact}\n{over}"), by: 1000)
+    let got = lines(ref t)
+    assert(got.length == 4)
+    assert(got[0] == "<too long>" && got[1] == "{\"after\":1}" && got[2] == exact && got[3] == "<too long>")
+    assert(t.bufferBytes == chunk)
+}
