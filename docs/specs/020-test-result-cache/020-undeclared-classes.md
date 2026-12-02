@@ -75,6 +75,31 @@ Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 
 - .git (class 2): (d), none of (a)–(c) below. The script tests that read the checkout's own .git (its `git ls-files` set, the commit `dev` names, `scripts/pinned-bayan.sh`) move to their own scripts part, which has no cache row and always runs. The script tests that read no checkout .git stay cacheable. Not built yet; two gaps to close when it is:
   - the eight tests not yet isolated (bootstrap-fresh, open-dev-pr, pre-commit, ddc, preflight, script-tests, input-blobs, bootstrap-check) are each either isolated like the six above or moved to the uncached part;
   - parity is not in class 2's list yet: check its scripts for .git reads before the split.
+  - Built 2026-12-03 (T13c): `repo=(…)` in scripts/ci/script-tests.sh lists the script tests below; `no-repo`/`only-repo` filter a run or a list by it. scripts/test.sh runs the groups' `no-repo` files in the scripts part and their `only-repo` files in a new `repo` part (after scripts, before runtime, skipped on Windows), and a `never repo` row bars it. Every other file `script-tests.sh list` prints reads no checkout .git: the six isolated tests above, and install-dotnet (:71 names git only inside a grep pattern), memory-gate (:56 stubs pinned-bayan.sh in its copy), result-cache-nightly (:30-32, :54 grep text only), reexport-check (:85 stubs REEXPORT_RUNNER, so reexport-check.sh:354 never runs pinned-bayan.sh). The repo tests, each with the line that reads .git:
+    - scripts/ci/bash32-parse.test.sh: `git -C "$root" ls-files` (:124).
+    - scripts/ci/script-tests.test.sh: its scratch repo under `$root/tmp` has no `GIT_CEILING_DIRECTORIES` (:31), and its copy of script-tests.sh runs `git rev-parse` there.
+    - scripts/ci/pre-commit.test.sh: scratch repo under tmp/ without the ceiling (:14).
+    - scripts/ci/open-dev-pr.test.sh: scratch repo under tmp/ without the ceiling (:19); open-dev-pr.sh:20 runs git in it.
+    - scripts/ci/bootstrap-fresh.test.sh: scratch repo under tmp/ without the ceiling (:21).
+    - scripts/ci/bootstrap-check.test.sh: scratch repo under tmp/ without the ceiling (:51); :153 runs land.sh, which runs bayan-tool.sh (land.sh:33) and pinned-bayan.sh (land.sh:92).
+    - scripts/ci/ddc.test.sh: scratch repo under tmp/ without the ceiling (:38).
+    - scripts/ci/result-cache-bar.test.sh: scratch repo under tmp/ without the ceiling (:21).
+    - scripts/dist.test.sh: scratch repo `$root/tmp/dist-test-$$/repo` without the ceiling (:47); dist.sh:49, :81 run `git -C` on it.
+    - scripts/release/preflight.test.sh: scratch repo under tmp/ without the ceiling (:41).
+    - scripts/release/release-workflow.test.sh: `git -C "$root" tag -l` (:26).
+    - scripts/bayan-tool.test.sh: runs bayan-tool.sh (:16), which runs pinned-bayan.sh (bayan-tool.sh:23).
+    - scripts/parity/run.test.sh: runs parity/run.sh per tool (:16); each tool's impl is `bash $ROOT/scripts/bayan-tool.sh …` (tests/parity/coverage-gate/impl).
+    - scripts/test.test.sh: `git -C "$root" rev-parse HEAD` (:284).
+    - scripts/selfhost/land-export.test.sh: runs land-export.sh (:64) on a dest under `$root/tmp` (:12); land-export.sh:54-55 `git -C "$dest" rev-parse`/`check-attr` walks up to the checkout.
+    - scripts/ci/windows-paths.test.sh: `cd "$root" && git ls-files` (:36).
+    - scripts/ci/input-blobs.test.sh: `cd "$root"; check` (:61-62) runs `git ls-files`/`git cat-file` (:15-16).
+    - scripts/quality/coverage.test.sh: runs coverage.sh (:52), which runs bayan-tool.sh (coverage.sh:82).
+    - scripts/quality/converters.test.sh: runs bayan-tool.sh (:19).
+    - scripts/ci/llm-eval-smoke.test.sh: runs llm-eval-smoke.sh (:19, :31), whose :79, :85 run bayan-tool.sh and so pinned-bayan.sh.
+    - scripts/evals/llm-eval.test.sh: `git rev-parse` (:8); pinned-bayan.sh (:268, :493).
+    - scripts/evals/llm-sandbox.test.sh: `git rev-parse --git-common-dir` (:87), `git show` (:84).
+    - scripts/sabk/sabk.test.sh: pinned-bayan.sh (:21).
+  - Still open: the parity part (scripts/parity/run.sh cli-* against the driver) was not checked for .git reads.
 - Key rows: (a) now. The declared-input rows stay as built and the lower reuse they give is accepted. Per-part keys (c) are the next 020 follow-up (`work/todo.md`); (b) is not taken.
 - Golden part verification: (b), shard it; the four-shard wp1 run (`tmp/w020/golden-shards.sh`) is recorded below when it ends.
 

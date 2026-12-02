@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # The full suite with no dotnet call (spec 019 R15, T23): golden cases, Bayān tests, CLI parity cases, script tests,
 # runtime C tests.
-#   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|runtime] [--skip <part>]... [--shard i/n] [--coverage]
+#   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|repo|runtime] [--skip <part>]... [--shard i/n] [--coverage]
 # Parts, in order:
 #   golden   $BAYAN_EXE test tests/cases --jobs N (the self-hosted golden runner, src/driver/golden.byn)
 #   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module
 #   parity   scripts/parity/run.sh <tool> --impl $BAYAN_EXE for each tests/parity/cli-<tool> (spec 019 T25); skipped on Windows
 #   scripts  scripts/ci/script-tests.sh: unix on macOS, unix and docs on Linux; SCRIPT_TESTS_GROUPS replaces the groups
-#            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job); skipped on Windows
+#            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the repo tests (`no-repo`);
+#            skipped on Windows
+#   repo     scripts/ci/script-tests.sh with the same groups, only the tests that read the checkout's own .git (`only-repo`;
+#            spec 020 T13c): a `never` row of scripts/selfhost/result-cache.tsv, so it is never cached; skipped on Windows
 #   runtime  runtime/tests/run.sh; skipped with no C compiler (no $CC, cc or zig)
 # --jobs (default: the CPU count) goes to the golden runner, the one part that runs in parallel.
 # --skip <part> (repeatable) leaves that part out, as --only leaves out the others (ci.yml: `--skip golden` beside the golden shards).
@@ -31,7 +34,7 @@
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
 # --only and --skip choose them as before (R14). The report lines (R24) close the part summary. A reused part's units.tsv row is
 # `skip`, since it did not run.
-# Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_RUNTIME replace a part's command (golden's gets
+# Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_REPO, TEST_SH_RUNTIME replace a part's command (golden's gets
 # `--jobs N`), and no driver is built for a replaced part; TEST_SH_RESULT_CACHE replaces `$BAYAN_EXE run
 # tools/selfhost/result-cache.byn --`. bash 3.2.
 set -uo pipefail
@@ -44,14 +47,14 @@ while [ $# -gt 0 ]; do
     (--jobs) [ $# -ge 2 ] || { echo "test.sh: --jobs expects a number" >&2; exit 2; }; jobs=$2; shift 2 ;;
     (--only) [ $# -ge 2 ] || { echo "test.sh: --only expects a part" >&2; exit 2; }; only=$2; shift 2 ;;
     (--skip) [ $# -ge 2 ] || { echo "test.sh: --skip expects a part" >&2; exit 2; }
-      case "$2" in (golden|bayan|parity|scripts|runtime) ;; (*) echo "test.sh: unknown part '$2' (golden, bayan, parity, scripts, runtime)" >&2; exit 2 ;; esac
+      case "$2" in (golden|bayan|parity|scripts|repo|runtime) ;; (*) echo "test.sh: unknown part '$2' (golden, bayan, parity, scripts, repo, runtime)" >&2; exit 2 ;; esac
       skips="$skips $2"; shift 2 ;;
     (--shard) [ $# -ge 2 ] || { echo "test.sh: --shard expects i/n" >&2; exit 2; }; shard=$2; shift 2 ;;
     (--coverage) coverage=1; shift ;;
-    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only golden|bayan|parity|scripts|runtime, --skip <part>, --shard i/n, --coverage)" >&2; exit 2 ;;
+    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only golden|bayan|parity|scripts|repo|runtime, --skip <part>, --shard i/n, --coverage)" >&2; exit 2 ;;
   esac
 done
-case "$only" in (""|golden|bayan|parity|scripts|runtime) ;; (*) echo "test.sh: unknown part '$only' (golden, bayan, parity, scripts, runtime)" >&2; exit 2 ;; esac
+case "$only" in (""|golden|bayan|parity|scripts|repo|runtime) ;; (*) echo "test.sh: unknown part '$only' (golden, bayan, parity, scripts, repo, runtime)" >&2; exit 2 ;; esac
 # --shard as the runner reads BAYAN_TEST_SHARD: i/n, whole numbers with 1 <= i <= n <= 64.
 unset BAYAN_TEST_SHARD
 if [ -n "$shard" ]; then
@@ -99,7 +102,7 @@ unit_tests() {
            } END { print t + 0 }' "$log" ;;
     parity)  # `PASS <tool> <n> cases` per passing tool, one `FAIL <tool>/<case>` line per failing case (scripts/parity/run.sh)
       awk '/^PASS / && $NF == "cases" && $(NF - 1) ~ /^[0-9]+$/ { t += $(NF - 1) } /^FAIL / { t++ } END { print t + 0 }' "$log" ;;
-    scripts) # `script-tests: N passed` (scripts/ci/script-tests.sh); a failing run prints no total, so its `== <file>` lines count
+    scripts|repo) # `script-tests: N passed` (scripts/ci/script-tests.sh); a failing run prints no total, so its `== <file>` lines count
       n=$(sed -n 's/^script-tests: \([0-9][0-9]*\) passed (bash .*$/\1/p' "$log" | tail -n 1)
       if [ -n "$n" ]; then echo "$n"; else grep -c '^== [^ ][^ ]*$' "$log"; fi ;;
     runtime) # `<pass> ok, <fail> failed, <skipped> skipped` (runtime/tests/run.sh), else its ok/FAIL/skip lines
@@ -296,7 +299,7 @@ if [ $rcache != off ]; then
   fi
 fi
 if [ -n "$rkey" ] && [ $rcache = on ]; then
-  for p in golden bayan parity scripts runtime; do
+  for p in golden bayan parity scripts repo runtime; do
     asked $p || continue
     lout=$(result_cache lookup $p "$root" 2>&1); lrc=$?
     id=$(printf '%s\n' "$lout" | sed -n "s/^hit $p \([^ ][^ ]*\)\$/\1/p" | head -n 1)
@@ -328,7 +331,11 @@ groups="unix"; [ $os = linux ] && groups="unix docs"
 [ -z "${SCRIPT_TESTS_GROUPS:-}" ] || groups=$SCRIPT_TESTS_GROUPS
 if [ -n "${TEST_SH_SCRIPTS:-}" ]; then part scripts "$TEST_SH_SCRIPTS" "script tests" "$TEST_SH_SCRIPTS"
 elif [ $os = windows ]; then skip scripts "the script tests run on the Linux and macOS jobs only (ci.yml)"
-else part scripts "" "scripts/ci/script-tests.sh $groups" "$BASH" scripts/ci/script-tests.sh $groups; fi
+else part scripts "" "scripts/ci/script-tests.sh $groups no-repo" "$BASH" scripts/ci/script-tests.sh $groups no-repo; fi
+
+if [ -n "${TEST_SH_REPO:-}" ]; then part repo "$TEST_SH_REPO" "script tests that read the checkout's .git" "$TEST_SH_REPO"
+elif [ $os = windows ]; then skip repo "the script tests run on the Linux and macOS jobs only (ci.yml)"
+else part repo "" "scripts/ci/script-tests.sh $groups only-repo" "$BASH" scripts/ci/script-tests.sh $groups only-repo; fi
 
 if [ -n "${TEST_SH_RUNTIME:-}" ]; then part runtime "$TEST_SH_RUNTIME" "runtime C tests" "$TEST_SH_RUNTIME"
 elif [ -z "${CC:-}" ] && ! command -v cc >/dev/null 2>&1 && ! command -v zig >/dev/null 2>&1; then
