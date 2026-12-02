@@ -107,3 +107,5 @@ c031c2e2cba484bcfaf9a6fc283267bea09a04d5  # 0.4.0 audit chunk 17: d17-code worke
 4e166a6aeea55930738d1ff7a30f2a367b64a839  # 028 T3: test input unit-suffix-micro.byn landed with its expected .tokens in one commit (owner allowed 2026-11-30, push refusal)
 df031e2922bce3cd2936dc2b0ab949ed70a71f34  # 026 review: expected .diag of extensible-composition-function-value and extensible-optional-null; message lacked its cause, the 026 review fix (owner allowed 2026-11-30)
 12b6665831784884c065296a3b57381ed00fa370  # 028 T5f: expected parse/unit-decl.ast; message lacked the task id T5f (owner allowed 2026-11-30)
+97640ad5d8e925ae6987c8ccd6e585e86e3fbb0b  # 028 T13/T15 LOWs: expected-only, cause 5c23cb5cc not named
+6c6db862f2545a7bcbc837cfc30cd7026d174c37  # 028 option C: expected-only, cause 846f4f007 not named
