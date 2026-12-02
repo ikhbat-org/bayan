@@ -40,3 +40,8 @@ tick.
 - [ ] **T3 — Recheck `CliMemoryBoundsTests` on the dry run** — done when: the 25 rows pass on Linux in the release dry run (failed the 2026-11-12 dry run)
 - [ ] **T4 — Write spec 019, the .NET exit** — done when: `docs/specs/019-*/` holds spec, plan and tasks (`docs/bayan-milestones.md`, Target: zero dependencies)
 - [ ] **T5 — Spec 015 ports T9–T17** — done when: the listed scripts are Bayān tools with parity tests (`docs/specs/015-tooling/015-tasks.md`)
+
+## Queued after spec 020 (owner, 2026-12-02)
+
+- [ ] **T6 — Spec: parallel test blocks plus diffs on a failed `==`** — done when: a spec under `docs/specs/` is written and built. `bayan test --jobs` runs test blocks in parallel (it is refused at `src/driver/test.byn:268` today; 113 blocks took 188 s serially). A failed `assert a == b` on strings, lists or structs prints a line diff under the power-assert tree.
+- [ ] **T7 — Build the spec'd test features that are not built yet** — done when: each one has a `run/` case and passes: `@cases(constList)`, property tests (`requires`-driven), doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly`. These are all designed in spec §20 already. Order: after T6.
