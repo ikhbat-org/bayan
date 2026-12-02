@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/script-tests.sh: every file it lists exists, ci.yml reaches it only through scripts/test.sh and runs no test of
-# its own, an unknown group exits 2, and a failing test makes it exit 1 after running the rest.
+# its own, an unknown group exits 2, and a failing test makes it exit 1 after running the rest. no-repo and only-repo (spec 020
+# T13c), on a fixture's stubbed lists: each filters a run and a list, alone they keep the default groups, both are a usage error,
+# no-repo skips the `dev` check, an empty run passes with 0; the two runs of the same groups are disjoint and their union is the
+# unfiltered run. On the real lists: list no-repo and list only-repo are disjoint, their union is list, and no file is listed twice.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 s="$root/scripts/ci/script-tests.sh"
@@ -22,8 +25,9 @@ rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown 
 t="$root/tmp/script-tests-test"; rm -rf "$t"; mkdir -p "$t/scripts/ci"
 cp "$s" "$root/scripts/ci/env.sh" "$t/scripts/ci/"
 printf 'exit 1\n' > "$t/bad.sh"; printf 'echo ran >> "%s/ran"\n' "$t" > "$t/good.sh"; printf 'echo slow >> "%s/slowran"\n' "$t" > "$t/slowx.sh"
-printf 'echo "$ZIG_GLOBAL_CACHE_DIR" > "%s/zig"\n' "$t" > "$t/envx.sh"
-sed -i.bak -e 's#^slow=(.*#slow=(slowx.sh)#' -e 's#^unix=(.*#unix=(bad.sh good.sh envx.sh)#' -e '/^  scripts\//d' "$t/scripts/ci/script-tests.sh"
+printf 'echo "$ZIG_GLOBAL_CACHE_DIR" > "%s/zig"\n' "$t" > "$t/envx.sh"; printf 'echo docs >> "%s/docsran"\n' "$t" > "$t/docx.sh"
+sed -i.bak -e 's#^slow=(.*#slow=(slowx.sh)#' -e 's#^unix=(.*#unix=(bad.sh good.sh envx.sh)#' -e 's#^docs=(.*#docs=(docx.sh)#' \
+  -e 's#^repo=(.*#repo=(good.sh slowx.sh)#' -e '/^  scripts\//d' "$t/scripts/ci/script-tests.sh"
 git -C "$t" init -q
 rc=0; out="$(env -u PINNED_BAYAN -u PINNED_BAYAN_REF -u ZIG_GLOBAL_CACHE_DIR "$BASH" "$t/scripts/ci/script-tests.sh" fast 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "no commit for 'dev'" <<<"$out" && [ ! -f "$t/ran" ] || fail "a clone without dev was not refused up front (exit $rc): $out"
@@ -44,6 +48,37 @@ rm -f "$t/ran" "$t/slowran"
 rm -f "$t/ran"
 out="$("$BASH" "$t/scripts/ci/script-tests.sh" slow 2>&1)" || fail "the slow group failed: $out"
 [ -f "$t/slowran" ] && [ ! -f "$t/ran" ] || fail "the slow group did not run the slow tests alone"
+# no-repo and only-repo (T13c) on the fixture: repo=(good.sh slowx.sh), docs=(docx.sh). ran <args>: the files a run started.
+ran() { "$BASH" "$t/scripts/ci/script-tests.sh" "$@" 2>&1 | sed -n 's/^== //p' | sort | tr '\n' ' ' || true; }
+[ "$(ran unix no-repo)" = "bad.sh envx.sh " ] || fail "unix no-repo ran $(ran unix no-repo)"
+[ "$(ran unix only-repo)" = "good.sh slowx.sh " ] || fail "unix only-repo ran $(ran unix only-repo)"
+[ "$(ran no-repo)" = "bad.sh docx.sh envx.sh " ] || fail "no-repo alone did not run the default groups less the repo tests: $(ran no-repo)"
+[ "$(ran only-repo)" = "good.sh slowx.sh " ] || fail "only-repo alone did not run the default groups' repo tests: $(ran only-repo)"
+for g in unix fast slow docs quick "fast docs"; do
+  no="$(ran $g no-repo)"; only="$(ran $g only-repo)"; all="$(ran $g)"
+  for f in $no; do case " $only" in (*" $f "*) fail "groups '$g': $f ran in both the no-repo and the only-repo run" ;; esac; done
+  [ "$(printf '%s\n' $no $only | sort | tr '\n' ' ')" = "$all" ] || fail "groups '$g': no-repo ($no) and only-repo ($only) are not the unfiltered run ($all)"
+done
+[ "$("$BASH" "$t/scripts/ci/script-tests.sh" list no-repo | tr '\n' ' ')" = "bad.sh envx.sh docx.sh " ] || fail "list no-repo kept a repo test"
+[ "$("$BASH" "$t/scripts/ci/script-tests.sh" list only-repo | tr '\n' ' ')" = "good.sh slowx.sh " ] || fail "list only-repo kept another test"
+[ "$("$BASH" "$t/scripts/ci/script-tests.sh" list-quick only-repo | tr '\n' ' ')" = "good.sh " ] || fail "list-quick only-repo is not the quick repo tests"
+for a in "no-repo only-repo" "unix only-repo no-repo" "list no-repo only-repo"; do
+  rc=0; out="$("$BASH" "$t/scripts/ci/script-tests.sh" $a 2>&1)" || rc=$?
+  [ $rc = 2 ] && grep -q 'no-repo and only-repo exclude each other' <<<"$out" || fail "'$a' exited $rc, not a usage error: $out"
+done
+rc=0; out="$("$BASH" "$t/scripts/ci/script-tests.sh" slow no-repo 2>&1)" || rc=$?
+[ $rc = 0 ] && grep -q '^script-tests: 0 passed (bash ' <<<"$out" || fail "an empty filtered run exited $rc: $out"
+rm -f "$t/zig"
+rc=0; out="$(env -u PINNED_BAYAN PINNED_BAYAN_REF=no-such-ref "$BASH" "$t/scripts/ci/script-tests.sh" fast no-repo 2>&1)" || rc=$?
+[ $rc = 1 ] && [ -f "$t/zig" ] && ! grep -q 'no commit for' <<<"$out" || fail "a no-repo run checked the dev commit (exit $rc): $out"
+rc=0; out="$(env -u PINNED_BAYAN PINNED_BAYAN_REF=no-such-ref "$BASH" "$t/scripts/ci/script-tests.sh" fast only-repo 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "no commit for 'no-such-ref'" <<<"$out" || fail "an only-repo run did not check the dev commit (exit $rc): $out"
+# the real lists: the filters split list in two, and no file sits in two groups
+bash "$s" list | sort > "$t/l.all"; bash "$s" list no-repo | sort > "$t/l.no"; bash "$s" list only-repo | sort > "$t/l.only"
+[ -z "$(comm -12 "$t/l.no" "$t/l.only")" ] || fail "list no-repo and list only-repo share $(comm -12 "$t/l.no" "$t/l.only" | tr '\n' ' ')"
+sort "$t/l.no" "$t/l.only" | cmp -s - "$t/l.all" || fail "list no-repo and list only-repo together are not list"
+[ -s "$t/l.only" ] || fail "list only-repo is empty"
+[ -z "$(uniq -d "$t/l.all")" ] || fail "a file is listed in two groups: $(uniq -d "$t/l.all" | tr '\n' ' ')"
 ! bash "$s" list-quick | grep -q "^scripts/evals/" || fail "the quick group (pre-push) runs the slow eval tests"
 bash "$s" list | grep -qx scripts/evals/llm-eval.test.sh || fail "the full list lost llm-eval.test.sh"
 ! bash "$s" list-quick | grep -qx scripts/sabk/sabk.test.sh || fail "the quick group (pre-push) runs sabk.test.sh"
