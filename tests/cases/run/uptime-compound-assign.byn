@@ -1,0 +1,34 @@
+// Spec 028 R15 (Q1307): `t += d` and `t -= d` on an `Uptime` place take a `Duration` or a coarser time unit and evaluate the place once.
+import std.time
+
+struct Mark {
+    Uptime at
+}
+
+i64 next(ref i64 c) {
+    c += 1
+    return c - 1
+}
+
+void main() uses clock, console {
+    let start = Uptime.now()
+    var t = start
+    t += 5s
+    print($"{t - start == 5s}")
+    t -= 5s
+    print($"{t == start}")
+    t += 1500ms
+    t -= 1500000000ns
+    print($"{t == start}")
+    var d: Duration = 2s
+    t += d
+    t -= 2s
+    print($"{t == start}")
+
+    var c: i64 = 0
+    var marks: List<Mark> = [Mark { at: start }, Mark { at: start }]
+    marks[next(ref c)].at += 3s
+    print($"{marks[0].at - start == 3s} {marks[1].at == start} {c}")
+    marks[next(ref c)].at -= 3s
+    print($"{start - marks[1].at == 3s} {c}")
+}
