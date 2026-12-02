@@ -59,17 +59,20 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   running block (shortened to the terminal width). With stderr not a terminal nothing is written, as today.
 - R6 Interrupting the run (SIGINT) stops every worker and every test child it started; no test process outlives
   `bayan test`. Test children run in their own process groups today (`runtime/bayan-rt.c` `setpgid` for a timed
-  child), so a terminal interrupt does not reach them. Every process group created during the run, by the driver
-  or by a worker, is recorded where the driver can read it, and on SIGINT the driver ends every worker and every
-  recorded group before it exits; a worker killed by the interrupt does not take that record with it. The handler
+  child), so a terminal interrupt does not reach them. Every process group created during the run, at any depth (the
+  driver, a worker, a test child, or a child a test child starts), is recorded where the driver can read it: the
+  run passes the record's location to every descendant, and the runtime appends each group it creates only when
+  that location is set. On SIGINT the driver first stops every worker, so no new test child starts, then ends
+  every recorded group, then exits; a worker killed by the interrupt does not take that record with it. The handler
   is installed only by `bayan test`, through a runtime-internal function reached by an `extern` in `src/driver`;
   every other program's SIGINT behaviour, timed children included, is unchanged. This is runtime-internal work, not
   a public signal or child API, so it adds nothing spec 027 makes redundant.
 - R7 `Test.tempDir()` returns a directory unique to the running block, `tmp/test-<runid>-<n>/`. The block's own
   process creates it, empty, on the first call, so once spec 020's verifier applies its decision 9, reads under it
   are own writes of the same test part. The runner removes it when the block passes and keeps it when the block
-  fails or times out; the next `bayan test` run in the same package removes, before it starts, every kept directory
-  whose run has ended (a concurrent run's directories stay), so finished runs leave at most one run's directories. Two blocks in the same or in concurrent runs never get the same
+  fails or times out; each run holds an OS file lock on `tmp/test-<runid>.lock` for its whole life, and the next
+  `bayan test` run in the same package removes, before it starts, every kept directory whose run's lock is not
+  held (a concurrent run's directories stay). Kept directories therefore last until the next run starts. Two blocks in the same or in concurrent runs never get the same
   directory. `Io.Simulated` (§20) is not built yet: test blocks write the real file system, which is the case R7
   and R8 exist for. When `Io.Simulated` lands, its spec decides where the directory lives.
 - R8 A block marked `@serial because "…"` never runs at the same time as any other block. Serial blocks run alone,
@@ -106,9 +109,12 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - R1/R2: Given the std package on wp1 (Debian WSL), when `bayan test std` runs with no flags, then its wall time,
   median of 3 runs, is at most half the median of 3 `--jobs 1` runs. This is a release-gate measurement on that
   host, not a CI test.
+- R2: `bayan test --help` names `--jobs` with both defaults: the CPU count capped at 8 for test blocks, 4 for
+  golden case directories.
 - R4: Given a package with failing, passing, pending and timed-out blocks, when it runs with `--jobs 1` and with
   `--jobs 8`, then the two reports are identical once durations are masked.
-- R6: Given a run with blocks that sleep, when SIGINT arrives, then within 2 s no `bayan` test child is running.
+- R6: Given a run with blocks that sleep and blocks that start a timed child which sleeps, when SIGINT arrives,
+  then within 2 s no process started by the run, at any depth, is running.
 - R7/R8: Given two blocks writing `a.txt` under `Test.tempDir()` and two `@serial` blocks writing a shared file,
   when run with `--jobs 8` a hundred times, then no run fails.
 - R11–R13: Given the receipt example above, the output under the tree is:
@@ -141,7 +147,7 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - §20: the diff printed under the power-assert tree on a failed `==` (R11–R17), beside the existing assert
   failure output.
 - §21.2: the `bayan test` row gains `--jobs N` for test blocks and its default (R2, R3).
-`work/tasklist.md` T6 is updated to name both additions.
+`work/tasklist.md` T6 is updated to name every item in this list.
 
 ## Open questions
 - None. The owner settled asks 2 and 3 on 2026-12-02; `/plan` picks how workers share the counter and how a
