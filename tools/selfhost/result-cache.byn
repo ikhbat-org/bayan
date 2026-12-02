@@ -3068,7 +3068,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             // the tree's symlinks move with the rename (the path itself or ones inside a moved directory); whatever stood
             // at the new name is replaced
             var links = List<string>()
-            for (other, _) in judge.symlinks { links.append(other) if other == moved || within(other, at: moved) || other == path || within(other, at: path) }
+            for (other, _) in judge.symlinks { links.append(other) if other == moved || within(other, at: moved) || (path != "" && (other == path || within(other, at: path))) }
             for other in links {
                 let _ = judge.symlinks.remove(other)
                 if path != "" && (other == path || within(other, at: path)) {
