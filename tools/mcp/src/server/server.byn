@@ -468,8 +468,7 @@ public struct Server {
     }
 
     /// `check`: the diagnostics, one JSON object per line of the child's stderr (spec: `--diagnostics json`), kept as the child wrote
-    /// them; anything on its stdout as `stdout`. A line that is not a JSON object is skipped and `truncated` is true: `Io.run` keeps each
-    /// stream's first and last 64 KiB, so a long stderr has its `… N bytes omitted …` line and a cut line at either edge.
+    /// them; anything on its stdout as `stdout`. See `writeDiagnostics`.
     Outcome check(ref this, Tool t, by in List<string> args) uses alloc, process {
         var printed = ""
         var errors = ""
@@ -479,21 +478,7 @@ public struct Server {
         var w = transport.JsonWriter.create()
         w.writeStartObject()
         w.writeNumber(i64(code), for: "exitCode")
-        w.writeStartArray(for: "diagnostics")
-        var truncated = false
-        for part in errors.parts(by: "\n") {
-            let line = $"{part}"
-            continue if line.length == 0
-            if isDiagnostic(line) {
-                w.writeRawValue(line.bytes)
-            } else {
-                truncated = true
-            }
-        }
-        w.writeEndArray()
-        if truncated {
-            w.writeBoolean(value: true, for: "truncated")
-        }
+        writeDiagnostics(ref w, from: errors)
         if printed.length > 0 {
             w.writeString(printed, for: "stdout")
         }
@@ -556,6 +541,37 @@ public struct Server {
         }
         return failure($"`{shown}` exited with code {code}\n{printed}{errors}")
     }
+}
+
+/// Writes `diagnostics`, each line of `errors` that is a JSON object; a line that is not one is skipped. `truncated: true` follows when
+/// `errors` holds the `… N bytes omitted …` line: `Io.run` keeps each stream's first and last 64 KiB around it, so the line on either
+/// side of it is cut.
+void writeDiagnostics(ref transport.JsonWriter w, from string errors) uses alloc {
+    w.writeStartArray(for: "diagnostics")
+    var truncated = false
+    for part in errors.parts(by: "\n") {
+        let line = $"{part}"
+        if isDiagnostic(line) {
+            w.writeRawValue(line.bytes)
+        } else if isOmitted(line) {
+            truncated = true
+        }
+    }
+    w.writeEndArray()
+    if truncated {
+        w.writeBoolean(value: true, for: "truncated")
+    }
+}
+
+/// Whether `line` is the `… N bytes omitted …` line `Io.run` puts where it cut a stream (runtime/bayan-rt.c `byn_capture_take`).
+bool isOmitted(string line) {
+    return false if !line.startsWith("… ") || !line.endsWith(" bytes omitted …")
+    let b = line.bytes
+    return false if b.length < 23
+    for d in b[4..b.length - 18] {
+        return false if d < '0' || d > '9'
+    }
+    return true
 }
 
 /// Whether `line` is a JSON object, as each diagnostic line of `check --diagnostics json` is.
@@ -712,7 +728,7 @@ test "a path argument: empty, NUL, missing, `..` out of the root and a link out 
     if Target.os == "windows" {
         todo("`ln -s` makes the link; Windows has none")
     }
-    let base = Path.combine(Path.fullPath("tmp"), "mcp-paths")
+    let base = Path.combine(Path.fullPath("tmp"), $"mcp-paths-{Io.randomU64()}")
     Io.createDirectory(Path.fullPath("tmp")) catch {}
     Io.createDirectory(base) catch {}
     let rootDir = Path.combine(base, "root")
@@ -739,6 +755,13 @@ test "a path argument: empty, NUL, missing, `..` out of the root and a link out 
     assert(resolved("src/../src/a.byn", at: root) == "src/a.byn")
     assert(resolved(Path.combine(root, "src/a.byn"), at: root) == "src/a.byn")
     assert(resolved(".", at: root) == ".")
+    // Io.removeDirectory takes an empty directory only.
+    Io.remove(link) catch {}
+    Io.remove(Path.combine(rootDir, "src/a.byn")) catch {}
+    Io.removeDirectory(Path.combine(rootDir, "src")) catch {}
+    Io.removeDirectory(rootDir) catch {}
+    Io.remove(Path.combine(base, "secret.byn")) catch {}
+    Io.removeDirectory(base) catch {}
 }
 
 test "an argument given as the text \"\\0\" is given: `path` reaches the path check and `only` is passed to the child" {
@@ -766,6 +789,20 @@ test "a diagnostic line is a JSON object: the capture's omitted-bytes line and a
     assert(!isDiagnostic("{\"code\":\"BYN2001\",\"sever"))
     assert(!isDiagnostic("ity\":\"error\"}"))
     assert(!isDiagnostic("12") && !isDiagnostic("[]"))
+}
+
+test "diagnostics are truncated only when the capture was cut: a line that is not JSON on an uncut capture is skipped alone" {
+    let d = "{\"code\":\"BYN2001\"}"
+    var w = transport.JsonWriter.create()
+    w.writeStartObject()
+    writeDiagnostics(ref w, from: $"{d}\nwarning: not JSON\n\n{d}\n")
+    assert(transport.finish(ref w) == $"{{\"diagnostics\":[{d},{d}]}}")
+    var cut = transport.JsonWriter.create()
+    cut.writeStartObject()
+    writeDiagnostics(ref cut, from: $"{d}\n{{\"code\":\"BY\n… 1234 bytes omitted …\nN2001\"}}\n{d}\n")
+    assert(transport.finish(ref cut) == $"{{\"diagnostics\":[{d},{d}],\"truncated\":true}}")
+    assert(isOmitted("… 1234 bytes omitted …") && isOmitted("… 0 bytes omitted …"))
+    assert(!isOmitted("… bytes omitted …") && !isOmitted("… 12a bytes omitted …") && !isOmitted("x … 1 bytes omitted …"))
 }
 
 test "a tool code is BYN and four ASCII digits" {
