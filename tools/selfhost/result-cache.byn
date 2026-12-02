@@ -70,7 +70,7 @@
 // cloned child starts with its parent's working directory and fds.
 // `verify <part> <trace> [root] [scratch]` (T11, R27) compares every read, exec, failed lookup and listing with the
 // part's declared inputs (the `keyGroups` and the `input` rows): a read outside them prints `UNDECLARED: <part> <path>
-// <how>` (`read`, `missing` or `created-then-read`) and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
+// <how>` (`read`, `missing`, `created-then-read` or `probed-then-created`) and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying why — and exits 1. A path
 // the process tree created first (O_CREAT, `mkdir`, a rename's target) is no read outside (R3). Outside the checkout a
 // toolchain `root` row or a `volatile` row is fine; anything else is a read outside (R11). Network use (a `socket` or
 // `connect` with an AF_INET/AF_INET6 address), a write to a tracked file (one `git ls-files` pass at the end, or a read
@@ -2711,12 +2711,19 @@ struct TraceJudge {
     List<string> toolRoots
     List<string> volatiles
     List<string> writes
-    // failed lookups in the checkout outside the declared inputs, judged at the end (Q1293 (b), `laterLookups`)
+    // failed lookups in the checkout outside the declared inputs, judged at the end (Q1293 (b), `laterLookups`); `looked`
+    // maps each one's checkout-relative path to its place in `held`
     List<string> lookups
-    Map<string, bool> looked
+    Map<string, i64> looked
+    // from the first failed lookup on, the failure lines in trace order, "" for a lookup not judged yet: `laterLookups`
+    // fills and prints them, so the first bar row of a part stays its earliest offending event
+    List<string> held
     Map<string, bool> created
-    // paths a bare O_CREAT open may have made: a later read of one is `created-then-read`
+    // paths in the checkout a bare O_CREAT open may have made and the run has not moved or removed since: a later read
+    // of one is `created-then-read`
     Map<string, bool> made
+    // failed lookups whose path the run made and then moved or removed: `probed-then-created` unless read later
+    Map<string, bool> unmade
     Map<string, bool> createdDirs
     Map<string, bool> foreign
     // symlinks the tree made itself and has not removed or replaced: an lstat or readlink of one reads the tree's own text
@@ -2766,14 +2773,26 @@ string shownPath(ref TraceJudge judge, for string path) uses alloc {
 
 /// One failure, printed the moment its observation is judged and once per kind and path (R27): the line `verify`
 /// prints, and the exact `bar` row to add to scripts/selfhost/result-cache.tsv — its three columns, the reason saying
-/// why (R11). `how`, when not "", is the line's trailing field: how the part touched an UNDECLARED path.
+/// why (R11). `how`, when not "", is the line's trailing field: how the part touched an UNDECLARED path. Behind a failed
+/// lookup not judged yet the lines are held in trace order (`held`), an UNDECLARED path's in the place of its lookup.
 void traceFail(ref TraceJudge judge, at string word, for string path, as string reason, by string how) uses console, alloc {
     let key = $"{word}\t{path}"
     return if judge.reported.contains(key)
     judge.reported[kept(key)] = true
     judge.failed = true
-    print(how == "" ? $"{word}: {judge.part} {path}" : $"{word}: {judge.part} {path} {how}")
-    print($"bar\t{judge.part}\t{reason}")
+    let line = how == "" ? $"{word}: {judge.part} {path}" : $"{word}: {judge.part} {path} {how}"
+    let row = $"bar\t{judge.part}\t{reason}"
+    if judge.held.length == 0 {
+        print(line)
+        print(row)
+        return
+    }
+    let slot = word == "UNDECLARED" ? (judge.looked.tryGet(at: path) ?? -1) : -1
+    if slot >= 0 {
+        judge.held[slot] = kept($"{line}\n{row}")
+    } else {
+        judge.held.append(kept($"{line}\n{row}"))
+    }
 }
 
 /// One observation out of the parse, counted and judged as it comes (R27): `echo` prints it; `verify` keeps a read
@@ -2840,14 +2859,18 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         }
         if kind == "lookup-failed" {
             // judged at the end (`laterLookups`): the run may make a `tmp/` one later, which excuses it, or read it later
-            if !judge.looked.contains(path) {
-                judge.looked[kept(path)] = true
+            if !judge.looked.contains(rel) {
+                judge.looked[kept(rel)] = judge.held.length
+                judge.held.append("")
                 judge.lookups.append(kept(path))
             }
             return
         }
-        let how = judge.made.contains(path) ? "created-then-read" : "read"
-        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: how)
+        if judge.made.contains(path) {
+            traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} (created-then-read) outside the declared inputs", by: "created-then-read")
+        } else {
+            traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: "read")
+        }
         return
     }
     for allowed in judge.toolRoots {
@@ -2900,11 +2923,10 @@ bool foreignAt(ref TraceJudge judge, at string path) {
 /// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
 /// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
 /// for before making it, no read outside (owner 2026-12-01, Q1293 (b)), and prints `EXCUSED: <part> <path>` for review;
-/// any other is UNDECLARED, as `created-then-read` when the run made it later (outside `tmp/`, or by a bare O_CREAT) and
-/// as `missing` when it never did, unless a later read of it printed it already.
+/// any other is UNDECLARED, as `probed-then-created` when the run made it later (outside `tmp/`, or by a bare O_CREAT)
+/// and as `missing` when it never did, unless a later read of it printed it already. Each takes the place of its lookup
+/// in `held`, which is printed in trace order and emptied, so a later failure prints at once.
 void laterLookups(ref TraceJudge judge) uses alloc, console {
-    var unmade = List<string>()
-    var hows = List<string>()
     var excused = List<string>()
     for i in 0..judge.lookups.length {
         let path = judge.lookups[i]
@@ -2913,16 +2935,23 @@ void laterLookups(ref TraceJudge judge) uses alloc, console {
         if rel.startsWith("tmp/") && mine {
             excused.append(rel)
         } else {
-            unmade.append(rel)
             // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
-            hows.append((mine || judge.made.contains(path) || judge.created.contains(path)) ? "created-then-read" : "missing")
+            let how = (mine || judge.made.contains(path) || judge.created.contains(path) || judge.unmade.contains(rel)) ? "probed-then-created" : "missing"
+            traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"probed {rel} ({how}) outside the declared inputs", by: how)
         }
     }
-    for i in 0..unmade.length {
-        let rel = unmade[i]
-        traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"read {rel} outside the declared inputs", by: hows[i])
-    }
+    for text in judge.held { print(text) if text != "" }
+    judge.held = List<string>()
     for rel in excused { print($"EXCUSED: {judge.part} {rel}") }
+}
+
+/// Drops `path` from `made` when the run moves or removes it: a later read there reads something else. A failed lookup
+/// of it held before is kept in `unmade`, so `laterLookups` still sees that the run made it; a later read prints first.
+void forgetMade(ref TraceJudge judge, at string path) uses alloc {
+    return unless judge.made.contains(path)
+    let _ = judge.made.remove(path)
+    let rel = shownPath(ref judge, for: path)
+    judge.unmade[kept(rel)] = true if judge.looked.contains(rel)
 }
 
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
@@ -3006,7 +3035,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             judge.created[kept(path)] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
-            judge.made[kept(path)] = true if flags.contains("O_CREAT")
+            // only a checkout path can be an UNDECLARED read, so only one is kept
+            judge.made[kept(path)] = true if flags.contains("O_CREAT") && judge.top != "" && within(path, at: judge.top)
             observed(ref judge, for: "write", at: path, by: own)
         } else {
             observed(ref judge, for: "read", at: path, by: own)
@@ -3055,6 +3085,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "rename" || name == "renameat" || name == "renameat2" {
         observed(ref judge, for: "write", at: path, by: true) if path != ""
+        forgetMade(ref judge, at: path)
         let toIndex = name == "rename" ? 1 : 3
         let toDirfd = name == "rename" ? -1 : 2
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
@@ -3099,6 +3130,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         if path != "" {
             let _ = judge.symlinks.remove(path)
         }
+        forgetMade(ref judge, at: path)
         observed(ref judge, for: "write", at: path, by: true)
         return
     }
@@ -3415,9 +3447,11 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
         volatiles: List<string>(),
         writes: List<string>(),
         lookups: List<string>(),
-        looked: Map<string, bool>(),
+        looked: Map<string, i64>(),
+        held: List<string>(),
         created: Map<string, bool>(),
         made: Map<string, bool>(),
+        unmade: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         symlinks: Map<string, bool>(),
@@ -3437,7 +3471,8 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
 /// `verify <part> <trace> [root] [scratch]` (T11, R27): the trace of `part`'s run compared with its declared inputs —
 /// the key groups and the `input` rows of scripts/selfhost/result-cache.tsv, read at `root`. A read, exec, failed lookup or
 /// listing outside them prints `UNDECLARED: <part> <path> <how>` (`read`: it was there; `missing`: every lookup failed;
-/// `created-then-read`: a bare O_CREAT open came first) and the exact `bar` row to commit; a path the tree created first
+/// `created-then-read`: a bare O_CREAT open came first; `probed-then-created`: a lookup failed and the part made it
+/// later, outside `tmp/`) and the exact `bar` row to commit, its reason naming the kind; a path the tree created first
 /// is no read outside (R3), and a `tmp/` path it looked for before making it prints `EXCUSED: <part> <path>`, no bar. Outside the checkout a toolchain `root` row or a `volatile` row is fine and anything
 /// else is a read outside. Network use, a write to a tracked file (git ls-files, or a read then a write of the same
 /// path) and a volatile path outside the rows each print their line and their row (R11). Any failure exits 1; a clean
@@ -3476,9 +3511,11 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         volatiles: List<string>(),
         writes: List<string>(),
         lookups: List<string>(),
-        looked: Map<string, bool>(),
+        looked: Map<string, i64>(),
+        held: List<string>(),
         created: Map<string, bool>(),
         made: Map<string, bool>(),
+        unmade: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         symlinks: Map<string, bool>(),
@@ -6172,9 +6209,11 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         volatiles: List<string>(),
         writes: List<string>(),
         lookups: List<string>(),
-        looked: Map<string, bool>(),
+        looked: Map<string, i64>(),
+        held: List<string>(),
         created: Map<string, bool>(),
         made: Map<string, bool>(),
+        unmade: Map<string, bool>(),
         createdDirs: Map<string, bool>(),
         foreign: Map<string, bool>(),
         symlinks: Map<string, bool>(),
