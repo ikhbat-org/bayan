@@ -48,8 +48,8 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - R1 `bayan test --jobs N` runs up to N test blocks at once on hosts with `sh`. Each worker process takes the next
   unrun block from a shared counter when it finishes one; blocks are not pre-split into fixed slices.
 - R2 Without `--jobs`, N for test blocks is the number of online CPUs, capped at 8. The CPU count is a
-  runtime-internal function the test driver reaches through an `extern` in `src/driver`, as
-  `src/driver/runtime.byn` reaches the runtime today; it adds no std API. `--jobs 1` runs serially. The golden
+  runtime-internal function the test driver reaches through a driver-only builtin (`Rt.Internal.*`, allowed only in the
+  package named `bayan`, `src/package.byn`; decision 2026-12-03, plan N1); it adds no std API. `--jobs 1` runs serially. The golden
   case runner keeps its own default of 4; one flag having two defaults by path is stated in `bayan test --help`.
 - R3 On Windows, runs are serial. A warning is printed only when `--jobs` greater than 1 was given explicitly; the
   default prints nothing.
@@ -69,7 +69,7 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   child keeps its own record for its own children and also writes each group it creates to the record it
   inherited, so the outer interrupt still reaches them (Q3). On SIGINT the driver first stops every worker, so no new test child starts, then ends
   every recorded group, then exits; a worker killed by the interrupt does not take that record with it. The handler
-  is installed only by `bayan test`, through a runtime-internal function reached by an `extern` in `src/driver`;
+  is installed only by `bayan test`, through a driver-only builtin (R2);
   every other program's SIGINT behaviour, timed children included, is unchanged. This is runtime-internal work, not
   a public signal or child API, so it adds nothing spec 027 makes redundant.
 - R7 `Test.tempDir()` returns a directory unique to the running block, `tmp/test-<runid>-<n>/`. The run id reaches
