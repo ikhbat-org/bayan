@@ -88,6 +88,34 @@ public (string os, string arch) hostTargetSplit(string target) uses alloc {
     return (os: "", arch: "")
 }
 
+/// Spec 028 R16: BYN4003 at the first `Uptime.now()` when the build target's OS (the host's for a null target) has no
+/// monotonic clock that counts suspend time. An allowlist: `wasm32` (`wasi`) and any free-form OS fail.
+void checkUptimeTarget(ref Ctx c) uses alloc {
+    var os = Target.os
+    if (c.target is { } buildTarget) {
+        os = hostTargetSplit(buildTarget).os
+    }
+    return if os is "linux" or "macos" or "windows"
+    for m in 0..c.modules.length {
+        for fn in copyIds(in c.modules[m].allFunctions) {
+            continue if c.functions[fn].body == -1
+            for node in descendants(in c, for: c.functions[fn].body) {
+                continue if boundKind(node) != .call
+                let i = boundIndex(node)
+                continue if c.functions[c.bCalls[i].function].builtin != .uptimeNow
+                report(
+                    ref c,
+                    for: .noSuspendingClock,
+                    from: c.functions[fn].file,
+                    at: c.bCalls[i].span,
+                    by: (a0: c.target ?? Target.os, a1: "", a2: "", a3: "", a4: ""),
+                )
+                return
+            }
+        }
+    }
+}
+
 /// The C# `_testCases` value: the arguments of the test's first `@cases` attribute (`attribute`) that are cases.
 public struct TestCases {
     public i64       attribute
@@ -276,6 +304,7 @@ Ctx t2Create(
     buildLexicon(ref c)
     declare(ref c)
     bindAll(ref c)
+    checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.
     // (blocked: Q573) Untested: no current path produces a repeated diagnostic until T12's `checkOverloads` lands.
@@ -739,6 +768,16 @@ string t11CNameOf(string moduleName) {
 // ── Compilation.cs:184 Declare ───────────────────────────────────────────────
 
 void declare(ref Ctx c) {
+    // The `core` time units and `Duration` (spec 028 R12, R13). The file joins the builtin module's list only while
+    // `declareUnits` reads it, so no pass over module files sees it. They come before the builtin variants, whose
+    // `IoError.timeout` payload is a `Duration` (R17).
+    let core = t9Module(ref c)
+    let coreFile = t9CoreUnits(ref c, by: core)
+    declareFile(ref c, for: coreFile)
+    c.modules[core].files.append(coreFile)
+    declareUnits(ref c, for: core)
+    let _ = c.modules[core].files.removeLast()
+    t9RunTimeoutIsDuration(ref c)
     t11DeclareBuiltinVariants(ref c, for: "IoError")
     t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
     for m in copyIds(in c.moduleOrder) {
@@ -746,6 +785,10 @@ void declare(ref Ctx c) {
             declareFile(ref c, for: f)
         }
         declareUnits(ref c, for: m)
+        t11LoadCoreUnits(ref c, from: coreFile, by: m)
+        for f in copyIds(in c.modules[m].files) {
+            t11CheckImportedUnitSymbols(ref c, for: f)
+        }
     }
     // Before any signature names a `union error … except .c`, whose cases must already exist.
     for m in copyIds(in c.moduleOrder) {
@@ -914,6 +957,62 @@ Work t11CopyWork(in Work w) => Work {
 
 // ── Compilation.cs:244 DeclareBuiltinVariants ────────────────────────────────
 
+/// Adds each type `coreFile` declares (the `core` units and `Duration`) to module `m`'s table, so `m` names them without
+/// an `import` (spec 028 R12, R13); a type `m` declares under the same name keeps it.
+void t11LoadCoreUnits(ref Ctx c, from FileId coreFile, by ModId m) {
+    let core = c.files[coreFile].module
+    for d in 0..c.files[coreFile].unit.members.length {
+        var name = TextSpan { start: 0, length: 0 }
+        switch c.files[coreFile].unit.members[d] {
+            case .unitDecl(let u): name = u.value.name
+            case .typeAliasDecl(let a): name = a.value.name
+            default: continue
+        }
+        let text = t11Text(in c, from: coreFile, at: name)
+        if !c.modules[m].types.contains(text) {
+            c.modules[m].types[text] = c.modules[core].types[text]
+        }
+    }
+}
+
+/// BYN2241 at each `import` in `file` for each `public` unit it brings in whose symbol a unit of `file`'s own module or
+/// from an earlier import already uses (spec 028 R5). Imported modules are declared before their importers, so their
+/// units are in the table.
+void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
+    var seen = Map<string, i64>()
+    var modules = Map<ModId, bool>()
+    let own = c.files[file].module
+    for i in 0..c.units.length {
+        if c.units[i].module == own && c.units[i].symbol != "" && !seen.contains(c.units[i].symbol) {
+            seen[c.units[i].symbol] = i
+        }
+    }
+    for d in 0..c.files[file].unit.members.length {
+        var span = TextSpan { start: 0, length: 0 }
+        var alias = ""
+        switch c.files[file].unit.members[d] {
+            case .importDecl(let node):
+                span = node.value.span
+                alias = t11Text(in c, from: file, at: node.value.alias ?? node.value.path[node.value.path.length - 1])
+            default: continue
+        }
+        continue if !c.files[file].imports.contains(alias)
+        let m = c.files[file].imports[alias]
+        continue if modules.contains(m)
+        modules[m] = true
+        for i in 0..c.units.length {
+            let u = c.units[i]
+            continue if u.module != m || !u.isPublic || u.symbol == ""
+            if seen.contains(u.symbol) {
+                let other = c.units[seen[u.symbol]].name
+                report(ref c, for: .duplicateUnitSymbol, from: file, at: span, by: (u.name, other, u.symbol, "", ""))
+            } else {
+                seen[u.symbol] = i
+            }
+        }
+    }
+}
+
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
 /// to 11 directly; `Utf8Error` follows (12). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
 /// `ErrorVariantSymbol` takes the next code (Q572).
@@ -935,15 +1034,15 @@ void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
                     code: c.errorVariants.length + 1,
                     doc: decl.value.variants[v].doc,
                 })
-                // A built-in payload field is a primitive or `Millis`: `invalidSequence(i64 at)`,
-                // `timeout(Millis after, string stdout, string stderr)`, `signaled(i32 signal, string stdout, string stderr)`.
+                // A built-in payload field is a primitive or `Duration`: `invalidSequence(i64 at)`,
+                // `timeout(Duration after, string stdout, string stderr)`, `signaled(i32 signal, string stdout, string stderr)`.
                 for field in decl.value.variants[v].fields {
                     var type = errorType()
                     switch field.type {
                         case .namedType(let n):
                             let typeName = t11Text(in c, from: file, at: n.value.path[0])
-                            type = typeName == "Millis" ? builtinType(.millis) : (primitiveByName(typeName)
-                                ?? panic("a built-in payload is a primitive or `Millis`"))
+                            type = typeName == "Duration" ? t9Type(ref c, for: "Nanoseconds") : (primitiveByName(typeName)
+                                ?? panic("a built-in payload is a primitive or `Duration`"))
                         default:
                             panic("a built-in payload is a named type")
                     }

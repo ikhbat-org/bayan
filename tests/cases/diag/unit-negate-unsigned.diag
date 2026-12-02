@@ -1,0 +1,6 @@
+error BYN2208: `-` cannot be applied to `Packets`
+
+  4 │     let p = -Packets(1)
+    │             ^^^^^^^^^^^
+    │
+  help: `Packets` stores the unsigned `u32`; only a unit with signed storage negates

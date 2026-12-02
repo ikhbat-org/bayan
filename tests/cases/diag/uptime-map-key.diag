@@ -1,0 +1,7 @@
+error BYN2760: `Uptime` cannot be a `Map` key
+
+  3 │ void keep(Map<Uptime, i64> readings) {}
+    │               ^^^^^^
+    │
+  help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
+        of those as the key

@@ -1,0 +1,5 @@
+unit Cents: i64
+
+void main() {
+    let c: Cents = 0
+}

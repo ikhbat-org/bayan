@@ -1,0 +1,4 @@
+const big: Nanoseconds = 9_223_372_037s
+
+void main() {
+}

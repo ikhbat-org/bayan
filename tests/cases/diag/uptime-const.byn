@@ -1,0 +1,3 @@
+import std.time
+
+const start: Uptime = Uptime.now()

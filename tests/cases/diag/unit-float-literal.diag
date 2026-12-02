@@ -1,0 +1,6 @@
+error BYN2240: a unit suffix needs an integer literal
+
+  2 │     let t = 1.5s
+    │             ^^^^
+    │
+  help: write `1500ms`

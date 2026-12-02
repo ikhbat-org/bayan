@@ -57,7 +57,10 @@ const validationErrorSource: string = "public union error ValidationError {\n   
 
 const ruleSource: string = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Millis after, string stdout, string stderr),\n}"
+const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n}"
+
+/// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
+const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
 /// The builtin module, built on first use (the C# `Builtins.Module`).
 ModId t9Module(ref Ctx c) {
@@ -73,7 +76,7 @@ Type t9Type(ref Ctx c, for string name) {
     return c.modules[m].types.tryGet(at: name) ?? -1
 }
 
-/// The C# `Builtins.DetailVariants`: the built-in cases whose one primitive (or `Millis`) payload a failing builtin call fills
+/// The C# `Builtins.DetailVariants`: the built-in cases whose one primitive (or `Duration`) payload a failing builtin call fills
 /// from the general detail slot (plan 007 §1). Call after the declare pass has numbered the builtin sets.
 public List<VariantId> detailVariants(ref Ctx c) uses alloc {
     var all = List<VariantId>()
@@ -91,6 +94,13 @@ VariantId t9Variant(ref Ctx c, for string set, by string name) {
         return v if c.errorVariants[v].name == name
     }
     panic("no such builtin error variant")
+}
+
+/// `Io.run`'s `timeout:` is a `Duration?` (spec 028 R17). `Nanoseconds` exists only once `declare` has declared the
+/// core units, after `t9Create` made `Io.run`.
+void t9RunTimeoutIsDuration(ref Ctx c) {
+    let run = t9Function(ref c, for: "Io.run")
+    c.locals[c.functions[run].parameters[5]].type = internOptional(ref c, by: t9Type(ref c, for: "Nanoseconds"))
 }
 
 /// The builtin function stored under `key`, or -1.
@@ -284,7 +294,8 @@ ModId t9Create(ref Ctx c) {
             ),
         },
     )
-    runParameters.append(BuiltinParameter { name: "timeout", type: internOptional(ref c, by: builtinType(.millis)) })
+    // `Duration?` once `declare` has declared the core units (`t9RunTimeoutIsDuration`).
+    runParameters.append(BuiltinParameter { name: "timeout", type: errorType() })
     let _ = t9MakeIo(
         ref c,
         by: m,
@@ -601,6 +612,15 @@ ModId t9Create(ref Ctx c) {
         from: t9One("nanos", as: prim(.i64)),
         at: "Time.fromNanos",
     )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "now",
+        as: .uptimeNow,
+        to: builtinType(.uptime),
+        from: List<BuiltinParameter>(),
+        at: "Uptime.now",
+    )
 
     // The iteration interfaces are declared from source too; the declare pass declares their members like a user interface's.
     let iteration = t9Parse(ref c, for: iterationSource, by: m)
@@ -608,6 +628,9 @@ ModId t9Create(ref Ctx c) {
     let _ = t9Interface(ref c, from: iteration, at: 1)
     return m
 }
+
+/// The `core` units file of the builtin module `m`, parsed from `coreUnitsSource`; `declare` declares it.
+FileId t9CoreUnits(ref Ctx c, by ModId m) => t9Parse(ref c, for: coreUnitsSource, by: m)
 
 /// Parses `text` as a `"<builtin>"` file of module `m`.
 FileId t9Parse(ref Ctx c, for string text, by ModId m) {
@@ -884,6 +907,12 @@ FuncId findTime(ref Ctx c, for string name) {
         case "now": return t9Function(ref c, for: "Time.now")
         case "fromNanos": return t9Function(ref c, for: "Time.fromNanos")
     }
+    return -1
+}
+
+/// A static member of `Uptime`, or -1.
+FuncId findUptime(ref Ctx c, for string name) {
+    return t9Function(ref c, for: "Uptime.now") if name == "now"
     return -1
 }
 
@@ -1411,6 +1440,16 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                 mutating: true,
             } if name == "take"
                 && t9IsUnique(ref c, for: c.optionalTypes[i])
+        // `t.floor<U>()`, `t.ceiling<U>()`, `t.rounded<U>()`: `bindBuiltinMethodCall` checks `U` and returns it (spec 028 D-U5).
+        case .unitType:
+            switch name {
+                case "floor":
+                    return BuiltinMethod { member: .unitFloor, parameters: List<BuiltinParameter>(), returns: type }
+                case "ceiling":
+                    return BuiltinMethod { member: .unitCeiling, parameters: List<BuiltinParameter>(), returns: type }
+                case "rounded":
+                    return BuiltinMethod { member: .unitRounded, parameters: List<BuiltinParameter>(), returns: type }
+            }
         default: return null
     }
     return null

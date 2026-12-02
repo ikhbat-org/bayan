@@ -70,10 +70,30 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
         return n
     }
     // The C# `u.Op switch`; any other operator (`^`, returned above) is `false`.
+    // A unit negates when its storage is signed (spec 028 R10).
+    let storage = kindOf(t) == .unitType ? c.units[typeIndex(t)].storage : t
     let ok = (u.op == .notKeyword && isBool(t))
         || (u.op == .complement && isInteger(t))
-        || (u.op == .negate && (isSignedInteger(t) || isFloat(t)))
+        || (u.op == .negate && (isSignedInteger(storage) || isFloat(t)))
         || (u.op == .plus && isNumeric(t))
+    if !ok && kindOf(t) == .unitType && u.op == .negate && isUnsignedInteger(storage) {
+        // Spec 028 R10: negating an unsigned unit is BYN2208, not BYN2207, in its unary form.
+        report(
+            ref b,
+            through: ref c,
+            for: .badUnitNegation,
+            at: u.span,
+            by: (t19UnaryText(u.op), typeDisplay(ref c, by: t), "", "", ""),
+            help: $"`{typeDisplay(ref c, by: t)}` stores the unsigned `{typeDisplay(ref c, by: storage)}`; only a unit with signed storage negates",
+        )
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: u.span }),
+            at: syntaxOfUnary(ref c, from: in u),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
     if !ok {
         report(
             ref b,
@@ -102,8 +122,8 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
     if (exprConstant(in c, for: operand) is { } k) {
         if (foldUnary(ref c, for: u.op, by: in k, as: t) is { } folded) {
             if folded.kind == .integer
-                    && kindOf(t) == .primitive
-                    && !fits(folded.integer, for: primKindOf(typeIndex(t))) {
+                    && kindOf(storage) == .primitive
+                    && !fits(folded.integer, for: primKindOf(typeIndex(storage))) {
                 report(
                     ref b,
                     through: ref c,
@@ -320,6 +340,22 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
 
     constrain(ref b, through: ref c, for: left, as: right, from: in e.right)
     constrain(ref b, through: ref c, for: right, as: left, from: in e.left)
+    return uptimeBinary(
+        ref b,
+        through: ref c,
+        for: e,
+        from: left,
+        by: right,
+        as: flags,
+    ) if exprType(in c, for: left) == builtinType(.uptime) || exprType(in c, for: right) == builtinType(.uptime)
+    return unitBinary(
+        ref b,
+        through: ref c,
+        for: in e,
+        from: left,
+        by: right,
+        as: flags,
+    ) if kindOf(exprType(in c, for: left)) == .unitType || kindOf(exprType(in c, for: right)) == .unitType
     var common = common(ref c, for: exprType(in c, for: left), as: exprType(in c, for: right))
     if common == -1
             && (exprConstant(in c, for: left) is { } lk)
@@ -398,6 +434,153 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     )
     setSyntaxFlags(ref c, for: bound, to: flags)
     return fold(ref b, through: ref c, for: bound, from: left, by: right, as: common)
+}
+
+/// A binary operator with a unit operand (spec 028 R10, D-U7). Scalar `*` on either side is the unit; a bare
+/// integer constant beside a unit is BYN3203; two units of one family take `+`, `-` and comparisons in the finer
+/// unit, and `/` gives the storage integer. Anything else is BYN2208.
+BExpr unitBinary(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.BinaryExpr e,
+    from BExpr left,
+    by BExpr right,
+    as i64 flags
+) {
+    let lt = exprType(in c, for: left)
+    let rt = exprType(in c, for: right)
+    let leftUnit = kindOf(lt) == .unitType
+    let rightUnit = kindOf(rt) == .unitType
+    let scalarSpan = leftUnit ? parser.exprSpan(in e.right) : parser.exprSpan(in e.left)
+    if leftUnit != rightUnit {
+        let unit = leftUnit ? lt : rt
+        let scalar = leftUnit ? right : left
+        let st = leftUnit ? rt : lt
+        var bare = false
+        if (exprConstant(in c, for: scalar) is { } k) {
+            bare = k.kind == .integer && isInteger(st)
+        }
+        let storage = c.units[typeIndex(unit)].storage
+        if e.op == .mul && isInteger(st) && (bare || implicit(ref c, from: st, to: storage) is not null) {
+            let raw = convert(
+                ref b,
+                through: ref c,
+                for: scalar,
+                to: storage,
+                at: scalarSpan,
+                constrains: false,
+            )
+            let bound = recordSyntaxNode(
+                ref c,
+                for: addBinary(
+                    ref c,
+                    from: BBinary {
+                        span: e.span,
+                        op: e.op,
+                        left: leftUnit ? left : raw,
+                        right: leftUnit ? raw : right,
+                        type: unit,
+                    },
+                ),
+                at: syntaxOfBinary(ref c, from: in e),
+            )
+            setSyntaxFlags(ref c, for: bound, to: flags)
+            return fold(ref b, through: ref c, for: bound, from: left, by: raw, as: unit) if leftUnit
+            return fold(ref b, through: ref c, for: bound, from: raw, by: right, as: unit)
+        }
+        // D-U7: before `common`, so `2s + 500` is BYN3203 rather than BYN2208.
+        if bare && ((e.op is .add or .sub) || t19IsComparison(e.op)) {
+            let _ = convert(ref b, through: ref c, for: scalar, to: unit, at: scalarSpan, constrains: false)
+            let n = recordSyntaxNode(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+                at: syntaxOfBinary(ref c, from: in e),
+            )
+            setSyntaxFlags(ref c, for: n, to: flags)
+            return n
+        }
+    }
+    let applies = leftUnit && rightUnit && ((e.op is .add or .sub or .div) || t19IsComparison(e.op))
+    let common = applies ? common(ref c, for: lt, as: rt) : -1
+    return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if common == -1
+    let l = convert(ref b, through: ref c, for: left, to: common, at: parser.exprSpan(in e.left), constrains: false)
+    let r = convert(ref b, through: ref c, for: right, to: common, at: parser.exprSpan(in e.right), constrains: false)
+    var type = common
+    if t19IsComparison(e.op) {
+        type = prim(.bool)
+    } else if e.op == .div {
+        type = c.units[typeIndex(common)].storage
+    }
+    let bound = recordSyntaxNode(
+        ref c,
+        for: addBinary(ref c, from: BBinary { span: e.span, op: e.op, left: l, right: r, type: type }),
+        at: syntaxOfBinary(ref c, from: in e),
+    )
+    setSyntaxFlags(ref c, for: bound, to: flags)
+    return fold(ref b, through: ref c, for: bound, from: l, by: r, as: common)
+}
+
+/// A binary operator with an `Uptime` operand (spec 028 R15, D-U7): `Uptime - Uptime` is a `Duration`, `Uptime ± d`
+/// with `d` a `Duration` or a coarser time unit is an `Uptime`, and two readings compare. A bare integer constant
+/// beside a reading is BYN3203; anything else (`Uptime + Uptime`, `Duration + Uptime`, `start + 5g`) is BYN2208.
+BExpr uptimeBinary(
+    ref Binder b,
+    through ref Ctx c,
+    for parser.BinaryExpr e,
+    from BExpr left,
+    by BExpr right,
+    as i64 flags
+) {
+    let uptime = builtinType(.uptime)
+    let duration = t9Type(ref c, for: "Nanoseconds")
+    let lt = exprType(in c, for: left)
+    let rt = exprType(in c, for: right)
+    let other = lt == uptime ? right : left
+    let ot = lt == uptime ? rt : lt
+    var bare = false
+    if (exprConstant(in c, for: other) is { } k) {
+        bare = k.kind == .integer && isInteger(ot)
+    }
+    var r = right
+    var type: Type = -1
+    if lt == uptime && rt == uptime {
+        if e.op == .sub {
+            type = duration
+        } else if t19IsComparison(e.op) {
+            type = prim(.bool)
+        }
+    } else if lt == uptime && (e.op is .add or .sub) && (bare || implicit(ref c, from: rt, to: duration) is not null) {
+        // `start + 1` reports BYN3203 here, with the `1ns` fix.
+        r = convert(ref b, through: ref c, for: right, to: duration, at: parser.exprSpan(in e.right), constrains: false)
+        type = isError(exprType(in c, for: r)) ? errorType() : uptime
+    } else if bare && ((e.op is .add or .sub) || t19IsComparison(e.op)) {
+        let span = lt == uptime ? parser.exprSpan(in e.right) : parser.exprSpan(in e.left)
+        report(
+            ref b,
+            through: ref c,
+            for: .bareLiteralForUnit,
+            at: span,
+            by: (t15Text(in c, from: b.file, at: span), "Uptime", "", "", ""),
+        )
+        type = errorType()
+    }
+    return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if type == -1
+    if isError(type) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
+    let bound = recordSyntaxNode(
+        ref c,
+        for: addBinary(ref c, from: BBinary { span: e.span, op: e.op, left: left, right: r, type: type }),
+        at: syntaxOfBinary(ref c, from: in e),
+    )
+    setSyntaxFlags(ref c, for: bound, to: flags)
+    return bound
 }
 
 /// The C# local function `Operand`: a comparison of an untrusted value is a clean fact (spec §15.1).
@@ -490,21 +673,51 @@ BExpr fold(ref Binder b, through ref Ctx c, for BExpr bound, from BExpr left, by
         return bound
     }
     let bt = c.bBinaries[boundIndex(bound)].type
+    // A unit's constant fits its storage (spec 028 R10).
+    let storage = kindOf(bt) == .unitType ? c.units[typeIndex(bt)].storage : bt
     if k.kind == .integer
-            && kindOf(bt) == .primitive
-            && isInteger(bt)
-            && !fits(k.integer, for: primKindOf(typeIndex(bt))) {
+            && kindOf(storage) == .primitive
+            && isInteger(storage)
+            && !fits(k.integer, for: primKindOf(typeIndex(storage))) {
         report(
             ref b,
             through: ref c,
             for: .constantOverflow,
             at: span,
-            by: (primitiveName(primKindOf(typeIndex(bt))), "", "", "", ""),
+            by: (storage == bt ? primitiveName(primKindOf(typeIndex(bt))) : typeDisplay(ref c, by: bt), "", "", "", ""),
         )
         return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: bound)
     }
     setConstant(ref c, for: bound, to: k)
     return bound
+}
+
+/// A finer conversion of a constant unit carries value x scale, checked in the storage type (spec 028 R7); false
+/// when it overflows, reported as BYN2204 at the conversion.
+bool foldFinerUnit(ref Binder b, through ref Ctx c, for BExpr e) {
+    return true if boundKind(e) != .conversion || exprConstant(in c, for: e) is not null
+    let conv = c.bConversions[boundIndex(e)]
+    return true if conv.kind != .toFinerUnit
+    if (exprConstant(in c, for: conv.operand) is not { } k) {
+        return true
+    }
+    let to = c.units[typeIndex(conv.type)]
+    let storage = to.storage
+    return true if k.kind != .integer || kindOf(storage) != .primitive || !isInteger(storage)
+    let from = c.units[typeIndex(exprType(in c, for: conv.operand))]
+    let value = bigMul(k.integer, by: bigFromU64(from.scale / to.scale))
+    if !fits(value, for: primKindOf(typeIndex(storage))) {
+        report(
+            ref b,
+            through: ref c,
+            for: .constantOverflow,
+            at: conv.span,
+            by: (typeDisplay(ref c, by: conv.type), "", "", "", ""),
+        )
+        return false
+    }
+    setConstant(ref c, for: e, to: Constant { kind: .integer, integer: value })
+    return true
 }
 
 bool t19IsBareCase(in Ctx c, for BExpr e) {
@@ -551,8 +764,8 @@ bool t19IsEquatable(ref Ctx c, for Type t, by ref List<i64> seen) {
                 && t19IsEquatable(ref c, for: c.resultTypes[i].error, by: ref seen)
         case .owned: return t19IsEquatable(ref c, for: c.ownedTypes[i], by: ref seen)
         case .untrusted: return t19IsEquatable(ref c, for: c.untrustedTypes[i], by: ref seen)
-        case .enumType or .typeParam: return true
-        case .builtin: return t == builtinType(.symbol) || t == builtinType(.millis)
+        case .enumType or .typeParam or .unitType: return true
+        case .builtin: return t == builtinType(.symbol) || t == builtinType(.uptime)
         case .errorSet:
             return true if listContains(in seen, by: t)
             seen.append(t)
@@ -953,6 +1166,15 @@ BExpr t21BindConversion(
         at: syntax,
     ) if isError(target)
         || isError(ot)
+    return unitConversion(
+        ref b,
+        through: ref c,
+        at: span,
+        to: target,
+        from: operand,
+        by: parser.exprSpan(in operandSyntax),
+        as: syntax,
+    ) if kindOf(target) == .unitType || kindOf(ot) == .unitType
     if (exprConstant(in c, for: operand) is { } n) && n.kind == .integer && isInteger(target)
             && (hasSyntax(in c, for: operand, by: syntaxLiteral) || hasSyntax(in c, for: operand, by: syntaxUnary)) {
         // `u8(300)` is a compile-time error rather than a runtime trap.
@@ -987,6 +1209,97 @@ BExpr t21BindConversion(
         }
     }
     return conv
+}
+
+/// `U(x)` and `T(u)` (spec 028 R9, D-U6): an `x` that converts implicitly to `U`'s storage wraps, a coarser unit of
+/// `U`'s family converts, and a finer or unordered one is BYN3205; `T(u)` unwraps only when `T` is `u`'s storage.
+/// Anything else is BYN2206.
+BExpr unitConversion(
+    ref Binder b,
+    through ref Ctx c,
+    at TextSpan span,
+    to Type target,
+    from BExpr operand,
+    by TextSpan operandSpan,
+    as i64 syntax
+) {
+    let ot = exprType(in c, for: operand)
+    var help = ""
+    if kindOf(target) == .unitType {
+        let u = c.units[typeIndex(target)]
+        if kindOf(ot) == .unitType && c.units[typeIndex(ot)].familyRoot == u.familyRoot {
+            return operand if ot == target
+            if isFinerUnit(ref c, for: target, as: ot) {
+                let conv = recordSyntaxNode(
+                    ref c,
+                    for: addConversion(
+                        ref c,
+                        from: BConversion { span: span, operand: operand, type: target, kind: .toFinerUnit },
+                    ),
+                    at: syntax,
+                )
+                // A constant operand folds to value x scale; overflow is BYN2204 (spec 028 R7).
+                return conv if foldFinerUnit(ref b, through: ref c, for: conv)
+                return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+            }
+            let text = t15Text(in c, from: b.file, at: operandSpan)
+            report(
+                ref b,
+                through: ref c,
+                for: .coarserUnitImplicit,
+                at: span,
+                by: (typeDisplay(ref c, by: ot), u.name, "", "", ""),
+                help: $"round explicitly: `{text}.floor<{u.name}>()`, `{text}.ceiling<{u.name}>()` or `{text}.rounded<{u.name}>()`",
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+        }
+        var bare = false
+        if (exprConstant(in c, for: operand) is { } k) {
+            bare = k.kind == .integer
+        }
+        if isInteger(ot) && (bare || implicit(ref c, from: ot, to: u.storage) is not null) {
+            let raw = convert(ref b, through: ref c, for: operand, to: u.storage, at: operandSpan)
+            return recordSyntaxNode(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: span }),
+                at: syntax,
+            ) if isError(exprType(in c, for: raw))
+            let wrapped = recordSyntaxNode(
+                ref c,
+                for: addConversion(ref c, from: BConversion { span: span, operand: raw, type: target, kind: .widen }),
+                at: syntax,
+            )
+            if (exprConstant(in c, for: raw) is { } rk) {
+                setConstant(ref c, for: wrapped, to: rk)
+            }
+            return wrapped
+        }
+    } else {
+        let storage = c.units[typeIndex(ot)].storage
+        if target == storage {
+            let unwrapped = recordSyntaxNode(
+                ref c,
+                for: addConversion(ref c, from: BConversion { span: span, operand: operand, type: target, kind: .widen }),
+                at: syntax,
+            )
+            if (exprConstant(in c, for: operand) is { } k) {
+                setConstant(ref c, for: unwrapped, to: k)
+            }
+            return unwrapped
+        }
+        if isNumeric(target) {
+            help = $"write `{typeDisplay(ref c, by: target)}({typeDisplay(ref c, by: storage)}(…))`"
+        }
+    }
+    report(
+        ref b,
+        through: ref c,
+        for: .invalidCast,
+        at: span,
+        by: (typeDisplay(ref c, by: ot), typeDisplay(ref c, by: target), "", "", ""),
+        help: help,
+    )
+    return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
 }
 
 // ── Composite values ─────────────────────────────────────────────────────────

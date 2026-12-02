@@ -1,0 +1,3 @@
+void main() {
+    let t = 1500ms.floor<i64>()
+}

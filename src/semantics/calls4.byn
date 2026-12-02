@@ -586,7 +586,18 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         )
         return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
     }
-    if !operatorApplies(ref c, for: bop, as: targetType) {
+    var unitApplies = false
+    if kindOf(targetType) == .unitType && (bop is .add or .sub) {
+        // Spec 028 R6, R10, D-U7: a bare integer constant is BYN3203 and a unit of the target's family converts or is
+        // BYN3205, both through `convert` below; anything else is BYN2208.
+        if (exprConstant(in c, for: value) is { } k) {
+            unitApplies = k.kind == .integer && isInteger(valueType)
+        }
+        unitApplies = unitApplies
+            || kindOf(valueType) == .unitType
+                && c.units[typeIndex(valueType)].familyRoot == c.units[typeIndex(targetType)].familyRoot
+    }
+    if !unitApplies && !operatorApplies(ref c, for: bop, as: targetType) {
         report(
             ref b,
             through: ref c,

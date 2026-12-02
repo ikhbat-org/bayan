@@ -1,0 +1,6 @@
+error BYN2244: `Milliseconds` is not a coarser unit in the family of `Seconds`
+
+  2 │     let t = 2s.floor<Milliseconds>()
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: `Milliseconds` is finer than `Seconds` and converts implicitly: `let t: Milliseconds = …`

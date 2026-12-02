@@ -69,6 +69,8 @@ test "ctx t29: per-file unit symbol lookup sees core, own module and public impo
     let other: ModId = c.modules.length - 2
     let unrelated: ModId = c.modules.length - 1
     c.files[0].imports["other"] = other
+    // The table below replaces the `core` time units the compile declared (spec 028 T8).
+    c.units = List<UnitEntry>()
     c.units.append(UnitEntry { name: "Nanoseconds", module: core, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "ns" })
     c.units.append(UnitEntry { name: "Grams", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "g" })
     c.units.append(UnitEntry { name: "Kilograms", module: other, isPublic: true, familyRoot: -1, scale: 1000, storage: prim(.i64), symbol: "kg" })
