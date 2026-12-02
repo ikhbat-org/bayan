@@ -2824,7 +2824,8 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         }
         return
     }
-    let mine = createdByTree(ref judge, at: path)
+    // a call on a link the tree made (`own`: lstat, readlink) reads the link itself, the tree's own text
+    let mine = createdByTree(ref judge, at: path) || (own && judge.created.contains(path) && !foreignAt(ref judge, at: Path.directoryName(path) ?? ""))
     if kind == "read" && !mine {
         judge.reads[kept(path)] = true
     }
@@ -2860,14 +2861,15 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
 /// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
 /// (`foreign`: a rename can bring a whole old tree in, a link reads whatever it points at), and for every path below a
 /// made directory that holds such a link anywhere (`createdDirs` true): paths are folded as text, so `<dir>/link/../x`
-/// arrives here as `<dir>/x`.
+/// arrives here as `<dir>/x`. A foreign path is refused before the exact one: the tree created a link's own path, but a
+/// read through it reads what it points at.
 bool createdByTree(ref TraceJudge judge, at string path) {
+    return false if foreignAt(ref judge, at: path)
     return true if judge.created.contains(path)
     return false if judge.createdDirs.length == 0
     var found = false
     var p = path
     while true {
-        return false if judge.foreign.contains(p)
         let parent = Path.directoryName(p) ?? ""
         break if parent == "" || parent == p
         if judge.createdDirs.contains(parent) {
@@ -2877,6 +2879,19 @@ bool createdByTree(ref TraceJudge judge, at string path) {
         p = parent
     }
     return found
+}
+
+/// Whether `path` or a directory above it is `foreign` (moved or linked in by the tree).
+bool foreignAt(ref TraceJudge judge, at string path) {
+    return false if judge.foreign.length == 0
+    var p = path
+    while p != "" {
+        return true if judge.foreign.contains(p)
+        let parent = Path.directoryName(p) ?? ""
+        break if parent == p
+        p = parent
+    }
+    return false
 }
 
 /// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
@@ -2896,7 +2911,8 @@ void laterLookups(ref TraceJudge judge) uses alloc, console {
             excused.append(rel)
         } else {
             unmade.append(rel)
-            hows.append((mine || judge.made.contains(path)) ? "created-then-read" : "missing")
+            // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
+            hows.append((mine || judge.made.contains(path) || judge.created.contains(path)) ? "created-then-read" : "missing")
         }
     }
     for i in 0..unmade.length {
@@ -3077,8 +3093,13 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let link = tracedPath(args, at: linkIndex, by: linkDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
         if link != "" {
+            // a hard link to a file the tree made itself (git's `tmp_obj_*` linked to its object name) holds the tree's
+            // own bytes and is never a directory, so no `..` passes through it: it stays the tree's. A symlink, or a hard
+            // link to anything else, may reach what the trace never saw written, so it is foreign
+            let hard = name == "link" || name == "linkat"
+            let own = hard && path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
             judge.created[kept(link)] = true
-            markForeign(ref judge, at: link)
+            markForeign(ref judge, at: link) if !own
             observed(ref judge, for: "create", at: link, by: true)
         }
         return
@@ -5648,8 +5669,8 @@ test "verify prints UNDECLARED and the exact bar row for a read outside the decl
     print(r.text)
     assert(r.code == 1)
     assert(lines.length == 2)
-    assert(lines[0] == "UNDECLARED: golden docs/notes.md read")
-    assert(lines[1] == "bar\tgolden\tread docs/notes.md outside the declared inputs")
+    assert(lines[0] == "UNDECLARED: golden notes/notes.md read")
+    assert(lines[1] == "bar\tgolden\tread notes/notes.md outside the declared inputs")
 }
 
 test "verify prints TRACKED WRITE and the exact bar row for a read-then-write and a tracked file, exit 1 (R11)" {
@@ -5914,35 +5935,35 @@ test "verify lists a tmp/ path the run probed for and then made as EXCUSED, whic
 
 test "verify ends each UNDECLARED line with how the part touched the path: read, missing or created-then-read (T13a, R27)" {
     // the stat's ENOENT comes on its resumed line; the bare O_CREAT may have opened a file already there
-    let t = traceFixture("t13a-how", as: "4242  stat(\"docs/t13a-gone.md\", 0x7ffd00000000 <unfinished ...>\n4243  openat(AT_FDCWD, \"docs/notes.md\", O_RDONLY) = 3\n4242  <... stat resumed>) = -1 ENOENT (No such file or directory)\n4243  openat(AT_FDCWD, \"docs/t13a-made.txt\", O_WRONLY|O_CREAT, 0644) = 4\n4243  openat(AT_FDCWD, \"docs/t13a-made.txt\", O_RDONLY) = 5\n")
+    let t = traceFixture("t13a-how", as: "4242  stat(\"notes/t13a-gone.md\", 0x7ffd00000000 <unfinished ...>\n4243  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  <... stat resumed>) = -1 ENOENT (No such file or directory)\n4243  openat(AT_FDCWD, \"notes/t13a-made.txt\", O_WRONLY|O_CREAT, 0644) = 4\n4243  openat(AT_FDCWD, \"notes/t13a-made.txt\", O_RDONLY) = 5\n")
     let v = verifyAt(t, at: ".")
     let lines = outLines(v.text)
     print(v.text)
     assert(v.code == 1)
     assert(lines.length == 6)
-    assert(lines[0] == "UNDECLARED: golden docs/notes.md read")
-    assert(lines[1] == "bar\tgolden\tread docs/notes.md outside the declared inputs")
-    assert(lines[2] == "UNDECLARED: golden docs/t13a-made.txt created-then-read")
-    assert(lines[3] == "bar\tgolden\tread docs/t13a-made.txt outside the declared inputs")
-    assert(lines[4] == "UNDECLARED: golden docs/t13a-gone.md missing")
-    assert(lines[5] == "bar\tgolden\tread docs/t13a-gone.md outside the declared inputs")
+    assert(lines[0] == "UNDECLARED: golden notes/notes.md read")
+    assert(lines[1] == "bar\tgolden\tread notes/notes.md outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden notes/t13a-made.txt created-then-read")
+    assert(lines[3] == "bar\tgolden\tread notes/t13a-made.txt outside the declared inputs")
+    assert(lines[4] == "UNDECLARED: golden notes/t13a-gone.md missing")
+    assert(lines[5] == "bar\tgolden\tread notes/t13a-gone.md outside the declared inputs")
     // a failed lookup the part reads later is printed once, as the read
-    let later = traceFixture("t13a-how-later", as: "4242  stat(\"docs/notes.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"docs/notes.md\", O_RDONLY) = 3\n")
+    let later = traceFixture("t13a-how-later", as: "4242  stat(\"notes/notes.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n")
     let l = verifyAt(later, at: ".")
     print(l.text)
     assert(l.code == 1)
     assert(outLines(l.text).length == 2)
-    assert(outLines(l.text)[0] == "UNDECLARED: golden docs/notes.md read")
+    assert(outLines(l.text)[0] == "UNDECLARED: golden notes/notes.md read")
     // a failed lookup outside tmp/ the part then made (mkdir, O_CREAT, a rename's target) is not missing
-    let probed = traceFixture("t13a-how-probed", as: "4242  stat(\"docs/t13a-dir\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"docs/t13a-dir\", 0755) = 0\n4242  stat(\"docs/t13a-new.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"docs/t13a-new.txt\", O_WRONLY|O_CREAT, 0644) = 3\n4242  stat(\"docs/t13a-moved.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  rename(\"docs/t13a-new.txt\", \"docs/t13a-moved.txt\") = 0\n")
+    let probed = traceFixture("t13a-how-probed", as: "4242  stat(\"notes/t13a-dir\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"notes/t13a-dir\", 0755) = 0\n4242  stat(\"notes/t13a-new.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/t13a-new.txt\", O_WRONLY|O_CREAT, 0644) = 3\n4242  stat(\"notes/t13a-moved.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  rename(\"notes/t13a-new.txt\", \"notes/t13a-moved.txt\") = 0\n")
     let pr = verifyAt(probed, at: ".")
     let prl = outLines(pr.text)
     print(pr.text)
     assert(pr.code == 1)
     assert(prl.length == 6)
-    assert(prl[0] == "UNDECLARED: golden docs/t13a-dir created-then-read")
-    assert(prl[2] == "UNDECLARED: golden docs/t13a-new.txt created-then-read")
-    assert(prl[4] == "UNDECLARED: golden docs/t13a-moved.txt created-then-read")
+    assert(prl[0] == "UNDECLARED: golden notes/t13a-dir created-then-read")
+    assert(prl[2] == "UNDECLARED: golden notes/t13a-new.txt created-then-read")
+    assert(prl[4] == "UNDECLARED: golden notes/t13a-moved.txt created-then-read")
 }
 
 test "verify bars a part whose trace holds a <... ??? resumed> line, which strace could not name (T13a, R11)" {
@@ -5973,7 +5994,7 @@ test "verify reads a resumed wait4 in its status-struct form as a wait4 return, 
     print(h.text)
     assert(h.code == 0)
     assert(outLines(h.text)[0] == want)
-    let other = traceFixture("t13a-wait4-other-head", as: "4242  openat(AT_FDCWD, \"docs/x\", O_RDONLY <unfinished ...>\n4242  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
+    let other = traceFixture("t13a-wait4-other-head", as: "4242  openat(AT_FDCWD, \"notes/x\", O_RDONLY <unfinished ...>\n4242  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 4243\n")
     let o = verifyAt(other, at: ".")
     print(o.text)
     assert(o.code == 2)
@@ -5993,16 +6014,16 @@ test "verify still prints UNDECLARED for a failed lookup under tmp/ the run neve
 }
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {
-    let prefixed = traceFixture("t11-o-format", as: "4242  openat(AT_FDCWD, \"docs/notes.md\", O_RDONLY) = 3\n4242  close(3) = 0\n4242  +++ exited with 0 +++\n")
+    let prefixed = traceFixture("t11-o-format", as: "4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  close(3) = 0\n4242  +++ exited with 0 +++\n")
     let v = verifyAt(prefixed, at: ".")
     print(v.text)
     assert(v.code == 1)
-    assert(outLines(v.text)[0] == "UNDECLARED: golden docs/notes.md read")
-    let odd = traceFixture("t11-odd", as: "openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\nopenat AT_FDCWD docs/notes.md\n")
+    assert(outLines(v.text)[0] == "UNDECLARED: golden notes/notes.md read")
+    let odd = traceFixture("t11-odd", as: "openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\nopenat AT_FDCWD notes/notes.md\n")
     let o = verifyAt(odd, at: ".")
     print(o.text)
     assert(o.code == 2)
-    assert(o.text.contains(": 1 lines are no call or note the parser reads, the first: openat AT_FDCWD docs/notes.md"))
+    assert(o.text.contains(": 1 lines are no call or note the parser reads, the first: openat AT_FDCWD notes/notes.md"))
     let none = traceFixture("t11-no-call", as: "+++ exited with 0 +++\n")
     let n = verifyAt(none, at: ".")
     print(n.text)
@@ -6011,14 +6032,14 @@ test "verify reads strace -o pid prefixes and refuses a trace it cannot read, ex
 }
 
 test "verify judges a read after a bare O_CREAT open, which may have opened a file already there (T11, R3)" {
-    let t = traceFixture("t11-bare-creat", as: "openat(AT_FDCWD, \"docs/x.txt\", O_RDWR|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"docs/x.txt\", O_RDONLY) = 3\n")
+    let t = traceFixture("t11-bare-creat", as: "openat(AT_FDCWD, \"notes/x.txt\", O_RDWR|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"notes/x.txt\", O_RDONLY) = 3\n")
     let v = verifyAt(t, at: ".")
     let lines = outLines(v.text)
     print(v.text)
     assert(v.code == 1)
     assert(lines.length == 2)
-    assert(lines[0] == "UNDECLARED: golden docs/x.txt created-then-read")
-    assert(lines[1] == "bar\tgolden\tread docs/x.txt outside the declared inputs")
+    assert(lines[0] == "UNDECLARED: golden notes/x.txt created-then-read")
+    assert(lines[1] == "bar\tgolden\tread notes/x.txt outside the declared inputs")
 }
 
 test "verify excuses a read below a directory the tree made, even of a file a bare O_CREAT wrote (T13a, R3)" {
@@ -6078,6 +6099,28 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     print(k.text)
     assert(k.code == 1)
     assert(k.text.contains("UNDECLARED: golden tmp/t13a-fresh/e/HEAD"))
+}
+
+test "a hard link to a file the tree made keeps the made directory the tree's; one to an older file does not (020 wp1 undeclared, R3)" {
+    // git writes each object as tmp_obj_* (O_EXCL) and links it to its name: the repository the test made stays its own
+    let r = verifyAt(Path.fullPath(keptTrace("hard-link")), at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNDECLARED: golden tmp/t020-linked/HEAD missing")
+    assert(lines[1] == "bar\tgolden\tread tmp/t020-linked/HEAD outside the declared inputs")
+}
+
+test "a read through a symlink the tree made is no read of the tree's own; the readlink of it is (020 wp1 undeclared, R3)" {
+    // the link's own path is created, but its target (notes/secret.md) predates the run
+    let r = verifyAt(Path.fullPath(keptTrace("symlink-read")), at: ".")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNDECLARED: golden tmp/t020-sym/s read")
+    assert(lines[1] == "bar\tgolden\tread tmp/t020-sym/s outside the declared inputs")
 }
 
 test "verify keeps each open fd of a process once, drops it on close and drops a process's fds and unfinished call when it exits, so its state does not grow with reopens or processes (T13a)" {

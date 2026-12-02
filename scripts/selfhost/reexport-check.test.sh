@@ -84,6 +84,7 @@ STUB
 chmod +x "$aux/dotnet" "$aux/bayan" "$aux/runner"
 export AUX="$aux" REEXPORT_DOTNET="$aux/dotnet" REEXPORT_RUNNER="$aux/runner"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1  # git never reaches the checkout's .git or the machine's config (020 wp1 undeclared)
 
 # the export: three classes, two kinds; the tree holds what land-export.sh makes of it
 mk() { mkdir -p "$1/$2"; printf '%s\n' "$3" > "$1/$2/expected.stdout"; printf 'check\n' > "$1/$2/args"; }

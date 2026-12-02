@@ -9,6 +9,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-merge-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/repo/scripts/docs" "$t/hooks"; cd "$t/repo"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1  # git never reaches the checkout's .git or the machine's config (020 wp1 undeclared)
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$t/hooks"
 printf '#!/bin/sh\nexec bash scripts/ci/pre-merge.sh "$(git symbolic-ref --short HEAD)"\n' > "$t/hooks/pre-merge-commit"
 chmod +x "$t/hooks/pre-merge-commit"
