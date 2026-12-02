@@ -1,0 +1,11 @@
+void wait(Nanoseconds d) {
+}
+
+Nanoseconds limit() {
+    return 9_223_372_037s
+}
+
+void main() {
+    let x: Nanoseconds = 9_223_372_037s
+    wait(9_223_372_037s)
+}

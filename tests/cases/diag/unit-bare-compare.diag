@@ -1,0 +1,8 @@
+error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+
+  2 │     let z = 2s == 0
+    │                   ^
+    │
+  help: write `0s`
+    │ 2 │     let z = 2s == 0s
+    │   │                    +

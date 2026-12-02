@@ -1,0 +1,6 @@
+unit Grams(g): i64
+
+void main() {
+    let w: Grams = 0
+    let d: Duration = 500
+}

@@ -1,0 +1,5 @@
+error BYN2241: `Grams` and `Gallons` both use the symbol `g`
+  --> main.byn:2:1
+
+  2 │ import weights
+    │ ^^^^^^^^^^^^^^

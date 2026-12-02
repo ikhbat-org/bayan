@@ -31,12 +31,12 @@ test "cprint t29: key and cType of builtin, error, text view, dyn ref and range 
         semantics.BuiltinKind.formatSpec,
         semantics.BuiltinKind.symbol,
         semantics.BuiltinKind.time,
-        semantics.BuiltinKind.millis,
+        semantics.BuiltinKind.uptime,
         semantics.BuiltinKind.ioStream,
     ] {
         keys.append($"{key(ref c, for: semantics.builtinType(k))} ")
     }
-    assert keys.finish() == "arena strbuf process panic formatspec sym time millis iostream "
+    assert keys.finish() == "arena strbuf process panic formatspec sym time uptime iostream "
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.ioStream)) == "int32_t"
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.ioInput)) == "int32_t"
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.hex)) == "bynt_iostream"
@@ -85,4 +85,26 @@ test "cprint t29: key of a state type is its struct's key, and lineOf is 0 in a 
     f.lineStarts.append(0)
     f.lineStarts.append(14)
     assert lineOf(in c, by: in f, at: TextSpan { start: 18, length: 1 }) == 0
+}
+
+test "cprint t29: a unit's cType and key are its storage type's" {
+    var c = t29Ctx("unit Grams(g): i64\n\nunit Packets(pk): u32\n\nvoid main() {}\n")
+    var cc = CCtx {}
+    var grams = semantics.prim(.void)
+    var packets = semantics.prim(.void)
+    for i in 0..c.units.length {
+        grams = semantics.makeType(.unitType, at: i) if c.units[i].name == "Grams"
+        packets = semantics.makeType(.unitType, at: i) if c.units[i].name == "Packets"
+    }
+    assert cType(ref cc, from: ref c, for: grams) == "int64_t"
+    assert cType(ref cc, from: ref c, for: packets) == "uint32_t"
+    assert key(ref c, for: grams) == "i64"
+    assert key(ref c, for: packets) == "u32"
+}
+
+test "cprint t29: Uptime's cType is int64_t (spec 028 R14)" {
+    var c = t29Ctx("void main() {}\n")
+    var cc = CCtx {}
+    assert cType(ref cc, from: ref c, for: semantics.builtinType(.uptime)) == "int64_t"
+    assert key(ref c, for: semantics.builtinType(.uptime)) == "uptime"
 }

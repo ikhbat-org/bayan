@@ -1,0 +1,3 @@
+import std.time
+
+Uptime later(Duration d, from Uptime start) => d + start

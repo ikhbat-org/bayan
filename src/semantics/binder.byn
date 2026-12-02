@@ -1673,6 +1673,11 @@ void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref Li
     var symbol = ""
     if (u.symbol is { } s) {
         symbol = unitNormalizeSymbol(t15Text(in c, from: file, at: s))
+        let other = t7SymbolOwner(ref c, from: file, for: symbol)
+        if other != "" {
+            report(ref c, for: .duplicateUnitSymbol, from: file, at: s, by: (name, other, symbol, "", ""))
+            symbol = ""
+        }
     }
     let unit = c.units.length
     let type = makeType(.unitType, at: unit)
@@ -1826,4 +1831,18 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
     c.units[unit].familyRoot = base.familyRoot
     c.units[unit].storage = base.storage
     c.units[unit].scale = bigMul(scaled[i].factor, by: bigFromU64(base.scale)).lo
+}
+
+/// What already holds `symbol` (normalized) at a unit declaration in `file` (spec 028 R4, R5): a built-in suffix
+/// (`u`, `l`, `ul`, `f`, `dec`), a `core` unit, or a unit of the same module. Empty when the symbol is free (BYN2241).
+string t7SymbolOwner(ref Ctx c, from FileId file, for string symbol) {
+    if symbol is "u" or "l" or "ul" or "f" or "dec" {
+        return $"the built-in suffix `{symbol}`"
+    }
+    let m = c.files[file].module
+    for i in 0..c.units.length {
+        continue if c.units[i].symbol != symbol
+        return c.units[i].name if c.units[i].module == m || unitIsCore(ref c, by: c.units[i].module)
+    }
+    return ""
 }

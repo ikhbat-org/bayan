@@ -1,0 +1,17 @@
+error BYN3203: `0` has no unit; `Grams` needs a unit literal
+
+  4 │     let w: Grams = 0
+    │                    ^
+    │
+  help: write `0g`
+    │ 4 │     let w: Grams = 0g
+    │   │                     +
+
+error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
+
+  5 │     let d: Duration = 500
+    │                       ^^^
+    │
+  help: write `500ns`
+    │ 5 │     let d: Duration = 500ns
+    │   │                          ++

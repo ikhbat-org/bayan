@@ -14880,7 +14880,7 @@ switches 14
       "id": 5,
       "file": "io-error-signaled-timeout.byn",
       "line": 8,
-      "column": 66,
+      "column": 57,
       "operator": "condition",
       "original": "n == 2",
       "mutated": "!(n == 2)"
@@ -14889,7 +14889,7 @@ switches 14
       "id": 6,
       "file": "io-error-signaled-timeout.byn",
       "line": 8,
-      "column": 66,
+      "column": 57,
       "operator": "relational",
       "original": "n == 2",
       "mutated": "n != 2"
@@ -14898,7 +14898,7 @@ switches 14
       "id": 7,
       "file": "io-error-signaled-timeout.byn",
       "line": 8,
-      "column": 71,
+      "column": 62,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -14907,7 +14907,7 @@ switches 14
       "id": 8,
       "file": "io-error-signaled-timeout.byn",
       "line": 8,
-      "column": 71,
+      "column": 62,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -14972,7 +14972,7 @@ switches 14
       "line": 20,
       "column": 13,
       "operator": "statement",
-      "original": "print($\"timeout {after}\")",
+      "original": "print($\"timeout {i64(after)}\")",
       "mutated": ""
     },
     {
@@ -16222,33 +16222,33 @@ notEmitted negation 0
 notEmitted statement 0
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 12
+switches 11
 {
   "version": 1,
   "sites": [
     {
       "id": 1,
       "file": "io-run-omitted.byn",
-      "line": 7,
-      "column": 65,
+      "line": 9,
+      "column": 37,
       "operator": "literal",
-      "original": "60000",
-      "mutated": "60001"
+      "original": "-1",
+      "mutated": "0"
     },
     {
       "id": 2,
       "file": "io-run-omitted.byn",
-      "line": 7,
-      "column": 65,
+      "line": 9,
+      "column": 37,
       "operator": "literal",
-      "original": "60000",
-      "mutated": "59999"
+      "original": "-1",
+      "mutated": "-2"
     },
     {
       "id": 3,
       "file": "io-run-omitted.byn",
-      "line": 9,
-      "column": 37,
+      "line": 10,
+      "column": 40,
       "operator": "literal",
       "original": "-1",
       "mutated": "0"
@@ -16256,32 +16256,14 @@ switches 12
     {
       "id": 4,
       "file": "io-run-omitted.byn",
-      "line": 9,
-      "column": 37,
+      "line": 10,
+      "column": 40,
       "operator": "literal",
       "original": "-1",
       "mutated": "-2"
     },
     {
       "id": 5,
-      "file": "io-run-omitted.byn",
-      "line": 10,
-      "column": 40,
-      "operator": "literal",
-      "original": "-1",
-      "mutated": "0"
-    },
-    {
-      "id": 6,
-      "file": "io-run-omitted.byn",
-      "line": 10,
-      "column": 40,
-      "operator": "literal",
-      "original": "-1",
-      "mutated": "-2"
-    },
-    {
-      "id": 7,
       "file": "io-run-omitted.byn",
       "line": 11,
       "column": 5,
@@ -16290,7 +16272,7 @@ switches 12
       "mutated": ""
     },
     {
-      "id": 8,
+      "id": 6,
       "file": "io-run-omitted.byn",
       "line": 11,
       "column": 88,
@@ -16299,7 +16281,7 @@ switches 12
       "mutated": "s.bytes.length - last + 1"
     },
     {
-      "id": 9,
+      "id": 7,
       "file": "io-run-omitted.byn",
       "line": 11,
       "column": 88,
@@ -16308,7 +16290,7 @@ switches 12
       "mutated": "s.bytes.length + last"
     },
     {
-      "id": 10,
+      "id": 8,
       "file": "io-run-omitted.byn",
       "line": 11,
       "column": 112,
@@ -16317,7 +16299,7 @@ switches 12
       "mutated": "2"
     },
     {
-      "id": 11,
+      "id": 9,
       "file": "io-run-omitted.byn",
       "line": 11,
       "column": 112,
@@ -16326,7 +16308,7 @@ switches 12
       "mutated": "0"
     },
     {
-      "id": 12,
+      "id": 10,
       "file": "io-run-omitted.byn",
       "line": 12,
       "column": 5,
@@ -16335,7 +16317,7 @@ switches 12
       "mutated": ""
     },
     {
-      "id": 13,
+      "id": 11,
       "file": "io-run-omitted.byn",
       "line": 12,
       "column": 31,
@@ -16344,7 +16326,7 @@ switches 12
       "mutated": "first - 1"
     },
     {
-      "id": 14,
+      "id": 12,
       "file": "io-run-omitted.byn",
       "line": 12,
       "column": 39,
@@ -16353,7 +16335,7 @@ switches 12
       "mutated": "2"
     },
     {
-      "id": 15,
+      "id": 13,
       "file": "io-run-omitted.byn",
       "line": 12,
       "column": 39,
@@ -16362,7 +16344,7 @@ switches 12
       "mutated": "0"
     },
     {
-      "id": 16,
+      "id": 14,
       "file": "io-run-omitted.byn",
       "line": 13,
       "column": 5,
@@ -16371,7 +16353,7 @@ switches 12
       "mutated": ""
     },
     {
-      "id": 17,
+      "id": 15,
       "file": "io-run-omitted.byn",
       "line": 15,
       "column": 5,
@@ -16474,30 +16456,12 @@ notEmitted negation 0
 notEmitted statement 0
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 4
+switches 3
 {
   "version": 1,
   "sites": [
     {
       "id": 1,
-      "file": "io-run-timeout-closed-pipes.byn",
-      "line": 6,
-      "column": 55,
-      "operator": "literal",
-      "original": "200",
-      "mutated": "201"
-    },
-    {
-      "id": 2,
-      "file": "io-run-timeout-closed-pipes.byn",
-      "line": 6,
-      "column": 55,
-      "operator": "literal",
-      "original": "200",
-      "mutated": "199"
-    },
-    {
-      "id": 3,
       "file": "io-run-timeout-closed-pipes.byn",
       "line": 8,
       "column": 13,
@@ -16506,7 +16470,7 @@ switches 4
       "mutated": ""
     },
     {
-      "id": 4,
+      "id": 2,
       "file": "io-run-timeout-closed-pipes.byn",
       "line": 12,
       "column": 13,
@@ -16515,7 +16479,7 @@ switches 4
       "mutated": ""
     },
     {
-      "id": 5,
+      "id": 3,
       "file": "io-run-timeout-closed-pipes.byn",
       "line": 16,
       "column": 5,
@@ -16537,30 +16501,12 @@ notEmitted negation 0
 notEmitted statement 0
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 2
+switches 1
 {
   "version": 1,
   "sites": [
     {
       "id": 1,
-      "file": "io-run-timeout-exit.byn",
-      "line": 5,
-      "column": 59,
-      "operator": "literal",
-      "original": "5000",
-      "mutated": "5001"
-    },
-    {
-      "id": 2,
-      "file": "io-run-timeout-exit.byn",
-      "line": 5,
-      "column": 59,
-      "operator": "literal",
-      "original": "5000",
-      "mutated": "4999"
-    },
-    {
-      "id": 3,
       "file": "io-run-timeout-exit.byn",
       "line": 6,
       "column": 5,
@@ -16582,30 +16528,12 @@ notEmitted negation 0
 notEmitted statement 0
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 4
+switches 3
 {
   "version": 1,
   "sites": [
     {
       "id": 1,
-      "file": "io-run-timeout-output.byn",
-      "line": 5,
-      "column": 55,
-      "operator": "literal",
-      "original": "500",
-      "mutated": "501"
-    },
-    {
-      "id": 2,
-      "file": "io-run-timeout-output.byn",
-      "line": 5,
-      "column": 55,
-      "operator": "literal",
-      "original": "500",
-      "mutated": "499"
-    },
-    {
-      "id": 3,
       "file": "io-run-timeout-output.byn",
       "line": 7,
       "column": 13,
@@ -16614,7 +16542,7 @@ switches 4
       "mutated": ""
     },
     {
-      "id": 4,
+      "id": 2,
       "file": "io-run-timeout-output.byn",
       "line": 11,
       "column": 13,
@@ -16623,7 +16551,7 @@ switches 4
       "mutated": ""
     },
     {
-      "id": 5,
+      "id": 3,
       "file": "io-run-timeout-output.byn",
       "line": 15,
       "column": 5,
@@ -16645,30 +16573,12 @@ notEmitted negation 0
 notEmitted statement 0
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 5
+switches 4
 {
   "version": 1,
   "sites": [
     {
       "id": 1,
-      "file": "io-run-timeout.byn",
-      "line": 6,
-      "column": 55,
-      "operator": "literal",
-      "original": "200",
-      "mutated": "201"
-    },
-    {
-      "id": 2,
-      "file": "io-run-timeout.byn",
-      "line": 6,
-      "column": 55,
-      "operator": "literal",
-      "original": "200",
-      "mutated": "199"
-    },
-    {
-      "id": 3,
       "file": "io-run-timeout.byn",
       "line": 8,
       "column": 13,
@@ -16677,7 +16587,7 @@ switches 5
       "mutated": ""
     },
     {
-      "id": 4,
+      "id": 2,
       "file": "io-run-timeout.byn",
       "line": 11,
       "column": 13,
@@ -16686,7 +16596,7 @@ switches 5
       "mutated": ""
     },
     {
-      "id": 5,
+      "id": 3,
       "file": "io-run-timeout.byn",
       "line": 15,
       "column": 13,
@@ -16695,7 +16605,7 @@ switches 5
       "mutated": ""
     },
     {
-      "id": 6,
+      "id": 4,
       "file": "io-run-timeout.byn",
       "line": 19,
       "column": 5,
@@ -25565,7 +25475,7 @@ switches 9
       "id": 1,
       "file": "millis.byn",
       "line": 3,
-      "column": 20,
+      "column": 26,
       "operator": "literal",
       "original": "250",
       "mutated": "251"
@@ -25574,7 +25484,7 @@ switches 9
       "id": 2,
       "file": "millis.byn",
       "line": 3,
-      "column": 20,
+      "column": 26,
       "operator": "literal",
       "original": "250",
       "mutated": "249"
@@ -25583,7 +25493,7 @@ switches 9
       "id": 3,
       "file": "millis.byn",
       "line": 4,
-      "column": 28,
+      "column": 40,
       "operator": "literal",
       "original": "250",
       "mutated": "251"
@@ -25592,7 +25502,7 @@ switches 9
       "id": 4,
       "file": "millis.byn",
       "line": 4,
-      "column": 28,
+      "column": 40,
       "operator": "literal",
       "original": "250",
       "mutated": "249"
@@ -25630,7 +25540,7 @@ switches 9
       "line": 7,
       "column": 5,
       "operator": "statement",
-      "original": "print($\"{t == Millis(0)}\")",
+      "original": "print($\"{t == Milliseconds(0)}\")",
       "mutated": ""
     },
     {
@@ -25639,14 +25549,14 @@ switches 9
       "line": 7,
       "column": 14,
       "operator": "relational",
-      "original": "t == Millis(0)",
-      "mutated": "t != Millis(0)"
+      "original": "t == Milliseconds(0)",
+      "mutated": "t != Milliseconds(0)"
     },
     {
       "id": 10,
       "file": "millis.byn",
       "line": 7,
-      "column": 26,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -25655,7 +25565,7 @@ switches 9
       "id": 11,
       "file": "millis.byn",
       "line": 7,
-      "column": 26,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"

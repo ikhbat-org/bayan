@@ -3,9 +3,9 @@
 // deadline the capture loop had (plan 007, Q1244).
 void main() fails IoError {
     let script: string[2] = ["-c", "exec >/dev/null 2>&1; sleep 30"]
-    let r = Io.run("sh", script.span, timeout: Millis(200)) catch switch {
+    let r = Io.run("sh", script.span, timeout: 5s) catch switch {
         .timeout(let after, _, _) => {
-            print($"timeout {i64(after)}")
+            print($"timeout {after}")
             return
         },
         IoError e => {

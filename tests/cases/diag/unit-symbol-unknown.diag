@@ -1,0 +1,4 @@
+error BYN2239: no unit has the symbol `widgets`
+
+  2 │     let w = 5widgets
+    │              ^^^^^^^

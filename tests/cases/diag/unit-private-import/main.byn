@@ -1,0 +1,5 @@
+import weight
+
+void main() {
+    let w = 5g
+}

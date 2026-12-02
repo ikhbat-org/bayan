@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 4
+#define BYN_RUNTIME_VERSION 5
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -446,7 +446,7 @@ byn_str* byn_args(int* argc, char** argv);
 #define BYN_IO_IS_DIRECTORY 9u
 /* detail-carrying: writes *detail (the signal number), field 0 of `IoError.signaled(i32 signal, string stdout, string stderr)`. */
 #define BYN_IO_SIGNALED 10u
-/* `IoError.timeout(Millis after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
+/* `IoError.timeout(Duration after, string stdout, string stderr)`: no runtime detail (the caller knows the timeout); the
  * captured streams are in `*out`, as for `BYN_IO_SIGNALED`. */
 #define BYN_IO_TIMEOUT 11u
 /* `Utf8Error.invalidSequence(i64 at)`: no runtime detail; `bynh_utf8_decode` writes it. */
@@ -517,6 +517,9 @@ uint32_t byn_io_run_batch(byn_str path, const byn_str* args, int64_t nargs, byn_
 /* `Io.stdout.write` (fd 1, buffered with print) and `Io.stderr.write` (fd 2). No newline. */
 void byn_io_write(int32_t fd, byn_str s);
 int64_t byn_io_monotonic_nanos(void);
+/* `Uptime.now()`: nanoseconds of the clock that counts through sleep (Linux CLOCK_BOOTTIME, macOS mach_continuous_time,
+ * Windows QueryInterruptTimePrecise); panics if it cannot be read. Defined on Linux, macOS and Windows only. */
+int64_t byn_uptime_now(void);
 /* `Io.randomU64`: 8 bytes from the operating system's CSPRNG (the hash seed's source); panics if it cannot be read. */
 uint64_t byn_io_random_u64(void);
 

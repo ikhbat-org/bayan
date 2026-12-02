@@ -26,9 +26,11 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
             return $"byn_str_eq({a}, {b})" if semantics.isString(t)
             return $"({a} == {b})"
         case .enumType: return $"({a} == {b})"
+        // A unit compares as its storage integer (spec 028 D-OQ1).
+        case .unitType: return $"({a} == {b})"
         case .builtin:
             return $"(({a}).id == ({b}).id)" if t == semantics.builtinType(.symbol)
-            return $"({a} == {b})" if t == semantics.builtinType(.millis)
+            return $"({a} == {b})" if t == semantics.builtinType(.uptime)
         case .errorSet or .errorUnion:
             // By code, then the payload of a case that has one (Q45, Q28). One helper serves every set, as the
             // `Result`, optional and tuple helpers are keyed without theirs; a case whose payload has no equality is
@@ -335,14 +337,15 @@ public string format(ref CCtx cc, from ref Ctx c, for Type t, at string v, to st
                     return $"byn_w_u64({w}, (uint64_t)({v}));"
             }
         case .errorSet or .errorUnion: return $"byn_w_error({w}, {v}.code);"
+        // A unit writes its value, then a space and its symbol when it has one (spec 028 R11).
+        case .unitType:
+            let value = format(ref cc, from: ref c, for: c.units[i].storage, at: v, to: w)
+            return value if c.units[i].symbol == ""
+            return $"{value} byn_w_str({w}, {stringLiteral($" {c.units[i].symbol}")});"
         case .enumType: return $"byn_w_str({w}, {enumNames(ref cc, from: ref c, for: i)}[{v}]);"
         case .builtin:
             if t == semantics.builtinType(.symbol) {
                 return $"byn_w_str({w}, {symbolText(ref cc, for: v)});"
-            }
-            // A unit formats as its value plus its symbol (spec §3.4).
-            if t == semantics.builtinType(.millis) {
-                return $"byn_w_i64({w}, {v}); byn_w_str({w}, BYN_STR(\" ms\", 3));"
             }
         case .owned: return format(ref cc, from: ref c, for: c.ownedTypes[i], at: $"(*{v})", to: w)
         default: let _ = 0

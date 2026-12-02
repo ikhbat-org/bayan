@@ -412,3 +412,29 @@ test "calls4 t29: writes to this and to readonly fields" {
         """
     assert t29s2bDiags(in c) == expected
 }
+
+test "calls4 t29: compound assignment to a unit (spec 028 T14)" {
+    let text = """
+        void main() {
+            var a = 500ms
+            a += 1s
+            var b = 2s
+            b += 500ms
+            var c = 2s
+            c += 1
+            var d = 2s
+            d *= 2
+            var n = 1
+            n += 2
+            print($"{n}")
+        }
+        """
+    let c = t29s2bCompile(text)
+    let expected = """
+        BYN3205 `Milliseconds` to `Seconds` loses precision
+        BYN3203 `1` has no unit; `Seconds` needs a unit literal
+        BYN2208 `*` cannot be applied to `Seconds` and `i32`
+
+        """
+    assert t29s2bDiags(in c) == expected
+}

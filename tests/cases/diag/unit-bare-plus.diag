@@ -1,0 +1,8 @@
+error BYN3203: `500` has no unit; `Seconds` needs a unit literal
+
+  2 │     let t = 2s + 500
+    │                  ^^^
+    │
+  help: write `500s`
+    │ 2 │     let t = 2s + 500s
+    │   │                     +

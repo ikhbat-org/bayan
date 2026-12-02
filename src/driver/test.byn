@@ -999,7 +999,7 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
         env["BAYAN_COVERAGE"] = coveragePrefix
     }
     let clock = Io.monotonicNanos()
-    let r = Io.run(executable, args.span, env: env, input: "".bytes, timeout: Millis(timeoutMs)) catch switch {
+    let r = Io.run(executable, args.span, env: env, input: "".bytes, timeout: Milliseconds(timeoutMs)) catch switch {
         .timeout(_, let streamOut, let streamErr) => return T11Outcome {
             exitCode: -1,
             timedOut: true,

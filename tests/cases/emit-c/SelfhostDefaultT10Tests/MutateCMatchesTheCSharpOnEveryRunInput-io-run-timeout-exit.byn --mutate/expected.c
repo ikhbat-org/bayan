@@ -11,7 +11,7 @@ typedef struct bynt_span_str bynt_span_str;
 typedef struct bynt_opt_str bynt_opt_str;
 typedef struct bynt_opt_span_u8 bynt_opt_span_u8;
 typedef struct bynt_opt_map_str_opt_str bynt_opt_map_str_opt_str;
-typedef struct bynt_opt_millis bynt_opt_millis;
+typedef struct bynt_opt_i64 bynt_opt_i64;
 typedef struct bynt_span_u8 bynt_span_u8;
 typedef struct bynt_map_str_opt_str bynt_map_str_opt_str;
 
@@ -60,7 +60,7 @@ struct bynt_opt_map_str_opt_str {
     bynt_map_str_opt_str value;
 };
 
-struct bynt_opt_millis {
+struct bynt_opt_i64 {
     bool has;
     int64_t value;
 };
@@ -137,9 +137,10 @@ static void byn_mutant_read(void) {
 
 byn_err byn_main__main(void);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail);
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
 
-static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_millis timeout, byn_process* out, int64_t* detail) {
+static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
+    int64_t timeout_ms = !timeout.has ? -1 : timeout.value <= 0 ? 0 : timeout.value / 1000000 + (timeout.value % 1000000 != 0);
     int64_t n = 0;
     byn_str* keys = NULL;
     byn_str* vals = NULL;
@@ -159,7 +160,7 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
     }
     uint32_t err = byn_io_run_with(program, args.ptr, args.len, directory.has ? &directory.value : NULL,
         input.has ? input.value.ptr : NULL, input.has ? input.value.len : -1,
-        keys, vals, unset, n, timeout.has ? timeout.value : -1, out, detail, byn_context);
+        keys, vals, unset, n, timeout_ms, out, detail, byn_context);
     free(keys);
     free(vals);
     free(unset);
@@ -179,7 +180,7 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         byn_process proc = {0};
-        t2 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l0_script.v, 2}), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_millis){true, ((int64_t)(byn_mutant_is(1) ? INT64_C(5001) : (byn_mutant_is(2) ? INT64_C(4999) : INT64_C(5000))))}), &proc, &detail) };
+        t2 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l0_script.v, 2}), ((bynt_opt_str){0}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){true, byn_mul_i64(((int64_t)5), 1000000000, byn_file_0, 5)}), &proc, &detail) };
         if (t2.code == 0) t3 = proc;
         if (t2.code == UINT32_C(10)) t2.p.e10.signal = (int32_t)detail;
         if (t2.code == UINT32_C(10)) { t2.p.e10.stdout_ = proc.out; t2.p.e10.stderr_ = proc.err; }
@@ -194,7 +195,7 @@ byn_err byn_main__main(void) {
 #line 5 "io-run-timeout-exit.byn"
     l1_r = t3;
 #line 6 "io-run-timeout-exit.byn"
-    if (byn_mutant_is(3)) {
+    if (byn_mutant_is(1)) {
     } else {
         {
 #line 6 "io-run-timeout-exit.byn"
@@ -215,7 +216,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 219 "main.c"
+#line 220 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
