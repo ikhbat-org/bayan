@@ -3,7 +3,8 @@
 # no later bootstrap/bayan.c commit fails and names the commit; one commit changing both passes; a regeneration before a later
 # src/ change fails; a src/tests or runtime/tests change alone passes; a runtime change with its bootstrap/ copy
 # passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails;
-# a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails; bad args exit 2.
+# a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails;
+# a main-line trailer does not cover a stale side line merged by hand, nor a side-line trailer a later main-line change; a trailer naming no commit fails; bad args exit 2.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
@@ -66,6 +67,35 @@ edit src/driver/a.byn
 check "an unchanged trailer before a later src change" "$b6" 1 "changes src/"
 git commit -q --allow-empty -m "chore(bootstrap): regenerated, no change" -m "Bootstrap-unchanged:"
 check "a trailer with no sha" "$b6" 1 "changes src/"
+trail() { git commit -q --allow-empty -m "chore(bootstrap): regenerated, no change" -m "Bootstrap-unchanged: $1"; }
+edit bootstrap/bayan.c
+b7=$(git rev-parse HEAD)
+# the side line forks after the covered change and before its trailer, and the main line changes no src/ after the fork,
+# so the merge commit equals the side line under src/ and is not itself a src change
+edit src/driver/a.byn
+git switch -q -c fix/s
+edit src/driver/s.byn
+git switch -q dev
+trail "$(git rev-parse --short=9 HEAD)"
+git merge -q --no-ff fix/s -m "Merge fix/s"
+check "a trailer on the main line, a stale side line forked before it merged by hand" "$b7" 1 "changes src/"
+edit bootstrap/bayan.c
+b8=$(git rev-parse HEAD)
+# the side line changes only src/tests, so the merge equals the main line under the checked paths and is no src change of its own
+git switch -q -c fix/t
+edit src/tests/t.byn
+trail "$(git rev-parse --short=9 HEAD)"
+git switch -q dev
+edit src/driver/a.byn
+git merge -q --no-ff fix/t -m "Merge fix/t"
+check "a trailer on a side line, a later main-line src change" "$b8" 1 "changes src/"
+edit bootstrap/bayan.c
+b9=$(git rev-parse HEAD)
+edit src/driver/a.byn
+trail 0000000
+check "a trailer naming no commit" "$b9" 1 "changes src/"
+trail "$(git rev-parse --short=9 HEAD~1)"
+check "a later trailer naming the src change" "$b9" 0
 rc=0; bash "$bf" HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "one arg: exit $rc, wanted 2"
 rc=0; bash "$bf" nosuch HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "unknown commit: exit $rc, wanted 2"
 echo "bootstrap-fresh.test: ok"
