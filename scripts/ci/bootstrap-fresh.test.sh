@@ -81,8 +81,9 @@ git merge -q --no-ff fix/s -m "Merge fix/s"
 check "a trailer on the main line, a stale side line forked before it merged by hand" "$b7" 1 "changes src/"
 edit bootstrap/bayan.c
 b8=$(git rev-parse HEAD)
+# the side line changes only src/tests, so the merge equals the main line under the checked paths and is no src change of its own
 git switch -q -c fix/t
-edit src/driver/t.byn
+edit src/tests/t.byn
 trail "$(git rev-parse --short=9 HEAD)"
 git switch -q dev
 edit src/driver/a.byn
