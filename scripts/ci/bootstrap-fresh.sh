@@ -15,6 +15,10 @@ spec=(src/ runtime/ ":!src/tests" ":!runtime/tests" ":(exclude,glob)**/*.test.by
 boot="$(git rev-list -1 "$base..$sha" -- bootstrap/)"
 src="$(git rev-list -1 "${boot:-$base}..$sha" -- "${spec[@]}")"
 [ -n "$src" ] || exit 0
+# a regeneration whose C and runtime copies came out byte-identical (a change to test blocks in a non-.test.byn file) has
+# nothing to commit under bootstrap/; a later commit carrying the trailer `Bootstrap-unchanged: <sha>` stands for it
+# (land.sh writes it; by hand, only after regenerating as land.sh does and finding no diff).
+[ -z "$(git rev-list -1 -E --grep='^Bootstrap-unchanged: [0-9a-f]{7,40}$' "$src..$sha")" ] || exit 0
 echo "bootstrap-fresh: FAIL ${src:0:10} changes src/ or runtime/ and no later commit in ${base:0:10}..${sha:0:10} regenerates bootstrap/" >&2
 echo "  land the branch with scripts/selfhost/land.sh, or regenerate bootstrap/ as it does and commit the result" >&2
 exit 1
