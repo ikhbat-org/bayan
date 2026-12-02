@@ -6,7 +6,8 @@
 # (tmp/guard-run/coverage/bayan-quality.json, the only place the real guard writes one; no quality-*.json): a landing with
 # none leaves the baseline alone, one fills coverage and branches, one with a higher coverage raises it (both in the tick commit),
 # a lower filtered coverage lands and leaves the recorded value unchanged, and a malformed report is refused before the merge. With csharp/tests/Bayan.Tests/BootstrapTests.cs on the base, a branch that changes src/ is refused before the merge when the base
-# changed src/ or runtime/ after it branched (012 T6: bootstrap/ is regenerated on the branch). `--check` runs preflight and the guard only: no review, merge or tick, and the same exits.
+# changed src/ or runtime/ after it branched (012 T6: bootstrap/ is regenerated on the branch); a regeneration with no diff lands with a `Bootstrap-unchanged: <sha>` trailer that
+# scripts/ci/bootstrap-fresh.sh accepts, one with a diff commits bootstrap/ and no trailer. `--check` runs preflight and the guard only: no review, merge or tick, and the same exits.
 set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/land&test'q"; aux="$root/tmp/land-test-aux"
@@ -15,6 +16,8 @@ git init -q -b base && git config user.email t@t && git config user.name t
 # the stub bayan (scripts/bayan-tool.sh runs $PINNED_BAYAN) stands in for wave-brief (`run <root>/tools/wave-brief.byn -- . T99 --spec 010`); any other tool runs on the real pinned bayan
 cat > "$aux/bayan" <<'STUB'
 #!/bin/bash
+# `build … -o <out>` (stage 1) writes a stage 1 that emits the checked worktree's own bootstrap/bayan.c, so the C comes out unchanged
+[ "$1 $4" = "build -o" ] && { printf '#!/bin/bash\ncat bootstrap/bayan.c\n' > "$5"; chmod +x "$5"; exit 0; }
 case $2 in */wave-brief.byn) d=tmp/010-$(echo "$5" | tr A-Z a-z); mkdir -p "$d"
   if [ -n "${NOGUARD:-}" ]; then : > "$d/prompt.md"; else echo "bash scripts/selfhost/guard.sh --base x --mutate a.byn --seed 3 --filter F" > "$d/prompt.md"; fi; exit 0;; esac
 exec "$REAL_BAYAN" "$@"
@@ -80,6 +83,15 @@ cmp -s tests/quality-baseline.json $aux/before-drop.json && badsame=1 || badsame
 rm -f $aux/covreport; mkdir -p csharp/tests/Bayan.Tests src; echo t > csharp/tests/Bayan.Tests/BootstrapTests.cs; echo a > src/a.byn; git add -A; git commit -qm "test: bootstrap tests"
 code feat-stale; echo b > src/a.byn; git commit -qam "test: selfhost"; review; git switch -q base
 echo c > src/c.byn; git add -A; git commit -qm "test: base selfhost"; stalehead=$(git rev-parse HEAD); stale=$(land feat-stale); stalehead2=$(git rev-parse HEAD)
+# a src/ change whose regeneration leaves bootstrap/ unchanged lands with a Bootstrap-unchanged trailer that scripts/ci/bootstrap-fresh.sh
+# accepts; one that also changes the runtime commits the new bootstrap/ copy and no trailer
+mkdir -p bootstrap runtime; for f in bayan-rt.h bayan-rt.c; do echo "$f" > runtime/$f; cp runtime/$f bootstrap/$f; done; echo c > bootstrap/bayan.c
+git add -A; git commit -qm "test: bootstrap seed"; seedhead=$(git rev-parse HEAD)
+regen() { git switch -q -c "$1" base; shift; for f in "$@"; do echo "$1" >> "$f"; done; git add -A; git commit -qm "test: selfhost"; review; git switch -q base; }
+regen feat-same src/a.byn; samesha=$(git rev-parse --short=9 feat-same); same=$(land feat-same); samemsg=$(git log -1 --format=%B)
+samefresh=$(bash "$root/scripts/ci/bootstrap-fresh.sh" "$seedhead" HEAD 2>&1 && echo rc=0 || echo rc=$?)
+perl -i -pe 's/^- \[x\] T99 /- [ ] T99 /' docs/specs/010-self-hosted-semantics/010-tasks.md; git commit -qam "test: untick T99"
+regen feat-rt src/a.byn runtime/bayan-rt.c; rt=$(land feat-rt); rtmsg=$(git log -1 --format=%B); rtfiles=$(git diff --name-only HEAD^ HEAD -- bootstrap/)
 rm -f $aux/covreport; baseline=$(land feat-baseline)  # last: if it were accepted, its merge must not break the cases above
 cd "$root"; rm -rf "$r" "$aux"
 fail() { echo "FAIL: $1"; echo "$2"; exit 1; }
@@ -103,6 +115,10 @@ echo "$ok" | grep -q '^LANDED T99$' || fail "a well-reviewed branch did not land
 [ "$ran" = "$r/scripts/selfhost/guard.sh" ] || fail "the guard ran as '$ran', not the base checkout's by absolute path" "$ok"
 [ "$gargs" = "--base base --filter F" ] || fail "the guard ran with '$gargs', not without --mutate and --seed" "$ok"
 echo "$stale" | grep -q "LAND REFUSED: base changed src/ or runtime/ after feat-stale branched" && [ "$stalehead" = "$stalehead2" ] || fail "a src/ branch landed after the base changed src/ (bootstrap/ would not match the merged tree)" "$stale"
+echo "$same" | grep -q '^LANDED T99$' && echo "$samemsg" | grep -qx "Bootstrap-unchanged: $samesha" || fail "an unchanged regeneration did not land with its trailer (message: $samemsg)" "$same"
+[ "$samefresh" = rc=0 ] || fail "bootstrap-fresh.sh refused the trailer land.sh wrote" "$samefresh"
+echo "$rt" | grep -q '^LANDED T99$' && ! echo "$rtmsg" | grep -q Bootstrap-unchanged && [ "$rtfiles" = bootstrap/bayan-rt.c ] \
+  || fail "a regeneration with a diff did not commit bootstrap/ without a trailer (bootstrap/ files: $rtfiles; message: $rtmsg)" "$rt"
 [ $noreport = 1 ] || fail "a landing without a coverage report changed tests/quality-baseline.json" "$ok"
 echo "$fill" | grep -q '^LANDED T99$' && [ "$filled" = '"mutation": null, "coverage": 0.75, "branches": 0.5' ] || fail "a landing with a coverage report did not fill coverage and branches (y.byn: $filled)" "$fill"
 [ "$intick" = "chore(010): tick T99" ] || fail "the baseline change is not in the tick commit (last commit touching it: $intick)" "$fill"
