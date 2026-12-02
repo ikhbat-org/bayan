@@ -48,7 +48,8 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - R1 `bayan test --jobs N` runs up to N test blocks at once on hosts with `sh`. Each worker process takes the next
   unrun block from a shared counter when it finishes one; blocks are not pre-split into fixed slices.
 - R2 Without `--jobs`, N for test blocks is the number of online CPUs, capped at 8. The CPU count is a
-  runtime-internal query used only by the test driver; it adds no std API. `--jobs 1` runs serially. The golden
+  runtime-internal function the test driver reaches through an `extern` in `src/driver`, as
+  `src/driver/runtime.byn` reaches the runtime today; it adds no std API. `--jobs 1` runs serially. The golden
   case runner keeps its own default of 4; one flag having two defaults by path is stated in `bayan test --help`.
 - R3 On Windows, runs are serial. A warning is printed only when `--jobs` greater than 1 was given explicitly; the
   default prints nothing.
@@ -58,21 +59,27 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   running block (shortened to the terminal width). With stderr not a terminal nothing is written, as today.
 - R6 Interrupting the run (SIGINT) stops every worker and every test child it started; no test process outlives
   `bayan test`. Test children run in their own process groups today (`runtime/bayan-rt.c` `setpgid` for a timed
-  child), so a terminal interrupt does not reach them: the runtime records the process groups it creates and ends
-  them when the driver is interrupted. This is runtime-internal work, not a public signal or child API, so it adds
-  nothing spec 027 makes redundant.
+  child), so a terminal interrupt does not reach them. Every process group created during the run, by the driver
+  or by a worker, is recorded where the driver can read it, and on SIGINT the driver ends every worker and every
+  recorded group before it exits; a worker killed by the interrupt does not take that record with it. The handler
+  is installed only by `bayan test`, through a runtime-internal function reached by an `extern` in `src/driver`;
+  every other program's SIGINT behaviour, timed children included, is unchanged. This is runtime-internal work, not
+  a public signal or child API, so it adds nothing spec 027 makes redundant.
 - R7 `Test.tempDir()` returns a directory unique to the running block, `tmp/test-<runid>-<n>/`. The block's own
-  process creates it, empty, on the first call, so under spec 020 decision 9 every read under it is an own write.
-  The runner removes it when the block passes and keeps it when the block fails or times out. Two blocks in the
-  same or in concurrent runs never get the same directory. Under `Io.Simulated` (the §20 default) the directory
-  exists only in the simulated file system.
+  process creates it, empty, on the first call, so once spec 020's verifier applies its decision 9, reads under it
+  are own writes of the same test part. The runner removes it when the block passes and keeps it when the block
+  fails or times out; the next `bayan test` run in the same package removes, before it starts, every kept directory
+  whose run has ended (a concurrent run's directories stay), so finished runs leave at most one run's directories. Two blocks in the same or in concurrent runs never get the same
+  directory. `Io.Simulated` (§20) is not built yet: test blocks write the real file system, which is the case R7
+  and R8 exist for. When `Io.Simulated` lands, its spec decides where the directory lives.
 - R8 A block marked `@serial because "…"` never runs at the same time as any other block. Serial blocks run alone,
   after the parallel blocks, in source order. `@serial` takes its `because` reason the way other attributes do.
-- R9 The std library's own test blocks that write files use `Test.tempDir()` or `@serial`, so the std suite passes
-  under the default `--jobs`.
+- R9 The std library's own test blocks that write files use `Test.tempDir()`; `@serial` only where a block must
+  touch a fixed shared path. The std suite passes under the default `--jobs`.
 - R10 Per-block timeouts, the pass, fail, pending and timed-out statuses, the `--changed` skipped count, `--only`,
   `--json` output and exit codes behave as in a serial run. `--coverage` merges each block's counters into one
-  report equal to a serial run's. `--mutate` stays serial.
+  report equal to a serial run's. `--mutate` stays serial; an explicit `--jobs` greater than 1 with `--mutate`
+  prints the same kind of warning as R3 and runs serially.
 
 ### Diff on a failed `==`
 - R11 When `assert a == b` fails, both sides have the same type, the type is a string, list, map or struct, and
@@ -81,7 +88,8 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - R12 The diff header labels the sides by their source text: `- left: <source>` and `+ right: <source>`. A source
   text longer than 60 columns, or spanning more than one line, is shortened to bare `left` / `right`.
 - R13 Strings diff by line. Lists diff one element per line, maps one entry per line sorted by each key's printed
-  form (so every key type has an order), structs one field per line. A single changed field or element shows as one
+  form (so every key type has an order; keys whose printed forms are equal keep the left map's iteration order,
+  then the right map's), structs one field per line. A single changed field or element shows as one
   `-`/`+` pair.
 - R14 Invisible differences are shown: `\r`, tabs and trailing spaces are printed escaped in diff lines.
 - R15 Within a changed single-line string, a caret marks the first differing column, counted in display columns of
@@ -115,7 +123,8 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   ```
 - R16/R17: Given two 1 MiB strings that differ on every line, then the output under the tree is the header, the
   omitted-middle note, at most 40 diff lines and one `… N more lines` line, and the test child's peak RSS stays
-  under 64 MiB above the same child asserting two equal 1 MiB strings.
+  under 64 MiB above the same child asserting two equal 1 MiB strings. On wp1 the failing assertion's output is
+  complete within 2 s of the assertion running.
 
 ## Law candidates
 - For every set of block outcomes, the report of a `--jobs N` run equals the report of a `--jobs 1` run, durations
@@ -125,11 +134,13 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - For every run, no two concurrently running blocks share a `Test.tempDir()` directory (R7).
 
 ## Spec changes
-`docs/bayan-spec.md` §20 is amended in the same change that builds R7 and R8:
-- `Test.tempDir()`: a per-block scratch directory, created by the block on first call (R7); under `Io.Simulated`
-  it lives in the simulated file system.
-- `@serial because "…"`: a test block attribute; the block runs alone after the parallel blocks (R8).
-- `bayan test --jobs N` for test blocks, its default (R2), and the source-order report (R4).
+`docs/bayan-spec.md` is amended in the changes that build each part:
+- §20: `Test.tempDir()`, a per-block scratch directory created by the block on first call (R7).
+- §20: `@serial because "…"`, a test block attribute; the block runs alone after the parallel blocks (R8).
+- §20: parallel test blocks and the source-order report (R1, R4).
+- §20: the diff printed under the power-assert tree on a failed `==` (R11–R17), beside the existing assert
+  failure output.
+- §21.2: the `bayan test` row gains `--jobs N` for test blocks and its default (R2, R3).
 `work/tasklist.md` T6 is updated to name both additions.
 
 ## Open questions
