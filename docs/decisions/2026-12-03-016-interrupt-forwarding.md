@@ -23,11 +23,11 @@ covered.
    not empty, it sends
    the same signal to every listed group (SIGTERM for either signal to a worker `sh` group, below), waits until each
    leader is reaped and its group is empty, then exits by the signal it received (default action, so its own parent
-   sees "killed by SIGINT/SIGTERM"). The driver-only `runGroup` (an untimed child in a group of its own) adds its
+   sees "killed by" that signal). The driver-only `runGroup` (an untimed child in a group of its own) adds its
    group to the same list. A child that has not exited by a grace period gets
    SIGKILL on its group first; the grace across nesting levels is open as 029 plan N2.
    A process with an empty list keeps its signal behaviour as it is today.
-3. **An inherited ignore stays.** If SIGINT or SIGTERM was ignored when the process started (`nohup`, a background
+3. **An inherited ignore stays.** If a forwarded signal was ignored when the process started (`nohup`, a background
    job of a non-interactive `sh`), the runtime does not install a handler for it. That signal is not forwarded.
 4. **Linux: parent death.** On Linux the timed child also gets `PR_SET_PDEATHSIG` (SIGKILL), set in the child
    between `fork` and `exec`, so a parent killed with SIGKILL does not leave it running. It reaches the leader only,
@@ -42,11 +42,12 @@ covered.
 - **All run kinds.** Ordinary runs, `bayan test`, `--mutate` and golden runs share the spawn code. The three runners
   that start a worker `sh` change one call each: `sh` starts in a group of its own through the driver-only
   `runGroup`, so the driver tracks it and forwards SIGTERM to it. SIGTERM, not SIGINT, because a non-interactive
-  `sh` starts its background jobs (the workers) with SIGINT ignored. Today `golden.byn:1581` and `mutate.byn` start
+  `sh` starts its background jobs (the workers) with SIGINT ignored. Today `golden.byn:1628` and `mutate.byn` start
   `sh` with plain `Io.run`, so a terminal SIGINT ends the driver and `sh` and leaves the workers running.
 - **No reused ids.** A group is signalled only by the process that created it, and only while its leader is unreaped
   (a zombie leader still holds the id), so the id cannot have been reused. After the handler reaps the leader it
-  only probes the group for emptiness, then stops.
+  only probes the group for emptiness, then stops. Every other path reaps the leader and removes its entry in one
+  step with signals blocked (plan, *The list*).
 - **No depth limit.** Each level forwards to the next; a Bayān program inside a non-Bayān child inside a test child
   is reached, because group-kill reaches every process still in that group.
 - **Smaller.** No fd setup, no record parsing, no stop-drain-kill handler in the driver.
@@ -63,7 +64,8 @@ covered.
   before (029 Q2).
 - **Behaviour change for every program.** Any Bayān program with a timed child running now forwards SIGINT,
   SIGTERM, SIGHUP and SIGQUIT to that child's group, waits for it, and exits by the signal. Before, the child kept running. This is
-  runtime-internal, not a public signal API, and adds nothing spec 027 makes redundant.
+  runtime-internal, not a public signal API, and adds nothing spec 027 makes redundant. A forwarded SIGQUIT makes a
+  timed child with the default action dump core where `ulimit -c` allows.
 
 ## Rejected
 - The record over an inherited pipe (015 item 4): run-kind, reuse and depth limits above, and more code.
