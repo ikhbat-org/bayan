@@ -61,3 +61,8 @@ root	cc macos /Library/Developer/CommandLineTools	the Command Line Tools toolcha
 root	cc macos -	dyld shared cache: the macOS system libraries a linked test program loads live in it, not as files, so no file is hashed; covered by osVersion (product and build version) in the fingerprint and backed by R13 (R5)
 root	cc linux /usr/lib/gcc	gcc's own files (cc1, collect2, crt objects, libgcc, its internal headers) the system cc runs and links with
 root	cc linux /usr/include	the system C headers the runtime and every test program include
+input	-lm	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed: a file named so would be linked; owner 2026-12-03)
+input	-lc	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	-lgcc	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	-lgcc_s	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	libgcc_s.so.1	the linker probes it as a file in its cwd, the checkout (020 T13a, absence-keyed)
