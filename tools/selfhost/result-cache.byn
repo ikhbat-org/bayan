@@ -6127,6 +6127,7 @@ test "an input group that does not exist keys as absent, and one that exists is 
     let dir = "tmp/t13a-absent-key"
     write(dir, for: "-lc", as: "planted\n")
     let top = Fs.realPath(dir) catch ""
+    assert(top != "")
     var files = List<string>()
     var lines = List<string>()
     var why = ""
@@ -6136,6 +6137,9 @@ test "an input group that does not exist keys as absent, and one that exists is 
     var presentLines = List<string>()
     walkGroup(top, for: "-lc", as: false, to: ref present, by: ref presentLines, through: ref why)
     assert(why == "" && presentLines.length == 0 && present.length == 1 && present[0] == "-lc")
+    var digests = List<string>()
+    digestFiles(top, for: present, to: ref digests, by: ref why)
+    assert(why == "" && digests.length == 1 && digests[0] == "-lc\t60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a")
 }
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {

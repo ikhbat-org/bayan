@@ -18,10 +18,31 @@ background and waits for (`goldenWorkersScript`, `golden.byn:1393`). What differ
   `result-<i>` after `sh` returns and prints them in source order through the existing report code
   (`test.byn:410-507`), so the report is the serial report by construction.
 - **Progress (R5).** The `sh` script also starts one foreground watcher (`bayan test --test-watch <dir>`). It polls
-  `running-<i>` markers every 100 ms, draws the tty line only when stderr is a terminal, and exits when every worker
-  has written `done-<k>`.
-- **Serial cases.** `--jobs 1`, Windows (R3), `--mutate` (R10) and `@serial` blocks (R8, run after `sh` returns) keep
-  today's in-process loop unchanged.
+  `running-<i>` markers every 100 ms, draws the tty line only when stderr is a terminal, and exits when the script
+  writes `finished`. It ignores SIGTTOU before drawing, so a background-group write to the terminal goes through
+  under `stty tostop`, and it never reads the terminal.
+- **Every block runs through the script.** The script's shape is fixed, so the watcher can run for the whole run
+  without blocking it:
+  ```sh
+  ( for k in 1..N: ( exe --test-worker <dir> <k>; echo $? > done-<k> ) &
+    wait
+    ( exe --test-worker <dir> serial; echo $? > done-serial )
+    : > finished ) &
+  exe --test-watch <dir>
+  wait
+  ```
+  The pool, then the `@serial` blocks (R8), then `finished` run in one background subshell; the watcher is the
+  foreground job and exits on `finished`; the final `wait` collects the subshell. The serial worker claims only
+  `@serial` block indices, one at a time in source order, through the same `runTest` path as a pool worker (block
+  timeout, captured output into `result-<i>`, `running-<i>` marker, timed children in their own groups), and as a
+  background job its stdin is `/dev/null`. `--jobs 1` is a pool of one worker. `done-<k>` exists whatever way a
+  worker ends, and the driver reports a claimed block with no `result-<i>` as failed with the worker's exit status.
+- **Normal finish.** After the script returns, the driver ends every group still in `groups` (the interrupt's kill
+  pass, without `_exit`), so a test child orphaned by a killed worker, or a background member a test child left
+  behind, does not outlive the run.
+- **No record, today's loop.** Windows (R3) and `--mutate` (R10) keep today's in-process loop; they open no record
+  and install no handler, so an interrupt there behaves as today. Golden-case runs keep their own runner
+  (`goldenWorkersScript`) and open no record either. Both are listed under Risks as outside R6 until decided.
 
 The rejected alternative is a non-blocking spawn in the runtime, which would let the driver poll children itself. That
 is the general child API spec 027 owns (`scope`/`spawn`), and 029 must not pre-empt it.
@@ -30,20 +51,53 @@ is the general child API spec 027 owns (`scope`/`spawn`), and 029 must not pre-e
 run in their own process groups (`bayan-rt.c:4217`, `:4346`). A terminal interrupt therefore reaches neither the
 workers nor the children; the driver has to end them itself.
 - The driver makes a pipe and places its write end at fixed descriptor 3 (decision 2026-12-03-015) for every
-  descendant.
+  descendant. **Marked as the record** (R6): the runtime treats descriptor 3 as the record only when both hold:
+  - `fstat` shows a FIFO;
+  - `BAYAN_TEST_RUN_ID` is set: the runner-owned variable Q1 already delivers to every descendant, so no new
+    variable is added.
+
+  A descriptor 3 opened for anything else (`3>file`), or any program outside a `bayan test` run, fails the check:
+  nothing is written and the spawn path is unchanged. A FIFO at fd 3 inside a run that is not the record remains
+  possible; it gets `+pid`/`-pid` lines, and the case is listed under Risks.
+  Within test parts the driver always sets `BAYAN_TEST_RUN_ID`, so its presence never differs between a unit spec
+  020 records and the same unit replayed; its value stays unhashed (020 R4) and only presence gates the record.
+- **Nested run (Q3):** fixed descriptor 4 is the record the run inherited (its parent run's), and fixed descriptor 5
+  the outermost run's. The runtime writes every `+pid`/`-pid` line to each of fd 3, fd 4 and fd 5 that is a valid
+  record, in the forked child and the parent alike, so no copying step exists that an interrupt could outrun. At
+  start a `bayan test` sets them up:
+  - no valid record at fd 3 (a top-level run): `/dev/null` is placed on fd 4 and fd 5, so an unrelated pipe the
+    caller left there (a `make` jobserver, a CI wrapper) never receives a line;
+  - a valid record at fd 3: fd 5 becomes the inherited fd 5 when that is valid, else the inherited fd 4 when that is
+    valid, else the inherited fd 3; then the inherited fd 3 moves to fd 4. Both stay inherited (not `FD_CLOEXEC`).
+
+  Each run then sees the groups of its own descendants down two run levels (fd 3, and fd 4 of its nested run's
+  descendants), and the outermost run sees every level (fd 5), as R6 and Q3 ask. From four run levels on, a middle
+  run's own interrupt misses groups more than two run levels below it; the outermost interrupt still ends them
+  (Risks).
+- Descriptor order at driver start: fd 5, then fd 4, then the new pipe at fd 3, then every other descriptor (the run
+  lock included, opened `O_CLOEXEC`). Nothing the driver opens can land on fd 3, 4 or 5 and be closed by a later
+  `dup2`.
+- The driver starts `sh` through `Rt.Internal.runGroup` (`byn_fork_exec` with `setpgid(0, 0)` in the child before
+  exec and no timeout; the runtime's untimed path keeps the caller's group because of SIGTTIN/SIGTTOU, and `sh`
+  reads no terminal input, its background jobs getting `/dev/null`). Every worker and the watcher inherit that
+  group, and the driver records it in `groups` first. The driver stays in its caller's group and never signals that
+  group, so an interrupt sent to `bayan test` alone ends nothing outside it.
 - When the record descriptor is open, the runtime starts a timed child through `byn_fork_exec` (not `posix_spawnp`).
   After the fork the child writes `+<pid>` to the record, then calls `setpgid`, then execs, so no window exists in
-  which a group exists unrecorded. After `waitpid`, the parent writes `-<pid>`.
+  which a group exists unrecorded. After `waitpid`, the parent writes `-<pid>` only when `kill(-pid, 0)` fails with
+  `ESRCH` (the group is empty). A group whose leader exited while members live (`sleep 100 &`) stays recorded, and
+  the watcher drops it from `groups` at the first 100 ms poll where `kill(-g, 0)` fails with `ESRCH`. A group id is
+  not reused while its group has members, so a recorded live group is never another program's.
 - The watcher drains the pipe continuously into `groups`, the set of live groups, so the pipe never fills (a macOS
   pipe holds 64 KiB).
 - The driver's SIGINT handler (C, async-signal-safe) runs these steps:
   1. ignore SIGTERM for itself;
-  2. `kill(0, SIGTERM)`, which ends `sh`, the workers and the watcher;
-  3. drain what is left in the pipe;
-  4. read `groups`;
-  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each live group;
+  2. `kill(-shgroup, SIGTERM)`, which ends `sh`, the workers and the watcher, and nothing in the caller's group;
+  3. read `groups` and send `SIGSTOP` to each (`kill(-g, SIGSTOP)`), so no recorded process starts another group;
+  4. drain the pipe and stop each newly read group the same way; repeat until one drain reads nothing (a child
+     writes `+pid` before `setpgid`, so a group being created is either read here or not yet able to fork);
+  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each group read;
   6. `_exit(130)`.
-- A nested `bayan test` (Q3) writes to the descriptor it inherited and also opens its own record for its own workers.
 - **Windows:** runs are serial (R3). The driver puts itself in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
   at startup of `bayan test`, so every descendant dies with it. No environment variable is used.
 
@@ -60,7 +114,8 @@ workers nor the children; the driver has to end them itself.
   - `cpuCount`;
   - `createExclusive`;
   - `lockFile` / `tryLockFile`;
-  - `recordOpen` (the pipe and descriptor 3);
+  - `recordOpen` (the pipe at descriptor 3, an inherited record moved to descriptor 4);
+  - `runGroup` (start a child in a process group of its own, no timeout);
   - `recordDrain`;
   - `installInterrupt`.
 
@@ -69,7 +124,8 @@ workers nor the children; the driver has to end them itself.
   level. Gate (N1, decided):
   - a new `src/package.byn` names the package `bayan`;
   - semantics refuses an `Rt.Internal.*` call in any other package with a new BYN diagnostic (a `diag/` case);
-  - `bayan new` and the registry refuse the name `bayan`.
+  - `bayan new` refuses the name `bayan`; the registry refusal is deferred until a registry publish check exists
+    (T2b, `work/todo.md`).
 
   First task: check that `--package src` reads `src/package.byn`, and that every build of `src` picks it up
   (bootstrap, CI, the `bootstrap/bayan.c` regen). This guards against misuse; it is not a sandbox.
@@ -96,8 +152,8 @@ workers nor the children; the driver has to end them itself.
 - **`Test.tempDir()` (R7)**:
   - New builtin reading `BAYAN_TEST_RUN_ID` and the block index. It creates `tmp/test-<runid>-<n>/` on the first call.
   - `Env.get` returns absent for `BAYAN_TEST_RUN_ID` (`byn_env_get`, `bayan-rt.c:3007`).
-  - The driver sets the variable, overwriting any caller value. It holds `flock` on `tmp/test-<runid>.lock` for the
-    whole run, removes the directory of a passing block, and before starting removes kept directories whose lock it
+  - The driver sets the variable, overwriting any caller value. Before it creates anything else under `tmp/`, it
+    takes `flock` on `tmp/test-<runid>.lock` and holds it for the whole run, removes the directory of a passing block, and before starting removes kept directories whose lock it
     can take.
   - On Windows, or on a filesystem where the lock cannot be taken or does not hold (WSL drvfs, checked with `statfs`),
     it removes nothing of another run's (Q4).
@@ -108,18 +164,22 @@ workers nor the children; the driver has to end them itself.
 - **Diff (R11–R18)** — the emitter's power-assert lowering (`src/emitter/lowerassert.byn:153-351`) passes the two side
   values and their source text to a new `powerAssertDiff`, beside `powerAssertDiagram` in
   `src/emitter/powerassert.byn:138`:
-  - Myers line diff with a bounded edit distance. Past 40 output lines it stops counting exactly and reports
-    `… N more lines` from the remaining line count.
-  - Head/tail cut at 128 KiB (R17).
+  - Myers line diff with a bounded edit distance: past the bound (D > 1,000 edits) the remaining region is emitted
+    as one replaced block (every left line `-`, every right line `+`), so the diff stays linear in size and no longer
+    minimal. N in `… N more lines` is exact for the diff produced (R16): the diff is built whole (each side is at most
+    128 KiB after R17), then printed up to 40 lines, and N is its remaining line count.
+  - Head/tail cut at 128 KiB (R17), with the second note form when both ends agree ("the difference lies in the
+    omitted middle").
   - Escapes for `\r`, tab and trailing spaces (R14).
   - Caret by display column, or the column text when a right-to-left character is present (R15).
-  - Maps sorted by printed key (R13).
+  - Maps sorted by printed key (R13); keys with equal printed forms keep the left map's order, then the right's.
   - R18 is the default branch: when R11 does not hold, no diff call is emitted.
 - **Docs** — `docs/bayan-spec.md` §20 and §21.2 per the spec's *Spec changes*; `work/tasklist.md` T6.
 
 ## Data / interfaces
 - Run dir `tmp/test-<runid>/` holds `cases` (one block index and name per line), `claim-<i>`, `running-<i>`,
-  `result-<i>` (`status\tms\n` + output + `\0` + counters), `done-<k>` and `groups`.
+  `result-<i>` (`status\tms\toutbytes\n`, then exactly `outbytes` bytes of output, then the counters; a length prefix,
+  so output holding NUL bytes parses the same), `done-<k>`, `finished` and `groups`.
 - Record pipe line format: `+<pid>\n` / `-<pid>\n`, each one write under `PIPE_BUF`, so writes are atomic.
 - `BAYAN_TEST_RUN_ID` is a decimal string: the driver pid and its start time in ms.
 
@@ -129,8 +189,18 @@ workers nor the children; the driver has to end them itself.
   run with nested timed children on macOS and Linux.
 - **The fork path when the record is open** changes how timed children start inside `bayan test` only. `run/` cases
   cover timeout and kill on both paths.
-- **Pipe overflow**: the watcher drains it. If the watcher dies, writes use `O_NONBLOCK` and a full pipe drops records,
-  which R6 bounds as a known gap. This goes to Q2's scope note, not silently.
+- **Pipe overflow**: the watcher drains the pipe. Record writes block, so no record is ever dropped. The watcher is
+  the `sh` script's foreground job. If it exits before `finished` exists, the script sends SIGKILL to its own
+  group (workers included), then the driver reads every group left in the pipe and in `groups`, ends them as the
+  interrupt path does, and reports the run as failed (`test: the progress watcher stopped early`). A worker blocked on
+  a full pipe is ended by that kill, so the run cannot hang, and no recorded group outlives it.
+- **Outside R6 until decided** (`work/todo.md`): an interrupt during `--mutate` or a golden-case run behaves as
+  today (no record, no handler), and a group whose id is reused within one 100 ms poll after it empties could be
+  signalled by the handler, and at four or more nested run levels a middle run's own interrupt misses groups more
+  than two run levels below it (the outermost interrupt ends them).
+- **A FIFO at fd 3 that is not the record**, inside a run: it receives `+pid`/`-pid` lines. This is accepted: inside
+  a run, fd 3 belongs to the runner, and a test that opens its own FIFO there gets lines it did not ask for, not lost
+  data.
 - **drvfs lock detection**: when `statfs` is unknown, treat the lock as not holding (Q4, conservative).
 - **Memory** (`docs/memory-leaks.md`): result files are read one at a time, and a block's captured output keeps
   today's cap.

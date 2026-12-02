@@ -43,7 +43,7 @@ Totals before this branch: scripts 14421, parity 7632, bayan 2959, golden 176, r
 | out/test, Log, C:\w\X/tmp, C:\s/main | bayan | 4 | real undeclared, no row | test blocks probing relative and Windows-shaped paths that do not exist |
 | .cache/bayan (CACHEDIR.TAG) created-then-read | scripts | 1 | real undeclared, Needs decision | scripts/pinned-bayan.sh:18-23 keeps the pinned compiler in <main checkout>/.cache/bayan/<sha>, a cache that predates the run; it writes CACHEDIR.TAG with a bare O_CREAT and reads it back. No row: the cache is keyed by the `dev` commit |
 
-Verdict counts: declare 11 classes (18 rows); verifier gap 13 (8 per-test repository rows fixed by the hard-link fix, the symlink-read hole fixed, the parity cascade moved to the scratch, golden tmp/cli not traced, the deliberate-symlink tests and the linker cwd lookups under Needs decision); picked 4 (zig-global and parity done; .git and golden-programs under Needs decision); real undeclared 5 (4 with no row, .cache/bayan under Needs decision); not classified 0.
+Verdict counts: declare 11 classes (18 rows); verifier gap 13 (8 per-test repository rows fixed by the hard-link fix, the symlink-read hole fixed, the parity cascade moved to the scratch, golden tmp/cli not traced, the deliberate-symlink tests under Needs decision, the linker cwd lookups declared absence-keyed 2026-12-03); picked 4 (zig-global and parity done; .git decided (d) and golden-programs decided 2026-12-03, both not built yet); real undeclared 5 (4 with no row, .cache/bayan decided 2026-12-03: moves with the .git split); not classified 0.
 
 ## Fixes
 
