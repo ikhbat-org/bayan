@@ -61,3 +61,5 @@ root	cc macos /Library/Developer/CommandLineTools	the Command Line Tools toolcha
 root	cc macos -	dyld shared cache: the macOS system libraries a linked test program loads live in it, not as files, so no file is hashed; covered by osVersion (product and build version) in the fingerprint and backed by R13 (R5)
 root	cc linux /usr/lib/gcc	gcc's own files (cc1, collect2, crt objects, libgcc, its internal headers) the system cc runs and links with
 root	cc linux /usr/include	the system C headers the runtime and every test program include
+bar	bayan	read the volatile system path /usr/bin/bash, not on a volatile row (and 6093 more; nightly run 46914928465)
+bar	golden	read the volatile system path /usr/bin/bash, not on a volatile row (and 820 more; nightly run 46914928465)
