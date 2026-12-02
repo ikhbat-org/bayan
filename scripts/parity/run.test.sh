@@ -4,6 +4,9 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fail() { echo "FAIL: $1" >&2; exit 1; }
+# The result recorder sets BAYAN_PARITY_DIR for the whole scripts part; the checks below read tmp/parity, and the one
+# that needs it sets it itself.
+unset BAYAN_PARITY_DIR
 # A tool whose interpreter is not installed (CI runners have no deno) is skipped, not failed.
 needs() { read -r cmd _ < "$1/impl"; command -v "$cmd" > /dev/null; }
 for t in "$root"/tests/parity/*/; do
