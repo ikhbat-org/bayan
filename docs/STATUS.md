@@ -23,7 +23,7 @@ Status values:
 |---|---|---|---|
 | `then` | round-4 draft `docs/bayan-design-round-4-draft.md:270` | proposed | Not in `Keywords.cs` |
 | `ensures` | Not adopted in the round-4 draft (:348); unreserved by rev 0019 (:33) | rejected | Not in `Keywords.cs`; `run/ensures-identifier.byn:1` uses it as a name; see AUDIT A18, A25. SPEC Appendix A records "No `ensures`" (rev 0022) |
-| Build modes (`debug`, `safe`, `fast`, `small`) | SPEC §19.5 | partial | `debug`, `safe` and `fast` are built (`Toolchain.cs:96-99`, `TryParseMode`); `small` is not built (rev 0022) |
+| Build modes (`debug`, `safe`, `fast`, `small`) | SPEC §19.5 | partial | `debug`, `safe` and `fast` are built (`Toolchain.cs:96-99`, `TryParseMode`); `small` is `deferred` (owner 2026-12-02: kept in SPEC, returns once the driver calls the native backend, spec 024 phase 2; rev 0022) |
 | `-er` doer pattern | SPEC §5.2 (:760) | spec-only | SPEC §5.2's pattern, with no checker (GRAMMAR:25, "No dedicated code yet"); no code is allocated for it (rev 0020). BYN5101 is `NounOnMutator` (`DiagnosticCodes.cs:350`, `Naming.cs:79`, `diag/noun-on-mutator.diag`); see AUDIT A1 |
 | BYN5100 | Only in round-4 draft :269 ("Naming rules BYN5100/5101") | not found | BYN5100 is unallocated (rev 0020): no descriptor; no document states an iḍāfa rule; see AUDIT A1 |
 | `Secret<T>` | SPEC §15.2 | spec-only | SPEC §15.2 is tagged (not in 0.3); `bayan 0.3.0` reports `Secret<string>` as BYN2002 (unknown type) and `@secret` as BYN2770 (unknown attribute) |
