@@ -6109,6 +6109,35 @@ test "verify excuses a tmp/ read only of a file the part created earlier in the 
     assert(v.code == 1)
     assert(lines[0] == "UNDECLARED: golden tmp/d9-old/f.txt read")
 }
+test "verify takes the linker's cwd probes of the library names the lists declare as inputs, and still bars another (020 T13a)" {
+    let t = traceFixture("t13a-linker", as: "4242  openat(AT_FDCWD, \"-lm\", O_RDONLY) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"-lc\", O_RDONLY) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"-lgcc\", O_RDONLY) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"-lgcc_s\", O_RDONLY) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"libgcc_s.so.1\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "verify golden: 0 reads, 0 exec, 5 lookup-failed, 0 list, 0 writes, 0 creates, 0 network, every read declared")
+    let other = traceFixture("t13a-linker-other", as: "4242  openat(AT_FDCWD, \"-lfoo\", O_RDONLY) = -1 ENOENT (No such file or directory)\n")
+    let o = verifyAt(other, at: ".")
+    let lines = outLines(o.text)
+    print(o.text)
+    assert(o.code == 1)
+    assert(lines[0] == "UNDECLARED: golden -lfoo missing")
+}
+
+test "an input group that does not exist keys as absent, and one that appears is hashed instead (020 T13a)" {
+    let dir = "tmp/t13a-absent"
+    write(dir, for: "keep.txt", as: "x\n")
+    let top = Fs.realPath(dir) catch ""
+    var files = List<string>()
+    var lines = List<string>()
+    var why = ""
+    walkGroup(top, for: "-lm", as: false, to: ref files, by: ref lines, through: ref why)
+    assert(why == "" && files.length == 0 && lines.length == 1 && lines[0] == "-lm\tabsent")
+    write(dir, for: "-lm", as: "planted\n")
+    var after = List<string>()
+    var afterLines = List<string>()
+    walkGroup(top, for: "-lm", as: false, to: ref after, by: ref afterLines, through: ref why)
+    assert(why == "" && afterLines.length == 0 && after.length == 1 && after[0] == "-lm")
+}
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {
     let prefixed = traceFixture("t11-o-format", as: "4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  close(3) = 0\n4242  +++ exited with 0 +++\n")
