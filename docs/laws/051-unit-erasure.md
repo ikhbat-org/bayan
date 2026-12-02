@@ -7,6 +7,8 @@ release: unscheduled
 sources: spec 028 R1, R7, R8, R9, R10
 kind: property
 scope: src/emitter/cprint/common.byn, src/emitter/cprint/builtin.byn
+proof: src/driver/l051.test.byn
+check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test --package src src/driver --only 'L051:'
 ---
 
 ## Statement
@@ -22,6 +24,9 @@ a += Kilograms(3)
 ```
 
 The C for `w`'s type has a size or alignment other than `int64_t`'s, or `w` or `a` is computed with a plain C `+` or `*` instead of the checked `i64` helper, or the `kg` operand is not multiplied by 1000.
+
+## Proof notes
+`src/driver/l051.test.byn` builds 68 programs with `build --emit-c`, one per integer storage type (i8–i64, u8–u64) and operation (`+`, `-`, `+=`, `-=`, unary `-` on signed types, `k * a`, `a * k`, `/`, implicit conversion), each with `unit Grains(gr): S` and `unit Bags(bag) = 10 gr`. For the one function `f` it checks: the signature uses `S`'s C type for every unit operand (part (a): the unit is emitted as `S`'s own C type, so `sizeof` and `_Alignof` match), the body calls `byn_<op>_<s>` and `byn_mul_<s>(p_b, 10, …)` for each `Bags` operand, and no line holds a raw C arithmetic operator. Mutation (2026-12-02): `builtin.byn` emitting `.add` as `({l} + {r})` failed with "L051 counterexample: add on a `i8` unit: `return (p_a + byn_mul_i8(p_b, 10, byn_file_0, 4));` uses the unchecked C operator `+`".
 
 ## Revision (2026-12-01, enacted 2026-12-02)
 Proposed by Neon (2026-11-29 review). The earlier text ("nothing about a unit survives into the C besides its storage type and these operations") cannot be proven as a negative and overlapped L053, L054 and L056 on arithmetic values. This text narrows the law to the two checkable parts, storage layout and checked-operation emission, and adds R8 and R9 to `sources`. Values of conversions and rounding stay with L053 and L054.
