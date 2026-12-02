@@ -4,8 +4,9 @@
 #      scripts/cleanup/merged-worktree-backlog.sh with the same flags; it computes its targets at run time.
 #   2. scratch in the main checkout's tmp/: tmp/parked (worker out/ dirs moved aside so `land` would run) and
 #      tmp/landed-worker-t028-* (landed 028 worker tmp/ copies; the gate logs inside were read).
-#   3. wp1 Debian WSL: the 020 T13 rerun clones ~/bayan-t13-d7aacc761, ~/bayan-t13-40e0a8627 and
-#      ~/bayan-t13-store-40e0a8627 (the golden trace in the 40e0a8627 clone was 14 GB on 2026-12-02). A clone with changes to
+#   3. wp1 Debian WSL: the 020 T13 rerun clones ~/bayan-t13-d7aacc761, ~/bayan-t13-40e0a8627,
+#      ~/bayan-t13-store-40e0a8627, ~/bayan-t13-79e7a1fa4 and ~/bayan-t13-store-79e7a1fa4 (the golden trace in the
+#      40e0a8627 clone was 14 GB, the scripts trace in 79e7a1fa4 9.9 GB, on 2026-12-02). A clone with changes to
 #      tracked files, or one a running process names in its command line, is refused.
 # Kept on purpose: tmp/w020, tmp/w028 (criteria, dispatch scripts and logs the progress log cites).
 # usage: bash scripts/cleanup/unattended-2026-12-02.sh [--execute|-e] [--delete-worktree-scratch] [--delete-wp1-clones]
@@ -42,7 +43,8 @@ act=0; [ $execute = 1 ] && [ $wp1 = 1 ] && act=1
 ssh wp1 "wsl -d Debian -- bash -s -- $act" <<'EOF' 2>&1 | grep -v -E 'post-quantum|store now|pq.html' || failed=1
 set -u
 act=$1
-for d in "$HOME/bayan-t13-d7aacc761" "$HOME/bayan-t13-40e0a8627" "$HOME/bayan-t13-store-40e0a8627"; do
+for d in "$HOME/bayan-t13-d7aacc761" "$HOME/bayan-t13-40e0a8627" "$HOME/bayan-t13-store-40e0a8627" \
+  "$HOME/bayan-t13-79e7a1fa4" "$HOME/bayan-t13-store-79e7a1fa4"; do
   [ -d "$d" ] || { echo "skip:  $d gone"; continue; }
   if pgrep -f -- "$d/" >/dev/null; then echo "keep:  $d (a process still runs from it)"; continue; fi
   if [ -d "$d/.git" ] && [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
