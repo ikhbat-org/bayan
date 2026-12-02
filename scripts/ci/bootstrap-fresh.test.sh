@@ -71,7 +71,7 @@ trail() { git commit -q --allow-empty -m "chore(bootstrap): regenerated, no chan
 edit bootstrap/bayan.c
 b7=$(git rev-parse HEAD)
 git switch -q -c fix/s
-edit src/driver/s.byn
+GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/s.byn
 git switch -q dev
 edit src/driver/a.byn
 trail "$(git rev-parse --short=9 HEAD)"
@@ -83,7 +83,7 @@ git switch -q -c fix/t
 edit src/driver/t.byn
 trail "$(git rev-parse --short=9 HEAD)"
 git switch -q dev
-edit src/driver/a.byn
+GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/a.byn
 git merge -q --no-ff fix/t -m "Merge fix/t"
 check "a trailer on a side line, a later main-line src change" "$b8" 1 "changes src/"
 edit bootstrap/bayan.c
