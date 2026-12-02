@@ -70,20 +70,22 @@ check "a trailer with no sha" "$b6" 1 "changes src/"
 trail() { git commit -q --allow-empty -m "chore(bootstrap): regenerated, no change" -m "Bootstrap-unchanged: $1"; }
 edit bootstrap/bayan.c
 b7=$(git rev-parse HEAD)
-git switch -q -c fix/s
-GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/s.byn
-git switch -q dev
+# the side line forks after the covered change and before its trailer, and the main line changes no src/ after the fork,
+# so the merge commit equals the side line under src/ and is not itself a src change
 edit src/driver/a.byn
+git switch -q -c fix/s
+edit src/driver/s.byn
+git switch -q dev
 trail "$(git rev-parse --short=9 HEAD)"
 git merge -q --no-ff fix/s -m "Merge fix/s"
-check "a trailer on the main line, a stale side line merged by hand" "$b7" 1 "changes src/"
+check "a trailer on the main line, a stale side line forked before it merged by hand" "$b7" 1 "changes src/"
 edit bootstrap/bayan.c
 b8=$(git rev-parse HEAD)
 git switch -q -c fix/t
 edit src/driver/t.byn
 trail "$(git rev-parse --short=9 HEAD)"
 git switch -q dev
-GIT_COMMITTER_DATE="2001-01-01T00:00:00" edit src/driver/a.byn
+edit src/driver/a.byn
 git merge -q --no-ff fix/t -m "Merge fix/t"
 check "a trailer on a side line, a later main-line src change" "$b8" 1 "changes src/"
 edit bootstrap/bayan.c
