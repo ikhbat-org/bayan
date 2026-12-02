@@ -1,0 +1,167 @@
+# 029 — Plan
+Spec: ./029-spec.md
+Status: draft, blocked on Needs decision N1 (2026-12-03)
+
+## Approach
+`bayan test` keeps the golden runner's process model, the only concurrency the 0.x runtime has: `Io.run` waits for
+its child (`src/driver/golden.byn:1381`), so N blocks at once means N worker processes that one `sh` starts in the
+background and waits for (`goldenWorkersScript`, `golden.byn:1393`). What differs from golden `--jobs`:
+
+- **No slices (R1).** A worker claims block *i* by exclusively creating `claim-<i>` in the run directory and moves to
+  *i+1* when the create fails. That is a cross-process counter with no lock and no slice. The runtime has no
+  exclusive create today (`Fs` directory creation succeeds when the directory exists, `runtime/bayan-rt.c:3218`), so
+  this adds one internal primitive.
+- **Results by file (R4, R10).** The worker runs `exe --test <i>` with today's `runTest` (`src/driver/test.byn:992`) and
+  writes `result-<i>`: status, duration, captured output and the coverage counters. The driver reads every
+  `result-<i>` after `sh` returns and prints them in source order through the existing report code
+  (`test.byn:410-507`), so the report is the serial report by construction.
+- **Progress (R5).** The `sh` script also starts one foreground watcher (`bayan test --test-watch <dir>`). It polls
+  `running-<i>` markers every 100 ms, draws the tty line only when stderr is a terminal, and exits when every worker
+  has written `done-<k>`.
+- **Serial cases.** `--jobs 1`, Windows (R3), `--mutate` (R10) and `@serial` blocks (R8, run after `sh` returns) keep
+  today's in-process loop unchanged.
+
+The rejected alternative is a non-blocking spawn in the runtime, which would let the driver poll children itself. That
+is the general child API spec 027 owns (`scope`/`spawn`), and 029 must not pre-empt it.
+
+**Interrupts (R6).** Non-interactive `sh` starts background jobs with SIGINT ignored (POSIX), and timed test children
+run in their own process groups (`bayan-rt.c:4217`, `:4346`). A terminal interrupt therefore reaches neither the
+workers nor the children; the driver has to end them itself.
+- The driver makes a pipe and places its write end at fixed descriptor 3 (decision 2026-12-03-015) for every
+  descendant.
+- When the record descriptor is open, the runtime starts a timed child through `byn_fork_exec` (not `posix_spawnp`).
+  After the fork the child writes `+<pid>` to the record, then calls `setpgid`, then execs, so no window exists in
+  which a group exists unrecorded. After `waitpid`, the parent writes `-<pid>`.
+- The watcher drains the pipe continuously into `groups`, the set of live groups, so the pipe never fills (a macOS
+  pipe holds 64 KiB).
+- The driver's SIGINT handler (C, async-signal-safe) runs these steps:
+  1. ignore SIGTERM for itself;
+  2. `kill(0, SIGTERM)`, which ends `sh`, the workers and the watcher;
+  3. drain what is left in the pipe;
+  4. read `groups`;
+  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each live group;
+  6. `_exit(130)`.
+- A nested `bayan test` (Q3) writes to the descriptor it inherited and also opens its own record for its own workers.
+- **Windows:** runs are serial (R3). The driver puts itself in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
+  at startup of `bayan test`, so every descendant dies with it. No environment variable is used.
+
+## Tech / dependencies
+- Bayān self-hosted compiler and C runtime. No new dependency.
+- `bootstrap/bayan.c` and `bootstrap/bayan-rt.c` are regenerated for every `src/` or `runtime/` change.
+- POSIX `flock`, `open(O_CREAT|O_EXCL)`, `sigaction`, `sysconf(_SC_NPROCESSORS_ONLN)`.
+- Windows: `GetActiveProcessorCount`, `LockFileEx`, `CreateJobObject`.
+
+## Changes by area
+- **Internal builtins (N1; R2, R6, R7)** — `src/semantics/builtins.byn`: driver-only builtins registered like
+  `Env.get` (`t9Make` … `as: .envGet`, `builtins.byn:519-527`), backed by new `byn_*` functions in
+  `runtime/bayan-rt.c`:
+  - `cpuCount`;
+  - `createExclusive`;
+  - `lockFile` / `tryLockFile`;
+  - `recordOpen` (the pipe and descriptor 3);
+  - `recordDrain`;
+  - `installInterrupt`.
+
+  Semantics refuses them outside the compiler's own package, so no std API is added. The spec's "an `extern` in
+  `src/driver`" becomes "a driver-only builtin" (spec text edit, see N1).
+- **Worker pool (R1, R2, R4, R10)** — `src/driver/test.byn`:
+  - Lift the refusal at `:268-271`.
+  - Default `--jobs` is `min(cpuCount, 8)` for test blocks; golden keeps 4 (`:586`).
+  - Add the `--test-worker <dir> <k>` and `--test-watch <dir>` modes beside `--golden-worker` (`:247`).
+  - Add the script text and the result-file reader.
+  - `--json`, `--changed`, `--only` and the coverage merge (`mergeCounters`, `:678`) run on the collected results
+    unchanged.
+  - Help text names both defaults (R2).
+- **Progress (R5)** — `src/driver/progress.byn:101-103`: the line lists every running block, cut to the terminal
+  width.
+- **Interrupt record (R6)** — `runtime/bayan-rt.c`:
+  - `byn_io_run_with` (`:4247`) takes the fork path when the record is open;
+  - the fork child writes `+pid` (`:4191-4240`);
+  - the parent writes `-pid` after `waitpid`;
+  - the handler is built only on request, so other programs are unchanged.
+- **Windows (R3, R6)** — `test.byn`: warn on an explicit `--jobs` greater than 1 and run serially. Runtime: a Job
+  Object at `installInterrupt`.
+- **`@serial` (R8)** — the parser already reads any `@attr because "…"` (`src/parser/decls.byn:299-376`). This change
+  validates `serial` on test blocks only (a new `diag/` case for misuse), carries the flag into the block table, and
+  has the driver run those blocks after the pool.
+- **`Test.tempDir()` (R7)**:
+  - New builtin reading `BAYAN_TEST_RUN_ID` and the block index. It creates `tmp/test-<runid>-<n>/` on the first call.
+  - `Env.get` returns absent for `BAYAN_TEST_RUN_ID` (`byn_env_get`, `bayan-rt.c:3007`).
+  - The driver sets the variable, overwriting any caller value. It holds `flock` on `tmp/test-<runid>.lock` for the
+    whole run, removes the directory of a passing block, and before starting removes kept directories whose lock it
+    can take.
+  - On Windows, or on a filesystem where the lock cannot be taken or does not hold (WSL drvfs, checked with `statfs`),
+    it removes nothing of another run's (Q4).
+  - Golden normalization `{tmp}` goes in `golden.byn`'s output filter.
+- **std tests (R9)** — `lib/std/fs/fs.test.byn` (`tmp/fs-copy-self`, `fs-copy-time`, `fs-times`, `fs-size`,
+  `fs-real`) and `lib/std/fs/glob.test.byn` (`tmp/glob-test`, `glob-locked`, `glob-loop`, `glob-cross`) move to
+  `Test.tempDir()`; `@serial` goes only where a fixed path is the point of the test.
+- **Diff (R11–R18)** — the emitter's power-assert lowering (`src/emitter/lowerassert.byn:153-351`) passes the two side
+  values and their source text to a new `powerAssertDiff`, beside `powerAssertDiagram` in
+  `src/emitter/powerassert.byn:138`:
+  - Myers line diff with a bounded edit distance. Past 40 output lines it stops counting exactly and reports
+    `… N more lines` from the remaining line count.
+  - Head/tail cut at 128 KiB (R17).
+  - Escapes for `\r`, tab and trailing spaces (R14).
+  - Caret by display column, or the column text when a right-to-left character is present (R15).
+  - Maps sorted by printed key (R13).
+  - R18 is the default branch: when R11 does not hold, no diff call is emitted.
+- **Docs** — `docs/bayan-spec.md` §20 and §21.2 per the spec's *Spec changes*; `work/tasklist.md` T6.
+
+## Data / interfaces
+- Run dir `tmp/test-<runid>/` holds `cases` (one block index and name per line), `claim-<i>`, `running-<i>`,
+  `result-<i>` (`status\tms\n` + output + `\0` + counters), `done-<k>` and `groups`.
+- Record pipe line format: `+<pid>\n` / `-<pid>\n`, each one write under `PIPE_BUF`, so writes are atomic.
+- `BAYAN_TEST_RUN_ID` is a decimal string: the driver pid and its start time in ms.
+
+## Risks & mitigations
+- **Signal handler correctness** (security-adjacent: it kills process groups). It kills only pids read from its own
+  record, and a `-pid` entry removes a reaped group, so a reused pid is not killed. Unit test plus the R6 acceptance
+  run with nested timed children on macOS and Linux.
+- **The fork path when the record is open** changes how timed children start inside `bayan test` only. `run/` cases
+  cover timeout and kill on both paths.
+- **Pipe overflow**: the watcher drains it. If the watcher dies, writes use `O_NONBLOCK` and a full pipe drops records,
+  which R6 bounds as a known gap. This goes to Q2's scope note, not silently.
+- **drvfs lock detection**: when `statfs` is unknown, treat the lock as not holding (Q4, conservative).
+- **Memory** (`docs/memory-leaks.md`): result files are read one at a time, and a block's captured output keeps
+  today's cap.
+- **Bootstrap**: every `src/` or `runtime/` commit regenerates `bootstrap/`. Compiler source and goldens go in separate
+  commits.
+
+## Coverage check
+| R | Section |
+|---|---|
+| R1 | Worker pool, claim counter |
+| R2 | Internal builtins (`cpuCount`), worker pool defaults, help text |
+| R3 | Windows |
+| R4 | Results by file, source-order print |
+| R5 | Progress |
+| R6 | Interrupt record, Windows Job Object |
+| R7 | `Test.tempDir()`, lock, `{tmp}` |
+| R8 | `@serial` |
+| R9 | std tests |
+| R10 | Worker pool (statuses, `--changed`, `--only`, `--json`, coverage merge); `--mutate` serial |
+| R11–R18 | Diff |
+
+All requirements are covered.
+
+Law candidates:
+- the report of a `--jobs N` run equals the report of a `--jobs 1` run, durations masked (R4): a property test with a
+  seeded set of outcomes;
+- the diff line bound (R16, R17): a property test over random value pairs;
+- unique temp dirs (R7): an invariant over concurrent claims.
+
+## Needs decision
+- **N1 (blocks /tasks):** R2 and R6 say the driver reaches its new runtime functions "through an `extern` in
+  `src/driver`, as `src/driver/runtime.byn` reaches the runtime today". No such mechanism exists:
+  - `extern c` is parsed and type-checked but never lowered by the emitter;
+  - `src/driver/runtime.byn` is generated C text, not an extern;
+  - spec §18 marks FFI "not in 0.4".
+
+  Options:
+  - **(a) driver-only builtins** in `builtins.byn`, gated to the compiler package. Small, conservative. The spec text
+    changes from "extern" to "driver-only builtin".
+  - **(b) lower `extern c` first.** This brings an unscheduled 0.4 feature forward (`unsafe`, `cstr`, linking) ahead
+    of 029.
+
+  Dispatcher's pick: (a).
