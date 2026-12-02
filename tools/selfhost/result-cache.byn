@@ -5993,7 +5993,7 @@ test "verify lists a tmp/ path the run probed for and then made as EXCUSED, whic
     assert(lines[1] == "verify golden: 0 reads, 0 exec, 1 lookup-failed, 0 list, 0 writes, 1 creates, 0 network, every read declared")
 }
 
-test "verify ends each UNDECLARED line with how the part touched the path: read, missing or created-then-read (T13a, R27)" {
+test "verify ends each UNDECLARED line with how the part touched the path, and its bar reason names it: read, missing, created-then-read or probed-then-created (T13a, R27)" {
     // the stat's ENOENT comes on its resumed line; the bare O_CREAT may have opened a file already there
     let t = traceFixture("t13a-how", as: "4242  stat(\"notes/t13a-gone.md\", 0x7ffd00000000 <unfinished ...>\n4243  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  <... stat resumed>) = -1 ENOENT (No such file or directory)\n4243  openat(AT_FDCWD, \"notes/t13a-made.txt\", O_WRONLY|O_CREAT, 0644) = 4\n4243  openat(AT_FDCWD, \"notes/t13a-made.txt\", O_RDONLY) = 5\n")
     let v = verifyAt(t, at: ".")
@@ -6003,10 +6003,10 @@ test "verify ends each UNDECLARED line with how the part touched the path: read,
     assert(lines.length == 6)
     assert(lines[0] == "UNDECLARED: golden notes/notes.md read")
     assert(lines[1] == "bar\tgolden\tread notes/notes.md outside the declared inputs")
-    assert(lines[2] == "UNDECLARED: golden notes/t13a-made.txt created-then-read")
-    assert(lines[3] == "bar\tgolden\tread notes/t13a-made.txt outside the declared inputs")
-    assert(lines[4] == "UNDECLARED: golden notes/t13a-gone.md missing")
-    assert(lines[5] == "bar\tgolden\tread notes/t13a-gone.md outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden notes/t13a-gone.md missing")
+    assert(lines[3] == "bar\tgolden\tprobed notes/t13a-gone.md (missing) outside the declared inputs")
+    assert(lines[4] == "UNDECLARED: golden notes/t13a-made.txt created-then-read")
+    assert(lines[5] == "bar\tgolden\tread notes/t13a-made.txt (created-then-read) outside the declared inputs")
     // a failed lookup the part reads later is printed once, as the read
     let later = traceFixture("t13a-how-later", as: "4242  stat(\"notes/notes.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n")
     let l = verifyAt(later, at: ".")
@@ -6014,16 +6014,40 @@ test "verify ends each UNDECLARED line with how the part touched the path: read,
     assert(l.code == 1)
     assert(outLines(l.text).length == 2)
     assert(outLines(l.text)[0] == "UNDECLARED: golden notes/notes.md read")
-    // a failed lookup outside tmp/ the part then made (mkdir, O_CREAT, a rename's target) is not missing
+    // a failed lookup outside tmp/ the part then made (mkdir, O_CREAT, a rename's target) and never read is not missing
     let probed = traceFixture("t13a-how-probed", as: "4242  stat(\"notes/t13a-dir\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"notes/t13a-dir\", 0755) = 0\n4242  stat(\"notes/t13a-new.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/t13a-new.txt\", O_WRONLY|O_CREAT, 0644) = 3\n4242  stat(\"notes/t13a-moved.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  rename(\"notes/t13a-new.txt\", \"notes/t13a-moved.txt\") = 0\n")
     let pr = verifyAt(probed, at: ".")
     let prl = outLines(pr.text)
     print(pr.text)
     assert(pr.code == 1)
     assert(prl.length == 6)
-    assert(prl[0] == "UNDECLARED: golden notes/t13a-dir created-then-read")
-    assert(prl[2] == "UNDECLARED: golden notes/t13a-new.txt created-then-read")
-    assert(prl[4] == "UNDECLARED: golden notes/t13a-moved.txt created-then-read")
+    assert(prl[0] == "UNDECLARED: golden notes/t13a-dir probed-then-created")
+    assert(prl[1] == "bar\tgolden\tprobed notes/t13a-dir (probed-then-created) outside the declared inputs")
+    assert(prl[2] == "UNDECLARED: golden notes/t13a-new.txt probed-then-created")
+    assert(prl[3] == "bar\tgolden\tprobed notes/t13a-new.txt (probed-then-created) outside the declared inputs")
+    assert(prl[4] == "UNDECLARED: golden notes/t13a-moved.txt probed-then-created")
+    assert(prl[5] == "bar\tgolden\tprobed notes/t13a-moved.txt (probed-then-created) outside the declared inputs")
+}
+
+test "verify prints a failed lookup outside tmp/ in trace order with the reads, so a part's first bar row is its earliest offending event (T13a, R27)" {
+    let t = traceFixture("t13a-order", as: "4242  stat(\"notes/t13a-first.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  stat(\"notes/t13a-last.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 6)
+    assert(lines[0] == "UNDECLARED: golden notes/t13a-first.md missing")
+    assert(lines[2] == "UNDECLARED: golden notes/notes.md read")
+    assert(lines[4] == "UNDECLARED: golden notes/t13a-last.md missing")
+    // a path read after its failed lookup is printed once, in the lookup's place
+    let again = traceFixture("t13a-order-again", as: "4242  stat(\"notes/t13a-first.md\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  openat(AT_FDCWD, \"notes/notes.md\", O_RDONLY) = 3\n4242  openat(AT_FDCWD, \"notes/t13a-first.md\", O_RDONLY) = 4\n")
+    let a = verifyAt(again, at: ".")
+    let al = outLines(a.text)
+    print(a.text)
+    assert(a.code == 1)
+    assert(al.length == 4)
+    assert(al[0] == "UNDECLARED: golden notes/t13a-first.md read")
+    assert(al[2] == "UNDECLARED: golden notes/notes.md read")
 }
 
 test "verify bars a part whose trace holds a <... ??? resumed> line, which strace could not name (T13a, R11)" {
@@ -6067,10 +6091,10 @@ test "verify still prints UNDECLARED for a failed lookup under tmp/ the run neve
     print(v.text)
     assert(v.code == 1)
     assert(lines.length == 4)
-    assert(lines[0] == "UNDECLARED: golden tmp/q1293-old/v read")
-    assert(lines[1] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
-    assert(lines[2] == "UNDECLARED: golden tmp/q1293-never/y missing")
-    assert(lines[3] == "bar\tgolden\tread tmp/q1293-never/y outside the declared inputs")
+    assert(lines[0] == "UNDECLARED: golden tmp/q1293-never/y missing")
+    assert(lines[1] == "bar\tgolden\tprobed tmp/q1293-never/y (missing) outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden tmp/q1293-old/v read")
+    assert(lines[3] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
 }
 
 test "verify reads strace -o pid prefixes and refuses a trace it cannot read, exit 2 (T11, R27)" {
@@ -6099,7 +6123,27 @@ test "verify judges a read after a bare O_CREAT open, which may have opened a fi
     assert(v.code == 1)
     assert(lines.length == 2)
     assert(lines[0] == "UNDECLARED: golden notes/x.txt created-then-read")
-    assert(lines[1] == "bar\tgolden\tread notes/x.txt outside the declared inputs")
+    assert(lines[1] == "bar\tgolden\tread notes/x.txt (created-then-read) outside the declared inputs")
+}
+
+test "verify forgets a bare O_CREAT path the run moved away or removed, so a later read there is a read (T11, R3)" {
+    let moved = traceFixture("t11-creat-moved", as: "openat(AT_FDCWD, \"notes/x.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"notes/x.txt\", \"notes/y.txt\") = 0\nopenat(AT_FDCWD, \"notes/x.txt\", O_RDONLY) = 3\n")
+    let m = verifyAt(moved, at: ".")
+    print(m.text)
+    assert(m.code == 1)
+    assert(outLines(m.text)[0] == "UNDECLARED: golden notes/x.txt read")
+    let removed = traceFixture("t11-creat-removed", as: "openat(AT_FDCWD, \"notes/x.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nunlinkat(AT_FDCWD, \"notes/x.txt\", 0) = 0\nopenat(AT_FDCWD, \"notes/x.txt\", O_RDONLY) = 3\n")
+    let r = verifyAt(removed, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(outLines(r.text)[0] == "UNDECLARED: golden notes/x.txt read")
+    // a failed lookup before the create does not hide the later read
+    let probed = traceFixture("t11-creat-probed-moved", as: "stat(\"notes/x.txt\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"notes/x.txt\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nrename(\"notes/x.txt\", \"notes/y.txt\") = 0\nopenat(AT_FDCWD, \"notes/x.txt\", O_RDONLY) = 3\n")
+    let p = verifyAt(probed, at: ".")
+    print(p.text)
+    assert(p.code == 1)
+    assert(outLines(p.text).length == 2)
+    assert(outLines(p.text)[0] == "UNDECLARED: golden notes/x.txt read")
 }
 
 test "verify excuses a read below a directory the tree made, even of a file a bare O_CREAT wrote (T13a, R3)" {
@@ -6169,7 +6213,7 @@ test "a hard link to a file the tree made keeps the made directory the tree's; o
     assert(r.code == 1)
     assert(lines.length == 2)
     assert(lines[0] == "UNDECLARED: golden tmp/t020-linked/HEAD missing")
-    assert(lines[1] == "bar\tgolden\tread tmp/t020-linked/HEAD outside the declared inputs")
+    assert(lines[1] == "bar\tgolden\tprobed tmp/t020-linked/HEAD (missing) outside the declared inputs")
 }
 
 test "a read through a symlink the tree made is no read of the tree's own; the readlink of it is (020 wp1 undeclared, R3)" {
@@ -6258,6 +6302,47 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
     assert(!state.pending.contains("4243"))
     assert(!state.opened.contains("4243"))
     assert(!state.opened.contains("4242"))
+}
+
+test "verify keeps in `made` only the bare O_CREAT paths inside the checkout, not one under /tmp read later (T13a, R3)" {
+    var judge = TraceJudge {
+        verify: true,
+        part: "golden",
+        top: "/t13a-top",
+        declared: List<string>(),
+        toolRoots: List<string>(),
+        volatiles: List<string>(),
+        writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, i64>(),
+        held: List<string>(),
+        created: Map<string, bool>(),
+        made: Map<string, bool>(),
+        unmade: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
+        symlinks: Map<string, bool>(),
+        reads: Map<string, bool>(),
+        reported: Map<string, bool>(),
+        marked: Map<string, bool>(),
+    }
+    var state = TraceState {
+        cwd: Map<string, string>(),
+        fds: Map<string, string>(),
+        pending: Map<string, string>(),
+        opened: Map<string, string>(),
+        known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
+    }
+    judge.toolRoots.append("/tmp")
+    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_WRONLY|O_CREAT, 0644) = 3", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_RDONLY) = 4", to: ref judge, for: ref state)
+    assert(judge.made.length == 0)
+    assert(!judge.failed)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_WRONLY|O_CREAT, 0644) = 5", to: ref judge, for: ref state)
+    assert(judge.made.contains("/t13a-top/a"))
 }
 
 test "parse-trace and verify refuse a usage error, a bad part and an unreadable trace (T11, R12)" {
