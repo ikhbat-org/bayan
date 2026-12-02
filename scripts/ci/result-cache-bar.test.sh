@@ -8,6 +8,7 @@
 # commits nothing; a push refused once is retried after a rebase and lands; refused twice it prints the rows for a human,
 # exit 1; a usage error exits 2.
 set -euo pipefail
+unset GITHUB_RUN_ID  # CI exports it; cases that want a run id set it per call
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/result-cache-bar-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/selfhost" "$t/repo/scripts/ci"; cd "$t/repo"
