@@ -2,7 +2,8 @@
 # Tests scripts/ci/bootstrap-fresh.sh in a scratch repo under tmp/: no compiler change passes; a src/ or runtime/ change with
 # no later bootstrap/bayan.c commit fails and names the commit; one commit changing both passes; a regeneration before a later
 # src/ change fails; a src/tests or runtime/tests change alone passes; a runtime change with its bootstrap/ copy
-# passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails; bad args exit 2.
+# passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails;
+# a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails; bad args exit 2.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
@@ -56,6 +57,15 @@ git switch -q dev
 edit src/driver/b.byn bootstrap/bayan.c
 git merge -q --no-ff fix/y -m "Merge fix/y"
 check "an older stale side line" "$b5" 1 "changes src/"
+edit bootstrap/bayan.c
+b6=$(git rev-parse HEAD)
+edit src/driver/bounds.byn
+git commit -q --allow-empty -m "chore(bootstrap): regenerated, no change" -m "Bootstrap-unchanged: $(git rev-parse --short=9 HEAD)"
+check "src then an unchanged trailer" "$b6" 0
+edit src/driver/a.byn
+check "an unchanged trailer before a later src change" "$b6" 1 "changes src/"
+git commit -q --allow-empty -m "chore(bootstrap): regenerated, no change" -m "Bootstrap-unchanged:"
+check "a trailer with no sha" "$b6" 1 "changes src/"
 rc=0; bash "$bf" HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "one arg: exit $rc, wanted 2"
 rc=0; bash "$bf" nosuch HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "unknown commit: exit $rc, wanted 2"
 echo "bootstrap-fresh.test: ok"
