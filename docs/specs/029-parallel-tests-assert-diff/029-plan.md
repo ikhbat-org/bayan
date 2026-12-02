@@ -21,12 +21,25 @@ background and waits for (`goldenWorkersScript`, `golden.byn:1393`). What differ
   `running-<i>` markers every 100 ms, draws the tty line only when stderr is a terminal, and exits when the script
   writes `finished`. It ignores SIGTTOU before drawing, so a background-group write to the terminal goes through
   under `stty tostop`, and it never reads the terminal.
-- **Every block runs through the script.** The script starts the pool workers in the background, waits for them,
-  then runs the `@serial` blocks (R8) one at a time as `exe --test <i>`, then writes `finished`. `--jobs 1` is a
-  pool of one worker. The watcher is the script's foreground job for the whole run, so the record is drained in
-  every phase. Each worker runs as `( exe --test-worker <dir> <k>; echo $? > done-<k> )`, so `done-<k>` exists
-  whatever way the worker ends, and the driver reports a claimed block with no `result-<i>` as failed with the
-  worker's exit status.
+- **Every block runs through the script.** The script's shape is fixed, so the watcher can run for the whole run
+  without blocking it:
+  ```sh
+  ( for k in 1..N: ( exe --test-worker <dir> <k>; echo $? > done-<k> ) &
+    wait
+    ( exe --test-worker <dir> serial; echo $? > done-serial )
+    : > finished ) &
+  exe --test-watch <dir>
+  wait
+  ```
+  The pool, then the `@serial` blocks (R8), then `finished` run in one background subshell; the watcher is the
+  foreground job and exits on `finished`; the final `wait` collects the subshell. The serial worker claims only
+  `@serial` block indices, one at a time in source order, through the same `runTest` path as a pool worker (block
+  timeout, captured output into `result-<i>`, `running-<i>` marker, timed children in their own groups), and as a
+  background job its stdin is `/dev/null`. `--jobs 1` is a pool of one worker. `done-<k>` exists whatever way a
+  worker ends, and the driver reports a claimed block with no `result-<i>` as failed with the worker's exit status.
+- **Normal finish.** After the script returns, the driver ends every group still in `groups` (the interrupt's kill
+  pass, without `_exit`), so a test child orphaned by a killed worker, or a background member a test child left
+  behind, does not outlive the run.
 - **No record, today's loop.** Windows (R3) and `--mutate` (R10) keep today's in-process loop; they open no record
   and install no handler, so an interrupt there behaves as today. Golden-case runs keep their own runner
   (`goldenWorkersScript`) and open no record either. Both are listed under Risks as outside R6 until decided.
@@ -48,16 +61,22 @@ workers nor the children; the driver has to end them itself.
   possible; it gets `+pid`/`-pid` lines, and the case is listed under Risks.
   Within test parts the driver always sets `BAYAN_TEST_RUN_ID`, so its presence never differs between a unit spec
   020 records and the same unit replayed; its value stays unhashed (020 R4) and only presence gates the record.
-- **Nested run (Q3):** fixed descriptor 4 is the outermost run's record. A `bayan test` that starts with a valid
-  record at fd 3 moves it to fd 4 (`dup2`, inherited, not `FD_CLOEXEC`) unless fd 4 already holds a valid record, in
-  which case it closes the inherited fd 3. It then makes its own pipe at fd 3. The runtime writes every `+pid`/`-pid`
-  line to fd 3 and, when it is a valid record, to fd 4, in the forked child and the parent alike, so every group
-  any nested descendant creates reaches the outermost record directly, with no copying step that an interrupt could
-  outrun. A middle run of three levels sees its own children's groups but not its grandchildren's; the outermost
-  interrupt sees all of them.
-- Descriptor order at driver start: move an inherited record (fd 3 to fd 4), then the new pipe at fd 3, then every
-  other descriptor (the run lock included, opened `O_CLOEXEC`). Nothing the driver opens can land on fd 3 or fd 4
-  and be closed by a later `dup2`.
+- **Nested run (Q3):** fixed descriptor 4 is the record the run inherited (its parent run's), and fixed descriptor 5
+  the outermost run's. The runtime writes every `+pid`/`-pid` line to each of fd 3, fd 4 and fd 5 that is a valid
+  record, in the forked child and the parent alike, so no copying step exists that an interrupt could outrun. At
+  start a `bayan test` sets them up:
+  - no valid record at fd 3 (a top-level run): `/dev/null` is placed on fd 4 and fd 5, so an unrelated pipe the
+    caller left there (a `make` jobserver, a CI wrapper) never receives a line;
+  - a valid record at fd 3: fd 5 becomes the inherited fd 5 when that is valid, else the inherited fd 4 when that is
+    valid, else the inherited fd 3; then the inherited fd 3 moves to fd 4. Both stay inherited (not `FD_CLOEXEC`).
+
+  Each run then sees the groups of its own descendants down two run levels (fd 3, and fd 4 of its nested run's
+  descendants), and the outermost run sees every level (fd 5), as R6 and Q3 ask. From four run levels on, a middle
+  run's own interrupt misses groups more than two run levels below it; the outermost interrupt still ends them
+  (Risks).
+- Descriptor order at driver start: fd 5, then fd 4, then the new pipe at fd 3, then every other descriptor (the run
+  lock included, opened `O_CLOEXEC`). Nothing the driver opens can land on fd 3, 4 or 5 and be closed by a later
+  `dup2`.
 - The driver starts `sh` through `Rt.Internal.runGroup` (`byn_fork_exec` with `setpgid(0, 0)` in the child before
   exec and no timeout; the runtime's untimed path keeps the caller's group because of SIGTTIN/SIGTTOU, and `sh`
   reads no terminal input, its background jobs getting `/dev/null`). Every worker and the watcher inherit that
@@ -74,9 +93,10 @@ workers nor the children; the driver has to end them itself.
 - The driver's SIGINT handler (C, async-signal-safe) runs these steps:
   1. ignore SIGTERM for itself;
   2. `kill(-shgroup, SIGTERM)`, which ends `sh`, the workers and the watcher, and nothing in the caller's group;
-  3. drain what is left in the pipe;
-  4. read `groups`;
-  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each live group;
+  3. read `groups` and send `SIGSTOP` to each (`kill(-g, SIGSTOP)`), so no recorded process starts another group;
+  4. drain the pipe and stop each newly read group the same way; repeat until one drain reads nothing (a child
+     writes `+pid` before `setpgid`, so a group being created is either read here or not yet able to fork);
+  5. `kill(-g, SIGKILL)` and `kill(g, SIGKILL)` for each group read;
   6. `_exit(130)`.
 - **Windows:** runs are serial (R3). The driver puts itself in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
   at startup of `bayan test`, so every descendant dies with it. No environment variable is used.
@@ -176,7 +196,8 @@ workers nor the children; the driver has to end them itself.
   a full pipe is ended by that kill, so the run cannot hang, and no recorded group outlives it.
 - **Outside R6 until decided** (`work/todo.md`): an interrupt during `--mutate` or a golden-case run behaves as
   today (no record, no handler), and a group whose id is reused within one 100 ms poll after it empties could be
-  signalled by the handler.
+  signalled by the handler, and at four or more nested run levels a middle run's own interrupt misses groups more
+  than two run levels below it (the outermost interrupt ends them).
 - **A FIFO at fd 3 that is not the record**, inside a run: it receives `+pid`/`-pid` lines. This is accepted: inside
   a run, fd 3 belongs to the runner, and a test that opens its own FIFO there gets lines it did not ask for, not lost
   data.
