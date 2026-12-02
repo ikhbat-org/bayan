@@ -1,6 +1,8 @@
 # 029 — Plan
 Spec: ./029-spec.md
 Status: draft, blocked on Needs decision N1 (2026-12-03)
+Release: unscheduled (after spec 020 and the build-cache key task; before spec 027)
+Sources: `./029-spec.md`; decision 2026-12-03-015; grounding `tmp/p029/ground.out` (2026-12-03); `src/driver/golden.byn:1381-1393`; `runtime/bayan-rt.c`
 
 ## Approach
 `bayan test` keeps the golden runner's process model, the only concurrency the 0.x runtime has: `Io.run` waits for
