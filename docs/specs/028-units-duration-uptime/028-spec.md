@@ -106,7 +106,9 @@ surface still uses.
 - **R6 Bare literals rejected for unit types (§2.3, §3.4, §16.5).** A bare numeric literal (including `0`) never
   initializes, assigns to, returns as, combines with, or passes as a unit type. Doing so is a compile error with
   `BYN3203` ("`{0}` has no unit; `{1}` needs a unit literal") and a fix-it adding the unit's symbol when it has one
-  (such as `0s` or `0g`), or wrapping with `Name(0)` when the unit has no symbol.
+  (such as `0s` or `0g`), or wrapping with `Name(0)` when the unit has no symbol. A type with neither a literal
+  spelling nor a constructor (today only `Uptime`, beside which a comparison or a literal on the left names
+  `Uptime` itself) gets `BYN3203` with no fix-it (Q1308).
 - **R7 Implicit finer conversion and rejected coarser or unrelated conversion (§3.4, §16.5, §17).** A value of a
   coarser unit converts implicitly to any finer unit in the same family by multiplying by the exact positive
   integer scale factor between them. Converting implicitly to a coarser unit in the same family is a compile error
@@ -158,6 +160,8 @@ surface still uses.
   nor `alloc`) and trap on signed 64-bit overflow in every build mode. `Uptime` does not convert implicitly to or
   from integers or `Duration`. `Duration + Uptime`, adding two `Uptime` values, and combining `Uptime` with non-time
   units are compile errors (`BYN2208`); combining `Uptime` with a bare literal (`start + 1`) is `BYN3203`.
+  `t += d` and `t -= d` on an `Uptime` place `t` take the same `d` as `Uptime + d` and evaluate `t` once; any other
+  right side (`t += start`) is `BYN2208` (Q1307).
 - **R16 Platform monotonic clocks (§16.5; 021 Decisions).** `Uptime.now()` reads `CLOCK_BOOTTIME` on Linux,
   `mach_continuous_time` on macOS, and `QueryInterruptTimePrecise` on Windows, each scaled to nanoseconds
   exactly: Linux reads nanoseconds directly, Windows multiplies its 100 ns units by 100, and macOS scales ticks by
@@ -207,7 +211,8 @@ surface still uses.
   when evaluated, then they yield `2500ms`, `750ms`, `750ms`, `-5s`, `i64` 4, `i64` 4, and `true`; given
   `var t = 500ms` then `t += 1s`, `t` is `1500ms`, while `var u = 1s` then `u += 500ms` fails with `BYN3205`; given
   `2s * 3s`, `10s / 2`, `10s % 3s`, `t *= 2`, or `-Packets(1)` on a `u32` unit, compilation fails with `BYN2208`;
-  given `10s / 0s`, execution traps on division by zero.
+  given `let zero = 0s` then `10s / zero`, execution traps on division by zero, while the constant `10s / 0s`
+  fails with `BYN2205` (Q1305).
 - **R11:** Given `unit Bytes(B): i64`, `unit KiB(KiB) = 1024 B`, and `unit Cents: i64`, when formatting
   `$"{Bytes(524288)}"`, `$"{Bytes(524288).rounded<KiB>()}"`, `$"{Cents(50)}"`, and `$"{1500ms}"` as a `Duration`,
   then the results are `"524288 B"`, `"512 KiB"`, `"50"`, and `"1500000000 ns"`.
@@ -222,7 +227,9 @@ surface still uses.
   `public Duration elapsed(Uptime end, from Uptime start) => end - start`, and a test function with `uses clock`
   that reads `let start = Uptime.now()`, when run, then `elapsed(deadline(start, after: 5s), from: start) == 5s`,
   `deadline(start, after: 5s) - 5s == start`, `start < deadline(start, after: 5s)`, and `start == start` are all
-  `true`; `start + start` and `5s + start` fail to compile with `BYN2208`; `start + 1` fails with `BYN3203`.
+  `true`; `start + start` and `5s + start` fail to compile with `BYN2208`; `start + 1` fails with `BYN3203`;
+  given `var t = start`, then `t += 5s` and `t -= 5s` leave `t` equal to `start`, while `t += start` fails with
+  `BYN2208` (Q1307).
 - **R16:** Given a program calling `Uptime.now()`, when built and run on Linux, macOS, and Windows, then it reads
   `CLOCK_BOOTTIME`, `mach_continuous_time`, and `QueryInterruptTimePrecise` respectively; when compiled for a target
   with no suspend-including monotonic clock (such as `wasm32`), compilation fails with a new diagnostic.
