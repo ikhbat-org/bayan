@@ -150,5 +150,17 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 `work/tasklist.md` T6 is updated to name every item in this list.
 
 ## Open questions
-- None. The owner settled asks 2 and 3 on 2026-12-02; `/plan` picks how workers share the counter and how a
-  block's result reaches the parent.
+The owner settled asks 2 and 3 on 2026-12-02; `/plan` picks how workers share the counter and how a block's result
+reaches the parent. Open from the 2026-12-02 review (loop cap reached), to settle before `/plan`:
+- Q1 (R6, R7 vs spec 020 R4): the run id and the process-group record location must reach each test child,
+  most likely through the environment. Spec 020 gives a cacheable unit only allow-listed variables, and every
+  allow-listed value enters the cache key, so a per-run value would defeat the cache. Options: 020 excludes
+  run-scoped variables from the key by name; or the values reach the child another way (a fixed path under the
+  run's directory).
+- Q2 (R6 scope): "at any depth" holds only for children that keep the inherited environment and are Bayān
+  programs. A child started with a cleared environment, or a non-Bayān child that leaves its group (`setsid`,
+  `sh -m`), records nothing. Narrow R6 to that, or require a different mechanism (e.g. Linux subreaper).
+- Q3 (LOW): a `bayan test` nested inside a test child (the driver's own tests) installs its own handler and record;
+  say whether the inner run writes to the outer record.
+- Q4 (LOW): who removes `tmp/test-<runid>.lock` files; file locking on Windows and on WSL drvfs paths, where
+  `flock` may not hold; the runtime has no lock primitive yet.
