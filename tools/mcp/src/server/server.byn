@@ -398,8 +398,10 @@ public struct Server {
     Outcome apply(ref this, Tool t, from transport.JsonDocument msg, at transport.JsonElement params) uses alloc, fs, process {
         let argsFound = msg.find("arguments", at: params) catch null
         var values = List<string>()
+        var given = List<bool>()
         for _ in t.args {
-            values.append("\0")
+            values.append("")
+            given.append(false)
         }
         if argsFound is not null {
             if !(msg.kind(argsFound) is .object) {
@@ -423,18 +425,19 @@ public struct Server {
                     return failure($"Invalid arguments: argument `{keyText}` must be a string")
                 }
                 values[slot] = text
+                given[slot] = true
             }
         }
         for i in 0..t.mandatory {
-            if values[i] == "\0" {
+            if !given[i] {
                 return failure($"Invalid arguments: missing argument `{t.args[i]}`")
             }
         }
-        return invoke(t, by: values)
+        return invoke(t, by: values, from: given)
     }
 
-    /// Runs tool `t` with its argument `values` (`"\0"` for an optional one not given).
-    Outcome invoke(ref this, Tool t, by in List<string> values) uses alloc, fs, process {
+    /// Runs tool `t` with its argument `values`, `given` saying which were given (an optional one not given is empty there).
+    Outcome invoke(ref this, Tool t, by in List<string> values, from in List<bool> given) uses alloc, fs, process {
         var args = List<string>()
         if t.name == "explain" {
             let code = values[0]
@@ -457,18 +460,7 @@ public struct Server {
             args.append(path)
             return check(t, by: args)
         }
-        if t.name == "format_check" {
-            args.append("format")
-            args.append("--check")
-        } else {
-            args.append(t.name)
-        }
-        args.append(path)
-        if t.name == "test" && values[1] != "\0" {
-            args.append("--only")
-            args.append(values[1])
-        }
-        return output(t, by: args, at: t.name == "test" ? testSeconds : childSeconds)
+        return output(t, by: childArgs(t, by: path, from: values, at: given), at: t.name == "test" ? testSeconds : childSeconds)
     }
 
     /// `check`: the diagnostics, one JSON object per line of the child's stderr (spec: `--diagnostics json`), kept as the child wrote
@@ -628,6 +620,23 @@ void fault(string id, as i64 code, for string message, by string data = "") uses
     transport.send(ref w)
 }
 
+/// The `bayan` arguments of tool `t` (not `check` or `explain`) on the resolved `path`; `test` adds `--only` when `only` was given.
+List<string> childArgs(Tool t, by string path, from in List<string> values, at in List<bool> given) uses alloc {
+    var args = List<string>()
+    if t.name == "format_check" {
+        args.append("format")
+        args.append("--check")
+    } else {
+        args.append(t.name)
+    }
+    args.append(path)
+    if t.name == "test" && given[1] {
+        args.append("--only")
+        args.append(values[1])
+    }
+    return args
+}
+
 /// The document of `text`.
 transport.JsonDocument parsed(string text) uses alloc =>
     transport.JsonDocument.parse(transport.bytesOf(text)) catch { panic($"not JSON: {text}") }
@@ -714,6 +723,25 @@ test "a path argument: empty, NUL, missing, `..` out of the root and a link out 
     assert(resolved("src/../src/a.byn", at: root) == "src/a.byn")
     assert(resolved(Path.combine(root, "src/a.byn"), at: root) == "src/a.byn")
     assert(resolved(".", at: root) == ".")
+}
+
+test "an argument given as the text \"\\0\" is given: `path` reaches the path check and `only` is passed to the child" {
+    var s = Server.create("/nonexistent-root", by: false, as: "bayan")
+    let doc = parsed("{\"arguments\":{\"path\":\"\\u0000\"}}")
+    let got = s.apply(allTools()[0], from: doc, at: doc.root)
+    assert(got.failed && got.text == "Invalid arguments: argument `path` holds a NUL character")
+    var values = List<string>()
+    values.append("t.byn")
+    values.append("\0")
+    var given = List<bool>()
+    given.append(true)
+    given.append(true)
+    let only = childArgs(allTools()[2], by: "/r/t.byn", from: values, at: given)
+    assert(only.length == 4 && only[0] == "test" && only[1] == "/r/t.byn" && only[2] == "--only" && only[3] == "\0")
+    given[1] = false
+    values[1] = ""
+    let all = childArgs(allTools()[2], by: "/r/t.byn", from: values, at: given)
+    assert(all.length == 2 && all[0] == "test" && all[1] == "/r/t.byn")
 }
 
 test "a tool code is BYN and four ASCII digits" {

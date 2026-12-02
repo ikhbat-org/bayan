@@ -77,6 +77,7 @@ Add `"--allow-write"` to `args` to let the client format and fix files. The clie
 
 - `bash tests/tooling/mcp/replay.sh [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
   `BAYAN_UPDATE=1` rewrites their `out.jsonl`.
-- `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests stay under 8 MiB peak RSS.
+- `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests stay under 8 MiB peak RSS. The release memory gate
+  (`scripts/release/memory-gate.sh`) runs it.
 - `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta` and paths.
 - `BAYAN_MCP` points the scripts at a built server; `BAYAN_EXE` names the compiler.

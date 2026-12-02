@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests tests/tooling/mcp/replay.sh against a stub server, so no compiler is built: BAYAN_UPDATE=1 writes out.jsonl from the server's
-# stdout with the workspace path (as copied and as resolved) replaced by <root> and a test duration by Ts; the server runs in a fresh
-# copy of workspace/ (a link kept) with the flags in args and the stdin in.jsonl gives, @long N and @crlf TEXT expanded; a replay then
-# passes; an edited out.jsonl fails naming the session and its first differing line; a server exiting non-zero fails; an unknown
-# session exits 2.
+# stdout with the workspace path (as copied and as resolved) replaced by <root> and the duration that ends a `bayan test` summary,
+# and no other, by Ts; the server runs in a fresh copy of workspace/ (a link kept) with the flags in args and the stdin in.jsonl
+# gives, @long N and @crlf TEXT expanded; a replay then passes; an edited out.jsonl fails naming the session and its first differing
+# line; a server exiting non-zero fails; an unknown session exits 2.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 replay="$root/tests/tooling/mcp/replay.sh"
@@ -29,14 +29,20 @@ s="$tmp/sessions/one"
 mkdir -p "$s/workspace" "$tmp/outside"
 echo linked > "$tmp/outside/f"; ln -s "$tmp/outside/f" "$s/workspace/link"
 printf -- '--allow-write\n--root\n.\n' > "$s/args"
-printf '%s\n' '{"a":1}' '@long 2000' '@crlf {"b":2}' '"ok · 0.41s\\n"' > "$s/in.jsonl"
+# Then `bayan test` summaries as the text item (`\\n`) and structuredContent (`\n`) hold them, whose duration becomes Ts, and
+# durations elsewhere, which stay.
+printf '%s\n' '{"a":1}' '@long 2000' '@crlf {"b":2}' '"a\\n◆ 1 passed · 0.41s\\n"' '"◆ 0 passed · ✗ 1 failed · 0 pending · 12.07s\n"' \
+  '"took 1.25s\n◆ 1 passed"' '"x · 2.50s\n"' > "$s/in.jsonl"
 
 BAYAN_UPDATE=1 bash "$replay" "$s" 2> "$tmp/log" || fail "BAYAN_UPDATE=1 failed: $(cat "$tmp/log")"
 want='{"cwd":"<root>","real":"<root>","args":"--allow-write --root .","link":"linked"}
 {"a":1}
 2000
 {"b":2} cr
-"ok · Ts\\n"'
+"a\\n◆ 1 passed · Ts\\n"
+"◆ 0 passed · ✗ 1 failed · 0 pending · Ts\n"
+"took 1.25s\n◆ 1 passed"
+"x · 2.50s\n"'
 [ "$(cat "$s/out.jsonl")" = "$want" ] || fail "out.jsonl is not as expected: $(cat "$s/out.jsonl")"
 bash "$replay" "$s" 2> "$tmp/log" || fail "a replay of the written session failed: $(cat "$tmp/log")"
 grep -q 'sessions passed' "$tmp/log" || fail "a passing replay did not say so: $(cat "$tmp/log")"
