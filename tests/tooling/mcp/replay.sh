@@ -3,8 +3,8 @@
 #   replay.sh [session...]   a session is a name under this directory or a path to a session directory; none means every
 #                            directory here that holds an in.jsonl.
 # A session directory holds:
-#   workspace/  copied (links kept) to a fresh directory under the repo tmp/, which is the server's working directory and so its
-#               root (optional);
+#   workspace/  copied (links kept) to a fresh directory under the repo tmp/, whose resolved path is always 400 bytes (padded),
+#               which is the server's working directory and so its root (optional);
 #   args        the server's flags, one per line, such as --allow-write (optional);
 #   in.jsonl    the server's stdin, line by line as written, with two directives so the file stays small and LF-only:
 #                 @long N      a line of N bytes of `x`;
@@ -36,6 +36,7 @@ fi
 mkdir -p "$root/tmp"
 scratch="$(mktemp -d "$root/tmp/mcp-replay.XXXXXX")"
 trap 'chmod -R u+rwX "$scratch" 2>/dev/null; rm -rf "$scratch"' EXIT
+scratchReal="$(cd "$scratch" && pwd -P)" wslen=400
 
 if [ -z "${BAYAN_EXE:-}" ]; then
   BAYAN_EXE="$(bash "$root/scripts/bootstrap-build.sh")" || { echo "replay: bootstrap build failed" >&2; exit 2; }
@@ -58,10 +59,18 @@ failed=0
 for s in "${sessions[@]}"; do
   name="$(basename "$s")"
   dir="$scratch/$name"
-  ws="$dir/ws"
   mkdir -p "$dir"
+  # The workspace's resolved path is always $wslen bytes, padded with `_` directories, so the output's bytes before <root> replaces
+  # it do not depend on where the checkout is: Io.run's 64 KiB capture cuts check-truncated's diagnostics at the same line anywhere.
+  rem=$((wslen - ${#scratchReal} - ${#name} - 4)) pad=
+  [ $rem -ge 2 ] || { echo "replay: $scratchReal is too long for a $wslen-byte workspace path" >&2; exit 2; }
+  while [ $rem -gt 102 ]; do pad="$pad/$(printf '%100s' '' | tr ' ' _)"; rem=$((rem - 101)); done
+  pad="$pad/$(printf "%$((rem - 1))s" '' | tr ' ' _)"
+  ws="$dir$pad/ws"
+  mkdir -p "$dir$pad"
   if [ -d "$s/workspace" ]; then cp -R "$s/workspace" "$ws"; else mkdir "$ws"; fi
   real="$(cd "$ws" && pwd -P)"
+  [ ${#real} = $wslen ] || { echo "replay: $name: the workspace path is ${#real} bytes, not $wslen: $real" >&2; exit 2; }
   : > "$dir/in"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
