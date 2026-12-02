@@ -40,3 +40,5 @@ variables and hashes every allow-listed value into the key, so a per-run value w
 - 029 R6 and R7 change; Q1 is resolved. Q2–Q4 carry the dispatcher's conservative answers until the owner says
   otherwise.
 - `Env.get` hiding one name is a runtime change in 029's build, with a `run/` case.
+- Item 4 is superseded by decision 2026-12-03-016 (each spawner forwards interrupts to the groups it created; no
+  record).

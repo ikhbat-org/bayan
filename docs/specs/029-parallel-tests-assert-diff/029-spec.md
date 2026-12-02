@@ -59,19 +59,18 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   running block (shortened to the terminal width). With stderr not a terminal nothing is written, as today.
 - R6 Interrupting the run (SIGINT) stops every worker and every test child it started; no test process outlives
   `bayan test`. Test children run in their own process groups today (`runtime/bayan-rt.c` `setpgid` for a timed
-  child), so a terminal interrupt does not reach them. Every process group a Bayān program creates during the run,
-  at any depth (the driver, a worker, a test child, or a Bayān child a test child starts), is recorded where the
-  driver can read it: the driver holds the read end of a pipe, every descendant inherits the write end at a fixed
-  file descriptor number, and the runtime writes each group it creates there only when that descriptor is open and
-  marked as the record (decision 2026-12-03-015; no environment variable carries it). Windows uses the mechanism
-  `/plan` picks, without an environment variable. A child that closes inherited descriptors, or a non-Bayān child
-  that leaves its group (`setsid`, `sh -m`), records nothing and is outside R6 (Q2). A `bayan test` nested in a test
-  child keeps its own record for its own children and also writes each group it creates to the record it
-  inherited, so the outer interrupt still reaches them (Q3). On SIGINT the driver first stops every worker, so no new test child starts, then ends
-  every recorded group, then exits; a worker killed by the interrupt does not take that record with it. The handler
-  is installed only by `bayan test`, through a driver-only builtin (R2);
-  every other program's SIGINT behaviour, timed children included, is unchanged. This is runtime-internal work, not
-  a public signal or child API, so it adds nothing spec 027 makes redundant.
+  child), so a terminal interrupt does not reach them. Whoever creates a group stops it (decision
+  2026-12-03-016): every Bayān program that receives SIGINT or SIGTERM while it has timed children it has not reaped
+  sends the same signal to each of their groups, waits for them (SIGKILL on a group still running after a grace
+  period), then exits by that signal. Each level forwards to the next, so a test child, a Bayān child it starts,
+  and a `bayan test` nested in a test child (Q3) are all reached, in `bayan test`, `--mutate` and golden runs alike.
+  On Linux a timed child also dies with its parent (`PR_SET_PDEATHSIG`). An inherited ignore stays: a process
+  started with SIGINT or SIGTERM ignored does not forward that signal. No pipe, file descriptor or environment
+  variable carries group ids. Windows uses the mechanism `/plan` picks, without an environment variable. A non-Bayān
+  child that leaves its group (`setsid`, `sh -m`), and on macOS a parent killed with SIGKILL, are outside R6 (Q2).
+  This changes every Bayān program with a timed child running: before, the child kept running after the parent's
+  interrupt. It is runtime-internal work, not a public signal or child API, so it adds nothing spec 027 makes
+  redundant.
 - R7 `Test.tempDir()` returns a directory unique to the running block, `tmp/test-<runid>-<n>/`. The run id reaches
   each test child in `BAYAN_TEST_RUN_ID`, the one variable spec 020 R4 delivers without hashing: `bayan test` sets
   it and overwrites any value the caller set, `Env.get` returns absent for it, and only `Test.tempDir()` reads it
@@ -162,13 +161,13 @@ The owner settled asks 2 and 3 on 2026-12-02; `/plan` picks how workers share th
 reaches the parent. The four questions from the 2026-12-02 review:
 - Q1 (R6, R7 vs spec 020 R4) — **resolved, owner 2026-12-03** (decision 2026-12-03-015): the run id travels in
   `BAYAN_TEST_RUN_ID`, spec 020's single delivered-not-hashed variable, runner-owned and hidden from `Env.get`;
-  the process-group record travels over an inherited pipe, not the environment; 020's nightly run compares two runs
-  with different run ids and working directories.
-- Q2 (R6 scope) — answered conservatively by the dispatcher, owner may revise: R6 covers Bayān descendants that
-  keep the inherited record descriptor; a child that closes it or a non-Bayān child that leaves its group is out of
-  scope (no subreaper).
-- Q3 (LOW) — answered conservatively by the dispatcher: a nested run keeps its own record and also writes its
-  groups to the inherited one (R6).
+  020's nightly run compares two runs with different run ids and working directories. Its process-group record
+  (item 4) is superseded by decision 2026-12-03-016: each spawner forwards interrupts to the groups it created.
+- Q2 (R6 scope) — **resolved, owner 2026-12-03** (decision 2026-12-03-016): R6 covers every process that stays in
+  a group a Bayān program created; a non-Bayān child that leaves its group, and on macOS a parent killed with
+  SIGKILL, are out of scope (no subreaper).
+- Q3 (LOW) — **resolved, owner 2026-12-03** (decision 2026-12-03-016): a nested run is reached because each level
+  forwards to the next; no record is shared.
 - Q4 (LOW) — answered conservatively by the dispatcher: the next run removes a kept directory and its
   `tmp/test-<runid>.lock` together, only when it can take that lock; where the lock cannot be taken or does not
   hold (Windows, WSL drvfs), it removes nothing of another run's. The lock is a runtime-internal primitive this spec
