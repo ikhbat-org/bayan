@@ -43,5 +43,10 @@ tick.
 
 ## Queued after spec 020 (owner, 2026-12-02)
 
-- [ ] **T6 — Spec: parallel test blocks plus diffs on a failed `==`** — done when: a spec under `docs/specs/` is written and built. `bayan test --jobs` runs test blocks in parallel (it is refused at `src/driver/test.byn:268` today; 113 blocks took 188 s serially). A failed `assert a == b` on strings, lists or structs prints a line diff under the power-assert tree.
-- [ ] **T7 — Build the spec'd test features that are not built yet** — done when: each one has a `run/` case and passes: `@cases(constList)`, property tests (`requires`-driven), doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly`. These are all designed in spec §20 already. Order: after T6.
+Order: 0.4.3 tag (at d67cb7baa, the 028 close) → 020 (with decision 9, the `tmp/` own-writes rule) → T6 → spec 027 → T7 → T8 → T9. Side track, now: plan 021 T4, the MCP server.
+
+- [ ] **T6 — Spec: parallel test blocks plus diffs on a failed `==`** (before spec 027, owner 2026-12-02) — done when: a spec under `docs/specs/` is written and built. `bayan test --jobs` runs test blocks in parallel (it is refused at `src/driver/test.byn:268` today; 113 blocks took 188 s serially). A failed `assert a == b` on strings, lists or structs prints a line diff under the power-assert tree.
+- [ ] **T7 — Build the spec'd test features that are not built yet** — done when: each one has a `run/` case and passes: `@cases(constList)`, property tests (`requires`-driven), doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly`. These are all designed in spec §20 already. Order: after spec 027.
+- [ ] **T8 — Spec 023, catch-up** — done when: `docs/specs/023-spec-catch-up/023-tasks.md` is written and built (the spec is approved and the plan is drafted; there is no tasks file yet).
+- [ ] **T9 — Revision 0024, numeric conversions** — done when: the compiler implements `docs/revisions/0024-numeric-conversions-and-dec.md`, with `diag/` and `run/` cases (the text is applied; no code yet).
+- [ ] **Side track — Plan 021 T4, MCP server** — done when: `tools/mcp/` serves `check`, `explain`, `test --only` and `format --check`, plus `format` and `fix` behind `--allow-write`, with the protocol revision pinned in the plan (`docs/plans/2026-11-27-021-tooling.md` T4).
