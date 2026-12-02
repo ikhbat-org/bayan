@@ -60,14 +60,15 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
 - R6 Interrupting the run (SIGINT) stops every worker and every test child it started; no test process outlives
   `bayan test`. Test children run in their own process groups today (`runtime/bayan-rt.c` `setpgid` for a timed
   child), so a terminal interrupt does not reach them. Whoever creates a group stops it (decision
-  2026-12-03-016): every Bayān program that receives SIGINT or SIGTERM while it has timed children it has not reaped
-  sends the same signal to each of their groups, waits for them (SIGKILL on a group still running after a grace
-  period), then exits by that signal. Each level forwards to the next, so a test child, a Bayān child it starts,
-  and a `bayan test` nested in a test child (Q3) are all reached, in `bayan test`, `--mutate` and golden runs alike.
-  On Linux a timed child also dies with its parent (`PR_SET_PDEATHSIG`). An inherited ignore stays: a process
-  started with SIGINT or SIGTERM ignored does not forward that signal. No pipe, file descriptor or environment
-  variable carries group ids. Windows uses the mechanism `/plan` picks, without an environment variable. A non-Bayān
-  child that leaves its group (`setsid`, `sh -m`), and on macOS a parent killed with SIGKILL, are outside R6 (Q2).
+  2026-12-03-016): every Bayān program that receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while it has groups it
+  created and has not reaped sends the same signal to each (SIGTERM to the group of a worker `sh`, whose background
+  jobs ignore SIGINT and SIGQUIT), waits for them (SIGKILL on a group still running after a grace period, plan N2),
+  then exits by that signal. Each level forwards to the next, so a test child, a Bayān child it starts, and a
+  `bayan test` nested in a test child (Q3) are all reached, in `bayan test`, `--mutate` and golden runs alike.
+  On Linux a timed child's leader also dies with its parent (`PR_SET_PDEATHSIG`; not its other group members). An
+  inherited ignore stays: a process started with a signal ignored does not forward it. No pipe, file descriptor or
+  environment variable carries group ids. Windows keeps its Job Object per timed child. A non-Bayān child that leaves
+  its group (`setsid`, `sh -m`), and on macOS a parent killed with SIGKILL, are outside R6 (Q2).
   This changes every Bayān program with a timed child running: before, the child kept running after the parent's
   interrupt. It is runtime-internal work, not a public signal or child API, so it adds nothing spec 027 makes
   redundant.
