@@ -17,24 +17,26 @@ covered.
 
 ## Decision
 1. **Whoever creates a group stops it.** The runtime keeps, per process, the list of process groups it created for
-   timed children that it has not yet reaped. An entry is added when the child starts and removed when the child is
-   reaped.
-2. **Forward, wait, exit.** When a Bayān process receives SIGINT or SIGTERM while that list is not empty, it sends
+   timed children that it has not yet reaped. An entry is added when the child starts (signals blocked from before
+   the spawn until the entry is written) and removed on every return path of the call that started it.
+2. **Forward, wait, exit.** When a Bayān process receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while that list is
+   not empty, it sends
    the same signal to every listed group (SIGTERM for either signal to a worker `sh` group, below), waits until each
    leader is reaped and its group is empty, then exits by the signal it received (default action, so its own parent
    sees "killed by SIGINT/SIGTERM"). The driver-only `runGroup` (an untimed child in a group of its own) adds its
    group to the same list. A child that has not exited by a grace period gets
-   SIGKILL on its group first; `/plan` sets the grace so spec 029 R6's 2 s bound holds at the depth the spec names.
+   SIGKILL on its group first; the grace across nesting levels is open as 029 plan N2.
    A process with an empty list keeps its signal behaviour as it is today.
 3. **An inherited ignore stays.** If SIGINT or SIGTERM was ignored when the process started (`nohup`, a background
    job of a non-interactive `sh`), the runtime does not install a handler for it. That signal is not forwarded.
 4. **Linux: parent death.** On Linux the timed child also gets `PR_SET_PDEATHSIG` (SIGKILL), set in the child
-   between `fork` and `exec`, so a parent killed with SIGKILL does not leave it running. This needs the fork path:
-   `posix_spawnp` cannot set it, so on Linux a timed child is always forked.
+   between `fork` and `exec`, so a parent killed with SIGKILL does not leave it running. It reaches the leader only,
+   not the rest of its group, and the kernel clears it when the child execs a setuid program. This needs the fork
+   path: `posix_spawnp` cannot set it, so on Linux a timed child is always forked.
 5. **No record.** No pipe, no fixed file descriptor, no group list file and no environment variable carries group
    ids between processes. `BAYAN_TEST_PGRP_RECORD` stays unintroduced.
-6. **Windows.** `/plan` picks the mechanism (a job object per timed child, closed on exit, is the expected one); it
-   adds no environment variable.
+6. **Windows.** The runtime already puts each timed child in a Job Object closed on exit (`bayan-rt.c:3936-3990`);
+   029 verifies it and adds no environment variable.
 
 ## Why this over the record
 - **All run kinds.** Ordinary runs, `bayan test`, `--mutate` and golden runs share the spawn code. The three runners
@@ -42,20 +44,25 @@ covered.
   `runGroup`, so the driver tracks it and forwards SIGTERM to it. SIGTERM, not SIGINT, because a non-interactive
   `sh` starts its background jobs (the workers) with SIGINT ignored. Today `golden.byn:1581` and `mutate.byn` start
   `sh` with plain `Io.run`, so a terminal SIGINT ends the driver and `sh` and leaves the workers running.
-- **No reused ids.** A group is signalled only by the process that created it and has not reaped its leader, so the
-  id cannot have been reused.
+- **No reused ids.** A group is signalled only by the process that created it, and only while its leader is unreaped
+  (a zombie leader still holds the id), so the id cannot have been reused. After the handler reaps the leader it
+  only probes the group for emptiness, then stops.
 - **No depth limit.** Each level forwards to the next; a Bayān program inside a non-Bayān child inside a test child
   is reached, because group-kill reaches every process still in that group.
 - **Smaller.** No fd setup, no record parsing, no stop-drain-kill handler in the driver.
 ## Limits
 - **macOS SIGKILL.** Without `PR_SET_PDEATHSIG`, a parent killed with SIGKILL leaves its timed children running
-  until their own timeouts end. Outside R6.
+  until their own timeouts end; the same holds for a worker killed by the OOM killer. Linux reaches the leader only.
+  Outside R6.
+- **Grace across levels.** A parent's grace can end before a forwarding child kills a deeper process that ignores
+  SIGTERM; open as 029 plan N2.
 - **Leftover members.** An entry goes when its leader is reaped in the normal course, so a process a timed child left running in its
-  group (`sleep 100 &`) after the child exited is not forwarded to. Outside R6.
+  group (`sleep 100 &`) after the child exited is not forwarded to. POSIX only; the Windows job covers them.
+  Outside R6.
 - **Leaving the group.** A non-Bayān child that leaves its group (`setsid`, `sh -m`) is not reached. Outside R6, as
   before (029 Q2).
-- **Behaviour change for every program.** Any Bayān program with a timed child running now forwards SIGINT and
-  SIGTERM to that child's group, waits for it, and exits by the signal. Before, the child kept running. This is
+- **Behaviour change for every program.** Any Bayān program with a timed child running now forwards SIGINT,
+  SIGTERM, SIGHUP and SIGQUIT to that child's group, waits for it, and exits by the signal. Before, the child kept running. This is
   runtime-internal, not a public signal API, and adds nothing spec 027 makes redundant.
 
 ## Rejected
@@ -64,7 +71,8 @@ covered.
   each adds code to the record design that forwarding does not need.
 
 ## Consequences
-- 029 R6 is rewritten: the driver-only builtin and "every other program's SIGINT behaviour is unchanged" go; R6
+- 029 R6 is rewritten: the record builtins, the driver's `installInterrupt` and "every other program's SIGINT
+  behaviour is unchanged" go (`runGroup` stays, driver-only); R6
   states the forwarding for every Bayān program. Q2 keeps "leaving the group is outside R6"; Q3 (nested record)
   is answered by forwarding.
 - The 029 plan's record pipe, fd 3/4/5 setup, `groups` file and stop-drain-kill handler are dropped; the driver
