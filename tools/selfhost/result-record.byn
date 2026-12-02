@@ -8,7 +8,9 @@
 // variable this process lacks stays absent), `BAYAN_CACHE` set to a new empty directory under the run's scratch
 // `<root>/tmp/result-record/<part>.<nanos>` (R6: no test program comes from an earlier build, so the trace
 // holds every compiler, linker and header read even when the user's program cache already holds the part's
-// programs), and `BAYAN_RESULT_CACHE=off`. `Io.run`'s `env:` overrides the inherited environment, so every other
+// programs), `ZIG_GLOBAL_CACHE_DIR` a new empty `zig-global` there too (zig's cache, likewise), `BAYAN_PARITY_DIR`
+// its `parity` (the parity part's work directories, whose links verify then follows on disk), and
+// `BAYAN_RESULT_CACHE=off`. `Io.run`'s `env:` overrides the inherited environment, so every other
 // variable this process has (its names read from `env`, since the builtins list none) is passed as null, which
 // removes it (R4). A traced run that did not finish (timed out or could not start) or whose trace holds no exit of its
 // root process (strace could not trace it all) is not verified: one line says why, exit 2. Otherwise the trace goes
@@ -508,9 +510,20 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
         lines.append($"result-record: cannot make {cache}")
         return 2
     }
+    // zig's global cache is fresh too (R6): scripts/ci/env.sh keeps a value the caller set, so the checkout's
+    // tmp/zig-global, which predates the run, is never read (020 wp1 undeclared rows)
+    let zig = Path.combine(logs, "zig-global")
+    Io.createDirectory(zig) catch {
+        lines.append($"result-record: cannot make {zig}")
+        return 2
+    }
     let trace = Path.combine(logs, "trace")
     let script = Path.combine(top, "scripts/test.sh")
-    let env = childEnv(allowedNames(read(Path.combine(top, listsFile))), from: caller, at: cache, through: exe)
+    var env = childEnv(allowedNames(read(Path.combine(top, listsFile))), from: caller, at: cache, through: exe)
+    env["ZIG_GLOBAL_CACHE_DIR"] = zig
+    // the parity part's work directories go in the scratch, where verify follows their links on disk (R3): under
+    // tmp/parity a fixture's `..` link folds to a path that predates the run
+    env["BAYAN_PARITY_DIR"] = Path.combine(logs, "parity")
     let label = partLabel(part, at: shard)
     let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part, at: shard), at: top, as: env, until: limit)
     lines.append($"traced {label}: exit {traced.code} (trace {trace})")
@@ -734,7 +747,7 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
     let names = dumpNames(first)
     let without = dumpNames(read(Path.combine(bare, "env.1.log")))
     // what the shell adds itself, the rows and the two the tool sets
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE"]
+    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR"]
     var why = ""
     let caller = callerNames(to: ref why)
     var unlisted = ""
@@ -755,6 +768,8 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
         Clause { name: "a caller variable no env row names is absent", holds: why == "" && onlyRows },
         Clause { name: "every env row set by the caller is present with its value", holds: dumpValue(first, for: "PATH") == (Env.get("PATH") ?? "") && dumpValue(first, for: "BAYAN_EXE") == (Env.get("BAYAN_EXE") ?? "") && dumpValue(first, for: "HOME") == home && Env.get("TEST_SH_RUNTIME") is null && !holds(names, at: "TEST_SH_RUNTIME") },
         Clause { name: "BAYAN_CACHE is a fresh per-run directory", holds: cache.startsWith($"{top}/tmp/result-record/golden.") && cache.endsWith("/bayan-cache") && again.startsWith($"{top}/tmp/result-record/golden.") && again != cache && trace.contains($"{top}/runtime/fake.h") },
+        Clause { name: "ZIG_GLOBAL_CACHE_DIR is a fresh directory in the run's scratch, never tmp/zig-global (020 wp1 undeclared)", holds: dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR").startsWith($"{top}/tmp/result-record/golden.") && dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR").endsWith("/zig-global") && dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR") != dumpValue(second, for: "ZIG_GLOBAL_CACHE_DIR") },
+        Clause { name: "BAYAN_PARITY_DIR is in the run's scratch (020 wp1 undeclared)", holds: dumpValue(first, for: "BAYAN_PARITY_DIR").startsWith($"{top}/tmp/result-record/golden.") && dumpValue(first, for: "BAYAN_PARITY_DIR").endsWith("/parity") },
         Clause { name: "BAYAN_RESULT_CACHE=off", holds: first.contains("BAYAN_RESULT_CACHE=off\n") && second.contains("BAYAN_RESULT_CACHE=off\n") },
         Clause { name: "HOME arrives only through its env row", holds: holds(names, at: "HOME") && !holds(without, at: "HOME") },
     ]

@@ -7,6 +7,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 t="$root/tmp/release-cut-test"
 rm -rf "$t" && mkdir -p "$t"
 trap 'rm -rf "$t"' EXIT
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1  # git never reaches the checkout's .git or the machine's config (020 wp1 undeclared)
 . "$root/scripts/docs/test-fixture.sh"
 docs_fixture "$t/repo"
 r="$t/repo"; cut="$r/scripts/release/cut.sh"; nd="$r/scripts/release/next-dev.sh"
