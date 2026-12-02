@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- `t += d` and `t -= d` on an `Uptime` place, with `d` a `Duration` or a coarser time unit (spec 028 R15, Q1307); the place is evaluated once. `t += start` stays BYN2208.
+- Law L051 (unit erasure) is enacted and proven.
+
 ### Changed
 - `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
 
