@@ -99,15 +99,24 @@ check "successful run removes its work dir" "$(ls "$d/t7" | grep -v -c -E '^base
 check "a work dir older than 24 h is swept" "$([ -e "$d/t7/baseline-stale" ] && echo yes || echo no)" no
 check "a recent work dir is kept" "$([ -e "$d/t7/baseline-fresh" ] && echo yes || echo no)" yes
 
-# bench/micro: a failed buffered_io write stops the suite non-zero, with no buffered_io line. Needs a current bayan.
+# bench/micro and runner --diff need a current bayan: BAYAN_TEST_BIN, else the bootstrap build, else BAYAN_EXE.
+# None of them is a failure, not a skip; BENCH_SKIP_BAYAN=1 skips on purpose.
 mb=${BAYAN_TEST_BIN:-tmp/bootstrap-build/bayan-stage1}
-if [ -x "$mb" ]; then
+[ -x "$mb" ] || mb=${BAYAN_EXE:-}
+if [ -n "$mb" ] && [ -x "$mb" ]; then
     out=$("$mb" run bench/micro/main.byn -- --dir "$d/no-such-dir" 2>"$d/micro.err")
     check "micro with an unwritable dir exits non-zero" "$([ $? -ne 0 ] && echo yes || echo no)" yes
     check "micro prints no buffered_io line" "$(echo "$out" | grep -c '^buffered_io')" 0
     check "micro names the path" "$(grep -c "$d/no-such-dir/lines.txt" "$d/micro.err")" 1
+    : > "$d/empty.tsv"
+    printf 'a\t100\t5\t10\n' > "$d/new.tsv"
+    "$mb" run tools/bench/runner.byn -- --diff "$d/empty.tsv" "$d/new.tsv" --max-pct 10 >/dev/null 2>"$d/diff.err"
+    check "runner --diff on an empty file exits 3" "$?" 3
+    check "runner --diff names the bad file" "$(grep -c "runner: \`$d/empty.tsv\`: " "$d/diff.err")" 1
+elif [ "${BENCH_SKIP_BAYAN:-}" = 1 ]; then
+    echo "skip bench/micro and runner --diff checks: BENCH_SKIP_BAYAN=1"
 else
-    echo "skip bench/micro checks: no bayan at $mb (set BAYAN_TEST_BIN or run scripts/bootstrap-build.sh)"
+    check "a bayan for the micro and runner checks (BAYAN_TEST_BIN, $mb, BAYAN_EXE)" "missing" "present"
 fi
 
 printf '#!/bin/sh\n[ "$1" = --out ] && echo "%s/stub"\n' "$PWD/$d" > "$d/okbuild"
