@@ -307,6 +307,11 @@ Expr parseUnary(ref Parser p) {
     return expr
 }
 
+/// Whether `spawn` starts a spawn expression: it is a word only before a name on the same line (D6), so
+/// `return spawn` then a newline returns a name.
+bool atSpawn(ref Parser p) =>
+    atContextual(ref p, as: "spawn") && isName(p.peek(1)) && !breaksLine(ref p, at: p.pos + 1)
+
 Expr parsePrefixed(ref Parser p) {
     let start = p.current().start
     let kind = p.kind()
@@ -333,6 +338,11 @@ Expr parsePrefixed(ref Parser p) {
         let span = p.spanFrom(start)
         let operand = parsePrefixed(ref p)
         return Expr.moveExpr(Owned(MoveExpr { span: span, operand: move operand }))
+    }
+    if atSpawn(ref p) {
+        let _ = p.advance()
+        let operand = parsePrefixed(ref p)
+        return Expr.spawnExpr(Owned(SpawnExpr { span: p.spanFrom(start), operand: move operand }))
     }
     if kind == .newKeyword {
         // Accepted for C# compatibility; the formatter removes it.
