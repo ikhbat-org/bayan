@@ -29,10 +29,14 @@ land in separate commits.
   with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
   unreaped-timeout path (`bayan-rt.c:4415`, `:4458`) and `BYN_WAIT_FAILED`; the handler (`sa_mask` holding all four
   signals; forward, wait until each leader is reaped (`ECHILD` counts as reaped) and its group empty, SIGKILL after
-  the grace (plan N2) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
+  the grace (`max(150 ms, 1500 ms − 300 ms × depth)`, depth from `BAYAN_INTERRUPT_DEPTH` read once and clamped 0–5, every child given depth + 1, an `env` row for it in `scripts/selfhost/result-cache.tsv`; decision 2026-12-03-017) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
   installed at the first entry unless the signal is ignored; `byn_fork_exec` skips `chdir` when `dir` is NULL; on
-  Linux every timed child forks with `PR_SET_PDEATHSIG` and the `getppid` check — files: `runtime/bayan-rt.c`,
-  `bootstrap/` — covers: R6 — done when: runtime C tests on macOS and Linux show: each of the four signals to a
+  Linux every timed child forks with `PR_SET_PDEATHSIG` and the `getppid` check; the 020 tool hashes the
+  `BAYAN_INTERRUPT_DEPTH` string its unit receives (decision 2026-12-03-017 Consequences) — files:
+  `runtime/bayan-rt.c`, `tools/selfhost/result-cache.byn`, `scripts/selfhost/result-cache.tsv`, `bootstrap/` —
+  covers: R6 — done when: for one table of inherited depth strings (unset, empty, `0`, `00`, `5`, `6`, a 25-digit
+  value, `+1`, ` 1`, `abc`) the runtime's clamp gives the decision's depth, and the tool's computed string equals
+  what a child of the runtime receives; and runtime C tests on macOS and Linux show: each of the four signals to a
   parent with a sleeping timed child ends the child and the parent dies by that signal; a child ignoring the signal
   is killed after the grace, within 2 s; a second signal during the grace kills at once; a leader reaped elsewhere
   (`ECHILD`) does not hang the handler; a parent started with SIGINT ignored does not forward SIGINT; a parent whose
@@ -43,7 +47,8 @@ land in separate commits.
   emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
   listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
   a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
-  when the parent exits. No Windows runtime change.
+  when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as the parent's depth + 1 (decision
+  2026-12-03-017 item 5). No other Windows runtime change.
 
 ## Parallel runner
 - [ ] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
@@ -63,8 +68,9 @@ land in separate commits.
   covers: R6 — done when: the R6 acceptance run (sleeping blocks, `@serial` blocks and `--jobs 1` alike, plus timed
   children, SIGINT) leaves no process within 2 s on macOS and Linux; the same holds for a golden run with `--jobs 4`
   and a `--mutate` run with external workers; a SIGINT sent to `bayan test` alone leaves its caller running; a
-  nested `bayan test` child's timed grandchildren are ended at three run levels (SIGTERM-ignoring processes at
-  depth per the N2 outcome); and a tty run under `stty tostop` does not stop.
+  nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
+  down ended too, decision 2026-12-03-017); the harness starts the driver through
+  `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
 - [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
