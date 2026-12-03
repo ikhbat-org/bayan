@@ -52,13 +52,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   members — after: T5
 
 ## Lexer and parser (plan T2)
-- [ ] T7 Record `#:` directives — files: `src/lexer/lexer.byn` (line 418) — covers: R12 — done when: `#:` lines stay
+- [x] T7 Record `#:` directives — files: `src/lexer/lexer.byn` (line 418) — covers: R12 — done when: `#:` lines stay
   trivia; each directive's span and text reach the parser; no `lex/` expected file changes; `diag/io-threaded-input`
   (T19) reads them — after: T6
-- [ ] T8 New nodes — files: `src/parser/nodes.byn` — covers: R2, R3, R6, R7 — done when: `ScopeStmt` with its
+- [x] T8 New nodes — files: `src/parser/nodes.byn` — covers: R2, R3, R6, R7 — done when: `ScopeStmt` with its
   options, `ShieldStmt`, `SpawnExpr`, `DeferKind.canceling` (line 781) and an `#:io` mode field on `CompilationUnit`
   (line 164) exist; no `parse/` expected file changes — after: T7
-- [ ] T9 Dump the new nodes — files: `src/parser/dump.byn`, `src/parser/dump2.byn` — covers: R2, R3, R6, R7 — done
+- [x] T9 Dump the new nodes — files: `src/parser/dump.byn`, `src/parser/dump2.byn` — covers: R2, R3, R6, R7 — done
   when: each new node prints in the parse dump; existing `parse/` files unchanged — after: T8
 - [ ] T10 `scope` and `shield` statements — files: `src/parser/stmts.byn` (`parseStatement`, line 57;
   `matchingClose`, line 638), `tests/cases/parse/scope-forms.{byn,ast}` (new) — covers: R2, R4, R5, R6b, R7, D6 —
