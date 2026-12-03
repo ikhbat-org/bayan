@@ -62,7 +62,7 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   child), so a terminal interrupt does not reach them. Whoever creates a group stops it (decision
   2026-12-03-016): every Bayān program that receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while it has groups it
   created and has not reaped sends the same signal to each (SIGTERM to the group of a worker `sh`, whose background
-  jobs ignore SIGINT and SIGQUIT), waits for them (SIGKILL on a group still running after a grace period that is 300 ms shorter at each deeper Bayān level, decision 2026-12-03-017),
+  jobs ignore SIGINT and SIGQUIT), waits for them (SIGKILL on a group still running after a grace period that is 250 ms shorter at each deeper Bayān level (depth 6 has none), decision 2026-12-03-017),
   then exits by that signal. Each level forwards to the next, so a test child, a Bayān child it starts, and a
   `bayan test` nested in a test child (Q3) are all reached, in `bayan test`, `--mutate` and golden runs alike.
   On Linux a timed child's leader also dies with its parent (`PR_SET_PDEATHSIG`; not its other group members). An
