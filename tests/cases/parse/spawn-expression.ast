@@ -1,0 +1,18 @@
+CompilationUnit
+  Function run(Service s) -> void
+    Block
+      Scope
+        Block
+          Expr (spawn (call fetch 1))
+          Let task = (spawn (call fetch 2))
+          Let other = (spawn (call (. s load) (id: 3)))
+          Let generic = (spawn (call parse<i32> "4"))
+          Let both = (tuple (spawn (call fetch 5)) (spawn (call fetch 6)))
+          Expr (call print (+ (call (. task join)) (call (. other join))))
+          Let joined = (call (. (paren (spawn (call fetch 7))) join))
+          Expr (spawn (call (. Worker run)))
+  Function named() -> i64
+    Block
+      Let spawn = 1
+      Return spawn
+      Expr (call fetch 2)
