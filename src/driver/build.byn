@@ -755,7 +755,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
-            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d)
+            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false)
             if head != "" {
                 key = t9ScriptOuterKey(head, from: bytes.span, by: o.mode, at: o.path, through: ref d)
             }
@@ -828,6 +828,12 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         return exitToolchain
     }
     if holds {
+        // Plan 026: a script's key leaves the C compiler out; its manifest keeps it (cache.byn `t9CompilerHolds`).
+        if project.key == "" {
+            let compiler = t5FindCompiler()
+            t9Row(ref rowsBuf, for: "cc", at: ccJoin(in compiler), by: t9CompilerStamp(in compiler))
+            rows += 1
+        }
         remember(
             key,
             by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows),

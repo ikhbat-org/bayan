@@ -546,7 +546,9 @@ test "build-key: a script with a module of its own is a hit on the second run an
     got.append($"mode {keyRunHit(exe, at: root, by: ["--mode", "fast"], as: in env, for: "v2\n")}")
     got.append($"cc {keyRunHit(exe, at: root, by: [], as: in keyPath(root, by: "bin2"), for: "v2\n")}")
     got.append($"binary {keyRunHit(Path.combine(root, "bayan2"), at: root, by: [], as: in env, for: "v2\n")}")
+    // A script's key leaves the C compiler out, so the `cc` miss replaced the entry with bin2's stamp: bin1 misses once, then hits.
     got.append($"same {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    got.append($"again {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
     goldenWrite(root, for: "s/helper/h.byn", as: "public string h() {\n    var s = \"w\"\n    return s\n}\n")
     // A miss with a warning writes no manifest, so the warning on both runs is what shows the second is no hit.
     var warned = 0
@@ -556,10 +558,26 @@ test "build-key: a script with a module of its own is a hit on the second run an
     }
     got.append($"warned {warned}")
     deleteWorkDir(root)
-    let want = "first false, second true, edit false, edited true, add false, added true, mode false, cc false, binary false, same true, warned 2"
+    let want = "first false, second true, edit false, edited true, add false, added true, mode false, cc false, binary false, same false, again true, warned 2"
     let text = t5Join(in got)
     print(text) if text != want
     assert(text == want)
+}
+
+test "build-key: a script remembered with a C compiler on PATH runs from the cache with none on PATH and BAYAN_CC unset" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-script-nocc")
+    keyTools(root, at: exe)
+    Io.createDirectory(Path.combine(root, "empty")) catch { panic("cannot create empty") }
+    goldenWrite(root, for: "s/tool.byn", as: "#!/usr/bin/env bayan\nprint(\"hi\")\n")
+    let first = keyRunHit(exe, at: root, by: [], as: in keyPath(root, by: "bin1"), for: "hi\n")
+    let bare = boundList([$"PATH={Path.combine(root, "empty")}"])
+    let second = keyRunHit(exe, at: root, by: [], as: in bare, for: "hi\n")
+    deleteWorkDir(root)
+    assert(!first && second)
 }
 
 // ── M6, F13 ──────────────────────────────────────────────────────────────────

@@ -1170,18 +1170,21 @@ void t9Field(ref StrBuf sb, as string text) uses alloc {
 
 /// Plan 026: the fields every build key starts with: the command (`build` or `run`), `version`, `compilerBuild`, the C compiler
 /// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, the target and `--all`. "" when the compiler build is
-/// unknown (`t9BuildOf`), which keys nothing.
-string t9KeyHead(string command, by string mode, for string target, as bool all, through ref DCtx d)
+/// unknown (`t9BuildOf`), which keys nothing. A script's head (`cc` false) leaves the C compiler out: its manifest keeps it in a
+/// `cc` row instead (`t9CompilerHolds`), as Toolchain.cs:585-588 kept it beside the script pointer.
+string t9KeyHead(string command, by string mode, for string target, as bool all, through ref DCtx d, bool cc = true)
         uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
-    let compiler = t5FindCompiler()
     var sb = StrBuf()
     t9Field(ref sb, as: command)
     t9Field(ref sb, as: version)
     t9Field(ref sb, as: build)
-    t9Field(ref sb, as: ccJoin(in compiler))
-    t9Field(ref sb, as: t9CompilerStamp(in compiler))
+    if cc {
+        let compiler = t5FindCompiler()
+        t9Field(ref sb, as: ccJoin(in compiler))
+        t9Field(ref sb, as: t9CompilerStamp(in compiler))
+    }
     t9Field(ref sb, as: t9ModeName(mode))
     t9Field(ref sb, as: target)
     t9Field(ref sb, as: all ? "all" : "")
@@ -1336,7 +1339,7 @@ string t9ListingHash(string dir, to ref List<string> files) uses alloc, fs fails
 bool t9Absent(string path) uses alloc, fs => !Fs.fileExists(path) && !t9DirectoryExists(path)
 
 /// Plan 026: one manifest row: `kind` (`file`, `dir` or `absent`), the full `path` and, but for `absent`, its hash (the file's
-/// sha256, the listing's `t9ListingHash`).
+/// sha256, the listing's `t9ListingHash`). A script's `cc` row has the C compiler command for `path` and its stamp for `hash`.
 void t9Row(ref StrBuf sb, for string kind, at string path, by string hash = "") uses alloc {
     t9Field(ref sb, as: kind)
     t9Field(ref sb, as: path)
@@ -1422,7 +1425,7 @@ T9Remembered? t9ParseManifest(in List<u8> bytes) uses alloc {
     var i: i64 = 5
     for _ in 0..count {
         return null if i >= f.length
-        let width: i64 = f[i] == "absent" ? 2 : f[i] == "file" || f[i] == "dir" ? 3 : 0
+        let width: i64 = f[i] == "absent" ? 2 : f[i] == "file" || f[i] == "dir" || f[i] == "cc" ? 3 : 0
         return null if width == 0 || i + width >= f.length
         r.kinds.append(f[i])
         r.paths.append(f[i + 1])
@@ -1434,9 +1437,10 @@ T9Remembered? t9ParseManifest(in List<u8> bytes) uses alloc {
 }
 
 /// Plan 026: row `i` of `r` still holds: the file's bytes hash as stored, the directory lists the same (name, kind) pairs, the absent
-/// path is still absent. A row that cannot be read does not hold.
+/// path is still absent. A row that cannot be read does not hold. A `cc` row is `t9CompilerHolds`'s.
 bool t9RowHolds(in T9Remembered r, at i64 i) uses alloc, fs {
     let path = r.paths[i]
+    return true if r.kinds[i] == "cc"
     return t9Absent(path) if r.kinds[i] == "absent"
     if r.kinds[i] == "file" {
         let bytes = Io.readFile(path) catch return false
@@ -1460,6 +1464,19 @@ bool t9RowsHold(in T9Remembered r) uses alloc, fs {
     return true
 }
 
+/// Plan 026, Toolchain.cs:585-588: each `cc` row of `r` holds: a C compiler found now whose stamp is not empty is the stamp stored;
+/// with none found the build is used.
+bool t9CompilerHolds(in T9Remembered r) uses alloc, env, fs {
+    for i in 0..r.kinds.length {
+        continue if r.kinds[i] != "cc"
+        let compiler = t5FindCompiler()
+        continue if compiler.length == 0
+        let stamp = t9CompilerStamp(in compiler)
+        return false if stamp != "" && stamp != r.hashes[i]
+    }
+    return true
+}
+
 /// Plan 026 lookup: the build remembered under `key` when its manifest parses, every row holds and its program is intact (`lookup`,
 /// whose executable is `exe`); null otherwise, a miss: the front end runs and `remember` overwrites the entry. No partial reuse.
 T9Remembered? recall(string key, by string exeName, through ref DCtx d) uses alloc, clock, env, fs, random {
@@ -1467,7 +1484,7 @@ T9Remembered? recall(string key, by string exeName, through ref DCtx d) uses all
     return null if !Fs.fileExists(path)
     let bytes = Io.readFile(path) catch return null
     var r = t9ParseManifest(in bytes) ?? return null
-    return null if !t9RowsHold(in r)
+    return null if !t9CompilerHolds(in r) || !t9RowsHold(in r)
     let exe = lookup(r.program, by: exeName, through: ref d) catch return null
     r.exe = exe ?? return null
     tagCacheDirectory(ref d)
