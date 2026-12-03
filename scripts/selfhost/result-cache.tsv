@@ -68,3 +68,5 @@ input	-lgcc	the linker probes each library name as a file in its cwd, the checko
 input	-lgcc_s	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
 input	libgcc_s.so.1	the linker probes it as a file in its cwd, the checkout (020 T13a, absence-keyed)
 never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
+never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; until the src/driver scratch-root variable exists (owner via Neon 2026-12-03, T13a)
+never	golden	its cli cases link under tmp/cli outside the scratch and the traced run passes the strace timeout; until the src/driver scratch-root variable exists (owner via Neon 2026-12-03, T13a)
