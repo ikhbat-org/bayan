@@ -640,4 +640,8 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
 
+/* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
+   builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
+bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
+
 #endif

@@ -13,9 +13,11 @@ land in separate commits.
 - [ ] T1 `src/package.byn` naming the package `bayan` — files: `src/package.byn`, `scripts/bootstrap-build.sh` (only if
   `--package src` does not read it), `bootstrap/` — covers: R2, R6 (N1 gate) — done when: stage 0 and stage 1 build
   `src` with the manifest, `bootstrap-check` passes, and the bootstrap regen picks it up.
+  Built: `src/package.byn` names `local/bayan`; `--package src` reads its name (`t5PackageName`, src/driver/build.byn); gate code BYN2833.
 - [ ] T2 `Rt.Internal.*` builtin family gated on package `bayan` — files: `src/semantics/builtins.byn`, a new BYN
   diagnostic, a `tests/cases/diag/` case — covers: R2, R6 — done when: a call from package `bayan` type-checks, the
   same call in any other package reports the new code (diag case), and `bayan new bayan` is refused (`src/driver` new-project code; the registry refusal is T2b).
+  Built: `Rt.Internal.executablePath() -> string?`, BYN2833 outside package `bayan` (diag/rt-internal-outside-compiler), `bayan new bayan` refused.
 - [ ] T2b Registry refuses the package name `bayan` — files: none yet: no registry exists (package tooling is spec 023 item 22, registry hosting is the owner's); deferred until a registry publish check exists, noted in `work/todo.md` — covers: R2 (N1 gate) — done when: publishing a package named `bayan` is refused with a named error.
 - [ ] T3 `Rt.Internal.cpuCount` and `createExclusive` — files: `runtime/bayan-rt.c`, `src/semantics/builtins.byn`,
   emitter lowering, `bootstrap/` — covers: R1, R2 — done when: runtime C tests cover both (POSIX + Windows branches

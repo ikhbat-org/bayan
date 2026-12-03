@@ -199,6 +199,15 @@ List<string> t5ModuleFiles(string dir, bool includeTests = false) uses alloc, fs
     return files
 }
 
+/// The name in `<root>/package.byn` under `--package <root>`, or null when there is none or it cannot be read (spec 029 N1:
+/// `src/package.byn` makes `src` the package `bayan`).
+string? t5PackageName(string root) uses alloc, fs {
+    let path = Path.combine(root, "package.byn")
+    return null if !t1FileExists(path)
+    let m = semantics.manifestRead(path) catch return null
+    return m.name
+}
+
 /// CliApp.cs:262 `Compile` (`includeTests` is its parameter): the `--package <root>` branch, else `semantics/cli.byn` `t26Compile` (the project, script and
 /// path branches). Prints diagnostics and adds them to `reported`; `ok` is false where the C# returns null. `ascii`, `width` and `isTty` are
 /// the stderr ones of `StartProgress` (CliApp.cs:306); the callers in commands.byn, features.byn and build.byn pass the stderr ones of `DCtx`; only `t26Compile`'s project branch clears the line late (Q1116).
@@ -232,15 +241,11 @@ semantics.Ctx t5Compile(
                 let bytes = Io.readFile(f) catch List<u8>()
                 sources.append(lexer.SourceText.create(f, from: move bytes))
             }
-            // The root's `package.byn` names the package (spec 029 N1: `src/package.byn` makes `src` the package `bayan`).
-            var packageName: string? = null
-            let packageManifest = Path.combine(package, "package.byn")
-            if t1FileExists(packageManifest) {
-                // An unreadable one names no package.
-                let m = semantics.manifestRead(packageManifest) catch semantics.Manifest {}
-                packageName = m.name
+            let options = T5CompilationOptions {
+                includeTests: includeTests,
+                packageName: t5PackageName(package),
+                target: o.target,
             }
-            let options = T5CompilationOptions { includeTests: includeTests, packageName: packageName, target: o.target }
             var c = semantics.create(from: move sources, at: Path.fullPath(package), by: in options)
             done(ref progress)
             semantics.t26Report(in o26, by: in symbols, for: ref c, to: ref reported)
@@ -652,6 +657,16 @@ i32 t5Start(string executable, by in List<string> programArgs) uses alloc, conso
     Io.stdout.write(r.stdout)
     Io.stderr.write(r.stderr)
     return r.exitCode
+}
+
+// Spec 029 N1: `src/package.byn` names this package `bayan`, so `Rt.Internal` type-checks here. The test binary is
+// `driver-test` under `out/`, else `program` in the cache (`.exe` on Windows).
+test "Rt.Internal.executablePath: the running test binary, which exists" {
+    let path = Rt.Internal.executablePath() ?? ""
+    assert(Fs.fileExists(path))
+    let name = Path.fileName(path)
+    let host = t5HostTarget()
+    assert(name == targetExecutableName("driver-test", for: host) || name == targetExecutableName("program", for: host))
 }
 
 // OutputTests.BuildRunAndTestWriteToOut's last assert (the tree is the `out` golden): `out/<mode>/<target>/c/bayan-rt.h` is the

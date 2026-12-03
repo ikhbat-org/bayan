@@ -932,9 +932,8 @@ FuncId findRtInternal(ref Ctx c, for string name) {
     return -1
 }
 
-/// Whether the package being compiled is the compiler's own, `bayan` in any namespace: only it may call `Rt.Internal.*`
-/// (spec 029 N1).
-bool isCompilerPackage(in Ctx c) => c.packageName == "bayan" || c.packageName.endsWith("/bayan")
+/// Whether `packageName` is the compiler's own, `bayan` in any namespace: only it may call `Rt.Internal.*` (spec 029 N1).
+bool isCompilerPackage(string packageName) => packageName == "bayan" || packageName.endsWith("/bayan")
 
 /// A static member of `string`, or -1.
 FuncId findString(ref Ctx c, for string name) {
