@@ -122,7 +122,7 @@ Diff diff(string before, to string after, by f64 maxPct) uses alloc {
             lines.append($"only-old\t{r.name}")
             if side == 0 {
                 side = 2
-                reason = $"no row `{r.name}` (in the old file)"
+                reason = $"row `{r.name}` from the old file is missing"
             }
         }
     }
@@ -267,7 +267,7 @@ test "diff lists rows in one file only and fails on a row missing from the new f
     assert d.lines[0] == "only-new\tadded"
     assert d.lines[1] == "only-old\tgone"
     assert d.side == 2
-    assert d.reason == "no row `gone` (in the old file)"
+    assert d.reason == "row `gone` from the old file is missing"
 }
 
 test "diff passes a row only in the new file" {

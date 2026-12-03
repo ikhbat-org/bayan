@@ -20,13 +20,13 @@ Tests: `bash bench/run.test.sh`, `bash bench/baseline.test.sh`, `bash bench/fric
 bayan run tools/bench/runner.byn -- --runs 10 --name hash -- tmp/bench/bin/bayan-hash
 ```
 
-`--diff` compares two such files by name: it prints `slower` for each row whose median rose more than `--max-pct` percent and exits 1 if any did; rows in one file only print `only-old` or `only-new` and do not fail.
+`--diff` compares two such files by name: it prints `slower` for each row whose median rose more than `--max-pct` percent and exits 1 if any did. A row only in the new file prints `only-new` and does not fail. Exit 3, with the file and the reason on stderr, means the input is bad: a row only in the old file (`only-old`), a file with no rows, or a non-blank line that is not `name\t<integer>...`. Exit 2 is a usage error or an unreadable file.
 
 ```
 bayan run tools/bench/runner.byn -- --diff old.tsv new.tsv --max-pct 10
 ```
 
-`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator.
+`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. `--dir D` puts the buffered_io file at `D/lines.txt` (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end); a failed write or read stops the suite with a non-zero exit and the path on stderr.
 
 ```
 bayan run bench/micro/main.byn
