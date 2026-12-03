@@ -113,7 +113,8 @@ check "time without -o gives NA peak RSS" "$(sed 1d "$t9" | cut -f5 | sort -u)" 
 check "time without -o warns" "$(echo "$err" | grep -c "^bench/baseline.sh: warning: '$d/fakebin/time -v -o' does not work")" 1
 
 # --diff: the gate. Old and new rows differ by one column each; the limits are 5% (alloc_calls, alloc_bytes,
-# text_bytes) and 10% (strace_io_syscalls); NA skips; other columns only report.
+# text_bytes) and 10% (strace_io_syscalls); NA on both sides skips, any other non-numeric gated value fails; other
+# columns only report.
 diffrow() { # <workload> <wall> <text> <io> <calls> <bytes>
     printf 'c1\tLinux\t%s\t%s\t1000\t%s\t9000\t0.1\t0.1\t0.1\t1.0\t500\t%s\t%s\t%s\t7000\t50\t800\n' "$@"
 }
@@ -122,10 +123,17 @@ gate() { # <label> <expected exit> <new rows...>: --diff old.tsv against a new f
     printf '%s\n' "$hdr" > "$d/new.tsv"; shift 2; printf '%s\n' "$@" >> "$d/new.tsv"
     bash bench/baseline.sh --diff "$d/old.tsv" "$d/new.tsv" > "$d/gate.out" 2>&1
 }
-gate pass 0 "$(diffrow build_hash 9.00 1050 110 1050 10500)" "$(diffrow build_parse 0.50 2000 400 50 500)"
+gate pass 0 "$(diffrow build_hash 9.00 1050 110 1050 10500)" "$(diffrow build_parse 0.50 2000 NA 50 500)"
 check "--diff passes at the limits, with a slower wall time" "$?" 0
 check "--diff reports the wall time" "$(grep -c -x "$(printf 'report\tLinux\tbuild_hash\twall_s\t1.00\t9.00\t+800.0%%')" "$d/gate.out")" 1
-check "--diff skips an NA column" "$(grep -c -x "$(printf 'skip\tLinux\tbuild_parse\tstrace_io_syscalls\tNA\t400\t-')" "$d/gate.out")" 1
+check "--diff skips a column NA on both sides" "$(grep -c -x "$(printf 'skip\tLinux\tbuild_parse\tstrace_io_syscalls\tNA\tNA\t-')" "$d/gate.out")" 1
+gate lost 1 "$(diffrow build_hash 1.00 1000 100 NA NA)" "$(diffrow build_parse 1.00 2000 NA 50 500)"
+check "--diff fails when a gated column turns NA" "$?" 1
+check "--diff names the lost column" "$(grep '^worse' "$d/gate.out" | cut -f4 | tr '\n' ' ')" "alloc_calls alloc_bytes "
+gate gained 1 "$(diffrow build_hash 1.00 1000 100 1000 10000)" "$(diffrow build_parse 1.00 2000 400 50 500)"
+check "--diff fails when the baseline has NA and the new run a number" "$?" 1
+gate err 1 "$(diffrow build_hash 1.00 1000 ERR 1000 10000)" "$(diffrow build_parse 1.00 2000 NA 50 500)"
+check "--diff fails on ERR" "$?" 1
 for col in "text_bytes 1051 100 1000 10000" "strace_io_syscalls 1000 111 1000 10000" "alloc_calls 1000 100 1051 10000" "alloc_bytes 1000 100 1000 10501"; do
     set -- $col
     gate "$1" 1 "$(diffrow build_hash 1.00 "$2" "$3" "$4" "$5")" "$(diffrow build_parse 1.00 2000 NA 50 500)"
