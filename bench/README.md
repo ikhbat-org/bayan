@@ -7,32 +7,36 @@ Needs the bootstrap `bayan` (built on demand with `bash scripts/bootstrap-build.
 | Script | Measures | Writes |
 | --- | --- | --- |
 | `bash bench/run.sh` | Hashing (FNV-1a 64 over 8 MiB, 16 passes) and parsing (decimal integers in CSV lines, 4 MiB, 8 passes) in Bayan, C (`cc -O2`), Rust (`rustc -O`), Zig (`-O ReleaseFast`) and Go (`go build`, default flags), plus the self-hosted lexer (`src/lexer`, `--time`) on `src/semantics/*.byn` concatenated. Each program generates its input from the same LCG seed and times only its work loop with a monotonic clock. Median of `BENCH_RUNS` (default 5) runs, ratio to C. Checksums must agree across languages before the table is printed. | `results/<commit>.txt` |
-| `bash bench/baseline.sh` | Clean build time of the self-hosted compiler (`src/semantics` with its `parser` and `lexer` siblings, empty `BAYAN_CACHE`), rebuild time after a one-file change (on a copy), and sizes in bytes of the NativeAOT `bayan` and three goldens (`arithmetic`, `collection-copy`, `collection-literals`) built by it. One run each, wall seconds. Then (plan 025 pass 1, and pass 3 on Linux) it builds a release compiler (`--mode fast`, `src/driver`) and with it `bench/programs/hash` and `parse`, and appends one row per build: wall seconds, peak RSS (`/usr/bin/time`), `size` text and file bytes, the driver's `--verbose` phase seconds, and the `strace -fc` total and I/O syscall counts (`NA` off Linux or without strace). | `results/<commit>-baseline.txt`, `results/<commit>-baseline.tsv` |
+| `bash bench/baseline.sh` | Clean build time of the self-hosted compiler (`src/semantics` with its `parser` and `lexer` siblings, empty `BAYAN_CACHE`), rebuild time after a one-file change (on a copy), and sizes in bytes of the NativeAOT `bayan` and three goldens (`arithmetic`, `collection-copy`, `collection-literals`) built by it. One run each, wall seconds. Then (plan 025 pass 1, and pass 3 on Linux) it builds a release compiler (`--mode fast`, `src/driver`) and with it `bench/programs/hash` and `parse`, and appends one row per build: wall seconds, peak RSS (`/usr/bin/time`), `size` text and file bytes, the driver's `--verbose` phase seconds, and the `strace -fc` total and I/O syscall counts (`NA` off Linux or without strace, `ERR` with a warning when strace fails). Pass 2 builds a counter compiler (the same release build with `BAYAN_CC="${BAYAN_CC:-cc} -DBYN_ALLOC_STATS"`), reruns the three builds with it and adds `alloc_calls alloc_bytes alloc_peak_bytes arena_calls arena_bytes` (summed over every process of the build; peak is the largest one); a failed counter build or run gives `NA` there and a warning, not a failed script. `text_bytes` is `.text` on Linux and the page-aligned `__TEXT` segment on macOS, so it compares only within one OS. A `time` without `-o` (busybox) gives `NA` RSS and a warning; `BENCH_TIME` names another `time`. A `baseline-*` scratch dir is swept only when nothing inside it changed in 24 h. | `results/<commit>-baseline.txt`, `results/<commit>-baseline.tsv` |
 | `bash bench/friction.sh` | Counts in `src/**/*.byn` of `unsafe`, `@allow`, `...Unchecked(` calls and `@unformatted`, and the BYN50xx diagnostics `bayan check` reports on the self-hosted package. The textual counts skip comment-only lines but include string literals. | `results/<commit>-friction.txt` |
 
-Tests: `bash bench/run.test.sh`, `bash bench/baseline.test.sh`, `bash bench/friction.test.sh`.
+`bash bench/baseline.sh --diff old.tsv new.tsv` compares two baseline TSVs row by row (by `os` and `workload`) and exits 1 when `alloc_calls`, `alloc_bytes` or `text_bytes` rose more than 5%, or `strace_io_syscalls` more than 10%. It prints one line per column, `worse`, `ok`, `skip` (an `NA` or `ERR` side) or `report` (wall, RSS and the other columns, never gated), and `only-old`/`only-new` for unmatched rows, which pass. Exit 2 is a usage error or a file with no `os` and `workload` columns.
+
+The counters come from the C runtime: built with `-DBYN_ALLOC_STATS`, `runtime/bayan-rt.c` counts general allocations and resizes (calls, requested bytes, peak live bytes; a release is not subtracted, the runtime does not know the block size) and arena takes, and at exit writes one line `alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes` appended to `$BYN_ALLOC_STATS_OUT`, else to stderr. Without the define nothing is counted.
+
+Tests: `bash bench/run.test.sh`, `bash bench/baseline.test.sh`, `bash bench/friction.test.sh`; the counters in `bash runtime/tests/run.sh` (`alloc-stats`).
 
 ## Runner and micro suite (plan 025)
 
-`tools/bench/runner.byn` times a command: `--warmup` runs (default 2) are discarded, then `--runs` runs (default 10) give one TSV line `name\tmedian_ns\tiqr_ns\truns`. The child's output is discarded, each stream capped at its first and last 64 KiB; a non-zero exit fails the runner with that code and the command named.
+`tools/bench/runner.byn` times a command: `--warmup` runs (default 2) are discarded, then `--runs` runs (default 10) give one TSV line `name\tmedian_ns\tiqr_ns\truns`. The child's output is discarded, each stream capped at its first and last 64 KiB; a non-zero exit or a failed start makes the runner exit 4, with the command and its exit code on stderr.
 
 ```
 bayan run tools/bench/runner.byn -- --runs 10 --name hash -- tmp/bench/bin/bayan-hash
 ```
 
-`--diff` compares two such files by name: it prints `slower` for each row whose median rose more than `--max-pct` percent and exits 1 if any did. A row only in the new file prints `only-new` and does not fail. Exit 3, with the file and the reason on stderr, means the input is bad: a row only in the old file (`only-old`), a file with no rows, or a non-blank line that is not `name\t<integer>...`. Exit 2 is a usage error or an unreadable file.
+`--diff` compares two such files by name: it prints `slower` for each row whose median rose more than `--max-pct` percent (a finite number, 0 or more) and exits 1 if any did; a rise from an old median of 0 prints `was 0` instead of a percentage. A row only in the new file prints `only-new` and does not fail. Exit 3, with the file and the reason on stderr, means the input is bad: a row only in the old file (`only-old`), a file with no rows, or a non-blank line that is not `name\t<integer>...`. Exit 2 is a usage error or an unreadable file.
 
 ```
 bayan run tools/bench/runner.byn -- --diff old.tsv new.tsv --max-pct 10
 ```
 
-`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. `--dir D` puts the buffered_io file at `D/lines.txt` (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end); a failed write or read stops the suite with a non-zero exit and the path on stderr; a bad argument exits 2.
+`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. float_fmt, float_parse and int_fmt_parse use one arena per calibration batch, the others one per op. `--dir D` puts the buffered_io file at `D/lines.txt` and refuses (exit 2) when that file already exists (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end; a `bayan-bench-micro-*` directory older than 24 h, left by a killed run, is removed at start); a failed write or read stops the suite with a non-zero exit and the path on stderr; a bad argument exits 2.
 
 ```
 bayan run bench/micro/main.byn
 ```
 
-Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`).
+Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`); the micro sweep and `--dir` refusal in `bench/baseline.test.sh`.
 
 ## Go column
 
@@ -44,6 +48,7 @@ Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`).
 
 - Results: the table and the ratios are an artifact of the run, kept 14 days. The baseline ratios and the last good sha are kept in an `actions/cache` entry per OS (expires after 7 days unused; the next run then stores a new baseline).
 - Gate: a run fails when Bayan/C on `hash` or `parse` is more than 10% worse than the baseline for that OS. Raw times are printed, never gated. The baseline is fixed: the first run on an OS stores it, and only a dispatch with `rebaseline` checked replaces it (after an accepted slowdown, or to clear a red night). A failed run stores nothing.
+- Baseline job: a third job (`baseline`, `ubuntu-latest`, at most 60 minutes) runs `bench/baseline.sh` and gates its TSV with `bench/baseline.sh --diff` against the stored one, with the same fixed-baseline, `rebaseline` and skip rules in its own cache entry. The TSV and text are an artifact kept 14 days.
 
 Sample table (a local run at `c7bb68e0f`, with the Go column):
 

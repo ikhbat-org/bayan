@@ -7,9 +7,12 @@
 // (one decimal). An op is: one f64 formatted (float_fmt), one f64 parsed (float_parse), one i64 formatted and parsed
 // back (int_fmt_parse), one UTF-8 validation and line split of a ~1 MB text (text_scan), and one write and read back,
 // line by line, of a 10 MB file (buffered_io). The float corpus is fixed: short decimals, subnormals, boundaries and
-// LCG-random values. Each op's allocations live in an arena freed after it. buffered_io writes its file in a new
+// LCG-random values. The allocations of a float_fmt, float_parse or int_fmt_parse batch live in one arena freed after
+// it; those of a text_scan or buffered_io op in an arena freed after the op. buffered_io writes its file in a new
 // directory under $TMPDIR (default /tmp) and removes both when it ends; `--dir D` writes it in the existing D instead
-// and removes only the file. A failed write or read names the path and exits 1 before any buffered_io line.
+// and removes only the file, and refuses (exit 2) when D/lines.txt already exists. A failed write or read names the
+// path and exits 1 before any buffered_io line. At start, `bayan-bench-micro-*` directories in $TMPDIR not modified for
+// 24 h (left by a killed run) are removed with their lines.txt (docs/memory-leaks.md rule 7).
 
 import std.time
 
@@ -81,20 +84,40 @@ i64 op(i64 k, for i64 item, from ReadOnlySpan<string> texts, by ReadOnlySpan<f64
     return acc
 }
 
+/// Removes the `bayan-bench-micro-*` directories in `tmp` not modified for 24 h, with their lines.txt; errors are ignored.
+void sweep(string tmp) uses fs, clock, alloc {
+    let cutoff = Time.now().nanos - 24 * 3600 * 1_000_000_000
+    let names = Io.listDir(tmp) catch return
+    for name in names {
+        continue if !name.startsWith("bayan-bench-micro-")
+        let dir = $"{tmp}/{name}"
+        let at = (Fs.modified(dir) catch Time.now()).nanos
+        continue if at >= cutoff
+        Io.remove($"{dir}/lines.txt") catch {}
+        Io.removeDirectory(dir) catch {}
+    }
+}
+
 i32 main(ReadOnlySpan<string> args) uses fs, env, clock, console, alloc {
     var given = ""
     if args.length == 2 && args[0] == "--dir" {
         given = args[1]
+        if Fs.fileExists($"{given}/lines.txt") {
+            Io.stderr.write($"bench/micro: `{given}/lines.txt` exists; give a directory without it\n")
+            return 2
+        }
     } else if args.length != 0 {
         Io.stderr.write("usage: bench/micro [--dir D]\n")
         return 2
     }
+    let tmp = Env.get("TMPDIR") ?? "/tmp"
+    sweep(tmp)
     let names: List<string> = ["float_fmt", "float_parse", "int_fmt_parse", "text_scan", "buffered_io"]
     let texts = floatTexts()
     var floats: List<f64> = List<f64>()
     for t in texts { floats.append(f64.tryParse(t) ?? 0.0) }
     let scan = scanText()
-    let dir = given.isEmpty ? $"{Env.get("TMPDIR") ?? "/tmp"}/bayan-bench-micro-{Io.monotonicNanos()}" : given
+    let dir = given.isEmpty ? $"{tmp}/bayan-bench-micro-{Io.monotonicNanos()}" : given
     if given.isEmpty {
         Io.createDirectory(dir) catch {
             Io.stderr.write($"bench/micro: cannot create `{dir}`\n")
@@ -111,7 +134,19 @@ i32 main(ReadOnlySpan<string> args) uses fs, env, clock, console, alloc {
         var item: i64 = 0
         while true {
             let start = Uptime.now()
-            for _ in 0..iters {
+            // float_fmt, float_parse and int_fmt_parse share one arena per batch: on macOS arm64 at load average ~110
+            // (`--mode fast`, median of 6 runs, 2026-12-03) one arena per op gave 9277, 231 and 255 ns/op, one per batch
+            // 11989, 181 and 128 (float_fmt within the noise) and 6.5 MB more peak RSS.
+            if k < 3 {
+                using let batch = Arena()
+                provide allocator: batch {
+                    for _ in 0..iters {
+                        sink += op(k, for: item, from: texts.span, by: floats.span, at: scan, to: dir)
+                        item += 1
+                    }
+                }
+            }
+            for _ in 0..(k < 3 ? 0 : iters) {
                 var acc: i64 = 0
                 using let arena = Arena()
                 provide allocator: arena {
