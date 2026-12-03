@@ -1,0 +1,36 @@
+// `scope`, `spawn` and `shield` stay names wherever they do not start their form (spec 027 D6).
+struct Names {
+    i64 scope
+    i64 spawn
+    i64 shield
+}
+
+i64 scope(i64 x) => x
+i64 shield(i64 x) => x
+i64 spawn(i64 x) => x
+
+i64 names(i64 x) {
+    let scope = 1
+    var spawn = 2
+    let shield = 3
+    spawn = scope + shield
+    spawn += 1
+    scope(x)
+    shield(x)
+    print(spawn(x))
+    let n = Names { scope: 1, spawn: 2, shield: 3 }
+    print(n.scope + n.spawn + n.shield)
+    scope.toString()
+    return spawn
+}
+
+i64 spawnName() {
+    let spawn = 4
+    return spawn
+}
+
+void spawnBeforeLine() {
+    let spawn = 6
+    return spawn
+    fetch(1)
+}
