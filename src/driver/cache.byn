@@ -1740,9 +1740,10 @@ test "build-key: an absent package.byn row fails once the file is created" {
     assert(!t9RowHolds(in r, at: 0))
 }
 
+// Windows refuses a newline in a file name, so there the directory carries the space alone.
 test "build-key: a path with a space and a newline round-trips through the manifest and its row is checked" {
     let root = t9TestRoot("key-odd")
-    let dir = Path.combine(root, "a b\nc")
+    let dir = Path.combine(root, Target.os == "windows" ? "a b" : "a b\nc")
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let file = Path.combine(dir, "main.byn")
     Io.writeFile(file, "print(1)\n".bytes) catch { panic($"cannot write {file}") }
