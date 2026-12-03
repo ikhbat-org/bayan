@@ -1,0 +1,20 @@
+error BYN1081: `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`
+
+  5 │     let async = fetch()
+    │         ^^^^^ the input form
+    │
+  help: start the work with `spawn` inside a `scope { … }` block and wait for it with `join()`
+
+error BYN1081: `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`
+
+  6 │     let r = await fetch()
+    │             ^^^^^ the input form
+    │
+  help: start the work with `spawn` inside a `scope { … }` block and wait for it with `join()`
+
+error BYN0012: `actor` is reserved and cannot be used as an identifier
+
+  7 │     let actor = 3
+    │         ^^^^^ reserved for a future version of Bayan
+    │
+  help: choose another name
