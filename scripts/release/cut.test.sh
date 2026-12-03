@@ -108,6 +108,13 @@ out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a whats-new page titled 1.
 echo "$out" | grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" || fail "no stale-whats-new message: $out"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a stale-site refusal changed CHANGELOG.md"
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
+# A missing page with site/content present stops the cut too: a moved or renamed page does not turn its check off.
+mv "$r/site/content/install.page" "$t/install.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a site/content without install.page"
+echo "$out" | grep -qF "site/content/install.page is missing" || fail "no missing-install-page message: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "a missing-page refusal changed VERSION"
+cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a missing-page refusal changed CHANGELOG.md"
+mv "$t/install.page" "$r/site/content/install.page"
 
 out="$(bash "$cut" 1.2.3)"
 rm -r "$r/site"
