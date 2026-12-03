@@ -105,7 +105,7 @@ has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote f
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
 has "$usage" "usage: wp1-test.sh <branch> <part>" && has "$usage" "rc=2" || fail "one argument did not print the usage" "$usage"
 has "$nobr" "wp1-test: no branch feat/none" && has "$nobr" "rc=2" || fail "an unknown branch did not fail" "$nobr"
-has "$quote" "wp1-test: bad part A'B (golden, bayan, parity, scripts, runtime)" && has "$quote" "rc=2" || fail "a bad part was not refused" "$quote"
+has "$quote" "wp1-test: bad part A'B (golden, bayan, parity, scripts, repo, runtime)" && has "$quote" "rc=2" || fail "a bad part was not refused" "$quote"
 [[ $wla == "wlt1 \$env:PATH = 'C:\\home\\lang\\zig\\zig-x86_64-windows-0.17.0;' + \$env:PATH; Set-Location '$R';"* ]] \
   || fail "wlt1 did not get zig on PATH first ('$wla')" "$wl"
 [[ $wla == *"bash scripts/test.sh --only $F --jobs 2'; exit"* ]] || fail "WIN_THREADS not in '$wla'" "$wl"
