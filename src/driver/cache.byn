@@ -172,7 +172,7 @@ i32 cleanCommand(List<string> kept) uses alloc, console, env, fs {
 // ── 017 T9: the build cache. Ports `Toolchain.cs` :71-95 (`TagCacheDirectory`, `Scripts`, `Staging`), :258-316 (`Build`,
 // `BuildCached`), :322-465 (`ReplaceFile`, `Lookup`, `RuntimeObject`, `Compile`), :472-570 (`Touch`, `Evict`, `SweepStale`, `Discard`), :579-641
 // (the script cache, `ComputeCompilerBuild`) and :681-687 (`Hash`, `HashFile`). `Guid.NewGuid` is `t9Unique` (Q1149);
-// `ComputeCompilerBuild` is a stub (Q1112, Q1148).
+// `ComputeCompilerBuild` hashes the running executable (plan 026 step 1).
 
 /// Toolchain.cs:66 `CacheDirTag`, the CACHEDIR.TAG signature (bford.info/cachedir).
 const cacheDirTag: string = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
@@ -1184,15 +1184,16 @@ void t9Remember(string scriptKey, by string programKey, through ref DCtx d)
 }
 
 /// Toolchain.cs:623 `ScriptKey`: compiler version and build, mode, host and the script's bytes; then, when `path` is given, the
-/// script's full path and the `--package` root ("" without one), which name the files the program was compiled from. `build` null is `CompilerBuild`.
-string scriptKey(ReadOnlySpan<u8> script, by string mode, for string? build, string path = "", string? package = null)
+/// script's full path and the `--package` root ("" without one), which name the files the program was compiled from. The caller
+/// passes `compilerBuild` as `build`, which needs the `DCtx` its memo lives in.
+string scriptKey(ReadOnlySpan<u8> script, by string mode, for string build, string path = "", string? package = null)
         uses alloc, env, fs {
     var sb = StrBuf()
     sb.append("script")
     sb.append("\0")
     sb.append(version)
     sb.append("\0")
-    sb.append(build ?? compilerBuild())
+    sb.append(build)
     sb.append("\0")
     sb.append(t9ModeName(mode))
     sb.append("\0")
@@ -1210,11 +1211,31 @@ string scriptKey(ReadOnlySpan<u8> script, by string mode, for string? build, str
     return t9Hash(sb.finish())
 }
 
-/// Toolchain.cs:633 `ComputeCompilerBuild`.
-// stub: T9 compilerBuild (blocked: Q1112) the size and `LastWriteTimeUtc` of `Environment.ProcessPath` have no builtin (Q1148)
-string compilerBuild() uses alloc, env, fs {
-    // coverage-exempt: Q1112 the stub's value, `CompilerVersion` without the file parts; no test asserts it
-    return version
+/// Toolchain.cs:633 `ComputeCompilerBuild` (plan 026 step 1): `version` and the sha256 of the running executable's bytes, so two
+/// compilers with one version and different bytes never share a script key. Hashed once per run (`d.build`).
+string compilerBuild(through ref DCtx d) uses alloc, clock, fs, random {
+    return d.build if d.buildKnown
+    d.build = t9BuildOf(t9ExecutableHash(), through: ref d)
+    d.buildKnown = true
+    return d.build
+}
+
+/// The lowercase hex sha256 of the file at `Rt.Internal.executablePath()`, read whole (a compiler is a few MB); null when the
+/// path is unknown or the file cannot be read.
+string? t9ExecutableHash() uses alloc, fs {
+    let path = Rt.Internal.executablePath() ?? return null
+    let hash = t9HashFile(path) catch return null
+    return hash
+}
+
+/// `version`, `+` and `hash`. With no hash the bytes of this compiler are unknown, so the build is `version`, `+unknown-` and a
+/// `t9Unique` name (time, count and OS-random bits): it equals no other run's build and no hashed one (hex has no `-`), so a
+/// compiler that cannot name itself never uses an entry another compiler remembered, nor leaves one another run will use.
+string t9BuildOf(string? hash, through ref DCtx d) uses alloc, clock, random {
+    if (hash is { } h) {
+        return $"{version}+{h}"
+    }
+    return $"{version}+unknown-{t9Unique(ref d)}"
 }
 
 /// Toolchain.cs:681 `Hash`.
@@ -1239,7 +1260,30 @@ test "script-key: a script's key depends on the compiler build, the same build g
     let script = "print(\"hi\")\n"
     assert(scriptKey(script.bytes, by: "safe", for: "a") != scriptKey(script.bytes, by: "safe", for: "b"))
     assert(scriptKey(script.bytes, by: "safe", for: "a") == scriptKey(script.bytes, by: "safe", for: "a"))
-    assert(compilerBuild() != "")
+}
+
+// Plan 026 step 1: the running compiler names itself by its bytes, once per run.
+test "script-key: the compiler build is the version and the running executable's hash, the same on a second call" {
+    var d = newDCtx()
+    let build = compilerBuild(through: ref d)
+    assert(build.startsWith($"{version}+"))
+    assert(build != version)
+    assert(!build.contains("unknown"))
+    assert(compilerBuild(through: ref d) == build)
+}
+
+test "script-key: two executables with one version and different bytes give different builds, and an unknown one matches none" {
+    var d = newDCtx()
+    let a = t9BuildOf(Hex.encode(sha256("compiler a".bytes).span), through: ref d)
+    let b = t9BuildOf(Hex.encode(sha256("compiler b".bytes).span), through: ref d)
+    assert(a.startsWith(version) && b.startsWith(version))
+    assert(a != b)
+    // A second `DCtx` is a second run of the driver.
+    var other = newDCtx()
+    let unknown = t9BuildOf(null, through: ref d)
+    assert(unknown.startsWith(version))
+    assert(unknown != t9BuildOf(null, through: ref other))
+    assert(unknown != a && unknown != b)
 }
 
 test "script-key: a script's key depends on its path and its --package root, and without a path is the key of its bytes" {
