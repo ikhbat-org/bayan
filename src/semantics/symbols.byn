@@ -115,6 +115,7 @@ public enum BuiltinFunction {
     timeNow
     timeFromNanos
     uptimeNow
+    rtInternalExecutablePath
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

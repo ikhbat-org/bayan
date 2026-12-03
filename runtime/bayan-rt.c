@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
+#include <mach-o/dyld.h>
 #include <mach/mach_time.h>
 #include <xlocale.h>
 #endif
@@ -3563,6 +3564,70 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc) {
     if (out) *out = byn_str_copy((byn_str){(const uint8_t*)resolved, (int64_t)strlen(resolved)}, alloc);
     free(resolved);
     return 0;
+#endif
+}
+
+bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
+#ifdef _WIN32
+    /* GetModuleFileNameW fills the whole buffer when the path is cut short, so grow until it does not. */
+    DWORD n = 260;
+    wchar_t* w = NULL;
+    DWORD got = 0;
+    for (;;) {
+        w = (wchar_t*)malloc(sizeof(wchar_t) * (size_t)n);
+        if (!w) byn_panic("out of memory", NULL, 0);
+        got = GetModuleFileNameW(NULL, w, n);
+        if (got == 0) {
+            free(w);
+            return false;
+        }
+        if (got < n) break;
+        free(w);
+        if (n >= 32768) return false;
+        n *= 2;
+    }
+    int un = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, (int)got, NULL, 0, NULL, NULL);
+    char* u = un > 0 ? (char*)malloc((size_t)un) : NULL;
+    if (un > 0 && !u) byn_panic("out of memory", NULL, 0);
+    bool ok = un > 0 && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, (int)got, u, un, NULL, NULL) == un;
+    free(w);
+    if (ok && out) *out = byn_str_copy((byn_str){(const uint8_t*)u, un}, alloc);
+    free(u);
+    return ok;
+#else
+    char* resolved = NULL;
+#ifdef __APPLE__
+    uint32_t n = 0;
+    _NSGetExecutablePath(NULL, &n);
+    char* raw = (char*)malloc((size_t)n + 1);
+    if (!raw) byn_panic("out of memory", NULL, 0);
+    if (_NSGetExecutablePath(raw, &n) == 0) resolved = realpath(raw, NULL);
+    free(raw);
+#else
+    size_t n = 256;
+    for (;;) {
+        char* raw = (char*)malloc(n);
+        if (!raw) byn_panic("out of memory", NULL, 0);
+        ssize_t got = readlink("/proc/self/exe", raw, n);
+        if (got < 0) {
+            free(raw);
+            return false;
+        }
+        if ((size_t)got < n) {
+            raw[got] = 0;
+            resolved = raw;
+            break;
+        }
+        free(raw);
+        n *= 2;
+    }
+#endif
+    if (!resolved) return false;
+    int64_t len = (int64_t)strlen(resolved);
+    bool ok = len > 0 && resolved[0] == '/' && byn_utf8_valid((const uint8_t*)resolved, len);
+    if (ok && out) *out = byn_str_copy((byn_str){(const uint8_t*)resolved, len}, alloc);
+    free(resolved);
+    return ok;
 #endif
 }
 
