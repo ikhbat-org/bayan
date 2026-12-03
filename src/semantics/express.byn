@@ -1587,6 +1587,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.time) }),
         at: syntax,
     ) if name == "Time"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
+        at: syntax,
+    ) if name == "Rt"
     // `Uptime` is a receiver only in a file that imports `std.time` (spec 028 D-U1).
     return recordSyntaxNode(
         ref c,

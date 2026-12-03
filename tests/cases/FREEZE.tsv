@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	986
+cases	diag	987
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14898,6 +14898,7 @@ file	5ba3f521bb3b07aeeec662a594ce91b0d4a7c323	tests/cases/diag/rest-named-after.
 file	cea8e54a9abe89d88a2c974f9ec046328c0918b0	tests/cases/diag/return-error-input.diag
 file	6d74442dde63ed35e2f1f5cebb576a916d8de8b7	tests/cases/diag/return-on-new-line.diag
 file	e9188e1e043332334df6ab94d11a07a8b13b46a1	tests/cases/diag/return-value-in-void.diag
+file	8cd19e8c9d2e3404fd3a273a7ecfd27adfad8ca4	tests/cases/diag/rt-internal-outside-compiler.diag
 file	7e6c737e0c950e2ed13d9c66f6e5f2c8fc55ea89	tests/cases/diag/rule-target-not-field.diag
 file	5be6fef5faab793853e4af1be258f3d7cc381fac	tests/cases/diag/run-batch-untrusted.diag
 file	abbf3590502b6e9a8de756dfc47a43cac8d6e6bb	tests/cases/diag/run-untrusted.diag
