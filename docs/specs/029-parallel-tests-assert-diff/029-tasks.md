@@ -10,11 +10,11 @@ Build order. Every `src/` or `runtime/` task regenerates `bootstrap/` in the sam
 land in separate commits.
 
 ## Gate and runtime primitives
-- [ ] T1 `src/package.byn` naming the package `bayan` — files: `src/package.byn`, `scripts/bootstrap-build.sh` (only if
+- [x] T1 `src/package.byn` naming the package `bayan` — files: `src/package.byn`, `scripts/bootstrap-build.sh` (only if
   `--package src` does not read it), `bootstrap/` — covers: R2, R6 (N1 gate) — done when: stage 0 and stage 1 build
   `src` with the manifest, `bootstrap-check` passes, and the bootstrap regen picks it up.
   Built: `src/package.byn` names `local/bayan`; `--package src` reads its name (`t5PackageName`, src/driver/build.byn); gate code BYN2833.
-- [ ] T2 `Rt.Internal.*` builtin family gated on package `bayan` — files: `src/semantics/builtins.byn`, a new BYN
+- [x] T2 `Rt.Internal.*` builtin family gated on package `bayan` — files: `src/semantics/builtins.byn`, a new BYN
   diagnostic, a `tests/cases/diag/` case — covers: R2, R6 — done when: a call from package `bayan` type-checks, the
   same call in any other package reports the new code (diag case), and `bayan new bayan` is refused (`src/driver` new-project code; the registry refusal is T2b).
   Built: `Rt.Internal.executablePath() -> string?`, BYN2833 outside package `bayan` (diag/rt-internal-outside-compiler), `bayan new bayan` refused.
