@@ -9,7 +9,8 @@
 # except history (docs/bayan-progress-log.md, the answered questions, docs/plans, specs, revisions, handoffs, CHANGELOG.md, scripts/cleanup,
 # work/) and bootstrap/bayan.c; and when docs/bayan-roadmap.md's `State of `dev` at <sha>, <YYYY-MM-DD>.` line is dated
 # before the previous release tag (docs/RELEASING.md step 1); and when site/content/install.page does not name X.Y.Z as the current
-# release or site/content/whats-new.page is not titled for X.Y.Z (the site deploys from main).
+# release or site/content/whats-new.page is not titled for X.Y.Z, or either is missing while site/content exists (the site
+# deploys from main).
 # Prints each file it changed and the new CHANGELOG section.
 set -euo pipefail
 # R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
@@ -54,6 +55,12 @@ fi
 # The site deploys from main on every push (.github/workflows/pages.yml), so the release commit must carry its pages for X.Y.Z
 # (docs/RELEASING.md step 1): Pages showed 0.4.1 after the 0.4.3 tag because the release commit did not.
 site="$root/site/content"
+# A moved or renamed page must not turn its check off: with site/content present, both pages must be there.
+if [ -d "$site" ]; then
+  for page in install.page whats-new.page; do
+    [ -f "$site/$page" ] || die "site/content/$page is missing; update the site pages (docs/RELEASING.md step 1)"
+  done
+fi
 if [ -f "$site/install.page" ] && ! grep -qF "The current release is Bayan $v," "$site/install.page"; then
   die "site/content/install.page does not say 'The current release is Bayan $v,'; update the site pages (docs/RELEASING.md step 1)"
 fi

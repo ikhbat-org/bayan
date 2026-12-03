@@ -1755,16 +1755,111 @@ test "build-key: a path with a space and a newline round-trips through the manif
     assert(t9TestTree(root) != before)
 }
 
-// A test block cannot set `BAYAN_CC` or `PATH` (no `Env.set`), so the row is checked against the compiler this run finds; with
-// none found, or one with no stamp, a `cc` row holds by design and there is nothing to refuse.
+// A test block cannot set `BAYAN_CC` or `PATH` (no `Env.set`), so the row is checked against the compiler this run finds; every
+// host that builds Bayan has `cc` or `zig`, so one is found and has a stamp.
 test "build-key: a cc row holds with the found compiler's stamp and fails with another" {
     let compiler = t5FindCompiler()
-    return if compiler.length == 0
+    assert(compiler.length > 0)
     let stamp = t9CompilerStamp(in compiler)
-    return if stamp == ""
+    assert(stamp != "")
     let root = t9TestRoot("key-cc")
     assert(t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: stamp)))
     assert(!t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: $"{stamp}x")))
+}
+
+test "build-key: a link under src, to a directory outside, to a file outside or to itself, leaves the tree without a key" {
+    if Target.os == "windows" {
+        todo("`sh` makes the links")
+    }
+    let root = t9TestRoot("key-links")
+    let src = Path.combine(root, "src")
+    let outside = Path.combine(root, "outside")
+    Io.createDirectory(src) catch { panic($"cannot create {src}") }
+    Io.createDirectory(outside) catch { panic($"cannot create {outside}") }
+    Io.writeFile(Path.combine(src, "main.byn"), "print(1)\n".bytes) catch { panic("cannot write main.byn") }
+    Io.writeFile(Path.combine(outside, "o.byn"), "print(2)\n".bytes) catch { panic("cannot write o.byn") }
+    let known: Map<string, string> = []
+    assert(t9TreeHash(src, by: in known) is { })
+    for link in ["../outside", "../outside/o.byn", "loop"] {
+        let at = Path.combine(src, "loop")
+        boundSh($"ln -s '{link}' \"$1\"", at: at)
+        assert(t9TreeHash(src, by: in known) is null)
+        boundSh("rm \"$1\"", at: at)
+    }
+    assert(t9TreeHash(src, by: in known) is { })
+}
+
+/// `text` (a manifest) parsed by `t9ParseManifest`.
+T9Remembered? t9TestParse(string text) uses alloc {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    return t9ParseManifest(in bytes)
+}
+
+test "build-key: a manifest whose program is no key, or with a bad length, an unknown row or a short row, is not parsed" {
+    var rows = StrBuf()
+    t9Row(ref rows, for: "file", at: "/a", by: t9Hash("a"))
+    let good = rows.finish()
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: good, at: 1)) is { })
+    assert(t9TestParse(t9Manifest("../x", as: "", by: "", from: good, at: 1)) is null)
+    assert(t9TestParse(t9Manifest(t9Hash("p")[0..63], as: "", by: "", from: good, at: 1)) is null)
+    let whole = t9Manifest(t9Hash("p"), as: "", by: "", from: good, at: 1)
+    assert(t9TestParse(whole.replaced("13:bayan-build-1", by: "14:bayan-build-1")) is null)
+    var link = StrBuf()
+    t9Row(ref link, for: "link", at: "/a", by: t9Hash("a"))
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: link.finish(), at: 1)) is null)
+    var cut = StrBuf()
+    t9Field(ref cut, as: "file")
+    t9Field(ref cut, as: "/a")
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: cut.finish(), at: 1)) is null)
+}
+
+test "build-key: past the limit the oldest manifests are trimmed, none younger than the floor, and an old .tmp file goes" {
+    let root = t9TestRoot("trim-scripts")
+    for i in 0..5 {
+        let path = Path.combine(root, $"m{i}")
+        Io.writeFile(path, "x".bytes) catch { panic($"cannot write {path}") }
+        let secs: i64 = 1609459200 + i64(i) * 3600
+        Fs.setModified(path, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {path}") }
+    }
+    let old = Path.combine(root, "k.1.tmp")
+    let young = Path.combine(root, "k.2.tmp")
+    Io.writeFile(old, "x".bytes) catch { panic($"cannot write {old}") }
+    Io.writeFile(young, "x".bytes) catch { panic($"cannot write {young}") }
+    Fs.setModified(old, to: Time.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {old}") }
+    Fs.setModified(Path.combine(root, "m4"), to: Time.now()) catch { panic("cannot stamp m4") }
+    t9TrimScripts(root, by: 5, until: 600000000000)
+    var left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m0, m1, m2, m3, m4")
+    t9TrimScripts(root, by: 2, until: 600000000000)
+    left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m3, m4")
+    t9TrimScripts(root, by: 0, until: 600000000000)
+    left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m4")
+}
+
+test "build-key: evict drops a manifest whose program is gone and keeps one whose program is there" {
+    let root = t9TestRoot("evict-manifest")
+    let kept = t9Hash("kept")
+    let gone = t9Hash("gone")
+    let programs = Path.combine(root, "programs")
+    let scripts = Path.combine(root, "scripts")
+    Io.createDirectory(Path.combine(programs, kept)) catch { panic("cannot create the program") }
+    Io.createDirectory(scripts) catch { panic($"cannot create {scripts}") }
+    let a = Path.combine(scripts, "a")
+    let b = Path.combine(scripts, "b")
+    Io.writeFile(a, t9Manifest(kept, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {a}") }
+    Io.writeFile(b, t9Manifest(gone, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {b}") }
+    var d = newDCtx()
+    t9Evict("", to: 1000000000, by: 1000, until: 0, at: root, through: ref d) catch { panic("t9Evict failed") }
+    assert(Fs.fileExists(a))
+    assert(!Fs.fileExists(b))
 }
 
 // CacheTests.ASingleWordOrZigCompilerKeepsItsStamp, the rows that name the compiler by its path: the rows that find `cc` and `zig`
