@@ -637,7 +637,7 @@ string keyMainC(string root) uses alloc, fs {
     return Io.readText(Path.combine(c, "main.c")) catch ""
 }
 
-test "build-key: a project hit holds only beside the c/main.c its build emitted, after -o and after a revert" {
+test "build-key: a project hit holds only beside the c/main.c its build emitted, after -o and after a revert; -o alone hits" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
@@ -668,8 +668,16 @@ test "build-key: a project hit holds only beside the c/main.c its build emitted,
     let mainC = keyMainC(root)
     got.append($"c-is-c {mainC.contains("cccc")}")
     got.append($"c {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    // A fresh cache and tree built only with -o: the second -o build is a hit; one without -o misses, as -o wrote no out/.
+    deleteWorkDir(Path.combine(root, "cache"))
+    deleteWorkDir(Path.combine(root, "p/out"))
+    got.append($"fresh-o {keyBuildHit(exe, at: root, by: ["-o", x], as: in env)}")
+    got.append($"fresh-o {keyBuildHit(exe, at: root, by: ["-o", x], as: in env)}")
+    let ran = boundStart(boundList([x]), at: root, as: List<string>())
+    got.append($"fresh-o-runs {ran.exit == 0 && ran.stdout == "cccc\n"}")
+    got.append($"fresh {keyBuildHit(exe, at: root, by: [], as: in env)}")
     deleteWorkDir(root)
-    let want = "a false, b false, revert false, revert-is-a true, again true, c-o false, c false, c-is-c true, c true"
+    let want = "a false, b false, revert false, revert-is-a true, again true, c-o false, c false, c-is-c true, c true, fresh-o false, fresh-o true, fresh-o-runs true, fresh false"
     let text = t5Join(in got)
     print(text) if text != want
     assert(text == want)

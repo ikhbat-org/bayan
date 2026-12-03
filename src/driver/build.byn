@@ -521,8 +521,8 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
 /// Plan 026: the build remembered under `key` (cache.byn `recall`) with `exe` the executable to run: a script's cached executable,
 /// else the cached executable copied (`replaceFile`) to `given` (`-o`) or the stored output; null for a miss. A project hit
 /// without `-o` also needs the `c/main.c` beside its output, the C of the last front-end run, which a hit does not write: without
-/// it the build misses and the front end writes it. A project manifest's `file` row for that `c/main.c` (with or without `-o`)
-/// holds only when it is the C the build emitted.
+/// it the build misses and the front end writes it. A project manifest's `file` row for that `c/main.c` holds only when it is
+/// the C the build emitted; a `-o` build's manifest has no output and no row, so it hits only with `-o`.
 T9Remembered? t5Recall(string key, by string exeName, to string? given, for bool project, through ref DCtx d)
         uses alloc, clock, env, fs, random {
     var r = recall(key, by: exeName, through: ref d, project: project) ?? return null
@@ -603,6 +603,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     var sitesBuf = StrBuf()
     var storedBuf = StrBuf()
     var rowsBuf = StrBuf()
+    var rows: i64 = 0
     var holds = false
     var parseTime: i64 = 0
     var checkTime: i64 = 0
@@ -655,18 +656,22 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             parseTime = compiled.parseTime
             checkTime = compiled.checkTime
             // Plan 026: only a build that reported nothing is remembered, with the output and the `c/main.c` a build without `-o`
-            // writes; that C's row makes a hit hold only beside it.
+            // writes; that C's row makes a hit hold only beside it. A `-o` build writes neither: it stores no output and no row, so
+            // only another `-o` build (`t5Recall`'s `given`) hits it.
             if project.key != "" && reported.length == 0 {
                 holds = t5ProjectHolds(in compiled, by: in project)
-                let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
-                let main = Path.fullPath(Path.combine(Path.combine(outDir, "c"), "main.c"))
-                t9Row(ref rowsBuf, for: "file", at: main, by: Hex.encode(sha256(source.bytes).span))
-                storedBuf.append(
-                    Path.combine(
-                        outDir,
-                        targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target),
-                    ),
-                )
+                if o.output is null {
+                    let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
+                    let main = Path.fullPath(Path.combine(Path.combine(outDir, "c"), "main.c"))
+                    t9Row(ref rowsBuf, for: "file", at: main, by: Hex.encode(sha256(source.bytes).span))
+                    rows += 1
+                    storedBuf.append(
+                        Path.combine(
+                            outDir,
+                            targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target),
+                        ),
+                    )
+                }
             }
         }
     }
@@ -685,7 +690,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     if holds {
         remember(
             project.key,
-            by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: rowsBuf.finish(), at: 1),
+            by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: rowsBuf.finish(), at: rows),
             through: ref d,
             project: true,
         )
