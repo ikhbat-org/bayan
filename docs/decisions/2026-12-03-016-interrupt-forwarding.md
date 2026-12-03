@@ -36,7 +36,7 @@ covered.
 5. **No record.** No pipe, no fixed file descriptor, no group list file and no environment variable carries group
    ids between processes. `BAYAN_TEST_PGRP_RECORD` stays unintroduced.
 6. **Windows.** The runtime already puts each timed child in a Job Object closed on exit (`bayan-rt.c:3936-3990`);
-   029 verifies it and adds no environment variable.
+   029 verifies it and adds no group-id variable (decision 2026-12-03-017 adds `BAYAN_INTERRUPT_DEPTH`).
 
 ## Why this over the record
 - **All run kinds.** Ordinary runs, `bayan test`, `--mutate` and golden runs share the spawn code. The three runners

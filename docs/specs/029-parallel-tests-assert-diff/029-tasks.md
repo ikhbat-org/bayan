@@ -43,7 +43,8 @@ land in separate commits.
   emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
   listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
   a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
-  when the parent exits. No Windows runtime change.
+  when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as the parent's depth + 1 (decision
+  2026-12-03-017 item 5). No other Windows runtime change.
 
 ## Parallel runner
 - [ ] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
@@ -64,7 +65,8 @@ land in separate commits.
   children, SIGINT) leaves no process within 2 s on macOS and Linux; the same holds for a golden run with `--jobs 4`
   and a `--mutate` run with external workers; a SIGINT sent to `bayan test` alone leaves its caller running; a
   nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
-  down ended too, decision 2026-12-03-017); and a tty run under `stty tostop` does not stop.
+  down ended too, decision 2026-12-03-017); the harness starts the driver with `BAYAN_INTERRUPT_DEPTH` removed, so
+  the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
 - [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
