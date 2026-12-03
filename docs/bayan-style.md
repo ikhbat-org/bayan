@@ -31,7 +31,7 @@ Not configurable: declarations are type-first and local bindings name-first ([GR
 | `public shippingWeight(order: Order) -> Grams { … }` | `public Grams shippingWeight(Order order) { … }` |
 | `public ship(ref this, line: Line) { … }` | `public void ship(ref this, Line line) { … }` |
 | `sku: Sku` (field) | `Sku sku` |
-| `timeout(after: Millis)` (payload) | `timeout(Millis after)` |
+| `timeout(after: Duration)` (payload) | `timeout(Duration after)` |
 | `Grams w = 0g` (in a function body) | `let w: Grams = 0g` |
 
 ## Layout

@@ -1227,14 +1227,11 @@ Rust's newtype pattern gets the guarantee by discipline. Bayān makes it the def
 *Bayān*
 
 ```csharp
-unit Seconds(s): i64
-unit Millis(ms) = Seconds / 1000
 unit Grams(g): i64
 unit Kilograms(kg) = 1000 g
-unit Minutes(min) = 60 s
 
-let timeout = 2s + 500ms              // Millis 2500: finer is implicit
-let billed: Minutes = talk.ceiling()  // coarser: name the rounding
+let timeout = 2s + 500ms                     // Milliseconds 2500: finer is implicit
+let billed = talk.ceiling<Minutes>()         // coarser: name the rounding
 let w: Grams = 0                      // ✗ a bare number has no unit: write 0g
 ```
 
@@ -1282,7 +1279,7 @@ flowchart TB
 | BYN2786 | Untrusted data reaching a process sink | `arg` cannot be passed to `run`: it is `Untrusted` |
 | BYN8006 | A precondition reading untrusted data | `expects` reads `body`, which is `Untrusted` |
 
-**Status:** `requires`, `expects`, `Untrusted<T>`, `distinct` types `built` · units `planned` · sink types and `Secret<T>` are specified; their compiler status was not verified for this edition
+**Status:** `requires`, `expects`, `Untrusted<T>`, `distinct` types `built` · units `built` · sink types and `Secret<T>` are specified; their compiler status was not verified for this edition
 
 > **Takeaway.** Don't validate values; build them. A rule written once on the type holds everywhere the type goes, and construction is the one door from untrusted to trusted.
 
@@ -1427,7 +1424,7 @@ Written against the specification snapshot at commit `8d5e5c71` (9 November 2026
 | `uses` effects, capabilities | VIII | `built` |
 | `provide` handlers | VIII | `partial` |
 | `requires`, `expects`, `Untrusted<T>` | IX | `built` |
-| Units of measure | IX | `planned` |
+| Units of measure | IX | `built` |
 | Diagnostics with codes and fixes | X | `built` |
 
 # Appendix D: from the first draft to this edition
