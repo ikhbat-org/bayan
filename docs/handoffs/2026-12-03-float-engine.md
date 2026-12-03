@@ -9,6 +9,11 @@ The handoff below is kept as received. These points in it no longer match the re
 - **"Base 0.3.3-dev"** is stale (`dev` is past 0.4.3); `claude/BAYAN-HARDENING.md` is `docs/handoffs/2026-11-27-hardening.md`, and its findings log is wherever plan 020 put it.
 - **F0.2 "C# bootstrap compiler"** reads as the self-hosted compiler in `src/` plus the C seed `bootstrap/bayan.c`.
 - **New scripts** follow decision 2026-11-28-012 (Bayān in `tools/<area>/`), which the handoff's rule 6 already matches.
+- **F1 oracle (owner agreed, 2026-12-03).** Zig's std is the cross-oracle, with curated vectors (Ryu, Eisel-Lemire, Clinger, Go strconv) and the round-trip property. This replaces F1.4's .NET `double.ToString` / `double.Parse` oracle. Parse is compared bit for bit. Format is compared after normalizing both sides to (sign, digits, exponent), so Bayān's display syntax is not tested against Zig's.
+- **Zig version rule (owner: "make sure we're comparing against the latest").** Zig PR 37793 ("std.fmt.float: new floating-point formatting/parsing algorithm") merged to zig master on 2026-12-02. The latest stable, 0.17.1 (2026-11-02), and the newest master build checked (0.18.0-dev.1374+ee68fbe0c, 2026-12-01) do not contain it. The oracle zig is pinned separately from the build toolchain (`.zig-version`, 0.17.0), to a master build that contains the merge commit, or to 0.18.0 once released. When F1 starts, re-check ziglang.org/download and codeberg for later float fixes, pin the newest, and record the pinned version string in F1.
+- **Not covered by Zig.** Bayān's own spec tests pin tie-breaking at exact midpoints and the display policy (`-0.0`, NaN/Inf, trailing `.0`, fixed vs scientific cutoffs). Zig now uses the same algorithm family, so the published vectors are the independent anchor and shared bugs are a blind spot. Stratify the inputs: subnormal boundaries, parse inputs over 19 digits, exact 5^k midpoints, f32 double rounding. Locale check: run under `LC_NUMERIC=de_DE.UTF-8` to prove no libc float path remains.
+- **Input sizes.** Per commit: about 200k f64 and 100k f32 stratified inputs (specials, min/max subnormal and normal, 2^k and 10^k ± 2 ULP, curated vectors, seeded random bits), about 1 to 3 s. Nightly and pre-merge F1 gate: exhaustive f32 (2^32 format to parse round trip) plus 10M stratified f64 against Zig.
+- **F0 baseline additions.** A formatting-contract snapshot (current outputs on goldens plus a syntax matrix: `-0.0`, `1.0`, `1e-5`, `1e20`, `NaN`) so intentional changes are told apart from regressions. A libc symbol audit of the linked binary (snprintf, strtod, strtof imports) that becomes T10's zero-libc-float gate. `.rodata` and `.text` bytes tracked separately (pow10 tables). ns/op split by regime: short normal decimals vs subnormals and midpoints over 19 digits. The earlier F0 items stay (format/parse ns/op, binary size, locale).
 
 For: the coding agent. Base: `dev`, 0.3.3-dev, revisions 0001–0024 applied. Written 2026-12-03, revised the same day after review. Runs beside current milestone work, `claude/BAYAN-HARDENING.md` and `claude/BAYAN-TOOLING.md`.
 
@@ -67,6 +72,8 @@ Do them in order; each stands alone. Each ends with a row in the `docs/float.md`
 
 ### F0. Inventory (read-only)
 
+See *Notes on receipt* for the F0 baseline additions (formatting-contract snapshot, libc symbol audit, `.rodata`/`.text` split, ns/op by regime).
+
 Record in `docs/float.md`:
 1. **Where float text is produced and read today**, for every path:
    - runtime `formatInto` for `f32` / `f64` (runtime C or `core`?),
@@ -89,6 +96,8 @@ Record in `docs/float.md`:
 8. **Build modes.** Is there a size-optimised mode?
 
 ### F1. Oracles and corpus (before touching the engine)
+
+The oracle is Zig std plus curated vectors, not .NET; see *Notes on receipt* (item 4 below is superseded, and the pinned zig version string is recorded here when F1 starts).
 
 Build the tests first, against the **current** implementation, so the swap is checked by evidence.
 
