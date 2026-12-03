@@ -1,0 +1,9 @@
+import std.time
+
+void shift(Uptime start) uses clock {
+    var t = Uptime.now()
+    t += start
+    t -= start
+    t += 1
+    t *= 2
+}

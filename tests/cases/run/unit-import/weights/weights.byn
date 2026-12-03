@@ -1,0 +1,2 @@
+public unit Grams(g): i64
+public unit Kilograms(kg) = 1000 g

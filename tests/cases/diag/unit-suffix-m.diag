@@ -1,0 +1,6 @@
+error BYN2242: no unit has the symbol `m`
+
+  2 │     let t = 5m
+    │              ^
+    │
+  help: write minutes as `min`

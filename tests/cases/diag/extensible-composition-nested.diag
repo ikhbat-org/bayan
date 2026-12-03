@@ -1,0 +1,6 @@
+error BYN2412: `Marked` is extensible, so this `catch switch` needs a fallback arm
+
+  33 │ i64 handle(i64 n) => parse(n) catch switch {
+     │                                     ^^^^^^ no `_ => …` arm
+     │
+  help: `Marked` may gain cases in a later version

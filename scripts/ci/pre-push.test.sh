@@ -8,6 +8,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-push-test"; rm -rf "$t"; mkdir -p "$t/scripts/ci"; cd "$t"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1  # git never reaches the checkout's .git or the machine's config (020 wp1 undeclared)
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null  # not the machine's commit hooks
 git init -q -b scratch .
 printf 'tmp/\n' > .gitignore
@@ -71,4 +72,26 @@ cp "$root/scripts/ci/freeze-check.sh" scripts/ci/; printf 'cases\tdiag\t0\n' > t
 git add scripts/ci tests; git commit -qm "test: freeze manifest"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a commit with a stale FREEZE.tsv exited 0"
 grep -q 'FAILED freeze-check' <<<"$out" || fail "the refusal does not name freeze-check: $out"
+# a compiler change with no later bootstrap/ regeneration is refused (ci 46192400472 on dev 205e5262f), and passes once regenerated
+git reset -q --hard HEAD~1; rm -f tmp/pre-push/passed
+cp "$root/scripts/ci/bootstrap-fresh.sh" scripts/ci/; git add scripts/ci; git commit -qm "test: fresh script"
+mkdir -p src/driver bootstrap; echo x > src/driver/a.byn; git add src; git commit -qm "test: compiler change"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a stale bootstrap exited 0"
+grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the refusal does not name bootstrap-fresh: $out"
+echo c > bootstrap/bayan.c; git add bootstrap; git commit -qm "test: regenerate"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a regenerated bootstrap exited $rc: $out"
+# ci's static checks run from the commit, not the working tree (PR #1: a stale 010-api.md line); a failing one is refused and
+# its tree not recorded, and the tests do not run after it
+rm -f tmp/pre-push/passed ran
+printf 'grep -qx ok api.md || { echo "api-index-check: stale"; exit 1; }\n' > scripts/ci/api-index-check.sh
+echo bad > api.md; git add scripts/ci api.md; git commit -qm "test: stale api index"
+echo ok > api.md
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a commit failing api-index-check exited 0"
+grep -q 'FAILED api-index-check' <<<"$out" || fail "the refusal does not name api-index-check: $out"
+grep -q 'api-index-check: stale' <<<"$out" || fail "the refusal does not show the check's output: $out"
+[ ! -e ran ] || fail "the tests ran after a failed static check"
+[ ! -e tmp/pre-push/passed ] || fail "a tree failing a static check was recorded"
+leftover || fail "the checkout is left after a failed static check"
+git commit -qam "test: fresh api index"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a commit passing api-index-check exited $rc: $out"
 echo "pre-push.test: all passed"

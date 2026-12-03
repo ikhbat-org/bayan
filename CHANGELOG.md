@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-02
+
+### Added
+- Units of measure (spec 028). `unit Grams(g): i64` declares a base unit with a literal suffix, `unit Kilograms(kg) = 1000 g` a scaled one; `250ms`-style literals, implicit conversion to a finer unit, explicit `floor<U>()`/`ceiling<U>()`/`rounded<U>()` to a coarser one, `U(raw)` and `S(u)` to wrap and unwrap, same-family arithmetic and comparison, and formatting with the symbol. A bare literal for a unit type is BYN3203; compound units (`Meters / Seconds`) are refused.
+- The six time units (`ns`, `us`, `ms`, `s`, `min`, `h`) and `Duration` (= `Nanoseconds`) in `core`, with no `import`.
+- `std.time.Uptime`: `Uptime.now()` reads a monotonic clock that counts suspend time (`CLOCK_BOOTTIME`, `mach_continuous_time`, `QueryInterruptTimePrecise`) under `uses clock`; `Uptime ± Duration` and `Uptime - Uptime` are typed, `Uptime + Uptime` is refused.
+- `t += d` and `t -= d` on an `Uptime` place, with `d` a `Duration` or a coarser time unit (spec 028 R15, Q1307); the place is evaluated once. `t += start` stays BYN2208.
+- Law L051 (unit erasure) is enacted and proven.
+
+### Changed
+- `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
+
+### Revisions
+- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`)
+- 0026 — Units, `Duration` and `Uptime` (`docs/revisions/0026-units-duration-uptime.md`)
+
+### Status changes
+- units (Features): spec-only → built
+- `extensible` (Keywords not built): spec-only → partial (spec 026 in progress)
+
 ## [0.4.2] - 2026-11-28
 
 All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression golden that fails on 0.4.1.
@@ -16,6 +36,7 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - Laws L031 (no exit code on a failed wait) and L038 (format is idempotent and meaning-preserving) are enacted.
 
 ### Changed
+- `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
 - A writable `Span` argument must be a writable place (Q1289, breaking). A function result or a map value passed as `Span<T>` is BYN2106 (`fill(make())`, `fill(m["a"])`); before, a temporary was accepted.
 - A slice of a value that is not a writable place (a `let`, a parameter, a readonly field, a temporary, a map value) is a `ReadOnlySpan`: writing through it is BYN2106, passing it as `Span<T>` is BYN2202 (audit 07 #3). A slice of a `var` stays writable.
 - A `let` list or array passed as `Span<T>` is BYN2104, as a direct element write is (audit 07 #3).

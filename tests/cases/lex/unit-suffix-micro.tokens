@@ -1,0 +1,5 @@
+1:1 IntegerLiteral `50`
+1:3 NumericSuffix `µs`
+1:6 IntegerLiteral `50`
+1:8 NumericSuffix `μs`
+2:1 EndOfFile

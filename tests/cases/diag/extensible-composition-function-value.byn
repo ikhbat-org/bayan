@@ -1,0 +1,33 @@
+// Spec 026 R3, R5: a function type whose `fails` names a marked composition keeps the mark, so a call through the
+// value needs the same fallback arm as a call to the function (review 2026-11-29-4 item 1).
+union error Closed {
+    a
+}
+
+union error Other {
+    b
+}
+
+union error extensible Marked = Closed, Other
+
+i64 marked(i64 n) fails Marked {
+    fail Closed.a if n == 0
+    fail Other.b if n < 0
+    return n
+}
+
+i64 named(i64 n) {
+    let f: i64 -> i64 fails Marked = marked
+    return f(n) catch switch {
+        Closed.a => 1,
+        Other.b => 2,
+    }
+}
+
+i64 lambda(i64 n) {
+    let f: i64 -> i64 fails Marked = x => try marked(x)
+    return f(n) catch switch {
+        Closed.a => 1,
+        Other.b => 2,
+    }
+}

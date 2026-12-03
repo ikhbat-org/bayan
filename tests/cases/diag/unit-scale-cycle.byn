@@ -1,0 +1,2 @@
+unit A(a) = 2 b
+unit B(b) = 2 a

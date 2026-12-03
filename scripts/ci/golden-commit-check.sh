@@ -15,9 +15,10 @@
 #   cause: the message holds a 7-40 hex commit sha containing a digit, a question number Q### or Q####, or a task reference T<digits>
 #     with an optional lowercase suffix (T21, T41b, T123).
 # Exit 0 clean, 1 refused (sha, subject and reason on stderr), 2 usage or git error.
+#   scripts/ci/golden-commit-check.sh --expected-paths
+# reads repo-relative paths on stdin and prints those a golden-update commit may hold (expected files and the manifest):
+# the split rule of `worker.js` auto-commits (.claude/worker.json splitCommand), so both use this one definition.
 set -uo pipefail
-[ $# -ge 1 ] && [[ "$1" == *..* ]] || { echo "usage: scripts/ci/golden-commit-check.sh <base>..<head> [<ref>...]" >&2; exit 2; }
-range="$1"; shift
 manifest=tests/cases/FREEZE.tsv
 is_expected() {
   case "$1" in
@@ -28,6 +29,16 @@ is_expected() {
   esac
   return 1
 }
+if [ "${1-}" = --expected-paths ]; then
+  [ $# -eq 1 ] || { echo "usage: scripts/ci/golden-commit-check.sh --expected-paths < paths" >&2; exit 2; }
+  while IFS= read -r f || [ -n "$f" ]; do
+    [ -n "$f" ] || continue
+    if is_expected "$f" || [ "$f" = "$manifest" ]; then printf '%s\n' "$f"; fi
+  done
+  exit 0
+fi
+[ $# -ge 1 ] && [[ "$1" == ?*..?* ]] || { echo "usage: scripts/ci/golden-commit-check.sh <base>..<head> [<ref>...]" >&2; exit 2; }
+range="$1"; shift
 has_cause() {
   local tok
   git log -1 --format=%B "$1" | grep -Eq '(^|[^[:alnum:]])(Q[0-9]{3,4}|T[0-9]+[a-z]*)([^[:alnum:]]|$)' && return 0

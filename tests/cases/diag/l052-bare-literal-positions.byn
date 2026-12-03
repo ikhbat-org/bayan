@@ -1,0 +1,791 @@
+// Law=L052: No bare literals for units
+// Spec 028 R6, R15: a bare literal (including `0`) meeting a unit or `Uptime` reports BYN3203 in every
+// position: initialize, assign, return, pass, binary, compound assignment, beside `Uptime`. Each target
+// gets the full table of literals below in every position, so each site reports one BYN3203:
+// 0, 1, -1, 2, 9, 60, 500, 1000, 4294967295, 9223372036854775807, 18446744073709551615.
+import std.time
+
+unit Grams(g): i64
+unit Cents: i64
+unit Packets(pk): u64
+
+void takeSec(Seconds v) {
+}
+
+Seconds backSec(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return 1s
+}
+
+void positionsSec() {
+    // initialize
+    let init0: Seconds = 0
+    let init1: Seconds = 1
+    let init2: Seconds = -1
+    let init3: Seconds = 2
+    let init4: Seconds = 9
+    let init5: Seconds = 60
+    let init6: Seconds = 500
+    let init7: Seconds = 1000
+    let init8: Seconds = 4294967295
+    let init9: Seconds = 9223372036854775807
+    let init10: Seconds = 18446744073709551615
+    // assign
+    var v = 1s
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takeSec(0)
+    takeSec(1)
+    takeSec(-1)
+    takeSec(2)
+    takeSec(9)
+    takeSec(60)
+    takeSec(500)
+    takeSec(1000)
+    takeSec(4294967295)
+    takeSec(9223372036854775807)
+    takeSec(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void takeDur(Duration v) {
+}
+
+Duration backDur(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return 1ns
+}
+
+void positionsDur() {
+    // initialize
+    let init0: Duration = 0
+    let init1: Duration = 1
+    let init2: Duration = -1
+    let init3: Duration = 2
+    let init4: Duration = 9
+    let init5: Duration = 60
+    let init6: Duration = 500
+    let init7: Duration = 1000
+    let init8: Duration = 4294967295
+    let init9: Duration = 9223372036854775807
+    let init10: Duration = 18446744073709551615
+    // assign
+    var v = 1ns
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takeDur(0)
+    takeDur(1)
+    takeDur(-1)
+    takeDur(2)
+    takeDur(9)
+    takeDur(60)
+    takeDur(500)
+    takeDur(1000)
+    takeDur(4294967295)
+    takeDur(9223372036854775807)
+    takeDur(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void takeHrs(Hours v) {
+}
+
+Hours backHrs(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return 1h
+}
+
+void positionsHrs() {
+    // initialize
+    let init0: Hours = 0
+    let init1: Hours = 1
+    let init2: Hours = -1
+    let init3: Hours = 2
+    let init4: Hours = 9
+    let init5: Hours = 60
+    let init6: Hours = 500
+    let init7: Hours = 1000
+    let init8: Hours = 4294967295
+    let init9: Hours = 9223372036854775807
+    let init10: Hours = 18446744073709551615
+    // assign
+    var v = 1h
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takeHrs(0)
+    takeHrs(1)
+    takeHrs(-1)
+    takeHrs(2)
+    takeHrs(9)
+    takeHrs(60)
+    takeHrs(500)
+    takeHrs(1000)
+    takeHrs(4294967295)
+    takeHrs(9223372036854775807)
+    takeHrs(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void takeGrm(Grams v) {
+}
+
+Grams backGrm(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return 1g
+}
+
+void positionsGrm() {
+    // initialize
+    let init0: Grams = 0
+    let init1: Grams = 1
+    let init2: Grams = -1
+    let init3: Grams = 2
+    let init4: Grams = 9
+    let init5: Grams = 60
+    let init6: Grams = 500
+    let init7: Grams = 1000
+    let init8: Grams = 4294967295
+    let init9: Grams = 9223372036854775807
+    let init10: Grams = 18446744073709551615
+    // assign
+    var v = 1g
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takeGrm(0)
+    takeGrm(1)
+    takeGrm(-1)
+    takeGrm(2)
+    takeGrm(9)
+    takeGrm(60)
+    takeGrm(500)
+    takeGrm(1000)
+    takeGrm(4294967295)
+    takeGrm(9223372036854775807)
+    takeGrm(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void takeCnt(Cents v) {
+}
+
+Cents backCnt(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return Cents(1)
+}
+
+void positionsCnt() {
+    // initialize
+    let init0: Cents = 0
+    let init1: Cents = 1
+    let init2: Cents = -1
+    let init3: Cents = 2
+    let init4: Cents = 9
+    let init5: Cents = 60
+    let init6: Cents = 500
+    let init7: Cents = 1000
+    let init8: Cents = 4294967295
+    let init9: Cents = 9223372036854775807
+    let init10: Cents = 18446744073709551615
+    // assign
+    var v = Cents(1)
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takeCnt(0)
+    takeCnt(1)
+    takeCnt(-1)
+    takeCnt(2)
+    takeCnt(9)
+    takeCnt(60)
+    takeCnt(500)
+    takeCnt(1000)
+    takeCnt(4294967295)
+    takeCnt(9223372036854775807)
+    takeCnt(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void takePkt(Packets v) {
+}
+
+Packets backPkt(i32 k) {
+    if k == 0 {
+        return 0
+    }
+    if k == 1 {
+        return 1
+    }
+    if k == 2 {
+        return -1
+    }
+    if k == 3 {
+        return 2
+    }
+    if k == 4 {
+        return 9
+    }
+    if k == 5 {
+        return 60
+    }
+    if k == 6 {
+        return 500
+    }
+    if k == 7 {
+        return 1000
+    }
+    if k == 8 {
+        return 4294967295
+    }
+    if k == 9 {
+        return 9223372036854775807
+    }
+    if k == 10 {
+        return 18446744073709551615
+    }
+    return 1pk
+}
+
+void positionsPkt() {
+    // initialize
+    let init0: Packets = 0
+    let init1: Packets = 1
+    let init2: Packets = -1
+    let init3: Packets = 2
+    let init4: Packets = 9
+    let init5: Packets = 60
+    let init6: Packets = 500
+    let init7: Packets = 1000
+    let init8: Packets = 4294967295
+    let init9: Packets = 9223372036854775807
+    let init10: Packets = 18446744073709551615
+    // assign
+    var v = 1pk
+    v = 0
+    v = 1
+    v = -1
+    v = 2
+    v = 9
+    v = 60
+    v = 500
+    v = 1000
+    v = 4294967295
+    v = 9223372036854775807
+    v = 18446744073709551615
+    // pass
+    takePkt(0)
+    takePkt(1)
+    takePkt(-1)
+    takePkt(2)
+    takePkt(9)
+    takePkt(60)
+    takePkt(500)
+    takePkt(1000)
+    takePkt(4294967295)
+    takePkt(9223372036854775807)
+    takePkt(18446744073709551615)
+    // binary, the literal on either side
+    let left0 = v + 0
+    let right0 = 0 + v
+    let left1 = v - 1
+    let right1 = 1 - v
+    let left2 = v == -1
+    let right2 = -1 == v
+    let left3 = v != 2
+    let right3 = 2 != v
+    let left4 = v < 9
+    let right4 = 9 < v
+    let left5 = v <= 60
+    let right5 = 60 <= v
+    let left6 = v > 500
+    let right6 = 500 > v
+    let left7 = v >= 1000
+    let right7 = 1000 >= v
+    let left8 = v + 4294967295
+    let right8 = 4294967295 + v
+    let left9 = v - 9223372036854775807
+    let right9 = 9223372036854775807 - v
+    let left10 = v == 18446744073709551615
+    let right10 = 18446744073709551615 == v
+    // compound assignment
+    v += 0
+    v -= 1
+    v += -1
+    v -= 2
+    v += 9
+    v -= 60
+    v += 500
+    v -= 1000
+    v += 4294967295
+    v -= 9223372036854775807
+    v += 18446744073709551615
+}
+
+void besideUptime(Uptime t) {
+    let u0x0 = t + 0
+    let u0x1 = 0 - t
+    let u0x2 = t == 0
+    let u0x3 = 0 != t
+    let u0x4 = t < 0
+    let u0x5 = 0 <= t
+    let u0x6 = t > 0
+    let u0x7 = 0 >= t
+    let u1x0 = 1 + t
+    let u1x1 = t - 1
+    let u1x2 = 1 == t
+    let u1x3 = t != 1
+    let u1x4 = 1 < t
+    let u1x5 = t <= 1
+    let u1x6 = 1 > t
+    let u1x7 = t >= 1
+    let u2x0 = t + -1
+    let u2x1 = -1 - t
+    let u2x2 = t == -1
+    let u2x3 = -1 != t
+    let u2x4 = t < -1
+    let u2x5 = -1 <= t
+    let u2x6 = t > -1
+    let u2x7 = -1 >= t
+    let u3x0 = 2 + t
+    let u3x1 = t - 2
+    let u3x2 = 2 == t
+    let u3x3 = t != 2
+    let u3x4 = 2 < t
+    let u3x5 = t <= 2
+    let u3x6 = 2 > t
+    let u3x7 = t >= 2
+    let u4x0 = t + 9
+    let u4x1 = 9 - t
+    let u4x2 = t == 9
+    let u4x3 = 9 != t
+    let u4x4 = t < 9
+    let u4x5 = 9 <= t
+    let u4x6 = t > 9
+    let u4x7 = 9 >= t
+    let u5x0 = 60 + t
+    let u5x1 = t - 60
+    let u5x2 = 60 == t
+    let u5x3 = t != 60
+    let u5x4 = 60 < t
+    let u5x5 = t <= 60
+    let u5x6 = 60 > t
+    let u5x7 = t >= 60
+    let u6x0 = t + 500
+    let u6x1 = 500 - t
+    let u6x2 = t == 500
+    let u6x3 = 500 != t
+    let u6x4 = t < 500
+    let u6x5 = 500 <= t
+    let u6x6 = t > 500
+    let u6x7 = 500 >= t
+    let u7x0 = 1000 + t
+    let u7x1 = t - 1000
+    let u7x2 = 1000 == t
+    let u7x3 = t != 1000
+    let u7x4 = 1000 < t
+    let u7x5 = t <= 1000
+    let u7x6 = 1000 > t
+    let u7x7 = t >= 1000
+    let u8x0 = t + 4294967295
+    let u8x1 = 4294967295 - t
+    let u8x2 = t == 4294967295
+    let u8x3 = 4294967295 != t
+    let u8x4 = t < 4294967295
+    let u8x5 = 4294967295 <= t
+    let u8x6 = t > 4294967295
+    let u8x7 = 4294967295 >= t
+    let u9x0 = 9223372036854775807 + t
+    let u9x1 = t - 9223372036854775807
+    let u9x2 = 9223372036854775807 == t
+    let u9x3 = t != 9223372036854775807
+    let u9x4 = 9223372036854775807 < t
+    let u9x5 = t <= 9223372036854775807
+    let u9x6 = 9223372036854775807 > t
+    let u9x7 = t >= 9223372036854775807
+    let u10x0 = t + 18446744073709551615
+    let u10x1 = 18446744073709551615 - t
+    let u10x2 = t == 18446744073709551615
+    let u10x3 = 18446744073709551615 != t
+    let u10x4 = t < 18446744073709551615
+    let u10x5 = 18446744073709551615 <= t
+    let u10x6 = t > 18446744073709551615
+    let u10x7 = 18446744073709551615 >= t
+}

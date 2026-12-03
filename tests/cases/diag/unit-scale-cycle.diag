@@ -1,0 +1,9 @@
+error BYN2238: unit `A`: the declaration is part of a cycle
+
+  1 │ unit A(a) = 2 b
+    │      ^
+
+error BYN2238: unit `B`: the declaration is part of a cycle
+
+  2 │ unit B(b) = 2 a
+    │      ^

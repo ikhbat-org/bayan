@@ -1,0 +1,22 @@
+unit Bytes(B): i64
+unit KiB(KiB) = 1024 B
+unit Cents: i64
+unit Big(big): u64
+
+void main() {
+    // Spec 028 R11: the value, a space and the symbol only when the unit has one.
+    print($"{Bytes(524288)}")
+    print(string(Bytes(524288)))
+    print($"{Bytes(524288).rounded<KiB>()}")
+    print(string(Bytes(524288).rounded<KiB>()))
+    print($"[{Cents(50)}]")
+    print(string(Cents(50)))
+    let d: Duration = 1500ms
+    print($"{d}")
+    print(string(d))
+    // A u64 unit above i64 max prints its unsigned value.
+    print($"{Big(18446744073709551615)}")
+    print(string(Big(18446744073709551615)))
+    // The debug form prints the same text.
+    print($"{Bytes(524288), as: .debug}")
+}

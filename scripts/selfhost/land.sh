@@ -108,4 +108,7 @@ git merge --no-ff -m "$LANDSUB $T" "$SHA"
 perl -i -pe "s/^- \[ \] $T /- [x] $T /" "$DIR/$TASKS"
 [ $REGEN = 0 ] || { cp "$WT/bootstrap/bayan.c" "$WT/bootstrap/bayan-rt.h" "$WT/bootstrap/bayan-rt.c" bootstrap/; git add bootstrap/; }
 [ ! -f "$COVREPORT" ] || bash "$(dirname "$0")/../bayan-tool.sh" quality-baseline update tests/quality-baseline.json "$WT" "$COVREPORT"
-git commit -qam "$TICKSUB $T" && echo "LANDED $T"
+# a regeneration with no diff commits nothing under bootstrap/; the trailer tells scripts/ci/bootstrap-fresh.sh it ran
+TRAILER=()
+[ $REGEN = 0 ] || ! git diff --cached --quiet -- bootstrap/ || TRAILER=(-m "Bootstrap-unchanged: $(git rev-parse --short=9 "$SHA")")
+git commit -qam "$TICKSUB $T" ${TRAILER[@]+"${TRAILER[@]}"} && echo "LANDED $T"

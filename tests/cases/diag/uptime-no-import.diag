@@ -1,0 +1,9 @@
+error BYN2002: unknown type `Uptime`
+
+  1 │ Uptime stamp() => Uptime.now()
+    │ ^^^^^^
+
+error BYN2001: `Uptime` is not defined
+
+  1 │ Uptime stamp() => Uptime.now()
+    │                   ^^^^^^

@@ -1,0 +1,22 @@
+// Spec 026 R5: a user extensible set is matched by a named arm and by `_`; each arm is taken once.
+union error extensible Fault {
+    tooSmall
+    tooLarge
+}
+
+string check(i64 n) fails Fault {
+    fail .tooSmall if n < 0
+    fail .tooLarge if n > 99
+    return $"in range: {n}"
+}
+
+string describe(i64 n) => check(n) catch switch {
+    .tooSmall => "too small",
+    _ => "another fault",
+}
+
+void main() {
+    print(describe(-1))
+    print(describe(100))
+    print(describe(7))
+}

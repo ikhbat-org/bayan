@@ -1,0 +1,6 @@
+[pid  4242] openat(AT_FDCWD, "tests/cases/lex/a.byn", O_RDONLY <unfinished ...>
+[pid  4243] openat(AT_FDCWD, "lib/std/json/json.byn", O_RDONLY <unfinished ...>
+[pid  4242] <... openat resumed>) = 3
+[pid  4243] <... openat resumed>) = 5
+[pid  4242] close(3) = 0
+[pid  4243] close(5) = 0

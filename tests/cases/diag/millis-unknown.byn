@@ -1,0 +1,4 @@
+// `Millis` is retired (spec 028 R17): the name gets the ordinary unknown-type error.
+void main() {
+    let t: Millis = 5ms
+}

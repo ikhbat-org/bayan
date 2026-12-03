@@ -11,6 +11,8 @@
 # before the previous release tag (docs/RELEASING.md step 1).
 # Prints each file it changed and the new CHANGELOG section.
 set -euo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$root/scripts/release/version.sh"

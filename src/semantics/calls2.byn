@@ -352,18 +352,15 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                     at: syntaxOfCall(ref c, from: in call),
                 )
             }
-            // `Millis(n)`: an `i64` as a duration; `i64(t)` reads it back (`explicit`).
-            if type == builtinType(.millis) && call.args.length == 1 && call.args[0].name is null {
-                let operand = bindConverted(ref b, through: ref c, for: in call.args[0].value, to: prim(.i64))
-                return recordSyntaxNode(
-                    ref c,
-                    for: addConversion(
-                        ref c,
-                        from: BConversion { span: call.span, operand: operand, type: type, kind: .widen },
-                    ),
-                    at: syntaxOfCall(ref c, from: in call),
-                )
-            }
+            // `Uptime(x)` wraps nothing: BYN2206 for every `x` (spec 028 D-U6).
+            return t21BindConversion(
+                ref b,
+                through: ref c,
+                at: call.span,
+                to: type,
+                from: in call.args[0].value,
+                as: syntaxOfCall(ref c, from: in call),
+            ) if type == builtinType(.uptime) && call.args.length == 1 && call.args[0].name is null
         case .error:
             bindArgumentsForRecovery(ref b, through: ref c, for: in call)
             return recordSyntaxNode(
@@ -371,6 +368,16 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
                 at: syntaxOfCall(ref c, from: in call),
             )
+        case .unitType:
+            // `U(x)` wraps, converts or reports as a cast does (spec 028 D-U6).
+            return t21BindConversion(
+                ref b,
+                through: ref c,
+                at: call.span,
+                to: type,
+                from: in call.args[0].value,
+                as: syntaxOfCall(ref c, from: in call),
+            ) if call.args.length == 1 && call.args[0].name is null
         case .primitive:
             return t21BindConversion(
                 ref b,
@@ -421,6 +428,16 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
     ) if kindOf(vt) == .span
         && c.spanTypes[typeIndex(vt)].element == prim(.u8)
         && call.args.length == 1
+    // `string(u)` of a unit is the hole `$"{u}"`: its value, then a space and its symbol when it has one (spec 028 R11).
+    if kindOf(vt) == .unitType && call.args.length == 1 {
+        var parts = List<BInterpolationPart>()
+        parts.append(BInterpolationPart { text: null, value: value })
+        return recordSyntaxNode(
+            ref c,
+            for: addInterpolated(ref c, from: BInterpolated { span: call.span, parts: move parts }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
     if !isInteger(vt) {
         // `string(x)` as the `Display` conversion of every type is step 5.4a's later chunk.
         report(
@@ -698,6 +715,15 @@ BExpr bindBuiltinMethodCall(
     by string name
 ) {
     var m = method(ref c, for: exprType(in c, for: receiver), by: name) ?? panic("bindBuiltinMethodCall: no method")
+    if m.member is .unitFloor or .unitCeiling or .unitRounded {
+        let target = unitRoundingTarget(ref b, through: ref c, for: in call, from: exprType(in c, for: receiver), by: name)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        ) if isError(target)
+        m.returns = target
+    }
     if m.member == .stringParts && call.args.length > 0 {
         let sep = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         b.prebound[call.args[0].span.start] = sep
@@ -878,6 +904,48 @@ BExpr bindBuiltinMethodCall(
     )
     setSyntaxFlags(ref c, for: n, to: syntaxCall)
     return n
+}
+
+/// The unit `U` of `t.floor<U>()`, `t.ceiling<U>()` or `t.rounded<U>()` when it is strictly coarser than `t`'s unit
+/// `from` (spec 028 D-U5); otherwise BYN2023 for a missing type argument or BYN2244 with the reason, and an error type.
+Type unitRoundingTarget(ref Binder b, through ref Ctx c, for in parser.CallExpr call, from Type from, by string name) {
+    var target = errorType()
+    switch call.callee {
+        case .memberExpr(let callee):
+            if callee.value.typeArgs.length != 1 {
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .wrongTypeArgumentCount,
+                    at: call.span,
+                    by: (name, "1", $"{callee.value.typeArgs.length}", "", ""),
+                    help: $"name the coarser unit to round to: `{name}<U>()`",
+                )
+                return errorType()
+            }
+            target = resolveType(ref b, through: ref c, for: in callee.value.typeArgs[0])
+        default: return errorType()
+    }
+    return target if isError(target)
+    let fromName = typeDisplay(ref c, by: from)
+    let toName = typeDisplay(ref c, by: target)
+    var why = ""
+    if kindOf(target) != .unitType {
+        why = $"`{toName}` is not a unit"
+    } else if c.units[typeIndex(target)].familyRoot != c.units[typeIndex(from)].familyRoot {
+        why = $"`{toName}` and `{fromName}` are in different families"
+    } else if target == from {
+        why = $"remove the call; the value is already `{toName}`"
+    } else if c.units[typeIndex(target)].scale == c.units[typeIndex(from)].scale {
+        why = $"`{toName}` has the scale of `{fromName}`; no rounding is needed"
+    } else if isFinerUnit(ref c, for: target, as: from) {
+        why = $"`{toName}` is finer than `{fromName}` and converts implicitly: `let t: {toName} = …`"
+    } else if !isFinerUnit(ref c, for: from, as: target) {
+        why = $"neither of `{toName}` and `{fromName}` is a whole multiple of the other"
+    }
+    return target if why == ""
+    report(ref b, through: ref c, for: .unitFamilyMismatch, at: call.span, by: (toName, fromName, "", "", ""), help: why)
+    return errorType()
 }
 
 /// BinderCalls.cs:858 IsDefaultable: whether `map.slot` can insert a default `t`: numbers, `bool`, `rune`, `string`,

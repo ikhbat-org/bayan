@@ -1,0 +1,4 @@
+error BYN2238: unit `Lost`: no unit has the symbol `zz`
+
+  1 │ unit Lost(l2) = 10 zz
+    │                    ^^

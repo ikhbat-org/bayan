@@ -8,6 +8,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/golden-commit-check-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1  # git never reaches the checkout's .git or the machine's config (020 wp1 undeclared)
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
 git init -q -b main .
 mkdir -p tests/cases/diag src
@@ -66,4 +67,14 @@ rc=0; out="$(bash "$gc" "$start..HEAD" pub 2>&1)" || rc=$?; [ "$rc" = 0 ] || fai
 echo p > tests/cases/diag/a.diag; echo p > src/a.txt; git commit -qam "unpublished mixed commit"
 rc=0; out="$(bash "$gc" "$start..HEAD" pub 2>&1)" || rc=$?; [ "$rc" = 1 ] || fail "an unpublished mixed commit with the ref exit $rc"
 [ "$(grep -c 'together with a file' <<<"$out")" = 1 ] && grep -q 'unpublished mixed commit' <<<"$out" || fail "only the unpublished commit should be refused: $out"
+got="$(printf '%s\n' src/a.byn tests/cases/diag/x.byn tests/cases/diag/x.diag tests/cases/FREEZE.tsv tests/cases/emit/run-c.sha256 \
+  tests/cases/cli/C-1/expected.golden tests/parity/cli-cli/c/expected/stderr '' | bash "$gc" --expected-paths)"
+[ "$got" = "$(printf '%s\n' tests/cases/diag/x.diag tests/cases/FREEZE.tsv tests/cases/emit/run-c.sha256 tests/cases/cli/C-1/expected.golden)" ] \
+  || fail "--expected-paths printed: $got"
+got="$(printf 'src/a.byn\ntests/cases/diag/x.diag' | bash "$gc" --expected-paths)"
+[ "$got" = tests/cases/diag/x.diag ] || fail "--expected-paths dropped a last line without a newline: '$got'"
+for r in .. ..HEAD "$start.."; do
+  rc=0; bash "$gc" "$r" >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "the range '$r' (an empty side, e.g. WORKER_BASE unset) exited $rc, not 2"
+done
+rc=0; bash "$gc" --expected-paths extra < /dev/null 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "--expected-paths with an argument exit $rc"
 echo "golden-commit-check.test: ok"

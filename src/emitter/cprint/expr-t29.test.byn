@@ -162,6 +162,38 @@ test "cprint t29: Io.run with a lowered option argument calls the helper with op
     assert ran.startsWith("bynh_io_run_with(BYN_STR(\"sh\", 2), ((bynt_span_str){a.v, 1}), ((bynt_opt_str){0}), ")
     assert ran.contains(", byn_cov[7]++, ")
     assert ran.endsWith(", NULL, NULL)")
-    assert ran.length == 165
+    assert ran.length == 162
     assert cc.helpers.contains("bynh_io_run_with")
+}
+
+test "cprint t29: Uptime.now() calls byn_uptime_now (spec 028 R14)" {
+    var c = t29Ctx("import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n")
+    var cc = CCtx {}
+    var f = t29Frame(in c)
+    let t = T29Tree {}
+    assert call(ref cc, for: ref f, from: ref c, through: t, at: t29Call(in c, for: "now"), to: null) == "byn_uptime_now()"
+}
+
+test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and keeps the nanoseconds as the payload (spec 028 D-U8)" {
+    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: 500us)\n}\n")
+    var cc = CCtx {}
+    var f = t29Frame(in c)
+    let t = T29Tree {}
+    let ran = call(ref cc, for: ref f, from: ref c, through: t, at: t29Call(in c, for: "run"), to: null)
+    assert ran.contains(", ((bynt_opt_i64){true, byn_mul_i64(((int64_t)500), 1000, ")
+    let body = cc.helpers["bynh_io_run_with"].body
+    assert body.contains(
+        "int64_t timeout_ms = !timeout.has ? -1 : timeout.value <= 0 ? 0 : timeout.value / 1000000 + (timeout.value % 1000000 != 0);",
+    )
+    assert body.contains(", timeout_ms, out, detail, byn_context);")
+    assert body.contains("if (err == BYN_IO_TIMEOUT && detail) *detail = timeout.value;")
+}
+
+test "cprint t29: a `Milliseconds` timeout scales by 1000000 into `Duration?` (spec 028 R17)" {
+    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n")
+    var cc = CCtx {}
+    var f = t29Frame(in c)
+    let t = T29Tree {}
+    let ran = call(ref cc, for: ref f, from: ref c, through: t, at: t29Call(in c, for: "run"), to: null)
+    assert ran.contains(", ((bynt_opt_i64){true, byn_mul_i64(((int64_t)INT64_C(5)), 1000000, ")
 }

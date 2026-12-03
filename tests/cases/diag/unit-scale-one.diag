@@ -1,0 +1,4 @@
+error BYN2238: unit `Same`: the factor `1` is not an integer above 1
+
+  2 │ unit Same(sm) = 1 g
+    │                 ^

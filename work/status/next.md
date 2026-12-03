@@ -1,3 +1,3 @@
 # Next
 
-Retire the C# compiler (`docs/bayan-roadmap.md`, "What it takes"): write spec 019, the .NET exit (approved 2026-11-13; C# test outputs become goldens, the language server moves to Bayān, CI builds from `bootstrap/bayan.c`; `docs/bayan-milestones.md`, "Target: zero dependencies").
+Queue (owner, 2026-12-02): cut 0.4.3 (the owner tags) → close spec 020 (test result cache) → finish the spec 027 text and enact its core laws before any code. Parked: spec 015 (tooling ports), spec 025, the full `work/todo.md` triage.

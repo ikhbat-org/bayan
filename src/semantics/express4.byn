@@ -634,6 +634,8 @@ BExpr bindLambda(
         hasFails: hasFails,
         enclosing: b.fn,
         errorSets: move errorSets,
+        markedErrors: copyStrings(in c.functionTypes[fi].marked),
+        markedErrorSets: copyIds(in c.functionTypes[fi].markedSets),
     })
     c.modules[module].allFunctions.append(lambda)
     // `break`, `continue`, `return` and `defer` in the body are the lambda's own.
@@ -1051,7 +1053,9 @@ string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     switch kindOf(t) {
         case .primitive: return !(isVoid(t) || isNever(t)) ? null : ""
         case .errorSet or .errorUnion or .enumType or .typeParam: return null
-        case .builtin: return builtinKindOf(i) == .symbol || builtinKindOf(i) == .millis ? null : ""
+        // A unit formats as its value and its symbol (spec 028 R11).
+        case .unitType: return null
+        case .builtin: return builtinKindOf(i) == .symbol ? null : ""
         case .optional: return t35Part(ref c, for: "the value", as: c.optionalTypes[i], by: ref seen)
         case .result: return t35Part(ref c, for: "the value", as: c.resultTypes[i].value, by: ref seen)
         case .owned: return whyNotFormattable(ref c, for: c.ownedTypes[i], by: ref seen)
@@ -1106,6 +1110,8 @@ string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
 
 /// BinderExpressions.cs:2114 WhyNotDebugFormattable: as `whyNotFormattable`, under `as: .debug`: a struct formats when each of its fields does.
 string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
+    // `Uptime` has no `Display` but formats under `as: .debug` (spec 028 D-U9).
+    return null if t == builtinType(.uptime)
     if kindOf(t) == .structType && !t35TakesFormatSpec(ref c, for: t) {
         return null if listContains(in seen, by: t)
         seen.append(t)

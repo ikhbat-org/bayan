@@ -1,0 +1,6 @@
+error BYN2203: 9223372036854775808 does not fit in `Nanoseconds`
+
+  2 │     let t = 9223372036854775808ns
+    │             ^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a value from -9223372036854775808 to 9223372036854775807, the range of `i64`

@@ -4,7 +4,7 @@
 // byte is kept.
 void main() fails IoError {
     let script: string[2] = ["-c", "head -c 65535 /dev/zero | tr '\\000' a; printf '\\303\\251'; head -c 70000 /dev/zero | tr '\\000' b; printf '\\303\\251'; head -c 65535 /dev/zero | tr '\\000' c"]
-    let bounded = try Io.run("sh", script.span, timeout: Millis(60000))
+    let bounded = try Io.run("sh", script.span, timeout: 60s)
     let s = bounded.stdout
     let first = s.position("\n") ?? -1
     let last = s.lastPosition("\n") ?? -1

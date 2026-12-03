@@ -1,0 +1,16 @@
+CompilationUnit
+  Unit public Grams
+    Symbol g
+    Storage i64
+  Unit Cents
+    Storage i64
+  Unit Kilograms
+    Symbol kg
+    Scale 1000
+    Right g
+  Unit Tonnes
+    Scale 1000
+    Right kg
+  Unit Speed
+    Compound (/ Meters Seconds)
+  Let unit = 1

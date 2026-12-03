@@ -1,0 +1,166 @@
+// L051 (unit erasure): one program per storage type and operation, each built with `build --emit-c`; the C of its one function `f` is checked
+
+List<string> l051Storages() => ["i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64"]
+List<string> l051Ops() => ["add", "sub", "addAssign", "subAssign", "neg", "mulLeft", "mulRight", "div", "convert"]
+List<string> l051RawOperators() => [" + ", " - ", " * ", " / ", " % ", "+=", "-=", "*=", "/=", "++", "--", "(-", "= -", "return -", " -p_", " -l", " -t"]
+
+string l051CType(string s) =>
+    s == "i8" ? "int8_t" : s == "i16" ? "int16_t" : s == "i32" ? "int32_t" : s == "i64" ? "int64_t" : s == "u8" ? "uint8_t" : s == "u16" ? "uint16_t" : s == "u32" ? "uint32_t" : "uint64_t"
+
+string l051Function(string op, for string s) {
+    if op == "add" {
+        return "Grains f(Grains a, to Bags b) => a + b\n"
+    } else if op == "sub" {
+        return "Grains f(Grains a, to Bags b) => a - b\n"
+    } else if op == "addAssign" {
+        return "Grains f(Grains a, to Bags b) {\n    var x = a\n    x += b\n    return x\n}\n"
+    } else if op == "subAssign" {
+        return "Grains f(Grains a, to Bags b) {\n    var x = a\n    x -= b\n    return x\n}\n"
+    } else if op == "neg" {
+        return "Grains f(Grains a) => -a\n"
+    } else if op == "mulLeft" {
+        return $"Grains f(Grains a, by {s} k) => k * a\n"
+    } else if op == "mulRight" {
+        return $"Grains f(Grains a, by {s} k) => a * k\n"
+    } else if op == "div" {
+        return $"{s} f(Grains a, by Bags b) => a / b\n"
+    }
+    return "Grains f(Bags b) {\n    let x: Grains = b\n    return x\n}\n"
+}
+
+string l051Call(string op) {
+    if op == "neg" {
+        return "f(Grains(30))"
+    } else if op == "mulLeft" || op == "mulRight" {
+        return "f(Grains(3), by: 2)"
+    } else if op == "div" {
+        return "f(Grains(30), by: Bags(1))"
+    } else if op == "convert" {
+        return "f(Bags(2))"
+    }
+    return "f(Grains(30), to: Bags(1))"
+}
+
+string l051Source(string op, for string s) uses alloc =>
+    $"unit Grains(gr): {s}\nunit Bags(bag) = 10 gr\n\n{l051Function(op, for: s)}\nvoid main() {{\n    print($\"{{{l051Call(op)}}}\")\n}}\n"
+
+/// The signature line `f`'s definition must have: every unit and storage operand is the storage's C type
+string l051Signature(string op, for string s) uses alloc {
+    let c = l051CType(s)
+    if op == "neg" {
+        return $"{c} byn_main__f({c} p_a) {{"
+    } else if op == "mulLeft" || op == "mulRight" {
+        return $"{c} byn_main__f({c} p_a, {c} p_k) {{"
+    } else if op == "convert" {
+        return $"{c} byn_main__f({c} p_b) {{"
+    }
+    return $"{c} byn_main__f({c} p_a, {c} p_b) {{"
+}
+
+/// The checked calls `f`'s body must hold: the operation's helper, and the multiply by 10 that converts a `Bags` operand
+List<string> l051Helpers(string op, for string s) uses alloc {
+    var helpers = List<string>()
+    let conversion = $"byn_mul_{s}(p_b, 10, "
+    if op == "add" || op == "addAssign" {
+        helpers.append($"byn_add_{s}(")
+        helpers.append(conversion)
+    } else if op == "sub" || op == "subAssign" {
+        helpers.append($"byn_sub_{s}(")
+        helpers.append(conversion)
+    } else if op == "neg" {
+        helpers.append($"byn_neg_{s}(")
+    } else if op == "mulLeft" {
+        helpers.append($"byn_mul_{s}(p_k, p_a, ")
+    } else if op == "mulRight" {
+        helpers.append($"byn_mul_{s}(p_a, p_k, ")
+    } else if op == "div" {
+        helpers.append($"byn_div_{s}(")
+        helpers.append(conversion)
+    } else {
+        helpers.append(conversion)
+    }
+    return helpers
+}
+
+/// An empty string when `f`'s C in `c` satisfies L051 for `op` on storage `s`, else the counterexample
+string l051Verdict(string c, for string op, as string s) uses alloc {
+    let label = $"L051 counterexample: {op} on a `{s}` unit"
+    let signature = l051Signature(op, for: s)
+    var found = false
+    var body = StrBuf()
+    var inside = false
+    for line in goldenLines(goldenLf(c)) {
+        if !inside {
+            if line.startsWith($"{l051CType(s)} byn_main__f(") || line.startsWith("int") || line.startsWith("uint") {
+                if line.contains(" byn_main__f(") && line.endsWith("{") {
+                    return $"{label}: `f` is emitted as `{line}`, expected `{signature}`" if line != signature
+                    found = true
+                    inside = true
+                }
+            }
+            continue
+        }
+        break if line == "}"
+        continue if line.startsWith("#line ")
+        for bad in l051RawOperators() {
+            return $"{label}: `{line.trimmed()}` uses the unchecked C operator `{bad.trimmed()}`" if line.contains(bad)
+        }
+        body.append(line)
+        body.append("\n")
+    }
+    return $"{label}: no definition `{signature}` in the emitted C" if !found
+    let text = body.finish()
+    for helper in l051Helpers(op, for: s) {
+        return $"{label}: the body has no `{helper}…` call:\n{text}" if !text.contains(helper)
+    }
+    return ""
+}
+
+// L051: every unit operation on every integer storage type is emitted as the storage type's checked helper, its operands typed as the storage type
+test "L051: each unit operation on each integer storage type emits the storage type's checked helper, never an unchecked C operator" {
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    assert(failure == "")
+    let scratch = Path.combine(Path.fullPath("tmp"), "l051")
+    var programs: i64 = 0
+    var mismatch = ""
+    for s in l051Storages() {
+        for op in l051Ops() {
+            continue if op == "neg" && s.startsWith("u")
+            let root = Path.combine(scratch, $"{s}-{op}")
+            deleteWorkDir(root)
+            goldenWrite(root, for: "package.byn", as: "Package { name: \"local/l051\", version: \"0.1.0\" }\n")
+            goldenWrite(root, for: "src/app/main.byn", as: l051Source(op, for: s))
+            var args = List<string>()
+            args.append("build")
+            args.append("--emit-c")
+            let built = goldenChild(exe, by: args, at: root, from: List<u8>(), through: ref failure)
+            break if failure != ""
+            if built.exitCode != 0 {
+                mismatch = $"L051: {op} on a `{s}` unit: build --emit-c exits {built.exitCode}:\n{built.stderr}"
+                break
+            }
+            mismatch = l051Verdict(built.stdout, for: op, as: s)
+            break if mismatch != ""
+            programs += 1
+            deleteWorkDir(root)
+        }
+        break if mismatch != "" || failure != ""
+    }
+    print(mismatch) if mismatch != ""
+    print(failure) if failure != ""
+    assert(failure == "" && mismatch == "")
+    assert(programs == 68)
+}
+
+// L051: a C file that adds two unit values with a plain `+` is a counterexample
+test "L051: the check names a plain C operator and a missing conversion as counterexamples" {
+    let plain = "int64_t byn_main__f(int64_t p_a, int64_t p_b) {\n    return p_a + p_b * 10;\n}\n"
+    assert(l051Verdict(plain, for: "add", as: "i64").contains("unchecked C operator `+`"))
+    let unconverted = "int64_t byn_main__f(int64_t p_a, int64_t p_b) {\n    return byn_add_i64(p_a, p_b, byn_file_0, 6);\n}\n"
+    assert(l051Verdict(unconverted, for: "add", as: "i64").contains("byn_mul_i64(p_b, 10, "))
+    let wrapped = "byn_Grains byn_main__f(byn_Grains p_a) {\n    return byn_neg_i64(p_a, byn_file_0, 6);\n}\n"
+    assert(l051Verdict(wrapped, for: "neg", as: "i64").contains("no definition"))
+    let good = "int64_t byn_main__f(int64_t p_a, int64_t p_b) {\n#line 6 \"main.byn\"\n    return byn_add_i64(p_a, byn_mul_i64(p_b, 10, byn_file_0, 6), byn_file_0, 6);\n}\n"
+    assert(l051Verdict(good, for: "add", as: "i64") == "")
+}

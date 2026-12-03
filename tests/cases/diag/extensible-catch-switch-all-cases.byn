@@ -1,0 +1,15 @@
+union error extensible Fault {
+    a
+    b
+}
+
+i64 parse(i64 n) fails Fault {
+    fail .a if n == 0
+    fail .b if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    Fault.a => 1,
+    Fault.b => 2
+}

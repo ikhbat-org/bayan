@@ -1,0 +1,6 @@
+error BYN2412: `Fault` is extensible, so this `catch switch` needs a fallback arm
+
+  15 │ i64 handle(i64 n) => parse(n) catch switch {
+     │                                     ^^^^^^ no `_ => …` or `Fault e => …` arm
+     │
+  help: `Fault` may gain cases in a later version

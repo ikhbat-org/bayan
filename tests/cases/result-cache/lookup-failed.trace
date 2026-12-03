@@ -1,0 +1,7 @@
+openat(AT_FDCWD, "tests/cases/lex/gone.byn", O_RDONLY) = -1 ENOENT (No such file or directory)
+stat("runtime/gone.c", 0x7ffd00000000) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "src/gone.byn", 0x7ffd00000000, 0) = -1 ENOENT (No such file or directory)
+access("scripts/gone.sh", R_OK) = -1 ENOENT (No such file or directory)
+execve("tests/cases/lex/gone-tool", ["tests/cases/lex/gone-tool"], 0x7ffd00000000 /* 20 vars */) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "tests/cases/lex/a.byn", O_RDONLY) = 3
+close(3) = 0

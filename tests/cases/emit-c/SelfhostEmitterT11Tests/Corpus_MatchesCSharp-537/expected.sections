@@ -1,7 +1,7 @@
 == cases
 0 ((bynt_span_str){l0_script.v, 2})
-1 ((bynt_opt_millis){true, ((int64_t)INT64_C(60000))})
-2 ((int64_t)INT64_C(60000))
+1 ((bynt_opt_i64){true, byn_mul_i64(((int64_t)60), 1000000000, byn_file_0, 7)})
+2 byn_mul_i64(((int64_t)60), 1000000000, byn_file_0, 7)
 3 l1_bounded.out
 4 bynh_position(byn_str_position(l4_s, BYN_STR("\012", 1), 0, byn_file_0, 9))
 5 bynh_position(byn_str_last_position(l4_s, BYN_STR("\012", 1)))

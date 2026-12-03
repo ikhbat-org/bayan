@@ -1,0 +1,8 @@
+error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+
+  3 │ Uptime next(Uptime start) => start + 1
+    │                                      ^
+    │
+  help: write `1ns`
+    │ 3 │ Uptime next(Uptime start) => start + 1ns
+    │   │                                       ++
