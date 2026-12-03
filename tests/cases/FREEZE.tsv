@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	987
+cases	diag	988
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14210,6 +14210,7 @@ file	c6e36b508e1b4fec6b2575ea85a030fa4899bd9b	tests/cases/diag/assert-fails-miss
 file	4cb7c1f1ff2448820b6e582ffa7a8b1132756240	tests/cases/diag/assert-fails-other-set.diag
 file	5b7f0527079a64d0109272bf40d49828cb6fff91	tests/cases/diag/assert-not-bool.diag
 file	51b6bc33cc024188278dde61216202961dc98d38	tests/cases/diag/assignment-changes-state.diag
+file	6b93b72efdd60a7c1254ed4495b57d6b85f25a5a	tests/cases/diag/async-await-input.diag
 file	fe0652a6301527461ea25157aa65c53cea7fbd55	tests/cases/diag/bad-binary-operands.diag
 file	b3c1e7f8acf76b4c006885d4fbe6e970c67d5b28	tests/cases/diag/bad-unary-operand.diag
 file	bb6cc426829e2bc59d9fda222c3511d0ef0dde6d	tests/cases/diag/because-json-expose.diag

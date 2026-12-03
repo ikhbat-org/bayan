@@ -4,7 +4,6 @@
 # comment there is not listed here. One code per line: status (plan, reserved or retired), code, name (- when none),
 # note.
 # Seeded from docs/export/BAYAN-DIAGNOSTICS.md (commit 8d5e5c71). When a code gets a descriptor, delete its line.
-plan BYN1081 AsyncAwaitInput Error: `{0}` is not Bayān; run work at once with `scope { spawn … }` and `join()`. Plan docs/specs/027-concurrency/027-plan.md (Data / interfaces); spec 027 D6.
 plan BYN1082 IoThreadedInput Error: `#:io threaded` is now `#:io evented`. Plan docs/specs/027-concurrency/027-plan.md (Data / interfaces); spec 027 R12.
 plan BYN1083 UnknownIoDirective Error: `#:io {0}` is not an `Io` choice; write `evented` or `blocking`. Plan docs/specs/027-concurrency/027-plan.md (Data / interfaces); spec 027 R12.
 plan BYN1084 IoDirectiveMisplaced Error: `#:io` chooses the program's `Io`, so it belongs once, in the entry file. Plan docs/specs/027-concurrency/027-plan.md (Data / interfaces); spec 027 R12.

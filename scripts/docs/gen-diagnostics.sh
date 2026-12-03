@@ -34,7 +34,7 @@ for f in lexer/diagnostics parser/codes semantics/codes; do
   awk -v lex="$([ "$f" = lexer/diagnostics ] && echo 1 || echo 0)" '
     /^(public )?enum / { en = 1; n = 0; next }
     en && /^}/ { en = 0; next }
-    en { gsub(/[ \t]/, ""); if ($0 != "" && $0 !~ /^\/\//) { order[++n] = $0; ord[$0] = n } next }
+    en { sub(/[ \t]*\/\/.*/, ""); gsub(/[ \t]/, ""); if ($0 != "" && $0 !~ /^\/\//) { order[++n] = $0; ord[$0] = n } next }
     /^string codeText\(/ { fn = "code"; next }
     /^string messageFormat\(/ { fn = "msg"; next }
     /^bool isWarning\(/ { fn = "warn"; next }
