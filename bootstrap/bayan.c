@@ -223463,83 +223463,83 @@ byn_str byn_main__zigTestCache(byn_str p_root, int64_t p_count) {
     byn_str t7 = {0};
     byn_err t8 = {0};
     byn_err t9 = {0};
-#line 1797 "driver/cache.byn"
+#line 1798 "driver/cache.byn"
     l0_o = byn_path_combine(byn_path_combine(p_root, BYN_STR("zig", 3), byn_context), BYN_STR("o", 1), byn_context);
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
     t2 = INT64_C(0);
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
     t3 = p_count;
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
     for (;;) {
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
         if ((!(t2 < t3))) {
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
             goto break_1;
         }
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
         l1_i = t2;
-#line 1799 "driver/cache.byn"
+#line 1800 "driver/cache.byn"
         t5 = byn_strbuf_grow(byn_context);
-#line 1799 "driver/cache.byn"
+#line 1800 "driver/cache.byn"
         {
             byn_writer* w = &t5;
             w->file = byn_file_92;
-            w->line = 1799;
+            w->line = 1800;
             byn_w_str(w, BYN_STR("e", 1));
             byn_w_i64(w, (int64_t)(l1_i));
         }
-#line 1799 "driver/cache.byn"
+#line 1800 "driver/cache.byn"
         l4_entry = byn_path_combine(l0_o, byn_strbuf_str(t5), byn_context);
-#line 1800 "driver/cache.byn"
+#line 1801 "driver/cache.byn"
         t6 = (byn_err){ .code = byn_io_create_directory(l4_entry) };
-#line 1800 "driver/cache.byn"
+#line 1801 "driver/cache.byn"
         if ((!(t6.code == ((uint32_t)0)))) {
-#line 1800 "driver/cache.byn"
-            {
-                uint8_t wb[1024];
-                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1800};
-                byn_writer* w = &wv;
-                byn_w_str(w, BYN_STR("cannot create ", 14));
-                byn_w_str(w, l4_entry);
-                byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1800);
-            }
-        }
-#line 1801 "driver/cache.byn"
-        t7 = byn_path_combine(l4_entry, BYN_STR("main.o", 6), byn_context);
-#line 1801 "driver/cache.byn"
-        t8 = (byn_err){ .code = bynh_io_write_file(t7, bynh_str_bytes(BYN_STR("x", 1))) };
-#line 1801 "driver/cache.byn"
-        if ((!(t8.code == ((uint32_t)0)))) {
 #line 1801 "driver/cache.byn"
             {
                 uint8_t wb[1024];
                 byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1801};
                 byn_writer* w = &wv;
-                byn_w_str(w, BYN_STR("cannot write in ", 16));
+                byn_w_str(w, BYN_STR("cannot create ", 14));
                 byn_w_str(w, l4_entry);
                 byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1801);
             }
         }
 #line 1802 "driver/cache.byn"
-        t9 = (byn_err){ .code = byn_fs_set_modified(l4_entry, ((byn_time){byn_mul_i64(byn_add_i64(INT64_C(1609459200), byn_mul_i64(l1_i, INT64_C(3600), byn_file_92, 1804), byn_file_92, 1804), INT64_C(1000000000), byn_file_92, 1804)})) };
+        t7 = byn_path_combine(l4_entry, BYN_STR("main.o", 6), byn_context);
 #line 1802 "driver/cache.byn"
-        if ((!(t9.code == ((uint32_t)0)))) {
-#line 1805 "driver/cache.byn"
+        t8 = (byn_err){ .code = bynh_io_write_file(t7, bynh_str_bytes(BYN_STR("x", 1))) };
+#line 1802 "driver/cache.byn"
+        if ((!(t8.code == ((uint32_t)0)))) {
+#line 1802 "driver/cache.byn"
             {
                 uint8_t wb[1024];
-                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1805};
+                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1802};
+                byn_writer* w = &wv;
+                byn_w_str(w, BYN_STR("cannot write in ", 16));
+                byn_w_str(w, l4_entry);
+                byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1802);
+            }
+        }
+#line 1803 "driver/cache.byn"
+        t9 = (byn_err){ .code = byn_fs_set_modified(l4_entry, ((byn_time){byn_mul_i64(byn_add_i64(INT64_C(1609459200), byn_mul_i64(l1_i, INT64_C(3600), byn_file_92, 1805), byn_file_92, 1805), INT64_C(1000000000), byn_file_92, 1805)})) };
+#line 1803 "driver/cache.byn"
+        if ((!(t9.code == ((uint32_t)0)))) {
+#line 1806 "driver/cache.byn"
+            {
+                uint8_t wb[1024];
+                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1806};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("cannot stamp ", 13));
                 byn_w_str(w, l4_entry);
-                byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1805);
+                byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1806);
             }
         }
     continue_2:;
-#line 1798 "driver/cache.byn"
+#line 1799 "driver/cache.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
-#line 1807 "driver/cache.byn"
+#line 1808 "driver/cache.byn"
     return l0_o;
 }
 #line 223546 "main.c"
@@ -223552,27 +223552,27 @@ byn_str byn_main__t9KilledCompiler(byn_str p_root) {
     bynt_list_str t4 = {0};
     byn_err t5 = {0};
     byn_process t6 = {0};
-#line 1910 "driver/cache.byn"
+#line 1911 "driver/cache.byn"
     l0_cc = byn_path_combine(p_root, BYN_STR("cc", 2), byn_context);
-#line 1911 "driver/cache.byn"
+#line 1912 "driver/cache.byn"
     t1 = (byn_err){ .code = bynh_io_write_file(l0_cc, bynh_str_bytes(BYN_STR("#!/bin/sh\012kill -9 $$\012", 21))) };
-#line 1911 "driver/cache.byn"
+#line 1912 "driver/cache.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
-#line 1911 "driver/cache.byn"
+#line 1912 "driver/cache.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1911};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1912};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot write ", 13));
             byn_w_str(w, l0_cc);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1911);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1912);
         }
     }
-#line 1912 "driver/cache.byn"
+#line 1913 "driver/cache.byn"
     t3 = ((bynt_arr2_str){{BYN_STR("+x", 2), l0_cc}});
-#line 1912 "driver/cache.byn"
+#line 1913 "driver/cache.byn"
     t4 = byn_main__boundList(((bynt_span_str){t3.v, 2}));
-#line 1912 "driver/cache.byn"
+#line 1913 "driver/cache.byn"
     {
         int64_t detail = 0;
         byn_process proc = {0};
@@ -223583,21 +223583,21 @@ byn_str byn_main__t9KilledCompiler(byn_str p_root) {
         if (t5.code == UINT32_C(11)) t5.p.e11.after = (int64_t)detail;
         if (t5.code == UINT32_C(11)) { t5.p.e11.stdout_ = proc.out; t5.p.e11.stderr_ = proc.err; }
     }
-#line 1912 "driver/cache.byn"
+#line 1913 "driver/cache.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
-#line 1912 "driver/cache.byn"
+#line 1913 "driver/cache.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1912};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_92, 1913};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot chmod ", 13));
             byn_w_str(w, l0_cc);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1912);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_92, 1913);
         }
     }
-#line 1912 "driver/cache.byn"
-    l2__ = t6;
 #line 1913 "driver/cache.byn"
+    l2__ = t6;
+#line 1914 "driver/cache.byn"
     return l0_cc;
 }
 #line 223604 "main.c"
