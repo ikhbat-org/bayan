@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-03 — 027 T1–T6: concurrency spec revision 0027, docs only (`worker-p027-docs`).**
+  - T1 prerequisites, re-run at 959b686cd: all pass. `public union error extensible IoError` is at `src/semantics/builtins.byn:60` (spec 026); `028-spec.md` and `028-tasks.md` say `Status: done` (`028-plan.md` still says draft); BYN1081–BYN1084, BYN6009–BYN6013 and BYN3220 appear in neither `docs/DIAGNOSTICS.md` nor `src/`; `docs/laws/` has no L059–L065 file and `docs/laws/README.md` no row. BYN2833 is left to spec 029.
+  - T2: ten `plan` rows in `docs/diagnostics-allocated.txt` with the plan's names and draft messages; `L059–L065 | 027 concurrency` reserved in `docs/laws/README.md`.
+  - T3: `docs/revisions/0027-concurrency.md`; header docs say `Revisions applied: 0001–0027`.
+  - T4, T5: SPEC §13 rewritten as §13.1–§13.8 with the companion edits. Built-in error numbers chosen for T32: `IoError` 1–13 (`closed` 12, `lineTooLong` 13), `Utf8Error` 14, `ParseError` 15–16, `DeadlineError` 17, `ChannelError` 18, user variants from 19.
+  - T6: `docs/bayan-concurrency.md` §12 (Blocking panic names the blocked fiber and its operation; `--script` writes no `#:io`) and the `std.fiber` and `std.process` rows of `docs/bayan-library-tiers.md`.
+
 - **2026-12-02 — ci 46829388485 on dev e83fc2634: four failure causes fixed (`fix/028-t5-goldens`, `fix/020-bar-test-env`, `fix/019-linux-driver-bound`).**
   - Golden shards on all three OSes: 8 frozen `cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput` cases (124, 129–133, 135, 137) still expected `bynt_opt_millis` and `<n> ms`, and `sem/SelfhostSemanticsT17Tests/ExpressionMatches-62` still expected BYN2022 for `kg`; T49d had only regenerated files naming `Millis`. Regenerated from the tree, one DIVERGENCES row each (Q1309; spec 028 R17, R4), FREEZE rows rewritten; DIVERGENCES and expected files in separate commits (pre-commit, spec 019 R14). T5 class 761/761, T17-62 pass, all laws hold.
   - `scripts/ci/result-cache-bar.test.sh` failed on CI only: CI exports `GITHUB_RUN_ID`, which suffixed the two-parts row; the test now unsets it.
