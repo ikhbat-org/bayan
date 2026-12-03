@@ -100,8 +100,8 @@ check "a work dir older than 24 h is swept" "$([ -e "$d/t7/baseline-stale" ] && 
 check "a recent work dir is kept" "$([ -e "$d/t7/baseline-fresh" ] && echo yes || echo no)" yes
 
 # bench/micro and runner --diff need a current bayan: BAYAN_TEST_BIN, else the bootstrap build, else BAYAN_EXE.
-# None of them is a failure, not a skip; BENCH_SKIP_BAYAN=1 skips on purpose.
-mb=${BAYAN_TEST_BIN:-tmp/bootstrap-build/bayan-stage1}
+# Finding none of them is a failure, not a skip; BENCH_SKIP_BAYAN=1 skips on purpose.
+mb0=${BAYAN_TEST_BIN:-tmp/bootstrap-build/bayan-stage1}; mb=$mb0
 [ -x "$mb" ] || mb=${BAYAN_EXE:-}
 if [ -n "$mb" ] && [ -x "$mb" ]; then
     out=$("$mb" run bench/micro/main.byn -- --dir "$d/no-such-dir" 2>"$d/micro.err")
@@ -116,7 +116,7 @@ if [ -n "$mb" ] && [ -x "$mb" ]; then
 elif [ "${BENCH_SKIP_BAYAN:-}" = 1 ]; then
     echo "skip bench/micro and runner --diff checks: BENCH_SKIP_BAYAN=1"
 else
-    check "a bayan for the micro and runner checks (BAYAN_TEST_BIN, $mb, BAYAN_EXE)" "missing" "present"
+    check "a bayan for the micro and runner checks ($mb0, BAYAN_EXE)" "missing" "present"
 fi
 
 printf '#!/bin/sh\n[ "$1" = --out ] && echo "%s/stub"\n' "$PWD/$d" > "$d/okbuild"
