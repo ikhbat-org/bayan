@@ -102,6 +102,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T23 `bayan new --script` writes no `#:io` — files: `src/driver/scaffold.byn` (`scaffoldScript`, line 32),
   `tests/cases/new/script.tree` — covers: R12 — done when: `script.tree` loses its `#:io threaded` line and nothing
   else — after: T19
+  built
 
 ## Runtime core (plan T3)
 - [ ] T24 Per-fiber state inventory — files: `docs/bayan-progress-log.md` — covers: R2, R12c — done when: every

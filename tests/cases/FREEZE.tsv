@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	988
+cases	diag	992
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -9177,10 +9177,10 @@ file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/SelfhostDriverT2Te
 file	5d767b02c1709d1c5d4d2e4050a94c556289d55a	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-11/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-11/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-12/expected.exitcode
-file	2bef603392c3c4f1cd9281b2273e40ef7c3d7cb3	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-12/expected.stderr
+file	0875c156e39e18bc04a39dd1ecfc8ad73236bc2b	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-12/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-12/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-13/expected.exitcode
-file	a00b1175d81c339462ae0c57c751080eb2396f01	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-13/expected.stderr
+file	e244dc61d7ae003bfc343d7ef73b713193904eb9	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-13/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-13/expected.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-2/expected.exitcode
 file	c79ca163730935ad48fd59ba8d908fcde7187b2a	tests/cases/cli/SelfhostDriverT2Tests/ArgumentErrorsAsCliApp-2/expected.stderr
@@ -14518,10 +14518,14 @@ file	902ed03edd43fe3db88c3874137d57dfd6d5f38d	tests/cases/diag/invalid-exit-code
 file	e77bbabb553ec7ce4c1f8fdec4788c01397a2262	tests/cases/diag/invalid-main-signature.diag
 file	673d16ab0fd2de2c5d0c664ece2099b40f50ecb0	tests/cases/diag/invalid-map-key.diag
 file	897473aaf45e68b9e2d8a8e317901468b4891651	tests/cases/diag/io-create-directory-needs-fs.diag
+file	aeb6b1b84399efc42420fd061354df8872a6e630	tests/cases/diag/io-directive-duplicate.diag
+file	1146bc15d7d8134ab4551222cbb896da1af364cb	tests/cases/diag/io-directive-in-library/main.diag
+file	3676523040bd9ca0e44bccbb101a9535db8a35c9	tests/cases/diag/io-directive-unknown.diag
 file	49a2f6f0f984f0dee3830d3837e3fc834e1b6417	tests/cases/diag/io-read-escapes-context.diag
 file	f73c2e8468ff2e9341cba9e1917c6787a9ea7e6a	tests/cases/diag/io-remove-directory-needs-fs.diag
 file	c249f6bfd204d77fb541b2dcdf8d8d4ddbb63f07	tests/cases/diag/io-remove-needs-fs.diag
 file	593cdcb41543f7485b50d07e1fcfd0d63546a8f6	tests/cases/diag/io-run-named.diag
+file	bf6736ed4df6cc04c62be6e98eb59f7a96e97a91	tests/cases/diag/io-threaded-input.diag
 file	211140ea5e270d33a0657f727ae9ab8c8c4183cd	tests/cases/diag/io-unknown-member-suggests-directory.diag
 file	82eab087611db3f0e7074d1f7b9d6161ac31309a	tests/cases/diag/jump-out-of-defer.diag
 file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop.diag
@@ -47406,7 +47410,7 @@ file	17230cb1ac8195eec7f49a202c96d99b6f55b3ae	tests/cases/manifest/unknown-field
 file	07f2e2825795521757d33be2f441c5d7f44e2376	tests/cases/manifest/valid.diag
 file	9d0ec8e40ddc093246f2f5a755f4e51207531a33	tests/cases/new/app.tree
 file	6c620b54cfc88c2910f39fa3359a12cb98cd9bac	tests/cases/new/lib.tree
-file	e64e8206bd28f3975054a28411630eea727f1289	tests/cases/new/script.tree
+file	ec030d73344be829dadd1c20884ec0515e82151a	tests/cases/new/script.tree
 file	ae893c5fd0656d139e936590848045a0a04171a0	tests/cases/out/dist.tree
 file	1a83e05f54bb8fea25c28cdd6ffe8282c3eef191	tests/cases/out/out.tree
 file	04bf9ce1197b03578343ac6c73df73fa0661e408	tests/cases/out/results-fail.json
