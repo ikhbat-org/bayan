@@ -75,10 +75,10 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T14 `defer canceling` — files: `src/parser/stmts2.byn` (`parseDefer`, lines 143, 157),
   `tests/cases/parse/defer-canceling.{byn,ast}` (new) — covers: R6, D3 — done when: `canceling` after `defer` is
   contextual; `parse/defer-family.ast` unchanged — after: T9
-- [ ] T15 Register BYN1081 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1081.md` (new) — covers: R14, D6 —
+- [x] T15 Register BYN1081 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1081.md` (new) — covers: R14, D6 —
   done when: the code has `// target: 19xx input form`; the page has a before and after example; its case is
   `diag/async-await-input` (T16) — lands with: T16
-- [ ] T16 BYN1081 for `async`/`await` — files: `src/parser/recover.byn` (`reservedKeyword`, line 515),
+- [x] T16 BYN1081 for `async`/`await` — files: `src/parser/recover.byn` (`reservedKeyword`, line 515),
   `tests/cases/diag/async-await-input.{byn,diag}` (new) — covers: D6 — done when: `async` and `await` report BYN1081;
   other reserved words keep BYN0012 — after: T9
 - [ ] T17 Register BYN1082–BYN1084 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1082.md` (new) — covers:
