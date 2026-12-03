@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	988
+cases	diag	989
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14290,6 +14290,7 @@ file	b901c1e9cecead25b3353565722c15276bff7a1f	tests/cases/diag/count-name-exempt
 file	a1b7bd9d49fc8dd8890eb819fa61f50b1a282052	tests/cases/diag/count-name.diag
 file	cbea9b102b98a8c3a359f5302c27bbc9f3e541e1	tests/cases/diag/csharp-name-declared.diag
 file	e776701a8c6a3ba6c2a83de27f7032cd02237c62	tests/cases/diag/default-reads-field.diag
+file	067d1a603493ff192397e9f8d3c5d5fc56430a2f	tests/cases/diag/defer-canceling-unsupported.diag
 file	2dba2faeea85a1a9e293c6668c3a723956e8087a	tests/cases/diag/defer-declaration-body.diag
 file	b01d0a72d3722a7ec8aad2533dde263adc28ec6d	tests/cases/diag/defer-failing-without-fails.diag
 file	559a5a05c0fd2112a4477c151b256eff1173e348	tests/cases/diag/distinct-bare-literal.diag

@@ -649,8 +649,10 @@ ModId t9Create(ref Ctx c) {
         from: t9One("path", as: prim(.string)),
         at: "Rt.Internal.createExclusive",
     )
-    // `lockFile` (blocks) and `tryLockFile`: true when this process now holds the lock (until it exits), false when another
-    // process holds it (`tryLockFile` only), null when the lock does not hold (Windows, or a file system such as WSL drvfs).
+    // `lockFile` (blocks) and `tryLockFile`: true when this process now holds the lock (until it exits), false when any other
+    // holder has it, including an earlier `lockFile`/`tryLockFile` of the same path in this process (`tryLockFile` only),
+    // null when the lock does not hold (Windows, or a file system such as WSL drvfs). A second `lockFile` of a path this
+    // process holds blocks forever, so callers take each lock once.
     let _ = t9Make(
         ref c,
         by: m,
