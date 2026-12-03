@@ -2064,10 +2064,21 @@ void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, c
 
 #ifdef BYN_ALLOC_STATS
 /* Plan 025 pass 2 counters, compiled in only with -DBYN_ALLOC_STATS. alloc_* count General's resize calls: calls, the
- * bytes asked for (new_size, summed) and the peak of the live bytes (each call adds new_size - old_size; a block handed
- * back through byn_release is not subtracted, its size being unknown). arena_* count arena bump calls and their bytes
- * (rounded to 16). At exit one line is appended to the file named by $BYN_ALLOC_STATS_OUT, else written to stderr, with
- * the fields alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes (no header line). */
+ * bytes asked for (new_size, summed) and the peak of the live bytes. Live bytes are the allocator's usable block sizes
+ * (malloc_size, malloc_usable_size, _msize: at least the bytes asked for): a resize adds the new block's and subtracts
+ * the old one's, byn_release subtracts the block it frees. arena_* count arena bump calls and their bytes (rounded to
+ * 16). At exit one line is appended to the file named by $BYN_ALLOC_STATS_OUT, else written to stderr, with the fields
+ * alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes (no header line). */
+#if defined(__APPLE__)
+size_t malloc_size(const void* p); /* <malloc/malloc.h>, which does not build under this file's feature macros */
+#define byn_stats_block_size(p) ((int64_t)malloc_size(p))
+#elif defined(_WIN32)
+#include <malloc.h>
+#define byn_stats_block_size(p) ((int64_t)_msize(p))
+#else
+size_t malloc_usable_size(void* p); /* <malloc.h> (glibc, musl) */
+#define byn_stats_block_size(p) ((int64_t)malloc_usable_size(p))
+#endif
 static int64_t byn_stats_alloc_calls, byn_stats_alloc_bytes, byn_stats_live, byn_stats_peak, byn_stats_arena_calls, byn_stats_arena_bytes;
 static bool byn_stats_hooked;
 
@@ -2093,11 +2104,14 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
     byn_stats_hook();
     byn_stats_alloc_calls++;
     byn_stats_alloc_bytes += new_size;
-    byn_stats_live += new_size - (old ? old_size : 0);
-    if (byn_stats_live > byn_stats_peak) byn_stats_peak = byn_stats_live;
+    if (old) byn_stats_live -= byn_stats_block_size(old);
 #endif
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
+#ifdef BYN_ALLOC_STATS
+    byn_stats_live += byn_stats_block_size(p);
+    if (byn_stats_live > byn_stats_peak) byn_stats_peak = byn_stats_live;
+#endif
     return p;
 }
 
@@ -2105,7 +2119,11 @@ byn_alloc byn_general = {byn_general_resize};
 byn_alloc* byn_context = &byn_general;
 
 void byn_release(byn_alloc* from, void* p) {
-    if (from == &byn_general) free(p);
+    if (from != &byn_general) return;
+#ifdef BYN_ALLOC_STATS
+    if (p) byn_stats_live -= byn_stats_block_size(p);
+#endif
+    free(p);
 }
 
 typedef struct byn_chunk {
