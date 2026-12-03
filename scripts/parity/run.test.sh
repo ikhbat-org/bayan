@@ -72,11 +72,27 @@ rc=0; out=$(bash "$root/scripts/parity/run.sh" cli-record-fixture --record 2>&1)
 [ "$out" = "parity: the expected files of the cli-* tools are frozen from the C# CLI at v0.3.2 and are not re-recorded" ] \
   || fail "--record of a cli-* tool printed: $out"
 { [ "$(ls "$cli/one/expected")" = stdout ] && [ "$(cat "$cli/one/expected/stdout")" = old ]; } || fail "--record of a cli-* tool changed expected/"
-# git run in a cli-* work directory stops at its parent: it never finds the checkout's .git (020 wp1 undeclared).
+# git run in a cli-* work directory stops at its parent: it never finds the checkout's .git (020 wp1 undeclared). Only
+# run.sh's ceiling may stop it: the caller's is unset, git must be there, and a control run in the same directory without
+# the ceiling finds the enclosing checkout.
+command -v git > /dev/null || fail "git is not on PATH: the cli-* ceiling check needs it"
 printf '#!/bin/sh\ngit rev-parse --is-inside-work-tree > "%s/git" 2>&1 || echo outside >> "%s/git"\n' "$t" "$t" > "$t/impl.sh"
-rm -f "$t/git"
-bash "$root/scripts/parity/run.sh" cli-record-fixture --impl "bash $t/impl.sh" one > /dev/null || true
-[ "$(tail -n 1 "$t/git" 2>/dev/null)" = outside ] || fail "git in a cli-* parity work directory found a repository above it: $(cat "$t/git" 2>/dev/null)"
+ceiled() {  # $1: BAYAN_PARITY_DIR ("" for none), $2: the work directory run.sh leaves
+  rm -f "$t/git"
+  if [ -n "$1" ]; then
+    env -u GIT_CEILING_DIRECTORIES BAYAN_PARITY_DIR="$1" bash "$root/scripts/parity/run.sh" cli-record-fixture --impl "bash $t/impl.sh" one > /dev/null || true
+  else
+    env -u GIT_CEILING_DIRECTORIES bash "$root/scripts/parity/run.sh" cli-record-fixture --impl "bash $t/impl.sh" one > /dev/null || true
+  fi
+  { [ "$(tail -n 1 "$t/git" 2>/dev/null)" = outside ] && grep -q "not a git repository" "$t/git"; } \
+    || fail "git in a cli-* parity work directory (BAYAN_PARITY_DIR '$1') found a repository above it: $(cat "$t/git" 2>/dev/null)"
+  [ "$(cd "$2" && env -u GIT_CEILING_DIRECTORIES git rev-parse --is-inside-work-tree 2>&1)" = true ] \
+    || fail "control: git without the ceiling in $2 found no repository"
+}
+ceiled "" "$root/tmp/parity/cli-record-fixture/one/work"
+# A relative BAYAN_PARITY_DIR is made absolute before it is the ceiling: git ignores a relative one.
+rm -rf "$t/rel"
+(cd "$root" && ceiled tmp/parity-test/rel "$t/rel/cli-record-fixture/one/work")
 rm -rf "$cli"
 # Masks (spec 019 T25): a time, a staging key and the .NET text after `bayan: cannot …` read the same whatever their value;
 # a time inside a word, a key with a 33rd hex digit and a `bayan: cannot` line without a path or name stay exact.
