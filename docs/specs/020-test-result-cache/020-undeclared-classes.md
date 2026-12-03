@@ -201,6 +201,18 @@ Needs decision:
   | /.git, /HEAD, /build.zig, /package.byn | 5 | 0 | 1 |
   | /opt, /xdg, /elsewhere | 5 | 0 | 1 |
 
+## wp1 rerun after the 86ddf3bb2 rows (560d9708b, 2026-12-03)
+
+| Part | UNDECLARED at 04ac3c621 | UNDECLARED at 560d9708b |
+| --- | --- | --- |
+| scripts | 18 | 17, all deliberate-symlink tests (owner pick 4(b): they stay UNDECLARED until the verifier records link targets) |
+| parity | 16 | 0 |
+| runtime | 1 | 0 |
+
+The result-cache tests passed (19), and the recorder is proven. Two untraced reruns failed. Neither is a recorder problem; both are dev regressions from plan 026:
+- **parity `cli-cache`** (macOS too): `a-second-worktree-compiles-nothing`, `cache-stats-and-clean-cache` (`scripts:  0` expected, got 1) and `moving-a-project-keeps-its-cache-hits`. Project build keys and manifests are stored in `cache/v1/scripts`, and the key includes the project's root path, so `cache stats` counts them and a moved project or a second worktree adds entries. The fix goes to the review fix branch for `ab4a542..0fecebbb8`.
+- **runtime `executable-path.c`** (Linux only, exit 139): the test defined `_POSIX_C_SOURCE` alone. glibc then hides `realpath`, so its implicit `int` return truncated the pointer. Fixed on `fix/exe-path-test-realpath` (`_XOPEN_SOURCE 700`), merged into dev; it passes on wp1 Debian and macOS.
+
 ## Needs decision
 
 - Golden part verification: decided (b), shard it (2026-12-02). Done above: all four shards finish inside the timeout with WSL under its cap.
