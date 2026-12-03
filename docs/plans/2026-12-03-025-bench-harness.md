@@ -1,4 +1,4 @@
-# Plan 024: benchmark harness (tasklist T11)
+# Plan 025: benchmark harness (tasklist T11)
 
 Status: draft
 Release: unscheduled
