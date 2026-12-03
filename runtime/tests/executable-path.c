@@ -1,7 +1,7 @@
 /* byn_rt_executable_path in this driver: true, a path ending in the driver's own name, absolute (on POSIX `/` first and
  * equal to realpath(argv[0])), and true again with a NULL `out`. Prints "ok", else one line per failed check. */
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
-#define _POSIX_C_SOURCE 200809L /* realpath under -std=c11 */
+#if !defined(_WIN32) && !defined(_XOPEN_SOURCE)
+#define _XOPEN_SOURCE 700 /* realpath under -std=c11: glibc hides it under _POSIX_C_SOURCE alone */
 #endif
 #include "bayan-rt.h"
 #include <stdio.h>
