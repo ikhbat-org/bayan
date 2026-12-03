@@ -34,11 +34,11 @@ template: docs
 <p>Omitting <code>uses alloc</code> is a compile error (BYN6002). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> works today.</p>
 
 <h2 id="units">Units</h2>
-<p><strong>Planned.</strong> The specification has units as types with literal suffixes; the compiler does not parse <code>unit</code> declarations yet.</p>
-<pre><code class="byn">unit Seconds(s): i64
-unit Millis(ms) = Seconds / 1000
+<p>A unit is a number type with a literal suffix. The six time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>) and <code>Duration</code> come with the language; declare your own with <code>unit</code>.</p>
+<pre><code class="byn">unit Grams(g): i64
+unit Kilograms(kg) = 1000 g
 
-let t = 2s + 500ms        // Millis 2500: conversion goes to the finer unit
+let t = 2s + 500ms                // Milliseconds 2500: conversion goes to the finer unit
 let whole = t.floor&lt;Seconds&gt;()   // going coarser names its rounding</code></pre>
 <p>Mixing units is a compile error. A bare <code>0</code> never becomes a unit value; write <code>0g</code>. Units are erased at run time.</p>
 

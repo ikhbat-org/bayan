@@ -91,14 +91,12 @@ let q: Qty = 0</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>A <em>unit</em> is a distinct type with arithmetic and a literal suffix:</p>
-<pre><code class="byn">unit Seconds(s): i64
-unit Millis(ms) = Seconds / 1000
-unit Bytes(B): i64
-unit KiB = 1024 B
+<pre><code class="byn">unit Bytes(B): i64
+unit KiB(KiB) = 1024 B
 
-let t = 2s + 500ms          // Millis 2500
-let billed: Minutes = duration.ceiling()</code></pre>
-<note>Planned: units are not in the compiler; a <code>unit</code> line is a syntax error. Mixing units is an error. A value converts without a cast only to a finer unit (<code>2s + 500ms</code>); coarser needs a named rounding, <code>t.floor&lt;Seconds&gt;()</code>, <code>t.ceiling&lt;Seconds&gt;()</code> or <code>t.rounded&lt;Seconds&gt;()</code> (BYN3205 if omitted). A bare literal never takes a unit, <code>0</code> included (BYN3203). Units vanish at run time and print as value and symbol (<code>524288 B</code>); counts such as <code>s.length</code> stay plain <code>i64</code>.</note>
+let t = 2s + 500ms          // Milliseconds 2500
+let billed = t.ceiling&lt;Minutes&gt;()</code></pre>
+<note>The six time units (<code>Nanoseconds</code> … <code>Hours</code>, suffixes <code>ns us ms s min h</code>) and <code>Duration</code> (= <code>Nanoseconds</code>) are in <code>core</code>, with no <code>import</code>. Mixing units is an error. A value converts without a cast only to a finer unit (<code>2s + 500ms</code>); coarser needs a named rounding, <code>t.floor&lt;Seconds&gt;()</code>, <code>t.ceiling&lt;Seconds&gt;()</code> or <code>t.rounded&lt;Seconds&gt;()</code> (BYN3205 if omitted). A bare literal never takes a unit, <code>0</code> included (BYN3203). Units vanish at run time and print as value and symbol (<code>524288 B</code>); counts such as <code>s.length</code> stay plain <code>i64</code>.</note>
 
 <h2 id="collections">Arrays, spans and collections</h2>
 <div class="tablewrap"><table>
