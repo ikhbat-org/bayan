@@ -258,6 +258,14 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
             }
+        case .scopeStmt(let n):
+            for a in n.value.attributes {
+                bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
+            }
+        case .shieldStmt(let n):
+            for a in n.value.attributes {
+                bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
+            }
         case .emptyStmt(let n):
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)

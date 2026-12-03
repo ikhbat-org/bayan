@@ -221,10 +221,19 @@ struct ModeEntry {
     i64  start
 }
 
+/// A `#:` directive line at the top of a file, which stays trivia: `span` covers `#:` to the line end (without
+/// `\r`) and `text` is what follows `#:` (`io evented` for `#:io evented`).
+public struct Directive {
+    public TextSpan span
+    public string   text
+}
+
 /// The tokens and diagnostics of one source, and the lexer's state while it runs; the last token is `endOfFile`.
 public struct LexResult {
     public SourceText       source
     public List<Diagnostic> diagnostics
+    /// The `#:` directives in source order.
+    public List<Directive>  directives = []
     /// `maxInterpolationDepth + 1` entries; `modes[depth]` is the current one.
     List<ModeEntry>         modes
     i64                     depth
@@ -418,9 +427,17 @@ public struct LexResult {
                 }
                 tokenFlags |= triviaBefore
             } else if b == '#' && tokens.length == 0 && (peek(1) == '!' || peek(1) == ':') && isAtLineStart() {
-                // Script shebang and `#:` directives at the top of a file.
+                // Script shebang and `#:` directives at the top of a file; each directive is recorded for the parser.
+                let start = pos
                 while pos < source.bytes.length && source.bytes[pos] != '\n' {
                     advanceCodePoint(allowBidi: false)
+                }
+                if source.bytes[start + 1] == ':' {
+                    let end = pos > start && source.bytes[pos - 1] == '\r' ? pos - 1 : pos
+                    directives.append(Directive {
+                        span: TextSpan.fromBounds(start, until: end),
+                        text: source.getText(TextSpan.fromBounds(start + 2, until: end)),
+                    })
                 }
                 tokenFlags |= triviaBefore
             } else {

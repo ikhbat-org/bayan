@@ -1,0 +1,15 @@
+unit Grams(g): i64
+unit Kilograms(kg) = 1000 g
+
+void main() {
+    let dates = 250g
+    let flour: Grams = 2kg
+    let iftar = dates + flour
+    print($"{iftar}")
+    print($"{iftar.rounded<Kilograms>()}")
+
+    let fast: Duration = 13h + 45min
+    print($"{fast.floor<Hours>()}")
+    print($"{fast > 12h}")
+    print($"{1500ms}")
+}
