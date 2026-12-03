@@ -25,7 +25,9 @@
 #
 # --diff: the gate over two such TSV files, rows matched by os and workload (the last row of a pair wins). It fails
 # (exit 1) when alloc_calls, alloc_bytes or text_bytes is more than 5% higher, or strace_io_syscalls more than 10%;
-# a non-numeric value (NA, ERR) or a column missing on either side skips that column. Every other numeric column is
+# a gated column that is NA on both sides is skipped; any other non-numeric value (NA or ERR on one side, ERR on both,
+# a column missing from the old file) fails it, so a lost measurement cannot turn the gate off quietly (a new column
+# needs a rebaseline). Every other numeric column is
 # printed as `report` and never fails. Lines: `<worse|ok|skip|report>\t<os>\t<workload>\t<column>\t<old>\t<new>\t<change>`,
 # and `only-old` or `only-new\t<os>\t<workload>` for a row in one file only (not a failure). Exit 2 on a usage error or a
 # file that cannot be read or has no os and workload columns.
@@ -67,7 +69,10 @@ diff_tsv() {
                     c = name["n", i]
                     if (c == "commit" || c == "os" || c == "workload") continue
                     nv = val["n", k, c]; ov = (("o", c) in at) ? val["o", k, c] : "NA"
-                    if (!num(ov) || !num(nv)) { if (c in lim) print "skip\t" ow[1] "\t" ow[2] "\t" c "\t" ov "\t" nv "\t-"; continue }
+                    if (!num(ov) || !num(nv)) {
+                        if (!(c in lim)) continue
+                        st = ov == "NA" && nv == "NA" ? "skip" : "worse"; if (st == "worse") bad = 1
+                        print st "\t" ow[1] "\t" ow[2] "\t" c "\t" ov "\t" nv "\t-"; continue }
                     ch = ov == 0 ? (nv == 0 ? "+0.0%" : "was 0") : sprintf("%+.1f%%", (nv - ov) * 100 / ov)
                     if (!(c in lim)) { print "report\t" ow[1] "\t" ow[2] "\t" c "\t" ov "\t" nv "\t" ch; continue }
                     if ((nv - ov) * 100 > lim[c] * ov) { st = "worse"; bad = 1 } else st = "ok"
