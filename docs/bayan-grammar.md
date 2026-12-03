@@ -1,6 +1,6 @@
 # Bayān grammar guide
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.3 (matches `bayan --version`)
 Revisions applied: 0001–0027
 
 How to name things the way the standard library does. This is the developer-facing companion to [SPEC §5](bayan-spec.md) (naming and morphology). SPEC §5.2 holds the full pattern table and contracts; this guide tells you which pattern to pick.
@@ -183,7 +183,7 @@ public bool isEmpty => lines.isEmpty
 test "bounds" (i32 input, bool valid) { … }
 ```
 
-- Fields, parameters, return types and union and state payloads put the type first (`timeout(Millis after)`); `void` marks a function that returns nothing. Visibility (`public`, `static`) leads the whole declaration. A particle leads its parameter like `ref` does: `by Carrier carrier`.
+- Fields, parameters, return types and union and state payloads put the type first (`timeout(Duration after)`); `void` marks a function that returns nothing. Visibility (`public`, `static`) leads the whole declaration. A particle leads its parameter like `ref` does: `by Carrier carrier`.
 - Local bindings put the name first: `let`/`var` already lead, and the name is what the reader scans for.
 - The name-first declaration forms are input forms that `bayan format` rewrites ([BYN1043](diagnostics/BYN1043.md)): `f() -> T` → `T f()`, `f(x: T)` → `f(T x)`, field `x: T` → `T x`, payload `case(x: T)` → `case(T x)`. In a function body, `Grams w = 0g` → `let w: Grams = 0g`; in a struct body the same text is a field with a default.
 - A function type used as a field or parameter type is parenthesized so the name follows the closing paren: `(Line -> Money uses net) pricer`, `(Order -> bool) pred`; a single parameter type needs no inner parentheses. Without the parentheses the name would read as part of the return type or `uses` list.
