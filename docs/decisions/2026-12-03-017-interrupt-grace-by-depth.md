@@ -18,9 +18,10 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
 ## Decision
 1. **Grace by depth.** A process's grace is `max(150 ms, 1500 ms − 300 ms × depth)`. Depth 0 (a program started by
    anything that is not a Bayān program) waits 1.5 s; each Bayān level below waits 300 ms less (1.5, 1.2, 0.9, 0.6,
-   0.3 s, then the 150 ms floor), so a deeper level's SIGKILL always lands before its parent's. The 300 ms step is
-   larger than the handler's 200 ms poll after its SIGKILL, so a child finishes its kill pass before its parent
-   gives up, and 1.5 s plus that 200 ms poll leaves 300 ms of R6's 2 s.
+   0.3 s, then the 150 ms floor), so a deeper level sends its SIGKILL before its parent does; that send is all the
+   ordering needs, since what the child kills is already dead when the parent's SIGKILL takes the child. The
+   300 ms step is also larger than the handler's 200 ms poll after its SIGKILL, so a child usually finishes
+   reaping too before its parent gives up; 1.5 s plus that 200 ms poll leaves 300 ms of R6's 2 s.
 2. **Depth is handed down, not guessed.** The runtime reads `BAYAN_INTERRUPT_DEPTH` once, at its first spawn of any
    kind. Every child the runtime starts gets `BAYAN_INTERRUPT_DEPTH` set to the parent's depth + 1,
    replacing any value inherited or given in an explicit `env:` map. The process tree is not walked.
@@ -53,11 +54,11 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
 - Small: one `getenv`, one parse, one environment entry per spawn.
 
 ## Limits
-- **Past depth 4** the step shrinks to 150 ms (0.3 s → 0.15 s), less than the 200 ms poll, and below depth 5
-  every grace is the floor, so the ordering no longer holds by construction. The deepest case 029 names (a nested
-  `bayan test`'s test child) is depth 5: there the worker at depth 4 can give up while the test child is still in
-  its poll. T9's nested case passes only if that 150 ms margin suffices on the CI hosts; a miss is a stop for a
-  decision (a smaller step, such as 250 ms, keeps the ordering through depth 5), asked of the owner.
+- **Past depth 4** the step shrinks to 150 ms (0.3 s → 0.15 s) and below depth 5 every grace is the floor, so
+  from depth 5 down levels share a grace and the ordering no longer holds. The deepest case 029 names (a nested
+  `bayan test`'s test child) is depth 5: the worker at depth 4 waits 300 ms, the test child 150 ms, so the test
+  child still sends its SIGKILL 150 ms first. T9's nested case measures that margin on the CI hosts; a miss is a
+  stop for a decision (a 250 ms step keeps 250 ms through depth 5), asked of the owner.
 - **Margin under load.** 300 ms per level is the slack for a child to SIGKILL and reap; a heavily loaded host can use
   more, and the parent then kills first. The R6 acceptance runs on the CI hosts measure it; a miss is a stop for a
   decision, not a quiet change of numbers.
@@ -89,11 +90,12 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
   a group id.
 - Spec 020 R4: `BAYAN_INTERRUPT_DEPTH` joins the allow-list (an `env` row in `scripts/selfhost/result-cache.tsv`,
   added by 029 T5) and is hashed into the key like any allow-listed
-  variable, because a unit whose environment lacked it would reset to depth 0. The key holds the clamped depth the
-  unit will use, never the raw string, so unset, `0`, `00` and `abc` share a key: a Bayān tool hashes its own
-  clamped depth + 1 (item 2 overrides an explicit `env:`, so it cannot hash the value it passes), and
-  `scripts/test.sh` (bash, not a Bayān level) clamps the inherited value with the same rule. The runtime, the tool
-  and `test.sh` share one table-driven test of the rule (T5), so the three cannot drift. Entry paths that start `bayan test` at different depths
+  variable, because a unit whose environment lacked it would reset to depth 0. The key holds the string the
+  unit's process receives, as R4 and R18 require of every allow-listed value: from a Bayān tool, the decimal of
+  the tool's own clamped depth + 1, not clamped again (item 2 overrides an explicit `env:`, so the tool cannot
+  hash the value it passes; a tool at depth 5 delivers and hashes `6`); from `scripts/test.sh` (bash, not a Bayān
+  level), the inherited string as it is, so unset, `0` and `00` are separate keys. A table test (T5) checks the
+  tool's computed string against what a child of the runtime receives. Entry paths that start `bayan test` at different depths
   (`scripts/test.sh` from a shell at 0, a Bayān tool at 1 or more) keep separate entries: fewer hits, never a
   wrong one. R18 gains its mutation test. Moving the name to R4's delivered-not-hashed exception instead (one
   entry for all paths) is a 020 spec change, asked of the owner; hashing is the conservative choice meanwhile.
