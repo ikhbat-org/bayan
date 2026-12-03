@@ -20,33 +20,33 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 "(new, named here)" marks a path the plan asks for without naming it (Questions 3).
 
 ## Gate
-- [ ] T1 Prerequisites — files: `docs/bayan-progress-log.md` — covers: D1 — done when: spec 026 has landed
+- [x] T1 Prerequisites — files: `docs/bayan-progress-log.md` — covers: D1 — done when: spec 026 has landed
   (`extensible` on `IoError` in `src/semantics/builtins.byn`) and spec 028 has landed (`Duration`, `Uptime`, unit
   literals bound); BYN1081–BYN1084, BYN6009–BYN6013 and BYN3220 are free in `docs/DIAGNOSTICS.md`; L059–L065 (028 takes L051–L058) are
   free in `docs/laws/README.md`; the result is logged; if a check fails, work stops
 
 ## Spec and documents (plan T1)
-- [ ] T2 Reserve codes and law numbers — files: `docs/diagnostics-allocated.txt`, `docs/laws/README.md` — covers: R14
+- [x] T2 Reserve codes and law numbers — files: `docs/diagnostics-allocated.txt`, `docs/laws/README.md` — covers: R14
   — done when: `plan` rows for the ten codes with the plan's names and draft messages; a reserved row
   `L059–L065 | 027 concurrency`; `bash scripts/docs/check.sh` passes — after: T1
-- [ ] T3 Spec revision — files: `docs/revisions/<next>-concurrency.md` (new; next free number after spec 026's 0025)
+- [x] T3 Spec revision — files: `docs/revisions/<next>-concurrency.md` (new; next free number after spec 026's 0025)
   — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8, R8b, R9, R10, R11, R12, R12b, R12c, R13, R14, R20, D1, D2, D3, D4,
   D5, D6, D7, D8 — done when: the sections of `docs/revisions/README.md` (Problem, Decision, Sections, Codes, Sūq
   files, Effect on work already done, Diff); Sections lists §1, §2.4, §5.2, §7.6, §7.7, §8, §9.2, §9.4, §13, §14,
   §15.1, §16.5, §20, §21.4, §23, Appendix A and design §12; Codes lists the ten codes, BYN3217 live and the changed
   messages of BYN6007, BYN2606, BYN2610 — after: T2
-- [ ] T4 §13 rewrite — files: `docs/bayan-spec.md` (§13, line 1706) — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8,
+- [x] T4 §13 rewrite — files: `docs/bayan-spec.md` (§13, line 1706) — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8,
   R8b, R9, R10, R11, R12, R12b, R12c, R20, D2, D3, D5 — done when: §13 states `scope`/`spawn`/`join`, the options and
   their precedence, cancellation, `CancelSource`, `shield` and the implicit `defer` shield, `Fiber.*`, channels, the
   three `Io` implementations with the Blocking panic text, the abort rule and the `wasm32` rule; no placeholder text
   remains — after: T3
-- [ ] T5 Companion edits — files: `docs/bayan-spec.md` (§1, §2.4, §5.2, §7.6, §7.7, §8 line 1395, §9.2, §9.4, §14,
+- [x] T5 Companion edits — files: `docs/bayan-spec.md` (§1, §2.4, §5.2, §7.6, §7.7, §8 line 1395, §9.2, §9.4, §14,
   §15.1 line 1801, §16.5, §20, §21.4, §23, Appendix A) — covers: R5, R8, R8b, R9, R10, R11, R12, R14, D4, D6, D8 —
   done when: §2.4 lists `scope`, `spawn`, `shield`, `canceling` as contextual; §5.2 has `share()` beside `copy()`;
   §8 gives `DeadlineError.exceeded`, `ChannelError.closed`, `IoError.closed`, `IoError.lineTooLong` the next built-in
   numbers after spec 026's and moves the user-variant start; §15.1 has `Io.start`, the child handles and the new
   stdin reads with `Untrusted` results; §16.5 says `Fiber.sleep(for:)`; `bash scripts/docs/check.sh` passes — after: T4
-- [ ] T6 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§12 and its `bayan new --script` row),
+- [x] T6 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§12 and its `bayan new --script` row),
   `docs/bayan-library-tiers.md` (lines 101, 106) — covers: R8, R9, R10, R12, D7 — done when: §12's Blocking panic
   names the blocked fiber and its operation; the `--script` row writes no `#:io`; the tiers rows list Decision 9's
   members — after: T5
