@@ -1755,6 +1755,18 @@ test "build-key: a path with a space and a newline round-trips through the manif
     assert(t9TestTree(root) != before)
 }
 
+// A test block cannot set `BAYAN_CC` or `PATH` (no `Env.set`), so the row is checked against the compiler this run finds; with
+// none found, or one with no stamp, a `cc` row holds by design and there is nothing to refuse.
+test "build-key: a cc row holds with the found compiler's stamp and fails with another" {
+    let compiler = t5FindCompiler()
+    return if compiler.length == 0
+    let stamp = t9CompilerStamp(in compiler)
+    return if stamp == ""
+    let root = t9TestRoot("key-cc")
+    assert(t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: stamp)))
+    assert(!t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: $"{stamp}x")))
+}
+
 // CacheTests.ASingleWordOrZigCompilerKeepsItsStamp, the rows that name the compiler by its path: the rows that find `cc` and `zig`
 // on a `PATH` set to the test's directory are not ported, as a test block cannot set `PATH` (no `Env.set`).
 test "compiler-stamp: a single-word compiler's stamp is its path and write time in ticks, and a word naming no file has none" {
