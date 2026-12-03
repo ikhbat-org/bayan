@@ -524,6 +524,32 @@ test "build-key: a project with a module of its own is a hit on the second build
     assert(text == want)
 }
 
+test "build-key: a project build or run is remembered in builds/, so `cache stats` counts no script" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-builds")
+    keyTools(root, at: exe)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/keyed\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"b\")\n")
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    got.append($"first {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"second {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    let ran = boundStart(boundList([exe, "run", "p"]), at: root, as: in env)
+    got.append($"run {ran.exit == 0 && ran.stdout == "b\n"}")
+    let stats = boundStart(boundList([exe, "cache", "stats"]), at: root, as: in env)
+    got.append($"stats {stats.exit == 0 && stats.stdout.contains("\nscripts:  0\n")}")
+    let v1 = Path.combine(Path.combine(root, "cache"), "v1")
+    got.append($"builds {boundFiles(Path.combine(v1, "builds")).length}, scripts {boundFiles(Path.combine(v1, "scripts")).length}")
+    deleteWorkDir(root)
+    let want = "first false, second true, run true, stats true, builds 2, scripts 0"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
 test "build-key: a script with a module of its own is a hit on the second run and a miss on each change of its inputs" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")

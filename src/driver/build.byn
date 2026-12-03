@@ -525,7 +525,7 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
 /// holds only when it is the C the build emitted.
 T9Remembered? t5Recall(string key, by string exeName, to string? given, for bool project, through ref DCtx d)
         uses alloc, clock, env, fs, random {
-    var r = recall(key, by: exeName, through: ref d) ?? return null
+    var r = recall(key, by: exeName, through: ref d, project: project) ?? return null
     return r if !project
     let output = given ?? r.output
     return null if output == ""
@@ -687,6 +687,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             project.key,
             by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: rowsBuf.finish(), at: 1),
             through: ref d,
+            project: true,
         )
     }
     if o.schemataFiles is not null {
@@ -855,6 +856,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             key,
             by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows),
             through: ref d,
+            project: project.key != "",
         )
     }
     return t5Start(built.exe, by: in o.programArgs)
