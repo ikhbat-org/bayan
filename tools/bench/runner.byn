@@ -11,17 +11,20 @@
 // of the upper half minus that of the lower half (the middle value of an odd count in neither half). The child runs
 // through `Io.run` with a timeout, so each of its streams keeps only its first and last 64 KiB (docs/memory-leaks.md
 // rule 4); its output is discarded. A child that exits non-zero, is killed or runs past an hour fails the runner with
-// its exit code (1 when it has none) and the command named on stderr.
+// exit 4 and the command (and its exit code, when it has one) named on stderr.
 //
 // --diff: rows match by name. Prints `slower\t<name>\t<old_ns>\t<new_ns>\t+<pct>%` for each row whose median rose by
-// more than P percent, and `only-old\t<name>` or `only-new\t<name>` for a row in one file only. Exit 3, the file and
+// more than P percent (`slower\t<name>\t0\t<new_ns>\twas 0` for a rise from 0, which fails at any P), and
+// `only-old\t<name>` or `only-new\t<name>` for a row in one file only. Exit 3, the file and
 // reason on stderr, when a non-blank line of either file is not `name\t<integer>...`, a file has no rows, or a row is
-// only-old (missing from the new run); else 1 if any row is slower, else 0; 2 on a usage error or an unreadable file.
+// only-old (missing from the new run); else 1 if any row is slower, else 0; 2 on a usage error (P not a finite
+// non-negative number included) or an unreadable file.
 
 import std.time
 
 const usageError: i32 = 2
 const badInput: i32 = 3
+const childFailed: i32 = 4
 
 i32 usage(string message) uses console, alloc {
     Io.stderr.write($"runner: {message}\nusage: runner [--warmup N] [--runs N] [--name S] -- <program> [args...]\n       runner --diff <old.tsv> <new.tsv> --max-pct P\n")
@@ -109,8 +112,13 @@ Diff diff(string before, to string after, by f64 maxPct) uses alloc {
             continue
         }
         if r.median <= was { continue }
-        // A rise from 0 counts as above any limit.
-        let pct = was == 0 ? maxPct + 1.0 : f64(r.median - was) * 100.0 / f64(was)
+        // A rise from 0 has no percentage and counts as above any limit.
+        if was == 0 {
+            lines.append($"slower\t{r.name}\t0\t{r.median}\twas 0")
+            slower = true
+            continue
+        }
+        let pct = f64(r.median - was) * 100.0 / f64(was)
         if pct > maxPct {
             let tenths = i64(pct * 10.0)
             lines.append($"slower\t{r.name}\t{was}\t{r.median}\t+{tenths / 10}.{tenths % 10}%")
@@ -129,6 +137,14 @@ Diff diff(string before, to string after, by f64 maxPct) uses alloc {
     return Diff { lines: move lines, slower: slower, side: side, reason: reason }
 }
 
+/// `--max-pct`'s value: a finite non-negative number, else null.
+f64? maxPctValue(string text) {
+    let v = f64.tryParse(text) ?? -1.0
+    // `v - v` is NaN for an infinity (`1e400`).
+    if v < 0.0 || v - v != 0.0 { return null }
+    return v
+}
+
 i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
     var files: List<string> = List<string>()
     var maxPct = -1.0
@@ -136,8 +152,8 @@ i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
     while i < args.length {
         if args[i] == "--max-pct" {
             if i + 1 == args.length { return usage("`--max-pct` needs a value") }
-            maxPct = f64.tryParse(args[i + 1]) ?? -1.0
-            if maxPct < 0.0 { return usage($"`--max-pct` must be a non-negative number, got `{args[i + 1]}`") }
+            maxPct = maxPctValue(args[i + 1]) ?? -1.0
+            if maxPct < 0.0 { return usage($"`--max-pct` must be a finite non-negative number, got `{args[i + 1]}`") }
             i += 2
         } else {
             if args[i].startsWith("--") { return usage($"unknown option `{args[i]}`") }
@@ -170,11 +186,11 @@ i32 runOnce(ReadOnlySpan<string> cmd, as string shown) uses process, console, al
     for i in 1..cmd.length { args.append(cmd[i]) }
     let r = Io.run(cmd[0], args.span, timeout: 3600s) catch {
         Io.stderr.write($"runner: `{shown}` did not complete (cannot start, killed or past 3600 s)\n")
-        return 1
+        return childFailed
     }
     if r.exitCode == 0 { return 0 }
     Io.stderr.write($"runner: `{shown}` exited {r.exitCode}\n")
-    return r.exitCode > 0 && r.exitCode < 256 ? i32(r.exitCode) : 1
+    return childFailed
 }
 
 i32 main(ReadOnlySpan<string> args) uses fs, process, clock, console, alloc {
@@ -233,6 +249,20 @@ test "median of an even count is the integer mean of the two middle values" {
     assert median(xs.span) == 5
     let one: List<i64> = [42]
     assert median(one.span) == 42
+}
+
+test "median and iqr of one, two and three runs (`--runs 1`, `2`, `3`)" {
+    let one: List<i64> = [7]
+    assert median(one.span) == 7
+    assert iqr(one.span) == 0
+    // Two: halves [10] and [30].
+    let two: List<i64> = [10, 30]
+    assert median(two.span) == 20
+    assert iqr(two.span) == 20
+    // Three: the middle 20 is in neither half, [10] and [90].
+    let three: List<i64> = [10, 20, 90]
+    assert median(three.span) == 20
+    assert iqr(three.span) == 80
 }
 
 test "iqr is the upper half's median minus the lower half's" {
@@ -300,4 +330,21 @@ test "diff fails a partial new file" {
     assert d.side == 2
     assert d.lines.length == 1
     assert d.lines[0] == "only-old\tb"
+}
+
+test "diff fails a rise from 0 and says it was 0" {
+    let d = diff("a\t0\t0\t10\nb\t0\t0\t10\n", to: "a\t5\t0\t10\nb\t0\t0\t10\n", by: 10.0)
+    assert d.slower
+    assert d.lines.length == 1
+    assert d.lines[0] == "slower\ta\t0\t5\twas 0"
+}
+
+test "max-pct takes a finite non-negative number only" {
+    assert maxPctValue("10") == 10.0
+    assert maxPctValue("0") == 0.0
+    assert maxPctValue("nan") is null
+    assert maxPctValue("inf") is null
+    assert maxPctValue("1e400") is null
+    assert maxPctValue("-1") is null
+    assert maxPctValue("ten") is null
 }
