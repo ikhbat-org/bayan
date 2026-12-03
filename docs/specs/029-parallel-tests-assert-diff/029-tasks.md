@@ -29,7 +29,7 @@ land in separate commits.
   with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
   unreaped-timeout path (`bayan-rt.c:4415`, `:4458`) and `BYN_WAIT_FAILED`; the handler (`sa_mask` holding all four
   signals; forward, wait until each leader is reaped (`ECHILD` counts as reaped) and its group empty, SIGKILL after
-  the grace (`max(150 ms, 1500 ms − 300 ms × depth)`, depth from `BAYAN_INTERRUPT_DEPTH` read once and clamped 0–5, every child given depth + 1, an `env` row for it in `scripts/selfhost/result-cache.tsv`; decision 2026-12-03-017) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
+  the grace (`max(150 ms, 1500 ms − 250 ms × depth)` for depths 0–5, none at depth 6; depth from `BAYAN_INTERRUPT_DEPTH` read once at startup and clamped 0–6, every child given min(depth + 1, 6), an `env` row for it in `scripts/selfhost/result-cache.tsv`; decision 2026-12-03-017) or at once on a second signal, at most 100 ms more polling, re-raise by default action),
   installed at the first entry unless the signal is ignored; `byn_fork_exec` skips `chdir` when `dir` is NULL; on
   Linux every timed child forks with `PR_SET_PDEATHSIG` and the `getppid` check; the 020 tool hashes the
   `BAYAN_INTERRUPT_DEPTH` string its unit receives (decision 2026-12-03-017 Consequences) — files:
@@ -47,7 +47,7 @@ land in separate commits.
   emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
   listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
   a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
-  when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as the parent's depth + 1 (decision
+  when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as min(depth + 1, 6) (decision
   2026-12-03-017 item 5). No other Windows runtime change.
 
 ## Parallel runner
