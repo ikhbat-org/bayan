@@ -1741,3 +1741,9 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 2026-12-03 027 docs; 027 T4): `docs/diagnostics-allocated.txt` BYN6011 message carries the plan's note "(`{0}` is `limit:` or `capacity:`)"; drop it before T4 writes the descriptor.
 - LOW (review 2026-12-03 027 docs; 027 follow-up): `site/content/from-go.page:207` still describes `async`/`await`; `site/content/cookbook-time.page:22` cites `provide timeout:` as §13.2, now `scope`/`spawn`.
 - LOW (review 2026-12-03 027 docs; 027 T7–T11, unverified): spec §13.2 example `var user = spawn fetchUser(id)` may warn BYN2311 if a `move this` call like `join()` does not count as mutation.
+- LOW (review 2026-12-03 029 merge 5f5175b88d2c..28e54dd92; 029 follow-up): `bayan check src` without `--package` now fails "`local/bayan` is an app, so its code goes in `src/app/`" (was a 0.00 s no-op); every script passes `--package src`, and a single src file without it already failed with BYN2004.
+- LOW (review 2026-12-03 029 merge; 029 follow-up): `bayan format` re-parses `src/package.byn` for `packageNames` on every run.
+- LOW (review 2026-12-03 029 merge; 029 follow-up): `t5PackageName` (`src/driver/build.byn:205-209`) ignores manifest errors and changes the BYN6004 package text.
+- LOW (review 2026-12-03 029 merge; plan 026 step 1): `Rt.Internal.executablePath()` on Linux reads `/proc/self/exe`, which may end in " (deleted)" after the binary is replaced.
+- LOW (review 2026-12-03 029 merge; plan 026 step 1): Windows `executablePath()` is not normalized (`\\?\` prefix), so the identity hash differs by launch path.
+- LOW (review 2026-12-03 029 merge; 029 follow-up): `Rt` now binds globally, so a user's `Rt.x` reports "unknown member of `Rt`" instead of "`Rt` is not defined".
