@@ -72,6 +72,11 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 
 - scripts rc=1 in 1725 s, UNDECLARED 18; parity rc=1 in 557 s, UNDECLARED 16; runtime rc=1 in 27 s, UNDECLARED 1. Every part passed under the trace (result cache off). result-cache tests 19 passed; recorder proven.
 - Every UNDECLARED line is one of the four T13a Needs-decision items: `tmp` read (1 per part), `tmp/result-record` and its `.git`/`HEAD` probes (parity), the checkout `.git` and `tmp/.git` walk-up (parity, 11), the deliberate-symlink tests (scripts, 17). No new class.
+- Owner picks (2026-12-03) for the four items under "Needs decision" in the wp1 run 86ddf3bb2 section:
+  1. Parity reads the checkout .git: (a). Built: scripts/parity/run.sh exports `GIT_CEILING_DIRECTORIES` at each case's work dir parent for the `cli-*` tools (the parity part's; the other tools' originals find the checkout through git, review-brief its `scripts/selfhost/specs.tsv`); test: scripts/parity/run.test.sh "git in a cli-* parity work directory found a repository above it".
+  2. `tmp` read: (a). Built: verify takes a metadata-only call (the stat family, `access`/`faccessat`, `statx`; not `readlink`) on exactly `<top>/tmp` as no read; test: result-cache.byn "verify takes a metadata-only call on exactly tmp as no read, and still bars its listing, a readlink of it and a path below it (020 T13a item 2)".
+  3. `tmp/result-record` read: (a). Built: the same excuse for exactly the scratch's parent; test: result-cache.byn "verify takes a metadata-only call on exactly the scratch's parent as no read, and still bars its listing, a readlink of it and a sibling of the scratch (020 T13a item 3)".
+  4. Deliberate-symlink tests: (b), they stay UNDECLARED; the reason is in `work/todo.md` (the 020 verifier scratch-symlink entry).
 
 Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 6).
 
