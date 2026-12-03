@@ -629,8 +629,14 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                         at: syntax,
                     )
                 }
-                unless isCompilerPackage(in c) {
-                    report(ref b, through: ref c, for: .internalBuiltin, at: m.span, by: ($"Rt.Internal.{name}", "", "", "", ""))
+                unless isCompilerPackage(c.packageName) {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .internalBuiltin,
+                        at: m.span,
+                        by: ($"Rt.Internal.{name}", "", "", "", ""),
+                    )
                     return recordSyntaxNode(
                         ref c,
                         for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
