@@ -220,7 +220,8 @@ semantics.Ctx t5Compile(
     bool ascii = false,
     i64 width = 100,
     bool isTty = false,
-    bool styleLints = false
+    bool styleLints = false,
+    in List<u8>? script = null
 ) uses alloc, clock, console, env, fs {
     let style = DStyle { ascii: ascii, width: width }
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
@@ -278,7 +279,7 @@ semantics.Ctx t5Compile(
     }
     // The path branch, here rather than in `t26Compile`, so that `--target` reaches `CompilationOptions` (Q1018).
     let options = T5CompilationOptions { includeTests: includeTests, target: o.target }
-    var c = semantics.fromPath(o.path, by: in options, wholeDirectory: !t1IsScript(o.path))
+    var c = t5FromPath(o.path, by: in options, from: in script)
     done(ref progress)
     semantics.t26Report(in o26, by: in symbols, for: ref c, to: ref reported)
     ok = !t5HasErrors(in c)
@@ -286,6 +287,22 @@ semantics.Ctx t5Compile(
         ok = semantics.t26StyleLints(o26, by: symbols, for: c, to: ref reported)
     }
     return c
+}
+
+/// The path branch's compilation: the script whose bytes `script` holds (plan 026: `runProgram` read them once and keyed them),
+/// compiled alone as `semantics.fromPath` compiles a script; else `semantics.fromPath`.
+semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from in List<u8>? script) uses alloc, clock, fs {
+    if (script is { } s) {
+        let full = Path.fullPath(path)
+        var bytes = List<u8>()
+        for b in s {
+            bytes.append(b)
+        }
+        var sources = List<lexer.SourceText>()
+        sources.append(lexer.SourceText.create(full, from: move bytes))
+        return semantics.create(from: move sources, at: Path.directoryName(full) ?? full, by: in options)
+    }
+    return semantics.fromPath(path, by: in options, wholeDirectory: !t1IsScript(path))
 }
 
 /// CliApp.cs:409 `EmitC`: the C translation unit for an error-free compilation.
@@ -400,6 +417,120 @@ void t5WriteIfChanged(string path, from string text) uses alloc, fs {
     }
 }
 
+/// Plan 026: a project `build` or `run`'s key before the front end (cache.byn `projectKey`) and what `t5ProjectHolds` compares after
+/// it. `key` is "" for a build that is never keyed.
+struct T5Key {
+    string key      = ""
+    /// The project root, full.
+    string root     = ""
+    /// The sha256 of the `package.byn` bytes the key was taken from.
+    string manifest = ""
+    /// `t9TreeHash` of `<root>/src` before the front end.
+    string tree     = ""
+}
+
+/// Plan 026: the key of the project `o` names; none (`key` "") for `--emit-c`, `--diagnostics json`, `--coverage`,
+/// `--schemata-files`, `--counters` or `--package`, whose output is more than the executable, for a path that is not a project, an
+/// unknown compiler build, an unreadable `package.byn` or a source tree with no key.
+T5Key t5ProjectKey(in T5Options o, by string command, for string target, through ref DCtx d)
+        uses alloc, clock, console, env, fs, random {
+    let none = T5Key {}
+    return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
+    return none if (o.package is not null) || !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
+    let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d)
+    return none if head == ""
+    let root = Path.fullPath(o.path)
+    let bytes = Io.readFile(Path.combine(root, "package.byn")) catch return none
+    let manifest = Hex.encode(sha256(bytes.span).span)
+    let known: Map<string, string> = []
+    let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
+    return T5Key { key: projectKey(head, at: root, from: manifest, by: tree), root: root, manifest: manifest, tree: tree }
+}
+
+/// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
+/// again with the front end's buffers for the files it read and the disk for the rest, are unchanged. Else it is not remembered.
+bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k) uses alloc, console, fs {
+    var known: Map<string, string> = []
+    for f in c.files {
+        continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
+        return false if !f.path.startsWith("src/")
+        known[f.path[4..f.path.length]] = Hex.encode(sha256(f.text.span).span)
+    }
+    let bytes = Io.readFile(Path.combine(k.root, "package.byn")) catch return false
+    return false if Hex.encode(sha256(bytes.span).span) != k.manifest
+    return (t9TreeHash(Path.combine(k.root, "src"), by: in known) ?? "") == k.tree
+}
+
+/// Plan 026: the manifest rows (cache.byn `t9Row`) of the script at the full path `script` that `c` compiled: a `file` row per source
+/// file with the sha256 of the bytes the front end read, a `dir` row per module directory it listed, and an `absent` row for a
+/// `package.byn` beside the script that is not there; `count` gets their number. False when a module's files are not the ones its
+/// directory lists now (it changed during the compile): nothing is remembered then.
+bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, through ref i64 count) uses alloc, fs {
+    var entry = List<bool>()
+    for _ in 0..c.modules.length {
+        entry.append(false)
+    }
+    for f in c.files {
+        continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
+        if f.isEntry {
+            entry[f.module] = true
+        }
+        let full = Path.isRooted(f.path) ? f.path : Path.fullPath(Path.combine(c.displayRoot, f.path))
+        t9Row(ref rows, "file", at: full, by: Hex.encode(sha256(f.text.span).span))
+        count += 1
+    }
+    for m in 0..c.modules.length {
+        let dir = c.modules[m].directory
+        continue if entry[m] || dir == "" || dir.startsWith("<std>/")
+        var listed = List<string>()
+        let hash = t9ListingHash(dir, to: ref listed) catch return false
+        return false if listed.length != c.modules[m].files.length
+        for id in c.modules[m].files {
+            let p = c.files[id].path
+            let full = Path.isRooted(p) ? p : Path.fullPath(Path.combine(c.displayRoot, p))
+            var found = false
+            for l in listed {
+                found = found || l == full
+            }
+            return false if !found
+        }
+        t9Row(ref rows, "dir", at: dir, by: hash)
+        count += 1
+    }
+    let manifest = Path.combine(Path.directoryName(script) ?? script, "package.byn")
+    if t9Absent(manifest) {
+        t9Row(ref rows, "absent", at: manifest)
+        count += 1
+    }
+    return true
+}
+
+/// Plan 026: the build remembered under `key` (cache.byn `recall`) with `exe` the executable to run: a script's cached executable,
+/// else the cached executable copied (`replaceFile`) to `given` (`-o`) or the stored output; null for a miss. A project hit
+/// without `-o` also needs the `c/main.c` beside its output, the C of the last front-end run, which a hit does not write: without
+/// it the build misses and the front end writes it.
+T9Remembered? t5Recall(string key, by string exeName, to string? given, for bool project, through ref DCtx d)
+        uses alloc, clock, env, fs, random {
+    var r = recall(key, by: exeName, through: ref d) ?? return null
+    return r if !project
+    let output = given ?? r.output
+    return null if output == ""
+    if given is null {
+        let main = Path.combine(Path.combine(Path.directoryName(output) ?? "", "c"), "main.c")
+        return null if !Fs.fileExists(main)
+    }
+    replaceFile(output, from: r.exe, through: ref d) catch return null
+    r.exe = output
+    return r
+}
+
+/// The executable name `t9BuildCached` gives a program built for `target` (`--target`, else the host).
+string t5ProgramName(string? target) uses alloc {
+    let t = target ?? targetHost()
+    // coverage-exempt: Q1114 `t` is null only on a host no target names, as in `t9BuildCached`
+    return targetExecutableName("program", for: t ?? (Target.os == "windows" ? "windows" : ""))
+}
+
 /// CliApp.cs:420 `HostTarget`.
 string t5HostTarget() uses alloc => targetHost() ?? "host"
 
@@ -429,6 +560,25 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
         return exitOk
     }
     let target = o.target ?? t5HostTarget()
+    // Plan 026: a project keyed before the front end; a hit copies the cached executable to `-o` or the stored output.
+    let project = t5ProjectKey(in o, by: "build", for: target, through: ref d)
+    if project.key != "" {
+        if (t5Recall(project.key, by: t5ProgramName(o.target), to: o.output, for: true, through: ref d) is { } hit) {
+            if o.verbose {
+                // The front end and the C compiler were skipped: every phase is `from cache`.
+                for phase in ["parse", "check", "emit", "compile"] {
+                    print(t5Phase(phase, by: t5Paint(.note, by: d.styleOut, for: "from cache")))
+                }
+                let shown = o.output is null ? Path.relative(project.root, to: hit.exe).replaced("\\", by: "/") : hit.exe
+                print($"  {t5Paint(.note, by: d.styleOut, for: shown)}")
+            }
+            let dot = semantics.t26Symbols(d.styleOut.ascii).dot
+            let seconds = semantics.t26Seconds(Io.monotonicNanos() - clock)
+            let summary = $"{dot} built {hit.name} ({o.mode}, {target}) in {seconds} {d.styleOut.ascii ? "-" : "·"} from cache"
+            print(t5Paint(.success, by: d.styleOut, for: summary))
+            return exitOk
+        }
+    }
     // Q31 (plan 015): the compilation and the emit run in an arena that ends before the C compiler starts, so `zig cc`
     // never runs beside the frontend's memory. Only what the build and the summary read leaves it, copied into buffers
     // made here; every path that reads `compiled` returns inside.
@@ -437,6 +587,8 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     var nameBuf = StrBuf()
     var shownBuf = StrBuf()
     var sitesBuf = StrBuf()
+    var storedBuf = StrBuf()
+    var holds = false
     var parseTime: i64 = 0
     var checkTime: i64 = 0
     var emitTime: i64 = 0
@@ -487,10 +639,19 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             }
             parseTime = compiled.parseTime
             checkTime = compiled.checkTime
+            // Plan 026: only a build that reported nothing is remembered, with the output a build without `-o` writes.
+            if project.key != "" && reported.length == 0 {
+                holds = t5ProjectHolds(in compiled, by: in project)
+                let out = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
+                storedBuf.append(
+                    Path.combine(out, targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target)),
+                )
+            }
         }
     }
     let source = sourceBuf.finish()
     let output = outputBuf.finish()
+    let name = nameBuf.finish()
     let native = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
     let built = t9Build(source, by: o.mode, to: output, for: o.target, through: ref d)
@@ -499,6 +660,9 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     unless built.result.succeeded {
         t5ReportToolchain(built.result, by: o.json, for: symbols)
         return exitToolchain
+    }
+    if holds {
+        remember(project.key, by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: "", at: 0), through: ref d)
     }
     if o.schemataFiles is not null {
         let path = emitter.sitesPath(built.exe)
@@ -519,7 +683,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
         print($"  {t5Paint(.note, by: d.styleOut, for: shownBuf.finish())}")
     }
     let dot = semantics.t26Symbols(d.styleOut.ascii).dot
-    var summary = $"{dot} built {nameBuf.finish()} ({o.mode}, {target}) in {semantics.t26Seconds(Io.monotonicNanos() - clock)}"
+    var summary = $"{dot} built {name} ({o.mode}, {target}) in {semantics.t26Seconds(Io.monotonicNanos() - clock)}"
     // `Messages.BuildFromCache` with `Symbols.Separator` (Style.cs:59-60).
     if built.hit {
         summary = $"{summary} {d.styleOut.ascii ? "-" : "·"} from cache"
@@ -570,14 +734,23 @@ string t5Phase(string name, by string value) uses alloc {
 i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
     let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
     let host = t5HostTarget()
-    var key: string? = null
-    if t1IsScript(o.path) {
-        // coverage-exempt: Q1018 the catch is reached only if the script changes between `t1IsScript` and this read (a race no test can stage)
-        let bytes = Io.readFile(o.path) catch return exitFailure
-        let scripted = scriptKey(bytes.span, by: o.mode, for: compilerBuild(through: ref d), path: o.path, package: o.package)
-        key = scripted
-        if (lookupScript(scripted, by: targetExecutableName("program", for: host), through: ref d) is { } remembered) {
-            return t5Start(remembered, by: in o.programArgs)
+    // Plan 026: a project is keyed by its tree; a script by its bytes, read once here and handed to the front end.
+    let project = t5ProjectKey(in o, by: "run", for: host, through: ref d)
+    var key = project.key
+    var script: List<u8>? = null
+    if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
+        let bytes = Io.readFile(o.path) catch List<u8>()
+        if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
+            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d)
+            if head != "" {
+                key = t9ScriptOuterKey(head, from: bytes.span, by: o.mode, at: o.path, through: ref d)
+            }
+            script = move bytes
+        }
+    }
+    if key != "" {
+        if (t5Recall(key, by: t5ProgramName(null), to: null, for: project.key != "", through: ref d) is { } hit) {
+            return t5Start(hit.exe, by: in o.programArgs)
         }
     }
     let symbols = t19Symbols(in d.styleErr)
@@ -585,8 +758,9 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     var sourceBuf = StrBuf()
     var outputBuf = StrBuf()
     var hasOutput = false
-    // A script that imports a module of its own is compiled every run: its key cannot name files it has not read yet.
-    var ownModules = false
+    var rowsBuf = StrBuf()
+    var rows: i64 = 0
+    var holds = false
     {
         using let frontend = Arena()
         provide allocator: frontend {
@@ -600,14 +774,18 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                 ascii: d.styleErr.ascii,
                 width: d.styleErr.width,
                 isTty: d.stderrTty,
+                script: in script,
             )
             unless ok {
                 return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
             }
             return exitUsage if refuseLibrary(compiled, by: "run")
-            for f in compiled.files {
-                if !f.isEntry && f.path != "<builtin>" && !compiled.modules[f.module].directory.startsWith("<std>/") {
-                    ownModules = true
+            // Plan 026: only a build that reported nothing is remembered.
+            if key != "" && reported.length == 0 {
+                if project.key != "" {
+                    holds = t5ProjectHolds(in compiled, by: in project)
+                } else {
+                    holds = t5ScriptRows(in compiled, at: Path.fullPath(o.path), to: ref rowsBuf, through: ref rows)
                 }
             }
             let source = t5EmitC(ref compiled, by: o.mode)
@@ -635,8 +813,8 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         t5ReportToolchain(built.result, by: o.json, for: symbols)
         return exitToolchain
     }
-    if (key is { } k) {
-        rememberScript(k, by: built.key, through: ref d) unless ownModules
+    if holds {
+        remember(key, by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows), through: ref d)
     }
     return t5Start(built.exe, by: in o.programArgs)
 }

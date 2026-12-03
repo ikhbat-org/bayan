@@ -1007,8 +1007,14 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
     for name in pointers {
         let pointer = Path.combine(scripts, name)
         continue if name.endsWith(".tmp") || !Fs.fileExists(pointer)
-        // Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
-        let text = try t9PointerLine(pointer, for: false)
+        // Plan 026: a manifest's program key; else, in the pointer format before it, Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
+        let bytes = try Io.readFile(pointer)
+        var text = ""
+        if (t9ParseManifest(in bytes) is { } m) {
+            text = m.program
+        } else {
+            text = try t9PointerLine(pointer, for: false)
+        }
         unless t9DirectoryExists(Path.combine(programs, text)) {
             try Io.remove(pointer)
         }
@@ -1139,48 +1145,397 @@ string t9PointerLine(string path, for bool stamp) uses alloc, fs fails IoError {
     return ""
 }
 
-/// Toolchain.cs:579 `LookupScript`: the program a script last built to. Any read error is null. The pointer's second line is the
-/// C compiler's stamp: a compiler found now with another stamp misses, and with none found the pointer is used.
-string? lookupScript(string scriptKey, by string exeName, through ref DCtx d) uses alloc, clock, env, fs, random {
-    let pointer = Path.combine(t9Scripts(), scriptKey)
-    unless Fs.fileExists(pointer) {
-        return null
-    }
-    // Toolchain.cs:585-588.
-    let stored = t9PointerLine(pointer, for: true) catch return null
+// ── Plan 026: a build key before the front end ───────────────────────────────
+
+/// Plan 026 (docs/memory-leaks.md rule 3): the most entries `scripts/` keeps, the program cache's 4000 (`evict`); past it the oldest
+/// by write time go, none written in the last 10 minutes.
+const t9ScriptEntries: i64 = 4000
+
+/// Plan 026 (docs/memory-leaks.md rule 1): the budgets of a project's source tree walk (files, bytes read, directories, depth); past
+/// one the walk stops, logs one line and the tree has no key.
+const t9WalkFiles: i64 = 20000
+const t9WalkBytes: i64 = 268435456
+const t9WalkDirs: i64 = 5000
+const t9WalkDepth: i64 = 32
+
+/// Plan 026: the first field of a remembered build; a file without it (the pointer format before plan 026) is a miss.
+const t9ManifestMagic: string = "bayan-build-1"
+
+/// Plan 026: `text` as one length-prefixed field, `<byte length>:<text>\n`, so no byte of it (a space, a newline) ends it early.
+void t9Field(ref StrBuf sb, string text) uses alloc {
+    sb.append($"{text.bytes.length}:")
+    sb.append(text)
+    sb.append("\n")
+}
+
+/// Plan 026: the fields every build key starts with: the command (`build` or `run`), `version`, `compilerBuild`, the C compiler
+/// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, the target and `--all`. "" when the compiler build is
+/// unknown (`t9BuildOf`), which keys nothing.
+string t9KeyHead(string command, by string mode, for string target, as bool all, through ref DCtx d)
+        uses alloc, clock, env, fs, random {
+    let build = compilerBuild(through: ref d)
+    return "" if build.contains("+unknown-")
     let compiler = t5FindCompiler()
-    if compiler.length > 0 {
-        let stamp = t9CompilerStamp(in compiler)
-        return null if stamp != "" && stamp != stored
-    }
-    // Toolchain.cs:589.
-    let programKey = t9PointerLine(pointer, for: false) catch return null
-    let exe = lookup(programKey, by: exeName, through: ref d) catch return null
-    if exe is not null {
-        tagCacheDirectory(ref d)
-    }
-    return exe
+    var sb = StrBuf()
+    t9Field(ref sb, command)
+    t9Field(ref sb, version)
+    t9Field(ref sb, build)
+    t9Field(ref sb, ccJoin(in compiler))
+    t9Field(ref sb, t9CompilerStamp(in compiler))
+    t9Field(ref sb, t9ModeName(mode))
+    t9Field(ref sb, target)
+    t9Field(ref sb, all ? "all" : "")
+    return sb.finish()
 }
 
-/// Toolchain.cs:602 `RememberScript`: a script that isn't remembered just compiles again next time.
-void rememberScript(string scriptKey, by string programKey, through ref DCtx d) uses alloc, clock, env, fs, random {
+/// Plan 026: a project's key: `head` (`t9KeyHead`), the full `root`, the sha256 of its `package.byn` bytes and `tree`
+/// (`t9TreeHash` of `<root>/src`).
+string projectKey(string head, at string root, from string manifest, by string tree) uses alloc {
+    var sb = StrBuf()
+    sb.append(head)
+    t9Field(ref sb, "project")
+    t9Field(ref sb, root)
+    t9Field(ref sb, manifest)
+    t9Field(ref sb, tree)
+    return t9Hash(sb.finish())
+}
+
+/// Plan 026: a script's outer key: `head` (`t9KeyHead`) and `scriptKey` of its bytes and full path, in place of a project's
+/// `package.byn` and tree.
+string t9ScriptOuterKey(string head, from ReadOnlySpan<u8> script, by string mode, at string path, through ref DCtx d)
+        uses alloc, clock, env, fs, random {
+    var sb = StrBuf()
+    sb.append(head)
+    t9Field(ref sb, "script")
+    t9Field(ref sb, scriptKey(script, by: mode, for: compilerBuild(through: ref d), path: path))
+    return t9Hash(sb.finish())
+}
+
+/// Plan 026: what a source tree walk has used of its budgets.
+struct T9Walk {
+    i64  files = 0
+    i64  bytes = 0
+    i64  dirs  = 0
+    /// Set when the tree has no key: a link, an entry that cannot be read, or a budget crossed.
+    bool stop  = false
+}
+
+/// Plan 026: the hash of the tree under `src`, a project's source root: each entry's name relative to `src` (`/`-separated), its
+/// kind (`file`, `dir` or `other`) and a file's sha256, in name order, length-prefixed, so a name that changes kind changes it. A
+/// file named in `known` (relative name to sha256: the front end's buffers) is not read. A hidden directory is listed but not
+/// entered: an import names identifiers, so no module is in one. Null when the tree has no key: a link (never followed,
+/// docs/memory-leaks.md rule 1), an entry that cannot be read, or a budget crossed, which logs one line. The walk runs in an arena.
+string? t9TreeHash(string src, by in Map<string, string> known) uses alloc, console, fs {
+    var sb = StrBuf()
+    var w = T9Walk {}
+    {
+        using let scratch = Arena()
+        provide allocator: scratch {
+            t9WalkTree(src, as: "", by: in known, to: ref sb, through: ref w, at: 0)
+        }
+    }
+    return null if w.stop
+    return t9Hash(sb.finish())
+}
+
+/// The entries of `dir` (`rel` below the root) for `t9TreeHash`, `depth` levels down.
+void t9WalkTree(string dir, as string rel, by in Map<string, string> known, to ref StrBuf sb, through ref T9Walk w, at i64 depth)
+        uses alloc, console, fs {
+    w.dirs += 1
+    if depth > t9WalkDepth || w.dirs > t9WalkDirs {
+        t9WalkOver(dir)
+        w.stop = true
+        return
+    }
+    let real = Fs.realPath(dir) catch {
+        w.stop = true
+        return
+    }
+    var names = Io.listDir(dir) catch {
+        w.stop = true
+        return
+    }
+    names.sort()
+    for name in names {
+        let path = Path.combine(dir, name)
+        let sub = rel == "" ? name : $"{rel}/{name}"
+        // A link, or an entry gone in between.
+        if (Fs.realPath(path) catch "") != Path.combine(real, name) {
+            w.stop = true
+            return
+        }
+        t9Field(ref sb, sub)
+        if Fs.fileExists(path) {
+            t9Field(ref sb, "file")
+            w.files += 1
+            if known.contains(sub) {
+                t9Field(ref sb, known[sub])
+            } else {
+                w.bytes += Fs.fileSize(path) catch 0
+            }
+            if w.files > t9WalkFiles || w.bytes > t9WalkBytes {
+                t9WalkOver(dir)
+                w.stop = true
+                return
+            }
+            continue if known.contains(sub)
+            {
+                using let file = Arena()
+                provide allocator: file {
+                    let bytes = Io.readFile(path) catch {
+                        w.stop = true
+                        return
+                    }
+                    t9Field(ref sb, Hex.encode(sha256(bytes.span).span))
+                }
+            }
+        } else if t5DirectoryExists(path) {
+            t9Field(ref sb, "dir")
+            continue if name.startsWith(".")
+            t9WalkTree(path, as: sub, by: in known, to: ref sb, through: ref w, at: depth + 1)
+            return if w.stop
+        } else {
+            t9Field(ref sb, "other")
+        }
+    }
+}
+
+/// The one line a walk past its budget logs (docs/memory-leaks.md rule 1).
+void t9WalkOver(string dir) uses alloc, console {
+    Io.stderr.write(
+        $"bayan: build cache: stopped at {dir}: past {t9WalkFiles} files, {t9WalkBytes / 1048576} MiB, {t9WalkDirs} directories or {t9WalkDepth} levels; the project is built without a key\n",
+    )
+}
+
+/// Plan 026: the kind of `path` a listing records: `file`, `dir` or `other`.
+string t9Kind(string path) uses alloc, fs {
+    return "file" if Fs.fileExists(path)
+    return "dir" if t9DirectoryExists(path)
+    return "other"
+}
+
+/// Plan 026: the hash of `dir`'s listing, its (name, kind) pairs in name order, length-prefixed. `files` gets the full paths a
+/// module's files come from (`.byn`, not `.test.byn`, not a directory), as `t11ModuleFiles` lists them.
+string t9ListingHash(string dir, to ref List<string> files) uses alloc, fs fails IoError {
+    var names = try Io.listDir(dir)
+    names.sort()
+    var sb = StrBuf()
+    for name in names {
+        let path = Path.combine(dir, name)
+        let kind = t9Kind(path)
+        t9Field(ref sb, name)
+        t9Field(ref sb, kind)
+        if name.endsWith(".byn") && !name.endsWith(".test.byn") && kind != "dir" {
+            files.append(path)
+        }
+    }
+    return t9Hash(sb.finish())
+}
+
+/// Plan 026: `path` names nothing: no file and no directory.
+bool t9Absent(string path) uses alloc, fs => !Fs.fileExists(path) && !t9DirectoryExists(path)
+
+/// Plan 026: one manifest row: `kind` (`file`, `dir` or `absent`), the full `path` and, but for `absent`, its hash (the file's
+/// sha256, the listing's `t9ListingHash`).
+void t9Row(ref StrBuf sb, string kind, at string path, by string hash = "") uses alloc {
+    t9Field(ref sb, kind)
+    t9Field(ref sb, path)
+    if kind != "absent" {
+        t9Field(ref sb, hash)
+    }
+}
+
+/// Plan 026: a remembered build's manifest: the magic, the program key, the output the program was copied to ("" for none), the
+/// program name, the row count, `count` rows (`t9Row`) and `end`.
+string t9Manifest(string program, as string output, by string name, from string rows, at i64 count) uses alloc {
+    var sb = StrBuf()
+    t9Field(ref sb, t9ManifestMagic)
+    t9Field(ref sb, program)
+    t9Field(ref sb, output)
+    t9Field(ref sb, name)
+    t9Field(ref sb, $"{count}")
+    sb.append(rows)
+    t9Field(ref sb, "end")
+    return sb.finish()
+}
+
+/// Plan 026: a remembered build (`t9Manifest`) as read back.
+struct T9Remembered {
+    string       program = ""
+    string       output  = ""
+    string       name    = ""
+    List<string> kinds   = []
+    List<string> paths   = []
+    List<string> hashes  = []
+    /// The executable a hit gives, set by `recall` and its callers.
+    string       exe     = ""
+}
+
+/// Plan 026: the fields (`t9Field`) of `bytes`; null when one is malformed: a length that is not decimal digits, one past the end,
+/// a field not followed by a newline, or one that is not UTF-8.
+List<string>? t9Fields(in List<u8> bytes) uses alloc {
+    var fields = List<string>()
+    var i: i64 = 0
+    while i < bytes.length {
+        var n: i64 = 0
+        var digits: i64 = 0
+        while i < bytes.length && bytes[i] != 0x3A {
+            let c = bytes[i]
+            return null if c is < 0x30 or > 0x39
+            return null if digits == 12
+            n = n * 10 + (i64(c) - 0x30)
+            digits += 1
+            i += 1
+        }
+        return null if digits == 0 || i >= bytes.length
+        i += 1
+        return null if n >= bytes.length - i
+        var field = List<u8>()
+        for k in i..(i + n) {
+            field.append(bytes[k])
+        }
+        i += n
+        return null if bytes[i] != 0x0A
+        i += 1
+        let text = Utf8.tryDecode(field.span) ?? return null
+        fields.append(text)
+    }
+    return fields
+}
+
+/// Plan 026: `text` is a cache key, 64 lowercase hex digits (`t9Hash`), so it names one entry and no other path.
+bool t9IsKey(string text) {
+    return false if text.bytes.length != 64
+    for c in text.bytes {
+        return false if !(c is >= 0x30 and <= 0x39) && !(c is >= 0x61 and <= 0x66)
+    }
+    return true
+}
+
+/// Plan 026: the manifest in `bytes` (`t9Manifest`); null when it does not parse: a malformed field, another magic, a program key
+/// that is not a key, a row of another kind or cut short, or anything but `end` after the rows.
+T9Remembered? t9ParseManifest(in List<u8> bytes) uses alloc {
+    let f = t9Fields(in bytes) ?? return null
+    return null if f.length < 6 || f[0] != t9ManifestMagic || !t9IsKey(f[1])
+    let count = t9Digits(f[4], until: 1000000) ?? return null
+    var r = T9Remembered { program: f[1], output: f[2], name: f[3] }
+    var i: i64 = 5
+    for _ in 0..count {
+        return null if i >= f.length
+        let width: i64 = f[i] == "absent" ? 2 : f[i] == "file" || f[i] == "dir" ? 3 : 0
+        return null if width == 0 || i + width >= f.length
+        r.kinds.append(f[i])
+        r.paths.append(f[i + 1])
+        r.hashes.append(width == 3 ? f[i + 2] : "")
+        i += width
+    }
+    return null if i != f.length - 1 || f[i] != "end"
+    return r
+}
+
+/// Plan 026: row `i` of `r` still holds: the file's bytes hash as stored, the directory lists the same (name, kind) pairs, the absent
+/// path is still absent. A row that cannot be read does not hold.
+bool t9RowHolds(in T9Remembered r, at i64 i) uses alloc, fs {
+    let path = r.paths[i]
+    return t9Absent(path) if r.kinds[i] == "absent"
+    if r.kinds[i] == "file" {
+        let bytes = Io.readFile(path) catch return false
+        return Hex.encode(sha256(bytes.span).span) == r.hashes[i]
+    }
+    var files = List<string>()
+    let listed = t9ListingHash(path, to: ref files) catch return false
+    return listed == r.hashes[i]
+}
+
+/// Plan 026: every row of `r` holds; the reads run in an arena (docs/memory-leaks.md).
+bool t9RowsHold(in T9Remembered r) uses alloc, fs {
+    {
+        using let scratch = Arena()
+        provide allocator: scratch {
+            for i in 0..r.kinds.length {
+                return false if !t9RowHolds(in r, at: i)
+            }
+        }
+    }
+    return true
+}
+
+/// Plan 026 lookup: the build remembered under `key` when its manifest parses, every row holds and its program is intact (`lookup`,
+/// whose executable is `exe`); null otherwise, a miss: the front end runs and `remember` overwrites the entry. No partial reuse.
+T9Remembered? recall(string key, by string exeName, through ref DCtx d) uses alloc, clock, env, fs, random {
+    let path = Path.combine(t9Scripts(), key)
+    return null if !Fs.fileExists(path)
+    let bytes = Io.readFile(path) catch return null
+    var r = t9ParseManifest(in bytes) ?? return null
+    return null if !t9RowsHold(in r)
+    let exe = lookup(r.program, by: exeName, through: ref d) catch return null
+    r.exe = exe ?? return null
     tagCacheDirectory(ref d)
-    t9Remember(scriptKey, by: programKey, through: ref d) catch return
+    return r
 }
 
-/// The `try` body of `RememberScript` (Toolchain.cs:607-610) after `TagCacheDirectory`: the program key, then the C compiler's
-/// stamp, empty when none is found.
-void t9Remember(string scriptKey, by string programKey, through ref DCtx d)
-        uses alloc, clock, env, fs, random
-        fails IoError {
+/// Plan 026: remembers `manifest` (`t9Manifest`) under `key` in `scripts/` through a temporary file and a rename, so a reader sees
+/// a whole manifest or none (the last writer of one key wins), then trims `scripts/` (`t9TrimScripts`). A build that isn't
+/// remembered runs the front end again next time.
+void remember(string key, by string manifest, through ref DCtx d) uses alloc, clock, env, fs, random {
+    tagCacheDirectory(ref d)
+    t9Store(key, by: manifest, through: ref d) catch return
+    t9TrimScripts(t9Scripts(), by: t9ScriptEntries, until: 600000000000)
+}
+
+/// The `try` body of `remember` after `tagCacheDirectory`.
+void t9Store(string key, by string manifest, through ref DCtx d) uses alloc, clock, env, fs, random fails IoError {
     let scripts = t9Scripts()
     try Io.createDirectory(scripts)
-    let temp = Path.combine(scripts, $"{scriptKey}.{t9Unique(ref d)}.tmp")
-    // Toolchain.cs:609.
-    let compiler = t5FindCompiler()
-    let stamp = compiler.length > 0 ? t9CompilerStamp(in compiler) : ""
-    try Io.writeFile(temp, $"{programKey}\n{stamp}\n".bytes)
-    try Fs.rename(temp, to: Path.combine(scripts, scriptKey))
+    let temp = Path.combine(scripts, $"{key}.{t9Unique(ref d)}.tmp")
+    defer t9DeleteFile(temp)
+    try Io.writeFile(temp, manifest.bytes)
+    try Fs.rename(temp, to: Path.combine(scripts, key))
+}
+
+/// Plan 026 (docs/memory-leaks.md rule 3): past `max` entries the oldest files of `scripts` by write time are removed, none written
+/// within `minAgeNanos`; a `.tmp` file older than an hour (a killed writer's) is removed too. Errors are ignored.
+void t9TrimScripts(string scripts, by i64 max, until i64 minAgeNanos) uses alloc, clock, fs {
+    using let scratch = Arena()
+    provide allocator: scratch {
+        let names = Io.listDir(scripts) catch return
+        let now = Time.now().nanos
+        var paths = List<string>()
+        var used = List<i64>()
+        for name in names {
+            let path = Path.combine(scripts, name)
+            let temp = name.endsWith(".tmp")
+            continue if !temp && names.length <= max
+            continue if !Fs.fileExists(path)
+            let written = Fs.modified(path) catch continue
+            if temp {
+                if written.nanos < now - 3600000000000 {
+                    Io.remove(path) catch continue
+                }
+                continue
+            }
+            paths.append(path)
+            used.append(written.nanos)
+        }
+        // Oldest first: an insertion sort of the indices, as `t9Evict`.
+        var order = List<i64>()
+        for i in 0..paths.length {
+            order.append(i)
+            var at = order.length - 1
+            while at > 0 && used[order[at - 1]] > used[i] {
+                order[at] = order[at - 1]
+                at -= 1
+            }
+            order[at] = i
+        }
+        var count = paths.length
+        for i in order {
+            break if count <= max
+            continue if used[i] > now - minAgeNanos
+            Io.remove(paths[i]) catch continue
+            count -= 1
+        }
+    }
 }
 
 /// Toolchain.cs:623 `ScriptKey`: compiler version and build, mode, host and the script's bytes; then, when `path` is given, the
