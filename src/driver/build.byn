@@ -291,7 +291,8 @@ semantics.Ctx t5Compile(
 
 /// The path branch's compilation: the script whose bytes `script` holds (plan 026: `runProgram` read them once and keyed them),
 /// compiled alone as `semantics.fromPath` compiles a script; else `semantics.fromPath`.
-semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from in List<u8>? script) uses alloc, clock, fs {
+semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from in List<u8>? script)
+        uses alloc, clock, fs {
     if (script is { } s) {
         let full = Path.fullPath(path)
         var bytes = List<u8>()
@@ -436,7 +437,8 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
         uses alloc, clock, console, env, fs, random {
     let none = T5Key {}
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
-    return none if (o.package is not null) || !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
+    return none if o.package is not null
+    return none if !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
     let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d)
     return none if head == ""
     let root = Path.fullPath(o.path)
@@ -444,7 +446,12 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     let manifest = Hex.encode(sha256(bytes.span).span)
     let known: Map<string, string> = []
     let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
-    return T5Key { key: projectKey(head, at: root, from: manifest, by: tree), root: root, manifest: manifest, tree: tree }
+    return T5Key {
+        key: projectKey(head, at: root, from: manifest, by: tree),
+        root: root,
+        manifest: manifest,
+        tree: tree,
+    }
 }
 
 /// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
@@ -476,7 +483,7 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
             entry[f.module] = true
         }
         let full = Path.isRooted(f.path) ? f.path : Path.fullPath(Path.combine(c.displayRoot, f.path))
-        t9Row(ref rows, "file", at: full, by: Hex.encode(sha256(f.text.span).span))
+        t9Row(ref rows, for: "file", at: full, by: Hex.encode(sha256(f.text.span).span))
         count += 1
     }
     for m in 0..c.modules.length {
@@ -494,12 +501,12 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
             }
             return false if !found
         }
-        t9Row(ref rows, "dir", at: dir, by: hash)
+        t9Row(ref rows, for: "dir", at: dir, by: hash)
         count += 1
     }
     let manifest = Path.combine(Path.directoryName(script) ?? script, "package.byn")
     if t9Absent(manifest) {
-        t9Row(ref rows, "absent", at: manifest)
+        t9Row(ref rows, for: "absent", at: manifest)
         count += 1
     }
     return true
@@ -642,9 +649,12 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             // Plan 026: only a build that reported nothing is remembered, with the output a build without `-o` writes.
             if project.key != "" && reported.length == 0 {
                 holds = t5ProjectHolds(in compiled, by: in project)
-                let out = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
+                let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
                 storedBuf.append(
-                    Path.combine(out, targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target)),
+                    Path.combine(
+                        outDir,
+                        targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target),
+                    ),
                 )
             }
         }
@@ -662,7 +672,11 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
         return exitToolchain
     }
     if holds {
-        remember(project.key, by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: "", at: 0), through: ref d)
+        remember(
+            project.key,
+            by: t9Manifest(built.key, as: storedBuf.finish(), by: name, from: "", at: 0),
+            through: ref d,
+        )
     }
     if o.schemataFiles is not null {
         let path = emitter.sitesPath(built.exe)
@@ -814,7 +828,11 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         return exitToolchain
     }
     if holds {
-        remember(key, by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows), through: ref d)
+        remember(
+            key,
+            by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows),
+            through: ref d,
+        )
     }
     return t5Start(built.exe, by: in o.programArgs)
 }
