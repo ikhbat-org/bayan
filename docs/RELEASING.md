@@ -73,7 +73,7 @@ So a new revision, a new diagnostic or a version change lands with its headers a
 
 From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
 
-1. **Cut.** Update `docs/bayan-roadmap.md` first (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Then `bash scripts/release/cut.sh X.Y.Z`, which:
+1. **Cut.** Update `docs/bayan-roadmap.md` first (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Then `bash scripts/release/cut.sh X.Y.Z`, which:
    - sets `VERSION`, mirrors and headers to `X.Y.Z`, `Revisions applied` at the highest;
    - regenerates the generated docs;
    - turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - <today>`, leaving `[Unreleased]` empty;
