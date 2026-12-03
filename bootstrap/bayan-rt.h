@@ -652,7 +652,9 @@ int64_t byn_rt_cpu_count(void);
 bool byn_rt_create_exclusive(byn_str path);
 
 /* `Rt.Internal.lockFile` (`wait`) / `tryLockFile`: an exclusive `flock` on `path`, created if missing, held for the rest of
-   the process (no unlock). BYN_LOCK_HELD when taken; BYN_LOCK_REFUSED when another process holds it (only without `wait`);
+   the process (no unlock). BYN_LOCK_HELD when taken; BYN_LOCK_REFUSED when any other holder has it (only without `wait`),
+   including an earlier `lockFile`/`tryLockFile` of the same path in this process: each call opens a new file description.
+   With `wait`, a second `lockFile` of a path this process holds blocks forever, so callers take each lock once.
    BYN_LOCK_NOT_HOLDING on Windows, when the file cannot be opened or locked, or on Linux when the file system's `statfs`
    type is not one `byn_rt_flock_holds_on` knows (WSL drvfs, 9p: flock does not hold across processes there). */
 #define BYN_LOCK_HELD 1
