@@ -26,7 +26,7 @@ bayan run tools/bench/runner.byn -- --runs 10 --name hash -- tmp/bench/bin/bayan
 bayan run tools/bench/runner.byn -- --diff old.tsv new.tsv --max-pct 10
 ```
 
-`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. `--dir D` puts the buffered_io file at `D/lines.txt` (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end); a failed write or read stops the suite with a non-zero exit and the path on stderr.
+`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. `--dir D` puts the buffered_io file at `D/lines.txt` (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end); a failed write or read stops the suite with a non-zero exit and the path on stderr; a bad argument exits 2.
 
 ```
 bayan run bench/micro/main.byn
