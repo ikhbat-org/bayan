@@ -1,0 +1,22 @@
+CompilationUnit
+  Function f() -> void
+    Block
+      Defer canceling
+        Expr (call rollback)
+      Defer canceling
+        Block
+          Expr (call log "canceled")
+      Defer canceling
+        Shield timeout: d
+          Block
+            Expr (call flush)
+      Defer failing
+        Expr (call cleanup)
+      Defer
+        Expr (call canceling)
+      Defer
+        Expr (call (. canceling flush))
+      Defer
+        Expr (call canceling e)
+      Let canceling = 1
+      Expr (call print canceling)
