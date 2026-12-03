@@ -2,7 +2,7 @@
 
 Status: draft
 Release: unscheduled (after spec 020; before spec 029)
-Sources: owner 2026-12-02 pick (k) (`tmp/asks/2026-12-02-owner-asks.md` item 1); `src/driver/cache.byn` `scriptKey`, `lookupScript`, `compilerBuild`; `src/driver/build.byn` `runProgram`, `t5Compile`, `t5ModuleFiles`
+Sources: owner 2026-12-02 pick (k) (`tmp/asks/2026-12-02-owner-asks.md` item 1); `src/driver/cache.byn` `scriptKey`, `lookupScript`, `compilerBuild`, `t9Key`; `src/driver/build.byn` `runProgram`, `buildCommand`, `t5Compile`; `src/semantics/compile.byn` `resolveImport`; review worker 2026-12-03 (3 HIGH, 4 MEDIUM, 4 LOW, all applied below)
 
 ## Goal
 
@@ -10,44 +10,57 @@ Sources: owner 2026-12-02 pick (k) (`tmp/asks/2026-12-02-owner-asks.md` item 1);
 
 ## Today
 
-- `runProgram` (`build.byn:557`) already keys single-file scripts before the front end: `scriptKey` hashes `version`, `compilerBuild()`, mode, `targetHost()`, the script's bytes and its full path. `lookupScript` follows a pointer file in `t9Scripts()` to a program key and its executable.
-- A script that imports a module of its own is never remembered (`ownModules`), and `bayan build` and project runs have no pre-front-end key at all: the program cache (`t9Build`) keys the emitted C, so the front end runs every time.
-- `compilerBuild()` (`cache.byn:1215`) is a stub returning `CompilerVersion` only (Q1112, Q1148: no builtin gives the running executable's path). Two dev compilers with one version share keys. That is a soundness gap for the existing script key and blocks this plan.
+- `runProgram` (`build.byn:557`) keys single-file scripts before the front end: `scriptKey` hashes `version`, `compilerBuild()`, mode, `targetHost()`, the script's bytes and its full path. `lookupScript` follows a pointer file in `t9Scripts()` to a program key and its executable, and checks the C compiler stamp stored on the pointer's second line (`cache.byn:1151-1155`).
+- A script that imports a module of its own is never remembered (`ownModules`); `bayan build` and project runs have no pre-front-end key, so the front end runs every time.
+- `compilerBuild()` (`cache.byn:1215`) is a stub returning `CompilerVersion` only (Q1112, Q1148: no builtin gives the running executable's path). Two dev compilers with one version share keys today.
+- A script with warnings is remembered today (`build.byn:625-627` ignores `reported`), so a hit already hides its warnings.
 
-## Design: a recorded input manifest (two-level key)
+## Inputs the front end reads (review 2026-12-03)
 
-The front end decides what it reads only by reading (imports name modules; a module is a directory listing), so the full key cannot be computed before parsing. The standard answer (ccache's manifest mode, Go's action IDs) is two levels:
+- Source: every import resolves under `c.packageRoot` (`compile.byn:183`, `:618`, `:638`); there are no dependencies yet (`calls4.byn:29`) and no lockfile reader in `src/`. Std is embedded (`compile.byn:705-712`, `stdsource.byn`).
+- Absent probes: `package.byn` beside a directory path (`build.byn:221`, `:252`; `cli.byn:175`) and in the cwd when no path is given; per-entry `t1FileExists` / directory checks in module listings (`build.byn:195`, `compile.byn:335`).
+- Environment: `src/semantics` reads none. The driver reads `CI`, `BAYAN_THEME`, `BAYAN_TERMINAL` (presentation only) and the cache-location variables (store choice only). `PATH` picks the C compiler (`cc.byn:94`), whose identity is in `t9Key` (`cache.byn:308-327`).
+- Target: `--target`, else the compiler's own `Target.os` (`compile.byn:94`); no per-target files.
 
-1. **Outer key**, computed before the front end from what is known up front: `version`, the compiler identity, mode, target, the command's flags that change the output (`--package`, `includeTests`, the entry path, its full path and package root), and the entry file's bytes or the project manifest's bytes.
-2. **Manifest**, stored under the outer key after a successful front end: one row per input the front end consulted, each with its observed state:
-   - `file <path> <sha256>` for every source file read (entry, own modules, dependency modules, `package.byn`, lockfile);
-   - `dir <path> <sha256 of the sorted name list>` for every directory listed (`t5ModuleFiles` and the resolver's listings);
-   - `absent <path>` for every probe that found nothing (an import searched in a place that did not exist; a file there later must miss, as 020's absence-keyed rows do);
-   - std needs no rows: it is embedded in the compiler, so the compiler identity covers it.
-   Plus the program key the build produced.
-3. **Lookup**: read the manifest, re-check each row (hash the file, list the dir, stat the absent path). All rows hold → use the recorded program key, `lookup` its executable, skip the front end. Any row differs, a row cannot be read, or the manifest is damaged → miss, run the front end, overwrite the manifest. No partial reuse.
+## Design
 
-Rejected: hashing the whole package tree up front (misses dependency modules outside it and over-invalidates on unrelated files); keying on mtimes (020's lessons: clones and copies reset them).
+Two shapes, because the two callers differ in what bounds their inputs.
+
+**Projects (`package.byn`; `build` and `run`): one key, no manifest.** Key = `version`, compiler identity (step 1), C compiler stamp (`t9CompilerStamp`, as `t9Key` uses), mode, target, every output-changing flag, the `package.byn` bytes, and a recursive hash of (relative name, kind, bytes) over the source root. Kind is file, directory or other, so a name that changes kind changes the key. Over-invalidates only on non-`.byn` files under the source root.
+
+**Scripts (`run file.byn`): outer key plus a manifest.** The script's package root is its directory, which may be large, so a tree hash over-invalidates badly. Outer key = the project key's fields with the script's bytes and full path in place of `package.byn` and the tree. After a successful front end the manifest is built from `c.files` and `c.modules` (no recorder threaded through `semantics`), from the bytes the front end read (the `SourceText` buffers, not a second read):
+- one `file` row per source file with its sha256;
+- one `dir` row per module directory listed, hashing the sorted (name, kind) pairs;
+- one `absent` row per absent probe listed above that applies (the `package.byn` beside the script).
+Fields are length-prefixed, so a path with spaces or newlines is never misparsed; a row that does not parse is a miss. The manifest also stores the program key and the output name.
+
+**Lookup.** Projects: the key names the stored program key directly. Scripts: read the manifest, re-check each row (hash the file, list the dir with kinds, stat the absent path); all hold → hit. Any row differs or cannot be read, the manifest is damaged, or the program key's executable is gone → miss, run the front end, overwrite. No partial reuse.
+
+**Never keyed (always run the front end):** `--emit-c`, `--json`, `--coverage`, `--schemata-files`, `--counters` (`build.byn:285-315`, `:448-449`, `:490-494`), and `check`, `test`. Their output is more than the executable.
+
+**What gets remembered:** only a build whose `reported` list is empty (no warnings, no manifest diagnostics from `t26ReportManifest`, `cli.byn:181`). A hit then never hides a message. This changes today's script behaviour (warnings were remembered); the change is deliberate.
+
+**Race (entry edited between key and compile).** The key's bytes and the compiled bytes must be the same bytes: the driver reads each input once, keys from that buffer and hands the same buffer to the front end (`build.byn:563` then `:582` reads twice today). For the project tree hash, the hash is taken after the compile from the `SourceText` buffers of the files the front end read, plus listings for the rest; if any file under the root changed between the two, the key is not stored.
 
 ## Steps
 
-1. **Compiler identity (closes Q1148, unblocks Q1112).** A runtime builtin for the running executable's path (`/proc/self/exe` on Linux, `_NSGetExecutablePath` on macOS, `GetModuleFileNameW` on Windows), and `compilerBuild()` returns `version` plus the sha256 of that file's bytes, computed once per process. A missing path falls back to a value that never matches (no cache use), not to the version alone. Runtime C tests per OS; `bootstrap/` regenerated. A `run/` or driver test: two compiler binaries with one version and different bytes give different script keys.
-2. **Resolver audit.** List every filesystem probe the front end makes from the entry to the last import (`t5Compile`, `semantics.t26Compile`, module resolution, `package.byn` and lockfile reads, dependency roots), with file:line, in the plan's appendix. The manifest must record each one; a probe left out is a stale-hit bug. Done when a test build of a project with a dependency and a nested module records every probe the audit lists.
-3. **Recorder.** The probes found in step 2 go through one driver-side recorder (a `List` of rows on `DCtx`, active only while a key is wanted). No change in what the front end reads or decides.
-4. **Manifest store.** `t9Scripts()` becomes the manifest directory (one file per outer key, written to a temp file and renamed, as `t9Remember` does today; bounded like the program cache per `docs/memory-leaks.md`). The script pointer format is replaced; an old pointer is a miss.
-5. **Callers.** `runProgram` (scripts and projects, own modules included: `ownModules` goes away) and `buildCommand`. `--emit-c`, `--json` diagnostics runs, `check` and `test` keep running the front end (they need its output, not the executable). A hit prints the same output a full build prints for a clean build (no diagnostics; warnings are a miss-only concern: a build with warnings is not remembered, so a hit never hides one).
-6. **Tests.**
-   - Unit: each row kind detects its change (file edited, file added to a module dir, absent path created, dir entry removed).
-   - Driver: a project with an own module and a dependency: second run is a hit (front end skipped, shown by a probe counter or `BAYAN_TRACE`-style timing line already in the driver), and each of these is a miss: edit a module, add a file to a module dir, create a file where an import probed, change mode, change target, replace the compiler binary.
-   - Golden `run/` cases stay byte-identical; the 020 result-cache tests are untouched.
-7. **Measure.** Wall time of a warm `bayan run` on a 1-file script and on the self-build (T11 harness when it exists, else `/usr/bin/time`), before and after.
+1. **Compiler identity (closes Q1148, unblocks Q1112).** A runtime builtin for the running executable's path (`/proc/self/exe` on Linux, `_NSGetExecutablePath` on macOS, `GetModuleFileNameW` on Windows; name settled in the writer's spec section, gated like the other driver-only builtins if spec 029's `Rt.Internal` family exists by then). `compilerBuild()` returns `version` plus the sha256 of that file, computed once per process. No path → a value that never matches (no cache use). macOS hashes whatever file is at the path now, so a compiler replaced while running keys under the new bytes; accepted (narrow window, Linux unaffected). Runtime C tests per OS; `bootstrap/` regenerated; a test that two binaries with one version and different bytes give different keys.
+2. **Key and manifest code** in `src/driver/cache.byn`: the project key, the script manifest writer and checker, length-prefixed rows. Stored in `t9Scripts()` (one file per key, temp file plus rename as `t9Remember` does, bounded like the program cache per `docs/memory-leaks.md`). The old pointer format is a miss.
+3. **Callers.** `runProgram` (scripts with own modules too: `ownModules` goes away; projects) and `buildCommand`. A `build` hit copies the cached executable to the stored output name or `-o` (`replaceFile`, `cache.byn:405-406`), as a full build does; it does not rewrite `out/<mode>/<target>/c/` (that tree is the C of the last front-end run), and `--verbose` prints that the front end was skipped instead of phase times.
+4. **Tests.**
+   - Unit: each row kind detects its change (file edited; file added to a module dir; a `.byn` name turned from directory to file; absent `package.byn` created; a path with a space and a newline).
+   - Driver: a project and a script with an own module: the second run is a hit (front end skipped, shown by the `--verbose` line); each of these misses: edit a module, add a file, change mode, change target, a different C compiler first on `PATH`, a different compiler binary, `--coverage`, a build with a warning (not remembered).
+   - Canary: the golden `run/` corpus built cold, then warm; every warm executable's output equals the cold one.
+   - Existing goldens byte-identical; 020 result-cache tests untouched.
+5. **Measure.** Warm `bayan run` of a 1-file script and of a project, and the self-build, before and after (T11 harness if built, else `/usr/bin/time`).
 
 ## Risks
 
-- **Stale hit** from a missed probe is the one failure that matters: a wrong binary with no error. Mitigations: step 2's audit is a gate; a nightly or test-suite canary builds the golden `run/` corpus twice (cold, then warm with the manifest), and every warm result must equal the cold one.
-- Compiler hashing costs one read of the executable per process (a few MB); measured in step 7.
-- Concurrent writers of one manifest: temp file plus rename; last writer wins, both valid.
+- A stale hit is the one failure that matters (a wrong binary, no error). Covered by: inputs listed from the code (section above), the kind in every listing, length-prefixed rows, single-read buffers, the cold/warm canary.
+- Dependencies or a lockfile, when they arrive, are new inputs: that change must extend the key (a note goes in `work/todo.md` against the package-tooling item).
+- Hashing the compiler costs one read of the executable per process (a few MB); measured in step 5.
+- Concurrent writers of one key: temp file plus rename; last writer wins, both valid.
 
 ## Coverage
 
-Owner (k): transitive imports → manifest `file`/`dir`/`absent` rows (steps 2–3); std → compiler identity (step 1); flags and target → outer key; compiler binary identity → step 1; any miss falls through → lookup rule.
+Owner (k): transitive imports → tree hash (projects) and manifest rows (scripts); std → compiler identity (step 1); flags and target → key fields and the never-keyed list; compiler binary identity → step 1 plus the C compiler stamp; any miss falls through → lookup rule.
