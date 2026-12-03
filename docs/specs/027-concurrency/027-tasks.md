@@ -81,25 +81,25 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T16 BYN1081 for `async`/`await` — files: `src/parser/recover.byn` (`reservedKeyword`, line 515),
   `tests/cases/diag/async-await-input.{byn,diag}` (new) — covers: D6 — done when: `async` and `await` report BYN1081;
   other reserved words keep BYN0012 — after: T9
-- [ ] T17 Register BYN1082–BYN1084 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1082.md` (new) — covers:
+- [x] T17 Register BYN1082–BYN1084 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1082.md` (new) — covers:
   R12, R14 — done when: BYN1082 (`// target: 19xx input form`), BYN1083 and BYN1084 (`// target: 0xxx project`)
   exist; their cases are `diag/io-threaded-input`, `diag/io-directive-unknown`, `diag/io-directive-duplicate`,
   `diag/io-directive-in-library` (T19–T22) — lands with: T19, T21
-- [ ] T18 Explain pages BYN1083, BYN1084 — files: `docs/diagnostics/BYN1083.md` (new), `docs/diagnostics/BYN1084.md`
+- [x] T18 Explain pages BYN1083, BYN1084 — files: `docs/diagnostics/BYN1083.md` (new), `docs/diagnostics/BYN1084.md`
   (new) — covers: R14 — done when: `bayan explain` prints both with a before and after example — lands with: T20, T21
-- [ ] T19 `#:io` reader, BYN1082 — files: `src/parser/decls.byn` (`parseCompilationUnit`, line 12),
+- [x] T19 `#:io` reader, BYN1082 — files: `src/parser/decls.byn` (`parseCompilationUnit`, line 12),
   `tests/cases/diag/io-threaded-input.{byn,diag}` (new) — covers: R12 — done when: `#:io evented` and
   `#:io blocking` are read into the compilation unit; `#:io threaded` reports BYN1082 and reads as `evented`; another
   word reports BYN1083 — after: T7, T17
-- [ ] T20 BYN1083 case — files: `tests/cases/diag/io-directive-unknown.{byn,diag}` (new) — covers: R12 — done when:
+- [x] T20 BYN1083 case — files: `tests/cases/diag/io-directive-unknown.{byn,diag}` (new) — covers: R12 — done when:
   `#:io threads` reports BYN1083 — after: T19
-- [ ] T21 BYN1084 in the driver — files: `src/driver/build.byn` (`isEntry`, line 596),
+- [x] T21 BYN1084 in the driver — files: `src/driver/build.byn` (`isEntry`, line 596),
   `tests/cases/diag/io-directive-duplicate.{byn,diag}` (new) — covers: R12 — done when: a second `#:io` in the entry
   file, or one in another file, reports BYN1084 — after: T19
-- [ ] T22 BYN1084 library case — files: `tests/cases/diag/io-directive-in-library/` (new; a directory case, as
+- [x] T22 BYN1084 library case — files: `tests/cases/diag/io-directive-in-library/` (new; a directory case, as
   `diag/std-imports-package/` is) — covers: R12 — done when: a directive in a non-entry file reports BYN1084 — after:
   T21
-- [ ] T23 `bayan new --script` writes no `#:io` — files: `src/driver/scaffold.byn` (`scaffoldScript`, line 32),
+- [x] T23 `bayan new --script` writes no `#:io` — files: `src/driver/scaffold.byn` (`scaffoldScript`, line 32),
   `tests/cases/new/script.tree` — covers: R12 — done when: `script.tree` loses its `#:io threaded` line and nothing
   else — after: T19
   built
