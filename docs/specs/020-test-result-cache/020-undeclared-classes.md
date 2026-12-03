@@ -68,7 +68,10 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 - Two test failures, both fixed: scripts/parity/run.test.sh read tmp/parity while the recorder's `BAYAN_PARITY_DIR` pointed elsewhere (fixed here: the test unsets it); gen-driver-files.test.sh failed on dev itself (diagdocs.byn stale after the 028 BYN2241 doc revision, fixed on dev by fix/diagdocs-regen).
 - golden: not verified. The traced run hit the 10800 s strace timeout (40e0a8627), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
 
-## Decisions (owner, 2026-12-02)
+## wp1 rerun after T13a rows (04ac3c621, 2026-12-03)
+
+- scripts rc=1 in 1725 s, UNDECLARED 18; parity rc=1 in 557 s, UNDECLARED 16; runtime rc=1 in 27 s, UNDECLARED 1. Every part passed under the trace (result cache off). result-cache tests 19 passed; recorder proven.
+- Every UNDECLARED line is one of the four T13a Needs-decision items: `tmp` read (1 per part), `tmp/result-record` and its `.git`/`HEAD` probes (parity), the checkout `.git` and `tmp/.git` walk-up (parity, 11), the deliberate-symlink tests (scripts, 17). No new class.
 
 Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 6).
 
