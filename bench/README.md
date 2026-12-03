@@ -7,10 +7,32 @@ Needs the bootstrap `bayan` (built on demand with `bash scripts/bootstrap-build.
 | Script | Measures | Writes |
 | --- | --- | --- |
 | `bash bench/run.sh` | Hashing (FNV-1a 64 over 8 MiB, 16 passes) and parsing (decimal integers in CSV lines, 4 MiB, 8 passes) in Bayan, C (`cc -O2`), Rust (`rustc -O`), Zig (`-O ReleaseFast`) and Go (`go build`, default flags), plus the self-hosted lexer (`src/lexer`, `--time`) on `src/semantics/*.byn` concatenated. Each program generates its input from the same LCG seed and times only its work loop with a monotonic clock. Median of `BENCH_RUNS` (default 5) runs, ratio to C. Checksums must agree across languages before the table is printed. | `results/<commit>.txt` |
-| `bash bench/baseline.sh` | Clean build time of the self-hosted compiler (`src/semantics` with its `parser` and `lexer` siblings, empty `BAYAN_CACHE`), rebuild time after a one-file change (on a copy), and sizes in bytes of the NativeAOT `bayan` and three goldens (`arithmetic`, `collection-copy`, `collection-literals`) built by it. One run each, wall seconds. | `results/<commit>-baseline.txt` |
+| `bash bench/baseline.sh` | Clean build time of the self-hosted compiler (`src/semantics` with its `parser` and `lexer` siblings, empty `BAYAN_CACHE`), rebuild time after a one-file change (on a copy), and sizes in bytes of the NativeAOT `bayan` and three goldens (`arithmetic`, `collection-copy`, `collection-literals`) built by it. One run each, wall seconds. Then (plan 025 pass 1, and pass 3 on Linux) it builds a release compiler (`--mode fast`, `src/driver`) and with it `bench/programs/hash` and `parse`, and appends one row per build: wall seconds, peak RSS (`/usr/bin/time`), `size` text and file bytes, the driver's `--verbose` phase seconds, and the `strace -fc` total and I/O syscall counts (`NA` off Linux or without strace). | `results/<commit>-baseline.txt`, `results/<commit>-baseline.tsv` |
 | `bash bench/friction.sh` | Counts in `src/**/*.byn` of `unsafe`, `@allow`, `...Unchecked(` calls and `@unformatted`, and the BYN50xx diagnostics `bayan check` reports on the self-hosted package. The textual counts skip comment-only lines but include string literals. | `results/<commit>-friction.txt` |
 
 Tests: `bash bench/run.test.sh`, `bash bench/baseline.test.sh`, `bash bench/friction.test.sh`.
+
+## Runner and micro suite (plan 025)
+
+`tools/bench/runner.byn` times a command: `--warmup` runs (default 2) are discarded, then `--runs` runs (default 10) give one TSV line `name\tmedian_ns\tiqr_ns\truns`. The child's output is discarded, each stream capped at its first and last 64 KiB; a non-zero exit fails the runner with that code and the command named.
+
+```
+bayan run tools/bench/runner.byn -- --runs 10 --name hash -- tmp/bench/bin/bayan-hash
+```
+
+`--diff` compares two such files by name: it prints `slower` for each row whose median rose more than `--max-pct` percent and exits 1 if any did; rows in one file only print `only-old` or `only-new` and do not fail.
+
+```
+bayan run tools/bench/runner.byn -- --diff old.tsv new.tsv --max-pct 10
+```
+
+`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator.
+
+```
+bayan run bench/micro/main.byn
+```
+
+Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`).
 
 ## Go column
 
