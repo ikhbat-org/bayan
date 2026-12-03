@@ -13,6 +13,8 @@
 # Targets use bayan's own names (bayan dist): osx-arm64 -> macos-arm64, win-x64 -> windows-x64.
 # The docs (docs/RELEASING.md): SPEC, GRAMMAR, STYLE, DIAGNOSTICS, STATUS and CHANGELOG, as <NAME>.md.
 set -euo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$root/scripts/release/version.sh"

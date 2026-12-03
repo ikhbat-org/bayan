@@ -28,6 +28,7 @@
 #   nofiles    an empty file: the work directory is not compared (optional; a case that builds leaves binaries and a cache)
 #   expected/  exit, stdout, stderr, and files/ (the work directory's files after the run, setup's .git excluded)
 # Prints `PASS <tool> <n> cases` or one `FAIL <tool>/<case>: …` line per mismatch and exits 1.
+# BAYAN_PARITY_DIR, when set, holds the work directories in place of tmp/parity (the recorder's scratch, R3, R6).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -56,7 +57,7 @@ same_files() {
   local f; while IFS= read -r f; do cmp "$1/$f" "$2/$f" || return 1; done < <(list_files "$2")
 }
 
-scratch="$root/tmp/parity/$tool"
+scratch="${BAYAN_PARITY_DIR:-$root/tmp/parity}/$tool"
 bad=0; n=0
 for c in "${cases[@]}"; do
   case "$c" in ""|.|..|*/*) echo "FAIL $tool/$c: bad case name"; bad=1; continue ;; esac

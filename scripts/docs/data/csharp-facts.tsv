@@ -1,5 +1,6 @@
 kind	f1	f2	f3
 desc	BYN1010	gotoKeyword	Goto
+desc	BYN2742	genericArgumentCount	GenericArgumentCount
 severity	BYN1072	Note
 severity	BYN1073	Note
 severity	BYN1074	Note

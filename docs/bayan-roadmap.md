@@ -1,8 +1,8 @@
 # Bayān roadmap
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.3 (matches `bayan --version`)
 
-State of `dev` at 9fa89d84c, 2026-11-28. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at d67cb7baa, 2026-12-02. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -17,7 +17,8 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.3.2 | 2026-11-16 | `v0.3.2` | shipped | `CHANGELOG.md` `[0.3.2]` |
 | 0.4.0 | 2026-11-24 | `v0.4.0` | tagged; the GitHub release stays a draft | `CHANGELOG.md` `[0.4.0]` |
 | 0.4.1 | 2026-11-27 | `v0.4.1` | prerelease | `CHANGELOG.md` `[0.4.1]` |
-| 0.4.2 | 2026-11-28 | `v0.4.2` | cut; the owner tags and pushes | `CHANGELOG.md` `[0.4.2]` |
+| 0.4.2 | 2026-11-28 | `v0.4.2` | prerelease | `CHANGELOG.md` `[0.4.2]` |
+| 0.4.3 | 2026-12-02 | `v0.4.3` | cut at d67cb7baa (spec 028 done); the owner tags and pushes | `CHANGELOG.md` `[0.4.3]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -94,6 +95,10 @@ Source: `CHANGELOG.md` `[0.4.2]`. All 20 audit HIGHs are now fixed. Each of the 
 | 10 #2 | `bayan run` started a stale binary | `run/script-run-moved-panic` (path), `cli/SelfhostDefaultT9Tests/AScriptThatImportsAModuleOfItsOwnRunsTheEditedModule-script-imports` (import); the `--package` part has a `cache.byn` test block, no golden |
 
 Also in 0.4.2: short `bayan --help` and `bayan help <command>`, `bayan parse` syntax check, laws L031 and L038 enacted.
+
+### 0.4.3: units, `Duration` and `Uptime` (spec 028)
+
+Source: `CHANGELOG.md` `[0.4.3]`, `docs/specs/028-units-duration-uptime/028-spec.md` (Status: done). Units of measure with literal suffixes, the six time units and `Duration` in `core`, `std.time.Uptime` on a suspend-counting monotonic clock; `Millis` is removed (breaking). Law L051 (unit erasure) enacted and proven. Cut at d67cb7baa, the 028 close, not the `dev` tip (owner, 2026-12-02).
 
 ## Next releases
 

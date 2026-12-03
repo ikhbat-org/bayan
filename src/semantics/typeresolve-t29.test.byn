@@ -158,3 +158,28 @@ test "typeresolve t29: a type of an imported module that it does not have" {
     let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
     assert t29s2bDiags(in c) == "BYN2002 unknown type `m.Nope`\nBYN2005 `Hidden` is not visible here\n"
 }
+
+test "typeresolve t29: unit names as types, imported ones only when public (spec 028 T7)" {
+    var files = List<StdSource>()
+    files.append(StdSource { path: "m/a.byn", text: "public unit Grams(g): i64\nunit Secret(sc): i64\n" })
+    var bytes = List<u8>()
+    for b in "import std.m\n\nunit Cents: i64\n\nvoid a(Cents x) {}\nvoid b(m.Grams x) {}\nvoid c(m.Secret x) {}\n\nvoid main() {}\n".bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("a.byn", from: move bytes))
+    let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
+    assert t29s2bDiags(in c) == "BYN2005 `Secret` is not visible here\n"
+}
+
+test "typeresolve t29: `Uptime` is a type only in a file that imports std.time (spec 028 T24)" {
+    let imported = t29s1Compile("import std.time\n\nUptime keep(Uptime t) => t\n\nvoid main() {}\n")
+    assert t29s1Diags(in imported) == ""
+    var found = false
+    for f in imported.functions {
+        found = found || (f.name == "keep" && f.returnType == builtinType(.uptime))
+    }
+    assert found
+    let without = t29s1Compile("Uptime keep(Uptime t) => t\n\nvoid main() {}\n")
+    assert t29s1Diags(in without) == "BYN2002 unknown type `Uptime`\nBYN2002 unknown type `Uptime`\n"
+}

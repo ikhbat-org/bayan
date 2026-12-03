@@ -93,6 +93,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
@@ -164,6 +167,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
@@ -249,6 +255,9 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
           git checkout -q --detach FETCH_HEAD
+          # scripts/pinned-bayan.sh pins local `dev` and a part's environment drops PINNED_BAYAN_REF (not an env row of
+          # result-cache.tsv), so point `dev` at the commit under test.
+          git update-ref refs/heads/dev HEAD
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }

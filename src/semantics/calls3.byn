@@ -185,7 +185,9 @@ BExpr t34Catch(
     let fn = c.bCalls[boundIndex(operand)].function
     let sets = errorSetsOf(ref c, for: fn)
     let excluded = sets.length == 0 ? List<VariantId>() : copyIds(in c.functions[fn].excludedErrors)
-    let errType = errorUnionOf(ref c, for: in sets, as: in excluded)
+    let marked = sets.length == 0 ? List<string>() : copyStrings(in c.functions[fn].markedErrors)
+    let covered = sets.length == 0 ? List<ErrorSetId>() : copyIds(in c.functions[fn].markedErrorSets)
+    let errType = markedErrorUnionOf(ref c, for: in sets, as: in excluded, by: in marked, through: in covered)
     pushScope(ref b)
     var binding: LocalId = -1
     var variant: VariantId = -1
@@ -470,6 +472,7 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
             as: valueType,
             by: in cases,
             statement: false,
+            caught: caughtValue,
         )
     }
     return recordSyntaxNode(
@@ -1532,7 +1535,7 @@ BPattern bindErrorSetPattern(
             for: addBindPattern(ref c, from: BBindPattern { span: span, inputType: input, local: local }),
             from: syntax,
         )
-        return recordNodeSyntaxOf(
+        let named = recordNodeSyntaxOf(
             ref c,
             for: addBinaryPattern(
                 ref c,
@@ -1540,7 +1543,10 @@ BPattern bindErrorSetPattern(
             ),
             from: syntax,
         )
+        setSyntaxFlags(ref c, for: named, to: syntaxErrorSet)
+        return named
     }
+    setSyntaxFlags(ref c, for: tested, to: syntaxErrorSet)
     return tested
 }
 

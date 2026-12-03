@@ -1,0 +1,2 @@
+panic: arithmetic overflow
+  at unit-widen-overflow.byn:1

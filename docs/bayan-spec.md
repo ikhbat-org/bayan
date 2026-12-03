@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
-Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0024
+Version: 0.4.3 (matches `bayan --version`)
+Revisions applied: 0001–0026
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -264,23 +264,26 @@ void main() {
 - No stored lambdas keyed by symbol (`Map<Symbol, () -> void>` is BYN2822, §3.16): key a `Map<Symbol, i32>` and switch on the value.
 - A lambda cannot capture a `Map` (BYN2780): pass the symbol table as a parameter.
 
-### 3.4 Units and distinct types (partial in 0.4: `type distinct` only; `unit` declarations and unit suffixes are not in 0.4)
+### 3.4 Units and distinct types (partial in 0.4: `type distinct` only; the `unit` declarations and suffixes are spec 028, planned for 0.5.0)
 
 ```csharp
 unit Seconds(s): i64             // name, literal symbol, storage
-unit Millis(ms) = Seconds / 1000
+unit Milliseconds(ms) = 1000 us
 unit Bytes(B): i64
 unit KiB(KiB) = 1024 B
 unit Cents: i64                  // no symbol
-unit Speed = Meters / Seconds
 
 type distinct UserId = i64       // a unit without arithmetic
 ```
 
 - The unit name is the type; the symbol is the literal suffix.
-- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Millis 2500`). Converting to a coarser unit is explicit and names the rounding with a type argument: `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A typed target fills the argument in: `let billed: Minutes = duration.ceiling()`. An implicit coarser conversion is BYN3205.
-- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). **A bare literal never takes a unit, `0` included:** `let w: Grams = 0` is an error with a fix-it to `0g` (BYN3203, spec-only). Likewise for distinct types: `let id: ParcelId = 0` is an error; write `ParcelId(0)` (BYN3204).
-- A unit formats as its value plus its symbol (`524288 B`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
+- **Declarations.** A base unit is `unit Name(sym): S` or `unit Name: S`, where `S` is an integer type, signed or unsigned; any other storage type is BYN2237, and the name is `PascalCase` (BYN2008, §5.1). A scaled unit is `unit Name(sym) = N sym2` or `unit Name = N sym2`, where `N` is a positive integer constant above 1 and `sym2` is the symbol of a unit already in the family; a factor that is not, a scale that does not fit `S`, an unknown right-hand symbol or a cyclic declaration is BYN2238. A family's finest unit is always its base, and a derived unit has a symbol only when it declares one. A compound right-hand side (`unit Speed = Meters / Seconds`) is BYN2022. `unit` is a contextual keyword and stays a valid identifier elsewhere (`let unit = 1`). A unit type is a copyable value with the size and runtime representation of `S`.
+- **Literals.** A decimal integer literal followed by a visible unit symbol (`5s`, `250ms`, `4KiB`) is a value of that unit; the symbol is visible from `core`, the current module or an explicit import. An unknown symbol is BYN2239; a suffix on a hexadecimal or binary literal is BYN0011; a suffix on a float literal is BYN2240, whose help names a finer whole-number rewrite (`1.5s` → `1500ms`). A literal outside `S`'s range is BYN2203. The built-in suffixes stay reserved (§2.3): a unit that declares one of their symbols, a `core` time-unit symbol (`unit Spins(s): i64`) or a symbol another visible unit already has is BYN2241, reported at the declaration or at the import that brings the clash in; `µs` (U+00B5 and U+03BC) counts as `us`. A literal with suffix `m` when no visible unit has that symbol is BYN2242; `1d` is BYN2243.
+- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Milliseconds 2500`). A unit `A` is finer than `B` in the same family when `A`'s scale divides `B`'s and they differ; conversion, arithmetic and rounding all use this order, so every factor is an exact integer. Two members of a branching family whose scales do not divide (`unit Two(tw) = 2 b`, `unit Three(th) = 3 b`) do not convert or combine: each converts to the base, or to any common finer member, and they meet there. Converting to a coarser unit is explicit and names the rounding with a type argument that is always written (a missing one is BYN2023): `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A target that is not a coarser unit of the receiver's family is BYN2244. An implicit coarser conversion is BYN3205; a constant conversion that overflows is BYN2204, and a runtime one traps in every build mode (§0, §17).
+- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN3205 with the rounding help, and any other operand is BYN2206. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2206). **A bare literal never takes a unit, `0` included:** `let w: Grams = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN3203). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let id: ParcelId = 0` is an error; write `ParcelId(0)` (BYN3204).
+- **Arithmetic.** Two values of one family support `+`, `-`, `==`, `!=`, `<`, `<=`, `>`, `>=`; the coarser operand converts to the finer, and `+` and `-` return the finer unit. Unary `-` needs a signed storage type. An integer scalar multiplies on either side (`3 * 250ms`, `250ms * 3`), and dividing two values of one family, after the coarser converts, yields the storage type's plain integer (`1s / 250ms` is `4`). `+=` and `-=` take a same-or-coarser right side. Multiplying two unit values, `u / n`, `%` on units and `*=` are BYN2208, as is any operator across families. All unit arithmetic is pure, never allocates, and traps on overflow and division by zero in every build mode (§0, §17).
+- A unit formats as its value plus its symbol (`524288 B`), or as its value alone when it declares none (`Cents(50)` is `50`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
+- A unit type is a `Map` key (§3.5), and a module-level `const` may hold a unit value given by a unit literal or a constant unit expression; a `const` unit array is still BYN2229.
 - Quantities are dimensionless: `i32 qty`, and `i32 × Grams → Grams`.
 - Units are erased at runtime.
 - Counts are plain `i64`: `s.length`, `s.runeCount` and collection `length`. The `Bytes` and `Runes` units apply only to slice offsets.
@@ -295,7 +298,7 @@ type distinct UserId = i64       // a unit without arithmetic
 - `ReadOnlySpan<T>`: a borrowed view whose elements cannot be assigned. `Span<T>` → `ReadOnlySpan<T>` is implicit. `string.bytes` is a `ReadOnlySpan<u8>`, so strings stay immutable and valid UTF-8. A `Span<T>` parameter never written through gets lint BYN2310 ("use `ReadOnlySpan<T>`").
 - `List<T>`, `Deque<T>`, `Map<K, V>`, `Set<T>`, `Pool<T>`, `Ring<T, const i32 N>`, `NonEmpty<T>`: standard library, allocator-backed (API: §16) (partial in 0.4: `List` and `Map` only).
 - `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
-- **`Map` keys:** an integer type, `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
+- **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
 - `xs.remove(from: start, until: end)` removes the elements in `[start, end)` and keeps the order of the rest; `xs.remove(from: start, through: end)` includes `end`; `xs.remove(at: range)` takes a range. `start > end` or `end > xs.length` panics (`slice out of range`). Like `append` and `removeLast`, they are structural modifications (§9.4 rule 5).
 - A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const names: string[2] = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
 - **Typed indices (opt-in; not in 0.4: `List<T, I>` is BYN2023 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
@@ -378,7 +381,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 
 - **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3216, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
 - **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5010 (plan).
-- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Millis after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T` and payload `case(x: T)` are input forms (BYN1043). Local bindings are the exception: they put the name first (§7.1).
+- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T` and payload `case(x: T)` are input forms (BYN1043). Local bindings are the exception: they put the name first (§7.1).
 - **The receiver.** `this` is the receiver parameter's name; its type is the enclosing struct and is elided. Not written: read-only, any state. `this is .shipped`: read-only, only in that state (§3.17). `ref this`: mutating, any state. `ref this is .placed`: mutating, only in that state.
 - **Members are read-only by default.** A member that modifies `this` declares `ref this` as its first parameter (Form V, §5.2); see §10 for the call-site rules.
 - `required` fields must be set at construction. Definite assignment as in C#.
@@ -459,7 +462,11 @@ public enum Planet(f64 mass, f64 radius) {
 - Generated: `length`, `values`, `name`, `parse` (perfect hash), `fromOrdinal` (returns `T?`), `ordinal`.
 - `EnumMap<T, V>` (inline array).
 - Associated data must be constant.
-- `enum open` allows unknown values (C interop only). Public enums and error sets are closed unless marked `extensible`, which forces callers to include a fallback case (not in 0.4: neither `open` nor `extensible` is parsed).
+- `enum open` allows unknown values (C interop only). Public enums are closed unless marked `extensible`, which forces callers to include a fallback case (not in 0.4: neither `enum open` nor `extensible` on an enum is parsed).
+- **Extensible error sets.** `union error extensible Name { … }` and `union error extensible Name = A, B except .c` mark an error set that may gain cases; leading modifiers stay in front (`public union error extensible IoError { … }`), and `extensible union error Name` is BYN1044. A set composed from at least one extensible set is extensible without the mark. A `switch` or `catch switch` over an extensible set needs a fallback arm for each extensible set the subject is or is composed from: `_`, `default:` in a statement `switch`, or a set arm naming the set (`IoError e => …`). Naming every case that exists today is not enough; a missing fallback is BYN2412, reported instead of BYN2410 for that set. The rule applies in every package, the declaring one included. The other `catch` forms, `try`, `fails` and `==` are not checked.
+  - Mark a set that mirrors something outside the program: the operating system now; network, process and database conditions later. The built-in `IoError` is extensible; `Utf8Error`, `ParseError` and the other built-in sets are closed, and a user set is closed unless marked.
+  - A closed public set gains a case only at a minor version, listed as breaking in `CHANGELOG.md`; this binds the built-in sets and is the convention for packages. An extensible set may gain a case in any release, and the changelog names the case.
+  - New conditions do not arrive as `other(detail)` with a platform code: the meaning would move into numbers that differ by platform (17 is `EEXIST` on Linux and macOS and nothing a reader can name), the checker cannot catch a wrong number, a caller that needs "already exists" as a named branch (the wave-brief lock, Q1140) cannot have one, and promoting a code to a real case later makes every `.other(17)` test silently stop matching. `other` stays as the case for conditions not yet modelled.
 - No cast from integer to enum.
 - **No flags construct.** `Set<T>` of a payload-free union with at most 64 cases is guaranteed to be a single bitmask. `Set` supports `|`, `&`, `-`, `contains`, `containsAll`, `.bits` (`u64`) and `T.tryFromBits(bits)` (fails on bits matching no case) (not in 0.4).
 
@@ -481,7 +488,7 @@ return .forbidden unless user.grants.containsAll(editor)
 
 ```csharp
 union error CarrierError {
-    timeout(Millis after)
+    timeout(Duration after)
     rejected(string reason)
 }
 union error StockError {
@@ -1414,7 +1421,8 @@ let resp = signUp(form) catch switch {
 - Variants are namespaced by their set (`EmailError.invalid` ≠ `UrlError.invalid`); an ambiguous `.invalid` is an error.
 - Call sites: `try f()` propagates; `f() catch value`; `f() catch return …`; `f() catch switch { … }` (exhaustive; each arm is a pattern over the error union and binds its own name, `DbError e => …`); `f() catch (Set.variant) …` handles some and propagates the rest (which must appear in the caller's `fails`). There is no `catch (e)`.
 - `f() catch { … }` runs a block when `f` fails. On a `void` call the block may complete normally. When `f` returns a value, the block has no value to give, so it must not complete normally: it ends in `return`, `break`, `continue`, a panic or another `never` expression (`let n = parse(s) catch { return -1 }`), and a block that can fall through is BYN2611. A brace body of comma-separated `name: value` fields is a target-typed struct literal, not a block: `f() catch { x: 1 }` gives that struct value. `catch {}` is an empty block, so an empty struct handler names its type: `f() catch P{}`.
-- Built-in error sets: `IoError` (codes 1–11; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Millis after, string stdout, string stderr)` 11) and `Utf8Error` (`invalidSequence`, code 12, from `string(bytes)`, §3.2); user error variants are numbered from 13.
+- Built-in error sets, numbered first in declaration order: `IoError`, which is extensible (§3.13) (codes 1–11; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Duration after, string stdout, string stderr)` 11), `Utf8Error` (`invalidSequence`, code 12, from `string(bytes)`, §3.2) and `ParseError` (`badDigit` 13, `overflow` 14); user error variants are numbered from 15.
+- The number of an error case is not part of the language: no expression reads it, it is not the process exit code, and it may differ between two compiler versions; adding a case to a built-in set shifts every later number. What is promised: case names, payload shapes, and the exit code given by `@exitCode` (1 when absent). C code that links the runtime uses the `BYN_IO_*` names from `bayan-rt.h` with the runtime of the same compiler version, and `BYN_RUNTIME_VERSION` is bumped by every change that moves a built-in code.
 - Payloads: `union error ParseError` with cases `badDigit(Bytes at)` and `overflow`, one per line (§3.14).
 - **`try` covers the entire expression to its right**, down to the lowest-precedence operator. Applying it to a sub-expression requires parentheses (`(try f()) + g()`); the diagnostic suggests where (BYN1054).
 - Debug builds record **error return traces**.
@@ -1986,14 +1994,14 @@ The database layer collapses the C# extension-method explosion (684 `IDbConnecti
 effect db = net, fs
 
 public interface IQuerySource {                    // implemented by Connection and Transaction
-    Command prepare(ref this, Sql sql, Millis timeout = 30s) uses db, suspend fails DbError
+    Command prepare(ref this, Sql sql, Duration timeout = 30s) uses db, suspend fails DbError
     i64 bulkCopy<T>(ref this, ReadOnlySpan<T> rows, bool ignoreConstraints)
         where T : IEntity uses db, suspend fails DbError
 
     Rows<T> query<T>(ref this, Sql sql, rest ReadOnlySpan<ISqlValue> args,
-                     Millis timeout = 30s, Mapping mapping = .strict)
+                     Duration timeout = 30s, Mapping mapping = .strict)
         where T : IRow uses db, suspend fails DbError { … }
-    i64 execute(ref this, Sql sql, rest ReadOnlySpan<ISqlValue> args, Millis timeout = 30s)
+    i64 execute(ref this, Sql sql, rest ReadOnlySpan<ISqlValue> args, Duration timeout = 30s)
         uses db, suspend fails DbError { … }
     T get<T>(ref this, T.Id id) where T : IEntity uses db, suspend fails DbError { … }
     T? tryGet<T>(ref this, T.Id id) where T : IEntity uses db, suspend fails DbError { … }
@@ -2143,7 +2151,7 @@ Compact input forms, expanded by `bayan format` (BYN1068): `{n:hex}`, `{n:binary
 
 ### 16.5 `std.time`
 
-> **Status:** specified, not implemented (std.time Phase 2+)
+> **Status:** specified, not implemented (the time units, `Duration` and `Uptime` are spec 028, planned for 0.5.0; the calendar types stay spec 021)
 
 The `std.time` module provides value types, units, arithmetic, clocks, zones, formatting and parsing for points on the timeline and civil calendar dates. Every type is a `Copy` value; accessors and operations are pure and never allocate.
 
@@ -2178,11 +2186,14 @@ unit Minutes(min) = 60 s
 unit Hours(h) = 60 min
 ```
 
-The millisecond unit is `Milliseconds`. Other documents that still write `Millis` are renamed in the Phase 1b doc sweep.
+`core` also provides `type Duration = Nanoseconds`, with no import: a signed 64-bit copyable value whose conversions and operations are pure and never allocate. Because `Duration` is `Nanoseconds`, every coarser `core` time unit converts implicitly to `Duration`, and `Duration` converts to coarser units through the rounding methods (§3.4).
 
-- **Conversion:** conversion toward finer units is implicit. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`).
+The millisecond unit is `Milliseconds`.
+
+- **Conversion:** conversion toward finer units is implicit; an implicit coarser conversion is BYN3205. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`, with the type argument always written; a target that is not a coarser unit of the receiver's family is BYN2244. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`; BYN3203).
 - **Input forms:** `µs` (both U+00B5 and U+03BC) is an input form for `us`.
-- **Suffix rules:** no time unit uses `d`. Minutes use `min`; `5m` without a meters import draws help indicating minutes are `min`.
+- **Declaration clashes:** a unit that declares a `core` time-unit symbol (`unit Spins(s): i64`) is BYN2241 at the declaration, as is a unit that takes a built-in suffix symbol (`f`, `dec`, §2.3) or one that a second import already brings in.
+- **Suffix rules:** no time unit uses `d`. An unknown symbol on a literal is BYN2239; a float literal takes no unit suffix (BYN2240). Minutes use `min`: `5m` without a meters import is BYN2242, with help indicating minutes are `min`; `1d` is BYN2243.
 
 #### Calendar units
 
@@ -2223,6 +2234,8 @@ unit Years(y) = 12 mo
 | `ZonedDateTime` | ± calendar unit | `ZonedDateTime` | Civil step, then `.compatible` resolution |
 | `ZonedDateTime` | ± `Period` | `ZonedDateTime` | Civil step, then `.compatible` resolution (Q1240) |
 | `ZonedDateTime` | − `ZonedDateTime` | `Duration` | Timeline difference |
+| `Uptime` | ± time unit | `Uptime` | Exact; a coarser unit converts implicitly (finer only, §3.4) |
+| `Uptime` | − `Uptime` | `Duration` | Signed; may be negative |
 
 - **Clamping:** month steps clamp to month end: Jan 31 + `1mo` is Feb 28 (Feb 29 in a leap year), and Feb 29 + `1y` is Feb 28. Clamping is not reversible, and two steps can differ from one (Jan 31 + `1mo` is Feb 28, Feb 28 + `1mo` is Mar 28; whereas Jan 31 + `2mo` is Mar 31).
 - **Strict forms:** `tryAdded` / `trySubtracted` return `T?`, giving `null` instead of clamping or wrapping. They are the strict forms of a total operation, not the attempt form of a failing `added` (GRAMMAR item 4).
@@ -2250,10 +2263,11 @@ Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for
 
 #### Clocks
 
-- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`.
+- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6002. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
 - **No ambient zone:** `Date.now()` is a compile error (`DateHasNoNow`).
 - **Durations and serialization:** time elapsed since an `Uptime` reading is `Uptime.now() - start`, a `Duration`. `Uptime` does not mix with `Instant`, and deriving a serializer for `Uptime` is a compile error (`UptimeSerialized`).
-- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock produces a compile error.
+- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `Display`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
+- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN4003; there is no fallback to another clock.
 - **Fakes:** `provide clock: FakeClock(at: t) { }` and `ManualClock` with `advance(by:)`.
 - **Smearing:** `Instant.now()` may be smeared or stepped across leap seconds.
 - **Sleep:** `sleep(for: duration)` uses `Uptime`; `sleep(until: Instant)` is a wall-clock deadline that re-checks after clock steps.
@@ -2353,7 +2367,6 @@ Diagnostic numbers are allocated at merge:
 | `MinutesNotMeters` | spelling | `5m` with no meters unit imported |
 | `RetiredDoubleSuffix` | spelling | C# `1d` meant as a double |
 | `DuplicateUnitSymbol` | imports | Two imported units with one symbol |
-| `AbbreviatedUnitName` | naming | `Millis` (Phase 1a uses `Milliseconds`) |
 | `DateHasNoNow` | spelling | `Date.now()` |
 | `ReassembledDate` | patterns | `Date(year: d.year + 1, …)` |
 | `WallClockMeasurement` | patterns | Timing with `Instant.now()` |
@@ -2681,7 +2694,7 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | Trailing `;`, `a; b` on one line | Newlines | BYN1040 |
 | `else` at the start of a line | `} else` on one line | BYN1041 |
 | `Grams w = 0g` (local binding in a function body) | `let w: Grams = 0g` | BYN1043 |
-| `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Millis)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Millis after)` | BYN1043 |
+| `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Duration)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)` | BYN1043 |
 | `unique struct`, `distinct type`, `error union`, `error enum`, `attribute struct`, `open enum` | `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open` | BYN1044 |
 | `[Derive(Json)]` | `@derive(Json)` | BYN1045 |
 | `/* … */` | `//` lines | BYN1047 |

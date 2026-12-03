@@ -1,0 +1,34 @@
+error BYN2412: `Fault` is extensible, so this `switch` needs a fallback arm
+
+  9 │     switch f {
+    │            ^ no `_ => …` or `Fault e => …` arm
+    │
+  help: `Fault` may gain cases in a later version
+
+error BYN2410: `switch` does not handle every `Fault?`
+
+  9 │     switch f {
+    │            ^ not covered: null
+    │
+  help: add the missing cases or a `default:` section
+
+error BYN2412: `Fault` is extensible, so this `switch` needs a fallback arm
+
+  15 │ i64 expression(Fault? f) => f switch {
+     │                             ^ no `_ => …` or `Fault e => …` arm
+     │
+  help: `Fault` may gain cases in a later version
+
+error BYN2410: `switch` does not handle every `Fault?`
+
+  15 │ i64 expression(Fault? f) => f switch {
+     │                             ^ not covered: null
+     │
+  help: add the missing arms, or `_ => …` for the rest
+
+error BYN2412: `Fault` is extensible, so this `switch` needs a fallback arm
+
+  20 │ i64 withNull(Fault? f) => f switch {
+     │                           ^ no `_ => …` or `Fault e => …` arm
+     │
+  help: `Fault` may gain cases in a later version

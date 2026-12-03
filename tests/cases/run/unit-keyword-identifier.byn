@@ -1,0 +1,15 @@
+unit Grams(g): i64
+unit Cents: i64
+unit Packets(pk): u32
+
+void main() {
+    // Spec 028 R1: `unit` declares a unit at the top level and stays an identifier elsewhere.
+    let unit = 1
+    print($"{unit}")
+    let w = 250g
+    let copy = w
+    print($"{copy}")
+    print($"{Cents(50)}")
+    print($"{7pk}")
+    print($"{copy == w}")
+}

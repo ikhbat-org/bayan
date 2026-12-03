@@ -1,0 +1,4 @@
+error BYN2237: unit `Weight` needs an integer storage type, not `f64`
+
+  1 │ unit Weight(wt): f64
+    │                  ^^^

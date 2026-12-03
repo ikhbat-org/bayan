@@ -88,5 +88,7 @@ jobs:
           PINNED_BAYAN_REF: HEAD  # the golden runner's compiler; a depth-1 checkout has no dev branch
         run: |
           sha="$(awk -F'\t' '$1 == "export" { print $3 }' tests/cases/FREEZE.tsv)"
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$sha"
+          # the freeze commit: its FREEZE.tsv rows are the frozen files the flat replay reads
+          freeze="$(sed -n 's/^freeze="\${REEXPORT_FREEZE:-\([0-9a-f]*\)}"$/\1/p' scripts/selfhost/reexport-check.sh)"
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$sha" "$freeze"
           bash scripts/selfhost/reexport-check.sh $REEXPORT_FULL

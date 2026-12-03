@@ -977,7 +977,10 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     if (d.binding is { } name) {
         let none = List<VariantId>()
         let sets = fn == -1 ? List<ErrorSetId>() : copyIds(in c.functions[fn].errorSets)
-        let type = fn == -1 ? errorType() : errorUnionOf(ref c, for: in sets, as: in none)
+        let marked = fn == -1 ? List<string>() : copyStrings(in c.functions[fn].markedErrors)
+        let covered = fn == -1 ? List<ErrorSetId>() : copyIds(in c.functions[fn].markedErrorSets)
+        let type = fn == -1 ? errorType()
+            : markedErrorUnionOf(ref c, for: in sets, as: in none, by: in marked, through: in covered)
         err = declareLocal(ref b, through: ref c, at: name, as: type, for: .letKeyword)
         c.locals[err].isCatch = true
     }
@@ -1285,6 +1288,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
                 as: valueType,
                 by: in arms,
                 statement: true,
+                caught: false,
             )
         }
     }

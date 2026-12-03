@@ -3,8 +3,8 @@
 #   bash scripts/selfhost/reexport-check.sh [--seed S | --class <kind>/<Class> ... | --full]
 # The classes: the EXPORT.tsv rows with cases (kind `shell` aside) that export mode writes at the export head (derived from
 # that head's sources, below); the others are printed as left out and never count as checked. Default: one class per kind, picked by the seed (S, else the
-# ISO week `date -u +%G%V`): of a kind's classes of at most 2,000 EXPORT.tsv cases sorted (LC_ALL=C), number 1 + (cksum of
-# "S kind") mod n; larger classes are printed as left to --full, and a kind with none prints so. --class names classes
+# ISO week `date -u +%G%V`): of a kind's classes of at most 2,000 EXPORT.tsv cases, the one with the lowest hash of
+# "<kind>/<Class> S" (pick, below); larger classes are printed as left to --full, and a kind with none prints so. --class names classes
 # instead; --full takes them all. The chosen classes are printed first.
 # Steps, in <root>/tmp/reexport.XXXXXX (no worktree: the checkout's git state is left alone):
 #   1. `git archive` of the export head tests/cases/FREEZE.tsv names (its `export` row) into tree/;
@@ -27,11 +27,14 @@
 #      file with no FREEZE.tsv row and not in the tree (a case the owner removed) is no L043 row: it is listed, not failed.
 #      A chosen class the export wrote no case dir for and listed in its <kind>/UNEXPORTED.tsv (export mode ran its compare
 #      calls and wrote nothing, as SelfhostExport.NotExported records) is not export-written: counted, not compared.
+#      A file whose path the freeze commit's FREEZE.tsv does not list (a row added since the freeze) is counted, not
+#      compared (owner 2026-11-29, A1); a frozen path re-recorded since is still compared by path (B2).
 # A row a golden update changed since the freeze differs from the frozen compiler's output: it belongs on DIVERGENCES.tsv.
 # The work dir is removed when the run passes and kept, and named, otherwise. Exit 0 when every compared file matches, 1 when
 # one does not, the export run fails or no .NET is on PATH (nothing is checked then: never a pass), 2 on a usage error or an
 # export head not in the clone. Tests only: REEXPORT_DOTNET replaces `dotnet`, REEXPORT_RUNNER the golden runner
-# the replay builds from src/driver, REEXPORT_COMPARE=<work dir> runs step 4 alone on a kept work dir's sel and land/cases. bash 3.2.
+# the replay builds from src/driver, REEXPORT_COMPARE=<work dir> runs step 4 alone on a kept work dir's sel and land/cases, REEXPORT_SLICE=<seed> prints
+# a flat kind's weekly slice of stdin (pick, below). bash 3.2.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
@@ -50,12 +53,30 @@ done
 n=0; [ $full = 0 ] || n=$((n + 1)); [ -z "$seed" ] || n=$((n + 1)); [ -z "$picked" ] || n=$((n + 1))
 [ $n -le 1 ] || usage
 
+# pick <seed> [n=20] < inputs: the n inputs (lines) with the lowest hash of "<line> <seed>", printed in input order; equal
+# hashes rank by text. A flat kind's weekly slice (n 20) and a kind's weekly class (n 1). Each line's rank depends on its own
+# text alone, so a new input changes the pick only when it ranks among the n (one input out, itself in) and a removed one only
+# when it was in it. The hash: h = (h * 131 + byte) mod 4294967291 over the bytes (LC_ALL=C), then twice h = (h * 1000003 + 1)
+# mod 4294967291, so inputs that differ in their last byte (run/c1 .. run/c9) do not get neighbouring ranks; below 2^53 at
+# every step, so awk's doubles keep it exact on every awk.
+pick() {
+  LC_ALL=C awk -v seed="$1" '
+    BEGIN { for (i = 1; i < 256; i++) o[sprintf("%c", i)] = i; p = 4294967291 }
+    { s = $0 " " seed; h = 0; for (i = 1; i <= length(s); i++) h = (h * 131 + o[substr(s, i, 1)]) % p
+      h = (h * 1000003 + 1) % p; h = (h * 1000003 + 1) % p; printf "%.0f\t%d\t%s\n", h, NR, $0 }' |
+    LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k3 | awk -v n="${2:-20}" 'NR <= n' | LC_ALL=C sort -t "$(printf '\t')" -k2,2n | cut -f3-
+}
+# tests only: REEXPORT_SLICE=<seed> [REEXPORT_PICK=<n>] prints pick's choice of stdin and exits
+if [ -n "${REEXPORT_SLICE:-}" ]; then pick "$REEXPORT_SLICE" "${REEXPORT_PICK:-20}"; exit 0; fi
+
 cases=tests/cases; tab="$(printf '\t')"
 [ -f "$cases/FREEZE.tsv" ] && [ -f "$cases/EXPORT.tsv" ] || { echo "reexport-check: no $cases/FREEZE.tsv or EXPORT.tsv" >&2; exit 2; }
-# compare <sel> <land dir> <scratch dir> <export dir>: step 4 over the classes in <sel>, the tree's tests/cases against
-# <land dir>/cases; prints the exceptions and the counts, returns 1 when a file failed; writes only under <scratch dir>.
+# compare <sel> <land dir> <scratch dir> <export dir> <frozen paths>: step 4 over the classes in <sel>, the tree's tests/cases
+# against <land dir>/cases; prints the exceptions and the counts, returns 1 when a file failed; writes only under <scratch dir>.
+# Only files the freeze's FREEZE.tsv lists (<frozen paths>, one tests/cases/... path a line) are compared: L043 covers rows
+# unchanged since the freeze, and a row added after it is counted apart (owner, 2026-11-29: A1).
 compare() {
-  local sel="$1" land="$2" s="$3" ex="$4" kc os side dir k f t nx=0
+  local sel="$1" land="$2" s="$3" ex="$4" fzp="$5" kc os side dir k f t nx=0
   case "$(uname -s)" in (Darwin) os=macos ;; (Linux) os=linux ;; (MINGW*|MSYS*|CYGWIN*) os=windows ;; (*) os=unknown ;; esac
   # not export-written (header): no case dir in the export and a row of its own in the export's <kind>/UNEXPORTED.tsv
   : > "$s/sel.w"
@@ -120,9 +141,10 @@ compare() {
     [ ! -d "$cases/$kc" ] || find "$cases/$kc" -mindepth 2 -maxdepth 2 -type f -name os
   done < "$sel" | while IFS= read -r f; do grep -qw "$os" "$f" || printf '%s\n' "${f%/os}"; done | sed 's|^tests/cases/||' > "$s/os-skip"
 
-  awk -F'\t' -v hs="$s/hashed" -v dv="$cases/DIVERGENCES.tsv" -v oss="$s/os-skip" -v fz="$cases/FREEZE.tsv" '
+  awk -F'\t' -v hs="$s/hashed" -v dv="$cases/DIVERGENCES.tsv" -v oss="$s/os-skip" -v fz="$cases/FREEZE.tsv" -v fzp="$fzp" '
     BEGIN {
       while ((getline l < fz) > 0) { split(l, a, "\t"); if (a[1] == "file") row[a[3]] = 1 }
+      while ((getline l < fzp) > 0) frozen[l] = 1
       while ((getline l < hs) > 0) { split(l, a, "\t"); if (a[4] !~ /^expected\./) continue
         c = a[1] SUBSEP a[2] SUBSEP a[3]; h[c, a[4]] = a[6]; fl[c] = fl[c] "\t" a[4] }
       while ((getline l < dv) > 0) { split(l, a, "\t"); if (a[1] != "case") div[a[1]] = 1 }
@@ -140,6 +162,7 @@ compare() {
         if (key in div || (k[2] "." name) in div || (k[2] "." base) in div) { ndiv++; continue }
         if (key in skipos) { nos++; continue }
         if (ie && !it && !(p in row)) { norow[++nnr] = p; continue }
+        if (!(p in frozen)) { nlate++; continue }
         n++
         if (!ie) { print "reexport-check: missing from the re-export: " p as; bad++ }
         else if (!it) { print "reexport-check: extra (re-exported, not in the tree): " p as; bad++ }
@@ -151,19 +174,23 @@ compare() {
         printf "reexport-check: re-exported with no manifest row (no L043 row, not compared): %d files\n", nnr
         for (i = 1; i <= nnr; i++) print "  " norow[i]
       }
+      if (nlate > 0) printf "reexport-check: added since the freeze (not in its FREEZE.tsv, not compared): %d files\n", nlate
       printf "reexport-check: %d files compared, %d on the divergence list, %d skipped by an os file, %d failed\n", n, ndiv, nos, bad
       exit (bad > 0) }' "$s/pairs"
 }
+# the freeze: the commit that added FREEZE.tsv (019 T20); its rows are the frozen files. Tests only: REEXPORT_FREEZE replaces it.
+freeze="${REEXPORT_FREEZE:-08fc8884bf1b597dae42ee025617f0b2ba9062b7}"
+git cat-file -e "$freeze:tests/cases/FREEZE.tsv" 2> /dev/null || { echo "reexport-check: the freeze commit $freeze is not in this clone; fetch it" >&2; exit 2; }
 if [ -n "${REEXPORT_COMPARE:-}" ]; then
   mkdir -p tmp; s="$(mktemp -d "$root/tmp/reexport-compare.XXXXXX")"
-  compare "$REEXPORT_COMPARE/sel" "$REEXPORT_COMPARE/land" "$s" "$REEXPORT_COMPARE/export"; rc=$?; rm -rf "$s"; exit $rc
+  git show "$freeze:tests/cases/FREEZE.tsv" | awk -F'\t' '$1 == "file" { print $3 }' > "$s/fpaths"
+  compare "$REEXPORT_COMPARE/sel" "$REEXPORT_COMPARE/land" "$s" "$REEXPORT_COMPARE/export" "$s/fpaths"; rc=$?; rm -rf "$s"; exit $rc
 fi
 IFS="$tab" read -r ref sha <<EOF
 $(awk -F'\t' '$1 == "export" { print $2 "\t" $3; exit }' "$cases/FREEZE.tsv")
 EOF
 [ -n "${sha:-}" ] || { echo "reexport-check: FREEZE.tsv has no export row" >&2; exit 2; }
 git cat-file -e "$sha^{commit}" 2> /dev/null || { echo "reexport-check: the export head $sha ($ref) is not in this clone; fetch it" >&2; exit 2; }
-
 mkdir -p tmp; w="$(mktemp -d "$root/tmp/reexport.XXXXXX")"
 awk -F'\t' 'NR > 1 && $2 != "shell" && $4 + 0 > 0 { print $2 "/" $1 }' "$cases/EXPORT.tsv" | LC_ALL=C sort -u > "$w/rows"
 # Export mode at the head: a class writes cases when a file declaring it names SelfhostExport, or a Selfhost* type declared in a
@@ -183,7 +210,7 @@ git grep -o -w -E "(class|record) [A-Za-z0-9_]+" "$sha" -- $src | sed "s|^$sha:|
 [ -f "$w/left" ] || : > "$w/left"
 # The replay (T59 part 2, scripts/selfhost/replay-csharp.sh): of the left-out classes and the flat kinds, ryes are the units it runs
 # through the C# CLI, rno (`<unit>\t<reason>`) the ones it does not. A flat kind's inputs (flat/<kind>) are its FREEZE.tsv rows
-# `tests/cases/<kind>/<path>.<ending>` outside the EXPORT.tsv classes, read as `<kind>/<path>.byn`.
+# `tests/cases/<kind>/<path>.<ending>` outside the EXPORT.tsv classes that the freeze has (below), read as `<kind>/<path>.byn`.
 bash scripts/selfhost/replay-csharp.sh --list > "$w/routes"
 awk -F'\t' -v left="$w/left" -v yes="$w/ryes" -v no="$w/rno" '
   BEGIN { while ((getline l < left) > 0) { L[l] = 1; order[++m] = l } }
@@ -194,19 +221,25 @@ awk -F'\t' -v left="$w/left" -v yes="$w/ryes" -v no="$w/rno" '
   }' "$w/routes"
 [ -f "$w/ryes" ] || : > "$w/ryes"; [ -f "$w/rno" ] || : > "$w/rno"
 mkdir -p "$w/flat"
+# Frozen inputs only: a flat kind reads the FREEZE.tsv rows whose path the freeze's FREEZE.tsv has (frozen), and an emit line
+# counts when its input is in the freeze's tree, so a case added since (recorded by the self-hosted compiler) is not replayed.
+git show "$freeze:tests/cases/FREEZE.tsv" | awk -F'\t' '$1 == "file" { print $3 }' > "$w/fpaths"
+git ls-tree -r --name-only "$freeze" -- tests/cases | sed 's|^tests/cases/||' > "$w/ftree"
+awk -F'\t' -v fp="$w/fpaths" -v late="$w/late" 'BEGIN { while ((getline l < fp) > 0) f[l] = 1 }
+  $1 != "file" || ($3 in f) { print; next } { n++ } END { print n + 0 > late }' "$cases/FREEZE.tsv" > "$w/frozen"
 for kind in $(grep -v / "$w/ryes"); do
   case "$kind" in
     (emit) sed -n 's/^[^ ]*  /emit /p' "$cases/emit/modes/expected.debug.sha256" "$cases/emit/exit/expected.diag.exitcode" 2> /dev/null |
-      LC_ALL=C sort -u > "$w/flat/emit"; continue ;;
+      awk -v ft="$w/ftree" 'BEGIN { while ((getline l < ft) > 0) f[l] = 1 } ($2 in f)' | LC_ALL=C sort -u > "$w/flat/emit"; continue ;;
     (run|style|new|out)
       awk -F'\t' -v k="$kind" '$1 == "file" { p = substr($3, 13); if (index(p, k "/") != 1 || p !~ /\.(stdout|stderr|exitcode|color|plain|ascii|tree|json)$/) next
-        sub(/\.[a-z]+$/, "", p); sub(/\/main$/, "", p); print "golden " p }' "$cases/FREEZE.tsv" | LC_ALL=C sort -u > "$w/flat/$kind"; continue ;;
+        sub(/\.[a-z]+$/, "", p); sub(/\/main$/, "", p); print "golden " p }' "$w/frozen" | LC_ALL=C sort -u > "$w/flat/$kind"; continue ;;
     (parse) e=ast ;; (typed) e=types ;; (diag) e=diag ;; (*) e="" ;;
   esac
   awk -F'\t' -v k="$kind" -v e="$e" -v rows="$w/rows" '
     BEGIN { while ((getline l < rows) > 0) cls[l] = 1 }
     $1 == "file" { p = substr($3, 13); n = split(p, a, "/"); if (a[1] != k || (k "/" a[2]) in cls || n < 2) next
-      if (substr(p, length(p) - length(e)) != "." e) next; print k " " substr(p, 1, length(p) - length(e)) "byn" }' "$cases/FREEZE.tsv" |
+      if (substr(p, length(p) - length(e)) != "." e) next; print k " " substr(p, 1, length(p) - length(e)) "byn" }' "$w/frozen" |
     LC_ALL=C sort > "$w/flat/$kind"
 done
 : > "$w/rsel"
@@ -229,22 +262,17 @@ else
   awk -F'\t' 'NR > 1 && $4 + 0 > 2000 { print $2 "/" $1 }' "$cases/EXPORT.tsv" | LC_ALL=C sort -u > "$w/bigrows"
   grep -vxF -f "$w/bigrows" "$w/all" > "$w/small"; grep -xF -f "$w/bigrows" "$w/all" > "$w/big"
   for kind in $(cut -d/ -f1 "$w/all" | uniq); do
-    k=$(grep -c "^$kind/" "$w/small"); h=$(printf '%s %s' "$seed" "$kind" | cksum | cut -d' ' -f1)
-    [ "$k" -gt 0 ] || { echo "reexport-check: $kind has no weekly class (each is over 2,000 cases; --full or --class checks it)" >> "$w/nokind"; continue; }
-    grep "^$kind/" "$w/small" | sed -n "$((h % k + 1))p" >> "$w/sel"
+    grep -q "^$kind/" "$w/small" || { echo "reexport-check: $kind has no weekly class (each is over 2,000 cases; --full or --class checks it)" >> "$w/nokind"; continue; }
+    grep "^$kind/" "$w/small" | pick "$seed" 1 >> "$w/sel"
   done
-  # the weekly replay: per kind one replayed class, number 1 + (cksum of "S replay kind") mod n; per flat kind a slice of $slice inputs
-  # from number 1 + (that cksum) mod n of its sorted inputs, wrapping
-  slice=20
+  # the weekly replay: per kind one replayed class (pick 1, seed "S replay"); per flat kind the slice (pick, above)
   for kind in $(sed 's|/.*||' "$w/ryes" | uniq); do
-    h=$(printf '%s replay %s' "$seed" "$kind" | cksum | cut -d' ' -f1)
     if grep -qxF "$kind" "$w/ryes"; then
-      k=$(wc -l < "$w/flat/$kind" | tr -d ' '); [ "$k" -gt 0 ] || continue
-      awk -v s=$((h % k)) -v z=$slice -v k="$k" '{ l[NR - 1] = $0 } END { for (i = 0; i < z && i < k; i++) print l[(s + i) % k] }' \
-        "$w/flat/$kind" > "$w/slice.$kind"
+      [ -s "$w/flat/$kind" ] || continue
+      pick "$seed" < "$w/flat/$kind" > "$w/slice.$kind"
       echo "flat/$kind" >> "$w/rsel"
     else
-      k=$(grep -c "^$kind/" "$w/ryes"); grep "^$kind/" "$w/ryes" | sed -n "$((h % k + 1))p" >> "$w/rsel"
+      grep "^$kind/" "$w/ryes" | pick "$seed replay" 1 >> "$w/rsel"
     fi
   done
   what="seed $seed"
@@ -261,6 +289,7 @@ done < "$w/rsel"
 echo "== reexport-check: export $ref ($(echo "$sha" | cut -c1-12)), $what: $(wc -l < "$w/sel" | tr -d ' ') classes"
 [ $full = 1 ] || sed 's/^/  /' "$w/sel"
 [ ! -f "$w/nokind" ] || cat "$w/nokind"
+[ "$(cat "$w/late")" = 0 ] || echo "reexport-check: $(cat "$w/late") FREEZE.tsv file rows were added after the freeze ($(echo "$freeze" | cut -c1-12)): no flat replay input reads them"
 if [ -s "$w/big" ]; then
   echo "reexport-check: left to --full (over 2,000 cases): $(wc -l < "$w/big" | tr -d ' ') classes"
   sed 's/^/  /' "$w/big"
@@ -310,7 +339,7 @@ cp tests/inventory-019.tsv "$w/land/"
 GIT_CEILING_DIRECTORIES="$root/tmp" bash scripts/selfhost/land-export.sh "$w/export" "$w/tree" "$w/land/cases" > "$w/land.out" 2>&1 ||
   { cat "$w/land.out" >&2; die "land-export.sh refused the re-export"; }
 
-compare "$w/sel" "$w/land" "$w" "$w/export"
+compare "$w/sel" "$w/land" "$w" "$w/export" "$w/fpaths"
 crc=$?
 fi
 if [ -s "$w/runits" ]; then

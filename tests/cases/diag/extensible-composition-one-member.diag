@@ -1,0 +1,6 @@
+error BYN2412: `One` is extensible, so this `catch switch` needs a fallback arm
+
+  13 │ i64 handle(i64 n) => parse(n) catch switch {
+     │                                     ^^^^^^ no `_ => …` arm
+     │
+  help: `One` may gain cases in a later version

@@ -12,6 +12,8 @@
 # owner): the release gate samples one shard, laws-nightly.yml samples the full tree every night.
 #   --full   samples the full tree, with the caller's BAYAN_TEST_TIMEOUT_MS (required: the run takes hours).
 set -uo pipefail
+# R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
+export BAYAN_RESULT_CACHE=off
 
 bound_shard=1/12; bound_ms=1800000
 case "${1:-}" in
@@ -24,7 +26,7 @@ esac
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # One zig cache for every case, as scripts/test.sh: unset, the driver puts it under each case's BAYAN_CACHE and the shard
 # rebuilds libc and compiler_rt per case (release dry run 46162921184: the ubuntu bound hit 1790 s of its 1800 s).
-export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$PWD/tmp/zig-global}"
+. scripts/ci/env.sh
 failed=()
 mkdir -p tmp/memory-gate; log="$(mktemp tmp/memory-gate/out.XXXXXX)"
 trap 'rm -f "$log"' EXIT
@@ -55,6 +57,9 @@ run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHa
 # The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed.
 grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass")
 run bash scripts/pinned-bayan.test.sh
+run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
+# The four result-store bound blocks of spec 020 run on every host: fewer than four passing means one did not run.
+grep -qE '(^|[^0-9])4 passed' "$log" || failed+=("the result-store (R22) blocks did not all pass")
 run env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 # The block is pending only on Windows (no sh or ps); anywhere else pending, or a title that selects nothing, means it did
 # not run, which must not pass. A block that ran and failed is named once, by run.

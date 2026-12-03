@@ -1,0 +1,7 @@
+error BYN2412: `IoError` is extensible, so this `catch switch` needs a fallback arm
+
+  2 │ string describe(string path) => Io.readText(path) catch switch {
+    │                                                         ^^^^^^ no `_ => …` or `IoError e => …`
+    │                                                                arm
+    │
+  help: `IoError` may gain cases in a later version

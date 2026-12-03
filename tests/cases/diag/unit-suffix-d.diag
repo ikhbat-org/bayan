@@ -1,0 +1,6 @@
+error BYN2243: `d` is not a suffix
+
+  2 │     let x = 5d
+    │              ^
+    │
+  help: write `1.0` for a double

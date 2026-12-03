@@ -1,0 +1,705 @@
+#!/usr/bin/env bayan
+// What: metamorphic runner and ASan harness for region/borrow analysis (plan 023, steps 2-3). Has
+// tools/fuzz/region-gen.byn write each batch of cases once as generated (`orig`) and once per relation, checks each
+// module with one compiler run, and compares the normalized diagnostics of every case with its `orig` form. With
+// `--asan`, runs the accepted cases under ASan/UBSan and reduces the first report (see `runAsan`).
+//
+// Usage: bayan run tools/fuzz/region-meta.byn -- --seed <u64> --count <n> [--batch <n>] [--relation <name|all>]
+//            [--out <dir>] [--gen <path>]
+//        bayan run tools/fuzz/region-meta.byn -- --asan --seed <u64> --count <n> [--batch <n>] [--out <dir>]
+//            [--gen <path>] [--reduce <0|1>]
+//
+// The compiler is $BAYAN_EXE (default `bayan`); the generator `--gen` (default tools/fuzz/region-gen.byn). Defaults:
+// --batch 100, --relation all, --out tmp/fuzz/meta. Batches go to <out>/batches; a diverging case is written again
+// alone (no name suffixes, so it checks by itself) to <out>/fail-<relation>-case-NNNN/batch-NNNN/{orig,<relation>}/main.byn.
+//
+// Relations are applied by region-gen.byn on its typed model (`--relation`), not on printed text: `bayan run` never
+// reads a script's sibling files, so the model cannot be shared by import.
+// Normalized diagnostics: the multiset of `<function>:<code>` per case, from the generator's map of each module's
+// top-level lines (positions and names dropped; an outlined helper counts as the function it came from; `Box` is the
+// struct). Exact relations (rename, shuffle, swap, block) keep it equal; `dead` and `postread` keep every `orig` entry
+// (got >= expected); `outline` keeps every function `orig` rejects rejected.
+// Output: one line per divergence, `seed=<n> case=<i> relation=<name> expected=<...> got=<...>`, then a count line per
+// relation; exit 0 when nothing diverged, 1 when something did, 2 on a usage or tool failure.
+//
+// --asan (default --out tmp/fuzz/asan; a flag here, not a new script, to share the batch, map and check code above):
+// checks the `orig` batches in <out>/check, has region-gen write the accepted cases of each batch as one module whose
+// `main` calls every case's entry after an `@case <i>` line on stderr (<out>/asan), builds it through
+// scripts/hardening/cc-wrap.sh at -O0 with ASan and UBSan (cache <out>/cache) and runs it with
+// detect_stack_use_after_return=1. A report prints `seed=<n> case=<i> asan=<kind>` (the case is the last `@case`
+// before it); a non-zero exit without one prints `exit=<code>`; either way the batch reruns without that case. Then a
+// count line `asan cases= accepted= reports= crashed=`. Unless `--reduce 0`, the first report's case is reduced by
+// ddmin over region-gen's model (statements, then helpers, then Box members; a candidate must check clean and give the
+// same report kind; candidates in <out>/ddmin) and written, with canonical names, to <out>/reduced/main.byn.
+// Exit 0 with no report, 1 with one, 2 on a usage or tool failure. runtime/ needs no poisoning: `byn_arena_reset`
+// frees each chunk, so ASan sees a read into a reset arena as heap-use-after-free.
+
+const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
+
+/// One top-level declaration of a module: its first line, its case and its canonical function name.
+struct Mark {
+    i64    line
+    i64    index
+    string func
+}
+
+/// One diagnostic: its line and code.
+struct Diag {
+    i64    line
+    string code
+    bool   error = true
+}
+
+/// The marks of a `.map` file: `<line> <case> <function>` per line.
+List<Mark> parseMarks(string text) uses alloc {
+    var marks = List<Mark>()
+    for row in text.parts(by: "\n") {
+        var f = List<string>()
+        for part in row.parts(by: " ") { f.append(part) }
+        if f.length != 3 { continue }
+        let line = i64.parse(f[0]) catch { continue }
+        let index = i64.parse(f[1]) catch { continue }
+        marks.append(Mark { line: line, index: index, func: f[2] })
+    }
+    return marks
+}
+
+/// The line and code of each `--diagnostics json` line of `text` (the first `"line":` is the span's).
+List<Diag> parseDiags(string text) uses alloc {
+    var diags = List<Diag>()
+    for row in text.parts(by: "\n") {
+        let k = row.position("\"code\":\"") ?? -1
+        let n = row.position("\"line\":") ?? -1
+        if k < 0 || n < 0 { continue }
+        let rest = row[k + 8..]
+        let code = rest[..(rest.position("\"") ?? rest.length)]
+        let tail = row[n + 7..]
+        let line = i64.parse(tail[..(tail.position(",") ?? tail.length)]) catch { continue }
+        diags.append(Diag { line: line, code: code, error: (row.position("\"severity\":\"error\"") ?? -1) >= 0 })
+    }
+    return diags
+}
+
+/// The case indices of `marks`, each once, in order.
+List<i64> caseList(ReadOnlySpan<Mark> marks) uses alloc {
+    var cases = List<i64>()
+    for m in marks {
+        if cases.length == 0 || cases[cases.length - 1] != m.index { cases.append(m.index) }
+    }
+    return cases
+}
+
+/// `items` sorted by byte order (insertion sort; duplicates kept).
+void sortStrings(ref List<string> items) {
+    var i: i64 = 1
+    while i < items.length {
+        var j = i
+        while j > 0 && items[j] < items[j - 1] {
+            let t = items[j]
+            items[j] = items[j - 1]
+            items[j - 1] = t
+            j -= 1
+        }
+        i += 1
+    }
+}
+
+/// The normalized diagnostics of case `index`: sorted `<function>:<code>` entries, comma-joined ("" for none).
+string normalize(ReadOnlySpan<Mark> marks, by ReadOnlySpan<Diag> diags, for i64 index) uses alloc {
+    var entries = List<string>()
+    for d in diags {
+        var owner = -1
+        var k: i64 = 0
+        while k < marks.length && marks[k].line <= d.line {
+            owner = k
+            k += 1
+        }
+        if owner >= 0 && marks[owner].index == index { entries.append($"{marks[owner].func}:{d.code}") }
+    }
+    sortStrings(ref entries)
+    var sb = StrBuf(capacity: 256)
+    var j: i64 = 0
+    while j < entries.length {
+        if j > 0 { sb.append(",") }
+        sb.append(entries[j])
+        j += 1
+    }
+    return sb.finish()
+}
+
+List<string> entriesOf(string set) uses alloc {
+    var items = List<string>()
+    if set == "" { return items }
+    for e in set.parts(by: ",") { items.append(e) }
+    return items
+}
+
+/// Whether multiset `got` holds every entry of `want`, as often.
+bool covers(string got, for string want) uses alloc {
+    var left = entriesOf(got)
+    for e in entriesOf(want) {
+        var k: i64 = 0
+        while k < left.length && left[k] != e { k += 1 }
+        if k == left.length { return false }
+        left[k] = ""
+    }
+    return true
+}
+
+/// Whether every function with an entry in `want` has one in `got`.
+bool rejectsAgain(string got, for string want) uses alloc {
+    for e in entriesOf(want) {
+        let func = e[..(e.position(":") ?? e.length)]
+        var found = false
+        for g in entriesOf(got) {
+            if g.startsWith($"{func}:") { found = true }
+        }
+        if !found { return false }
+    }
+    return true
+}
+
+/// Whether `got` (the relation's form) keeps relation `name`'s promise about `want` (the generated form).
+bool holdsFor(string name, by string got, from string want) uses alloc {
+    if name == "dead" || name == "postread" { return covers(got, for: want) }
+    if name == "outline" { return rejectsAgain(got, for: want) }
+    return got == want
+}
+
+/// How a relation's expectation prints: the `orig` multiset, `>=` it for an inclusion, the rejecting functions'.
+string expectText(string name, from string want) uses alloc {
+    if name == "dead" || name == "postread" { return $">=[{want}]" }
+    if name == "outline" { return $"rejects-in[{want}]" }
+    return $"[{want}]"
+}
+
+struct Run {
+    string bayan
+    string gen
+    u64    seed
+    i64    count
+    i64    batch    = 100
+    string relation = "all"
+    string outDir   = "tmp/fuzz/meta"
+    bool   asan     = false
+    i64    reduce   = 1
+}
+
+string readText(string path) uses fs, alloc fails IoError, Utf8Error {
+    let bytes = try Io.readFile(path)
+    return try Utf8.decode(bytes)
+}
+
+/// The region-gen.byn arguments for cases `first`..`first + count`.
+List<string> genArgs(Run r, from i64 first, for i64 count, by i64 batch, to string outDir, as string relation) uses alloc {
+    var args = List<string>()
+    for a in ["run", r.gen, "--", "--seed", $"{r.seed}", "--first", $"{first}", "--count", $"{count}", "--batch", $"{batch}",
+              "--relation", relation, "--out", outDir] {
+        args.append(a)
+    }
+    return args
+}
+
+/// Runs region-gen.byn with `args`; its stdout, or null (after a message) when it fails.
+string? runGen(Run r, by ReadOnlySpan<string> args) uses process, console, alloc {
+    let p = Io.run(r.bayan, args) catch {
+        print($"region-meta: cannot run {r.bayan}", to: .stderr)
+        return null
+    }
+    if p.exitCode != 0 {
+        print($"region-meta: region-gen exited {p.exitCode}: {p.stderr.trimmed()}", to: .stderr)
+        return null
+    }
+    return p.stdout
+}
+
+/// Runs region-gen.byn for cases `first`..`first + count`; false (after a message) when it fails.
+bool generate(Run r, from i64 first, for i64 count, by i64 batch, to string outDir, as string relation) uses process, console, alloc {
+    let args = genArgs(r, from: first, for: count, by: batch, to: outDir, as: relation)
+    return runGen(r, by: args.span) is not null
+}
+
+/// The diagnostics of `bayan check` on one module; false in `ok` when the compiler did not run or crashed.
+List<Diag> checkModule(Run r, at string path, to ref bool ok) uses process, console, alloc {
+    var args = List<string>()
+    for a in ["check", path, "--all", "--diagnostics", "json"] { args.append(a) }
+    let p = Io.run(r.bayan, args.span) catch {
+        print($"region-meta: cannot run {r.bayan}", to: .stderr)
+        ok = false
+        return List<Diag>()
+    }
+    if p.exitCode != 0 && p.exitCode != 1 {
+        print($"region-meta: check of {path} exited {p.exitCode}", to: .stderr)
+        ok = false
+    }
+    return parseDiags(p.stderr)
+}
+
+i32 runAll(Run r) uses fs, process, console, alloc {
+    let batches = Path.combine(r.outDir, "batches")
+    if !generate(r, from: 0, for: r.count, by: r.batch, to: batches, as: r.relation) { return 2 }
+    var names = List<string>()
+    for n in relationNames.parts(by: ",") {
+        if r.relation == "all" || r.relation == n { names.append(n) }
+    }
+    var applied = List<i64>()
+    var diverged = List<i64>()
+    for _ in names {
+        applied.append(0)
+        diverged.append(0)
+    }
+    var lo: i64 = 0
+    while lo < r.count {
+        let dir = Path.combine(batches, $"batch-{pad4(lo)}")
+        var ok = true
+        let origText = readText(Path.combine(dir, "orig.map")) catch {
+            print($"region-meta: cannot read {dir}/orig.map", to: .stderr)
+            return 2
+        }
+        let origMarks = parseMarks(origText)
+        let origDiags = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
+        if !ok { return 2 }
+        var ri: i64 = 0
+        while ri < names.length {
+            let name = names[ri]
+            let mapText = readText(Path.combine(dir, $"{name}.map")) catch {
+                print($"region-meta: cannot read {dir}/{name}.map", to: .stderr)
+                return 2
+            }
+            let marks = parseMarks(mapText)
+            if marks.length > 0 {
+                let diags = checkModule(r, at: Path.combine(dir, $"{name}/main.byn"), to: ref ok)
+                if !ok { return 2 }
+                for index in caseList(marks.span) {
+                    applied[ri] += 1
+                    let want = normalize(origMarks.span, by: origDiags.span, for: index)
+                    let got = normalize(marks.span, by: diags.span, for: index)
+                    if !holdsFor(name, by: got, from: want) {
+                        diverged[ri] += 1
+                        print($"seed={r.seed} case={index} relation={name} expected={expectText(name, from: want)} got=[{got}]")
+                        let failDir = Path.combine(r.outDir, $"fail-{name}-case-{pad4(index)}")
+                        if !generate(r, from: index, for: 1, by: 1, to: failDir, as: name) { return 2 }
+                    }
+                }
+            }
+            ri += 1
+        }
+        lo += r.batch
+    }
+    var total: i64 = 0
+    var ri: i64 = 0
+    while ri < names.length {
+        print($"relation={names[ri]} cases={applied[ri]} diverged={diverged[ri]}")
+        total += diverged[ri]
+        ri += 1
+    }
+    return total > 0 ? 1 : 0
+}
+
+// ---------- ASan harness and reduction (plan 023 step 3) ----------
+
+// -O0: at -O2 clang folds a read of a returned stack buffer away. Stack buffers are hoisted to function scope in the C,
+// so only a buffer outliving its function shows, and only with detect_stack_use_after_return=1.
+const sanFlags = "-O0 -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+const sanOptions = "ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=1:abort_on_error=0"
+
+/// What one sanitized run reported: the first report's kind ("" for none), the last `@case` line before it (-1 for
+/// none) and the exit code.
+struct Report {
+    string kind
+    i64    index
+    i64    exit = 0
+}
+
+/// The first sanitizer report of a run's stderr: `ERROR: AddressSanitizer: <kind>` gives `<kind>`, a UBSan
+/// `runtime error: <a> <b> ...` gives `ubsan:<a>-<b>`.
+Report findReport(string text) uses alloc {
+    var index: i64 = -1
+    for row in text.parts(by: "\n") {
+        if row.startsWith("@case ") {
+            index = i64.parse(row[6..]) catch { continue }
+            continue
+        }
+        let a = row.position("ERROR: AddressSanitizer: ") ?? -1
+        if a >= 0 {
+            let rest = row[a + 25..]
+            return Report { kind: rest[..(rest.position(" ") ?? rest.length)], index: index }
+        }
+        let u = row.position("runtime error: ") ?? -1
+        if u >= 0 {
+            var words = List<string>()
+            for w in row[u + 15..].parts(by: " ") {
+                if words.length < 2 { words.append(w) }
+            }
+            return Report { kind: words.length == 2 ? $"ubsan:{words[0]}-{words[1]}" : "ubsan", index: index }
+        }
+    }
+    return Report { kind: "", index: index }
+}
+
+string joinInts(ReadOnlySpan<i64> items) uses alloc {
+    var sb = StrBuf(capacity: 1024)
+    for x in items {
+        if sb.length > 0 { sb.append(",") }
+        sb.append($"{x}")
+    }
+    return sb.finish()
+}
+
+string joinTexts(ReadOnlySpan<string> items) uses alloc {
+    var sb = StrBuf(capacity: 1024)
+    for x in items {
+        if sb.length > 0 { sb.append(",") }
+        sb.append(x)
+    }
+    return sb.finish()
+}
+
+/// Builds `path` with $BAYAN_EXE through scripts/hardening/cc-wrap.sh with `sanFlags` into `exe` (cache in
+/// <out>/cache); false when it fails, after a message when `loud`.
+bool sanBuild(Run r, at string path, to string exe, bool loud) uses fs, process, console, alloc {
+    var args = List<string>()
+    for a in [$"BAYAN_CC={Path.fullPath("scripts/hardening/cc-wrap.sh")}", $"HARDEN_CFLAGS={sanFlags}",
+              $"BAYAN_CACHE={Path.fullPath(Path.combine(r.outDir, "cache"))}", r.bayan, "build", path, "-o", exe] {
+        args.append(a)
+    }
+    let p = Io.run("env", args.span) catch {
+        if loud { print($"region-meta: cannot run env {r.bayan}", to: .stderr) }
+        return false
+    }
+    if p.exitCode != 0 && loud {
+        let first = p.stderr[..(p.stderr.position("\n") ?? p.stderr.length)]
+        print($"region-meta: sanitized build of {path} exited {p.exitCode}: {first}", to: .stderr)
+    }
+    return p.exitCode == 0
+}
+
+Report sanRun(string exe) uses process, alloc {
+    var args = List<string>()
+    for a in [sanOptions, "UBSAN_OPTIONS=print_stacktrace=1", exe] { args.append(a) }
+    let p = Io.run("env", args.span) catch { return Report { kind: "", index: -1, exit: -1 } }
+    var rep = findReport(p.stderr)
+    rep.exit = i64(p.exitCode)
+    return rep
+}
+
+/// ddmin (Zeller): a small subset of `units` for which `keeps` (the failure is kept) still holds (assumed for `units`), found by dropping
+/// one of n chunks at a time (n from 2, doubling to one unit per chunk when no drop keeps the failure).
+List<string> ddmin(ReadOnlySpan<string> units, by (ReadOnlySpan<string> -> bool uses fs, process, console, alloc) keeps) uses fs, process, console, alloc {
+    var cur = List<string>()
+    for u in units { cur.append(u) }
+    var n: i64 = 2
+    while cur.length >= 2 {
+        let size = (cur.length + n - 1) / n
+        var found = false
+        var start: i64 = 0
+        while start < cur.length && !found {
+            var rest = List<string>()
+            var k: i64 = 0
+            while k < cur.length {
+                if k < start || k >= start + size { rest.append(cur[k]) }
+                k += 1
+            }
+            if keeps(rest.span) {
+                cur = move rest
+                n = n > 2 ? n - 1 : 2
+                found = true
+            }
+            start += size
+        }
+        if !found {
+            if n >= cur.length { break }
+            n = n * 2 < cur.length ? n * 2 : cur.length
+        }
+    }
+    if cur.length == 1 {
+        let none = List<string>()
+        if keeps(none.span) { return List<string>() }
+    }
+    return cur
+}
+
+/// The units to drop: `before`, then each unit of comma-separated `phase` that `keep` does not hold.
+string dropsFor(string before, from string phase, by ReadOnlySpan<string> keep) uses alloc {
+    var all = List<string>()
+    if before != "" {
+        for u in before.parts(by: ",") { all.append(u) }
+    }
+    if phase != "" {
+        for u in phase.parts(by: ",") {
+            var kept = false
+            for k in keep {
+                if k == u { kept = true }
+            }
+            if !kept { all.append(u) }
+        }
+    }
+    return joinTexts(all.span)
+}
+
+/// Whether case `index` with units `drop` left out (canonical names) checks with no diagnostic and still gives a
+/// `kind` report; the candidate is <out>/ddmin/batch-NNNN/orig/main.byn.
+bool reproduces(Run r, for i64 index, as string kind, by string drop) uses fs, process, console, alloc {
+    let dir = Path.combine(r.outDir, "ddmin")
+    var args = genArgs(r, from: index, for: 1, by: 1, to: dir, as: "orig")
+    args.append("--canon")
+    if drop != "" {
+        args.append("--drop")
+        args.append(drop)
+    }
+    if runGen(r, by: args.span) is null { return false }
+    let path = Path.combine(dir, $"batch-{pad4(index)}/orig/main.byn")
+    var ok = true
+    let diags = checkModule(r, at: path, to: ref ok)
+    if !ok { return false }
+    // A drop can leave a local unused or never reassigned: warnings are fine, errors are not.
+    for d in diags {
+        if d.error { return false }
+    }
+    let exe = Path.combine(dir, "prog")
+    if !sanBuild(r, at: path, to: exe, loud: false) { return false }
+    return sanRun(exe).kind == kind
+}
+
+/// Reduces case `index` (report `kind`) by ddmin over its statements, then helpers, then Box members, and writes the
+/// result to <out>/reduced/main.byn; its line count, or -1 when a tool failed or the case does not reproduce alone.
+i64 reduceCase(Run r, for i64 index, as string kind) uses fs, process, console, alloc {
+    var uargs = List<string>()
+    for a in ["run", r.gen, "--", "--seed", $"{r.seed}", "--first", $"{index}", "--units"] { uargs.append(a) }
+    let listed = runGen(r, by: uargs.span) ?? ""
+    if !reproduces(r, for: index, as: kind, by: "") {
+        print($"region-meta: case {index} does not give {kind} alone", to: .stderr)
+        return -1
+    }
+    var dropped = ""
+    for prefix in ["s", "f", "m"] {
+        var phase = List<string>()
+        for u in listed.parts(by: "\n") {
+            if u.startsWith(prefix) { phase.append(u.trimmed()) }
+        }
+        let phaseText = joinTexts(phase.span)
+        let before = dropped
+        let kept = ddmin(phase.span, by: keep => reproduces(r, for: index, as: kind, by: dropsFor(before, from: phaseText, by: keep)))
+        dropped = dropsFor(before, from: phaseText, by: kept.span)
+    }
+    if !reproduces(r, for: index, as: kind, by: dropped) { return -1 }
+    let text = readText(Path.combine(r.outDir, $"ddmin/batch-{pad4(index)}/orig/main.byn")) catch { return -1 }
+    let outDir = Path.combine(r.outDir, "reduced")
+    Io.createDirectory(outDir) catch { }
+    Io.writeFile(Path.combine(outDir, "main.byn"), text.bytes) catch { return -1 }
+    var lines: i64 = 0
+    for c in text.bytes {
+        if c == 10 { lines += 1 }
+    }
+    return lines
+}
+
+/// `--asan`: keeps the cases the analysis accepts, builds each batch of them as one sanitized program whose `main`
+/// calls every case's entry, runs it, and reports `seed=<n> case=<i> asan=<kind>` per report (a case exiting non-zero
+/// without one: `exit=<code>`), dropping that case and rerunning the rest of its batch; then reduces the first report.
+i32 runAsan(Run r) uses fs, process, console, alloc {
+    let checkDir = Path.combine(r.outDir, "check")
+    if !generate(r, from: 0, for: r.count, by: r.batch, to: checkDir, as: "orig") { return 2 }
+    var accepted = List<i64>()
+    var lo: i64 = 0
+    while lo < r.count {
+        let dir = Path.combine(checkDir, $"batch-{pad4(lo)}")
+        let mapText = readText(Path.combine(dir, "orig.map")) catch {
+            print($"region-meta: cannot read {dir}/orig.map", to: .stderr)
+            return 2
+        }
+        let marks = parseMarks(mapText)
+        var ok = true
+        let diags = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
+        if !ok { return 2 }
+        for index in caseList(marks.span) {
+            if normalize(marks.span, by: diags.span, for: index) == "" { accepted.append(index) }
+        }
+        lo += r.batch
+    }
+    let runDir = Path.combine(r.outDir, "asan")
+    var reports = List<i64>()
+    var kinds = List<string>()
+    var crashed: i64 = 0
+    lo = 0
+    while lo < r.count {
+        let n = lo + r.batch < r.count ? r.batch : r.count - lo
+        var keep = List<i64>()
+        for a in accepted {
+            if a >= lo && a < lo + n { keep.append(a) }
+        }
+        while keep.length > 0 {
+            var args = genArgs(r, from: lo, for: n, by: r.batch, to: runDir, as: "orig")
+            args.append("--keep")
+            args.append(joinInts(keep.span))
+            if runGen(r, by: args.span) is null { return 2 }
+            let dir = Path.combine(runDir, $"batch-{pad4(lo)}")
+            let exe = Path.combine(dir, "prog")
+            if !sanBuild(r, at: Path.combine(dir, "orig/main.byn"), to: exe, loud: true) { return 2 }
+            let rep = sanRun(exe)
+            if rep.kind == "" && rep.exit == 0 { break }
+            let index = rep.index >= 0 ? rep.index : keep[0]
+            if rep.kind != "" {
+                print($"seed={r.seed} case={index} asan={rep.kind}")
+                reports.append(index)
+                kinds.append(rep.kind)
+            } else {
+                print($"seed={r.seed} case={index} exit={rep.exit}")
+                crashed += 1
+            }
+            var rest = List<i64>()
+            for k in keep {
+                if k != index { rest.append(k) }
+            }
+            keep = move rest
+        }
+        lo += r.batch
+    }
+    print($"asan cases={r.count} accepted={accepted.length} reports={reports.length} crashed={crashed}")
+    if reports.length > 0 && r.reduce > 0 {
+        let lines = reduceCase(r, for: reports[0], as: kinds[0])
+        if lines < 0 { return 2 }
+        print($"reduced case={reports[0]} asan={kinds[0]} lines={lines} path={Path.combine(r.outDir, "reduced/main.byn")}")
+    }
+    return reports.length + crashed > 0 ? 1 : 0
+}
+
+string pad4(i64 n) uses alloc {
+    var text = $"{n}"
+    while text.length < 4 {
+        text = $"0{text}"
+    }
+    return text
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
+    var r = Run { bayan: Env.get("BAYAN_EXE") ?? "bayan", gen: "tools/fuzz/region-gen.byn", seed: 0, count: 100 }
+    var i: i64 = 0
+    while i < argv.length {
+        let a = argv[i]
+        if a == "-h" || a == "--help" {
+            print("usage: region-meta --seed <u64> --count <n> [--batch <n>] [--relation <name|all>] [--out <dir>] [--gen <path>]")
+            print("       region-meta --asan --seed <u64> --count <n> [--batch <n>] [--out <dir>] [--gen <path>] [--reduce <0|1>]")
+            print($"relations: {relationNames}; compiler: $BAYAN_EXE (default bayan)")
+            return 0
+        }
+        if a == "--asan" {
+            r.asan = true
+            i += 1
+            continue
+        }
+        if a != "--seed" && a != "--count" && a != "--batch" && a != "--relation" && a != "--out" && a != "--gen" && a != "--reduce" {
+            print($"region-meta: unknown option {a}", to: .stderr)
+            return 2
+        }
+        if i + 1 >= argv.length {
+            print($"region-meta: {a} needs a value", to: .stderr)
+            return 2
+        }
+        let v = argv[i + 1]
+        if a == "--seed" {
+            r.seed = u64.parse(v) catch {
+                print("region-meta: bad --seed value", to: .stderr)
+                return 2
+            }
+        } else if a == "--count" || a == "--batch" {
+            let n = i64.parse(v) catch {
+                print($"region-meta: bad {a} value", to: .stderr)
+                return 2
+            }
+            if n < 1 {
+                print($"region-meta: {a} must be >= 1", to: .stderr)
+                return 2
+            }
+            if a == "--count" { r.count = n } else { r.batch = n }
+        } else if a == "--reduce" {
+            r.reduce = i64.parse(v) catch {
+                print("region-meta: bad --reduce value", to: .stderr)
+                return 2
+            }
+        } else if a == "--relation" {
+            var known = v == "all"
+            for n in relationNames.parts(by: ",") {
+                if n == v { known = true }
+            }
+            if !known {
+                print($"region-meta: unknown relation {v} (one of {relationNames}, or all)", to: .stderr)
+                return 2
+            }
+            r.relation = v
+        } else if a == "--out" {
+            r.outDir = v
+        } else {
+            r.gen = v
+        }
+        i += 2
+    }
+    if r.asan {
+        if r.outDir == "tmp/fuzz/meta" { r.outDir = "tmp/fuzz/asan" }
+        return runAsan(r)
+    }
+    return runAll(r)
+}
+
+// ---------- Tests ----------
+
+test "parse a map and json diagnostics" {
+    let marks = parseMarks("1 7 Box\n12 7 total\n30 8 main\n")
+    assert marks.length == 3 && marks[1].line == 12 && marks[1].func == "total"
+    let diags = parseDiags("{\"code\":\"BYN3004\",\"severity\":\"error\",\"file\":\"x\",\"span\":{\"start\":1,\"end\":2,\"line\":14,\"column\":3}}\n")
+    assert diags.length == 1 && diags[0].code == "BYN3004" && diags[0].line == 14 && diags[0].error
+    assert !parseDiags("{\"code\":\"BYN2311\",\"severity\":\"warning\",\"span\":{\"line\":3,\"column\":9}}\n")[0].error
+}
+
+test "normalize groups by case and function" {
+    let marks = parseMarks("1 7 Box\n12 7 total\n30 8 main\n")
+    var diags = List<Diag>()
+    diags.append(Diag { line: 40, code: "BYN3004" })
+    diags.append(Diag { line: 20, code: "BYN3003" })
+    diags.append(Diag { line: 13, code: "BYN3002" })
+    assert normalize(marks.span, by: diags.span, for: 7) == "total:BYN3002,total:BYN3003"
+    assert normalize(marks.span, by: diags.span, for: 8) == "main:BYN3004"
+    assert caseList(marks.span).length == 2
+}
+
+test "exact and directional checks" {
+    assert holdsFor("rename", by: "main:BYN3004", from: "main:BYN3004")
+    assert !holdsFor("swap", by: "", from: "main:BYN3004")
+    assert holdsFor("dead", by: "main:BYN3004,main:BYN3004", from: "main:BYN3004")
+    assert !holdsFor("postread", by: "main:BYN3004", from: "main:BYN3004,main:BYN3004")
+    assert holdsFor("outline", by: "main:BYN3005", from: "main:BYN3004")
+    assert !holdsFor("outline", by: "fill:BYN3005", from: "main:BYN3004")
+}
+
+test "find a sanitizer report and its case" {
+    let asan = findReport("x\n@case 3\n@case 17\n=================================================================\n==4==ERROR: AddressSanitizer: stack-use-after-return on address 0x1\n@case 18\n")
+    assert asan.kind == "stack-use-after-return" && asan.index == 17
+    let ub = findReport("@case 2\nmain.byn:9:5: runtime error: signed integer overflow: 1 + 2\n")
+    assert ub.kind == "ubsan:signed-integer" && ub.index == 2
+    let none = findReport("@case 4\n7\n")
+    assert none.kind == "" && none.index == 4
+}
+
+bool holdsAll(ReadOnlySpan<string> items, for string wanted) {
+    for w in wanted.parts(by: ",") {
+        var found = false
+        for x in items {
+            if x == w { found = true }
+        }
+        if !found { return false }
+    }
+    return true
+}
+
+test "ddmin with a fake oracle" {
+    var units = List<string>()
+    for u in ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] { units.append(u) }
+    let two = ddmin(units.span, by: keep => holdsAll(keep, for: "s2,s7"))
+    assert two.length == 2 && two[0] == "s2" && two[1] == "s7"
+    let one = ddmin(units.span, by: keep => holdsAll(keep, for: "s8"))
+    assert one.length == 1 && one[0] == "s8"
+    let none = ddmin(units.span, by: keep => true)
+    assert none.length == 0
+    assert dropsFor("f1", from: "mn,mview,mbox", by: two.span) == "f1,mn,mview,mbox"
+    assert dropsFor("", from: "s0,s2", by: two.span) == "s0"
+}

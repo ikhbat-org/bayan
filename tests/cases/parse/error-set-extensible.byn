@@ -1,0 +1,8 @@
+union error extensible StoreError {
+    timeout
+    full
+}
+public union error extensible Fault {
+    other
+}
+union error extensible AnyStoreError = StoreError, DbError except .busy

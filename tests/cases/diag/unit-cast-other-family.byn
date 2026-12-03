@@ -1,0 +1,6 @@
+unit Grams(g): i64
+
+void main() {
+    let s = 5s
+    let w = Grams(s)
+}

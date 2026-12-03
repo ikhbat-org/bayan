@@ -1,0 +1,21 @@
+// Spec 026 R3, R5, OQ6: a composition marked `extensible` cannot be named as an arm, so the label offers only `_`.
+union error Closed {
+    a
+}
+
+union error Other {
+    b
+}
+
+union error extensible Marked = Closed, Other
+
+i64 parse(i64 n) fails Marked {
+    fail Closed.a if n == 0
+    fail Other.b if n < 0
+    return n
+}
+
+i64 handle(i64 n) => parse(n) catch switch {
+    Closed.a => 1,
+    Other.b => 2,
+}

@@ -1,0 +1,6 @@
+error BYN2023: `floor` takes 1 type argument(s), not 0
+
+  2 │     let t = 1500ms.floor()
+    │             ^^^^^^^^^^^^^^
+    │
+  help: name the coarser unit to round to: `floor<U>()`

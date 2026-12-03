@@ -4,7 +4,9 @@
 # The git pre-push hook calls it when a push updates dev or main; a non-zero exit refuses the push (bypass once: git push --no-verify).
 # A passing tree is recorded in tmp/pre-push/passed, so the same tree is not tested twice.
 # Before the tests it runs scripts/ci/golden-commit-check.sh over the commits not yet on origin/dev or origin/main (skipped with neither),
-# then scripts/ci/freeze-check.sh on <sha> when the commit has it and tests/cases/FREEZE.tsv.
+# then scripts/ci/freeze-check.sh on <sha> when the commit has it and tests/cases/FREEZE.tsv, then scripts/ci/bootstrap-fresh.sh
+# over the same commits. In the checkout, before the tests, it runs ci's static checks (api-index, printer-boundary,
+# libc-inventory, inventory), each present in the commit.
 # PRE_PUSH_TEST_CMD names the test command, run in the checkout (default: /bin/bash scripts/ci/script-tests.sh quick, or bash if there is no /bin/bash).
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)" || { echo "pre-push: not in a git repo" >&2; exit 2; }
@@ -39,6 +41,14 @@ if git -C "$root" cat-file -e "$sha:scripts/ci/freeze-check.sh" 2>/dev/null && g
   rm -f "$state/freeze-$$.sh"
   [ "$rc" = 0 ] || { echo "pre-push: FAILED freeze-check on ${sha:0:10}" >&2; exit "$rc"; }
 fi
+# bootstrap/ regenerated after the last compiler change of the unpublished commits (a hand merge skips land.sh: ci run
+# 46192400472 went red on dev 205e5262f); the commit's own script, as above
+if [ -n "$base" ] && git -C "$root" cat-file -e "$sha:scripts/ci/bootstrap-fresh.sh" 2>/dev/null; then
+  git -C "$root" show "$sha:scripts/ci/bootstrap-fresh.sh" > "$state/fresh-$$.sh"
+  rc=0; (cd "$root" && bash "$state/fresh-$$.sh" "$base" "$sha") || rc=$?
+  rm -f "$state/fresh-$$.sh"
+  [ "$rc" = 0 ] || { echo "pre-push: FAILED bootstrap-fresh on ${sha:0:10}" >&2; exit "$rc"; }
+fi
 if grep -qx "$tree" "$state/passed" 2>/dev/null; then
   echo "pre-push: tree ${tree:0:10} of ${sha:0:10} already passed, skipping"; exit 0
 fi
@@ -57,6 +67,13 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 echo "pre-push: testing ${sha:0:10} (script tests, about 90 s)"
 git -C "$root" worktree add --detach -q "$wt" "$sha" || exit 1
+# ci's "other parts" static checks (ci.yml), on the checkout's own scripts and files, each when the commit has it (PR #1 went
+# red on a stale 010-api.md line)
+for c in api-index-check printer-boundary-check libc-inventory-check inventory-check; do
+  [ -f "$wt/scripts/ci/$c.sh" ] || continue
+  rc=0; (cd "$wt" && bash "scripts/ci/$c.sh") > "$out" 2>&1 || rc=$?
+  [ "$rc" = 0 ] || { head -20 "$out" >&2; echo "pre-push: FAILED $c on ${sha:0:10}" >&2; exit "$rc"; }
+done
 (cd "$wt" && bash -c "$cmd") 2>&1 | tee "$out"
 status=${PIPESTATUS[0]}
 if [ "$status" = 0 ]; then

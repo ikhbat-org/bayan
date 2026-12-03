@@ -123,12 +123,17 @@ EOF2
     d=$root/l050/tasks/$(basename "$t"); mkdir -p "$d/checks" "$d/reference"
     for f in "$t"*; do case $(basename "$f") in (checks|reference) ;; (*) cp -R "$f" "$d/" ;; esac; done
   done
+  # The two runs share nothing but read-only inputs, so they run side by side (the law timed out at 600 s run in turn).
+  # One call first, alone, builds the pinned bayan and compiles the tool, so the pair does not race on either.
+  bash scripts/bayan-tool.sh llm-eval > /dev/null 2>&1 || true
   bash scripts/bayan-tool.sh llm-eval run "$seed" --model "sh $root/l050.sh $root a" --context "$root/l050/context.md" --machine m \
-    --retry-diagnostics --out "$root/out/l050a" > "$root/rec/l050a" 2> "$root/rec/l050a.err"
-  codeA=$?
+    --retry-diagnostics --out "$root/out/l050a" > "$root/rec/l050a" 2> "$root/rec/l050a.err" &
+  pidA=$!
   bash scripts/bayan-tool.sh llm-eval run "$root/l050/tasks" --model "sh $root/l050.sh $root b" --context "$root/l050/context.md" --machine m \
-    --retry-diagnostics --out "$root/out/l050b" > "$root/rec/l050b" 2> "$root/rec/l050b.err"
-  codeB=$?
+    --retry-diagnostics --out "$root/out/l050b" > "$root/rec/l050b" 2> "$root/rec/l050b.err" &
+  pidB=$!
+  wait "$pidA"; codeA=$?
+  wait "$pidB"; codeB=$?
   total=$(ls -d "$seed"/*/ | wc -l | tr -d ' ')
   check "L050: the runner sends a prompt for every seed task, with and without checks/ and reference/" \
     "$codeA $codeB $(wc -l < "$root/out/l050a/1/records.jsonl" | tr -d ' ') $(wc -l < "$root/out/l050b/1/records.jsonl" | tr -d ' ')" "0 0 $total $total"
@@ -158,9 +163,13 @@ EOF2
       hid=""
       for h in $(find "$t/checks" -type f | sort); do
         grep -qF -- "$(basename "$h")" "$root/l050/said" && hid="$hid $h: its name is in the errors;"
-        while IFS= read -r l; do
-          grep -qF -- "$l" "$root/l050/said" && hid="$hid $h: \"$l\" is in the errors;"
-        done < <(trimmed "$h")
+        # One grep per file: the lines of $h found in the errors, then a message per line found.
+        trimmed "$h" > "$root/l050/check.lines"
+        if [ -s "$root/l050/check.lines" ] && grep -qFf "$root/l050/check.lines" "$root/l050/said"; then
+          while IFS= read -r l; do
+            grep -qF -- "$l" "$root/l050/said" && hid="$hid $h: \"$l\" is in the errors;"
+          done < "$root/l050/check.lines"
+        fi
       done
       check "L050: $name: no hidden file name or check line in the retry prompt's errors" "$hid" ""
     fi
@@ -169,17 +178,18 @@ EOF2
     : > "$root/l050/quoted.lines"
     for q in $(find "$t/starter" "$t"/source.* -type f 2> /dev/null); do trimmed "$q" >> "$root/l050/quoted.lines"; done
     inpre="" whole=""
+    # Lines of prompt.md that count as in it: those not also a line of starter/ or source.*.
+    grep -vxFf "$root/l050/quoted.lines" "$root/l050/prompt.lines" > "$root/l050/counted.lines" || true
     for h in $(find "$t/checks" "$t/reference" -type f | sort); do
       trimmed "$h" > "$root/l050/hidden.lines"
       [ -s "$root/l050/hidden.lines" ] || continue
+      # Set operations with grep -f: one grep per file, not one per line.
       while IFS= read -r l; do
-        grep -qxF -- "$l" "$root/l050/preamble.lines" && inpre="$inpre $h: \"$l\" is a line of the preamble;"
-      done < "$root/l050/hidden.lines"
-      all=yes
-      while IFS= read -r l; do
-        if grep -qxF -- "$l" "$root/l050/prompt.lines" && ! grep -qxF -- "$l" "$root/l050/quoted.lines"; then :; else all=no; break; fi
-      done < "$root/l050/hidden.lines"
-      [ "$all" = yes ] && whole="$whole $h: every line is in prompt.md;"
+        inpre="$inpre $h: \"$l\" is a line of the preamble;"
+      done < <(grep -xFf "$root/l050/preamble.lines" "$root/l050/hidden.lines" || true)
+      if [ -s "$root/l050/counted.lines" ] && ! grep -qvxFf "$root/l050/counted.lines" "$root/l050/hidden.lines"; then
+        whole="$whole $h: every line is in prompt.md;"
+      fi
     done
     check "L050: $name: no line of checks/ or reference/ in the preamble" "$inpre" ""
     check "L050: $name: no file of checks/ or reference/ wholly in prompt.md" "$whole" ""

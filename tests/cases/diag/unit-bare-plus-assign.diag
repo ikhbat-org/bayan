@@ -1,0 +1,8 @@
+error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+
+  3 │     t += 1
+    │          ^
+    │
+  help: write `1s`
+    │ 3 │     t += 1s
+    │   │           +

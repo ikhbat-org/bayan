@@ -132,7 +132,7 @@ void byn_main__main(void) {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 8};
         byn_writer* w = &wv;
-        byn_w_i64(w, l0_t); byn_w_str(w, BYN_STR(" ms", 3));
+        byn_w_i64(w, (int64_t)(l0_t)); byn_w_str(w, BYN_STR(" ms", 3));
         byn_w_println(w);
     }
 }

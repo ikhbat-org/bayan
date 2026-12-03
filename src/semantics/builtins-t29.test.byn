@@ -61,3 +61,93 @@ test "builtins t29: a module named builtin is the builtin module only with its C
     assert m == 2
     assert c.modules[m].cName == "builtin" && c.modules[m].directory == ""
 }
+
+/// The type of the one parameter of the function `p{i}` in `c`'s entry module.
+Type t028ParameterType(ref Ctx c, at i64 i) {
+    let f = c.modules[c.entryModule].functions[$"p{i}"][0]
+    return c.locals[c.functions[f].parameters[0]].type
+}
+
+test "builtins t29: a module with no imports names the core time units and Duration (spec 028 T8)" {
+    let text = """
+        void p0(Nanoseconds x) {}
+        void p1(Microseconds x) {}
+        void p2(Milliseconds x) {}
+        void p3(Seconds x) {}
+        void p4(Minutes x) {}
+        void p5(Hours x) {}
+        void p6(Duration x) {}
+
+        void main() {}
+        """
+    var c = t29s2bCompile(text)
+    assert t29s2bDiags(c) == ""
+    let names = ["Nanoseconds", "Microseconds", "Milliseconds", "Seconds", "Minutes", "Hours"]
+    let symbols = ["ns", "us", "ms", "s", "min", "h"]
+    var scales = List<u64>()
+    scales.append(1)
+    scales.append(1_000)
+    scales.append(1_000_000)
+    scales.append(1_000_000_000)
+    scales.append(60_000_000_000)
+    scales.append(3_600_000_000_000)
+    let ns = t028ParameterType(ref c, at: 0)
+    assert kindOf(ns) == .unitType
+    for i in 0..6 {
+        let t = t028ParameterType(ref c, at: i)
+        assert kindOf(t) == .unitType
+        let u = c.units[typeIndex(t)]
+        assert u.name == names[i] && u.symbol == symbols[i]
+        assert unitIsCore(ref c, by: u.module) && u.isPublic
+        assert u.familyRoot == ns && u.scale == scales[i] && u.storage == prim(.i64)
+    }
+    assert t028ParameterType(ref c, at: 6) == ns
+}
+
+test "builtins t29: the core has exactly the six time units and none has the symbol d (spec 028 T8)" {
+    var c = t29s2bCompile("void main() {}\n")
+    var core = 0
+    for i in 0..c.units.length {
+        let u = c.units[i]
+        continue if !unitIsCore(ref c, by: u.module)
+        core += 1
+        assert u.symbol != "d"
+    }
+    assert core == 6
+    assert c.files[0].path == "a.byn" && unitBySymbol(ref c, from: 0, for: "d") is null
+    assert unitBySymbol(ref c, from: 0, for: "\u{00b5}s") == unitBySymbol(ref c, from: 0, for: "us")
+}
+
+test "builtins t29: `Uptime.now()` binds to `uptimeNow` and returns `Uptime` (spec 028 T25)" {
+    let c = t29s1Compile("import std.time\n\nvoid main() {\n    let t = Uptime.now()\n}\n")
+    assert t29s1Diags(in c) == ""
+    var found = false
+    for call in c.bCalls {
+        found = found || (c.functions[call.function].builtin == .uptimeNow && call.type == builtinType(.uptime))
+    }
+    assert found
+    assert t028LocalType(in c, for: "t") == builtinType(.uptime)
+}
+
+test "builtins t29: `Io.run` takes `timeout: Duration?` and `IoError.timeout` carries a `Duration` (spec 028 T35)" {
+    let text = """
+        void main() fails IoError {
+            let script: string[2] = ["-c", "true"]
+            let r = Io.run("sh", script.span, timeout: 2s) catch switch {
+                .timeout(let after, _, _) => {
+                    let d: Duration = after
+                    return
+                },
+                IoError e => return,
+            }
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    let run = t9Function(ref c, for: "Io.run")
+    assert c.locals[c.functions[run].parameters[5]].type == internOptional(ref c, by: ns)
+    let timeout = t9Variant(ref c, for: "IoError", by: "timeout")
+    assert c.locals[c.errorVariants[timeout].fields[0]].type == ns
+    assert t028LocalType(in c, for: "after") == ns
+}

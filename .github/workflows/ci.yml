@@ -1,10 +1,11 @@
 name: ci
 
 on:
+  # dev is reached by pull request (scripts/ci/open-dev-pr.sh, owner 2026-11-30): the pull request run is dev's, and a push to
+  # dev starts none, so a batch is tested once. By hand on dev or any branch: gh workflow run ci.yml --ref <branch>.
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-  # By hand on any branch (gh workflow run ci.yml --ref <branch>), e.g. to check a branch before it is pushed to dev.
   workflow_dispatch:
 
 # A newer push or dispatch on the same ref cancels the run in progress: only the latest commit's result matters.
@@ -155,6 +156,30 @@ jobs:
       - name: Smoke test stage 1 binary
         shell: bash
         run: '"$BAYAN_EXE" --version'
+
+  # The checks that need the pull request's whole range, deeper than the build job's depth-2 checkout: every golden-update
+  # commit stands alone and names its cause (spec 019 R14), and bootstrap/ is regenerated after the last compiler change.
+  # scripts/ci/pre-merge.sh runs them at each dev merge and pre-push.sh before the batch is sent; this is the backstop.
+  # A treeless fetch: both scripts read commits and trees, and the two script blobs.
+  range-checks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Golden-commit and bootstrap-fresh checks
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --filter=blob:none --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA"
+          git show "$HEAD_SHA:scripts/ci/golden-commit-check.sh" > "$RUNNER_TEMP/golden-commit-check.sh"
+          git show "$HEAD_SHA:scripts/ci/bootstrap-fresh.sh" > "$RUNNER_TEMP/bootstrap-fresh.sh"
+          rc=0
+          bash "$RUNNER_TEMP/golden-commit-check.sh" "$BASE_SHA..$HEAD_SHA" | grep -v ': allowed by ' || rc=${PIPESTATUS[0]}
+          bash "$RUNNER_TEMP/bootstrap-fresh.sh" "$BASE_SHA" "$HEAD_SHA" || rc=1
+          exit $rc
 
   # tests/windows-known-failures.txt against the reports of every Windows job at once (spec 019 T30), so "new failure" and "now
   # passes" mean what they meant for the one job's report before the shards. A Windows job with no report fails this job, named.

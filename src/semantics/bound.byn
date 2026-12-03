@@ -202,6 +202,9 @@ public enum BuiltinMember {
     formatSpecDigits
     floatTryParse
     timeNanos
+    unitFloor
+    unitCeiling
+    unitRounded
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -222,6 +225,8 @@ public enum ConversionKind {
     narrow
     toFunction
     toDynRef
+    /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
+    toFinerUnit
 }
 
 /// C# `IterationKind`.
@@ -408,6 +413,8 @@ const syntaxUntypedLiteral: i64 = 4
 const syntaxDiscard: i64        = 8
 /// `Syntax is CallExpr` on a builtin method call (RegionAnalysis.cs:451: `sb.finish()`, not `sb.view`).
 const syntaxCall: i64           = 16
+/// A set arm, `IoError` or `IoError e`, from bindErrorSetPattern: the fallback arm of an extensible set (spec 026 R5).
+const syntaxErrorSet: i64       = 32
 
 /// The `syntax…` bits recorded for `n` (0 when none were).
 i64 syntaxFlags(in Ctx c, for BNode n) => c.syntaxFlags.tryGet(at: n) ?? 0

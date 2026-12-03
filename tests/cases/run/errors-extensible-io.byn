@@ -1,0 +1,18 @@
+// Spec 026 R5, R9: `IoError` matched through named arms and through `IoError e =>`, on a missing file.
+string named(string path) => Io.readText(path) catch switch {
+    .notFound => "not found",
+    .permissionDenied => "permission denied",
+    IoError e => "other io error",
+}
+
+string fallback(string path) => Io.readText(path) catch switch {
+    .permissionDenied => "permission denied",
+    IoError e => e == IoError.notFound ? "not found, through the fallback" : "other io error",
+}
+
+void main() {
+    print(named("no-such-file.txt"))
+    print(fallback("no-such-file.txt"))
+    let text = Io.readText("no-such-file.txt") catch "default"
+    print(text)
+}

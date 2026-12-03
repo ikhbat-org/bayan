@@ -146,3 +146,12 @@ test "types t29: keys and occurs over tuples, structs and interfaces" {
     map.append(TupleField { name: null, type: internMap(ref c, by: prim(.i64), to: prim(.string)) })
     assert !occurs(ref c, by: internTuple(ref c, for: in map))
 }
+
+test "types t29: a unit type is a Map key and displays its name" {
+    var c = t26EmptyCtx()
+    c.units.append(UnitEntry { name: "Grams", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "g" })
+    let grams = makeType(.unitType, at: 0)
+    assert kindOf(grams) == .unitType
+    assert typeDisplay(ref c, by: grams) == "Grams"
+    assert isValidKey(ref c, by: grams)
+}

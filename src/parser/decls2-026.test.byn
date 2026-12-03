@@ -1,0 +1,31 @@
+// Spec 026 T2: the `extensible` mark on an error set, after the kind in both forms, before it (BYN1044, the
+// mark still set), and `extensible` as the set's own name. The helper `t29Brief` is dump-t29.test.byn's. The
+// expected text is the output of the self-hosted parser at the commit that added the test.
+
+test "parser 026: the extensible mark on an error set" {
+    let sources = [
+        "union error extensible E {\n    a\n}\n",
+        "union error extensible E = A, B except .c\n",
+        "extensible union error E {\n    a\n}\n",
+        "union error extensible = A\n",
+    ]
+    var sb = StrBuf()
+    for i in 0..sources.length {
+        sb.append($"== {i}\n{t29Brief(sources[i])}")
+    }
+    let expected = """
+            == 0
+            ErrorEnum extensible E
+              Variant a
+            == 1
+            ErrorSet extensible E = A, B except .c
+            == 2
+            ErrorEnum extensible E
+              Variant a
+            [BYN1044 0+22]
+            == 3
+            ErrorSet extensible = A
+
+            """
+    assert sb.finish() == expected
+}

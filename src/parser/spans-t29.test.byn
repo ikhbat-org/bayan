@@ -590,7 +590,7 @@ test "parser t29: the parse cases written inline keep their spans inside the inp
         """
             union error CarrierError {
                 /// No answer in time.
-                timeout(Millis after)
+                timeout(Duration after)
                 rejected(string reason, i64 code)
                 closed
             }
@@ -1296,9 +1296,9 @@ test "parser t29: the parse cases written inline keep their spans inside the inp
             == 18
             == 19
             == 20
-            span out of range: unionField 78+12 outside 70+7
-            span out of range: unionField 109+13 outside 100+8
-            span out of range: unionField 124+8 outside 100+8
+            span out of range: unionField 78+14 outside 70+7
+            span out of range: unionField 111+13 outside 102+8
+            span out of range: unionField 126+8 outside 102+8
             == 21
             == 22
             span out of range: constantPattern 27+2 outside 15+11

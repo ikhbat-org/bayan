@@ -1,0 +1,6 @@
+error BYN2412: `Marked` is extensible, so this `switch` needs a fallback arm
+
+  17 │         switch e {
+     │                ^ no `_ => …` arm
+     │
+  help: `Marked` may gain cases in a later version

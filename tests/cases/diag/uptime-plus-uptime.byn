@@ -1,0 +1,3 @@
+import std.time
+
+Uptime twice(Uptime a) => a + a

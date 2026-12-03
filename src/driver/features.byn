@@ -205,6 +205,9 @@ void t2Declarations(in List<parser.Decl> decls, to ref List<string> nodes) uses 
             case .effectDecl(let n):
                 t2Add("EffectDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)
+            case .unitDecl(let n):
+                t2Add("UnitDecl", to: ref nodes)
+                t2Attributes(in n.value.attributes, to: ref nodes)
             case .testDecl(let n):
                 t2Add("TestDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)

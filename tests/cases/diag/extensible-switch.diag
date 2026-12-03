@@ -1,0 +1,6 @@
+error BYN2412: `Fault` is extensible, so this `switch` needs a fallback arm
+
+  8 │     switch f {
+    │            ^ no `_ => …` or `Fault e => …` arm
+    │
+  help: `Fault` may gain cases in a later version

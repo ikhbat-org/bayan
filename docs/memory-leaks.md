@@ -1,6 +1,6 @@
 # Memory and disk leaks
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.3 (matches `bayan --version`)
 
 Every Bayan memory or disk leak found so far, what caused it, and the rule that keeps it
 from coming back. Read this before writing anything that walks directories, watches files,
@@ -99,6 +99,8 @@ blocks of `src/driver/bounds.byn` (release gate, second line).
 | MEDIUM | `.cache/bayan/<sha>` from `pinned-bayan.sh` never evicted | fixed, T2: newest 3 kept, `src` dropped |
 | MEDIUM | 47,228 empty 6-char dirs in `$TMPDIR`, creator unknown | open: investigate |
 | LOW | `land.sh` leaves `tmp/land-*`; `dotnet-diagnostic-*` sockets; old pre-v1 cache | cleanup script; todo |
+| — | Test result store (spec 020, `tools/selfhost/result-cache.byn`, `~/.cache/bayan-results` or `BAYAN_RESULT_CACHE_DIR`) | bounded by construction (R22): `BAYAN_RESULT_CACHE_MAX_MB` cap, 512 MB when unset, evicted least recently used across parts after every write; at most 8 entries per part; staging older than 24 h swept; entries written to staging and moved in by an atomic rename; the store root carries `CACHEDIR.TAG`; in the *Release gate* (the four `(R22)` blocks) |
+| — | Verifier run scratch (spec 020 T13, `tools/selfhost/result-record.byn`): `<root>/tmp/result-record/<part>.<nanos>/`, the full `strace -f` trace of a part (up to 3 h) and a fresh `BAYAN_CACHE` with its zig cache | bounded: the run removes its scratch when it ends (pass, fail, timeout, refusal), `--keep-trace <dir>` first moving the trace out; each run first removes scratch there older than 24 h; `tmp/result-record` holds a CACHEDIR.TAG; test blocks "the run's scratch is removed when it ends and tagged …" and "a trace with no exit of its root process …" |
 
 ## Release gate
 
@@ -110,6 +112,7 @@ these fail:
 "$BAYAN_EXE" test --package src src/driver --only 'bound: '       # CLI capture, cache eviction, walks, timeouts
 "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks  # inputs hash skips links
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
+"$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 
@@ -138,9 +141,15 @@ the bound follows the size of src/driver, as the check reads the whole package. 
 at 780,342 bytes of `.byn` (package `selfhost` 3,441,419 bytes); at bd0ba8688 src/driver is 1,745,700 bytes (package `src`
 4,950,529 bytes) and peaked at 481 MB on the hosted macos-15 runner (release dry run 44688158908) and at 429, 486, 299, 318 and
 290 MB in five runs on macOS arm64 (stage-1 driver, loaded machine), so the peak per source byte fell. 486 MB plus 5%, rounded
-up to the next 10. Linux (560) and Windows (1,700) are unchanged.
+up to the next 10. Windows (1,700) is unchanged.
+The Linux bound is 590 MB (2026-12-02; was 560): at e83fc2634 src/driver is 1,969,254 bytes and peaked at 561 MB in three
+runs on Debian WSL (wp1, stage-1 driver) and at 561 MB on the hosted ubuntu runner (ci 46829388485), which failed the old
+bound by 1 MB. 285 MB of peak per MB of source, against 278 for macOS at bd0ba8688: growth of the source, not a leak.
+561 MB plus 5%, rounded up to the next 10.
 
 The third line runs the cli cases `TheInputsHashDoesNotFollowLinks` and `-2` (the M4 row, exported from the C# tests before 019b); the gate fails unless both passed.
+
+The fifth line runs the four `(R22)` test blocks of `tools/selfhost/result-cache.byn` (spec 020 T17): a size cap of 0 or not a whole number is a usage error; nine stores for one part leave eight; a store over its cap is evicted least recently used first, across parts; staging older than 24 hours is swept. They run offline on every host, and the gate fails unless all four passed.
 
 The last line is the `src/driver/golden.byn` test block "a run over tests/cases keeps the runner and each worker
 under 15 MB and leaves no scratch directory" (spec 019 R9): a run of `$BAYAN_EXE test tests/cases` keeps the runner and

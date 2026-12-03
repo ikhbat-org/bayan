@@ -294,6 +294,22 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.attributes {
                 walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
             }
+        case .unitDecl(let n):
+            enter(n.value.span, for: "unitDecl", through: parent, until: length, to: ref sb)
+            let s = n.value.span
+            childSpan(n.value.name, for: "unitDecl name", through: s, to: ref sb)
+            if (n.value.symbol is { } symbol) {
+                childSpan(symbol, for: "unitDecl symbol", through: s, to: ref sb)
+            }
+            walkType(in n.value.storageType, through: s, until: length, to: ref sb)
+            walkExpr(in n.value.scale, through: s, until: length, to: ref sb)
+            if (n.value.rightSymbol is { } rightSymbol) {
+                childSpan(rightSymbol, for: "unitDecl rightSymbol", through: s, to: ref sb)
+            }
+            walkExpr(in n.value.compound, through: s, until: length, to: ref sb)
+            for a in n.value.attributes {
+                walkAttribute(in a, through: s, until: length, to: ref sb)
+            }
         case .testDecl(let n):
             enter(n.value.span, for: "testDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span

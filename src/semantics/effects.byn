@@ -765,7 +765,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     return ["console", "alloc"] if f == .ioStdinReadAllBytes
     return ["console"] if f == .ioStdinRead
-    return ["clock"] if f is .ioMonotonicNanos or .timeNow
+    return ["clock"] if f is .ioMonotonicNanos or .timeNow or .uptimeNow
     // EffectAnalysis.cs:267
     return ["random"] if f == .ioRandomU64
     return ["env", "alloc"] if f == .envGet

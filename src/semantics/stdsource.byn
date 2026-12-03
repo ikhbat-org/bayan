@@ -15,6 +15,8 @@ List<StdSource> stdShippedSources() {
     sources.append(StdSource { path: "path/glob.test.byn", text: stdSource9 })
     sources.append(StdSource { path: "regex/regex.byn", text: stdSource10 })
     sources.append(StdSource { path: "regex/regex.test.byn", text: stdSource11 })
+    sources.append(StdSource { path: "time/uptime.byn", text: stdSource12 })
+    sources.append(StdSource { path: "time/uptime.test.byn", text: stdSource13 })
     return sources
 }
 
@@ -2782,5 +2784,37 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
     n.append("a")
     assert !re.matches(n.view)
     assert (re.find(n.view) ?? panic("no match")).span.end == 200
+}
+"""
+
+const stdSource12: string = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
+// (028 D-U1), resolved only in a file that has `import std.time`, so this file declares nothing.
+
+/// `Uptime` is a monotonic reading that includes system suspend time: an opaque copyable value, 8 bytes, signed
+/// 64-bit nanoseconds. `Uptime.now()` returns the current reading, needs the `clock` effect and never allocates; within
+/// one process run a later reading is never less than an earlier one.
+/// `start + d` and `start - d` with a `Duration` (or any coarser time unit) give an `Uptime`; `later - start` gives a
+/// `Duration`; two readings compare with `==`, `!=`, `<`, `<=`, `>` and `>=`. A reading has no `Display` (debug
+/// output only), is not a `const`, not a `Map` key, and does not convert to or from an integer.
+"""
+
+const stdSource13: string = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
+
+import std.time
+
+test "a std.time module sees the core time units and Duration with no other import" {
+    let d: Duration = 2s + 250ms
+    assert d == 2_250_000_000ns
+}
+
+test "a later Uptime reading minus an earlier one is not negative" {
+    let a = Uptime.now()
+    let b = Uptime.now()
+    assert b - a >= 0ns
+}
+
+test "adding and then subtracting a Duration gives the same Uptime" {
+    let t = Uptime.now()
+    assert t + 5s - 5s == t
 }
 """

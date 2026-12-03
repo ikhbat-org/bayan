@@ -6,6 +6,9 @@
 # each is printed as left and not run, and an id there that is not an enacted law fails the gate.
 #   bash scripts/selfhost/pre-push-laws.sh [laws-dir]     (default docs/laws; BAYAN_LAWS_DIR also sets it)
 set -u
+# R13 (spec 020): the laws gate and every law proof run never reuse a test result and record nothing. An inherited
+# `on` is overridden, so a caller that switched reuse on cannot turn it on here.
+export BAYAN_RESULT_CACHE=off
 cd "$(dirname "$0")/../.."
 dir=${1:-${BAYAN_LAWS_DIR:-docs/laws}}
 export BAYAN_LAW_TIER=full

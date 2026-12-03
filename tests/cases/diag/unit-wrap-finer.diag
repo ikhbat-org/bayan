@@ -1,0 +1,7 @@
+error BYN3205: `Milliseconds` to `Seconds` loses precision
+
+  2 │     let w = Seconds(1500ms)
+    │             ^^^^^^^^^^^^^^^
+    │
+  help: round explicitly: `1500ms.floor<Seconds>()`, `1500ms.ceiling<Seconds>()` or
+        `1500ms.rounded<Seconds>()`

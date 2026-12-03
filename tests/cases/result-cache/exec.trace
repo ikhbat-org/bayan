@@ -1,0 +1,4 @@
+execve("/opt/bayan/bin/bayan", ["/opt/bayan/bin/bayan", "test", "tools/selfhost/result-cache.byn"], 0x7ffd00000000 /* 60 vars */) = 0
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7ffd00000010) = 4243
+[pid  4243] execve("/opt/cc/bin/cc", ["/opt/cc/bin/cc", "-c", "runtime/bayan-rt.c"], 0x7ffd00000020 /* 40 vars */) = 0
++++ exited with 0 +++
