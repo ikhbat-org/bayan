@@ -1,0 +1,14 @@
+// 027 T7: `#:` directive lines stay trivia and reach the parser as `LexResult.directives`, each with its span and text.
+
+test "lexer 027: two `#:` directives are recorded with their spans and text, a plain `#` line is not" {
+    let r = lex(
+        SourceText.create("t.byn", from: t29Bytes("#:io evented\r\n#:package x\nlet a = 1")),
+        by: Keywords.build(),
+    )
+    assert r.directives.length == 2
+    assert r.directives[0].span.start == 0 && r.directives[0].span.length == 12 && r.directives[0].text == "io evented"
+    assert r.directives[1].span.start == 14 && r.directives[1].span.length == 11 && r.directives[1].text == "package x"
+    assert r.tokens[0].kind == .letKeyword && r.tokens[0].start == 26 && r.tokens[0].hasTriviaBefore
+    let s = lex(SourceText.create("t.byn", from: t29Bytes("#!/usr/bin/env bayan\n# note\nx")), by: Keywords.build())
+    assert s.directives.length == 0
+}
