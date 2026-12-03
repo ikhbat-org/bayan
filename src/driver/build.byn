@@ -574,7 +574,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     if t1IsScript(o.path) {
         // coverage-exempt: Q1018 the catch is reached only if the script changes between `t1IsScript` and this read (a race no test can stage)
         let bytes = Io.readFile(o.path) catch return exitFailure
-        let scripted = scriptKey(bytes.span, by: o.mode, for: null, path: o.path, package: o.package)
+        let scripted = scriptKey(bytes.span, by: o.mode, for: compilerBuild(through: ref d), path: o.path, package: o.package)
         key = scripted
         if (lookupScript(scripted, by: targetExecutableName("program", for: host), through: ref d) is { } remembered) {
             return t5Start(remembered, by: in o.programArgs)
