@@ -2984,6 +2984,15 @@ void forgetForeign(ref TraceJudge judge, at string path) uses alloc {
     }
 }
 
+/// Whether `path` is exactly `<top>/tmp` or exactly the parent directory of the recorder's scratch, the two directories
+/// whose metadata-only calls are no read (020 owner picks 2026-12-03, items 2 and 3); nothing below either is.
+bool metadataExcused(ref TraceJudge judge, at string path) uses alloc {
+    return false if path == "" || judge.top == ""
+    return true if path == Path.combine(judge.top, "tmp")
+    return false if judge.scratch == ""
+    return path == (Path.directoryName(judge.scratch) ?? "")
+}
+
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
 /// failed lookup of its first path and nothing else — no call that failed opens, creates or writes. An `open`/`openat`
 /// keeps its fd for the `getdents64` that lists it and for the `openat` relative to a directory fd; `chdir` moves the
@@ -3061,6 +3070,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // AT_SYMLINK_NOFOLLOW look at a final symlink itself
         var own = name == "lstat" || name == "readlink" || name == "readlinkat"
         for arg in args { own = true if arg.contains("AT_SYMLINK_NOFOLLOW") }
+        // a metadata-only call (not readlink) on exactly `<top>/tmp` (scripts/test.sh:76 `mkdir -p`) or exactly the
+        // scratch's parent reads no content: no read (020 owner picks 2026-12-03, items 2 and 3)
+        return if judge.verify && name != "readlink" && name != "readlinkat" && metadataExcused(ref judge, at: path)
         observed(ref judge, for: "read", at: path, by: own) if path != ""
         return
     }
@@ -6139,6 +6151,63 @@ test "verify takes the linker's cwd probes of the library names the lists declar
     print(o.text)
     assert(o.code == 1)
     assert(lines[0] == "UNDECLARED: golden -lfoo missing")
+}
+
+test "verify takes a metadata-only call on exactly tmp as no read, and still bars its listing, a readlink of it and a path below it (020 T13a item 2)" {
+    let t = traceFixture("t13a-tmp-stat", as: "4242  stat(\"tmp\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0\n4242  newfstatat(AT_FDCWD, \"tmp\", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0\n4242  lstat(\"tmp\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0\n4242  access(\"tmp\", W_OK) = 0\n4242  faccessat(AT_FDCWD, \"tmp\", W_OK) = 0\n4242  statx(AT_FDCWD, \"tmp\", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL, stx_mode=S_IFDIR|0755, ...}) = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "verify golden: 0 reads, 0 exec, 0 lookup-failed, 0 list, 0 writes, 0 creates, 0 network, every read declared")
+    let listed = traceFixture("t13a-tmp-list", as: "4242  openat(AT_FDCWD, \"tmp\", O_RDONLY|O_DIRECTORY) = 3\n4242  getdents64(3, 0x7ffd00000000, 32768) = 48\n")
+    let l = verifyAt(listed, at: ".")
+    print(l.text)
+    assert(l.code == 1)
+    assert(outLines(l.text)[0] == "UNDECLARED: golden tmp read")
+    let linked = traceFixture("t13a-tmp-readlink", as: "4242  readlink(\"tmp\", \"x\", 4096) = 1\n4242  readlinkat(AT_FDCWD, \"tmp\", 0x7ffd00000000, 4096) = 3\n")
+    let r = verifyAt(linked, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(outLines(r.text)[0] == "UNDECLARED: golden tmp read")
+    let below = traceFixture("t13a-tmp-below", as: "4242  newfstatat(AT_FDCWD, \"tmp/t13a-old\", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0\n")
+    let b = verifyAt(below, at: ".")
+    print(b.text)
+    assert(b.code == 1)
+    assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-old read")
+}
+
+test "verify takes a metadata-only call on exactly the scratch's parent as no read, and still bars its listing, a readlink of it and a sibling of the scratch (020 T13a item 3)" {
+    let parent = fixture("t13a-scratch-parent")
+    let scratch = Path.combine(parent, "rec")
+    fresh(scratch)
+    let stats = $"4242  newfstatat(AT_FDCWD, \"{parent}\", {{st_mode=S_IFDIR|0755, st_size=4096, ...}}, 0) = 0\n4242  stat(\"{parent}\", {{st_mode=S_IFDIR|0755, st_size=4096, ...}}) = 0\n4242  access(\"{parent}\", R_OK) = 0\n"
+    let t = traceFixture("t13a-scratch-parent-stat", as: stats)
+    let v = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", t, ".", scratch])
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "verify golden: 0 reads, 0 exec, 0 lookup-failed, 0 list, 0 writes, 0 creates, 0 network, every read declared")
+    // without the scratch the same calls are reads
+    let w = verifyAt(t, at: ".")
+    print(w.text)
+    assert(w.code == 1)
+    assert(outLines(w.text)[0] == $"UNDECLARED: golden {parent} read")
+    let listed = traceFixture("t13a-scratch-parent-list", as: $"4242  openat(AT_FDCWD, \"{parent}\", O_RDONLY|O_DIRECTORY) = 3\n4242  getdents64(3, 0x7ffd00000000, 32768) = 48\n")
+    let l = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", listed, ".", scratch])
+    print(l.text)
+    assert(l.code == 1)
+    assert(outLines(l.text)[0] == $"UNDECLARED: golden {parent} read")
+    let linked = traceFixture("t13a-scratch-parent-readlink", as: $"4242  readlink(\"{parent}\", \"x\", 4096) = 1\n")
+    let r = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", linked, ".", scratch])
+    print(r.text)
+    assert(r.code == 1)
+    assert(outLines(r.text)[0] == $"UNDECLARED: golden {parent} read")
+    let sibling = traceFixture("t13a-scratch-sibling", as: $"4242  newfstatat(AT_FDCWD, \"{parent}/HEAD\", {{st_mode=S_IFREG|0644, st_size=41, ...}}, 0) = 0\n4242  stat(\"{parent}/.git\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let s = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", sibling, ".", scratch])
+    let sl = outLines(s.text)
+    print(s.text)
+    assert(s.code == 1)
+    assert(sl[0] == $"UNDECLARED: golden {parent}/HEAD read")
+    assert(sl[2] == $"UNDECLARED: golden {parent}/.git missing")
 }
 
 test "an input group that does not exist keys as absent, and one that exists is hashed instead (020 T13a)" {
