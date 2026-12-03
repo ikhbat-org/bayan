@@ -68,7 +68,10 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 - Two test failures, both fixed: scripts/parity/run.test.sh read tmp/parity while the recorder's `BAYAN_PARITY_DIR` pointed elsewhere (fixed here: the test unsets it); gen-driver-files.test.sh failed on dev itself (diagdocs.byn stale after the 028 BYN2241 doc revision, fixed on dev by fix/diagdocs-regen).
 - golden: not verified. The traced run hit the 10800 s strace timeout (40e0a8627), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
 
-## Decisions (owner, 2026-12-02)
+## wp1 rerun after T13a rows (04ac3c621, 2026-12-03)
+
+- scripts rc=1 in 1725 s, UNDECLARED 18; parity rc=1 in 557 s, UNDECLARED 16; runtime rc=1 in 27 s, UNDECLARED 1. Every part passed under the trace (result cache off). result-cache tests 19 passed; recorder proven.
+- Every UNDECLARED line is one of the four T13a Needs-decision items: `tmp` read (1 per part), `tmp/result-record` and its `.git`/`HEAD` probes (parity), the checkout `.git` and `tmp/.git` walk-up (parity, 11), the deliberate-symlink tests (scripts, 17). No new class.
 
 Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 6).
 
@@ -130,6 +133,68 @@ Every UNDECLARED prefix falls in a class above; no new class.
 The tmp/cache, tmp/golden-programs and tmp/p rows appear only in shard 2; why the other shards' cases read none was not traced (a warm clone is the likely cause). Under decision 9 they stay undeclared until class 3's per-run directories exist.
 
 UNRESOLVED: `*at()` calls relative to a dir fd the trace does not open (shard 3: `N/tally`, `N/SHA256SUMS`, `N/BUILDINFO.json`, the T12 dist tests; shard 1: `N/program`, `N/arithmetic`; shard 2: six zig object files, `units.tsv`, `golden.log`). The same `F_DUPFD` verifier gap as the scripts part; they bar the part, which fails safe.
+
+## wp1 run 86ddf3bb2 (2026-12-03)
+
+Logs: `tmp/w020/record-86ddf3bb2/{scripts,parity,runtime}.log` (summary lines only; the recorder removed the traces, so every accessor below is inferred from the test sources, `inferred (source)`, and the next wp1 run confirms the rows). UNDECLARED: scripts 31, parity 24, runtime 1. The `repo` part was not run; `bayan` and `golden` have `never` rows. Rows added to scripts/selfhost/result-cache.tsv; the `.github/workflows` row widened to `.github`. The absence-keyed rows follow the 2026-12-03 `-lm` decision, which supersedes "a row would key nothing" for the root-level `build.zig`, `package.byn` and `csharp` probes in the classes table.
+
+| Prefix | Part | Count | Resolution | Evidence |
+| --- | --- | --- | --- | --- |
+| tests/tooling, tests/tooling/mcp, tests/tooling/mcp/replay.test.sh, replay.sh read | scripts | 4 | `input tests/tooling` | inferred (source): scripts/ci/script-tests.sh:15 runs replay.test.sh, which runs replay.sh |
+| lib read | scripts | 1 | `input lib` | inferred (source): scripts/docs/check.sh:109 `[ -d lib ]`, grep -r lib |
+| .github read | scripts | 1 | `input .github` (was `.github/workflows`) | inferred (source): scripts/dotnet-env.test.sh:25-26 `[ -d .github ]`, `find .github` |
+| csharp missing | scripts | 1 | `input csharp`, absence-keyed | inferred (source): scripts/docs/check.sh:109 `[ -d csharp ]` |
+| tmp/bootstrap-build/bayan-stage1 read | scripts, parity | 1, 1 | `input tmp/bootstrap-build` | inferred (source): the BAYAN_EXE scripts/bootstrap-build.sh:13,32 writes; parity runs it per case (scripts/parity/run.sh:99), scripts first at scripts/ci/std-test-files.test.sh:20 |
+| build.zig missing | scripts, parity | 1, 1 | `input build.zig`, absence-keyed | inferred (source): zig's upward build.zig lookup from its cwd (parity.log:170-176 continues to /home/sy/build.zig, /build.zig); parity cases run at scripts/parity/run.sh:99 |
+| tmp/build.zig missing | parity, scripts | 1, 1 | `input tmp/build.zig`, absence-keyed | inferred (source): the same lookup from a cwd under tmp/ (parity: scripts/parity/run.sh:99; scripts.log:94466 accessor not traced, the row keys it either way) |
+| tmp/result-record/build.zig missing | parity | 1 | `input tmp/result-record/build.zig`, absence-keyed | inferred (source): the same lookup from a case work dir in the recorder's scratch, scripts/parity/run.sh:60,99 |
+| package.byn, tmp/package.byn, tmp/result-record/package.byn missing | parity | 3 | `input` each, absence-keyed | inferred (source): the driver's upward package lookup from a case work dir, scripts/parity/run.sh:99 (parity.log:912-916) |
+| .git read, HEAD, objects, refs, config, index, info/exclude read; .git/commondir, tmp/result-record/{.git,.git/HEAD,HEAD}, tmp/{.git,.git/HEAD,HEAD} missing | parity | 14 | (c) parity case reads the checkout .git: Needs decision | inferred (source): `bayan dist` in a case work dir, src/driver/dist.byn:273-291 (`rev-parse --is-inside-work-tree`, `check-ignore -q package.byn`, `status --porcelain`) finds no repo below the checkout and walks up to it; cases tests/parity/cli-output/dist-writes-a-version-directory-and-latest and the other cli-output dist cases |
+| tmp read | scripts, parity, runtime | 1, 1, 1 | Needs decision (class "real undeclared, no row") | inferred (source): scripts/test.sh:76 `mkdir -p "$root/tmp"` (line 86 of all three logs); runtime/tests/run.sh:22 too |
+| tests read | scripts, parity | 1, 1 | `input tests` | inferred (source): scripts: tests/tooling/mcp/replay.test.sh:8 `cd …/../../..`; parity: parity.log:844 sits between the cli-cache cases' `tar` probes and `5/audit`, the `$WORK/audit` argument of tests/parity/cli-cli/audit-lists-every-bypass-with-its-reason/args, the first cli-cli audit case; the call itself not traced, the row keys it either way. Sound: no part writes under tests/ (the logs' TRACKED WRITE lines name none) |
+| tmp/result-record read | parity | 1 | Needs decision | inferred (source): the recorder's own parent dir, read on the upward walk from a case work dir (scripts/parity/run.sh:60,99) |
+| tmp/bootstrap-build read | scripts | 1 | `input tmp/bootstrap-build` (was `tmp/bootstrap-build/bayan-stage1`) | inferred (source): scripts.log:94464 sits after diagnostic-codes.test.sh's `4/ex-BYN*` lines and before nightly-modes.test.sh's `5/safe`, `5/fast`; between them scripts/ci/script-tests.sh:22 runs std-naming-lints.test.sh (:167) and selfhost-path-dirname-root-panic.test.sh (:44), each a `bayan build` with BAYAN_EXE the stage-1 driver in that directory. Sound: scripts/bootstrap-build.sh:31-37 writes the directory (stage 0, stage 1, the stage logs) before the run, and no recorded test writes it (bootstrap-build.test.sh passes `--out` under its mktemp dir) |
+| tmp/.gitattributes missing | scripts | 1 | `input tmp/.gitattributes`, absence-keyed | inferred (source): scripts/selfhost/reexport-check.sh:114 `git hash-object --stdin-paths` on absolute paths under tmp/, run by scripts/selfhost/reexport-check.test.sh; git reads the .gitattributes of each directory from / down (scripts.log:16104-16108: /home, /home/sy, tmp; lines 16060-16130 around it are land-export.sh's work files and the test's repo fixture: Big.cs, reexport-check.sh, freeze-csharp.sh). A file there would change the blob ids, so its absence is an input |
+| tmp/mcp-replay.*/…/ws/link (4), tmp/mcp-replay-test.*/sessions/one/workspace/link read, …/sessions/none/in.jsonl missing | scripts | 6 | Needs decision (deliberate symlink) | inferred (source): tests/tooling/mcp/replay.test.sh:30 `ln -s`; replay.sh copies the workspace with links kept |
+| tmp/fs-copy-self/link.txt read, tmp/fs-real/missing missing | scripts | 2 | Needs decision (deliberate symlink) | inferred (source): lib/std/fs/fs.test.byn:68, :131, run by scripts/ci/std-test-files.test.sh:20 |
+| tmp/glob-loop (1), tmp/glob-cross (6), tmp/glob-twice (2) | scripts | 9 | Needs decision (deliberate symlink) | inferred (source): lib/std/fs/glob.test.byn:93, :103, :106, :117, run by scripts/ci/std-test-files.test.sh:20 |
+| VOLATILE /usr/bin/awk | parity (also scripts) | 1 (1) | `volatile /usr/bin/awk` | inferred (source): scripts/test.sh:104 (parity.log:2320; scripts.log:784) |
+| VOLATILE /usr/bin/tail | runtime, parity (also scripts) | 1, 1 (1) | `volatile /usr/bin/tail` | inferred (source): scripts/test.sh:109 (runtime.log:1160), scripts/parity/run.sh:130 (parity.log:766; scripts.log:5482) |
+
+Counts: 21 lines (scripts 13, parity 8) by 12 new `input` rows and the widened `.github` row; 2 `volatile` rows; test changes 0; (c) .git readers 14 (parity, Needs decision); Needs decision 21 (tmp 3, tmp/result-record 1, deliberate symlinks 17).
+
+UNRESOLVED (scripts 47840, parity 83, runtime 85): the known `F_DUPFD` verifier gap above; no change.
+
+Needs decision:
+
+- Parity reads the checkout .git (14 lines, parity.log:1280-1306): `bayan dist` cases (src/driver/dist.byn:273-291) run git in a work dir with no repo of its own, and git walks up to the checkout. (a) scripts/parity/run.sh exports `GIT_CEILING_DIRECTORIES` at the work dir's parent, as the six isolated script tests do; `distReadSource` then returns null as it does today (tmp/ is ignored, `check-ignore` exits 0), so the expected output should not change. (b) Move the dist cases to the uncached `repo` part. (c) Leave parity barred.
+- `tmp` read (scripts, parity, runtime; scripts/test.sh:76, runtime/tests/run.sh:22): a stat of the checkout's scratch dir. `input tmp` would hash what the run writes. (a) The verifier treats a metadata-only call on exactly `tmp` as no read (a verifier change). (b) Leave it: every part stays barred.
+- `tmp/result-record` read (parity): the recorder's parent dir. Not declarable (the run writes below it). (a) The verifier's `scratch` excuse covers a metadata-only call on its parent. (b) Leave it.
+- Deliberate-symlink tests (17 lines): tmp/mcp-replay* (tests/tooling/mcp/replay.test.sh:30, replay.sh), tmp/fs-copy-self and tmp/fs-real (lib/std/fs/fs.test.byn:68, :131), tmp/glob-* (lib/std/fs/glob.test.byn:93, :103, :106, :117). (a) Make the links under the recorder's scratch (a variable like `BAYAN_PARITY_DIR`), where verify resolves links on disk. (b) Leave them UNDECLARED, which fails safe.
+- Every other VOLATILE line: no rows added (T13a brief 2026-12-03: only /usr/bin/awk and /usr/bin/tail here). Lines per tree prefix:
+
+  | Prefix | parity | runtime | scripts |
+  | --- | --- | --- | --- |
+  | / (itself), /home (itself), /home/sy (itself), checkout root (itself) | 1 each | 1 each | 1 each |
+  | /tmp | 4 | 1 | 1 |
+  | /mnt/c | 290 | 116 | 174 |
+  | /usr/local | 239 | 220 | 304 |
+  | /usr/lib | 114 | 15 | 133 |
+  | /usr/share | 96 | 0 | 24 |
+  | /usr/bin (without awk, tail) | 44 | 25 | 70 |
+  | /usr/sbin | 44 | 24 | 61 |
+  | /usr/x86_64-linux-gnu | 15 | 25 | 30 |
+  | /usr/games, /usr/lib32, /usr/lib64, /usr/libx32, /usr (itself), /usr/pyvenv.cfg | 13 | 2 | 12 |
+  | /home/sy/bayan-tools (zig dir PATH misses) | 75 | 24 | 70 |
+  | /home/sy/* other (build.zig, package.byn, .gitattributes probes) | 6 | 0 | 6 |
+  | /home/build.zig, /home/package.byn, /home/.gitattributes | 2 | 0 | 2 |
+  | /etc | 51 | 7 | 15 |
+  | /lib (itself), /lib/x86_64-linux-gnu, /lib/tls, /lib/glibc-hwcaps, /lib/x86_64, /lib/libnuma.so, /lib/ld-musl-*, /lib64 | 21 | 22 | 96 |
+  | /bin, /sbin | 11 | 5 | 7 |
+  | /proc (itself), /proc/self, /proc/<pid>, /proc/filesystems, /proc/mounts, /proc/uptime | 9 | 3 | 150 |
+  | /sys, /dev | 3 | 0 | 9 |
+  | /.git, /HEAD, /build.zig, /package.byn | 5 | 0 | 1 |
+  | /opt, /xdg, /elsewhere | 5 | 0 | 1 |
 
 ## Needs decision
 

@@ -20,12 +20,10 @@ elapsed = time.monotonic_ns() - start</code></pre>
 
 <h2 id="sleep">Sleep and run something on a timer</h2>
 <p><strong>Not in the standard library yet.</strong> No <code>sleep</code>, no ticker. The spec describes a deadline for suspending work, <code>provide timeout: d { … }</code> (§13.2), and marks async, futures and deadlines "Not in v0.1".</p>
-<p><strong>Planned: durations as units.</strong> The spec makes durations a typed unit, so seconds cannot be added to a bare number and a coarser conversion names its rounding (§3.4). The <code>unit</code> declaration does not compile today. The spec's form:</p>
-<pre><code class="byn">unit Seconds(s): i64
-unit Millis(ms) = Seconds / 1000
-
-let wait: Millis = 2s + 500ms          // Millis 2500
-let whole: Seconds = wait.floor()      // 2s
-let billed: Seconds = wait.ceiling()   // 3s</code></pre>
+<p><strong>Durations are units.</strong> Seconds cannot be added to a bare number, and a coarser conversion names its rounding (§3.4). The time units and <code>Duration</code> need no <code>import</code>:</p>
+<pre><code class="byn">let wait: Milliseconds = 2s + 500ms         // 2500 ms
+let whole = wait.floor&lt;Seconds&gt;()          // 2 s
+let billed = wait.ceiling&lt;Seconds&gt;()       // 3 s</code></pre>
+<p><code>Uptime.now()</code> in <code>std.time</code> reads a monotonic clock under <code>uses clock</code>; <code>Uptime - Uptime</code> is a <code>Duration</code>.</p>
 <pre><code class="other" data-lang="Go">time.Sleep(2500 * time.Millisecond)</code></pre>
 <note>Bayan has no exceptions: a failing function says <code>fails</code> in its signature, and anything touching the outside world, such as the clock, declares <code>uses</code>.</note>
