@@ -257,6 +257,10 @@ check runtime-properties "ok
 check executable-path "ok
 "
 
+# rt-internal.c: the cpu count, the exclusive create, a lock a child holds refusing the parent, an unknown statfs type.
+check rt-internal "ok
+"
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "

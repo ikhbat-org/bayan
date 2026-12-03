@@ -707,6 +707,20 @@ public string call(
                 as: $"{{\n    {opt} r = {{0}};\n    r.has = byn_rt_executable_path(&r.value, byn_context);\n    return r;\n}}\n",
             )
             return $"{name}()"
+        case .rtInternalCpuCount:
+            return "byn_rt_cpu_count()"
+        case .rtInternalCreateExclusive:
+            return $"byn_rt_create_exclusive({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .rtInternalLockFile or .rtInternalTryLockFile:
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_rt_lock_file",
+                from: $"static {opt} bynh_rt_lock_file(byn_str path, bool wait)",
+                as: $"{{\n    {opt} r = {{0}};\n    int k = byn_rt_lock_file(path, wait);\n    r.has = k != BYN_LOCK_NOT_HOLDING;\n    r.value = k == BYN_LOCK_HELD;\n    return r;\n}}\n",
+            )
+            let wait = c.functions[fn].builtin == .rtInternalLockFile ? "true" : "false"
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {wait})"
         case .timeFromNanos:
             return $"((byn_time){{{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}}})"
         case .hexEncode:
