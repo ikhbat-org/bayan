@@ -208,6 +208,9 @@ void t9WriteTag(string tag, from string temp) uses alloc, env, fs fails IoError 
 /// Toolchain.cs:88 `Scripts`.
 string t9Scripts() uses alloc, env => Path.combine(cacheData(), "scripts")
 
+/// Plan 026: where a project build's manifest is remembered, apart from `scripts/`, so `cache stats` counts only scripts.
+string t9Builds() uses alloc, env => Path.combine(cacheData(), "builds")
+
 /// Toolchain.cs:95 `Staging`.
 string t9Staging() uses alloc, env => Path.combine(cacheData(), "tmp")
 
@@ -999,24 +1002,25 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
         count -= 1
         bytes -= sizes[i]
     }
-    let scripts = Path.combine(data, "scripts")
-    unless t9DirectoryExists(scripts) {
-        return
-    }
-    let pointers = try Io.listDir(scripts)
-    for name in pointers {
-        let pointer = Path.combine(scripts, name)
-        continue if name.endsWith(".tmp") || !Fs.fileExists(pointer)
-        // Plan 026: a manifest's program key; else, in the pointer format before it, Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
-        let read = try Io.readFile(pointer)
-        var text = ""
-        if (t9ParseManifest(in read) is { } m) {
-            text = m.program
-        } else {
-            text = try t9PointerLine(pointer, for: false)
-        }
-        unless t9DirectoryExists(Path.combine(programs, text)) {
-            try Io.remove(pointer)
+    // Plan 026: a project build's manifest in `builds/` goes with its program as a script's in `scripts/` does.
+    for kind in ["scripts", "builds"] {
+        let scripts = Path.combine(data, kind)
+        continue if !t9DirectoryExists(scripts)
+        let pointers = try Io.listDir(scripts)
+        for name in pointers {
+            let pointer = Path.combine(scripts, name)
+            continue if name.endsWith(".tmp") || !Fs.fileExists(pointer)
+            // Plan 026: a manifest's program key; else, in the pointer format before it, Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
+            let read = try Io.readFile(pointer)
+            var text = ""
+            if (t9ParseManifest(in read) is { } m) {
+                text = m.program
+            } else {
+                text = try t9PointerLine(pointer, for: false)
+            }
+            unless t9DirectoryExists(Path.combine(programs, text)) {
+                try Io.remove(pointer)
+            }
         }
     }
 }
@@ -1147,7 +1151,7 @@ string t9PointerLine(string path, for bool stamp) uses alloc, fs fails IoError {
 
 // ── Plan 026: a build key before the front end ───────────────────────────────
 
-/// Plan 026 (docs/memory-leaks.md rule 3): the most entries `scripts/` keeps, the program cache's 4000 (`evict`); past it the oldest
+/// Plan 026 (docs/memory-leaks.md rule 3): the most entries `scripts/` and `builds/` each keep, the program cache's 4000 (`evict`); past it the oldest
 /// by write time go, none written in the last 10 minutes.
 const t9ScriptEntries: i64 = 4000
 
@@ -1479,8 +1483,9 @@ bool t9CompilerHolds(in T9Remembered r) uses alloc, env, fs {
 
 /// Plan 026 lookup: the build remembered under `key` when its manifest parses, every row holds and its program is intact (`lookup`,
 /// whose executable is `exe`); null otherwise, a miss: the front end runs and `remember` overwrites the entry. No partial reuse.
-T9Remembered? recall(string key, by string exeName, through ref DCtx d) uses alloc, clock, env, fs, random {
-    let path = Path.combine(t9Scripts(), key)
+/// A `project` build's entry is in `builds/` (`t9Builds`), a script's in `scripts/`.
+T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool project = false) uses alloc, clock, env, fs, random {
+    let path = Path.combine(project ? t9Builds() : t9Scripts(), key)
     return null if !Fs.fileExists(path)
     let bytes = Io.readFile(path) catch return null
     var r = t9ParseManifest(in bytes) ?? return null
@@ -1491,18 +1496,18 @@ T9Remembered? recall(string key, by string exeName, through ref DCtx d) uses all
     return r
 }
 
-/// Plan 026: remembers `manifest` (`t9Manifest`) under `key` in `scripts/` through a temporary file and a rename, so a reader sees
-/// a whole manifest or none (the last writer of one key wins), then trims `scripts/` (`t9TrimScripts`). A build that isn't
-/// remembered runs the front end again next time.
-void remember(string key, by string manifest, through ref DCtx d) uses alloc, clock, env, fs, random {
+/// Plan 026: remembers `manifest` (`t9Manifest`) under `key` in `scripts/` (`builds/` for a `project` build) through a temporary
+/// file and a rename, so a reader sees a whole manifest or none (the last writer of one key wins), then trims that directory
+/// (`t9TrimScripts`). A build that isn't remembered runs the front end again next time.
+void remember(string key, by string manifest, through ref DCtx d, bool project = false) uses alloc, clock, env, fs, random {
+    let dir = project ? t9Builds() : t9Scripts()
     tagCacheDirectory(ref d)
-    t9Store(key, by: manifest, through: ref d) catch return
-    t9TrimScripts(t9Scripts(), by: t9ScriptEntries, until: 600000000000)
+    t9Store(key, by: manifest, at: dir, through: ref d) catch return
+    t9TrimScripts(dir, by: t9ScriptEntries, until: 600000000000)
 }
 
-/// The `try` body of `remember` after `tagCacheDirectory`.
-void t9Store(string key, by string manifest, through ref DCtx d) uses alloc, clock, env, fs, random fails IoError {
-    let scripts = t9Scripts()
+/// The `try` body of `remember` after `tagCacheDirectory`, into the directory `scripts`.
+void t9Store(string key, by string manifest, at string scripts, through ref DCtx d) uses alloc, clock, env, fs, random fails IoError {
     try Io.createDirectory(scripts)
     let temp = Path.combine(scripts, $"{key}.{t9Unique(ref d)}.tmp")
     defer t9DeleteFile(temp)
@@ -1756,16 +1761,120 @@ test "build-key: a path with a space and a newline round-trips through the manif
     assert(t9TestTree(root) != before)
 }
 
-// A test block cannot set `BAYAN_CC` or `PATH` (no `Env.set`), so the row is checked against the compiler this run finds; with
-// none found, or one with no stamp, a `cc` row holds by design and there is nothing to refuse.
+// A test block cannot set `BAYAN_CC` or `PATH` (no `Env.set`), so the row is checked against the compiler this run finds; every
+// host that builds Bayan has `cc` or `zig`, so one is found and has a stamp.
 test "build-key: a cc row holds with the found compiler's stamp and fails with another" {
     let compiler = t5FindCompiler()
-    return if compiler.length == 0
+    assert(compiler.length > 0)
     let stamp = t9CompilerStamp(in compiler)
-    return if stamp == ""
+    assert(stamp != "")
     let root = t9TestRoot("key-cc")
     assert(t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: stamp)))
     assert(!t9CompilerHolds(in t9TestOneRow(root, for: "cc", at: ccJoin(in compiler), by: $"{stamp}x")))
+}
+
+test "build-key: a link under src, to a directory outside, to a file outside or to itself, leaves the tree without a key" {
+    if Target.os == "windows" {
+        todo("`sh` makes the links")
+    }
+    let root = t9TestRoot("key-links")
+    let src = Path.combine(root, "src")
+    let outside = Path.combine(root, "outside")
+    Io.createDirectory(src) catch { panic($"cannot create {src}") }
+    Io.createDirectory(outside) catch { panic($"cannot create {outside}") }
+    Io.writeFile(Path.combine(src, "main.byn"), "print(1)\n".bytes) catch { panic("cannot write main.byn") }
+    Io.writeFile(Path.combine(outside, "o.byn"), "print(2)\n".bytes) catch { panic("cannot write o.byn") }
+    let known: Map<string, string> = []
+    assert(t9TreeHash(src, by: in known) is { })
+    for link in ["../outside", "../outside/o.byn", "loop"] {
+        let at = Path.combine(src, "loop")
+        boundSh($"ln -s '{link}' \"$1\"", at: at)
+        assert(t9TreeHash(src, by: in known) is null)
+        boundSh("rm \"$1\"", at: at)
+    }
+    assert(t9TreeHash(src, by: in known) is { })
+}
+
+/// `text` (a manifest) parsed by `t9ParseManifest`.
+T9Remembered? t9TestParse(string text) uses alloc {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    return t9ParseManifest(in bytes)
+}
+
+test "build-key: a manifest whose program is no key, or with a bad length, an unknown row or a short row, is not parsed" {
+    var rows = StrBuf()
+    t9Row(ref rows, for: "file", at: "/a", by: t9Hash("a"))
+    let good = rows.finish()
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: good, at: 1)) is { })
+    assert(t9TestParse(t9Manifest("../x", as: "", by: "", from: good, at: 1)) is null)
+    assert(t9TestParse(t9Manifest(t9Hash("p")[0..63], as: "", by: "", from: good, at: 1)) is null)
+    let whole = t9Manifest(t9Hash("p"), as: "", by: "", from: good, at: 1)
+    assert(t9TestParse(whole.replaced("13:bayan-build-1", by: "14:bayan-build-1")) is null)
+    var link = StrBuf()
+    t9Row(ref link, for: "link", at: "/a", by: t9Hash("a"))
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: link.finish(), at: 1)) is null)
+    var cut = StrBuf()
+    t9Field(ref cut, as: "file")
+    t9Field(ref cut, as: "/a")
+    assert(t9TestParse(t9Manifest(t9Hash("p"), as: "", by: "", from: cut.finish(), at: 1)) is null)
+}
+
+test "build-key: past the limit the oldest manifests are trimmed, none younger than the floor, and an old .tmp file goes" {
+    let root = t9TestRoot("trim-scripts")
+    for i in 0..5 {
+        let path = Path.combine(root, $"m{i}")
+        Io.writeFile(path, "x".bytes) catch { panic($"cannot write {path}") }
+        let secs: i64 = 1609459200 + i64(i) * 3600
+        Fs.setModified(path, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {path}") }
+    }
+    let old = Path.combine(root, "k.1.tmp")
+    let young = Path.combine(root, "k.2.tmp")
+    Io.writeFile(old, "x".bytes) catch { panic($"cannot write {old}") }
+    Io.writeFile(young, "x".bytes) catch { panic($"cannot write {young}") }
+    Fs.setModified(old, to: Time.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {old}") }
+    Fs.setModified(Path.combine(root, "m4"), to: Time.now()) catch { panic("cannot stamp m4") }
+    t9TrimScripts(root, by: 5, until: 600000000000)
+    var left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m0, m1, m2, m3, m4")
+    t9TrimScripts(root, by: 2, until: 600000000000)
+    left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m3, m4")
+    t9TrimScripts(root, by: 0, until: 600000000000)
+    left = Io.listDir(root) catch List<string>()
+    left.sort()
+    assert(t5Join(in left) == "k.2.tmp, m4")
+}
+
+test "build-key: evict drops a manifest in scripts/ or builds/ whose program is gone and keeps one whose program is there" {
+    let root = t9TestRoot("evict-manifest")
+    let kept = t9Hash("kept")
+    let gone = t9Hash("gone")
+    let programs = Path.combine(root, "programs")
+    let scripts = Path.combine(root, "scripts")
+    Io.createDirectory(Path.combine(programs, kept)) catch { panic("cannot create the program") }
+    Io.createDirectory(scripts) catch { panic($"cannot create {scripts}") }
+    let a = Path.combine(scripts, "a")
+    let b = Path.combine(scripts, "b")
+    Io.writeFile(a, t9Manifest(kept, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {a}") }
+    Io.writeFile(b, t9Manifest(gone, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {b}") }
+    // A project build's manifest in builds/ goes the same way.
+    let builds = Path.combine(root, "builds")
+    Io.createDirectory(builds) catch { panic($"cannot create {builds}") }
+    let c = Path.combine(builds, "c")
+    let e = Path.combine(builds, "e")
+    Io.writeFile(c, t9Manifest(kept, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {c}") }
+    Io.writeFile(e, t9Manifest(gone, as: "", by: "", from: "", at: 0).bytes) catch { panic($"cannot write {e}") }
+    var d = newDCtx()
+    t9Evict("", to: 1000000000, by: 1000, until: 0, at: root, through: ref d) catch { panic("t9Evict failed") }
+    assert(Fs.fileExists(a))
+    assert(!Fs.fileExists(b))
+    assert(Fs.fileExists(c))
+    assert(!Fs.fileExists(e))
 }
 
 // CacheTests.ASingleWordOrZigCompilerKeepsItsStamp, the rows that name the compiler by its path: the rows that find `cc` and `zig`

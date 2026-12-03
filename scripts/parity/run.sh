@@ -58,6 +58,8 @@ same_files() {
 }
 
 scratch="${BAYAN_PARITY_DIR:-$root/tmp/parity}/$tool"
+# Absolute, so GIT_CEILING_DIRECTORIES below holds: git ignores a relative ceiling.
+case "$scratch" in /*) ;; *) scratch="$PWD/$scratch" ;; esac
 bad=0; n=0
 for c in "${cases[@]}"; do
   case "$c" in ""|.|..|*/*) echo "FAIL $tool/$c: bad case name"; bad=1; continue ;; esac
