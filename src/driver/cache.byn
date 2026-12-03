@@ -1008,9 +1008,9 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
         let pointer = Path.combine(scripts, name)
         continue if name.endsWith(".tmp") || !Fs.fileExists(pointer)
         // Plan 026: a manifest's program key; else, in the pointer format before it, Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
-        let bytes = try Io.readFile(pointer)
+        let read = try Io.readFile(pointer)
         var text = ""
-        if (t9ParseManifest(in bytes) is { } m) {
+        if (t9ParseManifest(in read) is { } m) {
             text = m.program
         } else {
             text = try t9PointerLine(pointer, for: false)
@@ -1155,14 +1155,14 @@ const t9ScriptEntries: i64 = 4000
 /// one the walk stops, logs one line and the tree has no key.
 const t9WalkFiles: i64 = 20000
 const t9WalkBytes: i64 = 268435456
-const t9WalkDirs: i64 = 5000
+const t9WalkDirs: i64  = 5000
 const t9WalkDepth: i64 = 32
 
 /// Plan 026: the first field of a remembered build; a file without it (the pointer format before plan 026) is a miss.
 const t9ManifestMagic: string = "bayan-build-1"
 
 /// Plan 026: `text` as one length-prefixed field, `<byte length>:<text>\n`, so no byte of it (a space, a newline) ends it early.
-void t9Field(ref StrBuf sb, string text) uses alloc {
+void t9Field(ref StrBuf sb, as string text) uses alloc {
     sb.append($"{text.bytes.length}:")
     sb.append(text)
     sb.append("\n")
@@ -1177,14 +1177,14 @@ string t9KeyHead(string command, by string mode, for string target, as bool all,
     return "" if build.contains("+unknown-")
     let compiler = t5FindCompiler()
     var sb = StrBuf()
-    t9Field(ref sb, command)
-    t9Field(ref sb, version)
-    t9Field(ref sb, build)
-    t9Field(ref sb, ccJoin(in compiler))
-    t9Field(ref sb, t9CompilerStamp(in compiler))
-    t9Field(ref sb, t9ModeName(mode))
-    t9Field(ref sb, target)
-    t9Field(ref sb, all ? "all" : "")
+    t9Field(ref sb, as: command)
+    t9Field(ref sb, as: version)
+    t9Field(ref sb, as: build)
+    t9Field(ref sb, as: ccJoin(in compiler))
+    t9Field(ref sb, as: t9CompilerStamp(in compiler))
+    t9Field(ref sb, as: t9ModeName(mode))
+    t9Field(ref sb, as: target)
+    t9Field(ref sb, as: all ? "all" : "")
     return sb.finish()
 }
 
@@ -1193,10 +1193,10 @@ string t9KeyHead(string command, by string mode, for string target, as bool all,
 string projectKey(string head, at string root, from string manifest, by string tree) uses alloc {
     var sb = StrBuf()
     sb.append(head)
-    t9Field(ref sb, "project")
-    t9Field(ref sb, root)
-    t9Field(ref sb, manifest)
-    t9Field(ref sb, tree)
+    t9Field(ref sb, as: "project")
+    t9Field(ref sb, as: root)
+    t9Field(ref sb, as: manifest)
+    t9Field(ref sb, as: tree)
     return t9Hash(sb.finish())
 }
 
@@ -1206,8 +1206,8 @@ string t9ScriptOuterKey(string head, from ReadOnlySpan<u8> script, by string mod
         uses alloc, clock, env, fs, random {
     var sb = StrBuf()
     sb.append(head)
-    t9Field(ref sb, "script")
-    t9Field(ref sb, scriptKey(script, by: mode, for: compilerBuild(through: ref d), path: path))
+    t9Field(ref sb, as: "script")
+    t9Field(ref sb, as: scriptKey(script, by: mode, for: compilerBuild(through: ref d), path: path))
     return t9Hash(sb.finish())
 }
 
@@ -1264,12 +1264,12 @@ void t9WalkTree(string dir, as string rel, by in Map<string, string> known, to r
             w.stop = true
             return
         }
-        t9Field(ref sb, sub)
+        t9Field(ref sb, as: sub)
         if Fs.fileExists(path) {
-            t9Field(ref sb, "file")
+            t9Field(ref sb, as: "file")
             w.files += 1
             if known.contains(sub) {
-                t9Field(ref sb, known[sub])
+                t9Field(ref sb, as: known[sub])
             } else {
                 w.bytes += Fs.fileSize(path) catch 0
             }
@@ -1286,16 +1286,16 @@ void t9WalkTree(string dir, as string rel, by in Map<string, string> known, to r
                         w.stop = true
                         return
                     }
-                    t9Field(ref sb, Hex.encode(sha256(bytes.span).span))
+                    t9Field(ref sb, as: Hex.encode(sha256(bytes.span).span))
                 }
             }
         } else if t5DirectoryExists(path) {
-            t9Field(ref sb, "dir")
+            t9Field(ref sb, as: "dir")
             continue if name.startsWith(".")
             t9WalkTree(path, as: sub, by: in known, to: ref sb, through: ref w, at: depth + 1)
             return if w.stop
         } else {
-            t9Field(ref sb, "other")
+            t9Field(ref sb, as: "other")
         }
     }
 }
@@ -1323,8 +1323,8 @@ string t9ListingHash(string dir, to ref List<string> files) uses alloc, fs fails
     for name in names {
         let path = Path.combine(dir, name)
         let kind = t9Kind(path)
-        t9Field(ref sb, name)
-        t9Field(ref sb, kind)
+        t9Field(ref sb, as: name)
+        t9Field(ref sb, as: kind)
         if name.endsWith(".byn") && !name.endsWith(".test.byn") && kind != "dir" {
             files.append(path)
         }
@@ -1337,11 +1337,11 @@ bool t9Absent(string path) uses alloc, fs => !Fs.fileExists(path) && !t9Director
 
 /// Plan 026: one manifest row: `kind` (`file`, `dir` or `absent`), the full `path` and, but for `absent`, its hash (the file's
 /// sha256, the listing's `t9ListingHash`).
-void t9Row(ref StrBuf sb, string kind, at string path, by string hash = "") uses alloc {
-    t9Field(ref sb, kind)
-    t9Field(ref sb, path)
+void t9Row(ref StrBuf sb, for string kind, at string path, by string hash = "") uses alloc {
+    t9Field(ref sb, as: kind)
+    t9Field(ref sb, as: path)
     if kind != "absent" {
-        t9Field(ref sb, hash)
+        t9Field(ref sb, as: hash)
     }
 }
 
@@ -1349,13 +1349,13 @@ void t9Row(ref StrBuf sb, string kind, at string path, by string hash = "") uses
 /// program name, the row count, `count` rows (`t9Row`) and `end`.
 string t9Manifest(string program, as string output, by string name, from string rows, at i64 count) uses alloc {
     var sb = StrBuf()
-    t9Field(ref sb, t9ManifestMagic)
-    t9Field(ref sb, program)
-    t9Field(ref sb, output)
-    t9Field(ref sb, name)
-    t9Field(ref sb, $"{count}")
+    t9Field(ref sb, as: t9ManifestMagic)
+    t9Field(ref sb, as: program)
+    t9Field(ref sb, as: output)
+    t9Field(ref sb, as: name)
+    t9Field(ref sb, as: $"{count}")
     sb.append(rows)
-    t9Field(ref sb, "end")
+    t9Field(ref sb, as: "end")
     return sb.finish()
 }
 
@@ -1649,6 +1649,93 @@ test "script-key: a script's key depends on its path and its --package root, and
     assert(here != scriptKey(script.bytes, by: "safe", for: "a", path: "tmp/b.byn"))
     assert(here != scriptKey(script.bytes, by: "safe", for: "a", path: "tmp/a.byn", package: "tmp"))
     assert(here == scriptKey(script.bytes, by: "safe", for: "a", path: "tmp/a.byn"))
+}
+
+/// A manifest of the one row `kind` `path` `hash` (`t9Row`), written under `root` and read back.
+T9Remembered t9TestOneRow(string root, for string kind, at string path, by string hash = "") uses alloc, fs {
+    var rows = StrBuf()
+    t9Row(ref rows, for: kind, at: path, by: hash)
+    let file = Path.combine(root, "manifest")
+    Io.writeFile(file, t9Manifest(t9Hash("p"), as: "", by: "", from: rows.finish(), at: 1).bytes) catch {
+        panic($"cannot write {file}")
+    }
+    let bytes = Io.readFile(file) catch { panic($"cannot read {file}") }
+    return t9ParseManifest(in bytes) ?? panic($"{file} does not parse")
+}
+
+/// `t9TreeHash` of `src` with no buffers.
+string t9TestTree(string src) uses alloc, console, fs {
+    let known: Map<string, string> = []
+    return t9TreeHash(src, by: in known) ?? panic($"{src} has no key")
+}
+
+test "build-key: an edited file changes the project's tree and fails the script's file row" {
+    let root = t9TestRoot("key-edit")
+    let src = Path.combine(root, "src")
+    Io.createDirectory(src) catch { panic($"cannot create {src}") }
+    let file = Path.combine(src, "main.byn")
+    Io.writeFile(file, "print(1)\n".bytes) catch { panic($"cannot write {file}") }
+    let before = t9TestTree(src)
+    let r = t9TestOneRow(root, for: "file", at: file, by: t9HashFile(file) catch "")
+    assert(t9RowHolds(in r, at: 0))
+    Io.writeFile(file, "print(2)\n".bytes) catch { panic($"cannot write {file}") }
+    assert(t9TestTree(src) != before)
+    assert(!t9RowHolds(in r, at: 0))
+}
+
+test "build-key: a file added to a module directory changes the project's tree and fails the script's dir row" {
+    let root = t9TestRoot("key-add")
+    let dir = Path.combine(Path.combine(root, "src"), "util")
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    Io.writeFile(Path.combine(dir, "a.byn"), "let a = 1\n".bytes) catch { panic($"cannot write in {dir}") }
+    let before = t9TestTree(Path.combine(root, "src"))
+    var files = List<string>()
+    let r = t9TestOneRow(root, for: "dir", at: dir, by: t9ListingHash(dir, to: ref files) catch "")
+    assert(files.length == 1)
+    assert(t9RowHolds(in r, at: 0))
+    Io.writeFile(Path.combine(dir, "b.byn"), "let b = 2\n".bytes) catch { panic($"cannot write in {dir}") }
+    assert(t9TestTree(Path.combine(root, "src")) != before)
+    assert(!t9RowHolds(in r, at: 0))
+}
+
+test "build-key: a .byn name turned from a directory into a file changes the tree and fails the dir row" {
+    let root = t9TestRoot("key-kind")
+    let dir = Path.combine(Path.combine(root, "src"), "util")
+    let name = Path.combine(dir, "x.byn")
+    Io.createDirectory(name) catch { panic($"cannot create {name}") }
+    let before = t9TestTree(Path.combine(root, "src"))
+    var files = List<string>()
+    let r = t9TestOneRow(root, for: "dir", at: dir, by: t9ListingHash(dir, to: ref files) catch "")
+    assert(files.length == 0)
+    assert(t9RowHolds(in r, at: 0))
+    deleteWorkDir(name)
+    Io.writeFile(name, "".bytes) catch { panic($"cannot write {name}") }
+    assert(t9TestTree(Path.combine(root, "src")) != before)
+    assert(!t9RowHolds(in r, at: 0))
+}
+
+test "build-key: an absent package.byn row fails once the file is created" {
+    let root = t9TestRoot("key-absent")
+    let manifest = Path.combine(root, "package.byn")
+    let r = t9TestOneRow(root, for: "absent", at: manifest)
+    assert(t9RowHolds(in r, at: 0))
+    Io.writeFile(manifest, "".bytes) catch { panic($"cannot write {manifest}") }
+    assert(!t9RowHolds(in r, at: 0))
+}
+
+test "build-key: a path with a space and a newline round-trips through the manifest and its row is checked" {
+    let root = t9TestRoot("key-odd")
+    let dir = Path.combine(root, "a b\nc")
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let file = Path.combine(dir, "main.byn")
+    Io.writeFile(file, "print(1)\n".bytes) catch { panic($"cannot write {file}") }
+    let r = t9TestOneRow(root, for: "file", at: file, by: t9HashFile(file) catch "")
+    assert(r.paths.length == 1 && r.paths[0] == file)
+    assert(t9RowHolds(in r, at: 0))
+    let before = t9TestTree(root)
+    Io.writeFile(file, "print(2)\n".bytes) catch { panic($"cannot write {file}") }
+    assert(!t9RowHolds(in r, at: 0))
+    assert(t9TestTree(root) != before)
 }
 
 // CacheTests.ASingleWordOrZigCompilerKeepsItsStamp, the rows that name the compiler by its path: the rows that find `cc` and `zig`

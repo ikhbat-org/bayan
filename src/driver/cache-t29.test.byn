@@ -285,8 +285,8 @@ test "driver t29: t9CompileIn with a compiler that cannot start, and touch on a 
     assert before.nanos == after.nanos
 }
 
-test "driver t29: recall and remember on an unreadable, a damaged and a blocked manifest" {
-    // the unreadable pointer and sum are made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
+test "driver t29: recall and remember on an unreadable, a damaged, an intact and a blocked manifest" {
+    // the unreadable manifest and sum are made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
     if Target.os == "windows" {
         todo("`chmod` permission bits are Unix-only")
     }
@@ -294,31 +294,49 @@ test "driver t29: recall and remember on an unreadable, a damaged and a blocked 
     let scripts = t9Scripts()
     let programs = t9Programs()
     let tag = $"t29-drv-{Io.monotonicNanos()}"
+    let program = t9Hash($"{tag}-p")
+    let entry = Path.combine(programs, program)
+    let manifest = t9Manifest(program, as: "", by: "", from: "", at: 0)
     Io.createDirectory(scripts) catch { panic("scripts") }
+    // An unreadable manifest is a miss.
     let unreadable = Path.combine(scripts, $"{tag}-a")
-    goldenWrite(scripts, for: $"{tag}-a", as: "k\n\n")
+    goldenWrite(scripts, for: $"{tag}-a", as: manifest)
     t29CacheRun("chmod", by: ["000", unreadable])
     assert recall($"{tag}-a", by: "exe", through: ref d) is null
     t29CacheRun("chmod", by: ["644", unreadable])
     Io.remove(unreadable) catch { panic("remove") }
-    goldenWrite(scripts, for: $"{tag}-b", as: t9Manifest(t9Hash($"{tag}-p"), as: "", by: "", from: "", at: 0))
-    goldenWrite(programs, for: $"{tag}-p/exe", as: "x")
-    goldenWrite(programs, for: $"{tag}-p/program.sha256", as: "x\n")
-    let sum = Path.combine(Path.combine(programs, $"{tag}-p"), "program.sha256")
+    // A whole manifest whose program's sum cannot be read is a miss.
+    goldenWrite(scripts, for: $"{tag}-b", as: manifest)
+    goldenWrite(programs, for: $"{program}/exe", as: "x")
+    goldenWrite(programs, for: $"{program}/program.sha256", as: $"{t9Hash("x")}\n")
+    let sum = Path.combine(entry, "program.sha256")
     t29CacheRun("chmod", by: ["000", sum])
     assert recall($"{tag}-b", by: "exe", through: ref d) is null
     t29CacheRun("chmod", by: ["644", sum])
-    deleteWorkDir(Path.combine(programs, $"{tag}-p"))
+    // The same entry intact is a hit on its executable.
+    var hit = ""
+    if (recall($"{tag}-b", by: "exe", through: ref d) is { } r) {
+        hit = r.exe
+    }
+    assert hit == Path.combine(entry, "exe")
+    // Damaged (the sum names other bytes): a miss, and the entry is discarded.
+    goldenWrite(programs, for: $"{program}/program.sha256", as: $"{t9Hash("y")}\n")
+    assert recall($"{tag}-b", by: "exe", through: ref d) is null
+    assert !t9DirectoryExists(entry)
     Io.remove(Path.combine(scripts, $"{tag}-b")) catch { panic("remove") }
+    // A directory where the manifest goes: nothing is remembered and no temporary file is left.
     goldenWrite(scripts, for: $"{tag}-c/x", as: "x")
-    remember($"{tag}-c", by: "p", through: ref d)
+    remember($"{tag}-c", by: manifest, through: ref d)
     assert t9DirectoryExists(Path.combine(scripts, $"{tag}-c"))
     deleteWorkDir(Path.combine(scripts, $"{tag}-c"))
+    var left = 0
     for name in Io.listDir(scripts) catch { panic("list") } {
         if name.startsWith($"{tag}-c.") {
+            left += 1
             Io.remove(Path.combine(scripts, name)) catch { panic("remove") }
         }
     }
+    assert left == 0
 }
 
 test "driver t29: identity of a second command, a cc that is not zig, and a launcher's flag word" {
