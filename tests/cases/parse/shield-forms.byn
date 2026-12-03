@@ -1,0 +1,28 @@
+// `shield` delays a pending cancel to its end; the default timeout is the checker's (spec 027 R7).
+void close(CancelSource src, Duration d) {
+    shield {
+        flush()
+    }
+    shield() {
+        flush()
+    }
+    shield(timeout: d) {
+        flush()
+    }
+    shield(timeout: d) {
+        shield(timeout: d) {
+            flush()
+        }
+    }
+    defer {
+        shield(timeout: d) {
+            flush()
+        }
+    }
+    scope(cancel: src) {
+        shield {
+            spawn flush()
+        }
+    }
+    shield(d)
+}

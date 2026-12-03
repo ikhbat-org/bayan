@@ -139,7 +139,8 @@ Pattern parseArmPattern(ref Parser p, for string head) {
 
 // ── Defer ────────────────────────────────────────────────────────────────────
 
-/// `defer`, `defer failing`, `defer panicking` (contextual words) or `errdefer`, each but the first with an optional `(name)`.
+/// `defer`, `defer failing`, `defer panicking`, `defer canceling` (contextual words) or `errdefer`; `failing`,
+/// `panicking` and `errdefer` take an optional `(name)`.
 Stmt parseDefer(ref Parser p, at i64 start) {
     let keyword = p.advance()
     var kind: DeferKind = keyword.kind == .errdeferKeyword ? .failing : .always
@@ -158,8 +159,13 @@ Stmt parseDefer(ref Parser p, at i64 start) {
             && (startsDeferBody(ref p, at: 1) || isBinding(ref p, at: 1) && startsDeferBody(ref p, at: 4)) {
         kind = p.textOf(p.advance()) == "failing" ? .failing : .panicking
     }
+    // `canceling` has no binding (R6), so it is a word only when a statement follows.
+    if kind == .always && atContextual(ref p, as: "canceling") && startsDeferBody(ref p, at: 1) {
+        let _ = p.advance()
+        kind = .canceling
+    }
     var binding: TextSpan? = null
-    if kind != .always && isBinding(ref p, at: 0) {
+    if (kind is .failing or .panicking) && isBinding(ref p, at: 0) {
         let _ = p.advance()
         binding = nameOf(p.advance())
         let _ = p.advance()
@@ -460,6 +466,8 @@ bool isStatementExpression(in Expr expr) {
             return isStatementExpression(in t.value.operand)
         case .catchExpr(let c):
             return isStatementExpression(in c.value.operand)
+        case .spawnExpr(let s):
+            return isStatementExpression(in s.value.operand)
         case .binaryExpr(let b):
             return true if b.value.op == .coalesce && b.value.right is .jumpExpr(_)
             return false
