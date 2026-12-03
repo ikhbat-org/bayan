@@ -12,7 +12,7 @@ Needs the bootstrap `bayan` (built on demand with `bash scripts/bootstrap-build.
 
 `bash bench/baseline.sh --diff old.tsv new.tsv` compares two baseline TSVs row by row (by `os` and `workload`) and exits 1 when `alloc_calls`, `alloc_bytes` or `text_bytes` rose more than 5%, or `strace_io_syscalls` more than 10%. It prints one line per column, `worse`, `ok`, `skip` (an `NA` or `ERR` side) or `report` (wall, RSS and the other columns, never gated), and `only-old`/`only-new` for unmatched rows, which pass. Exit 2 is a usage error or a file with no `os` and `workload` columns.
 
-The counters come from the C runtime: built with `-DBYN_ALLOC_STATS`, `runtime/bayan-rt.c` counts general allocations and resizes (calls, requested bytes, peak live bytes; a release is not subtracted, the runtime does not know the block size) and arena takes, and at exit writes one line `alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes` appended to `$BYN_ALLOC_STATS_OUT`, else to stderr. Without the define nothing is counted.
+The counters come from the C runtime: built with `-DBYN_ALLOC_STATS`, `runtime/bayan-rt.c` counts general allocations and resizes (calls, requested bytes, peak live bytes: the allocator's usable block sizes, with `byn_release` and resizes subtracting the freed block) and arena takes, and at exit writes one line `alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes` appended to `$BYN_ALLOC_STATS_OUT`, else to stderr. Without the define nothing is counted.
 
 Tests: `bash bench/run.test.sh`, `bash bench/baseline.test.sh`, `bash bench/friction.test.sh`; the counters in `bash runtime/tests/run.sh` (`alloc-stats`).
 
@@ -30,7 +30,7 @@ bayan run tools/bench/runner.byn -- --runs 10 --name hash -- tmp/bench/bin/bayan
 bayan run tools/bench/runner.byn -- --diff old.tsv new.tsv --max-pct 10
 ```
 
-`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. float_fmt, float_parse and int_fmt_parse use one arena per calibration batch, the others one per op. `--dir D` puts the buffered_io file at `D/lines.txt` and refuses (exit 2) when that file already exists (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end; a `bayan-bench-micro-*` directory older than 24 h, left by a killed run, is removed at start); a failed write or read stops the suite with a non-zero exit and the path on stderr; a bad argument exits 2.
+`bench/micro/main.byn` runs five kernels (float_fmt, float_parse, int_fmt_parse, text_scan over ~1 MB, buffered_io over a 10 MB temp file it removes), each calibrated to a batch of at least 100 ms, and prints `name\tns_per_op` lines and a `sink` accumulator. float_parse and int_fmt_parse use one arena per calibration batch, the others one per op (each kernel keeps the cheaper, measured in the source). `--dir D` puts the buffered_io file at `D/lines.txt` and refuses (exit 2) when that file already exists (default: a new directory under `$TMPDIR`, else `/tmp`, removed at the end; a `bayan-bench-micro-*` directory older than 24 h, left by a killed run, is removed at start); a failed write or read stops the suite with a non-zero exit and the path on stderr; a bad argument exits 2.
 
 ```
 bayan run bench/micro/main.byn

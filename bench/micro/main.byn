@@ -7,8 +7,8 @@
 // (one decimal). An op is: one f64 formatted (float_fmt), one f64 parsed (float_parse), one i64 formatted and parsed
 // back (int_fmt_parse), one UTF-8 validation and line split of a ~1 MB text (text_scan), and one write and read back,
 // line by line, of a 10 MB file (buffered_io). The float corpus is fixed: short decimals, subnormals, boundaries and
-// LCG-random values. The allocations of a float_fmt, float_parse or int_fmt_parse batch live in one arena freed after
-// it; those of a text_scan or buffered_io op in an arena freed after the op. buffered_io writes its file in a new
+// LCG-random values. The allocations of a float_parse or int_fmt_parse batch live in one arena freed after it; those
+// of a float_fmt, text_scan or buffered_io op in an arena freed after the op. buffered_io writes its file in a new
 // directory under $TMPDIR (default /tmp) and removes both when it ends; `--dir D` writes it in the existing D instead
 // and removes only the file, and refuses (exit 2) when D/lines.txt already exists. A failed write or read names the
 // path and exits 1 before any buffered_io line. At start, `bayan-bench-micro-*` directories in $TMPDIR not modified for
@@ -134,10 +134,11 @@ i32 main(ReadOnlySpan<string> args) uses fs, env, clock, console, alloc {
         var item: i64 = 0
         while true {
             let start = Uptime.now()
-            // float_fmt, float_parse and int_fmt_parse share one arena per batch: on macOS arm64 at load average ~110
-            // (`--mode fast`, median of 6 runs, 2026-12-03) one arena per op gave 9277, 231 and 255 ns/op, one per batch
-            // 11989, 181 and 128 (float_fmt within the noise) and 6.5 MB more peak RSS.
-            if k < 3 {
+            // Each kernel keeps the cheaper arena: on macOS arm64 at load average ~110 (`--mode fast`, median of 6 runs,
+            // 2026-12-03) float_fmt, float_parse and int_fmt_parse gave 9277, 231 and 255 ns/op with one arena per op,
+            // 11989, 181 and 128 with one per batch, so float_parse and int_fmt_parse share one per batch.
+            let batched = k == 1 || k == 2
+            if batched {
                 using let batch = Arena()
                 provide allocator: batch {
                     for _ in 0..iters {
@@ -146,7 +147,7 @@ i32 main(ReadOnlySpan<string> args) uses fs, env, clock, console, alloc {
                     }
                 }
             }
-            for _ in 0..(k < 3 ? 0 : iters) {
+            for _ in 0..(batched ? 0 : iters) {
                 var acc: i64 = 0
                 using let arena = Arena()
                 provide allocator: arena {
