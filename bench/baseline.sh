@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # bench/baseline.sh: clean build time of the self-hosted compiler (src/semantics, built by the bootstrap
 # bayan with an empty BAYAN_CACHE), rebuild time after a one-file change (on a copy), and binary sizes of
-# `bayan` and three goldens built by it. Writes bench/results/<commit>-baseline.txt. Not a CI gate.
+# `bayan` and three goldens built by it. Writes bench/results/<commit>-baseline.txt. Not a CI gate. The work dir
+# <BENCH_TMP>/baseline-<commit>-<pid> is removed on exit; after a failure only the logs the message names are kept.
 #
 # Plan 025 pass 1 and pass 3: the bayan above builds a release compiler (`--mode fast`, src/driver), which builds
 # bench/programs/hash and parse (`--mode fast`). For each of the three builds, one row is appended to
@@ -30,7 +31,16 @@ T=${BENCH_TMP:-tmp/bench}
 results=${BENCH_RESULTS:-bench/results}
 commit=$(git rev-parse --short HEAD 2>/dev/null || echo nogit)
 W="$T/baseline-$commit-$$"
+# docs/memory-leaks.md rule 7: a killed run never reaches its trap, so work dirs older than 24 h are swept on start.
+[ -d "$T" ] && find "$T" -mindepth 1 -maxdepth 1 -name 'baseline-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null
 mkdir -p "$W" "$results"
+# On exit the work dir goes; after a failure only its top-level *.log files (the ones the messages name) stay.
+cleanup() {
+    if [ "$1" = 0 ]; then rm -rf "$W"; return; fi
+    find "$W" -mindepth 1 -maxdepth 1 ! -name '*.log' -exec rm -rf {} + 2>/dev/null
+    rmdir "$W" 2>/dev/null
+}
+trap 'cleanup $?' EXIT
 
 bayan=${BAYAN_BIN:-}
 if [ -z "$bayan" ]; then
@@ -78,9 +88,17 @@ sizes=""
 for g in $goldens; do
     mkdir -p "$W/g-$g"
     cp "tests/cases/run/$g.byn" "$W/g-$g/main.byn"
-    "$bayan" build "$W/g-$g/main.byn" -o "$W/g-$g/out" >"$W/g-$g/log" 2>&1 || { echo "bench/baseline.sh: golden '$g' failed to build, see $W/g-$g/log" >&2; exit 1; }
+    "$bayan" build "$W/g-$g/main.byn" -o "$W/g-$g/out" >"$W/g-$g.log" 2>&1 || { echo "bench/baseline.sh: golden '$g' failed to build, see $W/g-$g.log" >&2; exit 1; }
     sizes="$sizes$(printf 'size golden %s %s' "$g" "$(size "$W/g-$g/out")")"$'\n'
 done
+# Written before the release builds below, so a failure there still leaves these lines.
+{
+    echo "bayan baseline $commit ($(uname -sm))"
+    echo "clean_build_selfhost_seconds $clean"
+    echo "rebuild_one_file_seconds $rebuild"
+    echo "size bayan $(size "$bayan")"
+    printf '%s' "$sizes"
+} | tee "$results/$commit-baseline.txt"
 
 # --- plan 025 pass 1 (release build, wall, peak RSS, size, phases) and pass 3 (strace, Linux only) ---
 abs() { case "$1" in /*|[A-Za-z]:*) echo "$1" ;; *) echo "$PWD/$1" ;; esac; }
@@ -139,13 +157,6 @@ for p in hash parse; do
     row "build_$p" "$W/$p.log" "$aW/prog-$p" "$wall" "$st"
 done
 
-{
-    echo "bayan baseline $commit ($(uname -sm))"
-    echo "clean_build_selfhost_seconds $clean"
-    echo "rebuild_one_file_seconds $rebuild"
-    echo "size bayan $(size "$bayan")"
-    printf '%s' "$sizes"
-} | tee "$results/$commit-baseline.txt"
 tsv="$results/$commit-baseline.tsv"
 [ -s "$tsv" ] || printf 'commit\tos\tworkload\twall_s\tpeak_rss_kb\ttext_bytes\tfile_bytes\tparse_s\tcheck_s\temit_s\tcompile_s\tstrace_syscalls\tstrace_io_syscalls\n' > "$tsv"
 printf '%s' "$tsv_rows" >> "$tsv"

@@ -14,12 +14,14 @@
 // its exit code (1 when it has none) and the command named on stderr.
 //
 // --diff: rows match by name. Prints `slower\t<name>\t<old_ns>\t<new_ns>\t+<pct>%` for each row whose median rose by
-// more than P percent, and `only-old\t<name>` or `only-new\t<name>` for a row in one file only. Exit 1 if any row is
-// slower, else 0; 2 on a usage error or an unreadable file.
+// more than P percent, and `only-old\t<name>` or `only-new\t<name>` for a row in one file only. Exit 3, the file and
+// reason on stderr, when a non-blank line of either file is not `name\t<integer>...`, a file has no rows, or a row is
+// only-old (missing from the new run); else 1 if any row is slower, else 0; 2 on a usage error or an unreadable file.
 
 import std.time
 
 const usageError: i32 = 2
+const badInput: i32 = 3
 
 i32 usage(string message) uses console, alloc {
     Io.stderr.write($"runner: {message}\nusage: runner [--warmup N] [--runs N] [--name S] -- <program> [args...]\n       runner --diff <old.tsv> <new.tsv> --max-pct P\n")
@@ -49,18 +51,29 @@ struct Row {
     i64 median
 }
 
-/// The rows of a TSV text; blank lines and lines with fewer than two fields or a non-integer median are skipped.
-List<Row> rows(string text) uses alloc {
+/// The rows of a TSV text, or why it has none usable: `error` is empty, or names the first line with fewer than two
+/// fields or a median that is not a non-negative integer, or says there are no rows. Blank lines are skipped.
+struct Rows {
+    List<Row> list
+    string error
+}
+
+Rows rows(string text) uses alloc {
     var result: List<Row> = List<Row>()
+    var n: i64 = 0
     for line in text.parts(by: "\n") {
+        n += 1
+        let t = line.trimmed()
+        if t.isEmpty { continue }
         var fields: List<string> = List<string>()
-        for f in line.trimmed().parts(by: "\t") { fields.append(f) }
-        if fields.length < 2 { continue }
+        for f in t.parts(by: "\t") { fields.append(f) }
+        if fields.length < 2 { return Rows { list: List<Row>(), error: $"line {n}: fewer than two fields" } }
         let m = i64.tryParse(fields[1]) ?? -1
-        if m < 0 { continue }
+        if m < 0 { return Rows { list: List<Row>(), error: $"line {n}: median `{fields[1]}` is not a non-negative integer" } }
         result.append(Row { name: fields[0], median: m })
     }
-    return result
+    if result.length == 0 { return Rows { list: move result, error: "no rows" } }
+    return Rows { list: move result, error: "" }
 }
 
 /// The median of the row named `name`, or -1.
@@ -71,19 +84,26 @@ i64 find(ReadOnlySpan<Row> rows, for string name) {
     return -1
 }
 
-/// The report lines of `--diff` and whether any row rose by more than `maxPct` percent.
+/// The report lines of `--diff`, whether any row rose by more than `maxPct` percent, and the first input problem:
+/// `side` 0 when none, else 1 (old) or 2 (new), the file `reason` is about.
 struct Diff {
     List<string> lines
     bool slower
+    i64 side
+    string reason
 }
 
 Diff diff(string before, to string after, by f64 maxPct) uses alloc {
     let a = rows(before)
     let b = rows(after)
+    if !a.error.isEmpty { return Diff { lines: List<string>(), slower: false, side: 1, reason: a.error } }
+    if !b.error.isEmpty { return Diff { lines: List<string>(), slower: false, side: 2, reason: b.error } }
     var lines: List<string> = List<string>()
     var slower = false
-    for r in b {
-        let was = find(a.span, for: r.name)
+    var side: i64 = 0
+    var reason = ""
+    for r in b.list {
+        let was = find(a.list.span, for: r.name)
         if was < 0 {
             lines.append($"only-new\t{r.name}")
             continue
@@ -97,10 +117,16 @@ Diff diff(string before, to string after, by f64 maxPct) uses alloc {
             slower = true
         }
     }
-    for r in a {
-        if find(b.span, for: r.name) < 0 { lines.append($"only-old\t{r.name}") }
+    for r in a.list {
+        if find(b.list.span, for: r.name) < 0 {
+            lines.append($"only-old\t{r.name}")
+            if side == 0 {
+                side = 2
+                reason = $"row `{r.name}` from the old file is missing"
+            }
+        }
     }
-    return Diff { lines: move lines, slower: slower }
+    return Diff { lines: move lines, slower: slower, side: side, reason: reason }
 }
 
 i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
@@ -131,6 +157,10 @@ i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
     }
     let d = diff(before, to: after, by: maxPct)
     for line in d.lines { print(line) }
+    if d.side != 0 {
+        Io.stderr.write($"runner: `{files[d.side - 1]}`: {d.reason}\n")
+        return badInput
+    }
     return d.slower ? 1 : 0
 }
 
@@ -226,13 +256,48 @@ test "diff fails a row whose median rose by more than the limit" {
 test "diff passes a rise at or under the limit and a drop" {
     let d = diff("a\t100\t5\t10\nb\t200\t5\t10\n", to: "a\t110\t5\t10\nb\t150\t5\t10\n", by: 10.0)
     assert !d.slower
+    assert d.side == 0
     assert d.lines.length == 0
 }
 
-test "diff lists rows in one file only and does not fail on them" {
+test "diff lists rows in one file only and fails on a row missing from the new file" {
     let d = diff("a\t100\t5\t10\ngone\t50\t1\t10\n", to: "a\t100\t5\t10\nadded\t70\t1\t10\n", by: 10.0)
     assert !d.slower
     assert d.lines.length == 2
     assert d.lines[0] == "only-new\tadded"
     assert d.lines[1] == "only-old\tgone"
+    assert d.side == 2
+    assert d.reason == "row `gone` from the old file is missing"
+}
+
+test "diff passes a row only in the new file" {
+    let d = diff("a\t100\t5\t10\n", to: "a\t100\t5\t10\nadded\t70\t1\t10\n", by: 10.0)
+    assert d.side == 0
+    assert d.lines.length == 1
+}
+
+test "diff fails an empty file" {
+    let d = diff("a\t100\t5\t10\n", to: "", by: 10.0)
+    assert d.side == 2
+    assert d.reason == "no rows"
+    let e = diff("\n", to: "a\t100\t5\t10\n", by: 10.0)
+    assert e.side == 1
+    assert e.reason == "no rows"
+}
+
+test "diff fails a line it cannot parse" {
+    let d = diff("a\t100\t5\t10\nb\tfast\t5\t10\n", to: "a\t100\t5\t10\n", by: 10.0)
+    assert d.side == 1
+    assert d.reason == "line 2: median `fast` is not a non-negative integer"
+    let e = diff("a\t100\t5\t10\n", to: "a\t100\t5\t10\nb\n", by: 10.0)
+    assert e.side == 2
+    assert e.reason == "line 2: fewer than two fields"
+}
+
+test "diff fails a partial new file" {
+    let d = diff("a\t100\t5\t10\nb\t200\t5\t10\n", to: "a\t100\t5\t10\n", by: 10.0)
+    assert !d.slower
+    assert d.side == 2
+    assert d.lines.length == 1
+    assert d.lines[0] == "only-old\tb"
 }
