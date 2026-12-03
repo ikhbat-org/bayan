@@ -378,7 +378,7 @@ test "bound: a build tags the cache data it owns as a cache directory" {
     assert(tagged)
 }
 
-test "run: a script that imports a module of its own runs the edited module and is not remembered" {
+test "run: a script that imports a module of its own runs the edited module and is remembered (plan 026)" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
@@ -398,7 +398,7 @@ test "run: a script that imports a module of its own runs the edited module and 
     assert(first.stdout == "v1\n")
     assert(second.exit == 0)
     assert(second.stdout == "v2\n")
-    assert(pointers.length == 0)
+    assert(pointers.length == 1)
 }
 
 test "run: a script never reads its sibling files, so an edited sibling cannot change it and it is remembered" {

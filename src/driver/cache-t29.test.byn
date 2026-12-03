@@ -285,7 +285,7 @@ test "driver t29: t9CompileIn with a compiler that cannot start, and touch on a 
     assert before.nanos == after.nanos
 }
 
-test "driver t29: lookupScript and rememberScript on an unreadable, a damaged and a blocked pointer" {
+test "driver t29: recall and remember on an unreadable, a damaged and a blocked manifest" {
     // the unreadable pointer and sum are made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
     if Target.os == "windows" {
         todo("`chmod` permission bits are Unix-only")
@@ -298,22 +298,20 @@ test "driver t29: lookupScript and rememberScript on an unreadable, a damaged an
     let unreadable = Path.combine(scripts, $"{tag}-a")
     goldenWrite(scripts, for: $"{tag}-a", as: "k\n\n")
     t29CacheRun("chmod", by: ["000", unreadable])
-    assert lookupScript($"{tag}-a", by: "exe", through: ref d) is null
+    assert recall($"{tag}-a", by: "exe", through: ref d) is null
     t29CacheRun("chmod", by: ["644", unreadable])
     Io.remove(unreadable) catch { panic("remove") }
-    let compiler = ccFindCompiler()
-    let stamp = compiler.length > 0 ? t9CompilerStamp(in compiler) : ""
-    goldenWrite(scripts, for: $"{tag}-b", as: $"{tag}-p\n{stamp}\n")
+    goldenWrite(scripts, for: $"{tag}-b", as: t9Manifest(t9Hash($"{tag}-p"), as: "", by: "", from: "", at: 0))
     goldenWrite(programs, for: $"{tag}-p/exe", as: "x")
     goldenWrite(programs, for: $"{tag}-p/program.sha256", as: "x\n")
     let sum = Path.combine(Path.combine(programs, $"{tag}-p"), "program.sha256")
     t29CacheRun("chmod", by: ["000", sum])
-    assert lookupScript($"{tag}-b", by: "exe", through: ref d) is null
+    assert recall($"{tag}-b", by: "exe", through: ref d) is null
     t29CacheRun("chmod", by: ["644", sum])
     deleteWorkDir(Path.combine(programs, $"{tag}-p"))
     Io.remove(Path.combine(scripts, $"{tag}-b")) catch { panic("remove") }
     goldenWrite(scripts, for: $"{tag}-c/x", as: "x")
-    rememberScript($"{tag}-c", by: "p", through: ref d)
+    remember($"{tag}-c", by: "p", through: ref d)
     assert t9DirectoryExists(Path.combine(scripts, $"{tag}-c"))
     deleteWorkDir(Path.combine(scripts, $"{tag}-c"))
     for name in Io.listDir(scripts) catch { panic("list") } {
