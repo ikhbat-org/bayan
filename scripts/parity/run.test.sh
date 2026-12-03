@@ -72,6 +72,11 @@ rc=0; out=$(bash "$root/scripts/parity/run.sh" cli-record-fixture --record 2>&1)
 [ "$out" = "parity: the expected files of the cli-* tools are frozen from the C# CLI at v0.3.2 and are not re-recorded" ] \
   || fail "--record of a cli-* tool printed: $out"
 { [ "$(ls "$cli/one/expected")" = stdout ] && [ "$(cat "$cli/one/expected/stdout")" = old ]; } || fail "--record of a cli-* tool changed expected/"
+# git run in a cli-* work directory stops at its parent: it never finds the checkout's .git (020 wp1 undeclared).
+printf '#!/bin/sh\ngit rev-parse --is-inside-work-tree > "%s/git" 2>&1 || echo outside >> "%s/git"\n' "$t" "$t" > "$t/impl.sh"
+rm -f "$t/git"
+bash "$root/scripts/parity/run.sh" cli-record-fixture --impl "bash $t/impl.sh" one > /dev/null || true
+[ "$(tail -n 1 "$t/git" 2>/dev/null)" = outside ] || fail "git in a cli-* parity work directory found a repository above it: $(cat "$t/git" 2>/dev/null)"
 rm -rf "$cli"
 # Masks (spec 019 T25): a time, a staging key and the .NET text after `bayan: cannot …` read the same whatever their value;
 # a time inside a word, a key with a 33rd hex digit and a `bayan: cannot` line without a path or name stay exact.
