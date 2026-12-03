@@ -762,6 +762,9 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .fsModified
         or .fsFileSize
         or .fsSetModified
+        or .rtInternalCreateExclusive
+        or .rtInternalLockFile
+        or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     return ["console", "alloc"] if f == .ioStdinReadAllBytes
     return ["console"] if f == .ioStdinRead

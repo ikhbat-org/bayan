@@ -22,9 +22,11 @@ land in separate commits.
 - [ ] T3 `Rt.Internal.cpuCount` and `createExclusive` — files: `runtime/bayan-rt.c`, `src/semantics/builtins.byn`,
   emitter lowering, `bootstrap/` — covers: R1, R2 — done when: runtime C tests cover both (POSIX + Windows branches
   compiled); `createExclusive` returns false on an existing path.
+  Built: `Rt.Internal.cpuCount() -> int` (`byn_rt_cpu_count`), `Rt.Internal.createExclusive(path: string) -> bool` (`byn_rt_create_exclusive`); runtime/tests/rt-internal.c.
 - [ ] T4 `Rt.Internal.lockFile`/`tryLockFile` with the drvfs/Windows "does not hold" answer — files:
   `runtime/bayan-rt.c`, builtins, `bootstrap/` — covers: R7 (Q4) — done when: a held lock refuses a second process,
   and an unknown `statfs` type reports not-holding.
+  Built: `Rt.Internal.lockFile(path: string) -> bool?` (blocks) and `tryLockFile(path: string) -> bool?`: true held for the process's life, false refused (another process holds it), null does not hold (Windows, open/flock failure, Linux `statfs` type off `byn_rt_flock_holds_on`'s list); runtime/tests/rt-internal.c.
 - [ ] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
   SIGQUIT blocked from before `fork`/`posix_spawnp` until the entry is written (child mask restored on the fork
   path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the reap and the removal in one blocked step (`runGroup` waits
