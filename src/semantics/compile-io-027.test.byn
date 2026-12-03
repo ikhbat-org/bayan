@@ -1,0 +1,57 @@
+// Spec 027 R12: `#:io` belongs in the entry file only, the file holding the entry module's `main` or its top-level
+// statements, not in every file of the entry module (review 5eb7902be..0305fc173). Golden `diag/` cases compile one
+// entry file, so a two-file entry module is only reachable here.
+
+import lexer
+
+/// The entry module `files` (path, text pairs) compiled together.
+Ctx ioCompile(List<string> files) uses alloc, clock, fs {
+    var sources = List<lexer.SourceText>()
+    var i = 0
+    while i + 1 < files.length {
+        sources.append(t29s1Source(files[i], from: files[i + 1]))
+        i += 2
+    }
+    return create(from: move sources, at: ".", by: CompilationOptions {})
+}
+
+/// Each BYN1084 as `path: label`, one per line.
+string ioMisplaced(Ctx c) uses alloc {
+    var sb = StrBuf()
+    for d in c.diagnostics {
+        continue if d.code != "BYN1084"
+        sb.append($"{c.files[d.file].displayPath}: {d.label}\n")
+    }
+    return sb.finish()
+}
+
+test "compile 027: #:io in a helper file of the entry module is BYN1084" {
+    var files = List<string>()
+    files.append("main.byn")
+    files.append("print(1)\n")
+    files.append("util.byn")
+    files.append("#:io blocking\n\ni64 helper() => 1\n")
+    assert ioMisplaced(ioCompile(files)) == "util.byn: not in the entry file\n"
+}
+
+test "compile 027: a helper sorting before the entry file does not take its #:io" {
+    var files = List<string>()
+    files.append("aux.byn")
+    files.append("#:io blocking\n\ni64 helper() => 1\n")
+    files.append("main.byn")
+    files.append("#:io evented\n\nvoid main() {\n    print(1)\n}\n")
+    assert ioMisplaced(ioCompile(files)) == "aux.byn: not in the entry file\n"
+}
+
+test "compile 027: one #:io in the entry file is accepted, a second is BYN1084" {
+    var one = List<string>()
+    one.append("main.byn")
+    one.append("#:io blocking\n\nprint(1)\n")
+    one.append("util.byn")
+    one.append("i64 helper() => 1\n")
+    assert ioMisplaced(ioCompile(one)) == ""
+    var two = List<string>()
+    two.append("main.byn")
+    two.append("#:io blocking\n#:io evented\n\nprint(1)\n")
+    assert ioMisplaced(ioCompile(two)) == "main.byn: a second `#:io`\n"
+}
