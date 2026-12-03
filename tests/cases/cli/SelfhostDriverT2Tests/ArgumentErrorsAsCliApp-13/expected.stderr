@@ -219,6 +219,14 @@ error BYN1082: `#:io threaded` is now `#:io evented`
     │
   help: write `#:io evented`
 
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+  --> <repo>/tests/cases/lex/bom-shebang.byn:2:1
+
+  2 │ #:io threaded
+    │ ^^^^^^^^^^^^^ not in the entry file
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements
+
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tests/cases/lex/chars.byn:1:1
 
@@ -536,7 +544,7 @@ error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the ent
   --> <repo>/tests/cases/lex/shebang.byn:2:1
 
   2 │ #:io threaded
-    │ ^^^^^^^^^^^^^ a second `#:io`
+    │ ^^^^^^^^^^^^^ not in the entry file
     │
   help: keep one `#:io` line, in the file that holds `main` or the top-level statements
 
@@ -625,5 +633,5 @@ error BYN0004: unterminated block comment
     │
   help: close it with `*/`
 
-✗ build failed: 76 errors, 1 warning
+✗ build failed: 77 errors, 1 warning
   explain: bayan explain BYN0007
