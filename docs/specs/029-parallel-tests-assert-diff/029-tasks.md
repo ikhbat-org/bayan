@@ -29,7 +29,7 @@ land in separate commits.
   with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
   unreaped-timeout path (`bayan-rt.c:4415`, `:4458`) and `BYN_WAIT_FAILED`; the handler (`sa_mask` holding all four
   signals; forward, wait until each leader is reaped (`ECHILD` counts as reaped) and its group empty, SIGKILL after
-  the grace (plan N2) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
+  the grace (`max(200 ms, 1800 ms − 100 ms × depth)`, depth from `BAYAN_INTERRUPT_DEPTH` read once and clamped 0–16, every child given depth + 1, an `env` row for it in `scripts/selfhost/result-cache.tsv`; decision 2026-12-03-017) or at once on a second signal, at most 200 ms more polling, re-raise by default action),
   installed at the first entry unless the signal is ignored; `byn_fork_exec` skips `chdir` when `dir` is NULL; on
   Linux every timed child forks with `PR_SET_PDEATHSIG` and the `getppid` check — files: `runtime/bayan-rt.c`,
   `bootstrap/` — covers: R6 — done when: runtime C tests on macOS and Linux show: each of the four signals to a
@@ -63,8 +63,8 @@ land in separate commits.
   covers: R6 — done when: the R6 acceptance run (sleeping blocks, `@serial` blocks and `--jobs 1` alike, plus timed
   children, SIGINT) leaves no process within 2 s on macOS and Linux; the same holds for a golden run with `--jobs 4`
   and a `--mutate` run with external workers; a SIGINT sent to `bayan test` alone leaves its caller running; a
-  nested `bayan test` child's timed grandchildren are ended at three run levels (SIGTERM-ignoring processes at
-  depth per the N2 outcome); and a tty run under `stty tostop` does not stop.
+  nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
+  down ended too, decision 2026-12-03-017); and a tty run under `stty tostop` does not stop.
 - [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
