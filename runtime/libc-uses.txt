@@ -57,6 +57,7 @@ _NSGetExecutablePath
 _create_locale
 _exit
 _fileno
+_msize
 _read
 _setmode
 _strtod_l
@@ -66,6 +67,7 @@ _wfopen
 abort
 access
 arc4random_buf
+atexit
 atoi
 calloc
 chdir
@@ -105,6 +107,8 @@ lstat
 mach_continuous_time
 mach_timebase_info
 malloc
+malloc_size
+malloc_usable_size
 memchr
 memcmp
 memcpy
