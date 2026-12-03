@@ -871,6 +871,25 @@ test "Rt.Internal.executablePath: the running test binary, which exists" {
     assert(name == targetExecutableName("driver-test", for: host) || name == targetExecutableName("program", for: host))
 }
 
+// Spec 029 T3, T4: the runtime C test (runtime/tests/rt-internal.c) holds the lock across processes; here a second open of
+// the same file in this process is a second `flock` owner, so it is refused too.
+test "Rt.Internal: cpuCount, createExclusive, lockFile and tryLockFile" {
+    assert(Rt.Internal.cpuCount() >= 1)
+    let dir = Path.combine(Path.fullPath("tmp"), "rt-internal")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let claim = Path.combine(dir, "claim-0")
+    assert(Rt.Internal.createExclusive(claim))
+    assert(!Rt.Internal.createExclusive(claim))
+    let lock = Path.combine(dir, "run.lock")
+    // null (does not hold) on Windows and on a file system such as WSL drvfs; never false from the blocking `lockFile`
+    if (Rt.Internal.lockFile(lock) is { } held) {
+        assert(held)
+        assert(!(Rt.Internal.tryLockFile(lock) ?? true))
+    }
+    assert(Rt.Internal.tryLockFile(Path.combine(dir, "other.lock")) ?? true)
+}
+
 // OutputTests.BuildRunAndTestWriteToOut's last assert (the tree is the `out` golden): `out/<mode>/<target>/c/bayan-rt.h` is the
 // runtime header.
 test "out: the emitted C directory holds the runtime header" {

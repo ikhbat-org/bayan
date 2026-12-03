@@ -35,15 +35,26 @@
 #include <poll.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
 #include <sys/random.h>
+#include <sys/vfs.h>
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
+/* In <sys/fcntl.h> and <unistd.h>, hidden by _POSIX_C_SOURCE on macOS; the values are the macOS headers'. */
+int flock(int fd, int op);
+#ifndef LOCK_EX
+#define LOCK_EX 0x02
+#define LOCK_NB 0x04
+#endif
+#ifndef _SC_NPROCESSORS_ONLN
+#define _SC_NPROCESSORS_ONLN 58
+#endif
 #endif
 extern char** environ;
 #endif
@@ -3628,6 +3639,78 @@ bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
     if (ok && out) *out = byn_str_copy((byn_str){(const uint8_t*)resolved, len}, alloc);
     free(resolved);
     return ok;
+#endif
+}
+
+int64_t byn_rt_cpu_count(void) {
+#ifdef _WIN32
+    int64_t n = (int64_t)GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+#else
+    int64_t n = (int64_t)sysconf(_SC_NPROCESSORS_ONLN);
+#endif
+    return n < 1 ? 1 : n;
+}
+
+bool byn_rt_create_exclusive(byn_str path) {
+    if (byn_has_nul(path)) return false;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    HANDLE h = CreateFileW(w, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(h);
+    return true;
+#else
+    char* c = byn_cstr(path);
+    int fd = open(c, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    free(c);
+    if (fd < 0) return false;
+    close(fd);
+    return true;
+#endif
+}
+
+bool byn_rt_flock_holds_on(int64_t f_type) {
+    switch (f_type) {
+        case 0xEF53:     /* ext2, ext3, ext4 */
+        case 0x01021994: /* tmpfs */
+        case 0x858458F6: /* ramfs */
+        case 0x9123683E: /* btrfs */
+        case 0x58465342: /* xfs */
+        case 0xF2F52010: /* f2fs */
+        case 0x2FC12FC1: /* zfs */
+        case 0x794C7630: /* overlayfs */
+            return true;
+        default:
+            return false;
+    }
+}
+
+int byn_rt_lock_file(byn_str path, bool wait) {
+#ifdef _WIN32
+    (void)path;
+    (void)wait;
+    return BYN_LOCK_NOT_HOLDING;
+#else
+    if (byn_has_nul(path)) return BYN_LOCK_NOT_HOLDING;
+    char* c = byn_cstr(path);
+    int fd = open(c, O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+    free(c);
+    if (fd < 0) return BYN_LOCK_NOT_HOLDING;
+#ifdef __linux__
+    struct statfs fs;
+    if (fstatfs(fd, &fs) != 0 || !byn_rt_flock_holds_on((int64_t)(uint32_t)fs.f_type)) { /* magics are 32-bit; f_type may be a signed long */
+        close(fd);
+        return BYN_LOCK_NOT_HOLDING;
+    }
+#endif
+    int rc;
+    do rc = flock(fd, wait ? LOCK_EX : LOCK_EX | LOCK_NB);
+    while (rc != 0 && errno == EINTR);
+    if (rc == 0) return BYN_LOCK_HELD; /* `fd` stays open: the lock lasts as long as the process */
+    int e = errno;
+    close(fd);
+    return !wait && e == EWOULDBLOCK ? BYN_LOCK_REFUSED : BYN_LOCK_NOT_HOLDING;
 #endif
 }
 
