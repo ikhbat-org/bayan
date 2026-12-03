@@ -1,0 +1,6 @@
+#:io evented
+#:io blocking
+// A second `#:io` in the entry file reports BYN1084; the first one chooses the `Io`.
+void main() {
+    print("hi")
+}
