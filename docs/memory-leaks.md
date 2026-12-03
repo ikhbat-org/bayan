@@ -1,6 +1,6 @@
 # Memory and disk leaks
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.4-dev (matches `bayan --version`)
 
 Every Bayan memory or disk leak found so far, what caused it, and the rule that keeps it
 from coming back. Read this before writing anything that walks directories, watches files,
@@ -150,6 +150,9 @@ up to the next 10. Windows (1,700) is unchanged.
 The Linux bound is 590 MB (2026-12-02; was 560): at e83fc2634 src/driver is 1,969,254 bytes and peaked at 561 MB in three
 runs on Debian WSL (wp1, stage-1 driver) and at 561 MB on the hosted ubuntu runner (ci 46829388485), which failed the old
 bound by 1 MB. 285 MB of peak per MB of source, against 278 for macOS at bd0ba8688: growth of the source, not a leak.
+The macOS bound is 560 MB (2026-12-03, plan 026 steps 2–4; was 520): src/driver at 2,023,612 bytes peaked at 522, 521 and
+528 MB in three runs on macOS arm64 (stage-1 driver, loaded machine). 528 MB plus 5%, rounded up to the next 10. 261 MB of
+peak per MB of source, under the 278 at bd0ba8688: growth of the source, not a leak.
 561 MB plus 5%, rounded up to the next 10.
 
 The third line runs the cli cases `TheInputsHashDoesNotFollowLinks` and `-2` (the M4 row, exported from the C# tests before 019b); the gate fails unless both passed.

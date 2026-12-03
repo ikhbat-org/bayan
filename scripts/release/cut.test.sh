@@ -95,7 +95,22 @@ echo "$out" | grep -q 'State of `dev` at <sha>, <YYYY-MM-DD>.' || fail "no undat
 cmp -s "$t/VERSION" "$r/VERSION" || fail "an undated-roadmap refusal changed VERSION"
 g checkout -q HEAD -- docs/bayan-roadmap.md
 
+# Site pages that still name the previous release stop the cut before anything changes; matching ones let it through.
+mkdir -p "$r/site/content"
+printf '<p class="lede">The current release is Bayan 1.2.2, a prerelease.</p>\n' > "$r/site/content/install.page"
+printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted an install page naming 1.2.2"
+echo "$out" | grep -qF "site/content/install.page does not say 'The current release is Bayan 1.2.3,'" || fail "no stale-install-page message: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "a stale-site refusal changed VERSION"
+printf '<p class="lede">The current release is Bayan 1.2.3, a prerelease.</p>\n' > "$r/site/content/install.page"
+printf "title: What's new in 1.2.2\n" > "$r/site/content/whats-new.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a whats-new page titled 1.2.2"
+echo "$out" | grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" || fail "no stale-whats-new message: $out"
+cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a stale-site refusal changed CHANGELOG.md"
+printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
+
 out="$(bash "$cut" 1.2.3)"
+rm -r "$r/site"
 for f in VERSION docs/bayan-spec.md CHANGELOG.md docs/specs/README.md; do
   echo "$out" | grep -qx "changed $f" || fail "no 'changed $f' in: $out"
 done
