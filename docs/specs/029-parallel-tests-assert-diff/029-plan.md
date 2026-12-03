@@ -72,7 +72,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
      reaped it just before the signal), and `kill(-g, 0)` each reaped one; an entry is done when its leader is reaped
      and `kill(-g, 0)` fails with `ESRCH`. Reaping in the handler cannot race the main thread: the handler never
      returns;
-  3. when the grace ends (decision N2), or at once when `sigpending` shows another forwarded signal (a supervisor's
+  3. when the grace ends (`max(200 ms, 1800 ms − 100 ms × depth)`, decision 2026-12-03-017), or at once when `sigpending` shows another forwarded signal (a supervisor's
      SIGINT then SIGTERM), `kill(-g, SIGKILL)` each entry not done, then poll as in step 2 for at most 200 ms more; no wait in the handler blocks;
   4. restore `SIG_DFL` for `sig`, unblock it, `raise(sig)`.
 
@@ -211,7 +211,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
 - **Outside R6** (decision 2026-12-03-016): on macOS, a parent killed with SIGKILL (a worker killed by OOM) leaves
   its timed children running until their timeouts, and on Linux it leaves their non-leader group members; a process
   left in a group after its leader was reaped in the normal course; a non-Bayān child that leaves its group.
-- **Grace across levels** (N2, open): every level counts its grace from its own receipt, and a child level receives
+- **Grace across levels** (N2, resolved by decision 2026-12-03-017; past 16 Bayān levels, or when load eats the 100 ms margin per level, the old race returns): every level counts its grace from its own receipt, and a child level receives
   the signal a few ms after its parent, so the parent's SIGKILL reaches a forwarding child before that child sends
   its own SIGKILL. A process two or more levels down that ignores SIGTERM then survives the SIGKILL pass.
 - **drvfs lock detection**: when `statfs` is unknown, treat the lock as not holding (Q4, conservative).
@@ -262,7 +262,7 @@ Law candidates:
   and an undocumented compiler flag (CLI surface anyone can pass). Flips if `extern c` lowering is scheduled before
   029 lands, or if code outside the driver needs these functions (then they are public API and belong to 027 or an
   `Os` module).
-- **N2 (open, 2026-12-03): the grace across levels.** Found by the review of decision 016. Each level SIGKILLs the
+- **N2 (resolved 2026-12-03, decision 2026-12-03-017): the grace across levels.** Found by the review of decision 016. Each level SIGKILLs the
   groups it created when its grace ends, and a parent's grace ends a few ms before its child's, because the child
   received the signal later. So the parent kills a forwarding child before that child kills a process below it that
   ignores SIGTERM (`sh -c 'trap "" TERM; sleep 100'` started by a test child's own timed child). On macOS that
@@ -280,5 +280,5 @@ Law candidates:
   - **(c) Return to the record (decision 015 item 4).** One process sees every group and stops them all first; it
     brings back the run-kind, reuse and depth limits 016 removed.
 
-  Dispatcher's pick: (a) meanwhile (conservative, built that way unless the owner picks otherwise); (b) if the
-  owner wants R6 to hold for processes that ignore SIGTERM.
+  Owner (2026-12-03): (b), with the depth handed down by the runtime in `BAYAN_INTERRUPT_DEPTH` (clamped 0–16; a
+  missing or bad value is 0) instead of read from the process tree. Decision 2026-12-03-017.
