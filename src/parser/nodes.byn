@@ -170,6 +170,8 @@ public struct CompilationUnit {
     public List<Decl> members
     /// The `#:io` directive's choice, null without one (§13.1).
     public IoMode?    ioMode = null
+    /// The span of every `#:io` directive, in source order (BYN1084).
+    public List<TextSpan> ioDirectives = []
 }
 
 /// What a `#:io` directive chooses: `Io.Evented(workers: 1)` or `Io.Blocking`.

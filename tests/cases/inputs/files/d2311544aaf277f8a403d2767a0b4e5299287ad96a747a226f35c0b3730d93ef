@@ -1,5 +1,4 @@
 #!/usr/bin/env bayan
-#:io threaded
+#:io evented
 
 print("hi")
-print("changed")
