@@ -1734,3 +1734,10 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/micro/main.byn:91-107` `--dir D` overwrites and deletes an existing `D/lines.txt` without warning.
 - LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh:105` a non-executable `BAYAN_TEST_BIN` silently falls back to the bootstrap build or `BAYAN_EXE`.
 - LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh` never removes its `tmp/bench-test-baseline-$$` dir (7 piled up locally).
+- LOW (review 2026-12-03 027 docs, 959b686cd33f..5f1d5fda7; fix in 027 T-docs follow-up): `docs/bayan-spec.md` §13.4 says every `defer` body runs as an implicit shield; §7.6 and rev 0027 Decision 8 say only a `defer` body that can suspend.
+- LOW (review 2026-12-03 027 docs; 027 follow-up): `docs/bayan-library-tiers.md:106` `std.fiber` row says planned for 0.5.0 but its status column says "Decided, v0.2"; `Channel` listed twice; phase 2/3 items carry no phase marker.
+- LOW (review 2026-12-03 027 docs; 027 follow-up): `docs/bayan-feature-history.md` §13 entry still says "0.x programs are single-threaded" and "BYN3217 live" (DIAGNOSTICS.md:337 lists it reserved until 027 T9).
+- LOW (review 2026-12-03 027 docs; 027 follow-up): `docs/bayan-concurrency.md:427` and `docs/revisions/0027-concurrency.md:28` wrap the fiber panic text in single backticks that contain backticks, so the code span renders broken.
+- LOW (review 2026-12-03 027 docs; 027 T4): `docs/diagnostics-allocated.txt` BYN6011 message carries the plan's note "(`{0}` is `limit:` or `capacity:`)"; drop it before T4 writes the descriptor.
+- LOW (review 2026-12-03 027 docs; 027 follow-up): `site/content/from-go.page:207` still describes `async`/`await`; `site/content/cookbook-time.page:22` cites `provide timeout:` as §13.2, now `scope`/`spawn`.
+- LOW (review 2026-12-03 027 docs; 027 T7–T11, unverified): spec §13.2 example `var user = spawn fetchUser(id)` may warn BYN2311 if a `move this` call like `join()` does not count as mutation.
