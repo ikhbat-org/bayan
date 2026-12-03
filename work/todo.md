@@ -1719,21 +1719,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - Review a7ce586..3b18f8e LOW (fixing task: 020 T31): scripts/selfhost/wp1-test.sh:37 accepts `repo` on wp1 (Windows), where scripts/test.sh:335-337 always skips it, so `wp1-test.sh <br> repo` reports all passed with no test run; refuse it or print that the part is skipped.
 - Review a7ce586..3b18f8e LOW (fixing task: 020 T31): scripts/test.sh:334,338 a caller SCRIPT_TESTS_GROUPS holding `no-repo`/`only-repo` makes one part exit 2 (the filters exclude each other); validate up front.
 - Review a7ce586..3b18f8e LOW (fixing task: 020 T15 nightly verifier): scripts/ci/script-tests.sh:32-38 nothing catches a new script test that reads the checkout .git without being listed in `repo=`; only the nightly verifier would.
-- Plan 025 wave 1 gate LOW (fixing task: T11 wave 2): bench/baseline.sh exits 1 when the new release build fails, before `<commit>-baseline.txt` is written, so a pass-1 failure also loses the old baseline text; write the .txt first or keep going with NA columns.
 - laws-check LOW (fixing task: none yet, flake): L025 failed with exit 3 in a full `laws-check.js --run` at load 24 on 10 cores (2026-12-03); passed alone in 14.8 s. Watch for a repeat before chasing it.
-- LOW (review 2026-12-03 bench, 67d2075f9..dev; fix in plan 025 wave 2): `tools/bench/runner.byn:147` a child exiting 2 makes the runner exit 2, the same code as `usageError`.
-- LOW (review 2026-12-03 bench; plan 025 wave 2): `tools/bench/runner.byn:93-96` old median 0 and new above 0 prints `maxPct + 1` percent, a made-up figure.
-- LOW (review 2026-12-03 bench; plan 025 wave 2, unverified): `tools/bench/runner.byn:113-114` `--max-pct nan` may be accepted and never fail, if `f64.tryParse` accepts `nan`.
-- LOW (review 2026-12-03 bench; plan 025 wave 2): `tools/bench/runner.byn:196-215` no tests for the small-N IQR cases (`--runs 2/3`).
-- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/baseline.sh:115-117` a failing strace gives `NA NA`, the same as "no strace".
-- LOW (review 2026-12-03 bench; plan 025 wave 2, unverified): `bench/baseline.sh:89,93` busybox `/usr/bin/time` may lack `-o`, reported as a failed release build.
-- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/baseline.sh:108` `text_bytes` is the page-aligned `__TEXT` segment on macOS and `.text` on Linux; only a code comment says so.
-- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/micro/main.byn:83-91` a killed run leaves `bayan-bench-micro-*` in `$TMPDIR`; nothing sweeps it on start (memory-leaks rule 7).
-- LOW (review 2026-12-03 bench; plan 025 wave 2, unmeasured): `bench/micro/main.byn:99-101` one `Arena` per op may dominate float_fmt, float_parse and int_fmt_parse.
-- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.sh:35` the 24 h sweep checks the top-level mtime only, so a run longer than 24 h with no new top-level entry can lose its work dir.
-- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/micro/main.byn:91-107` `--dir D` overwrites and deletes an existing `D/lines.txt` without warning.
-- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh:105` a non-executable `BAYAN_TEST_BIN` silently falls back to the bootstrap build or `BAYAN_EXE`.
-- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh` never removes its `tmp/bench-test-baseline-$$` dir (7 piled up locally).
 - LOW (review 2026-12-03 027 docs, 959b686cd33f..5f1d5fda7; fix in 027 T-docs follow-up): `docs/bayan-spec.md` §13.4 says every `defer` body runs as an implicit shield; §7.6 and rev 0027 Decision 8 say only a `defer` body that can suspend.
 - LOW (review 2026-12-03 027 docs; 027 follow-up): `docs/bayan-library-tiers.md:106` `std.fiber` row says planned for 0.5.0 but its status column says "Decided, v0.2"; `Channel` listed twice; phase 2/3 items carry no phase marker.
 - LOW (review 2026-12-03 027 docs; 027 follow-up): `docs/bayan-feature-history.md` §13 entry still says "0.x programs are single-threaded" and "BYN3217 live" (DIAGNOSTICS.md:337 lists it reserved until 027 T9).
@@ -1762,3 +1748,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 2026-12-03 0fecebbb..695607456; fixing task: 029 T12): `runtime/bayan-rt.c` `byn_rt_flock_holds_on` reports "does not hold" on Linux NFS, CIFS and other unlisted file systems, so `lockFile`/`tryLockFile` give null there; the first caller must say whether null means "proceed unlocked" or "fail".
 - LOW (review 2026-12-03 0fecebbb..695607456; fixing task: 029 parallel tests): the Rt.Internal lock test in `src/driver/build.byn` (~311-326) uses the fixed directory `tmp/rt-internal` and keeps two lock fds open for the process; two driver-test processes in one cwd can delete each other's claim file.
 - LOW (review 2026-12-03 0fecebbb..695607456; fixing task: none, test only): `runtime/tests/rt-internal.c:251` does not handle `fork()` returning -1, so a failed fork shows as two misleading assertion failures.
+- LOW (025 wave 2 gate, c6bf5f2c2; fixing task: 025 follow-up): `runtime/bayan-rt.c` (~3798-3800) frees truncated child output with plain `free()`, so the peak it reports overstates the real peak when child output is truncated.
+- LOW (025 wave 2 gate, c6bf5f2c2; fixing task: 025 follow-up): the 025 plan text says 2 nightly jobs; there are now 3.
+- LOW (025 wave 2 gate, c6bf5f2c2; fixing task: 025 follow-up): strace availability on GitHub's ubuntu-latest runner is unverified for the nightly job that needs it.
