@@ -621,6 +621,16 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Uptime.now",
     )
+    // `Rt.Internal.*`: the compiler's own builtins, callable only from the package `bayan` (spec 029 N1).
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "executablePath",
+        as: .rtInternalExecutablePath,
+        to: internOptional(ref c, by: prim(.string)),
+        from: List<BuiltinParameter>(),
+        at: "Rt.Internal.executablePath",
+    )
 
     // The iteration interfaces are declared from source too; the declare pass declares their members like a user interface's.
     let iteration = t9Parse(ref c, for: iterationSource, by: m)
@@ -915,6 +925,15 @@ FuncId findUptime(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Uptime.now") if name == "now"
     return -1
 }
+
+/// A static member of `Rt.Internal`, or -1.
+FuncId findRtInternal(ref Ctx c, for string name) {
+    return t9Function(ref c, for: "Rt.Internal.executablePath") if name == "executablePath"
+    return -1
+}
+
+/// Whether `packageName` is the compiler's own, `bayan` in any namespace: only it may call `Rt.Internal.*` (spec 029 N1).
+bool isCompilerPackage(string packageName) => packageName == "bayan" || packageName.endsWith("/bayan")
 
 /// A static member of `string`, or -1.
 FuncId findString(ref Ctx c, for string name) {

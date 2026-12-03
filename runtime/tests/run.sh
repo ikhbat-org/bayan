@@ -253,6 +253,10 @@ else bad cov-flush.c "build failed: $(cat "$work/cov-flush.build")"; fi
 check runtime-properties "ok
 "
 
+# executable-path.c: byn_rt_executable_path names the driver itself, as an absolute path.
+check executable-path "ok
+"
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
