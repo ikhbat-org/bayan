@@ -1,5 +1,4 @@
 === tally.byn
 #!/usr/bin/env bayan
-#:io threaded
 
 print("Salam, world!")

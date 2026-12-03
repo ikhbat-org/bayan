@@ -29,7 +29,6 @@ struct ScaffoldNames {
 
 const scaffoldScript: string = """
     #!/usr/bin/env bayan
-    #:io threaded
 
     print("Salam, world!")
 
