@@ -27,6 +27,7 @@ GetFinalPathNameByHandleW
 GetFullPathNameW
 GetLastError
 GetLongPathNameW
+GetModuleFileNameW
 GetProcAddress
 GetStdHandle
 GetSystemDirectoryW
@@ -51,6 +52,7 @@ TerminateProcess
 WaitForSingleObject
 WideCharToMultiByte
 WriteFile
+_NSGetExecutablePath
 _create_locale
 _exit
 _fileno
@@ -121,6 +123,7 @@ posix_spawnp
 qsort
 read
 readdir
+readlink
 realloc
 realpath
 rename
