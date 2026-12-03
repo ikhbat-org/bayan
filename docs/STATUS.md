@@ -57,7 +57,7 @@ Status values:
 | Debug format (`as: .debug`) | SPEC §6.6 | built | `BinderExpressions.cs:2049`, `:2133` |
 | Text to float `tryParse` | rev 0015 | built | `run/float-try-parse.byn:15`; not yet in SPEC (AUDIT A29) |
 | GC tier | SPEC §9.8; rev 0019 | rejected | SPEC:1325-1326; AUDIT A19 |
-| `scope` / `spawn` concurrency | rev 0019 | spec-only | Not in `Keywords.cs`; SPEC §13 is a placeholder (rev 0023); design in `docs/bayan-concurrency.md` |
+| `scope` / `spawn` concurrency | rev 0019 | spec-only | Not in the compiler; SPEC §13.1–§13.8 is the normative text (rev 0027), planned for 0.5.0; design in `docs/bayan-concurrency.md` |
 | Type overloads | rev 0019; SPEC §10 (not in 0.3) | deferred | BYN2006 (`diag/duplicate-overload-types.byn`); AUDIT A22 |
 | Lockfile `package.lock.byn` | `docs/bayan-milestones.md:207`; SPEC §21.4 (rev 0020) | spec-only | SPEC §21.4 names `package.lock.byn`, tagged "not in 0.3: no lockfile is written"; no `package.lock` in `csharp/` or `src/` (AUDIT A23) |
 | `Event<T>` / `raise` | SPEC §16.1 | spec-only | Not implemented: `Event<i32>` is BYN2002 (unknown type) in `bayan 0.3.0` (AUDIT, Dropped N11) |
