@@ -1,0 +1,116 @@
+// bench/micro: the micro suite of plan 025, five kernels timed with `Uptime`. Prints one `name\tns_per_op` line per
+// kernel, then `sink\t<n>`, the sum of every kernel's accumulator, so the work cannot be dropped.
+//
+//     bayan run bench/micro/main.byn
+//
+// Each kernel runs in batches of 1, 2, 4, ... ops until one batch takes at least 100 ms; that batch gives ns_per_op
+// (one decimal). An op is: one f64 formatted (float_fmt), one f64 parsed (float_parse), one i64 formatted and parsed
+// back (int_fmt_parse), one UTF-8 validation and line split of a ~1 MB text (text_scan), and one write and read back,
+// line by line, of a 10 MB file (buffered_io). The float corpus is fixed: short decimals, subnormals, boundaries and
+// LCG-random values. Each op's allocations live in an arena freed after it. buffered_io writes its file in a new
+// directory under $TMPDIR (default /tmp) and removes both when it ends.
+
+import std.time
+
+/// The fixed float corpus as text: short, subnormal, boundary, then 48 LCG-random values.
+List<string> floatTexts() uses alloc {
+    var t: List<string> = [
+        "0.1", "0.5", "1.5", "2.25", "3.14", "100.0", "1e10", "123.456",
+        "5e-324", "1e-310", "2.2250738585072009e-308", "4.9406564584124654e-324",
+        "2.2250738585072014e-308", "1.7976931348623157e308", "9007199254740993.0", "0.30000000000000004",
+    ]
+    var seed: u64 = 0x9E3779B97F4A7C15
+    for _ in 0..48 {
+        seed = seed *% 6364136223846793005 +% 1442695040888963407
+        let mantissa = i64(seed >> 11)
+        let scale = f64(1 + i64((seed >> 3) % 1000000))
+        t.append($"{f64(mantissa) / scale}")
+    }
+    return t
+}
+
+/// A ~1 MB text of lines mixing 1- to 4-byte UTF-8 sequences.
+string scanText() uses alloc {
+    var sb = StrBuf(capacity: 1100000)
+    var n: i64 = 0
+    while sb.length < 1000000 {
+        sb.append($"line {n}: plain ascii, بيان عربي, 日本語のテキスト, 🙂🚀\n")
+        n += 1
+    }
+    return sb.finish()
+}
+
+/// One op of kernel `k` on `item`; its accumulator.
+i64 op(i64 k, for i64 item, from ReadOnlySpan<string> texts, by ReadOnlySpan<f64> floats, at string scan, to string dir) uses fs, alloc {
+    switch k {
+        case 0:
+            let s = $"{floats[item % floats.length]}"
+            return s.length
+        case 1:
+            let x = f64.tryParse(texts[item % texts.length]) ?? 0.0
+            return x > 1.0 ? 1 : 0
+        case 2:
+            let v = (item * 2654435761) % 1000000000000 - 500000000000
+            let s = $"{v}"
+            return (i64.tryParse(s) ?? 0) & 0xFF
+        case 3:
+            var acc: i64 = string.invalidUtf8At(scan.bytes) is null ? 1 : 0
+            for line in scan.parts(by: "\n") { acc += line.length }
+            return acc
+    }
+    // 4: buffered_io
+    let path = $"{dir}/lines.txt"
+    var sb = StrBuf(capacity: 10500000)
+    var n: i64 = 0
+    while sb.length < 10000000 {
+        sb.append($"{n}\tsome payload text for the buffered io kernel\n")
+        n += 1
+    }
+    let text = sb.finish()
+    Io.writeFile(path, text.bytes) catch return -1
+    let back = Io.readText(path) catch return -1
+    var acc: i64 = 0
+    for line in back.parts(by: "\n") { acc += line.length }
+    return acc
+}
+
+i32 main() uses fs, env, clock, console, alloc {
+    let names: List<string> = ["float_fmt", "float_parse", "int_fmt_parse", "text_scan", "buffered_io"]
+    let texts = floatTexts()
+    var floats: List<f64> = List<f64>()
+    for t in texts { floats.append(f64.tryParse(t) ?? 0.0) }
+    let scan = scanText()
+    let dir = $"{Env.get("TMPDIR") ?? "/tmp"}/bayan-bench-micro-{Io.monotonicNanos()}"
+    Io.createDirectory(dir) catch {
+        Io.stderr.write($"bench/micro: cannot create `{dir}`\n")
+        return 1
+    }
+    defer {
+        Io.remove($"{dir}/lines.txt") catch {}
+        Io.removeDirectory(dir) catch {}
+    }
+    var sink: i64 = 0
+    for k in 0..names.length {
+        var iters: i64 = 1
+        var item: i64 = 0
+        while true {
+            let start = Uptime.now()
+            for _ in 0..iters {
+                using let arena = Arena()
+                provide allocator: arena {
+                    sink += op(k, for: item, from: texts.span, by: floats.span, at: scan, to: dir)
+                }
+                item += 1
+            }
+            let ns = i64(Uptime.now() - start)
+            if ns >= 100_000_000 {
+                let tenths = ns * 10 / iters
+                print($"{names[k]}\t{tenths / 10}.{tenths % 10}")
+                break
+            }
+            iters *= 2
+        }
+    }
+    print($"sink\t{sink}")
+    return 0
+}
