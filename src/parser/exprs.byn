@@ -642,6 +642,7 @@ public TextSpan exprSpan(in Expr e) => e switch {
     .switchExpr(let n)        => n.value.span,
     .tryExpr(let n)           => n.value.span,
     .moveExpr(let n)          => n.value.span,
+    .spawnExpr(let n)         => n.value.span,
     .catchExpr(let n)         => n.value.span,
     .caughtErrorExpr(let n)   => n.value.span,
     .jumpExpr(let n)          => n.value.span,
