@@ -1,14 +1,15 @@
 // bench/micro: the micro suite of plan 025, five kernels timed with `Uptime`. Prints one `name\tns_per_op` line per
 // kernel, then `sink\t<n>`, the sum of every kernel's accumulator, so the work cannot be dropped.
 //
-//     bayan run bench/micro/main.byn
+//     bayan run bench/micro/main.byn [-- --dir D]
 //
 // Each kernel runs in batches of 1, 2, 4, ... ops until one batch takes at least 100 ms; that batch gives ns_per_op
 // (one decimal). An op is: one f64 formatted (float_fmt), one f64 parsed (float_parse), one i64 formatted and parsed
 // back (int_fmt_parse), one UTF-8 validation and line split of a ~1 MB text (text_scan), and one write and read back,
 // line by line, of a 10 MB file (buffered_io). The float corpus is fixed: short decimals, subnormals, boundaries and
 // LCG-random values. Each op's allocations live in an arena freed after it. buffered_io writes its file in a new
-// directory under $TMPDIR (default /tmp) and removes both when it ends.
+// directory under $TMPDIR (default /tmp) and removes both when it ends; `--dir D` writes it in the existing D instead
+// and removes only the file. A failed write or read names the path and exits 1 before any buffered_io line.
 
 import std.time
 
@@ -40,8 +41,8 @@ string scanText() uses alloc {
     return sb.finish()
 }
 
-/// One op of kernel `k` on `item`; its accumulator.
-i64 op(i64 k, for i64 item, from ReadOnlySpan<string> texts, by ReadOnlySpan<f64> floats, at string scan, to string dir) uses fs, alloc {
+/// One op of kernel `k` on `item`; its accumulator, or -1 after naming a failed buffered_io write or read on stderr.
+i64 op(i64 k, for i64 item, from ReadOnlySpan<string> texts, by ReadOnlySpan<f64> floats, at string scan, to string dir) uses fs, console, alloc {
     switch k {
         case 0:
             let s = $"{floats[item % floats.length]}"
@@ -67,27 +68,42 @@ i64 op(i64 k, for i64 item, from ReadOnlySpan<string> texts, by ReadOnlySpan<f64
         n += 1
     }
     let text = sb.finish()
-    Io.writeFile(path, text.bytes) catch return -1
-    let back = Io.readText(path) catch return -1
+    Io.writeFile(path, text.bytes) catch {
+        Io.stderr.write($"bench/micro: cannot write `{path}`\n")
+        return -1
+    }
+    let back = Io.readText(path) catch {
+        Io.stderr.write($"bench/micro: cannot read `{path}`\n")
+        return -1
+    }
     var acc: i64 = 0
     for line in back.parts(by: "\n") { acc += line.length }
     return acc
 }
 
-i32 main() uses fs, env, clock, console, alloc {
+i32 main(ReadOnlySpan<string> args) uses fs, env, clock, console, alloc {
+    var given = ""
+    if args.length == 2 && args[0] == "--dir" {
+        given = args[1]
+    } else if args.length != 0 {
+        Io.stderr.write("usage: bench/micro [--dir D]\n")
+        return 2
+    }
     let names: List<string> = ["float_fmt", "float_parse", "int_fmt_parse", "text_scan", "buffered_io"]
     let texts = floatTexts()
     var floats: List<f64> = List<f64>()
     for t in texts { floats.append(f64.tryParse(t) ?? 0.0) }
     let scan = scanText()
-    let dir = $"{Env.get("TMPDIR") ?? "/tmp"}/bayan-bench-micro-{Io.monotonicNanos()}"
-    Io.createDirectory(dir) catch {
-        Io.stderr.write($"bench/micro: cannot create `{dir}`\n")
-        return 1
+    let dir = given.isEmpty ? $"{Env.get("TMPDIR") ?? "/tmp"}/bayan-bench-micro-{Io.monotonicNanos()}" : given
+    if given.isEmpty {
+        Io.createDirectory(dir) catch {
+            Io.stderr.write($"bench/micro: cannot create `{dir}`\n")
+            return 1
+        }
     }
     defer {
         Io.remove($"{dir}/lines.txt") catch {}
-        Io.removeDirectory(dir) catch {}
+        if given.isEmpty { Io.removeDirectory(dir) catch {} }
     }
     var sink: i64 = 0
     for k in 0..names.length {
@@ -96,10 +112,13 @@ i32 main() uses fs, env, clock, console, alloc {
         while true {
             let start = Uptime.now()
             for _ in 0..iters {
+                var acc: i64 = 0
                 using let arena = Arena()
                 provide allocator: arena {
-                    sink += op(k, for: item, from: texts.span, by: floats.span, at: scan, to: dir)
+                    acc = op(k, for: item, from: texts.span, by: floats.span, at: scan, to: dir)
                 }
+                if acc < 0 { return 1 }
+                sink += acc
                 item += 1
             }
             let ns = i64(Uptime.now() - start)

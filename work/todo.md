@@ -1721,3 +1721,16 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - Review a7ce586..3b18f8e LOW (fixing task: 020 T15 nightly verifier): scripts/ci/script-tests.sh:32-38 nothing catches a new script test that reads the checkout .git without being listed in `repo=`; only the nightly verifier would.
 - Plan 025 wave 1 gate LOW (fixing task: T11 wave 2): bench/baseline.sh exits 1 when the new release build fails, before `<commit>-baseline.txt` is written, so a pass-1 failure also loses the old baseline text; write the .txt first or keep going with NA columns.
 - laws-check LOW (fixing task: none yet, flake): L025 failed with exit 3 in a full `laws-check.js --run` at load 24 on 10 cores (2026-12-03); passed alone in 14.8 s. Watch for a repeat before chasing it.
+- LOW (review 2026-12-03 bench, 67d2075f9..dev; fix in plan 025 wave 2): `tools/bench/runner.byn:147` a child exiting 2 makes the runner exit 2, the same code as `usageError`.
+- LOW (review 2026-12-03 bench; plan 025 wave 2): `tools/bench/runner.byn:93-96` old median 0 and new above 0 prints `maxPct + 1` percent, a made-up figure.
+- LOW (review 2026-12-03 bench; plan 025 wave 2, unverified): `tools/bench/runner.byn:113-114` `--max-pct nan` may be accepted and never fail, if `f64.tryParse` accepts `nan`.
+- LOW (review 2026-12-03 bench; plan 025 wave 2): `tools/bench/runner.byn:196-215` no tests for the small-N IQR cases (`--runs 2/3`).
+- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/baseline.sh:115-117` a failing strace gives `NA NA`, the same as "no strace".
+- LOW (review 2026-12-03 bench; plan 025 wave 2, unverified): `bench/baseline.sh:89,93` busybox `/usr/bin/time` may lack `-o`, reported as a failed release build.
+- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/baseline.sh:108` `text_bytes` is the page-aligned `__TEXT` segment on macOS and `.text` on Linux; only a code comment says so.
+- LOW (review 2026-12-03 bench; plan 025 wave 2): `bench/micro/main.byn:83-91` a killed run leaves `bayan-bench-micro-*` in `$TMPDIR`; nothing sweeps it on start (memory-leaks rule 7).
+- LOW (review 2026-12-03 bench; plan 025 wave 2, unmeasured): `bench/micro/main.byn:99-101` one `Arena` per op may dominate float_fmt, float_parse and int_fmt_parse.
+- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.sh:35` the 24 h sweep checks the top-level mtime only, so a run longer than 24 h with no new top-level entry can lose its work dir.
+- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/micro/main.byn:91-107` `--dir D` overwrites and deletes an existing `D/lines.txt` without warning.
+- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh:105` a non-executable `BAYAN_TEST_BIN` silently falls back to the bootstrap build or `BAYAN_EXE`.
+- LOW (review 2026-12-03 bench re-review; plan 025 wave 2): `bench/baseline.test.sh` never removes its `tmp/bench-test-baseline-$$` dir (7 piled up locally).

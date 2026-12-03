@@ -32,6 +32,7 @@ cat > "$d/stub" <<'STUB'
 out=""; v=0
 while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; --verbose) v=1 ;; esac; shift; done
 [ -n "$out" ] && cp "$0" "$out" && chmod +x "$out"
+[ -n "${STUB_CACHE_LOG:-}" ] && echo "$BAYAN_CACHE" >> "$STUB_CACHE_LOG"
 [ $v = 1 ] && printf '  parse      0.01s\n  check      0.02s\n  emit       0.03s\n  compile    from cache\n'
 exit 0
 STUB
@@ -73,7 +74,50 @@ chmod +x "$d/relfail"
 err=$(BAYAN_BIN="$d/relfail" BENCH_TMP="$d/t5" BENCH_RESULTS="$d/results5" bash bench/baseline.sh 2>&1 >/dev/null)
 check "failed release build exits 1" "$?" 1
 check "failed release build is reported" "$(echo "$err" | grep -c '^bench/baseline.sh: release build of the compiler failed, see ')" 1
-check "no tsv after a failed release build" "$(ls "$d/results5" | wc -l | tr -d ' ')" 0
+check "no tsv after a failed release build" "$(ls "$d/results5" | grep -c '\.tsv$')" 0
+
+# A bayan that fails every `--mode` build: the txt of the earlier builds is still written, and the run exits non-zero.
+cat > "$d/modefail" <<'STUB'
+#!/bin/sh
+for a in "$@"; do [ "$a" = --mode ] && exit 1; done
+while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then cp "$0" "$2"; fi; shift; done
+exit 0
+STUB
+chmod +x "$d/modefail"
+BAYAN_BIN="$d/modefail" BENCH_TMP="$d/t6" BENCH_RESULTS="$d/results6" bash bench/baseline.sh >/dev/null 2>&1
+check "failed --mode builds exit non-zero" "$([ $? -ne 0 ] && echo yes || echo no)" yes
+f6="$d/results6/$(git rev-parse --short HEAD)-baseline.txt"
+check "txt written before the --mode builds" "$(grep -c -E '^(clean_build_selfhost_seconds|rebuild_one_file_seconds|size bayan) ' "$f6" 2>/dev/null)" 3
+# docs/memory-leaks.md rule 7: a failed run keeps only its logs, a successful one nothing.
+check "failed run keeps only its logs" "$(ls "$d"/t6/baseline-*/ | grep -v -c '\.log$')" 0
+check "failed run keeps the release log" "$(ls "$d"/t6/baseline-*/release.log 2>/dev/null | wc -l | tr -d ' ')" 1
+mkdir -p "$d/t7/baseline-stale" "$d/t7/baseline-fresh"
+touch -t 202001010000 "$d/t7/baseline-stale"
+BAYAN_BIN="$d/stub" BENCH_TMP="$d/t7" BENCH_RESULTS="$d/results7" bash bench/baseline.sh >/dev/null 2>&1
+check "successful run exits 0" "$?" 0
+check "successful run removes its work dir" "$(ls "$d/t7" | grep -v -c -E '^baseline-(stale|fresh)$')" 0
+check "a work dir older than 24 h is swept" "$([ -e "$d/t7/baseline-stale" ] && echo yes || echo no)" no
+check "a recent work dir is kept" "$([ -e "$d/t7/baseline-fresh" ] && echo yes || echo no)" yes
+
+# bench/micro and runner --diff need a current bayan: BAYAN_TEST_BIN, else the bootstrap build, else BAYAN_EXE.
+# Finding none of them is a failure, not a skip; BENCH_SKIP_BAYAN=1 skips on purpose.
+mb0=${BAYAN_TEST_BIN:-tmp/bootstrap-build/bayan-stage1}; mb=$mb0
+[ -x "$mb" ] || mb=${BAYAN_EXE:-}
+if [ -n "$mb" ] && [ -x "$mb" ]; then
+    out=$("$mb" run bench/micro/main.byn -- --dir "$d/no-such-dir" 2>"$d/micro.err")
+    check "micro with an unwritable dir exits non-zero" "$([ $? -ne 0 ] && echo yes || echo no)" yes
+    check "micro prints no buffered_io line" "$(echo "$out" | grep -c '^buffered_io')" 0
+    check "micro names the path" "$(grep -c "$d/no-such-dir/lines.txt" "$d/micro.err")" 1
+    : > "$d/empty.tsv"
+    printf 'a\t100\t5\t10\n' > "$d/new.tsv"
+    "$mb" run tools/bench/runner.byn -- --diff "$d/empty.tsv" "$d/new.tsv" --max-pct 10 >/dev/null 2>"$d/diff.err"
+    check "runner --diff on an empty file exits 3" "$?" 3
+    check "runner --diff names the bad file" "$(grep -c "runner: \`$d/empty.tsv\`: " "$d/diff.err")" 1
+elif [ "${BENCH_SKIP_BAYAN:-}" = 1 ]; then
+    echo "skip bench/micro and runner --diff checks: BENCH_SKIP_BAYAN=1"
+else
+    check "a bayan for the micro and runner checks ($mb0, BAYAN_EXE)" "missing" "present"
+fi
 
 printf '#!/bin/sh\n[ "$1" = --out ] && echo "%s/stub"\n' "$PWD/$d" > "$d/okbuild"
 (unset BAYAN_BIN; BENCH_BUILD="$d/okbuild" BENCH_TMP="$d/t4" BENCH_RESULTS="$d/results4" bash bench/baseline.sh >/dev/null 2>&1)
@@ -81,9 +125,9 @@ check "the bootstrap-built bayan is used" "$?" 0
 
 # An absolute BENCH_TMP is used as is: its cache lands under it and nothing is created at $PWD$PWD/$d.
 touch "$d/marker"; sleep 1
-BAYAN_BIN="$d/stub" BENCH_TMP="$PWD/$d/abs" BENCH_RESULTS="$d/results3" bash bench/baseline.sh >/dev/null 2>&1
+STUB_CACHE_LOG="$PWD/$d/cache-seen" BAYAN_BIN="$d/stub" BENCH_TMP="$PWD/$d/abs" BENCH_RESULTS="$d/results3" bash bench/baseline.sh >/dev/null 2>&1
 check "absolute BENCH_TMP exits 0" "$?" 0
-check "cache under the absolute BENCH_TMP" "$(ls -d "$d"/abs/baseline-*/cache 2>/dev/null | wc -l | tr -d ' ')" 1
+check "cache under the absolute BENCH_TMP" "$(grep -c -E "^$PWD/$d/abs/baseline-[^/]+/cache\$" "$d/cache-seen")" 5
 top=${PWD#/}; top=${top%%/*}
 check "no new top-level '$top' from a doubled path" "$(find . -maxdepth 1 -name "$top" -newer "$d/marker" -print | wc -l | tr -d ' ')" 0
 check "nothing created at the doubled path" "$([ -e "$PWD$PWD/$d" ] && echo yes || echo no)" no
