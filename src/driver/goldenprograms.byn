@@ -1784,7 +1784,8 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     }
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
-        if line.length > 0 {
+        // BYN1081 (spec 027 D6) came after the C# reference, so it has no descriptor to match
+        if line.length > 0 && !line.startsWith("BYN1081\t") {
             got.append(line)
         }
     }
