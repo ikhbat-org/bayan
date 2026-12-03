@@ -34,7 +34,33 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
             let _ = p.advance()
         }
     }
-    return CompilationUnit { span: TextSpan { start: 0, length: p.lexed.source.length }, members: move members }
+    return CompilationUnit {
+        span: TextSpan { start: 0, length: p.lexed.source.length },
+        members: move members,
+        ioMode: ioModeOf(ref p),
+    }
+}
+
+/// The mode of the first `#:io` directive: `evented`, `blocking`, or `evented` for the input form `threaded`
+/// (§13.1); null without one or for another word. Another word and a second `#:io` are not diagnosed here.
+IoMode? ioModeOf(ref Parser p) uses alloc {
+    for d in p.lexed.directives {
+        let text = d.text.bytes
+        continue if text.length <= 2 || text[0] != 'i' || text[1] != 'o' || (text[2] != ' ' && text[2] != '\t')
+        var a: i64 = 2
+        while a < text.length && (text[a] == ' ' || text[a] == '\t') {
+            a += 1
+        }
+        var b = text.length
+        while b > a && (text[b - 1] == ' ' || text[b - 1] == '\t') {
+            b -= 1
+        }
+        let word = p.lexed.source.getText(TextSpan.fromBounds(d.span.start + 2 + a, until: d.span.start + 2 + b))
+        return .evented if word == "evented" || word == "threaded"
+        return .blocking if word == "blocking"
+        return null
+    }
+    return null
 }
 
 string? docOf(ref Parser p, for Token token) {
