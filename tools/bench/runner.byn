@@ -1,0 +1,238 @@
+#!/usr/bin/env bayan
+// What: the benchmark runner of plan 025 (replaces hyperfine and a diff script). Times a command and prints one TSV
+// line, or compares two such TSV files.
+//
+// Usage: bayan run tools/bench/runner.byn -- [--warmup N] [--runs N] [--name S] -- <program> [args...]
+//        bayan run tools/bench/runner.byn -- --diff <old.tsv> <new.tsv> --max-pct P
+//
+// Timing: `--warmup` runs (default 2) are discarded, then `--runs` runs (default 10) are each timed with `Uptime`
+// around the child's spawn and wait. Prints `name\tmedian_ns\tiqr_ns\truns`; `--name` defaults to the command words
+// joined by spaces. The median of an even count is the integer mean of the two middle values; the IQR is the median
+// of the upper half minus that of the lower half (the middle value of an odd count in neither half). The child runs
+// through `Io.run` with a timeout, so each of its streams keeps only its first and last 64 KiB (docs/memory-leaks.md
+// rule 4); its output is discarded. A child that exits non-zero, is killed or runs past an hour fails the runner with
+// its exit code (1 when it has none) and the command named on stderr.
+//
+// --diff: rows match by name. Prints `slower\t<name>\t<old_ns>\t<new_ns>\t+<pct>%` for each row whose median rose by
+// more than P percent, and `only-old\t<name>` or `only-new\t<name>` for a row in one file only. Exit 1 if any row is
+// slower, else 0; 2 on a usage error or an unreadable file.
+
+import std.time
+
+const usageError: i32 = 2
+
+i32 usage(string message) uses console, alloc {
+    Io.stderr.write($"runner: {message}\nusage: runner [--warmup N] [--runs N] [--name S] -- <program> [args...]\n       runner --diff <old.tsv> <new.tsv> --max-pct P\n")
+    return usageError
+}
+
+/// The median of `sorted` (ascending); the integer mean of the two middle values for an even count, 0 when empty.
+i64 median(ReadOnlySpan<i64> sorted) {
+    let n = sorted.length
+    if n == 0 { return 0 }
+    let lo = sorted[(n - 1) / 2]
+    let hi = sorted[n / 2]
+    return lo + (hi - lo) / 2
+}
+
+/// Q3 - Q1 of `sorted` (ascending): the median of the upper half minus that of the lower half; the middle value of an
+/// odd count belongs to neither half.
+i64 iqr(ReadOnlySpan<i64> sorted) {
+    let n = sorted.length
+    let half = n / 2
+    return median(sorted[n - half..n]) - median(sorted[0..half])
+}
+
+/// One `name\tmedian_ns\tiqr_ns\truns` row.
+struct Row {
+    string name
+    i64 median
+}
+
+/// The rows of a TSV text; blank lines and lines with fewer than two fields or a non-integer median are skipped.
+List<Row> rows(string text) uses alloc {
+    var result: List<Row> = List<Row>()
+    for line in text.parts(by: "\n") {
+        var fields: List<string> = List<string>()
+        for f in line.trimmed().parts(by: "\t") { fields.append(f) }
+        if fields.length < 2 { continue }
+        let m = i64.tryParse(fields[1]) ?? -1
+        if m < 0 { continue }
+        result.append(Row { name: fields[0], median: m })
+    }
+    return result
+}
+
+/// The median of the row named `name`, or -1.
+i64 find(ReadOnlySpan<Row> rows, for string name) {
+    for r in rows {
+        if r.name == name { return r.median }
+    }
+    return -1
+}
+
+/// The report lines of `--diff` and whether any row rose by more than `maxPct` percent.
+struct Diff {
+    List<string> lines
+    bool slower
+}
+
+Diff diff(string before, to string after, by f64 maxPct) uses alloc {
+    let a = rows(before)
+    let b = rows(after)
+    var lines: List<string> = List<string>()
+    var slower = false
+    for r in b {
+        let was = find(a.span, for: r.name)
+        if was < 0 {
+            lines.append($"only-new\t{r.name}")
+            continue
+        }
+        if r.median <= was { continue }
+        // A rise from 0 counts as above any limit.
+        let pct = was == 0 ? maxPct + 1.0 : f64(r.median - was) * 100.0 / f64(was)
+        if pct > maxPct {
+            let tenths = i64(pct * 10.0)
+            lines.append($"slower\t{r.name}\t{was}\t{r.median}\t+{tenths / 10}.{tenths % 10}%")
+            slower = true
+        }
+    }
+    for r in a {
+        if find(b.span, for: r.name) < 0 { lines.append($"only-old\t{r.name}") }
+    }
+    return Diff { lines: move lines, slower: slower }
+}
+
+i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
+    var files: List<string> = List<string>()
+    var maxPct = -1.0
+    var i = 0
+    while i < args.length {
+        if args[i] == "--max-pct" {
+            if i + 1 == args.length { return usage("`--max-pct` needs a value") }
+            maxPct = f64.tryParse(args[i + 1]) ?? -1.0
+            if maxPct < 0.0 { return usage($"`--max-pct` must be a non-negative number, got `{args[i + 1]}`") }
+            i += 2
+        } else {
+            if args[i].startsWith("--") { return usage($"unknown option `{args[i]}`") }
+            files.append(args[i])
+            i += 1
+        }
+    }
+    if files.length != 2 { return usage("`--diff` takes two files") }
+    if maxPct < 0.0 { return usage("`--diff` needs `--max-pct`") }
+    let before = Io.readText(files[0]) catch {
+        Io.stderr.write($"runner: cannot read `{files[0]}`\n")
+        return usageError
+    }
+    let after = Io.readText(files[1]) catch {
+        Io.stderr.write($"runner: cannot read `{files[1]}`\n")
+        return usageError
+    }
+    let d = diff(before, to: after, by: maxPct)
+    for line in d.lines { print(line) }
+    return d.slower ? 1 : 0
+}
+
+/// Runs the command once; 0 on success, else the runner's exit code after naming the command on stderr.
+i32 runOnce(ReadOnlySpan<string> cmd, as string shown) uses process, console, alloc {
+    var args: List<string> = List<string>()
+    for i in 1..cmd.length { args.append(cmd[i]) }
+    let r = Io.run(cmd[0], args.span, timeout: 3600s) catch {
+        Io.stderr.write($"runner: `{shown}` did not complete (cannot start, killed or past 3600 s)\n")
+        return 1
+    }
+    if r.exitCode == 0 { return 0 }
+    Io.stderr.write($"runner: `{shown}` exited {r.exitCode}\n")
+    return r.exitCode > 0 && r.exitCode < 256 ? i32(r.exitCode) : 1
+}
+
+i32 main(ReadOnlySpan<string> args) uses fs, process, clock, console, alloc {
+    if args.length > 0 && args[0] == "--diff" { return runDiff(args[1..]) }
+    var warmup: i64 = 2
+    var runs: i64 = 10
+    var name = ""
+    var i = 0
+    while i < args.length && args[i] != "--" {
+        let arg = args[i]
+        if arg != "--warmup" && arg != "--runs" && arg != "--name" { return usage($"unknown option `{arg}`") }
+        if i + 1 == args.length { return usage($"`{arg}` needs a value") }
+        let value = args[i + 1]
+        if arg == "--name" {
+            name = value
+        } else {
+            let n = i64.tryParse(value) ?? -1
+            if n < 0 || (arg == "--runs" && n == 0) { return usage($"`{arg}` needs a count, got `{value}`") }
+            if arg == "--warmup" { warmup = n } else { runs = n }
+        }
+        i += 2
+    }
+    if i + 1 >= args.length { return usage("give the command after `--`") }
+    let cmd = args[i + 1..]
+    var shownBuf = StrBuf()
+    for k in 0..cmd.length {
+        if k > 0 { shownBuf.append(" ") }
+        shownBuf.append(cmd[k])
+    }
+    let shown = shownBuf.finish()
+    if name.isEmpty { name = shown }
+    for _ in 0..warmup {
+        let code = runOnce(cmd, as: shown)
+        if code != 0 { return code }
+    }
+    var times: List<i64> = List<i64>()
+    for _ in 0..runs {
+        let start = Uptime.now()
+        let code = runOnce(cmd, as: shown)
+        let took = Uptime.now() - start
+        if code != 0 { return code }
+        times.append(i64(took))
+    }
+    times.sort()
+    print($"{name}\t{median(times.span)}\t{iqr(times.span)}\t{runs}")
+    return 0
+}
+
+test "median of an odd count is the middle value" {
+    let xs: List<i64> = [1, 5, 9]
+    assert median(xs.span) == 5
+}
+
+test "median of an even count is the integer mean of the two middle values" {
+    let xs: List<i64> = [1, 4, 7, 100]
+    assert median(xs.span) == 5
+    let one: List<i64> = [42]
+    assert median(one.span) == 42
+}
+
+test "iqr is the upper half's median minus the lower half's" {
+    // Even: halves [1, 2, 3, 4] and [5, 6, 7, 8], Q1 2, Q3 6.
+    let even: List<i64> = [1, 2, 3, 4, 5, 6, 7, 8]
+    assert iqr(even.span) == 4
+    // Odd: the middle 50 is in neither half: [10, 20] and [80, 90], Q1 15, Q3 85.
+    let odd: List<i64> = [10, 20, 50, 80, 90]
+    assert iqr(odd.span) == 70
+    let one: List<i64> = [7]
+    assert iqr(one.span) == 0
+}
+
+test "diff fails a row whose median rose by more than the limit" {
+    let d = diff("a\t100\t5\t10\nb\t200\t5\t10\n", to: "a\t111\t5\t10\nb\t200\t5\t10\n", by: 10.0)
+    assert d.slower
+    assert d.lines.length == 1
+    assert d.lines[0] == "slower\ta\t100\t111\t+11.0%"
+}
+
+test "diff passes a rise at or under the limit and a drop" {
+    let d = diff("a\t100\t5\t10\nb\t200\t5\t10\n", to: "a\t110\t5\t10\nb\t150\t5\t10\n", by: 10.0)
+    assert !d.slower
+    assert d.lines.length == 0
+}
+
+test "diff lists rows in one file only and does not fail on them" {
+    let d = diff("a\t100\t5\t10\ngone\t50\t1\t10\n", to: "a\t100\t5\t10\nadded\t70\t1\t10\n", by: 10.0)
+    assert !d.slower
+    assert d.lines.length == 2
+    assert d.lines[0] == "only-new\tadded"
+    assert d.lines[1] == "only-old\tgone"
+}
