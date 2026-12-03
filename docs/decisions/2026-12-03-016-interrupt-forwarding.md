@@ -25,7 +25,7 @@ covered.
    leader is reaped and its group is empty, then exits by the signal it received (default action, so its own parent
    sees "killed by" that signal). The driver-only `runGroup` (an untimed child in a group of its own) adds its
    group to the same list. A child that has not exited by a grace period gets
-   SIGKILL on its group first; the grace across nesting levels is open as 029 plan N2.
+   SIGKILL on its group first; the grace shrinks with depth (decision 2026-12-03-017).
    A process with an empty list keeps its signal behaviour as it is today.
 3. **An inherited ignore stays.** If a forwarded signal was ignored when the process started (`nohup`, a background
    job of a non-interactive `sh`), the runtime does not install a handler for it. That signal is not forwarded.
@@ -36,7 +36,7 @@ covered.
 5. **No record.** No pipe, no fixed file descriptor, no group list file and no environment variable carries group
    ids between processes. `BAYAN_TEST_PGRP_RECORD` stays unintroduced.
 6. **Windows.** The runtime already puts each timed child in a Job Object closed on exit (`bayan-rt.c:3936-3990`);
-   029 verifies it and adds no environment variable.
+   029 verifies it and adds no group-id variable (decision 2026-12-03-017 adds `BAYAN_INTERRUPT_DEPTH`).
 
 ## Why this over the record
 - **All run kinds.** Ordinary runs, `bayan test`, `--mutate` and golden runs share the spawn code. The three runners
@@ -56,7 +56,7 @@ covered.
   until their own timeouts end; the same holds for a worker killed by the OOM killer. Linux reaches the leader only.
   Outside R6.
 - **Grace across levels.** A parent's grace can end before a forwarding child kills a deeper process that ignores
-  SIGTERM; open as 029 plan N2.
+  SIGTERM; resolved by decision 2026-12-03-017 (grace shrinks with depth).
 - **Leftover members.** An entry goes when its leader is reaped in the normal course, so a process a timed child left running in its
   group (`sleep 100 &`) after the child exited is not forwarded to. POSIX only; the Windows job covers them.
   Outside R6.
