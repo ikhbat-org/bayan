@@ -74204,42 +74204,42 @@ int64_t byn_semantics__findRtInternal(bynt_semantics__Ctx* p_c, byn_str p_name) 
 #line 74205 "main.c"
 
 bool byn_semantics__isCompilerPackage(byn_str p_packageName) {
-#line 936 "semantics/builtins.byn"
-    return (byn_str_eq(p_packageName, BYN_STR("bayan", 5)) || byn_str_ends_with(p_packageName, BYN_STR("/bayan", 6)));
+#line 937 "semantics/builtins.byn"
+    return (byn_str_eq(p_packageName, BYN_STR("bayan", 5)) || byn_str_eq(p_packageName, BYN_STR("local/bayan", 11)));
 }
 #line 74211 "main.c"
 
 int64_t byn_semantics__findString(bynt_semantics__Ctx* p_c, byn_str p_name) {
-#line 941 "semantics/builtins.byn"
+#line 942 "semantics/builtins.byn"
     if (byn_str_eq(p_name, BYN_STR("invalidUtf8At", 13))) {
-#line 941 "semantics/builtins.byn"
+#line 942 "semantics/builtins.byn"
         return byn_semantics__t9Function(&(*p_c), BYN_STR("string.invalidUtf8At", 20));
-#line 941 "semantics/builtins.byn"
+#line 942 "semantics/builtins.byn"
         goto switch_end_1;
     }
 switch_end_1:;
-#line 943 "semantics/builtins.byn"
+#line 944 "semantics/builtins.byn"
     return INT64_C(-1);
 }
 #line 74225 "main.c"
 
 int64_t byn_semantics__findUtf8(bynt_semantics__Ctx* p_c, byn_str p_name) {
-#line 949 "semantics/builtins.byn"
+#line 950 "semantics/builtins.byn"
     if (byn_str_eq(p_name, BYN_STR("decode", 6))) {
-#line 949 "semantics/builtins.byn"
+#line 950 "semantics/builtins.byn"
         return byn_semantics__t9Function(&(*p_c), BYN_STR("Utf8.decode", 11));
-#line 949 "semantics/builtins.byn"
+#line 950 "semantics/builtins.byn"
         goto switch_end_1;
     }
-#line 950 "semantics/builtins.byn"
+#line 951 "semantics/builtins.byn"
     if (byn_str_eq(p_name, BYN_STR("tryDecode", 9))) {
-#line 950 "semantics/builtins.byn"
+#line 951 "semantics/builtins.byn"
         return byn_semantics__t9Function(&(*p_c), BYN_STR("Utf8.tryDecode", 14));
-#line 950 "semantics/builtins.byn"
+#line 951 "semantics/builtins.byn"
         goto switch_end_1;
     }
 switch_end_1:;
-#line 952 "semantics/builtins.byn"
+#line 953 "semantics/builtins.byn"
     return INT64_C(-1);
 }
 #line 74246 "main.c"
@@ -74253,83 +74253,83 @@ int64_t byn_semantics__intParse(bynt_semantics__Ctx* p_c, byn_semantics_Primitiv
     int64_t l5_parseError = {0};
     int64_t l6_f = {0};
     int64_t t7 = {0};
-#line 957 "semantics/builtins.byn"
+#line 958 "semantics/builtins.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 957 "semantics/builtins.byn"
+#line 958 "semantics/builtins.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_28;
-        w->line = 957;
+        w->line = 958;
         byn_w_str(w, BYN_STR("parse.", 6));
         byn_w_str(w, byn_semantics__primitiveName(p_t));
     }
-#line 957 "semantics/builtins.byn"
-    l0_key = byn_strbuf_str(t1);
 #line 958 "semantics/builtins.byn"
+    l0_key = byn_strbuf_str(t1);
+#line 959 "semantics/builtins.byn"
     l2_found = byn_semantics__t9Function(&(*p_c), l0_key);
-#line 959 "semantics/builtins.byn"
+#line 960 "semantics/builtins.byn"
     if ((l2_found >= INT64_C(0))) {
-#line 959 "semantics/builtins.byn"
+#line 960 "semantics/builtins.byn"
         return l2_found;
     }
-#line 960 "semantics/builtins.byn"
-    l3_m = byn_semantics__t9Module(&(*p_c));
 #line 961 "semantics/builtins.byn"
-    l4_radix = byn_semantics__t9Type(&(*p_c), BYN_STR("Radix", 5));
+    l3_m = byn_semantics__t9Module(&(*p_c));
 #line 962 "semantics/builtins.byn"
-    l5_parseError = byn_semantics__typeIndex(byn_semantics__t9Type(&(*p_c), BYN_STR("ParseError", 10)));
-#line 968 "semantics/builtins.byn"
-    t7 = byn_semantics__prim(p_t);
+    l4_radix = byn_semantics__t9Type(&(*p_c), BYN_STR("Radix", 5));
 #line 963 "semantics/builtins.byn"
+    l5_parseError = byn_semantics__typeIndex(byn_semantics__t9Type(&(*p_c), BYN_STR("ParseError", 10)));
+#line 969 "semantics/builtins.byn"
+    t7 = byn_semantics__prim(p_t);
+#line 964 "semantics/builtins.byn"
     l6_f = byn_semantics__t9Make(&(*p_c), l3_m, BYN_STR("parse", 5), ((byn_semantics_BuiltinFunction)36), t7, byn_semantics__t9Two(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), BYN_STR("as", 2), l4_radix), l0_key);
-#line 972 "semantics/builtins.byn"
-    (void)byn_semantics__t9Fails(&(*p_c), l6_f, l5_parseError);
 #line 973 "semantics/builtins.byn"
+    (void)byn_semantics__t9Fails(&(*p_c), l6_f, l5_parseError);
+#line 974 "semantics/builtins.byn"
     return l6_f;
 }
 #line 74291 "main.c"
 
 int64_t byn_semantics__findIo(bynt_semantics__Ctx* p_c, byn_str p_name) {
     byn_writer t0 = {0};
-#line 979 "semantics/builtins.byn"
+#line 980 "semantics/builtins.byn"
     if ((((((((((((((byn_str_eq(p_name, BYN_STR("readFile", 8)) || byn_str_eq(p_name, BYN_STR("readText", 8))) || byn_str_eq(p_name, BYN_STR("writeFile", 9))) || byn_str_eq(p_name, BYN_STR("remove", 6))) || byn_str_eq(p_name, BYN_STR("createDirectory", 15))) || byn_str_eq(p_name, BYN_STR("removeDirectory", 15))) || byn_str_eq(p_name, BYN_STR("listDir", 7))) || byn_str_eq(p_name, BYN_STR("run", 3))) || byn_str_eq(p_name, BYN_STR("runBatch", 8))) || byn_str_eq(p_name, BYN_STR("monotonicNanos", 14))) || byn_str_eq(p_name, BYN_STR("randomU64", 9))) || byn_str_eq(p_name, BYN_STR("stdout", 6))) || byn_str_eq(p_name, BYN_STR("stderr", 6))) || byn_str_eq(p_name, BYN_STR("stdin", 5)))) {
-#line 993 "semantics/builtins.byn"
+#line 994 "semantics/builtins.byn"
         t0 = byn_strbuf_grow(byn_context);
-#line 993 "semantics/builtins.byn"
+#line 994 "semantics/builtins.byn"
         {
             byn_writer* w = &t0;
             w->file = byn_file_28;
-            w->line = 993;
+            w->line = 994;
             byn_w_str(w, BYN_STR("Io.", 3));
             byn_w_str(w, p_name);
         }
-#line 993 "semantics/builtins.byn"
+#line 994 "semantics/builtins.byn"
         return byn_semantics__t9Function(&(*p_c), byn_strbuf_str(t0));
-#line 979 "semantics/builtins.byn"
+#line 980 "semantics/builtins.byn"
         goto switch_end_1;
     }
 switch_end_1:;
-#line 995 "semantics/builtins.byn"
+#line 996 "semantics/builtins.byn"
     return INT64_C(-1);
 }
 #line 74316 "main.c"
 
 bynt_opt_i64 byn_semantics__find(bynt_semantics__Ctx* p_c, byn_str p_name) {
-#line 1000 "semantics/builtins.byn"
+#line 1001 "semantics/builtins.byn"
     if (((((((byn_str_eq(p_name, BYN_STR("print", 5)) || byn_str_eq(p_name, BYN_STR("log", 3))) || byn_str_eq(p_name, BYN_STR("panic", 5))) || byn_str_eq(p_name, BYN_STR("todo", 4))) || byn_str_eq(p_name, BYN_STR("Owned", 5))) || byn_str_eq(p_name, BYN_STR("Untrusted", 9))) || byn_str_eq(p_name, BYN_STR("trust", 5)))) {
-#line 1006 "semantics/builtins.byn"
+#line 1007 "semantics/builtins.byn"
         return ((bynt_opt_i64){true, byn_semantics__t9Function(&(*p_c), p_name)});
-#line 1000 "semantics/builtins.byn"
+#line 1001 "semantics/builtins.byn"
         goto switch_end_1;
     }
 switch_end_1:;
-#line 1008 "semantics/builtins.byn"
+#line 1009 "semantics/builtins.byn"
     return ((bynt_opt_i64){0});
 }
 #line 74330 "main.c"
 
 bynt_semantics__PropertyResult byn_semantics__t9Property(byn_semantics_BuiltinMember p_member, int64_t p_type) {
-#line 1013 "semantics/builtins.byn"
+#line 1014 "semantics/builtins.byn"
     return ((bynt_semantics__PropertyResult){p_member, p_type});
 }
 #line 74336 "main.c"
@@ -74338,355 +74338,355 @@ bynt_opt_semantics__PropertyResult byn_semantics__builtinProperty(bynt_semantics
     int64_t l0_i = {0};
     byn_semantics_TypeKind t1 = {0};
     byn_semantics_BuiltinKind t2 = {0};
-#line 1017 "semantics/builtins.byn"
-    l0_i = byn_semantics__typeIndex(p_type);
 #line 1018 "semantics/builtins.byn"
+    l0_i = byn_semantics__typeIndex(p_type);
+#line 1019 "semantics/builtins.byn"
     if (byn_semantics__isString(p_type)) {
-#line 1020 "semantics/builtins.byn"
+#line 1021 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1020 "semantics/builtins.byn"
+#line 1021 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)0), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1020 "semantics/builtins.byn"
+#line 1021 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1021 "semantics/builtins.byn"
+#line 1022 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("bytes", 5))) {
-#line 1021 "semantics/builtins.byn"
+#line 1022 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)1), byn_semantics__internSpan(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)4)), true))});
-#line 1021 "semantics/builtins.byn"
+#line 1022 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1022 "semantics/builtins.byn"
+#line 1023 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("isEmpty", 7))) {
-#line 1022 "semantics/builtins.byn"
+#line 1023 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)2), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1022 "semantics/builtins.byn"
+#line 1023 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1023 "semantics/builtins.byn"
+#line 1024 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("runeCount", 9))) {
-#line 1023 "semantics/builtins.byn"
+#line 1024 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)3), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1023 "semantics/builtins.byn"
+#line 1024 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1024 "semantics/builtins.byn"
+#line 1025 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("isAscii", 7))) {
-#line 1024 "semantics/builtins.byn"
+#line 1025 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)4), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1024 "semantics/builtins.byn"
+#line 1025 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1025 "semantics/builtins.byn"
+#line 1026 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("runes", 5))) {
-#line 1025 "semantics/builtins.byn"
+#line 1026 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)23), byn_semantics__textViewType(((byn_semantics_TextViewKind)0)))});
-#line 1025 "semantics/builtins.byn"
+#line 1026 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1026 "semantics/builtins.byn"
+#line 1027 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("utf16", 5))) {
-#line 1026 "semantics/builtins.byn"
+#line 1027 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)24), byn_semantics__textViewType(((byn_semantics_TextViewKind)1)))});
-#line 1026 "semantics/builtins.byn"
+#line 1027 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1027 "semantics/builtins.byn"
+#line 1028 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("lines", 5))) {
-#line 1027 "semantics/builtins.byn"
+#line 1028 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)25), byn_semantics__textViewType(((byn_semantics_TextViewKind)2)))});
-#line 1027 "semantics/builtins.byn"
+#line 1028 "semantics/builtins.byn"
             goto switch_end_1;
         }
     switch_end_1:;
-#line 1029 "semantics/builtins.byn"
+#line 1030 "semantics/builtins.byn"
         return ((bynt_opt_semantics__PropertyResult){0});
     }
-#line 1031 "semantics/builtins.byn"
-    t1 = byn_semantics__kindOf(p_type);
 #line 1032 "semantics/builtins.byn"
+    t1 = byn_semantics__kindOf(p_type);
+#line 1033 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)5))) {
-#line 1034 "semantics/builtins.byn"
+#line 1035 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1034 "semantics/builtins.byn"
+#line 1035 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)34), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1034 "semantics/builtins.byn"
+#line 1035 "semantics/builtins.byn"
             goto switch_end_3;
         }
-#line 1035 "semantics/builtins.byn"
+#line 1036 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("isEmpty", 7))) {
-#line 1035 "semantics/builtins.byn"
+#line 1036 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)35), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1035 "semantics/builtins.byn"
+#line 1036 "semantics/builtins.byn"
             goto switch_end_3;
         }
     switch_end_3:;
-#line 1032 "semantics/builtins.byn"
+#line 1033 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1037 "semantics/builtins.byn"
+#line 1038 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)8))) {
-#line 1039 "semantics/builtins.byn"
+#line 1040 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1039 "semantics/builtins.byn"
+#line 1040 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)40), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1039 "semantics/builtins.byn"
+#line 1040 "semantics/builtins.byn"
             goto switch_end_4;
         }
-#line 1040 "semantics/builtins.byn"
+#line 1041 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("isEmpty", 7))) {
-#line 1040 "semantics/builtins.byn"
+#line 1041 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)41), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1040 "semantics/builtins.byn"
+#line 1041 "semantics/builtins.byn"
             goto switch_end_4;
         }
-#line 1042 "semantics/builtins.byn"
+#line 1043 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("span", 4))) {
-#line 1042 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)43), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l0_i, false, byn_file_28, 1042)), true))});
-#line 1042 "semantics/builtins.byn"
+#line 1043 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)43), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l0_i, false, byn_file_28, 1043)), true))});
+#line 1043 "semantics/builtins.byn"
             goto switch_end_4;
         }
     switch_end_4:;
-#line 1037 "semantics/builtins.byn"
+#line 1038 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1044 "semantics/builtins.byn"
+#line 1045 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)9))) {
-#line 1045 "semantics/builtins.byn"
+#line 1046 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1045 "semantics/builtins.byn"
+#line 1046 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)55), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
         }
-#line 1044 "semantics/builtins.byn"
+#line 1045 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1046 "semantics/builtins.byn"
+#line 1047 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)12))) {
-#line 1048 "semantics/builtins.byn"
+#line 1049 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1048 "semantics/builtins.byn"
+#line 1049 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)66), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1048 "semantics/builtins.byn"
+#line 1049 "semantics/builtins.byn"
             goto switch_end_5;
         }
-#line 1049 "semantics/builtins.byn"
+#line 1050 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("span", 4))) {
-#line 1049 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)67), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1051)).element, true))});
-#line 1049 "semantics/builtins.byn"
+#line 1050 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)67), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1052)).element, true))});
+#line 1050 "semantics/builtins.byn"
             goto switch_end_5;
         }
     switch_end_5:;
-#line 1046 "semantics/builtins.byn"
+#line 1047 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1054 "semantics/builtins.byn"
-    if ((t1 == ((byn_semantics_TypeKind)18))) {
 #line 1055 "semantics/builtins.byn"
-        t2 = byn_semantics__builtinKindOf(l0_i);
+    if ((t1 == ((byn_semantics_TypeKind)18))) {
 #line 1056 "semantics/builtins.byn"
+        t2 = byn_semantics__builtinKindOf(l0_i);
+#line 1057 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)1))) {
-#line 1058 "semantics/builtins.byn"
+#line 1059 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("length", 6))) {
-#line 1058 "semantics/builtins.byn"
+#line 1059 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)72), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1058 "semantics/builtins.byn"
+#line 1059 "semantics/builtins.byn"
                 goto switch_end_7;
             }
-#line 1059 "semantics/builtins.byn"
+#line 1060 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("view", 4))) {
-#line 1059 "semantics/builtins.byn"
+#line 1060 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)73), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
-#line 1059 "semantics/builtins.byn"
+#line 1060 "semantics/builtins.byn"
                 goto switch_end_7;
             }
         switch_end_7:;
-#line 1056 "semantics/builtins.byn"
+#line 1057 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1061 "semantics/builtins.byn"
+#line 1062 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)10))) {
-#line 1062 "semantics/builtins.byn"
+#line 1063 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("text", 4))) {
-#line 1062 "semantics/builtins.byn"
+#line 1063 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)75), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
             }
-#line 1061 "semantics/builtins.byn"
+#line 1062 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1063 "semantics/builtins.byn"
+#line 1064 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)7))) {
-#line 1065 "semantics/builtins.byn"
+#line 1066 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("exitCode", 8))) {
-#line 1065 "semantics/builtins.byn"
+#line 1066 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)91), byn_semantics__prim(((byn_semantics_PrimitiveKind)2)))});
-#line 1065 "semantics/builtins.byn"
+#line 1066 "semantics/builtins.byn"
                 goto switch_end_8;
             }
-#line 1066 "semantics/builtins.byn"
+#line 1067 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("stdout", 6))) {
-#line 1066 "semantics/builtins.byn"
+#line 1067 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)92), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
-#line 1066 "semantics/builtins.byn"
+#line 1067 "semantics/builtins.byn"
                 goto switch_end_8;
             }
-#line 1067 "semantics/builtins.byn"
+#line 1068 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("stderr", 6))) {
-#line 1067 "semantics/builtins.byn"
+#line 1068 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)93), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
-#line 1067 "semantics/builtins.byn"
+#line 1068 "semantics/builtins.byn"
                 goto switch_end_8;
             }
         switch_end_8:;
-#line 1063 "semantics/builtins.byn"
+#line 1064 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1069 "semantics/builtins.byn"
+#line 1070 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)8))) {
-#line 1070 "semantics/builtins.byn"
+#line 1071 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("message", 7))) {
-#line 1070 "semantics/builtins.byn"
+#line 1071 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)94), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
             }
-#line 1069 "semantics/builtins.byn"
+#line 1070 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1071 "semantics/builtins.byn"
+#line 1072 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)15))) {
-#line 1072 "semantics/builtins.byn"
+#line 1073 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("nanos", 5))) {
-#line 1072 "semantics/builtins.byn"
+#line 1073 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)102), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
             }
-#line 1071 "semantics/builtins.byn"
+#line 1072 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1074 "semantics/builtins.byn"
+#line 1075 "semantics/builtins.byn"
         if ((t2 == ((byn_semantics_BuiltinKind)9))) {
-#line 1076 "semantics/builtins.byn"
+#line 1077 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("radix", 5))) {
-#line 1076 "semantics/builtins.byn"
+#line 1077 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)95), byn_semantics__prim(((byn_semantics_PrimitiveKind)2)))});
-#line 1076 "semantics/builtins.byn"
+#line 1077 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1077 "semantics/builtins.byn"
+#line 1078 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("debug", 5))) {
-#line 1077 "semantics/builtins.byn"
+#line 1078 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)96), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1077 "semantics/builtins.byn"
+#line 1078 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1078 "semantics/builtins.byn"
+#line 1079 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("width", 5))) {
-#line 1078 "semantics/builtins.byn"
+#line 1079 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)97), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1078 "semantics/builtins.byn"
+#line 1079 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1079 "semantics/builtins.byn"
+#line 1080 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("fill", 4))) {
-#line 1079 "semantics/builtins.byn"
+#line 1080 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)98), byn_semantics__prim(((byn_semantics_PrimitiveKind)13)))});
-#line 1079 "semantics/builtins.byn"
+#line 1080 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1080 "semantics/builtins.byn"
+#line 1081 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("align", 5))) {
-#line 1080 "semantics/builtins.byn"
+#line 1081 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)99), byn_semantics__prim(((byn_semantics_PrimitiveKind)2)))});
-#line 1080 "semantics/builtins.byn"
+#line 1081 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1081 "semantics/builtins.byn"
+#line 1082 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("digits", 6))) {
-#line 1081 "semantics/builtins.byn"
+#line 1082 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)100), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)))});
-#line 1081 "semantics/builtins.byn"
+#line 1082 "semantics/builtins.byn"
                 goto switch_end_9;
             }
         switch_end_9:;
-#line 1074 "semantics/builtins.byn"
+#line 1075 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1083 "semantics/builtins.byn"
+#line 1084 "semantics/builtins.byn"
         return ((bynt_opt_semantics__PropertyResult){0});
     switch_end_6:;
-#line 1054 "semantics/builtins.byn"
+#line 1055 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1085 "semantics/builtins.byn"
+#line 1086 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)0))) {
-#line 1086 "semantics/builtins.byn"
+#line 1087 "semantics/builtins.byn"
         if (((p_type == byn_semantics__prim(((byn_semantics_PrimitiveKind)13))) && byn_str_eq(p_name, BYN_STR("value", 5)))) {
-#line 1086 "semantics/builtins.byn"
+#line 1087 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)80), byn_semantics__prim(((byn_semantics_PrimitiveKind)6)))});
         }
-#line 1085 "semantics/builtins.byn"
+#line 1086 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1087 "semantics/builtins.byn"
+#line 1088 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)16))) {
-#line 1089 "semantics/builtins.byn"
+#line 1090 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("isOk", 4))) {
-#line 1089 "semantics/builtins.byn"
+#line 1090 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)82), byn_semantics__prim(((byn_semantics_PrimitiveKind)12)))});
-#line 1089 "semantics/builtins.byn"
+#line 1090 "semantics/builtins.byn"
             goto switch_end_10;
         }
-#line 1090 "semantics/builtins.byn"
+#line 1091 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("value", 5))) {
-#line 1090 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)83), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1090)).value)});
-#line 1090 "semantics/builtins.byn"
+#line 1091 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)83), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1091)).value)});
+#line 1091 "semantics/builtins.byn"
             goto switch_end_10;
         }
-#line 1091 "semantics/builtins.byn"
+#line 1092 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("err", 3))) {
-#line 1091 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)84), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1091)).error)});
-#line 1091 "semantics/builtins.byn"
+#line 1092 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)84), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1092)).error)});
+#line 1092 "semantics/builtins.byn"
             goto switch_end_10;
         }
     switch_end_10:;
-#line 1087 "semantics/builtins.byn"
+#line 1088 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1093 "semantics/builtins.byn"
+#line 1094 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)10))) {
-#line 1094 "semantics/builtins.byn"
+#line 1095 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("value", 5))) {
-#line 1094 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)85), (*bynh_at_list_i64((*p_c).ownedTypes, (int64_t)l0_i, false, byn_file_28, 1094)))});
+#line 1095 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)85), (*bynh_at_list_i64((*p_c).ownedTypes, (int64_t)l0_i, false, byn_file_28, 1095)))});
         }
-#line 1093 "semantics/builtins.byn"
+#line 1094 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1095 "semantics/builtins.byn"
+#line 1096 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)22))) {
-#line 1097 "semantics/builtins.byn"
+#line 1098 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("name", 4))) {
-#line 1097 "semantics/builtins.byn"
+#line 1098 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)88), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)))});
-#line 1097 "semantics/builtins.byn"
+#line 1098 "semantics/builtins.byn"
             goto switch_end_11;
         }
-#line 1098 "semantics/builtins.byn"
+#line 1099 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("ordinal", 7))) {
-#line 1098 "semantics/builtins.byn"
+#line 1099 "semantics/builtins.byn"
             return ((bynt_opt_semantics__PropertyResult){true, byn_semantics__t9Property(((byn_semantics_BuiltinMember)89), byn_semantics__prim(((byn_semantics_PrimitiveKind)2)))});
-#line 1098 "semantics/builtins.byn"
+#line 1099 "semantics/builtins.byn"
             goto switch_end_11;
         }
     switch_end_11:;
-#line 1095 "semantics/builtins.byn"
+#line 1096 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1100 "semantics/builtins.byn"
+#line 1101 "semantics/builtins.byn"
     return ((bynt_opt_semantics__PropertyResult){0});
 switch_end_2:;
-#line 1102 "semantics/builtins.byn"
+#line 1103 "semantics/builtins.byn"
     return ((bynt_opt_semantics__PropertyResult){0});
 }
 #line 74693 "main.c"
@@ -74740,706 +74740,706 @@ bynt_opt_semantics__BuiltinMethod byn_semantics__method(bynt_semantics__Ctx* p_c
     int64_t t45 = {0};
     bynt_list_semantics__BuiltinParameter t46 = {0};
     bynt_list_semantics__BuiltinParameter t47 = {0};
-#line 1106 "semantics/builtins.byn"
-    l0_i = byn_semantics__typeIndex(p_type);
 #line 1107 "semantics/builtins.byn"
+    l0_i = byn_semantics__typeIndex(p_type);
+#line 1108 "semantics/builtins.byn"
     if (byn_semantics__isString(p_type)) {
-#line 1110 "semantics/builtins.byn"
+#line 1111 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1112 "semantics/builtins.byn"
+#line 1113 "semantics/builtins.byn"
             t1 = byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0)));
-#line 1110 "semantics/builtins.byn"
+#line 1111 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)5), t1, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(1)})});
-#line 1110 "semantics/builtins.byn"
+#line 1111 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1116 "semantics/builtins.byn"
+#line 1117 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("startsWith", 10))) {
-#line 1118 "semantics/builtins.byn"
+#line 1119 "semantics/builtins.byn"
             t2 = byn_semantics__t9One(BYN_STR("prefix", 6), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1116 "semantics/builtins.byn"
+#line 1117 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)6), t2, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), false, INT64_C(0)})});
-#line 1116 "semantics/builtins.byn"
+#line 1117 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1121 "semantics/builtins.byn"
+#line 1122 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("endsWith", 8))) {
-#line 1123 "semantics/builtins.byn"
+#line 1124 "semantics/builtins.byn"
             t3 = byn_semantics__t9One(BYN_STR("suffix", 6), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1121 "semantics/builtins.byn"
+#line 1122 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)7), t3, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), false, INT64_C(0)})});
-#line 1121 "semantics/builtins.byn"
+#line 1122 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1126 "semantics/builtins.byn"
+#line 1127 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("contains", 8))) {
-#line 1128 "semantics/builtins.byn"
+#line 1129 "semantics/builtins.byn"
             t4 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1126 "semantics/builtins.byn"
+#line 1127 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)8), t4, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), false, INT64_C(0)})});
-#line 1126 "semantics/builtins.byn"
+#line 1127 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1131 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("position", 8))) {
-#line 1134 "semantics/builtins.byn"
-            t5 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
-#line 1134 "semantics/builtins.byn"
-            t6 = byn_semantics__t9Two(BYN_STR("text", 4), t5, BYN_STR("from", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1132 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("position", 8))) {
+#line 1135 "semantics/builtins.byn"
+            t5 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
+#line 1135 "semantics/builtins.byn"
+            t6 = byn_semantics__t9Two(BYN_STR("text", 4), t5, BYN_STR("from", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+#line 1133 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)9), t6, byn_semantics__internOptional(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)3))), false, INT64_C(1)})});
-#line 1131 "semantics/builtins.byn"
+#line 1132 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1138 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("lastPosition", 12))) {
-#line 1141 "semantics/builtins.byn"
-            t7 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
 #line 1139 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("lastPosition", 12))) {
+#line 1142 "semantics/builtins.byn"
+            t7 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
+#line 1140 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)10), t7, byn_semantics__internOptional(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)3))), false, INT64_C(0)})});
-#line 1138 "semantics/builtins.byn"
+#line 1139 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1144 "semantics/builtins.byn"
+#line 1145 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("count", 5))) {
-#line 1146 "semantics/builtins.byn"
+#line 1147 "semantics/builtins.byn"
             t8 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1144 "semantics/builtins.byn"
+#line 1145 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)11), t8, byn_semantics__prim(((byn_semantics_PrimitiveKind)3)), false, INT64_C(0)})});
-#line 1144 "semantics/builtins.byn"
+#line 1145 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1150 "semantics/builtins.byn"
+#line 1151 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("trimmed", 7))) {
-#line 1152 "semantics/builtins.byn"
+#line 1153 "semantics/builtins.byn"
             t9 = byn_semantics__t9One(BYN_STR("from", 4), byn_semantics__errorType());
-#line 1150 "semantics/builtins.byn"
+#line 1151 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)12), t9, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(1)})});
-#line 1150 "semantics/builtins.byn"
+#line 1151 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1156 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("equals", 6))) {
-#line 1159 "semantics/builtins.byn"
-            t10 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
-#line 1159 "semantics/builtins.byn"
-            t11 = byn_semantics__t9Two(BYN_STR("text", 4), t10, BYN_STR("as", 2), byn_semantics__errorType());
 #line 1157 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("equals", 6))) {
+#line 1160 "semantics/builtins.byn"
+            t10 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
+#line 1160 "semantics/builtins.byn"
+            t11 = byn_semantics__t9Two(BYN_STR("text", 4), t10, BYN_STR("as", 2), byn_semantics__errorType());
+#line 1158 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)16), t11, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), false, INT64_C(1)})});
-#line 1156 "semantics/builtins.byn"
+#line 1157 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1163 "semantics/builtins.byn"
+#line 1164 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("lowercased", 10))) {
-#line 1163 "semantics/builtins.byn"
+#line 1164 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)14), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1163 "semantics/builtins.byn"
+#line 1164 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1168 "semantics/builtins.byn"
+#line 1169 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("uppercased", 10))) {
-#line 1168 "semantics/builtins.byn"
+#line 1169 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)15), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1168 "semantics/builtins.byn"
+#line 1169 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1173 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("replaced", 8))) {
-#line 1176 "semantics/builtins.byn"
-            t12 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
-#line 1176 "semantics/builtins.byn"
-            t13 = byn_semantics__t9Two(BYN_STR("text", 4), t12, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
 #line 1174 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("replaced", 8))) {
+#line 1177 "semantics/builtins.byn"
+            t12 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
+#line 1177 "semantics/builtins.byn"
+            t13 = byn_semantics__t9Two(BYN_STR("text", 4), t12, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
+#line 1175 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)17), t13, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1173 "semantics/builtins.byn"
+#line 1174 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1179 "semantics/builtins.byn"
+#line 1180 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("repeated", 8))) {
-#line 1181 "semantics/builtins.byn"
+#line 1182 "semantics/builtins.byn"
             t14 = byn_semantics__t9One(BYN_STR("count", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
-#line 1179 "semantics/builtins.byn"
+#line 1180 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)18), t14, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1179 "semantics/builtins.byn"
+#line 1180 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1184 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("padded", 6))) {
-#line 1187 "semantics/builtins.byn"
-            t15 = byn_semantics__prim(((byn_semantics_PrimitiveKind)3));
-#line 1187 "semantics/builtins.byn"
-            t16 = byn_semantics__t9Two(BYN_STR("to", 2), t15, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)13)));
 #line 1185 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("padded", 6))) {
+#line 1188 "semantics/builtins.byn"
+            t15 = byn_semantics__prim(((byn_semantics_PrimitiveKind)3));
+#line 1188 "semantics/builtins.byn"
+            t16 = byn_semantics__t9Two(BYN_STR("to", 2), t15, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)13)));
+#line 1186 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)20), t16, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1184 "semantics/builtins.byn"
+#line 1185 "semantics/builtins.byn"
             goto switch_end_1;
         }
-#line 1191 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("parts", 5))) {
-#line 1194 "semantics/builtins.byn"
-            t17 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
-#line 1194 "semantics/builtins.byn"
-            t18 = byn_semantics__t9Two(BYN_STR("by", 2), t17, BYN_STR("limit", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1192 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("parts", 5))) {
+#line 1195 "semantics/builtins.byn"
+            t17 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
+#line 1195 "semantics/builtins.byn"
+            t18 = byn_semantics__t9Two(BYN_STR("by", 2), t17, BYN_STR("limit", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+#line 1193 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)26), t18, byn_semantics__textViewType(((byn_semantics_TextViewKind)3)), false, INT64_C(1)})});
-#line 1191 "semantics/builtins.byn"
+#line 1192 "semantics/builtins.byn"
             goto switch_end_1;
         }
     switch_end_1:;
-#line 1199 "semantics/builtins.byn"
+#line 1200 "semantics/builtins.byn"
         return ((bynt_opt_semantics__BuiltinMethod){0});
     }
-#line 1201 "semantics/builtins.byn"
-    t19 = byn_semantics__kindOf(p_type);
 #line 1202 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)6))) {
+    t19 = byn_semantics__kindOf(p_type);
 #line 1203 "semantics/builtins.byn"
-        t20 = byn_semantics__textViewKindOf(l0_i);
+    if ((t19 == ((byn_semantics_TypeKind)6))) {
 #line 1204 "semantics/builtins.byn"
+        t20 = byn_semantics__textViewKindOf(l0_i);
+#line 1205 "semantics/builtins.byn"
         if ((t20 == ((byn_semantics_TextViewKind)0))) {
-#line 1206 "semantics/builtins.byn"
+#line 1207 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("take", 4))) {
-#line 1208 "semantics/builtins.byn"
+#line 1209 "semantics/builtins.byn"
                 t21 = byn_semantics__t9One(BYN_STR("count", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
-#line 1206 "semantics/builtins.byn"
+#line 1207 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)28), t21, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1206 "semantics/builtins.byn"
+#line 1207 "semantics/builtins.byn"
                 goto switch_end_4;
             }
-#line 1211 "semantics/builtins.byn"
+#line 1212 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("skip", 4))) {
-#line 1213 "semantics/builtins.byn"
+#line 1214 "semantics/builtins.byn"
                 t22 = byn_semantics__t9One(BYN_STR("count", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
-#line 1211 "semantics/builtins.byn"
+#line 1212 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)29), t22, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1211 "semantics/builtins.byn"
+#line 1212 "semantics/builtins.byn"
                 goto switch_end_4;
             }
-#line 1216 "semantics/builtins.byn"
+#line 1217 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("takeLast", 8))) {
-#line 1218 "semantics/builtins.byn"
+#line 1219 "semantics/builtins.byn"
                 t23 = byn_semantics__t9One(BYN_STR("count", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
-#line 1216 "semantics/builtins.byn"
+#line 1217 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)30), t23, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1216 "semantics/builtins.byn"
+#line 1217 "semantics/builtins.byn"
                 goto switch_end_4;
             }
         switch_end_4:;
-#line 1204 "semantics/builtins.byn"
+#line 1205 "semantics/builtins.byn"
             goto switch_end_3;
         }
-#line 1222 "semantics/builtins.byn"
+#line 1223 "semantics/builtins.byn"
         if ((t20 == ((byn_semantics_TextViewKind)1))) {
-#line 1223 "semantics/builtins.byn"
+#line 1224 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1223 "semantics/builtins.byn"
+#line 1224 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)31), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__internList(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)5))), false, INT64_C(0)})});
             }
-#line 1222 "semantics/builtins.byn"
+#line 1223 "semantics/builtins.byn"
             goto switch_end_3;
         }
-#line 1228 "semantics/builtins.byn"
+#line 1229 "semantics/builtins.byn"
         return ((bynt_opt_semantics__BuiltinMethod){0});
     switch_end_3:;
-#line 1202 "semantics/builtins.byn"
+#line 1203 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1230 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)5))) {
 #line 1231 "semantics/builtins.byn"
-        l24_e = (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)l0_i, false, byn_file_28, 1231)).element;
-#line 1233 "semantics/builtins.byn"
+    if ((t19 == ((byn_semantics_TypeKind)5))) {
+#line 1232 "semantics/builtins.byn"
+        l24_e = (*bynh_at_list_semantics__SpanData((*p_c).spanTypes, (int64_t)l0_i, false, byn_file_28, 1232)).element;
+#line 1234 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("joined", 6))) {
-#line 1234 "semantics/builtins.byn"
+#line 1235 "semantics/builtins.byn"
             if (byn_semantics__isString(l24_e)) {
-#line 1236 "semantics/builtins.byn"
+#line 1237 "semantics/builtins.byn"
                 t25 = byn_semantics__t9One(BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1234 "semantics/builtins.byn"
+#line 1235 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)19), t25, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
             }
-#line 1233 "semantics/builtins.byn"
+#line 1234 "semantics/builtins.byn"
             goto switch_end_5;
         }
-#line 1240 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1243 "semantics/builtins.byn"
-            t26 = byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0)));
 #line 1241 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
+#line 1244 "semantics/builtins.byn"
+            t26 = byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0)));
+#line 1242 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)36), t26, byn_semantics__internList(&(*p_c), l24_e), false, INT64_C(1)})});
-#line 1240 "semantics/builtins.byn"
+#line 1241 "semantics/builtins.byn"
             goto switch_end_5;
         }
     switch_end_5:;
-#line 1230 "semantics/builtins.byn"
+#line 1231 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1248 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)8))) {
 #line 1249 "semantics/builtins.byn"
-        l27_e = (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l0_i, false, byn_file_28, 1249));
-#line 1251 "semantics/builtins.byn"
+    if ((t19 == ((byn_semantics_TypeKind)8))) {
+#line 1250 "semantics/builtins.byn"
+        l27_e = (*bynh_at_list_i64((*p_c).listTypes, (int64_t)l0_i, false, byn_file_28, 1250));
+#line 1252 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("joined", 6))) {
-#line 1252 "semantics/builtins.byn"
+#line 1253 "semantics/builtins.byn"
             if (byn_semantics__isString(l27_e)) {
-#line 1254 "semantics/builtins.byn"
+#line 1255 "semantics/builtins.byn"
                 t28 = byn_semantics__t9One(BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1252 "semantics/builtins.byn"
+#line 1253 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)19), t28, byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
             }
-#line 1251 "semantics/builtins.byn"
+#line 1252 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1257 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("mutableSpan", 11))) {
 #line 1258 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("mutableSpan", 11))) {
+#line 1259 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)44), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__internSpan(&(*p_c), l27_e, false), true, INT64_C(0)})});
-#line 1257 "semantics/builtins.byn"
+#line 1258 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1264 "semantics/builtins.byn"
+#line 1265 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1264 "semantics/builtins.byn"
+#line 1265 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)37), byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0))), p_type, false, INT64_C(1)})});
-#line 1264 "semantics/builtins.byn"
+#line 1265 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1270 "semantics/builtins.byn"
+#line 1271 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("append", 6))) {
-#line 1272 "semantics/builtins.byn"
+#line 1273 "semantics/builtins.byn"
             t29 = byn_semantics__t9One(BYN_STR("item", 4), l27_e);
-#line 1270 "semantics/builtins.byn"
+#line 1271 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)42), t29, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1270 "semantics/builtins.byn"
+#line 1271 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1276 "semantics/builtins.byn"
+#line 1277 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("clear", 5))) {
-#line 1276 "semantics/builtins.byn"
+#line 1277 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)46), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1276 "semantics/builtins.byn"
+#line 1277 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1282 "semantics/builtins.byn"
+#line 1283 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("removeLast", 10))) {
-#line 1282 "semantics/builtins.byn"
+#line 1283 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)47), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), l27_e, true, INT64_C(0)})});
-#line 1282 "semantics/builtins.byn"
+#line 1283 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1289 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("remove", 6))) {
-#line 1292 "semantics/builtins.byn"
-            t30 = byn_semantics__prim(((byn_semantics_PrimitiveKind)3));
-#line 1292 "semantics/builtins.byn"
-            t31 = byn_semantics__t9Two(BYN_STR("from", 4), t30, BYN_STR("until", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1290 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("remove", 6))) {
+#line 1293 "semantics/builtins.byn"
+            t30 = byn_semantics__prim(((byn_semantics_PrimitiveKind)3));
+#line 1293 "semantics/builtins.byn"
+            t31 = byn_semantics__t9Two(BYN_STR("from", 4), t30, BYN_STR("until", 5), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+#line 1291 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)48), t31, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1289 "semantics/builtins.byn"
+#line 1290 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1297 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("replace", 7))) {
 #line 1298 "semantics/builtins.byn"
-            if ((!byn_semantics__t9IsUnique(&(*p_c), l27_e))) {
+        if (byn_str_eq(p_name, BYN_STR("replace", 7))) {
 #line 1299 "semantics/builtins.byn"
-                l32_at = byn_semantics__internRange(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+            if ((!byn_semantics__t9IsUnique(&(*p_c), l27_e))) {
 #line 1300 "semantics/builtins.byn"
-                l33_items = byn_semantics__internSpan(&(*p_c), l27_e, true);
-#line 1303 "semantics/builtins.byn"
-                t34 = byn_semantics__t9Two(BYN_STR("at", 2), l32_at, BYN_STR("by", 2), l33_items);
+                l32_at = byn_semantics__internRange(&(*p_c), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1301 "semantics/builtins.byn"
+                l33_items = byn_semantics__internSpan(&(*p_c), l27_e, true);
+#line 1304 "semantics/builtins.byn"
+                t34 = byn_semantics__t9Two(BYN_STR("at", 2), l32_at, BYN_STR("by", 2), l33_items);
+#line 1302 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)52), t34, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
             }
-#line 1297 "semantics/builtins.byn"
+#line 1298 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1308 "semantics/builtins.byn"
+#line 1309 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("tryGet", 6))) {
-#line 1310 "semantics/builtins.byn"
+#line 1311 "semantics/builtins.byn"
             t35 = byn_semantics__t9One(BYN_STR("at", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
-#line 1308 "semantics/builtins.byn"
+#line 1309 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)54), t35, byn_semantics__internOptional(&(*p_c), l27_e), false, INT64_C(0)})});
-#line 1308 "semantics/builtins.byn"
+#line 1309 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1314 "semantics/builtins.byn"
+#line 1315 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("sort", 4))) {
-#line 1315 "semantics/builtins.byn"
+#line 1316 "semantics/builtins.byn"
             if (((byn_semantics__isNumeric(l27_e) || byn_semantics__isString(l27_e)) || (l27_e == byn_semantics__prim(((byn_semantics_PrimitiveKind)13))))) {
-#line 1315 "semantics/builtins.byn"
+#line 1316 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)53), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
             }
-#line 1314 "semantics/builtins.byn"
+#line 1315 "semantics/builtins.byn"
             goto switch_end_6;
         }
-#line 1323 "semantics/builtins.byn"
+#line 1324 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("take", 4))) {
-#line 1323 "semantics/builtins.byn"
+#line 1324 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)76), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, true, INT64_C(0)})});
-#line 1323 "semantics/builtins.byn"
+#line 1324 "semantics/builtins.byn"
             goto switch_end_6;
         }
     switch_end_6:;
-#line 1248 "semantics/builtins.byn"
+#line 1249 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1330 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)12))) {
 #line 1331 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("mutableSpan", 11))) {
+    if ((t19 == ((byn_semantics_TypeKind)12))) {
 #line 1332 "semantics/builtins.byn"
-            return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)45), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1335)).element, false), true, INT64_C(0)})});
+        if (byn_str_eq(p_name, BYN_STR("mutableSpan", 11))) {
+#line 1333 "semantics/builtins.byn"
+            return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)45), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__internSpan(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1336)).element, false), true, INT64_C(0)})});
         }
-#line 1330 "semantics/builtins.byn"
+#line 1331 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1339 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)9))) {
 #line 1340 "semantics/builtins.byn"
-        l36_k = (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_28, 1340)).key;
+    if ((t19 == ((byn_semantics_TypeKind)9))) {
 #line 1341 "semantics/builtins.byn"
-        l37_v = (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_28, 1341)).value;
-#line 1343 "semantics/builtins.byn"
+        l36_k = (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_28, 1341)).key;
+#line 1342 "semantics/builtins.byn"
+        l37_v = (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_28, 1342)).value;
+#line 1344 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("tryGet", 6))) {
-#line 1345 "semantics/builtins.byn"
+#line 1346 "semantics/builtins.byn"
             t38 = byn_semantics__t9One(BYN_STR("at", 2), l36_k);
-#line 1343 "semantics/builtins.byn"
+#line 1344 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)56), t38, byn_semantics__internOptional(&(*p_c), l37_v), false, INT64_C(0)})});
-#line 1343 "semantics/builtins.byn"
+#line 1344 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1348 "semantics/builtins.byn"
+#line 1349 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("slot", 4))) {
-#line 1348 "semantics/builtins.byn"
+#line 1349 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)62), byn_semantics__t9One(BYN_STR("key", 3), l36_k), l37_v, true, INT64_C(0)})});
-#line 1348 "semantics/builtins.byn"
+#line 1349 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1354 "semantics/builtins.byn"
+#line 1355 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("contains", 8))) {
-#line 1356 "semantics/builtins.byn"
+#line 1357 "semantics/builtins.byn"
             t39 = byn_semantics__t9One(BYN_STR("key", 3), l36_k);
-#line 1354 "semantics/builtins.byn"
+#line 1355 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)57), t39, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), false, INT64_C(0)})});
-#line 1354 "semantics/builtins.byn"
+#line 1355 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1359 "semantics/builtins.byn"
+#line 1360 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("remove", 6))) {
-#line 1361 "semantics/builtins.byn"
+#line 1362 "semantics/builtins.byn"
             t40 = byn_semantics__t9One(BYN_STR("key", 3), l36_k);
-#line 1359 "semantics/builtins.byn"
+#line 1360 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)58), t40, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), true, INT64_C(0)})});
-#line 1359 "semantics/builtins.byn"
+#line 1360 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1365 "semantics/builtins.byn"
+#line 1366 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1365 "semantics/builtins.byn"
+#line 1366 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)38), byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0))), p_type, false, INT64_C(0)})});
-#line 1365 "semantics/builtins.byn"
+#line 1366 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1370 "semantics/builtins.byn"
+#line 1371 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("clear", 5))) {
-#line 1370 "semantics/builtins.byn"
+#line 1371 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)59), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1370 "semantics/builtins.byn"
+#line 1371 "semantics/builtins.byn"
             goto switch_end_7;
         }
-#line 1376 "semantics/builtins.byn"
+#line 1377 "semantics/builtins.byn"
         if (byn_str_eq(p_name, BYN_STR("take", 4))) {
-#line 1376 "semantics/builtins.byn"
+#line 1377 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)77), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, true, INT64_C(0)})});
-#line 1376 "semantics/builtins.byn"
+#line 1377 "semantics/builtins.byn"
             goto switch_end_7;
         }
     switch_end_7:;
-#line 1339 "semantics/builtins.byn"
+#line 1340 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1383 "semantics/builtins.byn"
-    if ((t19 == ((byn_semantics_TypeKind)18))) {
 #line 1384 "semantics/builtins.byn"
-        t41 = byn_semantics__builtinKindOf(l0_i);
+    if ((t19 == ((byn_semantics_TypeKind)18))) {
 #line 1385 "semantics/builtins.byn"
+        t41 = byn_semantics__builtinKindOf(l0_i);
+#line 1386 "semantics/builtins.byn"
         if ((t41 == ((byn_semantics_BuiltinKind)0))) {
-#line 1386 "semantics/builtins.byn"
+#line 1387 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("reset", 5))) {
-#line 1386 "semantics/builtins.byn"
+#line 1387 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)68), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
             }
-#line 1385 "semantics/builtins.byn"
+#line 1386 "semantics/builtins.byn"
             goto switch_end_8;
         }
-#line 1392 "semantics/builtins.byn"
+#line 1393 "semantics/builtins.byn"
         if ((t41 == ((byn_semantics_BuiltinKind)1))) {
-#line 1394 "semantics/builtins.byn"
+#line 1395 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("append", 6))) {
-#line 1396 "semantics/builtins.byn"
+#line 1397 "semantics/builtins.byn"
                 t42 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1394 "semantics/builtins.byn"
+#line 1395 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)69), t42, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1394 "semantics/builtins.byn"
+#line 1395 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1401 "semantics/builtins.byn"
-            if (byn_str_eq(p_name, BYN_STR("appendRepeated", 14))) {
-#line 1404 "semantics/builtins.byn"
-                t43 = byn_semantics__prim(((byn_semantics_PrimitiveKind)13));
-#line 1404 "semantics/builtins.byn"
-                t44 = byn_semantics__t9Two(BYN_STR("rune", 4), t43, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1402 "semantics/builtins.byn"
+            if (byn_str_eq(p_name, BYN_STR("appendRepeated", 14))) {
+#line 1405 "semantics/builtins.byn"
+                t43 = byn_semantics__prim(((byn_semantics_PrimitiveKind)13));
+#line 1405 "semantics/builtins.byn"
+                t44 = byn_semantics__t9Two(BYN_STR("rune", 4), t43, BYN_STR("by", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+#line 1403 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)70), t44, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1401 "semantics/builtins.byn"
+#line 1402 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1408 "semantics/builtins.byn"
-            if (byn_str_eq(p_name, BYN_STR("insert", 6))) {
-#line 1411 "semantics/builtins.byn"
-                t45 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
-#line 1411 "semantics/builtins.byn"
-                t46 = byn_semantics__t9Two(BYN_STR("text", 4), t45, BYN_STR("at", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
 #line 1409 "semantics/builtins.byn"
+            if (byn_str_eq(p_name, BYN_STR("insert", 6))) {
+#line 1412 "semantics/builtins.byn"
+                t45 = byn_semantics__prim(((byn_semantics_PrimitiveKind)14));
+#line 1412 "semantics/builtins.byn"
+                t46 = byn_semantics__t9Two(BYN_STR("text", 4), t45, BYN_STR("at", 2), byn_semantics__prim(((byn_semantics_PrimitiveKind)3)));
+#line 1410 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)71), t46, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1408 "semantics/builtins.byn"
+#line 1409 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1415 "semantics/builtins.byn"
+#line 1416 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("copy", 4))) {
-#line 1415 "semantics/builtins.byn"
+#line 1416 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)39), byn_semantics__t9One(BYN_STR("to", 2), byn_semantics__builtinType(((byn_semantics_BuiltinKind)0))), p_type, false, INT64_C(0)})});
-#line 1415 "semantics/builtins.byn"
+#line 1416 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1421 "semantics/builtins.byn"
+#line 1422 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("finish", 6))) {
-#line 1421 "semantics/builtins.byn"
+#line 1422 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)73), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
-#line 1421 "semantics/builtins.byn"
+#line 1422 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1426 "semantics/builtins.byn"
+#line 1427 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("clear", 5))) {
-#line 1426 "semantics/builtins.byn"
+#line 1427 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)74), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), true, INT64_C(0)})});
-#line 1426 "semantics/builtins.byn"
+#line 1427 "semantics/builtins.byn"
                 goto switch_end_9;
             }
-#line 1432 "semantics/builtins.byn"
+#line 1433 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("take", 4))) {
-#line 1432 "semantics/builtins.byn"
+#line 1433 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)78), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, true, INT64_C(0)})});
-#line 1432 "semantics/builtins.byn"
+#line 1433 "semantics/builtins.byn"
                 goto switch_end_9;
             }
         switch_end_9:;
-#line 1392 "semantics/builtins.byn"
+#line 1393 "semantics/builtins.byn"
             goto switch_end_8;
         }
-#line 1439 "semantics/builtins.byn"
+#line 1440 "semantics/builtins.byn"
         if ((t41 == ((byn_semantics_BuiltinKind)5))) {
-#line 1440 "semantics/builtins.byn"
+#line 1441 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("write", 5))) {
-#line 1442 "semantics/builtins.byn"
+#line 1443 "semantics/builtins.byn"
                 t47 = byn_semantics__t9One(BYN_STR("text", 4), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)));
-#line 1440 "semantics/builtins.byn"
+#line 1441 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)86), t47, byn_semantics__prim(((byn_semantics_PrimitiveKind)15)), false, INT64_C(0)})});
             }
-#line 1439 "semantics/builtins.byn"
+#line 1440 "semantics/builtins.byn"
             goto switch_end_8;
         }
-#line 1446 "semantics/builtins.byn"
+#line 1447 "semantics/builtins.byn"
         if ((t41 == ((byn_semantics_BuiltinKind)6))) {
-#line 1447 "semantics/builtins.byn"
+#line 1448 "semantics/builtins.byn"
             if (byn_str_eq(p_name, BYN_STR("readAll", 7))) {
-#line 1447 "semantics/builtins.byn"
+#line 1448 "semantics/builtins.byn"
                 return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)87), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), byn_semantics__prim(((byn_semantics_PrimitiveKind)14)), false, INT64_C(0)})});
             }
-#line 1446 "semantics/builtins.byn"
+#line 1447 "semantics/builtins.byn"
             goto switch_end_8;
         }
-#line 1452 "semantics/builtins.byn"
+#line 1453 "semantics/builtins.byn"
         return ((bynt_opt_semantics__BuiltinMethod){0});
     switch_end_8:;
-#line 1383 "semantics/builtins.byn"
+#line 1384 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1454 "semantics/builtins.byn"
+#line 1455 "semantics/builtins.byn"
     if ((t19 == ((byn_semantics_TypeKind)4))) {
-#line 1455 "semantics/builtins.byn"
-        if ((byn_str_eq(p_name, BYN_STR("take", 4)) && byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_28, 1461))))) {
-#line 1455 "semantics/builtins.byn"
+#line 1456 "semantics/builtins.byn"
+        if ((byn_str_eq(p_name, BYN_STR("take", 4)) && byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_28, 1462))))) {
+#line 1456 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)79), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, true, INT64_C(0)})});
         }
-#line 1454 "semantics/builtins.byn"
+#line 1455 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1463 "semantics/builtins.byn"
+#line 1464 "semantics/builtins.byn"
     if ((t19 == ((byn_semantics_TypeKind)26))) {
-#line 1465 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("floor", 5))) {
 #line 1466 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("floor", 5))) {
+#line 1467 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)103), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, false, INT64_C(0)})});
-#line 1465 "semantics/builtins.byn"
+#line 1466 "semantics/builtins.byn"
             goto switch_end_10;
         }
-#line 1467 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("ceiling", 7))) {
 #line 1468 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("ceiling", 7))) {
+#line 1469 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)104), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, false, INT64_C(0)})});
-#line 1467 "semantics/builtins.byn"
+#line 1468 "semantics/builtins.byn"
             goto switch_end_10;
         }
-#line 1469 "semantics/builtins.byn"
-        if (byn_str_eq(p_name, BYN_STR("rounded", 7))) {
 #line 1470 "semantics/builtins.byn"
+        if (byn_str_eq(p_name, BYN_STR("rounded", 7))) {
+#line 1471 "semantics/builtins.byn"
             return ((bynt_opt_semantics__BuiltinMethod){true, ((bynt_semantics__BuiltinMethod){((byn_semantics_BuiltinMember)105), ((bynt_list_semantics__BuiltinParameter){NULL, 0, 0, byn_context}), p_type, false, INT64_C(0)})});
-#line 1469 "semantics/builtins.byn"
+#line 1470 "semantics/builtins.byn"
             goto switch_end_10;
         }
     switch_end_10:;
-#line 1463 "semantics/builtins.byn"
+#line 1464 "semantics/builtins.byn"
         goto switch_end_2;
     }
-#line 1472 "semantics/builtins.byn"
+#line 1473 "semantics/builtins.byn"
     return ((bynt_opt_semantics__BuiltinMethod){0});
 switch_end_2:;
-#line 1474 "semantics/builtins.byn"
+#line 1475 "semantics/builtins.byn"
     return ((bynt_opt_semantics__BuiltinMethod){0});
 }
 #line 75312 "main.c"
 
 bool byn_semantics__hasMethod(bynt_semantics__Ctx* p_c, int64_t p_type, byn_str p_name) {
     bynt_opt_semantics__BuiltinMethod t0 = {0};
-#line 1479 "semantics/builtins.byn"
+#line 1480 "semantics/builtins.byn"
     t0 = byn_semantics__method(&(*p_c), p_type, p_name);
-#line 1479 "semantics/builtins.byn"
+#line 1480 "semantics/builtins.byn"
     return ((!(!t0.has)) || ((p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)6))) && (byn_str_eq(p_name, BYN_STR("readAllBytes", 12)) || byn_str_eq(p_name, BYN_STR("read", 4)))));
 }
 #line 75321 "main.c"
 
 bynt_list_str byn_semantics__t9Candidates(void) {
     bynt_list_str t0 = {0};
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     t0 = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("length", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("bytes", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("isEmpty", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("runeCount", 9));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("isAscii", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("runes", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("utf16", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("lines", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("value", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("copy", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("startsWith", 10));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("endsWith", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("contains", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("position", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("lastPosition", 12));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("count", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("trimmed", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("equals", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("lowercased", 10));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("uppercased", 10));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("replaced", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("repeated", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("padded", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("parts", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("skip", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("takeLast", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("joined", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("span", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("mutableSpan", 11));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("clear", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("removeLast", 10));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("replace", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("sort", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("tryGet", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("slot", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("remove", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("reset", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("append", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("appendRepeated", 14));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("insert", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("finish", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("view", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("take", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("write", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("readAll", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("readAllBytes", 12));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("name", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("ordinal", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("exitCode", 8));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("stdout", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("stderr", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("message", 7));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("radix", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("debug", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("width", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("fill", 4));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("align", 5));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     (void)bynh_add_list_str(&t0, BYN_STR("digits", 6));
-#line 1483 "semantics/builtins.byn"
+#line 1484 "semantics/builtins.byn"
     return t0;
 }
 #line 75446 "main.c"
@@ -75452,43 +75452,43 @@ bynt_list_str byn_semantics__names(bynt_semantics__Ctx* p_c, int64_t p_t) {
     bynt_opt_semantics__PropertyResult t4 = {0};
     bynt_opt_semantics__BuiltinMethod t5 = {0};
     bool t6 = {0};
-#line 1495 "semantics/builtins.byn"
+#line 1496 "semantics/builtins.byn"
     l0_result = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
     t2 = byn_semantics__t9Candidates();
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
     t3 = INT64_C(0);
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
     for (;;) {
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
         if ((!(t3 < t2.len))) {
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
             goto break_1;
         }
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
         l1_n = t2.ptr[t3];
-#line 1497 "semantics/builtins.byn"
+#line 1498 "semantics/builtins.byn"
         t4 = byn_semantics__builtinProperty(&(*p_c), p_t, l1_n);
-#line 1497 "semantics/builtins.byn"
+#line 1498 "semantics/builtins.byn"
         t6 = (!(!t4.has));
-#line 1497 "semantics/builtins.byn"
+#line 1498 "semantics/builtins.byn"
         if ((!t6)) {
-#line 1497 "semantics/builtins.byn"
+#line 1498 "semantics/builtins.byn"
             t5 = byn_semantics__method(&(*p_c), p_t, l1_n);
-#line 1497 "semantics/builtins.byn"
+#line 1498 "semantics/builtins.byn"
             t6 = (!(!t5.has));
         }
-#line 1497 "semantics/builtins.byn"
-        if (t6) {
 #line 1498 "semantics/builtins.byn"
+        if (t6) {
+#line 1499 "semantics/builtins.byn"
             (void)bynh_add_list_str(&l0_result, l1_n);
         }
     continue_2:;
-#line 1496 "semantics/builtins.byn"
+#line 1497 "semantics/builtins.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 1501 "semantics/builtins.byn"
+#line 1502 "semantics/builtins.byn"
     return l0_result;
 }
 #line 75495 "main.c"
@@ -75496,53 +75496,53 @@ break_1:;
 bool byn_semantics__t9IsUnique(bynt_semantics__Ctx* p_c, int64_t p_t) {
     int64_t l0_i = {0};
     byn_semantics_TypeKind t1 = {0};
-#line 1507 "semantics/builtins.byn"
-    l0_i = byn_semantics__typeIndex(p_t);
 #line 1508 "semantics/builtins.byn"
+    l0_i = byn_semantics__typeIndex(p_t);
+#line 1509 "semantics/builtins.byn"
     t1 = byn_semantics__kindOf(p_t);
-#line 1509 "semantics/builtins.byn"
+#line 1510 "semantics/builtins.byn"
     if ((((t1 == ((byn_semantics_TypeKind)8)) || (t1 == ((byn_semantics_TypeKind)9))) || (t1 == ((byn_semantics_TypeKind)10)))) {
-#line 1509 "semantics/builtins.byn"
+#line 1510 "semantics/builtins.byn"
         return true;
-#line 1509 "semantics/builtins.byn"
+#line 1510 "semantics/builtins.byn"
         goto switch_end_1;
     }
-#line 1510 "semantics/builtins.byn"
+#line 1511 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)18))) {
-#line 1510 "semantics/builtins.byn"
+#line 1511 "semantics/builtins.byn"
         return (byn_semantics__builtinKindOf(l0_i) == ((byn_semantics_BuiltinKind)1));
-#line 1510 "semantics/builtins.byn"
+#line 1511 "semantics/builtins.byn"
         goto switch_end_1;
     }
-#line 1511 "semantics/builtins.byn"
+#line 1512 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)11))) {
-#line 1511 "semantics/builtins.byn"
-        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_28, 1511)));
-#line 1511 "semantics/builtins.byn"
+#line 1512 "semantics/builtins.byn"
+        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).untrustedTypes, (int64_t)l0_i, false, byn_file_28, 1512)));
+#line 1512 "semantics/builtins.byn"
         goto switch_end_1;
     }
-#line 1512 "semantics/builtins.byn"
+#line 1513 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)4))) {
-#line 1512 "semantics/builtins.byn"
-        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_28, 1512)));
-#line 1512 "semantics/builtins.byn"
+#line 1513 "semantics/builtins.byn"
+        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_28, 1513)));
+#line 1513 "semantics/builtins.byn"
         goto switch_end_1;
     }
-#line 1513 "semantics/builtins.byn"
+#line 1514 "semantics/builtins.byn"
     if ((t1 == ((byn_semantics_TypeKind)16))) {
-#line 1513 "semantics/builtins.byn"
-        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1513)).value);
-#line 1513 "semantics/builtins.byn"
-        goto switch_end_1;
-    }
 #line 1514 "semantics/builtins.byn"
-    if ((t1 == ((byn_semantics_TypeKind)12))) {
-#line 1514 "semantics/builtins.byn"
-        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1514)).element);
+        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_28, 1514)).value);
 #line 1514 "semantics/builtins.byn"
         goto switch_end_1;
     }
 #line 1515 "semantics/builtins.byn"
+    if ((t1 == ((byn_semantics_TypeKind)12))) {
+#line 1515 "semantics/builtins.byn"
+        return byn_semantics__t9IsUnique(&(*p_c), (*bynh_at_list_semantics__ArrayData((*p_c).arrayTypes, (int64_t)l0_i, false, byn_file_28, 1515)).element);
+#line 1515 "semantics/builtins.byn"
+        goto switch_end_1;
+    }
+#line 1516 "semantics/builtins.byn"
     return false;
 switch_end_1:;
 }
