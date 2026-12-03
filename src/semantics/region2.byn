@@ -356,7 +356,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             || builtin == .utf8TryDecode
             || builtin == .utf8DecodeReplace
             || builtin == .hexEncode
-            || builtin == .envGet || builtin == .fsRealPath
+            || builtin == .envGet || builtin == .fsRealPath || builtin == .rtInternalExecutablePath
             || builtin == .pathRelative
             || builtin == .pathFileName
             || builtin == .pathDirectoryName
@@ -512,6 +512,7 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .hexDecode
     or .envGet
     or .fsRealPath
+    or .rtInternalExecutablePath
     or .symbolIntern
     or .pathRelative
     or .pathFileName
