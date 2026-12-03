@@ -23,15 +23,19 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
    gives up, and 1.5 s plus that 200 ms poll leaves 300 ms of R6's 2 s.
 2. **Depth is handed down, not guessed.** The runtime reads `BAYAN_INTERRUPT_DEPTH` once, at its first spawn of any
    kind. Every child the runtime starts gets `BAYAN_INTERRUPT_DEPTH` set to the parent's depth + 1,
-   replacing any value inherited. The process tree is not walked.
-3. **Clamped.** A missing, empty, non-decimal or negative value is depth 0; a value above 5 is 5. A bad value
-   never refuses a spawn or prints anything.
+   replacing any value inherited or given in an explicit `env:` map. The process tree is not walked.
+3. **Clamped.** The value is read as ASCII digits only. A missing or empty value, or one holding any other
+   character (a sign, a space), is depth 0; a run of digits above 5, of any length, is 5 (no integer overflow:
+   more than one significant digit already means 5). Leading zeros are allowed. A bad value never refuses a spawn
+   or prints anything.
 4. **Only Bayān levels count.** A non-Bayān program between two Bayān levels passes the variable through unchanged
    (it inherits the environment), so the Bayān program below it still has a greater depth than the one above.
    A non-Bayān program that clears its environment resets the count to 0 below it; outside R6, as with leaving the
    group.
 5. **POSIX only.** Windows ends a timed child's tree with its Job Object (decision 016 item 6) and has no grace; the
-   variable is still set for children there, so a POSIX run below a Windows-started tool is unaffected.
+   variable is still set for children there, so a POSIX run below a Windows-started tool is unaffected. This
+   replaces decision 016 item 6's "adds no environment variable"; a wp1 runtime test (T6) checks the child sees
+   it.
 6. **PDEATHSIG stays SIGKILL** on every timed spawn on Linux (decision 016 item 4), and the 029 tests check the
    signal number, so an ignored SIGTERM can never be what the child gets.
 
@@ -54,6 +58,13 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
   more, and the parent then kills first. The R6 acceptance runs on the CI hosts measure it; a miss is a stop for a
   decision, not a quiet change of numbers.
 - **Environment cleared** by a non-Bayān level: the count restarts at 0 below it (item 4).
+- **Second signal.** A second signal during the grace SIGKILLs at once at every level that receives it (decision
+  016): the user asked for force, so the depth ordering is skipped, and a SIGTERM-ignoring process two Bayān levels
+  down can outlive it on macOS (on Linux PDEATHSIG ends it when it leads its group). R6's acceptance uses one
+  signal.
+- **Acceptance at depth 0.** The worst case (1.5 s grace + 200 ms poll = 1.7 s of R6's 2 s) is measured only when
+  the driver under test runs at depth 0: T9's harness starts it with `BAYAN_INTERRUPT_DEPTH` removed from its
+  environment.
 
 ## Rejected
 - (a) One fixed grace: leaves a SIGTERM-ignoring server inside a test running after Ctrl-C, a common case.
@@ -72,7 +83,11 @@ and `my-server`, in a group of its own, runs on. On Linux `PR_SET_PDEATHSIG` (SI
   a group id.
 - Spec 020 R4: `BAYAN_INTERRUPT_DEPTH` joins the allow-list (an `env` row in `scripts/selfhost/result-cache.tsv`,
   added by 029 T5) and is hashed into the key like any allow-listed
-  variable, because a unit whose environment lacked it would reset to depth 0. Its value is fixed for a given
-  invocation chain, so keys stay stable; R18 gains its mutation test.
+  variable, because a unit whose environment lacked it would reset to depth 0. The value hashed is the one the
+  unit's process receives: the clamped depth of the process that starts it, plus 1 (item 2 overrides an explicit
+  `env:`, so the tool cannot hash the value it passes). Entry paths that start `bayan test` at different depths
+  (`scripts/test.sh` from a shell at 0, a Bayān tool at 1 or more) keep separate entries: fewer hits, never a
+  wrong one. R18 gains its mutation test. Moving the name to R4's delivered-not-hashed exception instead (one
+  entry for all paths) is a 020 spec change, asked of the owner; hashing is the conservative choice meanwhile.
 - Every program that starts a child now passes one extra environment variable to it; programs that print their
   whole environment show it. The progress log names this.
