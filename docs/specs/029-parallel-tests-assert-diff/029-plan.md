@@ -72,7 +72,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
      reaped it just before the signal), and `kill(-g, 0)` each reaped one; an entry is done when its leader is reaped
      and `kill(-g, 0)` fails with `ESRCH`. Reaping in the handler cannot race the main thread: the handler never
      returns;
-  3. when the grace ends (`max(200 ms, 1800 ms − 100 ms × depth)`, decision 2026-12-03-017), or at once when `sigpending` shows another forwarded signal (a supervisor's
+  3. when the grace ends (`max(150 ms, 1500 ms − 300 ms × depth)`, decision 2026-12-03-017), or at once when `sigpending` shows another forwarded signal (a supervisor's
      SIGINT then SIGTERM), `kill(-g, SIGKILL)` each entry not done, then poll as in step 2 for at most 200 ms more; no wait in the handler blocks;
   4. restore `SIG_DFL` for `sig`, unblock it, `raise(sig)`.
 
@@ -211,7 +211,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
 - **Outside R6** (decision 2026-12-03-016): on macOS, a parent killed with SIGKILL (a worker killed by OOM) leaves
   its timed children running until their timeouts, and on Linux it leaves their non-leader group members; a process
   left in a group after its leader was reaped in the normal course; a non-Bayān child that leaves its group.
-- **Grace across levels** (N2, resolved by decision 2026-12-03-017; past 16 Bayān levels, or when load eats the 100 ms margin per level, the old race returns): every level counts its grace from its own receipt, and a child level receives
+- **Grace across levels** (N2, resolved by decision 2026-12-03-017; past 5 Bayān levels, or when load eats the 300 ms margin per level, the old race returns): every level counts its grace from its own receipt, and a child level receives
   the signal a few ms after its parent, so the parent's SIGKILL reaches a forwarding child before that child sends
   its own SIGKILL. A process two or more levels down that ignores SIGTERM then survives the SIGKILL pass.
 - **drvfs lock detection**: when `statfs` is unknown, treat the lock as not holding (Q4, conservative).
@@ -280,5 +280,5 @@ Law candidates:
   - **(c) Return to the record (decision 015 item 4).** One process sees every group and stops them all first; it
     brings back the run-kind, reuse and depth limits 016 removed.
 
-  Owner (2026-12-03): (b), with the depth handed down by the runtime in `BAYAN_INTERRUPT_DEPTH` (clamped 0–16; a
+  Owner (2026-12-03): (b), with the depth handed down by the runtime in `BAYAN_INTERRUPT_DEPTH` (clamped 0–5; a
   missing or bad value is 0) instead of read from the process tree. Decision 2026-12-03-017.
