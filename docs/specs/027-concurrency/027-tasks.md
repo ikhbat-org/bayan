@@ -60,19 +60,19 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   (line 164) exist; no `parse/` expected file changes — after: T7
 - [x] T9 Dump the new nodes — files: `src/parser/dump.byn`, `src/parser/dump2.byn` — covers: R2, R3, R6, R7 — done
   when: each new node prints in the parse dump; existing `parse/` files unchanged — after: T8
-- [ ] T10 `scope` and `shield` statements — files: `src/parser/stmts.byn` (`parseStatement`, line 57;
+- [x] T10 `scope` and `shield` statements — files: `src/parser/stmts.byn` (`parseStatement`, line 57;
   `matchingClose`, line 638), `tests/cases/parse/scope-forms.{byn,ast}` (new) — covers: R2, R4, R5, R6b, R7, D6 —
   done when: both keywords parse before `{` and `( … ) {`; `scope(x)` and `shield(x)` stay call statements — after: T9
-- [ ] T11 `shield` case — files: `tests/cases/parse/shield-forms.{byn,ast}` (new) — covers: R7 — done when: recorded
+- [x] T11 `shield` case — files: `tests/cases/parse/shield-forms.{byn,ast}` (new) — covers: R7 — done when: recorded
   and read against R7 — after: T10
-- [ ] T12 `spawn` expression — files: `src/parser/exprs.byn` (`parsePrefixed`, line 310),
+- [x] T12 `spawn` expression — files: `src/parser/exprs.byn` (`parsePrefixed`, line 310),
   `tests/cases/parse/spawn-expression.{byn,ast}` (new) — covers: R3, D6 — done when: `spawn` before a name on the same
   line (`breaksLine`, `src/parser/recover.byn:79`) is a spawn; `return spawn` then a newline returns an identifier —
   after: T9
-- [ ] T13 Contextual names case — files: `tests/cases/parse/contextual-scope-spawn-shield-names.{byn,ast}` (new) —
+- [x] T13 Contextual names case — files: `tests/cases/parse/contextual-scope-spawn-shield-names.{byn,ast}` (new) —
   covers: D6 — done when: identifiers named `scope`, `spawn`, `shield`, `return spawn` before a newline and the calls
   `scope(x)`, `shield(x)` parse as before; `parse/contextual-keywords.ast` unchanged — after: T10, T12
-- [ ] T14 `defer canceling` — files: `src/parser/stmts2.byn` (`parseDefer`, lines 143, 157),
+- [x] T14 `defer canceling` — files: `src/parser/stmts2.byn` (`parseDefer`, lines 143, 157),
   `tests/cases/parse/defer-canceling.{byn,ast}` (new) — covers: R6, D3 — done when: `canceling` after `defer` is
   contextual; `parse/defer-family.ast` unchanged — after: T9
 - [ ] T15 Register BYN1081 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1081.md` (new) — covers: R14, D6 —
