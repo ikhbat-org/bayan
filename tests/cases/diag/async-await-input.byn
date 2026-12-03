@@ -1,0 +1,8 @@
+// `async` and `await` report BYN1081; `actor`, another reserved word, keeps BYN0012.
+i64 fetch() => 1
+
+void main() {
+    let async = fetch()
+    let r = await fetch()
+    let actor = 3
+}

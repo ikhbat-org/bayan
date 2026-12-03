@@ -69,6 +69,7 @@ public enum ParseCode {
     pointerOutsideExtern
     compactFormatSpec
     statementAttribute
+    asyncAwaitInput // target: 19xx input form
     duplicateDeclaration
     refThisNotFirst
     requiresMixesFields
@@ -142,6 +143,7 @@ string codeText(ParseCode code) => code switch {
     .pointerOutsideExtern       => "BYN1067",
     .compactFormatSpec          => "BYN1068",
     .statementAttribute         => "BYN1069",
+    .asyncAwaitInput            => "BYN1081",
     .duplicateDeclaration       => "BYN2006",
     .refThisNotFirst            => "BYN2117",
     .requiresMixesFields        => "BYN3218",
@@ -216,6 +218,7 @@ string messageFormat(ParseCode code) => code switch {
     .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations",
     .compactFormatSpec => "`{0}` is an input form; write `{1}`",
     .statementAttribute => "attribute `{0}` is not allowed before a statement",
+    .asyncAwaitInput => "`{0}` is not Bayān; run work at once with `scope {{ spawn … }}` and `join()`",
     .duplicateDeclaration => "`{0}` is declared twice",
     .refThisNotFirst => "`ref this` must be the first parameter",
     .requiresMixesFields => "this `requires` reads `it` and other fields",
