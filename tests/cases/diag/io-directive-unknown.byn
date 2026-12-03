@@ -1,0 +1,5 @@
+#:io threads
+// `#:io threads` is not an `Io` choice: BYN1083.
+void main() {
+    print("hi")
+}

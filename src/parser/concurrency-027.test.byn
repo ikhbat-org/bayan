@@ -45,6 +45,27 @@ test "parser 027: `#:io` sets the compilation unit's mode, which is absent witho
     assert t027ModeOf("void main() {}\n") == "absent"
 }
 
+test "parser 027: `#:io threaded` reports BYN1082 and another word BYN1083, at the first directive only" {
+    var threaded = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threaded\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref threaded)
+    assert t3Diags(ref threaded) == " [BYN1082 0+13 `#:io threaded` is now `#:io evented`]"
+    var threads = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threads\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref threads)
+    assert t3Diags(ref threads) == " [BYN1083 0+12 `#:io threads` is not an `Io` choice; write `evented` or `blocking`]"
+    var bare = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref bare)
+    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io ` is not an `Io` choice; write `evented` or `blocking`]"
+    var two = Parser.create(
+        lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io blocking\n#:io threaded\n")), by: Keywords.build()),
+    )
+    let unit = parseCompilationUnit(ref two)
+    assert t3Diags(ref two) == ""
+    assert unit.ioDirectives.length == 2 && unit.ioDirectives[1].start == 14
+    var good = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io evented\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref good)
+    assert t3Diags(ref good) == ""
+}
+
 test "parser 027: the dump writes scope, shield, spawn and defer canceling" {
     // Offsets: limit 0, cancel 6, src 13, timeout 17, d 25, f 27, x 29.
     var p = Parser.create(
