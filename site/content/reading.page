@@ -132,11 +132,10 @@ let shown = name ?? "nobody"</code></pre>
 <p>A <code>requires</code> clause is a rule a value must meet to exist. It is checked when the value is built, in every build mode. Building such a type can fail, so you write <code>try</code> or <code>catch</code>, and the error is <code>ValidationError&lt;Box&gt;</code>. A literal that breaks a rule is rejected at compile time. See <a href="features.html#requires">What makes Bayan different</a> for a complete program.</p>
 
 <h3 id="units">Units</h3>
-<note>Planned: not in the compiler yet. <code>unit</code> declarations do not parse today.</note>
-<pre><code class="byn">unit Seconds(s): i64
-unit Millis(ms) = Seconds / 1000
+<pre><code class="byn">unit Grams(g): i64
+unit Kilograms(kg) = 1000 g
 
-let t = 2s + 500ms             // Millis 2500</code></pre>
+let t = 2s + 500ms             // Milliseconds 2500</code></pre>
 <p>A unit is a number type with a name and a literal suffix. Adding seconds to grams is a compile error. Conversion to a finer unit is automatic; to a coarser one names its rounding: <code>t.floor&lt;Seconds&gt;()</code>. A bare <code>0</code> never takes a unit. Units cost nothing at run time. <code>type distinct UserId = i64</code> is the same idea without arithmetic and works today: <code>type distinct Qty = i32 requires it &gt; 0</code>.</p>
 
 <h2 id="attributes">Attributes and reasons</h2>
