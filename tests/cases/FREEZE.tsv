@@ -9,7 +9,7 @@ cases	lex	20100
 cases	manifest	21
 cases	new	3
 cases	out	3
-cases	parse	935
+cases	parse	930
 cases	run	413
 cases	sem	6350
 cases	style	22
@@ -48633,13 +48633,11 @@ file	aa209a5facfde81c0a521c0556cac00cb590a614	tests/cases/parse/catch-switch.ast
 file	5a0fd2a88d86bf62e0bec5700f20cd3ed2aebafc	tests/cases/parse/clauses-line-start.ast
 file	cf27830a8bd013a19f78289639d99a8bbd898f6c	tests/cases/parse/collection-literals.ast
 file	a70e69129f5abbe5589c251de5a2a5f59c3035e7	tests/cases/parse/contextual-keywords.ast
-file	bdb6d82dc0a1145a0aa7dfd2cc9654524fca846e	tests/cases/parse/contextual-scope-spawn-shield-names.ast
 file	655843aa8f8a6d35b2572be10299f1f00dd8648a	tests/cases/parse/control-flow-bare.ast
 file	dabca3a1bc1369780cbab720c107c46e95fb1899	tests/cases/parse/control-flow-brace-gate.ast
 file	0e0e04c107ab90687b7a79b1b77029f5184cc3a5	tests/cases/parse/control-flow-same-line.ast
 file	e1a1fe7938f64a4dbb1c735a96ce75d64cc08598	tests/cases/parse/data-enums.ast
 file	3481416168cefb62c34de1b905283e4a4054ea34	tests/cases/parse/declarations.ast
-file	f049eba0c5b33cee99b7f12df16d9ba8d14ac6cc	tests/cases/parse/defer-canceling.ast
 file	4e73b72dcad2db21d0664856a03ed12f518ce782	tests/cases/parse/defer-family.ast
 file	009df54e4af0604c83ad1474f63eb31b88805726	tests/cases/parse/dyn-types.ast
 file	08f24a3df067b7eb58b5d028127ebf4f7928fbec	tests/cases/parse/effect-alias.ast
@@ -48679,9 +48677,6 @@ file	245ea1957fed77eaf6ebb58cc67cc8a3286d9a98	tests/cases/parse/requires-bare-co
 file	e04fa99b76e0eb35da3405bc5ef73433f351de33	tests/cases/parse/requires-rules.ast
 file	6750a3a76842c06ba092ded0b3708b3fc3bee334	tests/cases/parse/requires.ast
 file	7f751ebbce21ca804d8018f650343e68e2aed4ec	tests/cases/parse/rest-params.ast
-file	6598a5b60fff3282dfd36a474f7f7b803a4ec17e	tests/cases/parse/scope-forms.ast
-file	9e97182438c97811170c4cf256901904572a65d5	tests/cases/parse/shield-forms.ast
-file	c67db6ce0df413a80fd69954616be53f737cedf5	tests/cases/parse/spawn-expression.ast
 file	73826b4e04c656731caa9b60bc4c8846c06853f0	tests/cases/parse/statements.ast
 file	75739430b9c4647b045534a18651bc84e4f7bbc9	tests/cases/parse/struct-literal-colon.ast
 file	22c89f866cf8037e1675268c875a15c3822c6be9	tests/cases/parse/struct-literal-unicode-upper.ast
