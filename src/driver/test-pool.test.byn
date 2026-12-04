@@ -158,13 +158,13 @@ test "pool: the progress line names every running block, cut to the terminal wid
     deleteWorkDir(dir)
     assert(running.length == 2 && running[0] == "d" && running[1] == "w".repeated(60))
     let style = DStyle { width: 40 }
-    var p = start(style, by: false, through: false, for: "", after: 0)
+    var p = start(style, by: false, through: false, for: "")
     assert p.off
     progressRename(ref p, by: in style, to: $"testing {running.joined(by: ", ")}")
     assert(p.shown && p.phase == $"testing d, {"w".repeated(23)}…")
     progressRename(ref p, by: in style, to: "testing d")
     assert(p.phase == "testing d" && p.frame == 2)
-    var a = start(DStyle { ascii: true, width: 40 }, by: false, through: false, for: "", after: 0)
+    var a = start(DStyle { ascii: true, width: 40 }, by: false, through: false, for: "")
     progressRename(ref a, by: in DStyle { ascii: true, width: 40 }, to: "testing a")
     progressRename(ref a, by: in DStyle { ascii: true, width: 40 }, to: "testing b")
     assert(a.phase == "testing a" && a.frame == 1)
