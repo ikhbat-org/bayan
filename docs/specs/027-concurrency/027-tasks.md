@@ -332,9 +332,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T89 Bounded stream and capacity trap — files: `tests/cases/run/channel-streaming-bounded.{byn,stdout}` (new),
   `tests/cases/run/channel-capacity-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers: R9 — done when: the
   channel holds at most `capacity` items; a runtime capacity of 0 traps — after: T86
-- [ ] T90 BYN3217 live — files: `src/semantics/region2.byn`, `tests/cases/diag/channel-borrowed-item.{byn,diag}`
+- [x] T90 BYN3217 live — files: `src/semantics/region2.byn`, `tests/cases/diag/channel-borrowed-item.{byn,diag}`
   (new) — covers: R1, R9 — done when: a borrowed `T` in `Channel<T>` reports BYN3217 — after: T50
-- [ ] T91 BYN3217 message and page — files: `src/semantics/codes.byn` (`.borrowCrossesFiber`, line 499),
+- [x] T91 BYN3217 message and page — files: `src/semantics/codes.byn` (`.borrowCrossesFiber`, line 499),
   `docs/diagnostics/BYN3217.md` — covers: R9, R14 — done when: a channel message; the page's reserved text replaced
   with the live rule; case `diag/channel-borrowed-item` (T90) — lands with: T90
 - [ ] T92 No optional channel item — files: `src/semantics/typeresolve.byn` (`.nestedOptional`),
@@ -352,10 +352,10 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   deterministic scheduler on a virtual clock behind the clock hook; all parked with no timer panics with the Blocking
   text; `provide io: X { }` runs its block on a new scheduler and resumes the outer one after it; Windows converts the
   thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93
-- [ ] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
+- [x] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
   `tests/cases/diag/provide-unknown-handler.{byn,diag}` (new) — covers: R12b — done when: `provide io:` takes an `Io`
   value; BYN6007's message lists `io` — after: T31
-- [ ] T97 BYN6007 message and page — files: `src/semantics/codes.byn` (`.unknownHandler`),
+- [x] T97 BYN6007 message and page — files: `src/semantics/codes.byn` (`.unknownHandler`),
   `docs/diagnostics/BYN6007.md` — covers: R12b, R14 — done when: both name `io`; case `diag/provide-unknown-handler`
   (T96) — lands with: T96
 - [ ] T98 `#:io` choice and the test runner's `Io.Simulated` — files: `src/emitter/cprint/program.byn`,

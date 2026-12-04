@@ -822,3 +822,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Breaks: BYN2606 reported by `bindCancelDefer` fails `no-fails`/`unsupported`; old help text fails both BYN2606 cases; no `deferDepth` fails `jump-out` and `try`; old BYN2610 message fails `jump-out`.
 - `diag/defer-` 7 passed; `src/semantics` test blocks 449 passed. `sem/` and `emit-c/` not run here (copies of the re-recorded `.diag` files there are stale; see the handoff's *Questions*).
 - Review fixes: the body is no longer dropped. It is bound as a `BErrdefer` marked in `Ctx.cancelErrdefers`, so flow, ownership and region walk it as a `defer failing` body, and the emitter skips it. `in` is gone from `bindCancelDefer`. `defer-canceling-unsupported` is deleted. New cases `defer-canceling-use-after-move` (BYN2781) and `defer-canceling-unassigned` (BYN2102); `defer-canceling-try` also reports BYN2604. `diag/defer-` 8 passed, semantics blocks 449. Break: empty block again → three `defer-canceling` cases fail.
+
+## 2026-12-04 — wlt1, spec 027 T90, T91, T96, T97
+`provide io:` takes an `Io` value; BYN6007 lists `io`; BYN3217 is live for a borrowed item in `Channel<T>` (`checkChannelItems` in `region2.byn`). Open: expected files of the `cli/`, `emit-c/` and `inputs/` cases that embed the new messages (the `cli/` run hung on wlt1); `BContext` has no `io` field for T98.
