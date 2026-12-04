@@ -105,6 +105,7 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
         byn_panic_print("panic in a panic handler: ", msg, len, file, line);
         fflush(stderr);
         byn_cov_flush_once();
+        byn_kill_all_children(); /* R12c: no streamed child outlives the abort */
         abort();
     }
     byn_panicking = true;
@@ -137,6 +138,7 @@ void byn_panic_resume(void) {
     byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
     fflush(stderr);
     byn_cov_flush_once();
+    byn_kill_all_children(); /* R12c: no streamed child outlives the abort */
     abort();
 }
 
