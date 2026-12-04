@@ -99,14 +99,16 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
 }
 
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
-    byn_stdout_flush();
     if (byn_panicking) {
+        byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
+        byn_stdout_flush();
         byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
         byn_panic_print("panic in a panic handler: ", msg, len, file, line);
         fflush(stderr);
         byn_cov_flush_once();
         abort();
     }
+    byn_stdout_flush();
     byn_panicking = true;
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
@@ -130,6 +132,7 @@ void byn_panic_resume(void) {
         longjmp(h->jump, 1);
     }
 #endif
+    byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if the hook or a flush never returns */
     void (*hook)(byn_panic_info) = byn_on_panic;
     byn_on_panic = NULL;
     if (hook) hook(byn_panic_now);
@@ -4390,12 +4393,21 @@ static int byn_resolve_program(const char* name, char** path) {
     return found;
 }
 
+/* One past the highest signal number; NSIG is not POSIX and macOS hides it under _POSIX_C_SOURCE. */
+#ifdef NSIG
+#define BYN_NSIG NSIG
+#else
+#define BYN_NSIG 65
+#endif
+
 /* posix_spawn has no portable working-directory action (`addchdir_np` is missing under -std=c11 on macOS and before
  * glibc 2.29), so a child with a directory is forked: the program is resolved here first (byn_resolve_program), then
  * the child moves its streams into place, changes directory and execs the resolved path,
  * reporting a failure before exec through a close-on-exec pipe; with `group` it first starts its own process group.
+ * With `defaults` (`Io.start`, spec 027 R10) every signal is blocked across the fork, and the child sets each
+ * disposition to SIG_DFL and empties its mask before exec, whatever we ignore, handle or block.
  * Returns 0 (`*pid` set) or an errno value. */
-static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, int in, int out, int err, pid_t* pid) {
+static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, bool defaults, int in, int out, int err, pid_t* pid) {
     char* file = NULL;
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
@@ -4407,17 +4419,32 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     }
     fcntl(report[0], F_SETFD, FD_CLOEXEC);
     fcntl(report[1], F_SETFD, FD_CLOEXEC);
+    /* Blocked across the fork, so no handler of ours runs in the child before its dispositions are reset. */
+    sigset_t all, none, old;
+    sigfillset(&all);
+    sigemptyset(&none);
+    if (defaults) sigprocmask(SIG_SETMASK, &all, &old);
     pid_t p = fork();
     if (p < 0) {
         int e = errno;
+        if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
         close(report[0]);
         close(report[1]);
         free(file);
         return e;
     }
     if (p == 0) {
+        if (defaults) {
+            struct sigaction dfl;
+            memset(&dfl, 0, sizeof dfl);
+            dfl.sa_handler = SIG_DFL;
+            sigemptyset(&dfl.sa_mask);
+            for (int sig = 1; sig < BYN_NSIG; sig++)
+                if (sig != SIGKILL && sig != SIGSTOP) sigaction(sig, &dfl, NULL); /* EINVAL past the last: harmless */
+        }
         if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0 && chdir(dir) == 0) {
             environ = envp;
+            if (defaults) sigprocmask(SIG_SETMASK, &none, NULL);
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
             execvp(file, argv);
         }
@@ -4426,6 +4453,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)put;
         _exit(127);
     }
+    if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
     close(report[1]);
     free(file);
     int e = 0;
@@ -4442,13 +4470,11 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
 }
 #endif
 
-uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_process* out, int64_t* detail, byn_alloc* alloc) {
-    return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
-}
-
-uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
-                         int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
-                         int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+/* `Io.run`'s and `Io.start`'s refusals before any lookup: an empty program or one with a NUL is `notFound`, a NUL in an
+ * argument `other`; a directory or variable that cannot be passed exactly is `invalidInput` (an empty name, `=` in a
+ * name, NUL in a name or set value). Returns 0 or the code. */
+static uint32_t byn_spawn_refuse(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                 const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv) {
     if (program.len == 0 || memchr(program.ptr, 0, (size_t)program.len)) return BYN_IO_NOT_FOUND;
     for (int64_t i = 0; i < nargs; i++)
         if (memchr(args[i].ptr, 0, (size_t)args[i].len)) return BYN_IO_OTHER;
@@ -4460,61 +4486,156 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
             || (set && memchr(env_vals[i].ptr, 0, (size_t)env_vals[i].len)))
             return BYN_IO_INVALID_INPUT;
     }
-    int64_t keep = timeout_ms >= 0 ? BYN_RUN_KEEP : -1;
-    byn_capture streams[2] = {{{NULL, 0, 0}, NULL, 0, 0, 0, keep}, {{NULL, 0, 0}, NULL, 0, 0, 0, keep}};
-    int outcome = BYN_WAIT_DONE;
-    uint32_t raw = 0;
+    return 0;
+}
+
 #ifdef _WIN32
-    wchar_t* wdir = NULL;
+/* What CreateProcessW needs for `Io.run` and `Io.start`, each from malloc: the program found by byn_find_program, its
+ * quoted command line, the working directory (NULL: ours) and the environment block (NULL: ours). */
+typedef struct byn_spawn_args {
+    wchar_t* app;
+    wchar_t* line;
+    wchar_t* dir;
+    wchar_t* env;
+} byn_spawn_args;
+
+/* Checks the directory (missing, or `notADirectory`), finds the program (`notFound`; a batch file is
+ * `permissionDenied`, since cmd.exe would re-parse the arguments) and builds the rest. Returns 0 or the code, with
+ * nothing left allocated. */
+static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                  const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                  byn_spawn_args* a) {
+    *a = (byn_spawn_args){NULL, NULL, NULL, NULL};
     if (directory) {
-        wdir = byn_wide(directory->ptr, directory->len);
-        DWORD attrs = GetFileAttributesW(wdir);
+        a->dir = byn_wide(directory->ptr, directory->len);
+        DWORD attrs = GetFileAttributesW(a->dir);
         uint32_t bad = attrs == INVALID_FILE_ATTRIBUTES ? byn_win_error(GetLastError())
             : !(attrs & FILE_ATTRIBUTE_DIRECTORY) ? BYN_IO_NOT_A_DIRECTORY : 0;
         if (bad != 0) {
-            free(wdir);
+            free(a->dir);
             return bad;
         }
     }
-    wchar_t* app = byn_find_program(program);
+    a->app = byn_find_program(program);
     /* CreateProcessW runs a batch file through cmd.exe, which re-parses the arguments (BatBadBut). */
-    if (!app || byn_is_batch(app, wcslen(app))) {
-        free(wdir);
-        free(app);
-        return app ? BYN_IO_PERMISSION_DENIED : BYN_IO_NOT_FOUND;
+    if (!a->app || byn_is_batch(a->app, wcslen(a->app))) {
+        uint32_t bad = a->app ? BYN_IO_PERMISSION_DENIED : BYN_IO_NOT_FOUND;
+        free(a->dir);
+        free(a->app);
+        return bad;
     }
     byn_bytes line = {NULL, 0, 0};
     byn_quote_arg(&line, program);
     for (int64_t i = 0; i < nargs; i++) byn_quote_arg(&line, args[i]);
-    wchar_t* wline = byn_wide(line.ptr, line.len);
+    a->line = byn_wide(line.ptr, line.len);
     free(line.ptr);
-    wchar_t* env = env_keys ? byn_env_block(env_keys, env_vals, env_unset, nenv) : NULL;
-    uint32_t err = byn_win_spawn(app, wline, wdir, env, input, ninput, timeout_ms, streams, &outcome, &raw);
-    free(wdir);
-    free(env);
-    if (err != 0) return err;
+    a->env = env_keys ? byn_env_block(env_keys, env_vals, env_unset, nenv) : NULL;
+    return 0;
+}
 #else
-    char* dir = NULL;
+/* What a POSIX start needs for `Io.run` and `Io.start`: the working directory (NULL: ours), argv, and envp (environ, or
+ * from malloc with its strings from `kept` on from malloc too). */
+typedef struct byn_spawn_args {
+    char* dir;
+    char** argv;
+    int64_t nargs;
+    char** envp;
+    int64_t kept;
+} byn_spawn_args;
+
+/* Checks the directory (missing, or `notADirectory`) and builds argv and envp. Returns 0 or the code, with nothing left
+ * allocated. */
+static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                  const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                  byn_spawn_args* a) {
+    *a = (byn_spawn_args){NULL, NULL, nargs, environ, 0};
     if (directory) {
-        dir = byn_cstr(*directory);
+        a->dir = byn_cstr(*directory);
         struct stat st;
-        uint32_t bad = stat(dir, &st) != 0 ? byn_io_error(errno) : !S_ISDIR(st.st_mode) ? BYN_IO_NOT_A_DIRECTORY : 0;
+        uint32_t bad = stat(a->dir, &st) != 0 ? byn_io_error(errno) : !S_ISDIR(st.st_mode) ? BYN_IO_NOT_A_DIRECTORY : 0;
         if (bad != 0) {
-            free(dir);
+            free(a->dir);
             return bad;
         }
     }
-    char** argv = (char**)malloc(sizeof(char*) * (size_t)(nargs + 2));
-    if (!argv) byn_panic("out of memory", NULL, 0);
-    argv[0] = byn_cstr(program);
-    for (int64_t i = 0; i < nargs; i++) argv[i + 1] = byn_cstr(args[i]);
-    argv[nargs + 1] = NULL;
-    int64_t kept = 0;
-    char** envp = env_keys ? byn_env_with(env_keys, env_vals, env_unset, nenv, &kept) : environ;
+    a->argv = (char**)malloc(sizeof(char*) * (size_t)(nargs + 2));
+    if (!a->argv) byn_panic("out of memory", NULL, 0);
+    a->argv[0] = byn_cstr(program);
+    for (int64_t i = 0; i < nargs; i++) a->argv[i + 1] = byn_cstr(args[i]);
+    a->argv[nargs + 1] = NULL;
+    if (env_keys) a->envp = byn_env_with(env_keys, env_vals, env_unset, nenv, &a->kept);
+    return 0;
+}
+
+static void byn_spawn_free(byn_spawn_args* a) {
+    for (int64_t i = 0; i <= a->nargs; i++) free(a->argv[i]);
+    free(a->argv);
+    if (a->envp != environ) {
+        for (int64_t i = a->kept; a->envp[i]; i++) free(a->envp[i]);
+        free(a->envp);
+    }
+    free(a->dir);
+}
+
+/* Starts the prepared program with `in` (< 0: our stdin), `out` and `err` as its streams: through byn_fork_exec when it
+ * has a directory, else posix_spawnp (which looks the program up in our PATH). With `group` the child leads a new process
+ * group; with `defaults` it starts with every signal at SIG_DFL and an empty mask (POSIX_SPAWN_SETSIGDEF over a full set,
+ * POSIX_SPAWN_SETSIGMASK with an empty one). Returns 0 (`*pid` set) or an errno value. */
+static int byn_spawn_posix(const byn_spawn_args* a, bool group, bool defaults, int in, int out, int err, pid_t* pid) {
+    if (a->dir) return byn_fork_exec(a->argv, a->envp, a->dir, group, defaults, in, out, err, pid);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    if (in >= 0) posix_spawn_file_actions_adddup2(&actions, in, 0);
+    posix_spawn_file_actions_adddup2(&actions, out, 1);
+    posix_spawn_file_actions_adddup2(&actions, err, 2);
+    posix_spawnattr_t attr;
+    bool use = group || defaults;
+    int rc = use ? posix_spawnattr_init(&attr) : 0;
+    if (use && rc == 0) {
+        rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK : 0)));
+        if (rc == 0 && group) rc = posix_spawnattr_setpgroup(&attr, 0);
+        if (rc == 0 && defaults) {
+            sigset_t all, none;
+            sigfillset(&all);
+            sigemptyset(&none);
+            rc = posix_spawnattr_setsigdefault(&attr, &all);
+            if (rc == 0) rc = posix_spawnattr_setsigmask(&attr, &none);
+        }
+        if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, &attr, a->argv, a->envp);
+        int destroyed = posix_spawnattr_destroy(&attr);
+        /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
+        if (destroyed != 0 && rc == 0 && *pid == 0) rc = destroyed;
+    } else if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, NULL, a->argv, a->envp);
+    posix_spawn_file_actions_destroy(&actions);
+    return rc;
+}
+#endif
+
+uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
+}
+
+uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                         int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    uint32_t refused = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
+    if (refused != 0) return refused;
+    int64_t keep = timeout_ms >= 0 ? BYN_RUN_KEEP : -1;
+    byn_capture streams[2] = {{{NULL, 0, 0}, NULL, 0, 0, 0, keep}, {{NULL, 0, 0}, NULL, 0, 0, 0, keep}};
+    int outcome = BYN_WAIT_DONE;
+    uint32_t raw = 0;
+    byn_spawn_args a;
+    uint32_t err = byn_spawn_prepare(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv, &a);
+    if (err != 0) return err;
+#ifdef _WIN32
+    err = byn_win_spawn(a.app, a.line, a.dir, a.env, input, ninput, timeout_ms, streams, &outcome, &raw);
+    free(a.dir);
+    free(a.env);
+    if (err != 0) return err;
+#else
     /* stdout, stderr, and with `input` stdin; [i][0] reads, [i][1] writes. */
     int npipes = ninput >= 0 ? 3 : 2;
     int pipes[3][2];
-    uint32_t err = 0;
     int made = 0;
     for (; made < npipes; made++)
         if (pipe(pipes[made]) != 0) {
@@ -4536,26 +4657,7 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
          * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN). */
         bool group = timeout_ms >= 0;
-        int rc;
-        if (dir) rc = byn_fork_exec(argv, envp, dir, group, in, pipes[0][1], pipes[1][1], &pid);
-        else {
-            posix_spawn_file_actions_t actions;
-            posix_spawn_file_actions_init(&actions);
-            if (in >= 0) posix_spawn_file_actions_adddup2(&actions, in, 0);
-            posix_spawn_file_actions_adddup2(&actions, pipes[0][1], 1);
-            posix_spawn_file_actions_adddup2(&actions, pipes[1][1], 2);
-            posix_spawnattr_t attr;
-            rc = group ? posix_spawnattr_init(&attr) : 0;
-            if (group && rc == 0) {
-                rc = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
-                if (rc == 0) rc = posix_spawnattr_setpgroup(&attr, 0);
-                if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, &attr, argv, envp);
-                int destroyed = posix_spawnattr_destroy(&attr);
-                /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
-                if (destroyed != 0 && rc == 0 && pid == 0) rc = destroyed;
-            } else if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, NULL, argv, envp);
-            posix_spawn_file_actions_destroy(&actions);
-        }
+        int rc = byn_spawn_posix(&a, group, false, in, pipes[0][1], pipes[1][1], &pid);
         close(pipes[0][1]);
         close(pipes[1][1]);
         if (in >= 0) close(in);
@@ -4566,13 +4668,7 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
             if (npipes == 3) close(pipes[2][1]);
         }
     }
-    for (int64_t i = 0; i <= nargs; i++) free(argv[i]);
-    free(argv);
-    if (envp != environ) {
-        for (int64_t i = kept; envp[i]; i++) free(envp[i]);
-        free(envp);
-    }
-    free(dir);
+    byn_spawn_free(&a);
     if (err != 0) return err;
     /* Drain both pipes and feed stdin together, so a child that fills one while we block on another cannot deadlock.
      * A child that exits without reading all its input must not kill us with SIGPIPE: the write fails instead. */
@@ -5148,6 +5244,9 @@ static _Thread_local uint64_t byn_sched_seq;
 #define BYN_PARK_CHILD 3
 #define BYN_PARK_SCOPE 4
 #define BYN_PARK_CHANNEL 5
+/* A shielded child wait with a time bound (a dropped child's kill-wait, T111): on the timer heap and the live list at
+ * once; a cancel leaves it parked. */
+#define BYN_PARK_SHIELD 6
 
 static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 
@@ -5254,6 +5353,17 @@ static byn_timer* byn_sched_heap_pop(void) {
     return byn_sched_heap_take(0);
 }
 
+/* Makes a fiber parked on a child ready; a shielded kill-wait also leaves the timer heap. */
+static void byn_sched_wake_child_waiter(byn_fiber* f) {
+    if (f->parked == BYN_PARK_SHIELD && f->timer.index >= 0) byn_sched_heap_take(f->timer.index);
+    byn_sched_push(f);
+}
+
+/* Whether the running code is a fiber byn_sched_run switched to, whose waits park; elsewhere they block the thread. */
+static bool byn_sched_in_fiber(void) {
+    return byn_sched_home && byn_fiber_self() != byn_sched_home;
+}
+
 static void byn_sched_check(const char* what) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
 }
@@ -5304,6 +5414,7 @@ typedef struct byn_loop_wait {
 typedef struct byn_loop_child {
     int pid;
     bool exited;
+    bool orphan; /* given up by its owner (byn_sched_child_forget): the sweep that reaps it also drops it */
     int status;
     byn_fiber* f;
 } byn_loop_child;
@@ -5348,6 +5459,8 @@ static bool byn_loop_busy(void) {
     return byn_loop_nfds > 0 || byn_loop_child_waiters > 0;
 }
 
+static void byn_child_mark_reaped(int pid);
+
 /* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
 static void byn_loop_reap(void) {
     for (int64_t i = 0; i < byn_loop_nchildren; i++) {
@@ -5359,10 +5472,16 @@ static void byn_loop_reap(void) {
         if (r == 0) continue;
         c->exited = true;
         c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
+        byn_child_mark_reaped(c->pid);
+        if (c->orphan) {
+            byn_loop_children[i--] = byn_loop_children[--byn_loop_nchildren];
+            continue;
+        }
         if (c->f) {
-            byn_sched_push(c->f);
+            byn_fiber* f = c->f;
             c->f = NULL;
             byn_loop_child_waiters--;
+            byn_sched_wake_child_waiter(f);
         }
     }
 }
@@ -5377,17 +5496,20 @@ static void byn_loop_poll(int timeout_ms) {
                 char buf[64];
                 while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
             }
-            int64_t kept = 0;
+            /* A fiber may wait on several descriptors (byn_loop_wait_fds): the first ready one wakes it, each ready one
+             * stores its bits, and then every entry of a woken fiber leaves the list. */
             for (int64_t i = 0; i < byn_loop_nfds; i++) {
                 short ev = byn_loop_pfds[i + 1].revents;
-                if (!ev) {
-                    byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
-                    byn_loop_waits[kept++] = byn_loop_waits[i];
-                    continue;
-                }
+                if (!ev) continue;
                 *byn_loop_waits[i].result = (ev & POLLIN ? BYN_WAIT_READ : 0) | (ev & POLLOUT ? BYN_WAIT_WRITE : 0) |
                     (ev & POLLHUP ? BYN_WAIT_HUP : 0) | (ev & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
-                byn_sched_push(byn_loop_waits[i].f);
+                if (byn_loop_waits[i].f->parked == BYN_PARK_FD) byn_sched_push(byn_loop_waits[i].f);
+            }
+            int64_t kept = 0;
+            for (int64_t i = 0; i < byn_loop_nfds; i++) {
+                if (byn_loop_waits[i].f->parked != BYN_PARK_FD) continue;
+                byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+                byn_loop_waits[kept++] = byn_loop_waits[i];
             }
             byn_loop_nfds = kept;
         }
@@ -5397,10 +5519,11 @@ static void byn_loop_poll(int timeout_ms) {
     if (byn_loop_nchildren > 0) byn_loop_reap();
 }
 
-/* Room for one more parked descriptor; the first call also makes the slot of the wake pipe. */
-static void byn_loop_grow(void) {
-    if (byn_loop_nfds + 2 <= byn_loop_fdcap) return;
+/* Room for n more parked descriptors; the first call also makes the slot of the wake pipe. */
+static void byn_loop_grow_by(int64_t n) {
+    if (byn_loop_nfds + 1 + n <= byn_loop_fdcap) return;
     int64_t cap = byn_loop_fdcap ? byn_loop_fdcap * 2 : 16;
+    while (cap < byn_loop_nfds + 1 + n) cap *= 2;
     struct pollfd* p = realloc(byn_loop_pfds, (size_t)cap * sizeof *p);
     if (!p) byn_panic("out of memory", NULL, 0);
     byn_loop_pfds = p;
@@ -5410,26 +5533,41 @@ static void byn_loop_grow(void) {
     byn_loop_fdcap = cap;
 }
 
-uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+static void byn_loop_grow(void) {
+    byn_loop_grow_by(1);
+}
+
+/* Parks the running fiber until one of the n descriptors is ready for `events`, hung up or in error; ready[i] gets the
+ * BYN_WAIT_* bits of fds[i] (0 for one that was not ready). Returns 0, or BYN_STATUS_CANCELED (all 0). */
+static uint32_t byn_loop_wait_fds(const int* fds, int n, int events, int* ready) {
     byn_sched_check("descriptor wait outside a scheduled fiber");
-    *ready = 0;
+    for (int i = 0; i < n; i++) ready[i] = 0;
     if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    if (fd < 0) { /* poll(2) ignores negative descriptors, so waiting would park forever */
-        *ready = BYN_WAIT_ERR;
-        return 0;
-    }
-    byn_loop_grow();
+    /* poll(2) ignores negative descriptors, so waiting on one would park forever */
+    int bad = 0;
+    for (int i = 0; i < n; i++)
+        if (fds[i] < 0) { ready[i] = BYN_WAIT_ERR; bad = 1; }
+    if (bad) return 0;
+    byn_loop_grow_by(n);
     short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
-    byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fd, .events = ev};
-    byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), ready};
+    for (int i = 0; i < n; i++) {
+        byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fds[i], .events = ev};
+        byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), &ready[i]};
+    }
     uint32_t st = byn_sched_park(BYN_PARK_FD);
-    if (st) *ready = 0;
+    if (st)
+        for (int i = 0; i < n; i++) ready[i] = 0;
     return st;
 }
 
-void byn_sched_child_register(int pid) {
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    return byn_loop_wait_fds(&fd, 1, events, ready);
+}
+
+/* The wake pipe and the SIGCHLD handler, before the first streamed child starts (so a child that exits at once is not
+ * reaped by a SIG_IGN disposition we inherited) and at the first registration. */
+static void byn_loop_sigchld_on(void) {
     byn_loop_wake_open();
-    byn_loop_grow();
     if (!byn_loop_sigchld) {
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
@@ -5439,6 +5577,11 @@ void byn_sched_child_register(int pid) {
         if (sigaction(SIGCHLD, &sa, NULL) != 0) byn_panic("cannot install the SIGCHLD handler", NULL, 0);
         byn_loop_sigchld = true;
     }
+}
+
+void byn_sched_child_register(int pid) {
+    byn_loop_sigchld_on();
+    byn_loop_grow();
     if (byn_loop_nchildren == byn_loop_childcap) {
         int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
         byn_loop_child* c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
@@ -5475,15 +5618,13 @@ uint32_t byn_sched_wait_child(int pid, int* status) {
 /* Takes a fiber parked on a descriptor or a child off the loop, for a cancel. */
 static void byn_loop_unpark(byn_fiber* f) {
     if (f->parked == BYN_PARK_FD) {
-        for (int64_t i = 0; i < byn_loop_nfds; i++)
-            if (byn_loop_waits[i].f == f) {
-                for (int64_t j = i + 1; j < byn_loop_nfds; j++) {
-                    byn_loop_pfds[j] = byn_loop_pfds[j + 1];
-                    byn_loop_waits[j - 1] = byn_loop_waits[j];
-                }
-                byn_loop_nfds--;
-                break;
-            }
+        int64_t kept = 0;
+        for (int64_t i = 0; i < byn_loop_nfds; i++) {
+            if (byn_loop_waits[i].f == f) continue; /* every descriptor this fiber waits on */
+            byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+            byn_loop_waits[kept++] = byn_loop_waits[i];
+        }
+        byn_loop_nfds = kept;
     } else {
         for (int64_t i = 0; i < byn_loop_nchildren; i++)
             if (byn_loop_children[i].f == f) {
@@ -5492,6 +5633,37 @@ static void byn_loop_unpark(byn_fiber* f) {
                 break;
             }
     }
+}
+
+/* Gives up a registered child no fiber waits for: dropped now when already reaped, else marked so that the sweep that
+ * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later). */
+static void byn_sched_child_forget(int pid) {
+    int64_t i = byn_loop_find_child(pid);
+    if (byn_loop_children[i].exited) byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    else byn_loop_children[i].orphan = true;
+}
+
+/* Parks the running fiber, shielded from cancel, until the registered child pid has exited or the scheduler's clock
+ * reaches `until`. When it exited, takes it off the live list, stores its raw status and returns true; else leaves it
+ * registered and returns false. */
+static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    int64_t i = byn_loop_find_child(pid);
+    if (!byn_loop_children[i].exited && byn_sched_now() < until) {
+        if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
+        byn_fiber* f = byn_fiber_self();
+        byn_loop_children[i].f = f;
+        byn_loop_child_waiters++;
+        f->timer = (byn_timer){.wake = until, .seq = byn_sched_seq++, .fiber = f};
+        byn_sched_heap_push(&f->timer);
+        f->parked = BYN_PARK_SHIELD;
+        byn_fiber_switch(byn_sched_home);
+        i = byn_loop_find_child(pid);
+    }
+    if (!byn_loop_children[i].exited) return false;
+    *status = byn_loop_children[i].status;
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    return true;
 }
 
 #else
@@ -5596,9 +5768,10 @@ static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err)
         c->exited = true;
         c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
         if (c->f) {
-            byn_sched_push(c->f);
+            byn_fiber* f = c->f;
             c->f = NULL;
             byn_loop_child_waiters--;
+            byn_sched_wake_child_waiter(f);
         }
     }
 }
@@ -5759,6 +5932,16 @@ uint32_t byn_sched_wait_child(int pid, int* status) {
     return 0;
 }
 
+/* Gives up a registered child no fiber waits for: its record and process handle are released (Windows keeps no zombie
+ * to reap). */
+static void byn_sched_child_forget(int pid) {
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_child* c = byn_loop_children[i];
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+}
+
 /* Takes a fiber parked on a handle or a child off the loop, for a cancel, leaving no packet of its wait in the port:
  * a pending read is cancelled and its packet (aborted or completed) dequeued; a child's registration is released,
  * waiting out a running callback, and a packet it posted is dequeued, recording the exit for a later wait. */
@@ -5796,6 +5979,7 @@ void byn_sched_run(void) {
             int64_t now = byn_sched_now();
             while (byn_sched_ntimers > 0 && byn_sched_timers[0]->wake <= now) {
                 byn_timer* t = byn_sched_heap_pop();
+                if (t->fiber && t->fiber->parked == BYN_PARK_SHIELD) byn_loop_unpark(t->fiber); /* off the live list */
                 if (t->fiber) byn_sched_push(t->fiber);
                 else byn_scope_expire(t->scope);
             }
@@ -5815,6 +5999,632 @@ void byn_sched_run(void) {
     byn_sched_cap = 0;
     byn_sched_home = NULL;
 }
+
+/* ── Streamed children (spec 027 T110, T111, R10, D4) ────────────────────── */
+
+/* A started child: its pid (the leader of its own process group on POSIX), its Job object on Windows, the parent ends
+ * of its three pipes not yet taken, and its link on the live list. A taken pipe is its own byn_child_pipe, which points
+ * nowhere into this record (027 plan, Runtime). */
+struct byn_child {
+    int pid;
+    bool sched; /* started in a scheduled fiber: registered with the event loop, and its waits park */
+    bool eof[3]; /* the combined read saw the end of stdout (1) or stderr (2) */
+    int next; /* the stream the combined read tries first, 1 or 2, alternating */
+    bool reaped; /* the event loop reaped it (POSIX): its pid may name another process now, so nothing signals it */
+#ifdef _WIN32
+    HANDLE process;
+    HANDLE job;
+    HANDLE pipes[3]; /* our end of its stdin [0], stdout [1], stderr [2]; NULL once taken or closed */
+#else
+    int pipes[3]; /* the same as descriptors; -1 once taken or closed */
+#endif
+    byn_child* live_prev;
+    byn_child* live_next;
+};
+
+struct byn_child_pipe {
+    int which; /* BYN_CHILD_STDIN, _STDOUT or _STDERR */
+    bool sched;
+    bool eof;
+#ifdef _WIN32
+    HANDLE h;
+#else
+    int fd;
+#endif
+    byn_bytes ahead; /* a reader's bytes read and not yet returned: at most limit + 2 of a readLine, else empty */
+};
+
+/* Every started child not yet waited for or dropped, newest first. The process's, not a thread's: the abort path walks
+ * it from whatever runs (phase 1 runs one worker, so nothing else changes it meanwhile). */
+static byn_child* byn_children_live;
+
+static void byn_child_link(byn_child* c) {
+    c->live_prev = NULL;
+    c->live_next = byn_children_live;
+    if (byn_children_live) byn_children_live->live_prev = c;
+    byn_children_live = c;
+}
+
+static void byn_child_unlink(byn_child* c) {
+    if (c->live_prev) c->live_prev->live_next = c->live_next;
+    else byn_children_live = c->live_next;
+    if (c->live_next) c->live_next->live_prev = c->live_prev;
+    c->live_prev = c->live_next = NULL;
+}
+
+#ifndef _WIN32
+static void byn_child_fatal_on(void);
+
+static void byn_child_mark_reaped(int pid) {
+    for (byn_child* c = byn_children_live; c; c = c->live_next)
+        if (c->sched && c->pid == pid) c->reaped = true;
+}
+#endif
+
+int64_t byn_child_live_count(void) {
+    int64_t n = 0;
+    for (byn_child* c = byn_children_live; c; c = c->live_next) n++;
+    return n;
+}
+
+int64_t byn_child_pid(const byn_child* c) {
+    return c->pid;
+}
+
+#ifdef _WIN32
+/* A Job object whose handle's close kills what is still in it; NULL with the error in GetLastError. */
+static HANDLE byn_win_job(void) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+    memset(&limits, 0, sizeof limits);
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    HANDLE job = CreateJobObjectW(NULL, NULL);
+    if (job && !SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits)) {
+        DWORD e = GetLastError();
+        CloseHandle(job);
+        SetLastError(e);
+        return NULL;
+    }
+    return job;
+}
+
+/* Starts the prepared program suspended inside a new Job object with three anonymous pipes, then resumes it. The
+ * pipes are synchronous: the streamed reads and writes on them are T123's (overlapped named pipes on the port). */
+static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
+    SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    HANDLE reads[3] = {NULL, NULL, NULL}, writes[3] = {NULL, NULL, NULL};
+    HANDLE job = byn_win_job();
+    DWORD e = job ? 0 : GetLastError();
+    for (int i = 0; i < 3 && e == 0; i++)
+        if (!CreatePipe(&reads[i], &writes[i], &sa, 0)) e = GetLastError();
+    if (e == 0) {
+        /* Ours are not inherited: the write end of stdin [0], the read ends of stdout [1] and stderr [2]. */
+        SetHandleInformation(writes[0], HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(reads[1], HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(reads[2], HANDLE_FLAG_INHERIT, 0);
+        STARTUPINFOW si;
+        memset(&si, 0, sizeof si);
+        si.cb = sizeof si;
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = reads[0];
+        si.hStdOutput = writes[1];
+        si.hStdError = writes[2];
+        PROCESS_INFORMATION pi;
+        DWORD flags = (a->env ? CREATE_UNICODE_ENVIRONMENT : 0) | CREATE_SUSPENDED;
+        if (!CreateProcessW(a->app, a->line, NULL, NULL, TRUE, flags, a->env, a->dir, &si, &pi)) e = GetLastError();
+        else if (!AssignProcessToJobObject(job, pi.hProcess) || ResumeThread(pi.hThread) == (DWORD)-1) {
+            e = GetLastError();
+            TerminateProcess(pi.hProcess, 1);
+            WaitForSingleObject(pi.hProcess, INFINITE);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        } else {
+            CloseHandle(pi.hThread);
+            c->process = pi.hProcess;
+            c->pid = (int)pi.dwProcessId;
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        HANDLE theirs = i == 0 ? reads[0] : writes[i];
+        HANDLE ours = i == 0 ? writes[0] : reads[i];
+        if (theirs) CloseHandle(theirs);
+        if (e != 0 && ours) CloseHandle(ours);
+        c->pipes[i] = e == 0 ? ours : NULL;
+    }
+    free(a->app);
+    free(a->line);
+    free(a->dir);
+    free(a->env);
+    if (e != 0) {
+        if (job) CloseHandle(job);
+        return byn_win_error(e);
+    }
+    c->job = job;
+    return 0;
+}
+#else
+/* Starts the prepared program as the leader of a new process group, every signal at SIG_DFL and an empty mask, with
+ * three pipes whose parent ends are close-on-exec and non-blocking (the child's ends stay blocking: each end of a pipe
+ * is its own open file description). */
+static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
+    int p[3][2]; /* [0] stdin, [1] stdout, [2] stderr; [i][0] reads, [i][1] writes */
+    int made = 0;
+    uint32_t err = 0;
+    for (; made < 3; made++)
+        if (pipe(p[made]) != 0) {
+            err = byn_io_error(errno);
+            break;
+        }
+    pid_t pid = 0;
+    if (err == 0) {
+        for (int i = 0; i < 3; i++) {
+            fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
+            fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
+        }
+        int rc = byn_spawn_posix(a, true, true, p[0][0], p[1][1], p[2][1], &pid);
+        if (rc != 0) err = byn_io_error(rc);
+    }
+    for (int i = 0; i < made; i++) {
+        int theirs = i == 0 ? p[0][0] : p[i][1];
+        int ours = i == 0 ? p[0][1] : p[i][0];
+        close(theirs);
+        if (err != 0) close(ours);
+        else fcntl(ours, F_SETFL, fcntl(ours, F_GETFL) | O_NONBLOCK);
+        c->pipes[i] = err == 0 ? ours : -1;
+    }
+    byn_spawn_free(a);
+    if (err != 0) return err;
+    c->pid = (int)pid;
+    return 0;
+}
+#endif
+
+uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                         const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         byn_child** out) {
+    *out = NULL;
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    uint32_t err = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
+    if (err != 0) return err;
+    byn_spawn_args a;
+    err = byn_spawn_prepare(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv, &a);
+    if (err != 0) {
+        return err;
+    }
+    byn_child* c = calloc(1, sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    c->sched = sched;
+    c->next = BYN_CHILD_STDOUT;
+#ifndef _WIN32
+    byn_loop_sigchld_on();
+    byn_child_fatal_on();
+#endif
+    err = byn_child_spawn(&a, c);
+    if (err != 0) {
+        free(c);
+        return err;
+    }
+    if (sched) byn_sched_child_register(c->pid);
+    byn_child_link(c);
+    *out = c;
+    return 0;
+}
+
+static void byn_child_pipe_close_handle(byn_child* c, int which) {
+#ifdef _WIN32
+    if (c->pipes[which]) CloseHandle(c->pipes[which]);
+    c->pipes[which] = NULL;
+#else
+    if (c->pipes[which] >= 0) close(c->pipes[which]);
+    c->pipes[which] = -1;
+#endif
+}
+
+byn_child_pipe* byn_child_take(byn_child* c, int which) {
+#ifdef _WIN32
+    if (!c->pipes[which]) return NULL;
+#else
+    if (c->pipes[which] < 0) return NULL;
+#endif
+    byn_child_pipe* p = calloc(1, sizeof *p);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    p->which = which;
+    p->sched = c->sched;
+    p->eof = c->eof[which];
+#ifdef _WIN32
+    p->h = c->pipes[which];
+    c->pipes[which] = NULL;
+#else
+    p->fd = c->pipes[which];
+    c->pipes[which] = -1;
+#endif
+    return p;
+}
+
+void byn_child_pipe_drop(byn_child_pipe* p) {
+    if (!p) return;
+#ifdef _WIN32
+    CloseHandle(p->h);
+#else
+    close(p->fd);
+#endif
+    free(p->ahead.ptr);
+    free(p);
+}
+
+#ifdef _WIN32
+int byn_child_pipe_fd(const byn_child_pipe* p) {
+    (void)p;
+    return -1;
+}
+#else
+int byn_child_pipe_fd(const byn_child_pipe* p) {
+    return p->fd;
+}
+#endif
+
+/* Off the live list, every untaken pipe closed, the record freed. */
+static void byn_child_free(byn_child* c) {
+    byn_child_unlink(c);
+    for (int i = 0; i < 3; i++) byn_child_pipe_close_handle(c, i);
+#ifdef _WIN32
+    CloseHandle(c->process);
+    if (c->job) {
+        /* What the child started runs on after wait(), as on POSIX: the job stops killing on close first. */
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+        memset(&limits, 0, sizeof limits);
+        SetInformationJobObject(c->job, JobObjectExtendedLimitInformation, &limits, sizeof limits);
+        CloseHandle(c->job);
+    }
+#endif
+    free(c);
+}
+
+/* The wait's result from a raw status: 0 with *code, or BYN_IO_SIGNALED with *detail (the emitter gives
+ * `IoError.signaled` two empty strings), or BYN_IO_OTHER when the status could not be read (-1). */
+static uint32_t byn_child_result(int status, int32_t* code, int64_t* detail) {
+    if (status == -1) return BYN_IO_OTHER;
+    return byn_wait_status(BYN_WAIT_DONE, (uint32_t)status, code, detail);
+}
+
+uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
+    *code = 0;
+    /* A child reading its stdin sees its end now; a taken ChildStdin stays open until its own close. */
+    byn_child_pipe_close_handle(c, BYN_CHILD_STDIN);
+    int status = -1;
+    if (c->sched) {
+        uint32_t st = byn_sched_wait_child(c->pid, &status);
+        if (st == BYN_STATUS_CANCELED) {
+            byn_child_drop(c);
+            return st;
+        }
+    } else {
+#ifdef _WIN32
+        DWORD exit_code;
+        if (WaitForSingleObject(c->process, INFINITE) == WAIT_OBJECT_0 && GetExitCodeProcess(c->process, &exit_code))
+            status = (int)exit_code;
+#else
+        pid_t r;
+        while ((r = waitpid(c->pid, &status, 0)) < 0 && errno == EINTR) {}
+        if (r < 0) status = -1;
+#endif
+    }
+    byn_child_free(c);
+    return byn_child_result(status, code, detail);
+}
+
+/* The dropped child's kill-wait (027 plan Decision 4): the signal sent to its group, and how long the dropping fiber
+ * waits for the child's exit before it reports the pid and goes on. Settable for tests. */
+static int byn_child_kill_signal_value = 0; /* 0: SIGKILL */
+static int64_t byn_child_kill_wait_ms = 1000;
+
+void byn_child_set_kill(int sig, int64_t wait_ms) {
+    byn_child_kill_signal_value = sig;
+    byn_child_kill_wait_ms = wait_ms < 0 ? 1000 : wait_ms;
+}
+
+/* Kills the child's tree: SIGKILL to its process group and to the child itself (which may have left the group), or
+ * TerminateJobObject. No allocation and no wait, so the abort path and the signal handler can call it. A child the
+ * event loop already reaped gets no signal: its pid may have been reused, so what it left in its group is not
+ * reached. */
+static void byn_child_kill(byn_child* c) {
+#ifdef _WIN32
+    if (!byn_child_kill_signal_value) TerminateJobObject(c->job, 1);
+#else
+    if (c->reaped) return;
+    int sig = byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL;
+    kill(-(pid_t)c->pid, sig);
+    kill((pid_t)c->pid, sig);
+#endif
+}
+
+void byn_kill_all_children(void) {
+    for (byn_child* c = byn_children_live; c; c = c->live_next) byn_child_kill(c);
+}
+
+#ifndef _WIN32
+/* Each streamed child leads its own group, so a terminal's Ctrl-C or a SIGTERM to this process no longer reaches it.
+ * For each of these signals still at SIG_DFL when the first child starts, a handler kills every live child's tree, then
+ * re-raises the signal under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
+ * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
+static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+
+/* Only async-signal-safe calls: kill (the walk of the live list) and raise. */
+static void byn_child_on_fatal(int sig) {
+    byn_kill_all_children();
+    raise(sig);
+}
+
+static void byn_child_fatal_on(void) {
+    static bool done;
+    if (done) return;
+    done = true;
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++) {
+        struct sigaction old;
+        if (sigaction(byn_child_fatal_signals[i], NULL, &old) != 0) continue;
+        if ((old.sa_flags & SA_SIGINFO) || old.sa_handler != SIG_DFL) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_child_on_fatal;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_RESETHAND;
+        sigaction(byn_child_fatal_signals[i], &sa, NULL);
+    }
+}
+#endif
+
+void byn_child_drop(byn_child* c) {
+    if (!c) return;
+    byn_child_kill(c);
+    bool exited;
+    int64_t ms = byn_child_kill_wait_ms;
+    if (c->sched) {
+#ifdef _WIN32
+        /* Blocking: Windows children on the port are T123. */
+        exited = WaitForSingleObject(c->process, (DWORD)ms) == WAIT_OBJECT_0;
+        byn_sched_child_forget(c->pid);
+#else
+        int status;
+        int64_t now = byn_sched_now();
+        exited = byn_sched_child_wait_until(c->pid, ms > (INT64_MAX - now) / 1000000 ? INT64_MAX : now + ms * 1000000, &status);
+        if (!exited) byn_sched_child_forget(c->pid);
+#endif
+    } else {
+#ifdef _WIN32
+        exited = WaitForSingleObject(c->process, (DWORD)ms) == WAIT_OBJECT_0;
+#else
+        /* Io.Blocking: the thread waits, looking every few milliseconds. */
+        int64_t until = byn_io_monotonic_nanos() + ms * 1000000;
+        int status;
+        pid_t r;
+        for (;;) {
+            while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r != 0 || byn_io_monotonic_nanos() >= until) break;
+            (void)poll(NULL, 0, 5);
+        }
+        exited = r != 0;
+#endif
+    }
+    if (!exited) {
+        byn_stdout_flush();
+        byn_stdio_binary();
+        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; it is reaped later\n", c->pid, (long long)ms);
+        fflush(stderr);
+    }
+    byn_child_free(c);
+}
+
+/* A read or write limit below 1 traps, as a dynamic `limit:` below 1 does (027 plan, Data / interfaces). */
+static void byn_child_check_max(int64_t max) {
+    if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
+}
+
+/* One chunk read at most: one half of Io.run's bounded capture, and the default `max:`. */
+#define BYN_CHILD_CHUNK 65536
+
+#ifdef _WIN32
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    (void)c, (void)alloc;
+    *from = 0, *ptr = NULL, *len = 0, *got = false;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
+
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    (void)p, (void)alloc;
+    *ptr = NULL, *len = 0, *got = false;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
+
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    (void)p, (void)too_long_code, (void)alloc;
+    *out = (byn_str){NULL, 0}, *got = false;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
+
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
+    (void)p, (void)ptr, (void)n, (void)closed_code;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
+#else
+/* Waits until one of the n descriptors is ready for `events`: parks a scheduled fiber, else blocks the thread in poll
+ * (Io.Blocking). ready[i] gets fds[i]'s BYN_WAIT_* bits. Returns 0 or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_wait_io(bool sched, const int* fds, int n, int events, int* ready) {
+    if (sched) return byn_loop_wait_fds(fds, n, events, ready);
+    struct pollfd p[2];
+    short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
+    for (int i = 0; i < n; i++) p[i] = (struct pollfd){.fd = fds[i], .events = ev};
+    while (poll(p, (nfds_t)n, -1) < 0 && errno == EINTR) {}
+    for (int i = 0; i < n; i++)
+        ready[i] = (p[i].revents & POLLIN ? BYN_WAIT_READ : 0) | (p[i].revents & POLLOUT ? BYN_WAIT_WRITE : 0) |
+            (p[i].revents & POLLHUP ? BYN_WAIT_HUP : 0) | (p[i].revents & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
+    return 0;
+}
+
+/* One read(2) of at most `want` bytes from a non-blocking descriptor: > 0 bytes, 0 at the end, -1 when nothing is there
+ * yet, -2 on an error. */
+static int64_t byn_child_read_once(int fd, uint8_t* buf, int64_t want) {
+    for (;;) {
+        ssize_t r = read(fd, buf, (size_t)(want > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : want));
+        if (r >= 0) return (int64_t)r;
+        if (errno == EINTR) continue;
+        return errno == EAGAIN || errno == EWOULDBLOCK ? -1 : -2;
+    }
+}
+
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *from = 0, *ptr = NULL, *len = 0, *got = false;
+    if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    for (;;) {
+        int fds[2], which[2], n = 0;
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? c->next : 3 - c->next;
+            if (c->pipes[i] >= 0 && !c->eof[i]) fds[n] = c->pipes[i], which[n++] = i;
+        }
+        if (n == 0) return 0; /* both streams ended or taken: null */
+        for (int k = 0; k < n; k++) {
+            int64_t r = byn_child_read_once(fds[k], buf, max);
+            if (r == -1) continue;
+            if (r == -2) return BYN_IO_OTHER;
+            if (r == 0) {
+                c->eof[which[k]] = true;
+                continue;
+            }
+            c->next = 3 - which[k]; /* the other stream goes first next time */
+            *from = which[k] - 1; /* ChildStream: stdout 0, stderr 1 */
+            *ptr = (uint8_t*)byn_copy_bytes(buf, r, alloc);
+            *len = r;
+            *got = true;
+            return 0;
+        }
+        n = 0;
+        for (int i = 1; i <= 2; i++)
+            if (c->pipes[i] >= 0 && !c->eof[i]) fds[n++] = c->pipes[i];
+        if (n == 0) continue;
+        int ready[2];
+        if (byn_child_wait_io(c->sched, fds, n, BYN_WAIT_READ, ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+/* Reads more into p's read-ahead, at most `want` bytes: 0 when bytes came or the end was reached (p->eof), else an
+ * IoError code or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
+    for (;;) {
+        if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+        byn_bytes_reserve(&p->ahead, want);
+        int64_t r = byn_child_read_once(p->fd, p->ahead.ptr + p->ahead.len, want);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r >= 0) {
+            if (r == 0) p->eof = true;
+            p->ahead.len += r;
+            return 0;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+/* Drops the first n bytes of the read-ahead. */
+static void byn_child_pipe_consume(byn_child_pipe* p, int64_t n) {
+    memmove(p->ahead.ptr, p->ahead.ptr + n, (size_t)(p->ahead.len - n));
+    p->ahead.len -= n;
+}
+
+static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
+}
+
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    byn_child_pipe_check(p, true);
+    *ptr = NULL, *len = 0, *got = false;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (p->ahead.len == 0 && !p->eof) {
+        uint32_t st = byn_child_pipe_fill(p, max);
+        if (st) return st;
+    }
+    if (p->ahead.len == 0) return 0; /* the end: null */
+    int64_t n = p->ahead.len < max ? p->ahead.len : max;
+    *ptr = (uint8_t*)byn_copy_bytes(p->ahead.ptr, n, alloc);
+    *len = n;
+    *got = true;
+    byn_child_pipe_consume(p, n);
+    return 0;
+}
+
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    byn_child_pipe_check(p, true);
+    *out = (byn_str){NULL, 0}, *got = false;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    /* A line of at most max bytes and its "\r\n" fit in max + 2: past that with no "\n" it is too long, so no more is
+     * ever buffered. */
+    int64_t span = max > INT64_MAX - 2 ? INT64_MAX : max + 2;
+    for (;;) {
+        int64_t look = p->ahead.len < span ? p->ahead.len : span;
+        const uint8_t* nl = look > 0 ? memchr(p->ahead.ptr, '\n', (size_t)look) : NULL;
+        int64_t content = -1, taken = 0;
+        if (nl) {
+            taken = (int64_t)(nl - p->ahead.ptr) + 1;
+            content = taken - 1 - (taken >= 2 && p->ahead.ptr[taken - 2] == '\r');
+        } else if (p->ahead.len >= span) {
+            content = span; /* longer than max, whatever follows */
+        } else if (p->eof) {
+            if (p->ahead.len == 0) return 0; /* the end: null */
+            content = taken = p->ahead.len; /* the last line, without a terminator */
+        }
+        if (content > max) {
+            /* After lineTooLong the next read goes on inside the same line (027 plan Decision 6). */
+            byn_child_pipe_consume(p, max);
+            return too_long_code;
+        }
+        if (content >= 0) {
+            bool valid = byn_utf8_valid(p->ahead.ptr, content);
+            if (valid) {
+                *out = byn_str_copy((byn_str){p->ahead.ptr, content}, alloc);
+                *got = true;
+            }
+            byn_child_pipe_consume(p, taken); /* an invalid line is consumed too: the next read starts at the next line */
+            return valid ? 0 : BYN_IO_INVALID_UTF8;
+        }
+        uint32_t st = byn_child_pipe_fill(p, span - p->ahead.len);
+        if (st) return st;
+    }
+}
+
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
+    byn_child_pipe_check(p, false);
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    struct sigaction ignore, previous;
+    memset(&ignore, 0, sizeof ignore);
+    ignore.sa_handler = SIG_IGN;
+    sigemptyset(&ignore.sa_mask);
+    int64_t sent = 0;
+    while (sent < n) {
+        /* SIGPIPE is ignored only around the write itself, so no other fiber runs with it ignored; a SIGPIPE raised
+         * while ignored is discarded, and the write fails with EPIPE instead. */
+        sigaction(SIGPIPE, &ignore, &previous);
+        int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
+        ssize_t put = write(p->fd, ptr + sent, (size_t)want);
+        int e = errno;
+        sigaction(SIGPIPE, &previous, NULL);
+        if (put > 0) {
+            sent += put;
+            continue;
+        }
+        if (put < 0 && e == EINTR) continue;
+        if (put < 0 && e == EPIPE) return closed_code;
+        if (put < 0 && e != EAGAIN && e != EWOULDBLOCK) return BYN_IO_OTHER;
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_WRITE, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0;
+}
+#endif
 
 /* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
 
