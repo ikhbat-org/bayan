@@ -293,7 +293,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   done when: the rest of the body is abandoned and the next `defer` runs with its own grace — after: T76
 
 ## `CancelSource` (plan T8)
-- [ ] T80 Runtime cancel cell — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R6b, D2 — done when:
+- [x] T80 Runtime cancel cell — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R6b, D2 — done when:
   `byn_cancel_cell` holds the flag and an intrusive list of attached scopes linked from `byn_scope` frames;
   `run/cancel-source-two-scopes` (T82) exercises it — after: T29
 - [ ] T81 Lower `CancelSource` and `scope(cancel:)` — files: `src/emitter/lowerexpr.byn`,
