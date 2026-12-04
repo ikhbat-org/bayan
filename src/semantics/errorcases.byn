@@ -29,6 +29,9 @@ BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call,
                     if builtinSet {
                         type = t8BuiltinSet(in c, for: text)
                     }
+                    if type == -1 && !c.files[b.file].imports.contains(text) {
+                        type = bareImportedType(ref c, from: b.file, at: n.value.name, by: text) ?? -1
+                    }
                     return -1 if type == -1 || kindOf(type) != .errorSet
                 case .memberExpr(let q):
                     return -1 if q.value.nullConditional

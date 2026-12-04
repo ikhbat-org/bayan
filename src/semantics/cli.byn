@@ -335,6 +335,7 @@ void t26ReportManifest(
             unit: move unit,
             imports: Map<string,
             i64>(),
+            plainImports: List<string>(),
         },
     )
     for d in m.diagnostics {
