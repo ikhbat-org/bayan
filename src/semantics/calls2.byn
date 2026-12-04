@@ -973,6 +973,17 @@ BExpr recordMoveSyntax(ref Ctx c, for BExpr n, at i64 syntax, by TextSpan span) 
 /// `bindMove` that records `syntax` as the C# `Syntax` of the nodes it builds (Q849).
 BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr operand, from i64 syntax) {
     return operand if isError(exprType(in c, for: operand))
+    // Moving a local ends the narrowing of each field path rooted at it (spec §7.2); a later read of the local itself is BYN2781.
+    if boundKind(operand) == .local {
+        let l = c.bLocals[boundIndex(operand)].local
+        for i in 0..b.nonNullPaths.length {
+            if b.nonNullPaths[i].local == l && b.nonNullPaths[i].fields.length > 0 && !b.nonNullPaths[i].ended {
+                b.nonNullPaths[i].ended = true
+                b.nonNullPaths[i].end = span
+                b.nonNullPaths[i].endedBy = "moved here"
+            }
+        }
+    }
     // a narrowed local moves the underlying optional binding, still typed as the narrowed value
     if boundKind(operand) == .conversion {
         let n = c.bConversions[boundIndex(operand)]
