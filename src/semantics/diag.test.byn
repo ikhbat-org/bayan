@@ -1099,7 +1099,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2607\tpublic function `a0` must list its errors\n")
     want.append("BYN2608\t`a0` is not an error enum\n")
     want.append("BYN2609\terror enum `a0` has no variants\n")
-    want.append("BYN2610\t`a0` cannot leave a `defer` or `defer failing` body\n")
+    want.append("BYN2610\t`a0` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
         "BYN2611\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )
@@ -1417,7 +1417,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2607\t0\tpublic function `{0}` must list its errors\n")
     want.append("BYN2608\t0\t`{0}` is not an error enum\n")
     want.append("BYN2609\t0\terror enum `{0}` has no variants\n")
-    want.append("BYN2610\t0\t`{0}` cannot leave a `defer` or `defer failing` body\n")
+    want.append("BYN2610\t0\t`{0}` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
         "BYN2611\t0\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )

@@ -969,7 +969,7 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
             for: .errdeferWithoutFails,
             at: d.span,
             by: ("", "", "", "", ""),
-            help: "remove `failing` to run it on every exit, or add a `fails` clause to the function",
+            help: "remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation, or add a `fails` clause to the function",
         )
     }
     pushScope(ref b)
@@ -991,6 +991,22 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     return recordNodeSyntax(
         ref c,
         for: addErrdefer(ref c, from: BErrdefer { span: d.span, error: err, body: body }),
+        as: .deferStmt,
+        at: d.span,
+    )
+}
+
+// ── 027 T43 BindCancelDefer ───────────────────────────────────────────────────
+
+/// `defer canceling body` (R6): allowed whether or not the function fails; the body is a `defer` body (no `try`, no
+/// jump out). The emitter has no cancellation yet, so the statement binds to an empty block: its body never runs.
+BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
+    b.deferDepth += 1
+    let _ = bindBody(ref b, through: ref c, for: in d.body)
+    b.deferDepth -= 1
+    return recordNodeSyntax(
+        ref c,
+        for: addBlock(ref c, from: BBlock { span: d.span, statements: List<BStmt>() }),
         as: .deferStmt,
         at: d.span,
     )
