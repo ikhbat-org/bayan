@@ -95,7 +95,7 @@ input	a.byn	src/driver/test-t29.test.byn:206 parses test options naming a checko
 volatile	/usr/bin/awk	scripts/test.sh:104 counts the parity part's cases with awk (020 T13a, wp1 run 86ddf3bb2)
 volatile	/usr/bin/tail	scripts/test.sh:109 reads the runtime part's total with tail; scripts/parity/run.sh:130 reads a case's last stderr line with it (020 T13a, wp1 run 86ddf3bb2)
 never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
-never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; until the src/driver scratch-root variable exists (owner via Neon 2026-12-03, T13a)
-never	golden	its cli cases link under tmp/cli outside the scratch and the traced run passes the strace timeout; until the src/driver scratch-root variable exists (owner via Neon 2026-12-03, T13a)
+never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
+never	golden	its cli cases link under tmp/cli outside the scratch and the traced run passes the strace timeout; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
 bar	bayan	read the volatile system path /usr/bin/bash, not on a volatile row (and 6093 more; nightly run 46914928465)
 bar	golden	read the volatile system path /usr/bin/bash, not on a volatile row (and 820 more; nightly run 46914928465)
