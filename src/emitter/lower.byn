@@ -816,7 +816,10 @@ void emitCleanups(ref Ctx c, through ref LCtx l, at i64 depth, for LocalId error
 void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup cleanup, by LocalId error) uses alloc {
     switch cleanup {
         case .deferCleanup(let body):
+            // Spec 027 R7: a `defer` body is an implicit shield, so it takes no cancel point (`t55CancelPoint`).
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            l.unwinding -= 1
         case .errdeferCleanup(let binding, let body):
             return if error == -1
             if binding != -1 {
@@ -832,7 +835,9 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                     ),
                 )
             }
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            l.unwinding -= 1
         case .restoreContext(let span, let slot):
             emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: -1, slot: slot }))
         case .freeArena(let span, let arena):

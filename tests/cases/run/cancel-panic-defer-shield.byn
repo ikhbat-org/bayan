@@ -1,0 +1,33 @@
+// Spec 027 R6, R7: a `defer panicking` body is a `defer` body too, so it takes no cancel point. A child canceled by a
+// sibling's failure panics in its unwind; its handler runs past a call that suspends and prints both lines.
+union error StepError { late }
+
+void pause() {
+    Fiber.yieldNow()
+}
+
+void child() {
+    defer panicking {
+        print("handler start")
+        pause()
+        print("handler end")
+    }
+    defer { panic("boom") }
+    Fiber.sleep(for: 2000ms)
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 1ms)
+    fail StepError.late
+}
+
+void run() fails StepError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}
