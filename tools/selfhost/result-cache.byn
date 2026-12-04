@@ -105,10 +105,6 @@
 
 import std.json
 
-type JsonValue = json.JsonValue
-type JsonMember = json.JsonMember
-type Json = json.Json
-
 const varName: string = "BAYAN_RESULT_CACHE"
 const nightlyWorkflow: string = "result-cache-nightly.yml"
 const listsFile: string = "scripts/selfhost/result-cache.tsv"
