@@ -1,0 +1,6 @@
+import shapes
+import sizes
+
+void run() {
+    let b: Box
+}
