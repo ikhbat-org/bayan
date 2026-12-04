@@ -1947,3 +1947,186 @@ void regionReport(
     }
     report(ref c, for: code, from: r.source, at: span, by: args, label: label, help: help)
 }
+
+// ── Spawn borrows (spec 027 R2) ──────────────────────────────────────────────
+
+/// What a spawned call borrows: the local, whether it holds it by `ref` (exclusive), and the argument's span.
+struct SpawnBorrow {
+    LocalId  local
+    bool     exclusive
+    TextSpan at
+}
+
+/// The end of the innermost `scope` body around `at`, or -1.
+i64 spawnScopeEnd(in Ctx c, at i64 position) {
+    var end: i64 = -1
+    var size: i64 = -1
+    for (start, stop) in c.scopeBodies {
+        if start <= position && position < stop && (size == -1 || stop - start < size) {
+            end = stop
+            size = stop - start
+        }
+    }
+    return end
+}
+
+const spawnBorrowHelp: string = "finish with the task first by ending its `scope`, or give the task its own copy"
+
+/// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
+/// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
+/// may not move it (BYN3006); a read-only borrow forbids writes (BYN3004) and moves (BYN3006) by either. A local that
+/// dies before the scope ends cannot be borrowed (BYN3002). The borrow lasts to the end of the scope, as no `join()`
+/// ends it earlier yet.
+void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
+    return if c.spawnCalls.length == 0
+    let nodes = descendants(in c, for: c.functions[r.fn].body)
+    var spawns = List<BNode>()
+    var spans = List<TextSpan>()
+    var writeAt: Map<i64, LocalId> = []
+    var moveAt: Map<i64, LocalId> = []
+    var declared: Map<LocalId, i64> = []
+    var blocks = List<TextSpan>()
+    for node in nodes {
+        let k = boundKind(node)
+        let i = boundIndex(node)
+        if k == .call {
+            if c.spawnCalls.contains(nodeSpan(in c, for: node).start) {
+                spawns.append(node)
+                spans.append(nodeSpan(in c, for: node))
+            }
+            let fn = c.bCalls[i].function
+            let receiver = c.bCalls[i].receiver
+            if receiver != -1 && rootLocal(ref c, for: receiver) != -1 {
+                if c.functions[fn].refThis is not null {
+                    writeAt[nodeSpan(in c, for: receiver).start] = rootLocal(ref c, for: receiver)
+                } else if c.functions[fn].moveThis is not null {
+                    moveAt[nodeSpan(in c, for: receiver).start] = rootLocal(ref c, for: receiver)
+                }
+            }
+            let arguments = copyIds(in c.bCalls[i].arguments)
+            for a in 0..arguments.length {
+                continue if a >= c.functions[fn].parameters.length || rootLocal(ref c, for: arguments[a]) == -1
+                let modifier = c.locals[c.functions[fn].parameters[a]].modifier
+                if modifier == .refKeyword || modifier == .outKeyword {
+                    writeAt[nodeSpan(in c, for: arguments[a]).start] = rootLocal(ref c, for: arguments[a])
+                } else if modifier == .moveKeyword {
+                    moveAt[nodeSpan(in c, for: arguments[a]).start] = rootLocal(ref c, for: arguments[a])
+                }
+            }
+        } else if k == .assign {
+            let target = c.bAssigns[i].target
+            writeAt[nodeSpan(in c, for: target).start] = rootLocal(ref c, for: target) if rootLocal(ref c, for: target) != -1
+        } else if k == .moveExpr {
+            let operand = c.bMoves[i].operand
+            moveAt[nodeSpan(in c, for: operand).start] = rootLocal(ref c, for: operand) if rootLocal(ref c, for: operand) != -1
+        } else if k == .localDecl {
+            declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
+        } else if k == .block {
+            blocks.append(nodeSpan(in c, for: node))
+        }
+    }
+    // What the body modifies or moves structurally (`items.append(1)`, a write through a `ref` argument).
+    for m in r.mutations {
+        if m.moved {
+            moveAt[m.span.start] = m.target
+        } else {
+            writeAt[m.span.start] = m.target
+        }
+    }
+    for si in 0..spawns.length {
+        let call = spawns[si]
+        let span = spans[si]
+        let end = spawnScopeEnd(in c, at: span.start)
+        continue if end == -1
+        let i = boundIndex(call)
+        let fn = c.bCalls[i].function
+        var borrows = List<SpawnBorrow>()
+        let receiver = c.bCalls[i].receiver
+        if receiver != -1 && rootLocal(ref c, for: receiver) != -1 && c.functions[fn].moveThis is null {
+            borrows.append(SpawnBorrow {
+                local: rootLocal(ref c, for: receiver),
+                exclusive: c.functions[fn].refThis is not null,
+                at: nodeSpan(in c, for: receiver),
+            })
+        }
+        let arguments = copyIds(in c.bCalls[i].arguments)
+        for a in 0..arguments.length {
+            continue if a >= c.functions[fn].parameters.length || rootLocal(ref c, for: arguments[a]) == -1
+            let modifier = c.locals[c.functions[fn].parameters[a]].modifier
+            continue if modifier == .moveKeyword
+            borrows.append(SpawnBorrow {
+                local: rootLocal(ref c, for: arguments[a]),
+                exclusive: modifier == .refKeyword || modifier == .outKeyword,
+                at: nodeSpan(in c, for: arguments[a]),
+            })
+        }
+        for borrow in borrows {
+            let name = c.locals[borrow.local].name
+            // A local declared in a block that ends before the scope does cannot be borrowed by a task of the scope.
+            if declared.contains(borrow.local) {
+                var home: i64 = -1
+                var size: i64 = -1
+                for bl in blocks {
+                    if bl.start <= declared[borrow.local] && declared[borrow.local] < bl.end && (size == -1 || bl.length < size) {
+                        home = bl.end
+                        size = bl.length
+                    }
+                }
+                if home != -1 && home < end {
+                    regionReport(
+                        ref r,
+                        through: ref c,
+                        for: .borrowOutlivesSource,
+                        at: borrow.at,
+                        by: ($"`{name}`", c.functions[fn].name, "", "", ""),
+                        label: "declared in a block that ends before the task's scope",
+                        help: spawnBorrowHelp,
+                    )
+                }
+            }
+            for node in nodes {
+                continue if boundKind(node) != .local || c.bLocals[boundIndex(node)].local != borrow.local
+                let at = nodeSpan(in c, for: node)
+                continue if at.start < span.end || at.start >= end
+                // Inside another spawned call: a sibling.
+                var sibling = false
+                for sj in 0..spans.length {
+                    sibling = sibling || sj != si && spans[sj].start <= at.start && at.start < spans[sj].end
+                }
+                let written = writeAt.contains(at.start) && writeAt[at.start] == borrow.local
+                let moved = moveAt.contains(at.start) && moveAt[at.start] == borrow.local
+                if moved {
+                    regionReport(
+                        ref r,
+                        through: ref c,
+                        for: .movedWhileBorrowed,
+                        at: at,
+                        by: (name, $"the task `{c.functions[fn].name}`", "", "", ""),
+                        label: "the task still holds it",
+                        help: spawnBorrowHelp,
+                    )
+                } else if written && (sibling || !borrow.exclusive) {
+                    regionReport(
+                        ref r,
+                        through: ref c,
+                        for: .modifiedWhileBorrowed,
+                        at: at,
+                        by: (name, $"the task `{c.functions[fn].name}`", "", "", ""),
+                        label: "the task still holds it",
+                        help: spawnBorrowHelp,
+                    )
+                } else if borrow.exclusive {
+                    regionReport(
+                        ref r,
+                        through: ref c,
+                        for: .usedWhileFiberBorrows,
+                        at: at,
+                        by: (name, c.functions[fn].name, "", "", ""),
+                        label: "the task holds `ref` to it",
+                        help: spawnBorrowHelp,
+                    )
+                }
+            }
+        }
+    }
+}

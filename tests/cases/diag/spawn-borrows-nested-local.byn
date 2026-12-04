@@ -1,0 +1,12 @@
+void bump(ref i64 total) {
+    total += 1
+}
+
+void main() {
+    scope {
+        {
+            var local: i64 = 0
+            spawn bump(ref local)
+        }
+    }
+}
