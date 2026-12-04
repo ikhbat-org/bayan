@@ -18,6 +18,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q70 | Mutating an owning binding in a `when` guard (spec 003 review) | allow guard mutations with defined semantics (a failed guard's changes given back to the subject) if a port needs them. | inside the guard of an owning switch the arm's bindings are read-only; a mutation, assignment, `ref`/`out` pass or move there is BYN2791. | the user (designer) |
 | Q78 | Mutating methods and live borrows (spec 004, from T8) | per-field-path loans, likely needed before the parser port (spec 009). | a call to a mutating method counts as a mutation of the receiver's root local, so it is BYN3004 while any borrow of that root is alive. | the user (designer) |
 | Q81 | Secondary spans (spec 005) | see the entry | `Diagnostic.Related` exists and renders, but no binder site is converted in 005: converting `BYN2104` from label "declared with `let` on line 9" to a secondary span changes its label text and so its JSON. | the user (designer) |
+| Q114 | `asSpan()` on a `let` List (006 review) | closed | closed 2026-12-04: a write through a `let` List's `span` is BYN2106 | the user (designer) |
 | Q160 | Round 3 step 5.1e: `extern` is still BYN1016 | see the entry | `extern` stays rejected, since no step row makes it parse; the parser tracks `extern` so BYN1067 is skipped inside one once it is allowed. | the user (designer) |
 | Q342 | Review round 3 (A1): a generic that replaces a `ref T` instantiated with a type that has states | accept such instantiations when the argument is provably in the same state, or a constraint that excludes types with states. | BYN7012 is reported at the call that chose the type arguments (label "the generic code needs this of its type arguments"), with a related span labelled "in `put`" at the assignment when it is in the same file and help naming the generic. | the user (designer) |
 | Q344 | Re-review rr6: `==` on an error set whose case holds a payload with no equality | see the entry | `==` and `!=` on such a set (or an error union or `Result<T, E>` that includes it) is BYN2208, the diagnostic for any type without equality; `==` against a bare case (`l == .bad`) still compares the code (Question 312). | the user (designer) |
@@ -58,7 +59,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1314 | Approvals 2026-12-04 L8: `try` with `catch`, and `catch` precedence | see the entry | §8 silent on `try … catch` and on `catch` precedence | the user (designer) |
 | Q1315 | Approvals 2026-12-04 L11: which structs are namespace structs | see the entry | at least one member, all static; empty structs are ordinary | the user (designer) |
 | Q1316 | Approvals 2026-12-04 L22: `List.sort()` ordering and stability, module-level `const` with `let` | see the entry | `sort()` unstable-by-contract; needs `<`; `public const` only | the user (designer) |
-| Q1317 | Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move? | see the entry | `Arena` follows §3.11: `let b = a` is BYN2780 | the user (designer) |
+| Q1317 | Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move? | answered (a) | `Arena` follows §3.11: `let b = a` is BYN2780 | the user (designer) |
 | Q1318 | Approvals 2026-12-04 L21: where the callee-declares-`uses` rule applies | see the entry | public function declarations only | the user (designer) |
 | Q1319 | Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints | see the entry | only BYN5001 becomes a public-API lint | the user (designer) |
 
@@ -93,6 +94,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q81
 
 81. **Secondary spans (spec 005).** *Decided 2026-10-21 (spec 005 plan):* `Diagnostic.Related` exists and renders, but no binder site is converted in 005: converting `BYN2104` from label "declared with `let` on line 9" to a secondary span changes its label text and so its JSON. Conversion of the 8 "on line {n}" sites is a follow-up with its own JSON decision. *Answered 2026-10-22:* built as decided; `Related` renders (golden `diag-secondary`) and no binder site uses it. The follow-up stays open.
+
+### Q114
+
+114. **`asSpan()` on a `let` List (found in the 006 review, 2026-10-23).** *Closed 2026-12-04 (owner, R5-5):* `asSpan()` is gone. `span` is read-only and allowed on a `let`; `mutableSpan()` needs a `var` (Round 3 review A1 §3, Q1289). On dev, `let k = [1, 2, 3]; k.span[0] = 5` is BYN2106 "a `ReadOnlySpan` cannot be written through". Status: closed; the record is `docs/decisions/2026-12-04-018-q114-closed.md`.
 
 ### Q160
 
@@ -260,7 +265,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1317
 
-1317. **Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move?.** *Open:* The owner approved making `Arena` `unique`; the work item reads "`let b = a` on an Arena is a move, a second use is BYN2780-family". Spec §3.11 says an implicit copy of a `unique` value is BYN2780 with the fix `move x`; a bare `let b = a` is never a silent move for any other `unique` type. *Conservative option:* `Arena` follows §3.11: `let b = a` is BYN2780 (fix `let b = move a`) and a use after the move is BYN2781. *Options:* (a) that; (b) a bare `let b = a` on an `Arena` moves it silently, which makes `Arena` the one `unique` type with an implicit move. Status: open.
+1317. **Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move?.** The owner approved making `Arena` `unique`; the work item read "`let b = a` on an Arena is a move, a second use is BYN2780-family". Spec §3.11 says an implicit copy of a `unique` value is BYN2780 with the fix `move x`; a bare `let b = a` is never a silent move for any other `unique` type. *Conservative option:* `Arena` follows §3.11: `let b = a` is BYN2780 (fix `let b = move a`) and a use after the move is BYN2781. *Options:* (a) that; (b) a bare `let b = a` on an `Arena` moves it silently, which makes `Arena` the one `unique` type with an implicit move. *Answered 2026-12-04 (dispatcher ruling 15):* option (a); spec §9.2 says it. Status: answered; the entry moves to `docs/decisions/` with the compiler change.
 
 ### Q1318
 
