@@ -2998,6 +2998,16 @@ bool scratchExcusable(string rel) {
     return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
 }
 
+/// Whether checkout path `rel` starts with a Windows-shaped name (`C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
+/// to a helper probes it as a relative name off Windows, and an `input` row cannot declare it (`inCheckout` refuses `\`
+/// and `:`, which leave the checkout on Windows). A failed lookup of one the run never makes is excused (020 T13a).
+bool windowsShaped(string rel) uses alloc {
+    for segment in rel.parts(by: "/") {
+        return segment.contains("\\") || segment.contains(":")
+    }
+    return false
+}
+
 /// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` (or `out/test`) the run
 /// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
 /// for before making it, no read outside (owner 2026-12-01, Q1293 (b)), and prints `EXCUSED: <part> <path>` for review;
@@ -3010,11 +3020,12 @@ void laterLookups(ref TraceJudge judge) uses alloc, console {
         let path = judge.lookups[i]
         let rel = shownPath(ref judge, for: path)
         let mine = createdByTree(ref judge, at: path)
-        if scratchExcusable(rel) && mine {
+        // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
+        let made = mine || judge.made.contains(path) || judge.created.contains(path) || judge.unmade.contains(rel)
+        if (scratchExcusable(rel) && mine) || (!made && windowsShaped(rel)) {
             excused.append(rel)
         } else {
-            // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
-            let how = (mine || judge.made.contains(path) || judge.created.contains(path) || judge.unmade.contains(rel)) ? "probed-then-created" : "missing"
+            let how = made ? "probed-then-created" : "missing"
             traceFail(ref judge, at: "UNDECLARED", for: rel, as: $"probed {rel} ({how}) outside the declared inputs", by: how)
         }
     }
@@ -6268,6 +6279,26 @@ test "verify excuses a failed lookup of out/test the run makes later, and still 
     print(o.text)
     assert(o.code == 1)
     assert(outLines(o.text)[0] == "UNDECLARED: golden out/bin probed-then-created")
+}
+
+test "verify excuses a failed lookup of a Windows-shaped name the run never makes, and still bars one it makes and one it reads (020 T13a)" {
+    let t = traceFixture("t13a-win-missing", as: "4242  stat(\"C:\\\\s/main broken\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  newfstatat(AT_FDCWD, \"C:\\\\w\\\\X/tmp/t9-fix/cs/post\", 0x7ffd00000000, 0) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "EXCUSED: golden C:\\s/main broken")
+    assert(outLines(v.text)[1] == "EXCUSED: golden C:\\w\\X/tmp/t9-fix/cs/post")
+    let made = traceFixture("t13a-win-made", as: "4242  stat(\"C:\\\\s\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"C:\\\\s\", 0777) = 0\n")
+    let m = verifyAt(made, at: ".")
+    print(m.text)
+    assert(m.code == 1)
+    assert(outLines(m.text)[0].startsWith("UNDECLARED: golden C:"))
+    assert(outLines(m.text)[0].endsWith(" probed-then-created"))
+    let read = traceFixture("t13a-win-read", as: "4242  openat(AT_FDCWD, \"C:\\\\s/main.byn\", O_RDONLY) = 3\n")
+    let r = verifyAt(read, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(outLines(r.text)[0].startsWith("UNDECLARED: golden C:"))
 }
 
 test "verify excuses a tmp/ read only of a file the part created earlier in the run (020 decision 9)" {
