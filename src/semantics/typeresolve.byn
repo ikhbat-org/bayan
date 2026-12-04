@@ -783,13 +783,17 @@ public Type? bareImportedType(ref Binder b, through ref Ctx c, at TextSpan name,
     return lookup(in c, for: c.files[b.file].imports[hits[0]], by: text)
 }
 
-/// Whether the single plain import exporting `text` has an alias that a local, parameter or member of `this` also names at
-/// the binder's position; `alias.T` then reads the value, so the qualified spelling is not writable and BYN1085 is withheld.
+/// Whether the single plain import exporting `text` has an alias that a local, parameter, member of `this`, module constant
+/// or module type also names at the binder's position (the names `bindName` tries before an import alias); `alias.T` then
+/// reads that name, so the qualified spelling is not writable and BYN1085 is withheld.
 public bool bareAliasShadowed(ref Binder b, through ref Ctx c, by string text) uses alloc {
     let hits = bareImportsOf(c, from: b.file, by: text)
     return false if hits.length != 1
-    return true if t15Lookup(ref b, for: hits[0]) != -1
-    return b.thisType != -1 && lookupMember(ref c, for: b.thisType, by: hits[0]).kind != .none
+    let alias = hits[0]
+    return true if t15Lookup(ref b, for: alias) != -1
+    return true if b.thisType != -1 && lookupMember(ref c, for: b.thisType, by: alias).kind != .none
+    let m = c.files[b.file].module
+    return c.modules[m].constants.contains(alias) || c.modules[m].types.contains(alias)
 }
 
 /// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
