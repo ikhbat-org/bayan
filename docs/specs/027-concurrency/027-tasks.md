@@ -153,17 +153,17 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
   `tests/cases/diag/spawn-outside-scope.{byn,diag}` (new) — covers: R1 — done when: `spawn` outside a `scope` reports
   BYN6009 — after: T13, T33, T34
-- [ ] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,
+- [x] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,
   `tests/cases/diag/spawn-collectall-lost-failure.{byn,diag}` (new) — covers: R3 — done when: the scope's set is body
   plus children; under `.collectAll` the body's alone and a child's set reaches only its `join()` (checked again by
   `run/scope-collectall-error-set`, T59); a bare failing `spawn` under `.collectAll` reports BYN6010 — after: T36
   Also: remove BYN6010 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6010.md`.
-- [ ] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
+- [x] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
   (new) — covers: R4, R5, R6b, R7 — done when: `limit:`, `timeout:`, `until:`, `policy:`, `cancel:` and
   `shield(timeout:)` type-check; `DeadlineError` joins the set with `timeout:`/`until:` and in every explicit
   `shield`; a constant `limit:` or `capacity:` below 1 reports BYN6011 — after: T37
   Also: remove BYN6011 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6011.md`.
-- [ ] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
+- [x] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
   done when: `Channel<i32>.open(capacity: 0)` reports BYN6011 — after: T38
 - [ ] T40 Bare `spawn` exempt from BYN3201 — files: `src/semantics/express.byn` (`.unusedValue`, line 110) — covers:
   R3 — done when: a bare `spawn f()` of an `i32` function reports nothing; `run/scope-task-dropped` (T60) compiles —
@@ -192,26 +192,26 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `defer canceling` body — after: T43
 
 ## Borrows and flow (plan T5)
-- [ ] T47 Register BYN3220 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN3220.md` (new) — covers: R2, R14
+- [x] T47 Register BYN3220 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN3220.md` (new) — covers: R2, R14
   — done when: the code has `// target: 3xxx borrows`; its cases are `diag/spawn-ref-used-by-parent` and
   `diag/spawn-receiver-used-by-parent` (T48, T49) — lands with: T48
-- [ ] T48 Exclusive `ref` spawn borrows — files: `src/semantics/region.byn`,
+- [x] T48 Exclusive `ref` spawn borrows — files: `src/semantics/region.byn`,
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` (new) — covers: R2 — done when: a `ref` argument or the
   receiver of `spawn obj.method()` used by the parent or a sibling before `join()` or scope end reports BYN3220; a
   move reports BYN3006 with the concurrency help line — after: T38
-- [ ] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
+- [x] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
   `tests/cases/diag/spawn-ref-moved.{byn,diag}` (new) — covers: R2 — done when: BYN3220 and BYN3006 with the help
   line — after: T48
 - [ ] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
   `tests/cases/diag/spawn-readonly-borrow-mutated.{byn,diag}` (new) — covers: R2, R3 — done when: BYN3004 and
   BYN3002 carry the concurrency help line; a `Task<T>` stored or returned past its scope reports BYN3002 or BYN3003
   (§9.4 rule 8) — after: T48
-- [ ] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
+- [x] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
   `tests/cases/diag/spawn-borrows-nested-local.{byn,diag}` (new) — covers: R2 — done when: BYN3004 and BYN3002 with
   the help line — after: T50
 - [ ] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
   done when: BYN3002 or BYN3003 — after: T50
-- [ ] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
+- [x] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
   `tests/cases/diag/scope-cancel-definite-assignment.{byn,diag}` (new) — covers: R2, R6b — done when: assignment
   flows out of `scope { }`, not out of `scope(cancel:) { }` — after: T38
 
