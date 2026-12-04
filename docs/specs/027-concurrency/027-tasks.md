@@ -120,7 +120,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   handler (`SA_RESTART | SA_NOCLDSTOP`, installed with the first streamed child) writing to it, per-pid
   `waitpid(WNOHANG)` over the live-children list only; `Io.run`'s wait (line 4444) unchanged;
   `run/child-stream-lines` (T112) and `run/stdin-two-readers` (T107) exercise it — after: T26
-- [ ] T28 Windows IOCP loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: the same loop interface on
+- [x] T28 Windows IOCP loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: the same loop interface on
   a completion port with `RegisterWaitForSingleObject` for child exits; `windows-latest` in `.github/workflows/ci.yml`
   passes every existing `run/` case; `run/child-stream-fixed-size` (T123) exercises it — after: T27
 - [x] T29 Scope bookkeeping — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R3, R4, R6 — done when:
