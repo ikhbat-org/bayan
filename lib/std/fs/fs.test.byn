@@ -48,6 +48,13 @@ string resolved(string path) uses fs, alloc {
     return r
 }
 
+/// `name` under `$BAYAN_SCRATCH_DIR` when it is set and not empty (the 020 recorder's scratch, so the links the tests make poison no
+/// directory of the checkout, spec 020 T13a), else under tmp/.
+string scratch(string name) uses alloc, env {
+    let dir = Env.get("BAYAN_SCRATCH_DIR") ?? ""
+    return dir == "" ? $"tmp/{name}" : Path.combine(dir, name)
+}
+
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
 bool link(string link, to string target) uses fs, alloc, process {
     return false if Target.os == "windows"
@@ -57,17 +64,17 @@ bool link(string link, to string target) uses fs, alloc, process {
 }
 
 test "copy-onto-itself-fails-invalid-input" {
-    let work = "tmp/fs-copy-self"
+    let work = scratch("fs-copy-self")
     fresh(work)
-    Io.createDirectory("tmp/fs-copy-self/dir") catch { assert false }
-    let file = "tmp/fs-copy-self/dir/f.txt"
+    Io.createDirectory($"{work}/dir") catch { assert false }
+    let file = $"{work}/dir/f.txt"
     Io.writeFile(file, "kept".bytes) catch { assert false }
     // The same file by another spelling is found by file identity.
-    assert copied(file, to: "tmp/fs-copy-self/dir/../dir/f.txt") == "invalidInput"
+    assert copied(file, to: $"{work}/dir/../dir/f.txt") == "invalidInput"
     // No `ln` (Windows): the symlink rows have nothing to test.
-    if link("tmp/fs-copy-self/link.txt", to: "dir/f.txt") {
-        assert copied("tmp/fs-copy-self/link.txt", to: file) == "invalidInput"
-        assert copied(file, to: "tmp/fs-copy-self/link.txt") == "invalidInput"
+    if link($"{work}/link.txt", to: "dir/f.txt") {
+        assert copied($"{work}/link.txt", to: file) == "invalidInput"
+        assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
     let text = Io.readText(file) catch { return }
     assert text == "kept"
@@ -124,16 +131,16 @@ test "file-size-is-the-byte-count" {
 }
 
 test "real-path-matches-dotnet" {
-    let work = "tmp/fs-real"
+    let work = scratch("fs-real")
     fresh(work)
-    Io.writeFile("tmp/fs-real/real.txt", "x".bytes) catch { assert false }
+    Io.writeFile($"{work}/real.txt", "x".bytes) catch { assert false }
     // No `ln` (Windows): nothing to resolve.
-    if !link("tmp/fs-real/l2", to: "real.txt") { return }
-    assert link("tmp/fs-real/l1", to: "l2")
-    assert link("tmp/fs-real/loop", to: "loop")
+    if !link($"{work}/l2", to: "real.txt") { return }
+    assert link($"{work}/l1", to: "l2")
+    assert link($"{work}/loop", to: "loop")
     // A chain of links resolves to the file it ends at.
-    assert resolved("tmp/fs-real/l1") == Path.fullPath("tmp/fs-real/real.txt")
+    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
     // A missing path is notFound; a link cycle fails.
-    assert resolved("tmp/fs-real/missing") == "notFound"
-    assert resolved("tmp/fs-real/loop") == "fail"
+    assert resolved($"{work}/missing") == "notFound"
+    assert resolved($"{work}/loop") == "fail"
 }
