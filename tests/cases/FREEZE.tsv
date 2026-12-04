@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1001
+cases	diag	1003
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15012,7 +15012,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-functions-l
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-functions-length-off.diag
 file	6ddcbb1a8fe450e8644d114c41940fffaa956f1f	tests/cases/diag/style-functions-length-on/main.diag
 file	67294790fb906f8e25e4d6df852d9b5b5a82b1e0	tests/cases/diag/style-guards-postfix.diag
-file	f17388ebc7e12d9900f5d7435c55bb76d788c8e7	tests/cases/diag/style-imports-qualified/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-default/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-off.diag
+file	2deb4b6a82dcabdcb8e248eab99b4587b04efe8f	tests/cases/diag/style-imports-qualified/main.diag
 file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.diag
 file	2ef9d3e4d1e2727f887d9394f72bf1e76f656202	tests/cases/diag/style-literals-empty.diag
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
