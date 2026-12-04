@@ -1,9 +1,11 @@
 /* The abort path kills every live child (spec 027 T124, R10, R12c; POSIX): a panic in one fiber runs only that fiber's
  * `defer panicking` handler, then the process-wide Panic.handler, then aborts, and the tree of each streamed child it
  * started (a shell and a grandchild in its group) is gone after the abort; the same through the panic-in-a-handler
- * abort; out of memory takes the first path. Each program runs in a forked process; this one holds the read end of a
- * pipe whose write end only the children's trees keep, so its end of stream says every holder died. Prints one line
- * per case, then "ok". An alarm ends a hung wait. Backs run/panic-kills-children and run/oom-kills-children (T125). */
+ * abort; out of memory takes the first path. The kill comes first: with stdout a closed pipe at panic time and output
+ * buffered by the handler, the chain's end dies of SIGPIPE in its flush, and the trees are gone all the same. Each
+ * program runs in a forked process; this one holds the read end of a pipe whose write end only the children's trees
+ * keep, so its end of stream says every holder died. Prints one line per case, then "ok". An alarm ends a hung wait.
+ * Backs run/panic-kills-children and run/oom-kills-children (T125). */
 #if defined(__linux__) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700 /* sigaction under -std=c11 */
 #endif
@@ -19,14 +21,14 @@
 #include <unistd.h>
 
 static int failed;
-static int mode; /* 0 panic, 1 panic in a handler, 2 out of memory */
+static int mode; /* 0 panic, 1 panic in a handler, 2 out of memory, 3 panic with stdout a closed pipe */
 
 static byn_str S(const char* s) {
     return (byn_str){(const uint8_t*)s, (int64_t)strlen(s)};
 }
 
 static void say(const char* s) {
-    ssize_t put = write(1, s, strlen(s));
+    ssize_t put = write(2, s, strlen(s));
     (void)put;
 }
 
@@ -61,6 +63,7 @@ static void fiber_b(void* p) {
     if (BYN_PANIC_CATCH(&h)) {
         say("B-handler ");
         if (mode == 1) byn_panic("again", NULL, 0);
+        if (mode == 3) byn_print(0, S("unflushed")); /* stdout's buffer, written at the abort's flush */
         byn_panic_resume();
     }
     byn_panic_push(&h);
@@ -77,8 +80,14 @@ static void one(int m, const char* name) {
         mode = m;
         close(keep[0]);
         close(out[0]);
-        dup2(out[1], 1);
         dup2(out[1], 2);
+        if (m == 3) {
+            int closed[2];
+            if (pipe(closed) != 0) _exit(2);
+            close(closed[0]);
+            dup2(closed[1], 1);
+            close(closed[1]);
+        } else dup2(out[1], 1);
         close(out[1]);
         /* keep[1] stays open and inheritable, so each child and grandchild holds it; this process's copy closes when
          * it aborts. */
@@ -103,8 +112,9 @@ static void one(int m, const char* name) {
     char b;
     bool gone = ready == 1 && read(keep[0], &b, 1) == 0;
     close(keep[0]);
-    printf("%s aborted:%s trees-gone:%s out:%s\n", name,
-           WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT ? "yes" : "no", gone ? "yes" : "no", text);
+    int sig = m == 3 ? SIGPIPE : SIGABRT;
+    printf("%s %s:%s trees-gone:%s out:%s\n", name, m == 3 ? "sigpipe" : "aborted",
+           WIFSIGNALED(status) && WTERMSIG(status) == sig ? "yes" : "no", gone ? "yes" : "no", text);
     if (!gone) failed = 1;
 }
 
@@ -113,6 +123,7 @@ int main(void) {
     one(0, "panic");
     one(1, "handler-panic");
     one(2, "oom");
+    one(3, "closed-stdout");
     if (!failed) printf("ok\n");
     return failed;
 }

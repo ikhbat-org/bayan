@@ -421,12 +421,33 @@ ok
 fi
 
 # child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
-# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first.
+# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first, before a flush
+# to a closed stdout can end the process by SIGPIPE.
 if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
 else
     check child-abort "panic aborted:yes trees-gone:yes out:B-handler hook panic: boom|
 handler-panic aborted:yes trees-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
 oom aborted:yes trees-gone:yes out:B-handler hook panic: out of memory|
+closed-stdout sigpipe:yes trees-gone:yes out:B-handler hook 
+ok
+"
+fi
+
+# child-reaped.c (spec 027 R10, rv-027-t110): a drop sends no signal to a child the event loop already reaped (its pid
+# may be reused); a running child's drop sends two. The driver stubs kill.
+if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
+else
+    check child-reaped "reaped kills:0 live:0
+running kills:2 live:0
+ok
+"
+fi
+
+# child-signal.c (spec 027 R10, rv-027-t110): SIGTERM to a parent with a streamed child kills the child's tree and
+# the parent still dies of SIGTERM.
+if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
+else
+    check child-signal "sigterm died:yes tree-gone:yes
 ok
 "
 fi

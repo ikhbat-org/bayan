@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-04 027 T110 review: a dropped child past its kill-wait is marked orphan and swept only inside `byn_loop_poll`, which runs only while some fiber waits on a descriptor, a child or a timer, and never under Io.Blocking; `byn_child_drop`'s stderr line "it is reaped later" overstates this (runtime/bayan-rt.c `byn_child_drop`, `byn_sched_child_forget`).
 - 2026-12-04 027 T31: the spec 027 builtin members (`t9Member`) have no owner, so `functionHasThis` is false and a `ref this`/`move this` call on a `let` (`let s = ends.sender; s.send(1)`) is not refused; `bindFunctionCall` adds no `MutationCheck` for them. Fixing task: 027 T33.
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.
@@ -1770,3 +1771,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T70 follow-up (review rv-027-t70 LOW): `byn_scope_expire` (bayan-rt.c ~5906) failure/cancel guard and the early `byn_scope_disarm` in `byn_scope_exit` (~5947) are untested; drive both in `fiber-deadline.c` with a child that ignores cancellation.
 - 027 T81 (review rv-027-t70 LOW): `bayan-rt.h` must state that a `byn_cancel_cell` outlives every scope attached to it (`byn_scope_detach` writes `c->scopes` at scope exit); document before the emitter lowers `CancelSource`.
 - 027 T70 follow-up (review rv-027-t70 LOW): `byn_sched_run` (bayan-rt.c ~5781) keeps looping on an armed far deadline, so all-parked fibers inside `until:` at a far time (or `timeout:` clamped to INT64_MAX) hang instead of ending the loop.
+- LOW (027 T110 review): the first panic's `byn_stdout_flush` at the top of `byn_panic_raise` runs before any handler, so a closed stdout dies of SIGPIPE before children are killed (runtime/bayan-rt.c, byn_panic_raise). Fix with T124 follow-up.
+- LOW (027 T110 review): `byn_child_on_fatal` walks `byn_children_live` without a lock; safe only while phase 1 runs one worker. Revisit when `Io.Evented(workers: n>1)` lands (027 T102 follow-up).
