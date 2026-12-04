@@ -105,7 +105,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   built
 
 ## Runtime core (plan T3)
-- [ ] T24 Per-fiber state inventory — files: `docs/bayan-progress-log.md` — covers: R2, R12c — done when: every
+- [x] T24 Per-fiber state inventory — files: `docs/bayan-progress-log.md` — covers: R2, R12c — done when: every
   `_Thread_local` and file-level mutable in `runtime/bayan-rt.c` is listed as per-fiber or per-worker
   (`byn_panic_handlers`, `byn_context`, coverage counters, stdout buffer included) — after: T6
 - [ ] T25 Fiber stacks and switch — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R8 — done when:

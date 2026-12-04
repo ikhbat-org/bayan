@@ -726,3 +726,24 @@ One entry per working session, added at the end of the session. Entries are kept
 - laws-check at the fix: L043 failed on `new/script.tree` (on dev since T17: the scaffold drops `#:io threaded`), recorded in `tests/cases/DIVERGENCES.tsv` (5072f9192), L043 rerun 0 failed; L048 failed one eval reference once and passed 80/80 on rerun.
 - `tmp/devmerge.sh` resolves `tests/cases/FREEZE.tsv` conflicts by taking the branch side and rewriting with `freeze-check.sh --write`.
 - Cleanup: `scripts/cleanup/session-2026-12-02.sh` (dry run by default; not run).
+
+## 2026-12-04 — 027 T24: per-fiber state inventory
+
+Every `_Thread_local` and file-level mutable in `runtime/bayan-rt.c` (dev 3db98a49f), classified for the fiber
+switch (T25/T26). Phase 1 runs one worker (`Io.Evented(workers: 1)`, R12), so per-worker state is process state.
+
+| Item (line) | Class | Why |
+|---|---|---|
+| `byn_panicking` (78), `byn_panic_text` (79), `byn_panic_now` (80), `byn_panic_file` (81), `byn_panic_line` (82) | per-fiber | the panic in flight belongs to the fiber that raised it; R12c aborts the process after its handlers run, but a fiber switch inside a `defer panicking` handler must not show it to another fiber |
+| `byn_panic_handlers` (83) | per-fiber | the `defer panicking` chain is the fiber's own stack of frames |
+| `byn_context` (1479) | per-fiber | the current allocator is set by `with` blocks on the fiber's stack; a child starts from its parent's value at `spawn` |
+| `byn_out_buf`, `byn_out_len` (288–289) — stdout buffer | per-worker | one buffer keeps byte order equal to write order across fibers; a fiber switch does not flush it |
+| `byn_cov_flush` (85) and the emitted coverage counters | per-worker | process totals, flushed once at exit; one worker, so plain increments stay exact |
+| `byn_own_table`, `byn_own_cap`, `byn_own_count` (177–179) | per-worker | debug ownership tracker keyed by address, valid across fibers |
+| `byn_stats_*`, `byn_stats_hooked` (1442–1443) | per-worker | allocation totals for the whole process |
+| `byn_general` (1478) | per-worker | the general allocator itself; only the pointer `byn_context` is per-fiber |
+| `byn_hash_seed`, `byn_hash_seed_hi` (2410–2411) | per-worker | one seed per process |
+| `byn_sym_*` (2619–2624) | per-worker | the interning table is shared |
+| `static bool done` in `byn_stdio_binary` (66), `static bool binary` (2924), C locale `c` (1623, 1630) | per-worker | run-once process setup |
+
+T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` from parent to child at `spawn`.
