@@ -355,6 +355,28 @@ Gates and tooling run `bayan` from `scripts/pinned-bayan.sh`, never the working 
 - Callers today: `scripts/selfhost/mutation-step.sh` (the guard's and `mutate-batch.sh`'s `bayan mutate`). The compiler's own tests, and writer probes (`scripts/selfhost/bayan-cheatsheet.md`), still use the working tree.
 - Test: `bash scripts/pinned-bayan.test.sh`, local only: its scratch repo commits need a git identity, which CI runners lack and repo-local identities are refused here.
 
+### Test result cache (spec 020 handoff)
+
+`scripts/test.sh` can reuse a part's recorded pass instead of running it. The parts are `golden`, `bayan`, `parity`, `scripts`, `repo` and `runtime`; all share one whole-suite key. The tool is `tools/selfhost/result-cache.byn`; the recorder and verifier are `result-record.byn` and `result-canary.byn` beside it. Spec: `docs/specs/020-test-result-cache/020-spec.md`.
+
+**Switch it on.** `BAYAN_RESULT_CACHE=off|on|record`. Unset means `off`; any other value is a usage error (exit 2).
+- `off`: no reuse, no recording. The run prints `result cache: off`.
+- `on`: a part with an admitted entry (3 passes of the same key) is reused and not started; every other part runs and its pass is recorded. Use it for local runs and the full-suite run before a merge to `dev`.
+- `record`: records, never reuses. Only `.github/workflows/result-cache-nightly.yml` sets it.
+- Forced off: the release scripts (`package.sh`, `memory-gate.sh`, `refuse-draft.sh`, `editor-gate.sh`, `cut.sh`, `preflight.sh`) and `scripts/selfhost/pre-push-laws.sh` export `BAYAN_RESULT_CACHE=off`. The guard in `result-cache.byn` fails on any `on` in a workflow, release script or law `check:` line, and on `record` outside the nightly workflow.
+- A host where the key cannot be computed prints `result cache: key unavailable: <reason>` and runs every part, recording nothing.
+
+**Read a run.** The part summary lines are followed by one line, `result cache: N parts (M tests) reused from cache, N parts run, N reused parts rerun as a sample, N barred`, then one `reused <part> (<n> tests) from <commit> <date> <host>` line per reused part. About 5% of hits (at least one, chosen by the commit) are rerun as a sample; one that does not pass fails the run with a `SOUNDNESS:` line. A part that reports `not admitted (n of 3 passes)` or `barred: <reason>` runs. `bayan run tools/selfhost/result-cache.byn -- stats` prints one line per part (`<part>: <n> entries, <n> bytes`, then `admitted (<n> passes)`, `not admitted (<n> of 3 passes)` or `barred: <reason>`) and a closing `store <dir>/v1: ...` total.
+
+**Clear it.** `bayan run tools/selfhost/result-cache.byn -- clean` empties `<store>/v1` and prints each path it removes. The store is `BAYAN_RESULT_CACHE_DIR`, else `$XDG_CACHE_HOME/bayan-results`, else `~/.cache/bayan-results`; a store inside the checkout, or one with a symlinked `v1`, `parts` or part folder, is refused (exit 2). The cap is `BAYAN_RESULT_CACHE_MAX_MB` (default 512; `0` or a non-number is exit 2), and each part keeps at most 8 entries; `evict` applies both bounds alone. A killed run's lock (`<store>/v1/state.lock`) is cleared after 10 minutes. `admit <part>` drops a part's state lines, which lifts a bar the store set itself; it does not lift a `never` or `bar` row of `scripts/selfhost/result-cache.tsv`.
+
+**A failed night.** The nightly job runs the canaries, verifies every part under `strace -f`, records the suite into its own store and compares the store as it stood before the run (`shadow`).
+- `UNDECLARED: <part> <path> <how>`: a part read a path its declared list lacks. `SOUNDNESS: <part> <entry id>: ...`: the cache would have reused a part that did not pass.
+- Each prints the exact `bar` row (three tab-separated columns: kind, part, reason). The `bar` job appends rows not already present to `scripts/selfhost/result-cache.tsv`, commits that file alone to `dev` and pushes (`scripts/ci/result-cache-bar.sh`: one rebase-and-retry, then it prints the rows for a human and fails). A pushed row bars the part on every host. The push starts no workflow.
+- To act: read the path in the `UNDECLARED:` line. If the part needs it, add an `input` (or `volatile`, or `root`) row with a reason and delete the `bar` row; if it should not read it, fix the test. Run `admit <part>` on a store that holds a stale state bar. For `SOUNDNESS:` find why the part did not pass and fix that first; the nightly has already removed the part's entries from its own store.
+
+**Deferred, and what is left.** Owner decision 2026-12-01: 020 closes at "works". Deferred: T2 (parallel golden prebuild), T13b (a separate uncached `docs` part) and T16 (Windows offload pass cache); all three are in `work/todo.md`. Still to do, in this order: T13a (run `result-record.byn` over the whole suite once on wp1 Debian WSL and turn every `UNDECLARED:` line into a list row; until then the `golden` and `bayan` parts carry `never` rows and the nightly's first `bar` rows for them are in the file), then T15's first dispatch of the nightly from `main`, which has to pass.
+
 ## Self-hosting readiness
 
 `docs/bayan-self-hosting.md` lists what a compiler needs from its own language. Spec 001 (`docs/specs/001-self-hosted-lexer/`) covers phases 1 and 2; milestones M13–M23 continue the numbering above. Correction to that doc's table: file I/O and program arguments were **not** in v0.1; M13 adds them.
