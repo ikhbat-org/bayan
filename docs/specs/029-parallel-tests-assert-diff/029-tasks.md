@@ -86,6 +86,7 @@ land in separate commits.
   block's dir survives until the next run, and a concurrent run's dirs stay.
 - [ ] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
   done when: the std suite passes under the default `--jobs` three times in a row on wp1.
+  R9 note (rv-029-wp1): when this lands, flip the `test` default worker count back to `min(Rt.Internal.cpuCount(), 8)` in `src/driver/test.byn` `testWorkers` (kept at 1 until then).
 - [ ] T14 Docs: §20 and §21.2 of `docs/bayan-spec.md`, `work/tasklist.md` T6 — covers: spec *Spec changes* — done
   when: docs-check passes and each listed item is present.
 
