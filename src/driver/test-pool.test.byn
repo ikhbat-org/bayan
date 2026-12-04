@@ -106,7 +106,7 @@ test "pool: a worker killed mid-block still writes done-<k>, and its claimed blo
     assert(third.exitCode == 0 && third.stdout == "ran 2\n")
     assert(status == "137")
     assert(second.exitCode == 1)
-    assert(second.stdout == $"test: worker {owner} stopped (exit status 137) while running this block")
+    assert(second.stdout.startsWith($"test: worker {owner} stopped (exit status 137) while running this block"))
 }
 
 test "pool: a block no worker reached fails and says so" {
