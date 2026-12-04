@@ -128,3 +128,44 @@ test "pool: a block no worker reached fails and says so" {
     assert(last.exitCode == 1)
     assert(last.stdout == "test: no worker reached this block (1 workers started)")
 }
+
+test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
+    var o = T11Options { path: "." }
+    assert(testJobsWarning(in o) == null)
+    o.jobs = 1
+    assert(testJobsWarning(in o) == null)
+    o.jobs = 2
+    o.mutate = true
+    assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: `--mutate` runs one test at a time\n")
+    o.mutate = false
+    if Target.os == "windows" {
+        assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: tests run one at a time on Windows\n")
+    } else {
+        assert(testJobsWarning(in o) == null)
+    }
+}
+
+test "pool: the progress line names every running block, cut to the terminal width, and a non-terminal draws nothing" {
+    var names: Map<i64, string> = []
+    names[0] = "a"
+    names[3] = "d"
+    names[7] = "w".repeated(60)
+    let dir = poolTestDir("running")
+    goldenWrite(dir, for: "running-7", as: "0")
+    goldenWrite(dir, for: "running-3", as: "1")
+    goldenWrite(dir, for: "result-0", as: "")
+    let running = testRunning(dir, by: in names)
+    deleteWorkDir(dir)
+    assert(running.length == 2 && running[0] == "d" && running[1] == "w".repeated(60))
+    let style = DStyle { width: 40 }
+    var p = start(style, by: false, through: false, for: "", after: 0)
+    assert(p.off)
+    progressRename(ref p, in: style, to: $"testing {running.joined(by: ", ")}")
+    assert(p.shown && p.phase == $"testing d, {"w".repeated(23)}…")
+    progressRename(ref p, in: style, to: "testing d")
+    assert(p.phase == "testing d" && p.frame == 2)
+    var a = start(DStyle { ascii: true, width: 40 }, by: false, through: false, for: "", after: 0)
+    progressRename(ref a, in: DStyle { ascii: true, width: 40 }, to: "testing a")
+    progressRename(ref a, in: DStyle { ascii: true, width: 40 }, to: "testing b")
+    assert(a.phase == "testing a" && a.frame == 1)
+}

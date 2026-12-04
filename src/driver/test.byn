@@ -256,6 +256,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 6 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
     }
+    // `--test-watch <dir>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal.
+    if args.length == 2 && args[0] == "--test-watch" {
+        return testWatch(args[1], by: in d.styleErr, through: d.stderrTty)
+    }
     // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`.
     if args.length == 3 && args[0] == "--test-worker" {
         return testWorker(args[1], at: args[2])
@@ -268,6 +272,9 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             return exitUsage
         }
         return t11Golden(in o, by: ref d)
+    }
+    if (testJobsWarning(in o) is { } warning) {
+        Io.stderr.write(warning)
     }
     let symbolsErr = t19Symbols(in d.styleErr)
     var reported = List<semantics.T26Reported>()
@@ -416,7 +423,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         for i in selected {
             titles.append(compiled.tests[program.tests[i]].title)
         }
-        testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: in selected, from: in titles, to: workers)
+        testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: in selected, from: in titles, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
         poolDir = pool
     }
     for i in selected {
@@ -1046,6 +1053,20 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
     }
 }
 
+/// The warning for an explicit `--jobs` above 1 that a run of test blocks cannot honour (spec 029 R3, R10): Windows and `--mutate` run
+/// serially. Null for the default and for `--jobs 1`, which print nothing.
+string? testJobsWarning(in T11Options o) uses alloc {
+    let n = o.jobs ?? 1
+    return null if n <= 1
+    if o.mutate {
+        return $"bayan: warning: `--jobs {n}` is ignored: `--mutate` runs one test at a time\n"
+    }
+    if Target.os == "windows" {
+        return $"bayan: warning: `--jobs {n}` is ignored: tests run one at a time on Windows\n"
+    }
+    return null
+}
+
 /// The worker count of a run of `blocks` test blocks (spec 029 R1, R2): `--jobs`, else the CPU count capped at 8, never more than there are
 /// blocks; 0 when the blocks run one after another in this process (none, or Windows, which has no `sh`: R3).
 i64 testWorkers(in T11Options o, for i64 blocks) uses alloc {
@@ -1060,10 +1081,13 @@ i64 testWorkers(in T11Options o, for i64 blocks) uses alloc {
     return n < blocks ? n : blocks
 }
 
-/// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers>`: one background `--test-worker` per worker, each
-/// writing its exit status to `done-<k>` whatever way it ends, then `finished` once all are. The workers claim blocks themselves
-/// (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`.
-const testPoolScript: string = "k=0; while [ \"$k\" -lt \"$3\" ]; do (\"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\""
+/// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers> <watch>`: in one background subshell, one
+/// `--test-worker` per worker, each writing its exit status to `done-<k>` whatever way it ends, then `finished` once all are. The workers claim
+/// blocks themselves (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`. With
+/// `<watch>` equal to `tty`, the foreground job is `--test-watch`, which draws the progress line on the terminal (`/dev/tty`, as `Io.run` holds
+/// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`.
+// T9: `[ -e finished ] || kill -TERM 0` after the watcher, so an early exit of it ends the pool.
+const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (\"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\" ) & if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" >/dev/null) 2>/dev/tty; fi; wait"
 
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/config (the test
 /// executable and the coverage prefix, or an empty line), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
@@ -1076,7 +1100,8 @@ void testPoolRun(
     through string? coveragePrefix,
     as in List<i64> selected,
     from in List<string> titles,
-    to i64 workers
+    to i64 workers,
+    bool watched = false
 )
         uses alloc, fs, process {
     var cases = StrBuf()
@@ -1086,7 +1111,7 @@ void testPoolRun(
     return unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
     return unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
     var args = List<string>()
-    for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}"] {
+    for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", watched ? "tty" : "no"] {
         args.append(a)
     }
     let _ = Io.run("sh", args.span) catch return
@@ -1114,6 +1139,8 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
         let claim = Path.combine(dir, $"claim-{index}")
         continue unless Rt.Internal.createExclusive(claim)
         let _ = goldenWrote(claim, as: $"{worker}")
+        let running = Path.combine(dir, $"running-{index}")
+        let _ = goldenWrote(running, as: $"{worker}")
         // what a block prints is freed when its result is written
         using let arena = Arena()
         provide allocator: arena {
@@ -1125,9 +1152,59 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
             if goldenWrote(temp, as: $"{status}\t{outcome.elapsedNanos}\t{output.length}\n{output}") {
                 Fs.rename(temp, to: path) catch {}
             }
+            Io.remove(running) catch {}
         }
     }
     return exitOk
+}
+
+/// `bayan test --test-watch <dir>`: the progress line of a pooled run (spec 029 R5), drawn on stderr, which is a terminal (`testPoolScript`).
+/// Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order (`testing a, b`, cut to the
+/// terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished`. It reads no input.
+i32 testWatch(string dir, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
+    var names: Map<i64, string> = []
+    for line in (Io.readText(Path.combine(dir, "cases")) catch "").parts(by: "\n") {
+        let tab = goldenOffset(line, for: "\t")
+        continue if tab < 0
+        let index = t9Digits(line[0..tab], until: 2147483647) ?? -1
+        names[index] = line[tab + 1..line.length]
+    }
+    var p = start(in style, by: isTty, through: false, for: "")
+    var last = ""
+    var drawn: i64 = 0
+    while !Fs.fileExists(Path.combine(dir, "finished")) {
+        let running = testRunning(dir, by: in names)
+        let phase = running.length == 0 ? "" : $"testing {running.joined(by: ", ")}"
+        let now = Io.monotonicNanos()
+        if phase.length > 0 && now - p.begun >= p.after && (phase != last || now - drawn >= progressInterval) {
+            progressRename(ref p, in: style, to: phase)
+            last = phase
+            drawn = now
+        }
+        let _ = Io.run("sleep", ["0.1"]) catch continue
+    }
+    done(ref p)
+    return exitOk
+}
+
+/// The names of the blocks `dir` has a `running-<i>` marker for, in source order of the block indexes; `names` maps a block index to its name.
+List<string> testRunning(string dir, by in Map<i64, string> names) uses alloc, fs {
+    var indexes = List<i64>()
+    let entries = Io.listDir(dir) catch List<string>()
+    for entry in entries {
+        if entry.startsWith("running-") {
+            let index = t9Digits(entry[8..entry.length], until: 2147483647) ?? -1
+            if index >= 0 {
+                indexes.append(index)
+            }
+        }
+    }
+    indexes.sort()
+    var running = List<string>()
+    for i in indexes {
+        running.append(names.tryGet(at: i) ?? $"{i}")
+    }
+    return running
 }
 
 /// The outcome of block `index` of a pooled run in `dir` (`testWorker`'s `result-<index>`). A block with no result is a failed one (exit 1)
