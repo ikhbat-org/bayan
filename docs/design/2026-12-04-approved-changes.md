@@ -486,7 +486,7 @@ void main() {
 Output:
 ```
 error BYN2836: `Json` has only static members and is never constructed
-warning BYN2835: `Regex` hides the imported `regex.Regex`
+warning BYN2835: `Regex` hides `regex.Regex` (from `import std.regex`)
 ```
 
 A namespace struct (only static members) is never constructed, so `Json {}` and `Json()` are BYN2836; a same-module type with the name of a bare imported type draws the warning BYN2835 and `regex.Regex` still reaches the import. `as` against unit suffixes is held.
