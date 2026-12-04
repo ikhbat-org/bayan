@@ -477,7 +477,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.stateFacts = move saved
             return bound
         case .scopeStmt(let sc):
-            // T38: the options bind here, and `limit:` below 1 is BYN6011.
+            bindScopeOptions(ref b, through: ref c, for: in sc.value.options, at: sc.value.span, shield: false)
             let outerCollect = b.collectAll
             b.collectAll = scopeCollectsAll(ref b, through: ref c, for: in sc.value.options)
             b.scopeDepth += 1
@@ -486,6 +486,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.collectAll = outerCollect
             return body
         case .shieldStmt(let sh):
+            bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
             return bindBody(ref b, through: ref c, for: in sh.value.body)
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
@@ -1272,14 +1273,17 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
 /// Whether a `scope`'s options hold `policy: .collectAll`.
 bool scopeCollectsAll(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options) {
     for o in options {
-        continue if t15Text(in c, from: b.file, at: o.name) != "policy"
-        switch o.value {
-            case .targetMemberExpr(let m):
-                return t15Text(in c, from: b.file, at: m.value.member) == "collectAll"
-            default: {}
-        }
+        return true if t15Text(in c, from: b.file, at: o.name) == "policy" && isCollectAll(ref b, through: ref c, for: in o.value)
     }
     return false
+}
+
+/// Whether `e` is `.collectAll`.
+bool isCollectAll(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    switch e {
+        case .targetMemberExpr(let m): return t15Text(in c, from: b.file, at: m.value.member) == "collectAll"
+        default: return false
+    }
 }
 
 /// A statement expression. A bare `spawn f(…)` is handled in place, as `try` handles its call: its failure belongs to
@@ -1319,4 +1323,63 @@ BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e
         default: {}
     }
     return bindStatementExpression(ref b, through: ref c, for: in e)
+}
+
+/// Binds the options of a `scope` (`limit:`, `timeout:`, `until:`, `policy:`, `cancel:`) or a `shield` (`timeout:`)
+/// against their types. A constant `limit:` below 1 is BYN6011. `DeadlineError` joins the error set with `timeout:` or
+/// `until:`, and in every explicit `shield`, so the enclosing function must be able to fail with it.
+void bindScopeOptions(
+    ref Binder b,
+    through ref Ctx c,
+    for in List<parser.NamedArg> options,
+    at TextSpan span,
+    bool shield
+) {
+    var deadline = shield
+    for o in options {
+        let name = t15Text(in c, from: b.file, at: o.name)
+        let owner = shield ? "shield" : "scope"
+        var expected: Type = -1
+        var known = true
+        if shield {
+            known = name == "timeout"
+        }
+        if known {
+            switch name {
+                case "limit": expected = prim(.i64)
+                case "timeout":
+                    expected = t9Type(ref c, for: "Nanoseconds")
+                    deadline = true
+                case "until":
+                    expected = builtinType(.uptime)
+                    deadline = true
+                case "cancel": expected = builtinType(.cancelSource)
+                case "policy":
+                    if !isCollectAll(ref b, through: ref c, for: in o.value) {
+                        report(
+                            ref b,
+                            through: ref c,
+                            for: .typeMismatch,
+                            at: parser.exprSpan(in o.value),
+                            by: (t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)), ".collectAll", "", "", ""),
+                        )
+                    }
+                    continue
+                default: known = false
+            }
+        }
+        if !known {
+            report(ref b, through: ref c, for: .unknownParameter, at: o.name, by: (owner, name, "", "", ""))
+            continue
+        }
+        let valueSpan = parser.exprSpan(in o.value)
+        let value = bindExpr(ref b, through: ref c, for: in o.value, to: expected)
+        let _ = convert(ref b, through: ref c, for: value, to: expected, at: valueSpan)
+        if name == "limit" && (exprConstant(in c, for: value) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+            report(ref b, through: ref c, for: .countBelowOne, at: valueSpan, by: ("limit", "", "", "", ""))
+        }
+    }
+    if deadline {
+        checkCanFailWith(ref b, through: ref c, for: typeIndex(t9Type(ref c, for: "DeadlineError")), at: span)
+    }
 }
