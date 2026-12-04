@@ -155,6 +155,14 @@ for c in "$dflt" "fast docs|fast no-repo|docs" "fast|fast no-repo|-" "docs|-|doc
   else grep -q '^test: docs  *skip' <<<"$out" || fail "SCRIPT_TESTS_GROUPS='$g': no docs skip line: $out"; fi
 done
 
+# The Linux default whatever the host: a fake uname makes os=linux, so the scripts part runs `unix` and the docs part `docs`.
+mkdir -p "$tmp/lbin"; printf '#!/bin/sh\necho Linux\n' > "$tmp/lbin/uname"; chmod +x "$tmp/lbin/uname"
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix no-repo
+unix docs only-repo
+docs" ] || fail "on Linux the parts ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
+
 # units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
 # from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
 # skipped, so the run keeps its log directory and the rows can be read back; an all-pass run's directory (removed with its

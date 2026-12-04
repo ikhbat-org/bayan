@@ -5099,11 +5099,11 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
     var entriesAfter = StrBuf()
     for part in partNames { for name in entryNames(partDirOf(fix.store, for: part)) { entriesAfter.append($"{part}/{name}\n") } }
     assert(read(stateFile) == stateBefore && entriesAfter.finish() == entriesBefore.finish())
-    // on: five parts reused, one rerun as the sample (R16)
+    // on: six parts reused, one rerun as the sample (R16)
     fresh(marks)
     env["BAYAN_RESULT_CACHE"] = "on"
     let reused = t10Run("bash", by: testSh, as: env)
-    let line = "result cache: 5 parts (0 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred"
+    let line = "result cache: 6 parts (0 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred"
     print($"row on, admitted: {reused.text}") unless has(outLines(reused.text), for: line)
     assert(reused.code == 0 && has(outLines(reused.text), for: line))
     assert(t10Ran(marks).length > 0 && t10Ran(marks) != all)
@@ -5557,14 +5557,15 @@ test "stats prints one line per part and a total; clean empties v1 and refuses a
     lines = List<string>()
     assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
     for line in lines { print(line) }
-    assert(lines.length == 7)
+    assert(lines.length == 8)
     assert(lines[0] == $"golden: 1 entries, {g} bytes, admitted (3 passes)")
     assert(lines[1] == $"bayan: 1 entries, {b} bytes, not admitted (1 of 3 passes)")
     assert(lines[2] == "parity: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
     assert(lines[3] == "scripts: 0 entries, 0 bytes, barred: never row: reads the clock")
     assert(lines[4] == "repo: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
     assert(lines[5] == "runtime: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
-    assert(lines[6] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
+    assert(lines[6] == "docs: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[7] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
     // clean empties v1 and says what it removed
     lines = List<string>()
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
