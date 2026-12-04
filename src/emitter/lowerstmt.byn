@@ -114,9 +114,12 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let body = captureGuard(ref c, through: ref l, for: c.bDefers[i].body)
             l.scopes[l.scopes.length - 1].cleanups.append(.deferCleanup(body))
         case .errdeferStmt:
-            let error = c.bErrdefers[i].error
-            let body = captureGuard(ref c, through: ref l, for: c.bErrdefers[i].body)
-            l.scopes[l.scopes.length - 1].cleanups.append(.errdeferCleanup(error, body))
+            // `defer canceling` (027 T43) has no lowering until cancellation lands: its body never runs.
+            if !c.cancelErrdefers.contains(i) {
+                let error = c.bErrdefers[i].error
+                let body = captureGuard(ref c, through: ref l, for: c.bErrdefers[i].body)
+                l.scopes[l.scopes.length - 1].cleanups.append(.errdeferCleanup(error, body))
+            }
         case .panicDefer:
             // The handler runs while a panic is in progress, in place of every cleanup: none of the scopes' cleanups apply in it.
             let panicLocal = c.bPanicDefers[i].panic

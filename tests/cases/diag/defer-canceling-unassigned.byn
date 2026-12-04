@@ -1,0 +1,5 @@
+// A `defer canceling` body is walked by definite assignment: reading a local with no value is reported (BYN2102).
+void main() {
+    var n: i32
+    defer canceling print($"{n}")
+}
