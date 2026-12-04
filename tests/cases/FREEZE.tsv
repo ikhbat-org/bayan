@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	993
+cases	diag	997
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15064,6 +15064,10 @@ file	25c8a75e135495f82d6e2419461867dbee6bdafb	tests/cases/diag/union-value-not-i
 file	e59f4b47b0df0583286f0e1e1247b542f73656f8	tests/cases/diag/union-value-on-payload.diag
 file	d122591fb81c7eb03a7918c8ce8baa11145833b3	tests/cases/diag/unique-borrowed-mutation.diag
 file	91499275b64a34b7eaa6bc2879af6104e301b31a	tests/cases/diag/unique-const.diag
+file	2a71c30b36aed058f1d17189ea9afd6a80d07ad1	tests/cases/diag/unique-handle-copy-sender.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/unique-handle-moved-once.diag
+file	df5d09ba2fc3b6b6ff235557ef7af406971943cc	tests/cases/diag/unique-handle-use-after-close.diag
+file	3bac0e3cd353c3a78606899e6b79c98d66610750	tests/cases/diag/unique-handle-use-after-join.diag
 file	56095493593f1e2b29daa27064e5c5cec6d899a0	tests/cases/diag/unique-implicit-copy.diag
 file	729cbde74fda1dea13a322a9d6f4b5a0c0f1608c	tests/cases/diag/unique-move-after-defer.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/unique-move-cleanup-ok.diag
