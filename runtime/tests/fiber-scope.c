@@ -1,10 +1,12 @@
 /* byn_scope_* (spec 027 T29), on a fake clock: (a) `limit: 2` with 5 children never runs more than 2 at once and all
  * finish; (b) a child's failure cancels its sleeping siblings at once, the scope exit returns that failure and its
  * payload, and a sibling failing while it unwinds does not replace it; (c) the exit returns only after the slowest
- * child, and leaving early cancels a sleeping child at once, whose next sleep then returns at once; (d) with nested scopes a fiber keeps the outer cancel target whichever order the cancels arrive in, and only
- * the targeted scope's exit ends the unwind; (e) the cancel status is no built-in error code; (f) a scope of 20
- * children leaves the stack cache full at its cap; (g, POSIX) a cancel wakes fibers parked on a descriptor and on a child. Prints the
- * traces, then "ok", else one line per failed check. An alarm ends a hung wait on POSIX. */
+ * child, and leaving early cancels a sleeping child at once, whose next sleep then returns at once; (d) with nested
+ * scopes a fiber keeps the outer cancel target whichever order the cancels arrive in, and only the targeted scope's
+ * exit ends the unwind; (e) the cancel status is no built-in error code; (f) a scope of 20 children leaves the stack
+ * cache full at its cap; (g, POSIX) a cancel wakes fibers parked on a descriptor and on a child, and a descriptor or
+ * child wait begun with the cancel pending returns at once, before a fiber outside the scope ends both waits 100 ms
+ * later. Prints the traces, then "ok", else one line per failed check. An alarm ends a hung wait on POSIX. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <string.h>
@@ -214,6 +216,8 @@ static uint32_t fd_waiter(void* arg, void** payload) {
     int ready;
     uint32_t st = byn_sched_wait_fd(pfd[0], BYN_WAIT_READ, &ready);
     note(st == BYN_STATUS_CANCELED ? "fd-canceled" : "fd-ready");
+    st = byn_sched_wait_fd(pfd[0], BYN_WAIT_READ, &ready);
+    note(st == BYN_STATUS_CANCELED ? "fd-again-canceled" : "fd-again-ready");
     return st;
 }
 
@@ -223,6 +227,8 @@ static uint32_t child_waiter(void* arg, void** payload) {
     int status;
     uint32_t st = byn_sched_wait_child(child_pid, &status);
     note(st == BYN_STATUS_CANCELED ? "child-canceled" : "child-exited");
+    st = byn_sched_wait_child(child_pid, &status);
+    note(st == BYN_STATUS_CANCELED ? "child-again-canceled" : "child-again-exited");
     return st;
 }
 
@@ -244,6 +250,15 @@ static void park_main(void* p) {
     char at[32];
     snprintf(at, sizeof at, "exit:%u", byn_scope_exit(&s, false));
     note(at);
+}
+
+/* Outside the scope, so never canceled: after 100 ms it closes the pipe's write end, which makes the pipe readable
+ * and ends the child. A wait begun with a cancel pending that parked anyway would end only then, after this note. */
+static void watchdog(void* p) {
+    (void)p;
+    byn_sched_sleep(100 * MS);
+    note("watchdog");
+    close(pfd[1]);
 }
 #endif
 
@@ -313,8 +328,8 @@ int main(void) {
     }
     byn_sched_child_register(child_pid);
     byn_sched_spawn(park_main, NULL);
+    byn_sched_spawn(watchdog, NULL);
     byn_sched_run();
-    close(pfd[1]);
     int status;
     waitpid(child_pid, &status, 0);
     close(pfd[0]);
