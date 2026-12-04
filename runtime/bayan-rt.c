@@ -5135,16 +5135,26 @@ static _Thread_local uint64_t byn_sched_seq;
 
 static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 
-/* The one wait for the earliest wake while no fiber is runnable (T27's poll loop replaces it). */
+#ifndef _WIN32
+static void byn_loop_poll(int timeout_ms);
+#endif
+
+/* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. On POSIX it
+ * is the poll loop (T27), which also returns when a parked descriptor or child is ready. */
 static void byn_sched_os_wait(int64_t until) {
+#ifdef _WIN32
     int64_t d = until - byn_sched_now();
     if (d <= 0) return;
-#ifdef _WIN32
     int64_t ms = d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
     Sleep(ms >= INFINITE ? INFINITE - 1 : (DWORD)ms);
 #else
-    struct timespec ts = {(time_t)(d / 1000000000), (long)(d % 1000000000)};
-    nanosleep(&ts, NULL);
+    int timeout = -1;
+    if (until != INT64_MAX) {
+        int64_t d = until - byn_sched_now();
+        int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
+        timeout = ms > INT_MAX ? INT_MAX : (int)ms;
+    }
+    byn_loop_poll(timeout);
 #endif
 }
 
@@ -5237,18 +5247,202 @@ void byn_sched_sleep(int64_t nanos) {
     byn_fiber_switch(byn_sched_home);
 }
 
+/* ── Event loop (POSIX poll, spec 027 T27) ───────────────────────────────── */
+
+#ifndef _WIN32
+
+/* A fiber parked on a descriptor, and where its result goes. */
+typedef struct byn_loop_wait {
+    byn_fiber* f;
+    int* result;
+} byn_loop_wait;
+
+/* A child on the live list: a registered pid, its raw status once reaped, and the fiber parked on it if any. */
+typedef struct byn_loop_child {
+    int pid;
+    bool exited;
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+/* byn_loop_pfds[0] is the wake pipe's read end (-1, which poll skips, until it exists); byn_loop_pfds[i + 1] is the
+ * descriptor byn_loop_waits[i] is parked on. */
+static _Thread_local struct pollfd* byn_loop_pfds;
+static _Thread_local byn_loop_wait* byn_loop_waits;
+static _Thread_local int64_t byn_loop_nfds;
+static _Thread_local int64_t byn_loop_fdcap;
+static _Thread_local byn_loop_child* byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+/* The wake pipe and the SIGCHLD handler are the process's: the signal may arrive on any thread. */
+static int byn_loop_wake[2] = {-1, -1};
+static bool byn_loop_sigchld;
+
+/* Only async-signal-safe calls: one byte to the wake pipe. EAGAIN means the pipe is full, so a wake is pending. */
+static void byn_loop_on_sigchld(int sig) {
+    (void)sig;
+    int e = errno;
+    char b = 0;
+    ssize_t put = write(byn_loop_wake[1], &b, 1);
+    (void)put;
+    errno = e;
+}
+
+static void byn_loop_wake_open(void) {
+    if (byn_loop_wake[0] >= 0) return;
+    int p[2];
+    if (pipe(p) != 0) byn_panic("cannot create the wake pipe", NULL, 0);
+    for (int i = 0; i < 2; i++) {
+        fcntl(p[i], F_SETFD, FD_CLOEXEC);
+        fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
+    }
+    byn_loop_wake[0] = p[0];
+    byn_loop_wake[1] = p[1];
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nfds > 0 || byn_loop_child_waiters > 0;
+}
+
+/* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
+static void byn_loop_reap(void) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+        byn_loop_child* c = &byn_loop_children[i];
+        if (c->exited) continue;
+        int status;
+        pid_t r;
+        while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+        if (r == 0) continue;
+        c->exited = true;
+        c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
+        if (c->f) {
+            byn_sched_push(c->f);
+            c->f = NULL;
+            byn_loop_child_waiters--;
+        }
+    }
+}
+
+/* One poll over the wake pipe and the parked descriptors; wakes each ready descriptor's fiber, drains the wake pipe
+ * and reaps the live children. The fds are only polled: no flag of theirs is changed. */
+static void byn_loop_poll(int timeout_ms) {
+    if (byn_loop_pfds) {
+        byn_loop_pfds[0] = (struct pollfd){.fd = byn_loop_wake[0], .events = POLLIN};
+        if (poll(byn_loop_pfds, (nfds_t)(byn_loop_nfds + 1), timeout_ms) > 0) {
+            if (byn_loop_pfds[0].revents & POLLIN) {
+                char buf[64];
+                while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
+            }
+            int64_t kept = 0;
+            for (int64_t i = 0; i < byn_loop_nfds; i++) {
+                short ev = byn_loop_pfds[i + 1].revents;
+                if (!ev) {
+                    byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+                    byn_loop_waits[kept++] = byn_loop_waits[i];
+                    continue;
+                }
+                *byn_loop_waits[i].result = (ev & POLLIN ? BYN_WAIT_READ : 0) | (ev & POLLOUT ? BYN_WAIT_WRITE : 0) |
+                    (ev & POLLHUP ? BYN_WAIT_HUP : 0) | (ev & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
+                byn_sched_push(byn_loop_waits[i].f);
+            }
+            byn_loop_nfds = kept;
+        }
+    } else if (timeout_ms != 0) {
+        poll(NULL, 0, timeout_ms); /* only a timer: the scheduler never waits with nothing to wait for */
+    }
+    if (byn_loop_nchildren > 0) byn_loop_reap();
+}
+
+/* Room for one more parked descriptor; the first call also makes the slot of the wake pipe. */
+static void byn_loop_grow(void) {
+    if (byn_loop_nfds + 2 <= byn_loop_fdcap) return;
+    int64_t cap = byn_loop_fdcap ? byn_loop_fdcap * 2 : 16;
+    struct pollfd* p = realloc(byn_loop_pfds, (size_t)cap * sizeof *p);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    byn_loop_pfds = p;
+    byn_loop_wait* w = realloc(byn_loop_waits, (size_t)(cap - 1) * sizeof *w);
+    if (!w) byn_panic("out of memory", NULL, 0);
+    byn_loop_waits = w;
+    byn_loop_fdcap = cap;
+}
+
+int byn_sched_wait_fd(int fd, int events) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    byn_loop_grow();
+    int result = 0;
+    short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
+    byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fd, .events = ev};
+    byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), &result};
+    byn_fiber_switch(byn_sched_home);
+    return result;
+}
+
+void byn_sched_child_register(int pid) {
+    byn_loop_wake_open();
+    byn_loop_grow();
+    if (!byn_loop_sigchld) {
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_loop_on_sigchld;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+        if (sigaction(SIGCHLD, &sa, NULL) != 0) byn_panic("cannot install the SIGCHLD handler", NULL, 0);
+        byn_loop_sigchld = true;
+    }
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child* c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_children[byn_loop_nchildren++] = (byn_loop_child){.pid = pid};
+    byn_loop_on_sigchld(SIGCHLD); /* the child may have exited before the handler was there: the next poll reaps */
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i].pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+int byn_sched_wait_child(int pid) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    int64_t i = byn_loop_find_child(pid);
+    if (!byn_loop_children[i].exited) {
+        if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_children[i].f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        byn_fiber_switch(byn_sched_home);
+        i = byn_loop_find_child(pid);
+    }
+    int status = byn_loop_children[i].status;
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    return status;
+}
+
+#endif
+
 void byn_sched_run(void) {
     if (byn_sched_home) byn_panic("scheduler already running", NULL, 0);
     byn_sched_home = byn_fiber_self();
     for (;;) {
+#ifndef _WIN32
+        if (byn_sched_head && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
+#endif
         if (byn_sched_ntimers > 0) {
             int64_t now = byn_sched_now();
             while (byn_sched_ntimers > 0 && byn_sched_timers[0]->wake <= now) byn_sched_push(byn_sched_heap_pop());
         }
         byn_fiber* f = byn_sched_pop();
         if (!f) {
-            if (byn_sched_ntimers == 0) break;
-            byn_sched_wait(byn_sched_timers[0]->wake);
+            bool io = false;
+#ifndef _WIN32
+            io = byn_loop_busy();
+#endif
+            if (byn_sched_ntimers == 0 && !io) break;
+            byn_sched_wait(byn_sched_ntimers > 0 ? byn_sched_timers[0]->wake : INT64_MAX);
             continue;
         }
         f->creator = byn_sched_home; /* so a fiber that finishes returns here, whoever spawned it */
