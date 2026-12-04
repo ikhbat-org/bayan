@@ -166,7 +166,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T40 Bare `spawn` exempt from BYN3201 — files: `src/semantics/express.byn` (`.unusedValue`, line 110) — covers:
   R3 — done when: a bare `spawn f()` of an `i32` function reports nothing; `run/scope-task-dropped` (T60) compiles —
   after: T36
-- [ ] T41 `Io.start` is an untrusted sink — files: `src/semantics/express.byn` (lines 234–238),
+- [x] T41 `Io.start` is an untrusted sink — files: `src/semantics/express.byn` (lines 234–238),
   `tests/cases/diag/start-untrusted-argument.{byn,diag}` (new) — covers: R10 — done when: an `Untrusted<string>`
   program or argument reports BYN2786 — after: T31
 - [ ] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
