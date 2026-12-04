@@ -1774,3 +1774,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T42 follow-up (review rv-027-t41 LOW): BYN6002 help says "remove the call" at the parameter when the charge comes from a `move` Child parameter; word it for the parameter case.
 - 027 T42 follow-up (review rv-027-t41 LOW): the conservative charge rejects forwarding functions (a `move` Child handed straight to another owner) under BYN6005; narrow it when ownership transfer is tracked.
 - 027 T42 follow-up (review rv-027-t41 LOW): the T41 sink covers every `Io.start` argument, `directory:` and `env:` included; no case tests those two.
+- 027 (found landing T41, 2026-12-04): `run/string-from-invalid` and `run/utf8-decode` panic "no switch arm matched" (exit 134) on docs/027-t24-fiber-inventory before the T41 merge too; likely the T32 error-detail change (see the `detailVariants` line above). Trace and fix before 027 lands on dev.
