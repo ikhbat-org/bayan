@@ -1280,12 +1280,13 @@ i32 goldenTest(
         }
     }
     // each case clears its work directory when it starts (docs/memory-leaks.md rule 7); the run removes them all when it ends
-    for sub in ["run", "run-build", "style", "style-cache", "scaffold", "output", "cli", "l009"] {
+    for sub in ["run", "run-build", "style", "style-cache", "scaffold", "output", "l009"] {
         deleteWorkDir(Path.combine(Path.fullPath("tmp"), sub))
     }
+    deleteWorkDir(Path.combine(goldenScratchRoot(), "cli"))
     // tmp/p holds the exported cases' scratch directories (`goldenProgramScratch`); a recording's replay reads its inputs there
     if snap == "" {
-        deleteWorkDir(Path.combine(Path.fullPath("tmp"), "p"))
+        deleteWorkDir(Path.combine(goldenScratchRoot(), "p"))
     }
     var failed = false
     for i in 0..results.length - base {
@@ -2055,7 +2056,7 @@ GoldenOutcome goldenChild(
     string?>? env = null,
     bool whole = false
 )
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     if whole {
         let r = Io.run(
             program,
@@ -2112,11 +2113,64 @@ GoldenOutcome goldenChild(
     return GoldenOutcome { stdout: r.stdout, stderr: r.stderr, exitCode: code }
 }
 
-/// The env the C# classes set for the CLI: `BAYAN_CACHE` is tmp/cache (RunTests.cs:29, ScaffoldTests.cs:18, OutputTests.cs:20).
-Map<string, string?> goldenEnv() uses alloc, fs {
+/// The env the C# classes set for the CLI: `BAYAN_CACHE` is tmp/cache (RunTests.cs:29, ScaffoldTests.cs:18, OutputTests.cs:20), under
+/// `goldenScratchRoot`.
+Map<string, string?> goldenEnv() uses alloc, env, fs {
     var env: Map<string, string?> = []
-    env["BAYAN_CACHE"] = Path.combine(Path.fullPath("tmp"), "cache")
+    env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
     return env
+}
+
+/// The directory tmp/cache, tmp/golden-programs, tmp/p and tmp/cli are kept in (spec 020 T13a): `$BAYAN_SCRATCH_DIR` when it is set and
+/// not empty (the recorder points it at its scratch), else the checkout's tmp. `bayan test` refuses a relative value first
+/// (`goldenScratchRefusal`).
+string goldenScratchRoot() uses alloc, env, fs {
+    return goldenScratchRootOf(Env.get("BAYAN_SCRATCH_DIR"))
+}
+
+/// `goldenScratchRoot` for the value `value` of `$BAYAN_SCRATCH_DIR`.
+string goldenScratchRootOf(string? value) uses alloc, fs {
+    let dir = value ?? ""
+    return dir == "" ? Path.fullPath("tmp") : dir
+}
+
+/// The refusal text of a `$BAYAN_SCRATCH_DIR` (`value`) that is not an absolute path, else null: it is never joined to the working directory.
+string? goldenScratchRefusal(string? value) uses alloc {
+    let dir = value ?? ""
+    return null if dir == "" || Path.isRooted(dir)
+    return $"bayan: BAYAN_SCRATCH_DIR={dir} is not an absolute path\n"
+}
+
+test "BAYAN_SCRATCH_DIR unset or empty keeps the golden runner's dirs in the checkout's tmp; set, in it (020 T13a)" {
+    assert(goldenScratchRootOf(null) == Path.fullPath("tmp"))
+    assert(goldenScratchRootOf("") == Path.fullPath("tmp"))
+    assert(goldenScratchRootOf("/s/result-record/bayan.1") == "/s/result-record/bayan.1")
+    assert(goldenScratchRefusal(null) is null && goldenScratchRefusal("") is null)
+    assert(goldenScratchRefusal("/s/result-record/bayan.1") is null)
+    assert(goldenScratchRefusal("tmp/s") == "bayan: BAYAN_SCRATCH_DIR=tmp/s is not an absolute path\n")
+}
+
+test "bayan test refuses a relative BAYAN_SCRATCH_DIR with exit 2, never joining it (020 T13a)" {
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    assert(exe != "")
+    // a cases directory with no case: what it runs, the refusal aside, passes at once
+    let root = Path.combine(Path.fullPath("tmp"), "golden-scratch-relative")
+    deleteWorkDir(root)
+    Io.createDirectory(Path.combine(root, "lex")) catch { panic($"cannot create {root}/lex") }
+    var env = goldenEnv()
+    env["BAYAN_SCRATCH_DIR"] = "tmp/s"
+    let o = goldenChild(
+        exe,
+        by: in ["test", root],
+        at: Path.fullPath("."),
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
+    deleteWorkDir(root)
+    assert(o.exitCode == 2)
+    assert(o.stderr == "bayan: BAYAN_SCRATCH_DIR=tmp/s is not an absolute path\n" && o.stdout == "")
 }
 
 /// RunTests.cs:46: `// os: unix` among the first two lines of `input` skips it on Windows, `// os: windows` everywhere else.
@@ -2200,7 +2254,7 @@ List<string> goldenBuildArgs(string input, as string program, from string source
 /// case is built from a copy alone in a directory named for its kind, since the driver compiles every file of a file's directory.
 /// `failure` is set when it does not build or its child does not exit normally.
 GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref string failure, i64 deadline = 0)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     let tmp = Path.fullPath("tmp")
     let flat = goldenFlat(in c)
     let work = Path.combine(Path.combine(tmp, "run"), flat)
@@ -2331,7 +2385,7 @@ List<string> goldenFiles(string root) uses alloc, fs {
 
 /// `exe args` in the repo root with `goldenEnv`; its exit code must be `code`, else `failure` says so with both streams.
 GoldenOutcome goldenCli(string exe, by in List<string> args, as i32 code, through ref string failure, i64 deadline = 0)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     let none = List<u8>()
     let o = goldenChild(
         exe,
@@ -2455,7 +2509,7 @@ void goldenOutStep(
     through ref string failure,
     i64 deadline = 0
 )
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     return if failure != ""
     var args = List<string>()
     args.append(command)

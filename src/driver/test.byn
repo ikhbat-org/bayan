@@ -257,6 +257,11 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
     }
     let o = t11ParseBuildOptions(in args) ?? return exitUsage
+    // `$BAYAN_SCRATCH_DIR` (spec 020 T13a, golden.byn `goldenScratchRoot`): a relative value is refused, never joined to the working directory
+    if (goldenScratchRefusal(Env.get("BAYAN_SCRATCH_DIR")) is { } text) {
+        Io.stderr.write(text)
+        return exitUsage
+    }
     // A cases directory (spec 019 T4): each golden case is one test with the time limit of a test block; golden.byn.
     if goldenIsCasesDir(o.path) {
         if (t11GoldenUnsupported(in o) is { } option) {

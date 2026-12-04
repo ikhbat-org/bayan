@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — 020 T13a follow-up S: one scratch-root variable, `BAYAN_SCRATCH_DIR` (`worker-p020-scratchroot`).**
+  - src/driver: `goldenScratchRoot` (golden.byn) roots tmp/cache (`goldenEnv`), tmp/golden-programs (`goldenProgram`), tmp/p (`goldenProgramScratch`, the end-of-run removal) and tmp/cli (`goldenCliScratch`, the end-of-run removal) at `$BAYAN_SCRATCH_DIR` when set and not empty, else the checkout's tmp as before; `bayan test` refuses a relative value (exit 2, `goldenScratchRefusal`). The `env` effect this adds is declared up the callers of `goldenChild`.
+  - tools/selfhost/result-record.byn sets `BAYAN_SCRATCH_DIR` to the run's scratch (L071 clause). No `env` row in scripts/selfhost/result-cache.tsv: the recorder sets it itself and a row would put the per-run path in the key.
+  - The deliberate-symlink tests (lib/std/fs/fs.test.byn, lib/std/fs/glob.test.byn, tests/tooling/mcp/replay.test.sh) make their links under it when set.
+  - Three driver test blocks (set, unset, relative refused) and the L071 clause, each break-tested. Bootstrap not regenerated (at landing); the `never` rows stay until the confirming wp1 pass.
 - **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
   - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
   - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
