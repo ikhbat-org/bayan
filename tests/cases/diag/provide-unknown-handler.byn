@@ -1,0 +1,12 @@
+void main() {
+    let arena = Arena()
+    provide io: Io.Blocking {
+        print("a")
+    }
+    provide io: arena {
+        print("b")
+    }
+    provide ios: Io.Blocking {
+        print("c")
+    }
+}

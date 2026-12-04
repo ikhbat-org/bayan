@@ -1162,6 +1162,11 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
     for v in s.values {
         let name = t15Text(in c, from: b.file, at: v.name)
         // `alloc` is the handler's name; `allocator` is still accepted for it.
+        if name == "io" {
+            // The value is checked as an `Io`; `BContext` has no field for it yet (T98 adds it, see the handoff Questions).
+            let _ = bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.io))
+            continue
+        }
         if !(name is "alloc" or "allocator") {
             if name is "net" or "fs" or "clock" or "random" or "env" or "process" or "console" or "log" {
                 report(
@@ -1179,7 +1184,7 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
                     at: v.name,
                     by: (name, "", "", "", ""),
                     label: name == "suspend" ? "`suspend` has no handler" : "not a handler",
-                    help: "choose one of the handler names; `suspend` has no handler",
+                    help: "choose one of the handler names (`alloc`, `io`, ...); `suspend` has no handler",
                 )
             }
             continue
