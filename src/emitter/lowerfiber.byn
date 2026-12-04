@@ -54,6 +54,8 @@ void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
     var functions = List<FuncId>()
     var callees = List<List<FuncId>>()
     var invokes = List<bool>()
+    // The interface methods called through `dyn ref`: the vtable may reach any conformer (cprint/expr.byn `call`).
+    var dyns = List<FuncId>()
     for m in 0..c.modules.length {
         for fn in c.modules[m].allFunctions {
             continue if c.functions[fn].body == -1
@@ -63,16 +65,29 @@ void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
             var invoke = false
             let saved = l.fn
             l.fn = fn
+            // `descendants` also walks a `.builtinCall`'s receiver and arguments; no builtin member calls user code.
             for node in semantics.descendants(in c, for: c.functions[fn].body) {
                 let kind = semantics.boundKind(node)
                 if kind == .call {
-                    let callee = c.bCalls[i64(node & 0xFFFFFFFF)].function
+                    let i = i64(node & 0xFFFFFFFF)
+                    let callee = c.bCalls[i].function
+                    let receiver = c.bCalls[i].receiver
                     if t55Suspends(c.functions[callee].builtin) {
                         direct = true
                     } else if c.functions[callee].kind == .invoke {
                         invoke = true
+                    } else if receiver != -1
+                            && semantics.kindOf(semantics.exprType(in c, for: receiver)) == .dynRef {
+                        calls.append(callee)
+                        dyns.append(callee)
                     } else {
                         calls.append(callee)
+                    }
+                } else if kind == .forStmt {
+                    // A loop over a user iterable calls its witnesses (effects.byn `t23ForEffects`).
+                    if (c.bFors[i64(node & 0xFFFFFFFF)].userIteration is { } u) {
+                        calls.append(u.advance) if u.advance != -1
+                        calls.append(u.item) if u.item != -1
                     }
                 } else if kind == .block && t56IsScopeBody(in c, through: in l, for: node) {
                     direct = true
@@ -82,6 +97,15 @@ void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
             l.mayCancel[fn] = true if direct
             callees.append(move calls)
             invokes.append(invoke)
+        }
+    }
+    // An indirect call may reach any function that may cancel.
+    if l.mayCancel.length > 0 {
+        for k in 0..functions.length {
+            l.mayCancel[functions[k]] = true if invokes[k]
+        }
+        for fn in dyns {
+            l.mayCancel[fn] = true
         }
     }
     var changed = true
@@ -100,12 +124,6 @@ void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
         }
     }
     l.anyMayCancel = l.mayCancel.length > 0
-    // An indirect call may reach any function that may cancel.
-    if l.anyMayCancel {
-        for k in 0..functions.length {
-            l.mayCancel[functions[k]] = true if invokes[k]
-        }
-    }
 }
 
 /// Whether a call of `fn` may return with a cancel pending, so a cancel point follows it.
@@ -125,6 +143,7 @@ BExpr t55Bool(ref LCtx l, at TextSpan span, by ltree.LFiberOp op, for LocalId st
 /// returns (with no error and a zero value: its caller checks the cancel in turn).
 void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr condition) uses alloc {
     let returnType = c.functions[l.fn].returnType
+    return if l.unwinding > 0
     return if l.fiberScopes.length == 0 && semantics.isNever(returnType) && !c.functions[l.fn].hasFails
     let skip = newLabel(ref l, for: "not_canceled")
     t3GotoIfNot(ref c, through: ref l, at: span, for: condition, to: skip)

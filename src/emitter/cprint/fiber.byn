@@ -19,11 +19,26 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             line(ref sb, by: in f, for: $"byn_scope {scope};")
             line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, 0);")
         case .scopeExit:
+            // The first failure's payload is freed on every exit that does not read it back (`bynh_scope_error`): an
+            // early exit's cleanup, a cancel passed outward, and any exit of a function that cannot fail.
             let early = n.early ? "true" : "false"
+            let drop = helper(
+                ref cc,
+                for: "bynh_scope_drop",
+                from: "static void bynh_scope_drop(byn_scope* s)",
+                as: "{\n    free(s->payload);\n    s->payload = NULL;\n}\n",
+            )
             if n.status == -1 {
                 line(ref sb, by: in f, for: $"(void)byn_scope_exit(&{scope}, {early});")
+                line(ref sb, by: in f, for: $"{drop}(&{scope});")
             } else {
-                line(ref sb, by: in f, for: $"{f.names[n.status]} = byn_scope_exit(&{scope}, {early});")
+                let st = f.names[n.status]
+                line(ref sb, by: in f, for: $"{st} = byn_scope_exit(&{scope}, {early});")
+                if c.functions[f.fn].hasFails {
+                    line(ref sb, by: in f, for: $"if ({st} == BYN_STATUS_CANCELED) {drop}(&{scope});")
+                } else {
+                    line(ref sb, by: in f, for: $"{drop}(&{scope});")
+                }
             }
         case .spawn:
             let fn = c.bCalls[n.call & 0xFFFFFFFF].function

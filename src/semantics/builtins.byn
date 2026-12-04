@@ -932,6 +932,9 @@ FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
             case .moveExpr: at = c.bMoves[boundIndex(at)].operand
             case .local:
                 let id = c.bLocals[boundIndex(at)].local
+                // A `var` may be reassigned anywhere in the function, also after this use is bound (a `var` that never
+                // is gets a warning), so its initializer does not say which spawn it holds.
+                return -1 if c.locals[id].kind != .letKeyword
                 var found: BExpr = -1
                 var i = c.bLocalDecls.length - 1
                 while i >= 0 && found == -1 {
