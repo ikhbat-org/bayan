@@ -5133,9 +5133,11 @@ static _Thread_local int64_t byn_sched_ntimers;
 static _Thread_local int64_t byn_sched_cap;
 static _Thread_local uint64_t byn_sched_seq;
 
+static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
+
 /* The one wait for the earliest wake while no fiber is runnable (T27's poll loop replaces it). */
 static void byn_sched_os_wait(int64_t until) {
-    int64_t d = until - byn_io_monotonic_nanos();
+    int64_t d = until - byn_sched_now();
     if (d <= 0) return;
 #ifdef _WIN32
     int64_t ms = d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
@@ -5146,7 +5148,6 @@ static void byn_sched_os_wait(int64_t until) {
 #endif
 }
 
-static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 static void (*byn_sched_wait)(int64_t until) = byn_sched_os_wait;
 
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
