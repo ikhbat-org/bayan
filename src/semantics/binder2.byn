@@ -482,6 +482,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.collectAll = scopeCollectsAll(ref b, through: ref c, for: in sc.value.options)
             b.scopeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in sc.value.body)
+            c.cancelScopes[nodeSpan(in c, for: body).start] = 1 if scopeHasOption(ref b, through: ref c, for: in sc.value.options, by: "cancel")
             b.scopeDepth -= 1
             b.collectAll = outerCollect
             return body
@@ -1382,4 +1383,12 @@ void bindScopeOptions(
     if deadline {
         checkCanFailWith(ref b, through: ref c, for: typeIndex(t9Type(ref c, for: "DeadlineError")), at: span)
     }
+}
+
+/// Whether a `scope`'s options name `option`.
+bool scopeHasOption(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options, by string option) {
+    for o in options {
+        return true if t15Text(in c, from: b.file, at: o.name) == option
+    }
+    return false
 }

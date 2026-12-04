@@ -177,6 +177,12 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
     switch boundKind(s) {
         case .block:
             let statements = copyIds(in c.bBlocks[i].statements)
+            // `scope(cancel:)` can end its block early without failing: what the body assigns is not assigned after it.
+            if c.cancelScopes.contains(c.bBlocks[i].span.start) {
+                let before = t23Clone(in state)
+                let inside = t23Block(ref f, through: ref c, for: in statements, by: move state)
+                return t23Join(in before, by: in inside)
+            }
             return t23Block(ref f, through: ref c, for: in statements, by: move state)
         case .localDecl:
             let local = c.bLocalDecls[i].local
