@@ -131,6 +131,21 @@ void tick(ref Progress p) uses alloc, console {
     p.shown = true
 }
 
+/// Spec 029 R5: the line names every running block. `phase` replaces the line's text, cut to the terminal width as `start` cuts it, and the
+/// next frame is drawn over the old line (cleared first, as the new text can be shorter). A single-frame (ASCII) line is drawn once, with the
+/// first text it is given.
+void progressRename(ref Progress p, by in DStyle style, to string phase) uses alloc, console {
+    return if p.done
+    return if p.shown && p.ascii
+    let ellipsis = style.ascii ? "..." : "…"
+    let ellipsisLength: i64 = style.ascii ? 3 : 1
+    p.phase = fit(visible(phase), to: style.width - 1 - 3 - 1, by: ellipsis, for: ellipsisLength)
+    if p.shown && !p.off {
+        Io.stderr.write("\r\u{1b}[2K")
+    }
+    tick(ref p)
+}
+
 /// Progress.cs:90 `Done`: clears the line; safe to call twice.
 void done(ref Progress p) uses alloc, clock, console {
     return if p.done
