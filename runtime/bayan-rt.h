@@ -665,4 +665,30 @@ int byn_rt_lock_file(byn_str path, bool wait);
 /* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
 bool byn_rt_flock_holds_on(int64_t f_type);
 
+/* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
+
+/* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
+ * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
+ * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * Only the registers move: the per-fiber state of the 027 T24 inventory is not swapped here (T26). */
+typedef struct byn_fiber byn_fiber;
+typedef void byn_fiber_fn(void* arg);
+/* At most this many freed stacks are kept for reuse; byn_fiber_destroy unmaps the rest. */
+#define BYN_FIBER_CACHE_MAX 16
+/* A fiber that runs fn(arg) when first switched to; the calling fiber (or the thread) is its creator. When fn
+ * returns the fiber is done and control goes back to the creator. */
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg);
+/* Suspends the running fiber (or the thread) and resumes `to`, which must not be done. */
+void byn_fiber_switch(byn_fiber* to);
+/* Suspends the running fiber and resumes its creator. */
+void byn_fiber_return(void);
+/* Whether fn has returned. */
+bool byn_fiber_done(const byn_fiber* f);
+/* Frees a fiber that is not running; its stack goes to the cache while the cache holds fewer than 16. */
+void byn_fiber_destroy(byn_fiber* f);
+/* Stacks in the cache, for tests. */
+int byn_fiber_cache_count(void);
+/* The first byte of the guard page below the fiber's stack, for tests; NULL on Windows. */
+void* byn_fiber_guard(const byn_fiber* f);
+
 #endif

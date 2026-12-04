@@ -4769,3 +4769,307 @@ byn_time byn_time_now(void) {
     return (byn_time){(int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec};
 #endif
 }
+
+/* ── Fibers ──────────────────────────────────────────────────────────────── */
+
+#define BYN_FIBER_STACK ((size_t)1 << 20)
+
+#if defined(_WIN32)
+#define BYN_FIBER_WINDOWS
+#elif defined(__x86_64__) || defined(__aarch64__)
+#define BYN_FIBER_ASM
+#include <sys/mman.h>
+#ifndef MAP_ANON
+#define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
+#endif
+#endif
+
+#if defined(BYN_FIBER_WINDOWS)
+
+struct byn_fiber {
+    void* handle;
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    byn_fiber* next; /* the next cached fiber */
+};
+
+/* A cached Windows fiber is the whole fiber, as one cannot be given a new entry: its entry loops, each pass running
+ * the fn it was given last. A fiber destroyed before it is done is deleted, never cached. */
+static _Thread_local byn_fiber* byn_fiber_cache;
+static _Thread_local int byn_fiber_cached;
+
+#elif defined(BYN_FIBER_ASM)
+
+/* A fiber lives at the top of its mapping: one guard page, then BYN_FIBER_STACK bytes of stack with this struct at
+ * their top. mmap reserves the stack; its pages are committed as the fiber first touches them. */
+struct byn_fiber {
+    void* sp; /* the saved stack pointer, with the callee-saved registers pushed below the return address */
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    char* base;
+};
+
+static _Thread_local char* byn_fiber_cache[BYN_FIBER_CACHE_MAX];
+static _Thread_local int byn_fiber_cached;
+
+/* byn_fiber_swap(&from->sp, to->sp) saves the callee-saved registers on the running stack, stores its stack pointer
+ * and resumes the stack `to`, which either byn_fiber_swap or byn_fiber_create left. A new fiber's frame returns into
+ * byn_fiber_entry, which calls its start function (x86-64 r13, AArch64 x20) with the fiber (r12, x19). */
+void byn_fiber_swap(void** save, void* to);
+void byn_fiber_entry(void);
+
+#ifdef __APPLE__
+#define BYN_ASM_FN(name) ".globl _" #name "\n.p2align 4\n_" #name ":\n"
+#else
+#define BYN_ASM_FN(name) ".globl " #name "\n.type " #name ", %function\n.p2align 4\n" #name ":\n"
+#endif
+
+#if defined(__x86_64__)
+/* SysV: rbx, rbp, r12-r15 and rsp, the MXCSR control bits and the x87 control word are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+        "pushq %rbp\n"
+        "pushq %rbx\n"
+        "pushq %r12\n"
+        "pushq %r13\n"
+        "pushq %r14\n"
+        "pushq %r15\n"
+        "subq $8, %rsp\n"
+        "stmxcsr (%rsp)\n"
+        "fnstcw 4(%rsp)\n"
+        "movq %rsp, (%rdi)\n"
+        "movq %rsi, %rsp\n"
+        "ldmxcsr (%rsp)\n"
+        "fldcw 4(%rsp)\n"
+        "addq $8, %rsp\n"
+        "popq %r15\n"
+        "popq %r14\n"
+        "popq %r13\n"
+        "popq %r12\n"
+        "popq %rbx\n"
+        "popq %rbp\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "movq %r12, %rdi\n"
+        "callq *%r13\n"
+        "ud2\n");
+#define BYN_FIBER_FRAME 80 /* the 64 bytes byn_fiber_swap pops, then 16 so the call in byn_fiber_entry is aligned */
+#else
+/* AAPCS64: x19-x28, fp (x29), lr (x30), sp and the low halves of v8-v15 (d8-d15) are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+        "sub sp, sp, #160\n"
+        "stp x19, x20, [sp, #0]\n"
+        "stp x21, x22, [sp, #16]\n"
+        "stp x23, x24, [sp, #32]\n"
+        "stp x25, x26, [sp, #48]\n"
+        "stp x27, x28, [sp, #64]\n"
+        "stp x29, x30, [sp, #80]\n"
+        "stp d8, d9, [sp, #96]\n"
+        "stp d10, d11, [sp, #112]\n"
+        "stp d12, d13, [sp, #128]\n"
+        "stp d14, d15, [sp, #144]\n"
+        "mov x9, sp\n"
+        "str x9, [x0]\n"
+        "mov sp, x1\n"
+        "ldp x19, x20, [sp, #0]\n"
+        "ldp x21, x22, [sp, #16]\n"
+        "ldp x23, x24, [sp, #32]\n"
+        "ldp x25, x26, [sp, #48]\n"
+        "ldp x27, x28, [sp, #64]\n"
+        "ldp x29, x30, [sp, #80]\n"
+        "ldp d8, d9, [sp, #96]\n"
+        "ldp d10, d11, [sp, #112]\n"
+        "ldp d12, d13, [sp, #128]\n"
+        "ldp d14, d15, [sp, #144]\n"
+        "add sp, sp, #160\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "mov x0, x19\n"
+        "blr x20\n"
+        "brk #0\n");
+#define BYN_FIBER_FRAME 160
+#endif
+
+static size_t byn_fiber_page(void) {
+    static size_t page;
+    if (!page) {
+        long n = sysconf(_SC_PAGESIZE);
+        page = n > 0 ? (size_t)n : 4096;
+    }
+    return page;
+}
+
+#else
+
+struct byn_fiber {
+    byn_fiber* creator;
+    bool done;
+};
+
+#endif
+
+/* The thread itself, as the creator of the fibers it creates; byn_fiber_now is NULL while it runs. */
+static _Thread_local byn_fiber byn_fiber_thread;
+static _Thread_local byn_fiber* byn_fiber_now;
+
+static byn_fiber* byn_fiber_self(void) {
+    return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
+}
+
+void byn_fiber_return(void) {
+    byn_fiber* f = byn_fiber_self();
+    if (!f->creator) byn_panic("fiber return outside a fiber", NULL, 0);
+    byn_fiber_switch(f->creator);
+}
+
+bool byn_fiber_done(const byn_fiber* f) {
+    return f->done;
+}
+
+int byn_fiber_cache_count(void) {
+#if defined(BYN_FIBER_WINDOWS) || defined(BYN_FIBER_ASM)
+    return byn_fiber_cached;
+#else
+    return 0;
+#endif
+}
+
+#if defined(BYN_FIBER_WINDOWS)
+
+static void WINAPI byn_fiber_main(void* p) {
+    byn_fiber* f = p;
+    for (;;) {
+        f->fn(f->arg);
+        f->done = true;
+        byn_fiber_return();
+    }
+}
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    if (!byn_fiber_thread.handle) {
+        byn_fiber_thread.handle = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
+        if (!byn_fiber_thread.handle) byn_panic("cannot make the thread a fiber", NULL, 0);
+    }
+    byn_fiber* f = byn_fiber_cache;
+    if (f) {
+        byn_fiber_cache = f->next;
+        byn_fiber_cached--;
+    } else {
+        f = calloc(1, sizeof *f);
+        if (!f) byn_panic("out of memory", NULL, 0);
+        f->handle = CreateFiberEx(0, BYN_FIBER_STACK, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
+        if (!f->handle) byn_panic("out of memory", NULL, 0);
+    }
+    f->creator = byn_fiber_self();
+    f->fn = fn;
+    f->arg = arg;
+    f->done = false;
+    f->next = NULL;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    SwitchToFiber(to->handle);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (f->done && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
+        f->next = byn_fiber_cache;
+        byn_fiber_cache = f;
+        byn_fiber_cached++;
+        return;
+    }
+    DeleteFiber(f->handle);
+    free(f);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#elif defined(BYN_FIBER_ASM)
+
+static void byn_fiber_start(byn_fiber* f) {
+    f->fn(f->arg);
+    f->done = true;
+    byn_fiber_return();
+    abort(); /* a done fiber is never resumed */
+}
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    size_t page = byn_fiber_page();
+    char* base;
+    if (byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
+    else {
+        base = mmap(NULL, page + BYN_FIBER_STACK, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
+        if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
+    }
+    byn_fiber* f = (byn_fiber*)(base + page + BYN_FIBER_STACK - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base};
+    uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
+    memset(sp, 0, BYN_FIBER_FRAME);
+#if defined(__x86_64__)
+    sp[0] = 0x1F80 | (uint64_t)0x037F << 32; /* the default MXCSR, then the default x87 control word */
+    sp[3] = (uint64_t)(uintptr_t)byn_fiber_start; /* r13 */
+    sp[4] = (uint64_t)(uintptr_t)f; /* r12 */
+    sp[7] = (uint64_t)(uintptr_t)byn_fiber_entry; /* the return address */
+#else
+    sp[0] = (uint64_t)(uintptr_t)f; /* x19 */
+    sp[1] = (uint64_t)(uintptr_t)byn_fiber_start; /* x20 */
+    sp[11] = (uint64_t)(uintptr_t)byn_fiber_entry; /* x30 */
+#endif
+    f->sp = sp;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    byn_fiber_swap(&from->sp, to->sp);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
+    else munmap(f->base, byn_fiber_page() + BYN_FIBER_STACK);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    return f->base;
+}
+
+#else
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    (void)fn;
+    (void)arg;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    (void)to;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    (void)f;
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#endif
