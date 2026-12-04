@@ -1523,6 +1523,8 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "IoError"
             or "Utf8Error"
             or "ParseError"
+            or "DeadlineError"
+            or "ChannelError"
             or "ValidationError"
             or "ProcessResult"
             or "Panic" {
