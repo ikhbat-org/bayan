@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-04 027 T110 review: a dropped child past its kill-wait is marked orphan and swept only inside `byn_loop_poll`, which runs only while some fiber waits on a descriptor, a child or a timer, and never under Io.Blocking; `byn_child_drop`'s stderr line "it is reaped later" overstates this (runtime/bayan-rt.c `byn_child_drop`, `byn_sched_child_forget`).
 - 2026-12-04 027 T31: the spec 027 builtin members (`t9Member`) have no owner, so `functionHasThis` is false and a `ref this`/`move this` call on a `let` (`let s = ends.sender; s.send(1)`) is not refused; `bindFunctionCall` adds no `MutationCheck` for them. Fixing task: 027 T33.
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.

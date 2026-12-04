@@ -268,6 +268,8 @@ Per requirement:
   copied out at join). For `/plan`.
 - `IoError` variants for the streamed child: the closed-stdin failure, and `signaled`, whose `stdout`/`stderr`
   payload a streamed child does not keep (empty, or a new variant). For `/plan`.
+- A parent killed by a signal: R10 and its law name owner exits and aborts only; meanwhile SIGINT, SIGTERM, SIGHUP
+  and SIGQUIT at SIG_DFL kill the children's trees and re-raise (`docs/bayan-questions.md` Q1311).
 
 Answered:
 - 2026-12-02 (owner), fiber stacks: fixed size with a guard page, over a large reserved virtual range whose pages
