@@ -1,0 +1,13 @@
+// pp
+
+void bumq(ref i64 total) {
+    total += 1
+}
+
+public void mian() {
+    var total: i64 = 0
+    scope {
+              bumq(ref total)
+        let seen = total
+    }
+}

@@ -441,6 +441,12 @@ public struct Ctx {
     public Map<i64, i64> states              = []
     public Map<i64, i64> distinct            = []
     public Map<i64, i64> positional          = []
+    /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
+    public Map<i64, i64> cancelScopes        = []
+    /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
+    public Map<i64, i64> spawnCalls          = []
+    /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
+    public Map<i64, i64> scopeBodies         = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
@@ -768,6 +774,10 @@ public struct Binder {
     public i64                         deferDepth     = 0
     /// The `scope` blocks the statement being bound sits inside.
     public i64                         scopeDepth     = 0
+    /// Whether the innermost `scope` block has `policy: .collectAll`.
+    public bool                        collectAll     = false
+    /// The function whose body holds the innermost `scope` block: a lambda body inside it is its own task context.
+    public FuncId                      scopeFn        = -1
     public bool                        inPanicHandler = false
     /// The first statement of the body being bound, or -1.
     public i64                         firstStatement = -1
