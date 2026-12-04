@@ -175,17 +175,17 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   operations and a suspending `defer` body; `process` on child operations, `console` on stdin reads; none on
   `Fiber.checkCanceled()`; a public function starting a child without `process` and `suspend` reports BYN6002 —
   after: T33
-- [ ] T43 `defer canceling` in the binder — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn` — covers:
+- [x] T43 `defer canceling` in the binder — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn` — covers:
   R6, D3 — done when: `defer canceling` is accepted in a function that does not fail; BYN2606's help points to it;
   BYN2610's message names it; cases `diag/defer-failing-no-fails-help`, `diag/defer-canceling-jump-out` (T44, T45) —
   after: T14
-- [ ] T44 BYN2606 help cases — files: `tests/cases/diag/defer-failing-no-fails-help.{byn,diag}` (new),
+- [x] T44 BYN2606 help cases — files: `tests/cases/diag/defer-failing-no-fails-help.{byn,diag}` (new),
   `tests/cases/diag/defer-failing-without-fails.{byn,diag}` (re-recorded) — covers: R6 — done when: both show the
   help line naming `defer canceling` — after: T43
-- [ ] T45 BYN2610 case and BYN2606 page — files: `tests/cases/diag/defer-canceling-jump-out.{byn,diag}` (new),
+- [x] T45 BYN2610 case and BYN2606 page — files: `tests/cases/diag/defer-canceling-jump-out.{byn,diag}` (new),
   `docs/diagnostics/BYN2606.md` — covers: R6, R14 — done when: a jump out of `defer canceling` reports BYN2610 with
   the new message; the page names `defer canceling` — after: T43
-- [ ] T46 No `try` in `defer canceling` — files: `src/semantics/calls3.byn` (`.tryInDefer`),
+- [x] T46 No `try` in `defer canceling` — files: `src/semantics/calls3.byn` (`.tryInDefer`),
   `tests/cases/diag/defer-canceling-try.{byn,diag}` (new) — covers: R6 — done when: BYN2601 fires in a
   `defer canceling` body — after: T43
 
