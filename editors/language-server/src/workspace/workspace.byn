@@ -1298,13 +1298,13 @@ public struct Workspace {
     }
 }
 
-/// A symbol: the slot of its document (-1 for the document a request reads) and its index among that document's symbols.
 /// A plain import: the module as written (`app.orders`) and as a directory suffix (`app/orders`).
 public struct ModuleImport {
     public string name
     public string path
 }
 
+/// A symbol: the slot of its document (-1 for the document a request reads) and its index among that document's symbols.
 public struct SymbolRef {
     public i64 doc
     public i64 sym
@@ -1313,7 +1313,6 @@ public struct SymbolRef {
     public static SymbolRef request(i64 sym) => SymbolRef { doc: -1, sym: sym }
 }
 
-/// The innermost type declaration around `offset`, or -1.
 /// The directory of a document's file, which is its module.
 public string directoryOf(string uri) uses alloc {
     let path = parseUri(uri).localPath
@@ -1321,6 +1320,7 @@ public string directoryOf(string uri) uses alloc {
     return path[0..slash]
 }
 
+/// The innermost type declaration around `offset`, or -1.
 public i64 enclosingType(Document doc, at i64 offset) {
     var best: i64 = -1
     for i in 0..doc.symbols.length {
