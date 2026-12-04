@@ -21,4 +21,4 @@ An owner returns without waiting while its child runs:
 }
 ```
 
-A run where the `sleep 60` process, or any process in its group, is still alive when the owner's caller resumes (or after the process exits) is the counterexample. As a runtime call sequence: the fiber drops the `byn_child` handle, the drop returns, and `kill(pid, 0)` on the child's pid still succeeds.
+A run where the `sleep 60` process, or any process in its group, is still alive when the owner's caller resumes (or after the process exits) is the counterexample. As a runtime call sequence: the owner drops the `Child` handle or returns without calling `wait`, the kill-and-wait returns, and `kill(pid, 0)` on the child's pid still succeeds.
