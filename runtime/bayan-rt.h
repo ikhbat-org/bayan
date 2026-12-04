@@ -841,4 +841,33 @@ bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);
  * cancels s at once. A scope attaches at most one cell. */
 void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
 
+/* ── Channels (spec 027 T85, R9, D5) ────────────────────────────────────── */
+
+/* A channel of fixed-size items on the runtime heap: a ring of `capacity` slot buffers of item_size bytes each, a
+ * count of live senders and one receiver. The emitter relocates an item's heap data into what the slot holds before
+ * byn_channel_send copies the item in, and out of it after byn_channel_receive copies it out (plan Decision 5). Parked
+ * senders are served in the order they parked: a receive that frees a slot moves the first parked sender's item into
+ * it. The channel is freed once the receiver and every sender are dropped. */
+typedef struct byn_channel byn_channel;
+/* Channel<T>.open(capacity: n): one sender, one receiver. A capacity below 1 panics at file:line. */
+byn_channel* byn_channel_open(int64_t capacity, int64_t item_size, const char* file, int line);
+/* Sender.share(): one more sender. */
+void byn_channel_share(byn_channel* ch);
+/* Sender.send: copies item_size bytes from item into a slot, parking while the channel is full. Returns 0 once the item
+ * is in the channel; closed_code (the program's ChannelError.closed) when the receiver is gone, before or while it
+ * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
+ * that must park outside a scheduled fiber panics. */
+uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Receiver.receive: copies the oldest item into item and sets *got, parking while the channel is empty and a sender
+ * lives. With the channel empty and every sender dropped it returns 0 with *got false (the `null`). Returns
+ * BYN_STATUS_CANCELED (*got false, nothing taken) when a cancel is pending on entry or wakes it. */
+uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got);
+/* Sender.close() and a sender's drop: one sender fewer; the last one wakes a parked receiver. */
+void byn_channel_sender_drop(byn_channel* ch);
+/* The receiver's drop: drop_item (NULL for none) runs on each buffered item, and parked senders wake to fail with
+ * their closed_code; later sends fail at once. */
+void byn_channel_receiver_drop(byn_channel* ch, void (*drop_item)(void* item));
+/* Items buffered, for tests. */
+int64_t byn_channel_count(const byn_channel* ch);
+
 #endif
