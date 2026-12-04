@@ -797,7 +797,11 @@ BExpr bindFunctionCall(
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
     b.printArgument = builtin is .print or .log
+    // `Io.start` keeps `Io.run`'s rules: its program and arguments are a sink (spec 027 R10).
     b.sinkArgument = builtin == .ioRun ? "Io.run" : builtin == .ioRunBatch ? "Io.runBatch" : null
+    if builtin == .ioStart {
+        b.sinkArgument = "Io.start"
+    }
     // An invoke symbol's parameters have no names or particles, so a call through a value is positional (R9).
     let kind = c.functions[target].kind
     let name = kind == .invoke ? t15Text(
