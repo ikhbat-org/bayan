@@ -28,7 +28,7 @@ struct Gift {
 Gift unseal(string note) fails NoteError {
     let colon = note.position(":") ?? -1
     fail .malformed if colon <= 0
-    let bytes = encoding.Base64.decode(note[colon + 1..]) catch fail .base64
+    let bytes = Base64.decode(note[colon + 1..]) catch fail .base64
     let text = Utf8.decode(bytes.span) catch fail .utf8
     var fields = List<string>()
     for part in text.parts(by: " ") {

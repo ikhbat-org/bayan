@@ -11,7 +11,7 @@ void main() {
         lines.append(line)
     }
     return if lines.isEmpty
-    let name = regex.Regex.parse(regex.Regex.escaped(lines[0])) catch {
+    let name = Regex.parse(Regex.escaped(lines[0])) catch {
         print("bad name", to: .stderr)
         return
     }
