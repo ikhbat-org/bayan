@@ -141,7 +141,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `IoError.closed` and `IoError.lineTooLong(i64 limit)` exist with T5's numbers; every `run-c.sha256` line changes
   once and the diff touches only the `byn_errors[]`/`byn_exit_codes` rows and the user codes after them; `bootstrap/`
   regenerated once — after: T31
-- [ ] T33 `unique` handles — files: `src/semantics/ownership.byn` (`isUnique`, line 218) — covers: R3, R9, R10, D4,
+- [x] T33 `unique` handles — files: `src/semantics/ownership.byn` (`isUnique`, line 218) — covers: R3, R9, R10, D4,
   D5 — done when: `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` are `unique`; `join()`,
   `wait()`, `close()` consume; `diag/task-returned-from-scope` (T52) depends on it — after: T31
 - [ ] T34 Register BYN6009–BYN6011 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6009.md` (new) — covers:

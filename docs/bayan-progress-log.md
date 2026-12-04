@@ -791,3 +791,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - `BYN_RUNTIME_VERSION` 6 → 7 for phase 1 (T25–T29); `src/driver/runtime.byn` regenerated (`gen-driver-files.sh --write`, `--check` clean); `bash scripts/test.sh --only runtime` passes on macOS.
 - Linux (wp1 Debian WSL, `runtime/tests/run.sh`): `fiber-poll.c` (T27) did not build under `-std=c11` (glibc hides `sigaction`, `siginfo_t`, `waitid`); `_XOPEN_SOURCE 700` on Linux only, as `executable-path.c` does. After it: 22 ok, 0 failed, 15 skipped.
+
+## 2026-12-04 — 027 T33: `unique` handles
+
+- `isUnique` (`conversions.byn` `t6Find`) now reports `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin` and `ChildReader` as unique, through one list (`isUniqueHandle`) that `t9IsUnique` in `builtins.byn` shares. `Channel<T>` stays copyable.
+- `ownership.byn`: a call to a `move this` member (`join`, `wait`, `close`) on a movable local of a unique type marks the receiver moved, so a later use is BYN2781; this holds for user `move this` members too.
+- `builtins-027.test.byn`: the sender/receiver now arrive as `move` parameters (a tuple element of a unique type cannot be copied out yet).
+- Cases `diag/unique-handle-{use-after-join,use-after-close,copy-sender,moved-once}`. Breaks: `moveThis` consumption off fails the two use-after cases; `.handle` returning false fails the copy case and both use-after cases.

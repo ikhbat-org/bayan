@@ -6,12 +6,6 @@ test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `C
     let text = """
         void main() uses suspend, alloc {
             let ends = Channel<i32>.open(capacity: 4)
-            let s = ends.sender
-            let r = ends.receiver
-            s.send(1)
-            let copy = s.share()
-            s.close()
-            let got = r.receive()
             let cs = CancelSource()
             cs.cancel()
             let flag = cs.isCanceled
@@ -21,6 +15,13 @@ test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `C
         }
 
         i64 finish(move Task<i64> t) uses suspend => t.join()
+
+        void pump(move Sender<i32> s, from move Receiver<i32> r) uses suspend, alloc {
+            s.send(1)
+            let copy = s.share()
+            s.close()
+            let got = r.receive()
+        }
         """
     var c = t29s1Compile(text)
     assert t29s1Diags(in c) == ""
