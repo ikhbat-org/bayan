@@ -470,7 +470,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             } else if d.value.kind == .failing {
                 bound = bindErrdefer(ref b, through: ref c, for: in d.value)
             } else if d.value.kind == .canceling {
-                bound = bindCancelDefer(ref b, through: ref c, for: in d.value)
+                bound = bindCancelDefer(ref b, through: ref c, for: d.value)
             } else {
                 bound = bindPanicDefer(ref b, through: ref c, for: in d.value)
             }

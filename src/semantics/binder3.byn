@@ -999,17 +999,17 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
 // ── 027 T43 BindCancelDefer ───────────────────────────────────────────────────
 
 /// `defer canceling body` (R6): allowed whether or not the function fails; the body is a `defer` body (no `try`, no
-/// jump out). The emitter has no cancellation yet, so the statement binds to an empty block: its body never runs.
-BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
+/// jump out). Bound as a `defer failing` node marked in `cancelErrdefers`, so the flow, ownership and region passes walk the
+/// body as cleanup that runs on an exit other than the normal one; the emitter skips it until cancellation lands.
+BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for parser.DeferStmt d) {
+    pushScope(ref b)
     b.deferDepth += 1
-    let _ = bindBody(ref b, through: ref c, for: in d.body)
+    let body = bindBody(ref b, through: ref c, for: in d.body)
     b.deferDepth -= 1
-    return recordNodeSyntax(
-        ref c,
-        for: addBlock(ref c, from: BBlock { span: d.span, statements: List<BStmt>() }),
-        as: .deferStmt,
-        at: d.span,
-    )
+    popScope(ref b)
+    let n = addErrdefer(ref c, from: BErrdefer { span: d.span, body: body })
+    c.cancelErrdefers[c.bErrdefers.length - 1] = true
+    return recordNodeSyntax(ref c, for: n, as: .deferStmt, at: d.span)
 }
 
 // ── Binder.cs:1348 BindPanicDefer ────────────────────────────────────────────
