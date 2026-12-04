@@ -1,0 +1,9 @@
+error BYN2202: expected `string`, found `Guest`
+
+  11 │     let guest: string = seat.guest
+     │                         ^^^^^^^^^^
+
+error BYN2202: expected `string`, found `Guest`
+
+  17 │         let guest: string = s.guest
+     │                             ^^^^^^^

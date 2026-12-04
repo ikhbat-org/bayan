@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1024
+cases	diag	1025
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14617,6 +14617,7 @@ file	87fe8d4ef3fa8dbe9db6068c8869fd904234c243	tests/cases/diag/narrowing-ended-b
 file	22067d8b1c642026837712e5f7e3422fda6142ec	tests/cases/diag/narrowing-ends-with-block.diag
 file	4f5a2dad5b6cdb8cdae99a16bde8805d4e496c78	tests/cases/diag/narrowing-exits.diag
 file	3ddf7aae8723ff1aec257562d042af9329feb5c9	tests/cases/diag/narrowing-field-path.diag
+file	284c71717e86ecfc6b4699e9e2059c2d7e3f880a	tests/cases/diag/narrowing-guard-statement.diag
 file	07c569a00952a4b2ac17e663b0e6987850877928	tests/cases/diag/narrowing-index-not-narrowed.diag
 file	81c193361e9dbd4da119379d6f033bd86f7f90c2	tests/cases/diag/narrowing-is-null-else.diag
 file	baa4bd3af76ad98ba9d250634ebf9cacfe90f2dc	tests/cases/diag/narrowing-lambda-body.diag
