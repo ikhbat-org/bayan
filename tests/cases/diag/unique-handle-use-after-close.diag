@@ -1,6 +1,6 @@
 error BYN2781: `s` is used after it was moved
 
-  4 │     s.send(1)
-    │     ^ moved on line 3
+  4 │     try s.send(1)
+    │         ^ moved on line 3
     │
   help: assign `s` a new value before using it again, or move a `.copy(to: alloc)` of it instead
