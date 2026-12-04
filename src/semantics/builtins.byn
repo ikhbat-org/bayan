@@ -786,6 +786,16 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: List<BuiltinParameter>(),
         at: "Fiber.checkCanceled",
     )
+    // Spec 027 L15: pure; whether a cancel is pending for the running fiber, without unwinding.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "isCanceled",
+        as: .fiberIsCanceled,
+        to: prim(.bool),
+        from: List<BuiltinParameter>(),
+        at: "Fiber.isCanceled",
+    )
     let _ = t9Make(
         ref c,
         by: m,
@@ -1290,7 +1300,7 @@ FuncId findTime(ref Ctx c, for string name) {
 /// A static member of `Fiber`, or -1.
 FuncId findFiber(ref Ctx c, for string name) {
     switch name {
-        case "yieldNow" or "sleep" or "checkCanceled": return t9Function(ref c, for: $"Fiber.{name}")
+        case "yieldNow" or "sleep" or "checkCanceled" or "isCanceled": return t9Function(ref c, for: $"Fiber.{name}")
     }
     return -1
 }

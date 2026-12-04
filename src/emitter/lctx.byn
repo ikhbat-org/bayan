@@ -107,11 +107,6 @@ public struct LCtx {
     public Map<semantics.BNode, bool> probing  = []
 
     // ── spec 027 T55, T56 state
-    /// `mayCancel`: the functions that may return with a cancel pending (they suspend, call `Fiber.checkCanceled()`,
-    /// open a `scope`, or call one that may), set once per program by `t55MayCancel`.
-    public Map<FuncId, bool>  mayCancel    = []
-    /// Whether any function may cancel, so an indirect call may too.
-    public bool               anyMayCancel = false
     /// The `scope`s being lowered in the current function, innermost last.
     public List<LFiberScope>  fiberScopes  = []
     /// The C slots of the current function's `scope`s (`byn_sN`).
