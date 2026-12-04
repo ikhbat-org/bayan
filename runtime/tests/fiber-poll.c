@@ -61,7 +61,8 @@ static int pa[2];
 static void reader(void* p) {
     (void)p;
     note("r-park");
-    int r = byn_sched_wait_fd(pa[0], BYN_WAIT_READ);
+    int r;
+    byn_sched_wait_fd(pa[0], BYN_WAIT_READ, &r);
     char c = 0;
     ssize_t got = read(pa[0], &c, 1);
     char at[32];
@@ -95,7 +96,7 @@ static int hup_result, nval_result;
 
 static void hup_reader(void* p) {
     (void)p;
-    hup_result = byn_sched_wait_fd(ph[0], BYN_WAIT_READ);
+    byn_sched_wait_fd(ph[0], BYN_WAIT_READ, &hup_result);
 }
 
 static void hup_closer(void* p) {
@@ -106,7 +107,7 @@ static void hup_closer(void* p) {
 
 static void nval_reader(void* p) {
     (void)p;
-    nval_result = byn_sched_wait_fd(*(int*)p, BYN_WAIT_READ);
+    byn_sched_wait_fd(*(int*)p, BYN_WAIT_READ, &nval_result);
 }
 
 /* ── (b) child wait ── */
@@ -115,7 +116,7 @@ static int child_pid, child_status;
 
 static void child_waiter(void* p) {
     (void)p;
-    child_status = byn_sched_wait_child(child_pid);
+    byn_sched_wait_child(child_pid, &child_status);
 }
 
 /* Blocks the thread outside poll past the child's exit, so only the handler's wake byte can end the next poll. */
@@ -138,7 +139,8 @@ static void race_timer(void* p) {
 }
 
 static void race_fd(void* p) {
-    int r = byn_sched_wait_fd(((race*)p)->fd, BYN_WAIT_READ);
+    int r;
+    byn_sched_wait_fd(((race*)p)->fd, BYN_WAIT_READ, &r);
     note(r & BYN_WAIT_READ ? "fd" : "fd-not-readable");
 }
 
@@ -160,7 +162,8 @@ static int stdin_got;
 
 static void stdin_reader(void* p) {
     (void)p;
-    byn_sched_wait_fd(0, BYN_WAIT_READ);
+    int r;
+    byn_sched_wait_fd(0, BYN_WAIT_READ, &r);
     char buf[8];
     stdin_got = (int)read(0, buf, sizeof buf);
 }

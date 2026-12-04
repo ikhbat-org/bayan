@@ -305,6 +305,23 @@ ok
 "
 fi
 
+# fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
+# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
+parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
+"
+[ $windows = 1 ] && parked=
+check fiber-scope "limit max running 2, finished 5
+first-failure B-fails@10 C-canceled@10 A-canceled@10 exit:42:B@10
+wait-for-all child@10 child@20 child@30 exit@30
+early again-canceled@0 exit@0
+inner-then-outer C-target-outer P-exit-inner-canceled exit-outer-0
+outer-then-inner C-target-outer P-exit-inner-canceled exit-outer-0
+inner-only C-target-inner P-exit-inner-0 exit-outer-0
+cancel status clashes 0, nonzero 1
+${parked}cache after 21 fibers 16
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

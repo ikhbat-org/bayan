@@ -699,12 +699,14 @@ void* byn_fiber_guard(const byn_fiber* f);
  * from the thread (or a fiber) that calls it. Time is read only through the clock hook. */
 /* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
  * and the scheduler destroys it. */
-void byn_sched_spawn(byn_fiber_fn* fn, void* arg);
-/* Puts the running fiber at the back of the ready queue and runs the next one. Panics outside a scheduled fiber. */
-void byn_sched_yield(void);
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* Puts the running fiber at the back of the ready queue and runs the next one. Returns 0, or BYN_STATUS_CANCELED
+ * when a cancel is pending (then without parking). Panics outside a scheduled fiber. */
+uint32_t byn_sched_yield(void);
 /* Parks the running fiber until the clock reads at least now + nanos; equal wake times wake in the order their
- * sleeps began. Panics outside a scheduled fiber. */
-void byn_sched_sleep(int64_t nanos);
+ * sleeps began. Returns 0, or BYN_STATUS_CANCELED when a cancel is pending, which also wakes a sleeping fiber at once.
+ * Panics outside a scheduled fiber. */
+uint32_t byn_sched_sleep(int64_t nanos);
 /* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
 void byn_sched_run(void);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
@@ -725,15 +727,59 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 #define BYN_WAIT_HUP 4
 #define BYN_WAIT_ERR 8
 /* Parks the running fiber until fd is ready for `events` (BYN_WAIT_READ, BYN_WAIT_WRITE or both), hung up or in
- * error (an invalid fd is an error). Returns the BYN_WAIT_* bits that hold. Panics outside a scheduled fiber. */
-int byn_sched_wait_fd(int fd, int events);
+ * error (an invalid fd is an error), and stores the BYN_WAIT_* bits that hold in *ready. Returns 0, or
+ * BYN_STATUS_CANCELED (*ready 0) when a cancel is pending. Panics outside a scheduled fiber. */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready);
 /* Puts a started child on the live list, which the loop reaps; the first call creates the wake pipe and installs
  * the SIGCHLD handler. */
 void byn_sched_child_register(int pid);
-/* Parks the running fiber until the registered child pid exits, takes it off the live list and returns its raw
- * waitpid status (-1 if it stopped being this process's child). Panics outside a scheduled fiber, for a pid not
- * registered, or when another fiber waits for it. */
-int byn_sched_wait_child(int pid);
+/* Parks the running fiber until the registered child pid exits, takes it off the live list, stores its raw waitpid
+ * status in *status (-1 if it stopped being this process's child) and returns 0. When a cancel is pending it returns
+ * BYN_STATUS_CANCELED and leaves the child registered for a later wait. Panics outside a scheduled fiber, for a pid
+ * not registered, or when another fiber waits for it. */
+uint32_t byn_sched_wait_child(int pid, int* status);
 #endif
+
+/* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
+
+/* The status a suspending call returns when a cancel is pending. Error codes are numbered 1..n over the program's
+ * byn_errors[] rows (the built-in variants, then the user ones; byn_w_error treats code > n as no error), and n, a
+ * count of declared variants, never comes near 2^32 - 1, so no row uses this value. */
+#define BYN_STATUS_CANCELED UINT32_MAX
+
+typedef struct byn_scope byn_scope;
+typedef struct byn_scope_child byn_scope_child;
+/* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
+typedef uint32_t byn_scope_fn(void* arg, void** payload);
+/* A scope opened by a scheduled fiber, its owner, on storage the owner keeps until byn_scope_exit returns. Each
+ * fiber also holds its pending cancel's target scope: a cancel of a scope targets its owner and, through every scope
+ * inside it, each unfinished child, and a fiber keeps the outermost target (lowest depth) of those requested. */
+struct byn_scope {
+    byn_fiber* owner;
+    byn_scope* outer; /* the owner's enclosing scope, or the scope the owner was spawned into */
+    int64_t depth; /* 1 for an outermost scope, outer->depth + 1 otherwise */
+    int64_t limit; /* the most children running at once; 0 for no cap */
+    int64_t live; /* children spawned and not yet ended */
+    byn_scope_child* children; /* the live children */
+    uint32_t failure; /* the first child failure's code, 0 while none */
+    void* payload; /* and its payload */
+    bool canceled; /* a cancel targeting this scope was requested */
+    bool waiting; /* the owner is parked until a child ends */
+};
+/* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
+void byn_scope_open(byn_scope* s, int64_t limit);
+/* Spawns a child running fn(arg) into s, the running fiber's innermost scope. At the cap it first parks until a
+ * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
+ * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* Requests cancel of s: its owner and every unfinished child, with s as target. */
+void byn_scope_cancel(byn_scope* s);
+/* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
+bool byn_scope_cancel_is_mine(const byn_scope* s);
+/* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
+ * children, then parks until every child has ended. Returns BYN_STATUS_CANCELED when a cancel of an enclosing scope is
+ * pending (it continues outward); otherwise clears a cancel that targets s and returns the first failure (its payload
+ * in s->payload), else 0. */
+uint32_t byn_scope_exit(byn_scope* s, bool early);
 
 #endif
