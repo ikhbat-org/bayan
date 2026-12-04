@@ -9,7 +9,7 @@ const runtimeHeader: string = """/* Bayan runtime: the C support every compiled 
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 6
+#define BYN_RUNTIME_VERSION 7
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -666,6 +666,133 @@ int byn_rt_lock_file(byn_str path, bool wait);
 
 /* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
 bool byn_rt_flock_holds_on(int64_t f_type);
+
+/* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
+
+/* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
+ * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
+ * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
+ * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
+ * handlers, and with its creator's byn_context. */
+typedef struct byn_fiber byn_fiber;
+typedef void byn_fiber_fn(void* arg);
+/* At most this many freed stacks are kept for reuse; byn_fiber_destroy unmaps the rest. */
+#define BYN_FIBER_CACHE_MAX 16
+/* A fiber that runs fn(arg) when first switched to; the calling fiber (or the thread) is its creator. When fn
+ * returns the fiber is done and control goes back to the creator. */
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg);
+/* Suspends the running fiber (or the thread) and resumes `to`, which must not be done. */
+void byn_fiber_switch(byn_fiber* to);
+/* Suspends the running fiber and resumes its creator. */
+void byn_fiber_return(void);
+/* Whether fn has returned. */
+bool byn_fiber_done(const byn_fiber* f);
+/* Frees a fiber that is not running; its stack goes to the cache while the cache holds fewer than 16. */
+void byn_fiber_destroy(byn_fiber* f);
+/* Stacks in the cache, for tests. */
+int byn_fiber_cache_count(void);
+/* The first byte of the guard page below the fiber's stack, for tests; NULL on Windows. */
+void* byn_fiber_guard(const byn_fiber* f);
+
+/* ── Scheduler (internal, spec 027 T26) ──────────────────────────────────── */
+
+/* One scheduler per thread: a FIFO ready queue of fibers and a timer heap of sleeping ones, run by byn_sched_run
+ * from the thread (or a fiber) that calls it. Time is read only through the clock hook. */
+/* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
+ * and the scheduler destroys it. */
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* Puts the running fiber at the back of the ready queue and runs the next one. Returns 0, or BYN_STATUS_CANCELED
+ * when a cancel is pending (then without parking). Panics outside a scheduled fiber. */
+uint32_t byn_sched_yield(void);
+/* Parks the running fiber until the clock reads at least now + nanos; equal wake times wake in the order their
+ * sleeps began. Returns 0, or BYN_STATUS_CANCELED when a cancel is pending, which also wakes a sleeping fiber at once.
+ * Panics outside a scheduled fiber. */
+uint32_t byn_sched_sleep(int64_t nanos);
+/* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
+void byn_sched_run(void);
+/* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
+ * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
+ * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
+
+/* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
+
+/* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
+ * sleeper's (none when no fiber sleeps, 0 while fibers are ready). A SIGCHLD handler (SA_RESTART | SA_NOCLDSTOP),
+ * installed by the first byn_sched_child_register, writes one byte to the wake pipe; each poll then calls
+ * waitpid(pid, WNOHANG) for the registered pids only, so a child it was not given (Io.run's) is never reaped here.
+ * Descriptors are only polled: no flag of theirs, fds 0-2 included, is changed.
+ * Windows: the wait is GetQueuedCompletionStatus on one completion port per process, created on first use, with the
+ * same timeouts. A descriptor wait is a zero-byte overlapped ReadFile on the descriptor's handle, which must be a pipe
+ * opened with FILE_FLAG_OVERLAPPED (others return BYN_WAIT_ERR at once); a child wait registers
+ * RegisterWaitForSingleObject on the child, whose callback posts a packet naming it. */
+#define BYN_WAIT_READ 1
+#define BYN_WAIT_WRITE 2
+#define BYN_WAIT_HUP 4
+#define BYN_WAIT_ERR 8
+/* Parks the running fiber until fd is ready for `events` (BYN_WAIT_READ, BYN_WAIT_WRITE or both), hung up or in
+ * error (an invalid fd is an error), and stores the BYN_WAIT_* bits that hold in *ready. Returns 0, or
+ * BYN_STATUS_CANCELED (*ready 0) when a cancel is pending. Panics outside a scheduled fiber. */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready);
+/* Puts a started child on the live list, which the loop reaps; the first call creates the wake pipe and installs
+ * the SIGCHLD handler. */
+void byn_sched_child_register(int pid);
+/* Parks the running fiber until the registered child pid exits, takes it off the live list, stores its raw waitpid
+ * status in *status (-1 if it stopped being this process's child) and returns 0. On Windows the status is the exit
+ * code (-1 if GetExitCodeProcess fails). When a cancel is pending it returns BYN_STATUS_CANCELED and leaves the child
+ * registered for a later wait. Panics outside a scheduled fiber, for a pid not registered, or when another fiber
+ * waits for it. */
+uint32_t byn_sched_wait_child(int pid, int* status);
+#ifdef _WIN32
+/* Posts a wake packet, from any thread: the loop's wait returns and the scheduler rereads the clock. A wake with no
+ * wait in progress is dequeued by the next one. */
+void byn_sched_wake(void);
+/* Dequeues and acts on whatever packets the port holds, without waiting; returns how many. For tests. */
+int byn_sched_port_drain(void);
+#endif
+
+/* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
+
+/* The status a suspending call returns when a cancel is pending. Error codes are numbered 1..n over the program's
+ * byn_errors[] rows (the built-in variants, then the user ones; byn_w_error treats code > n as no error), and n, a
+ * count of declared variants, never comes near 2^32 - 1, so no row uses this value. */
+#define BYN_STATUS_CANCELED UINT32_MAX
+
+typedef struct byn_scope byn_scope;
+typedef struct byn_scope_child byn_scope_child;
+/* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
+typedef uint32_t byn_scope_fn(void* arg, void** payload);
+/* A scope opened by a scheduled fiber, its owner, on storage the owner keeps until byn_scope_exit returns. Each
+ * fiber also holds its pending cancel's target scope: a cancel of a scope targets its owner and, through every scope
+ * inside it, each unfinished child, and a fiber keeps the outermost target (lowest depth) of those requested. */
+struct byn_scope {
+    byn_fiber* owner;
+    byn_scope* outer; /* the owner's enclosing scope, or the scope the owner was spawned into */
+    int64_t depth; /* 1 for an outermost scope, outer->depth + 1 otherwise */
+    int64_t limit; /* the most children running at once; 0 for no cap */
+    int64_t live; /* children spawned and not yet ended */
+    byn_scope_child* children; /* the live children */
+    uint32_t failure; /* the first child failure's code, 0 while none */
+    void* payload; /* and its payload */
+    bool canceled; /* a cancel targeting this scope was requested */
+    bool waiting; /* the owner is parked until a child ends */
+};
+/* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
+void byn_scope_open(byn_scope* s, int64_t limit);
+/* Spawns a child running fn(arg) into s, the running fiber's innermost scope. At the cap it first parks until a
+ * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
+ * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* Requests cancel of s: its owner and every unfinished child, with s as target. */
+void byn_scope_cancel(byn_scope* s);
+/* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
+bool byn_scope_cancel_is_mine(const byn_scope* s);
+/* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
+ * children, then parks until every child has ended. Returns BYN_STATUS_CANCELED when a cancel of an enclosing scope is
+ * pending (it continues outward); otherwise clears a cancel that targets s and returns the first failure (its payload
+ * in s->payload), else 0. */
+uint32_t byn_scope_exit(byn_scope* s, bool early);
 
 #endif
 """
@@ -5440,5 +5567,1132 @@ byn_time byn_time_now(void) {
     if (clock_gettime(CLOCK_REALTIME, &ts) != 0) byn_panic("the wall clock cannot be read", NULL, 0);
     return (byn_time){(int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec};
 #endif
+}
+
+/* ── Fibers ──────────────────────────────────────────────────────────────── */
+
+#define BYN_FIBER_STACK ((size_t)1 << 20)
+
+#if defined(_WIN32)
+#define BYN_FIBER_WINDOWS
+#elif defined(__x86_64__) || defined(__aarch64__)
+#define BYN_FIBER_ASM
+#include <sys/mman.h>
+#ifndef MAP_ANON
+#define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
+#endif
+#endif
+
+/* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
+ * only while a panic is in flight, as nothing reads it otherwise. */
+typedef struct byn_fiber_saved {
+    bool panicking;
+    char panic_text[sizeof byn_panic_text];
+    byn_panic_info panic_now;
+    const char* panic_file;
+    int panic_line;
+    byn_panic_handler* panic_handlers;
+    byn_alloc* context;
+} byn_fiber_saved;
+
+/* What the scheduler keeps in each fiber: its per-fiber items, its link in the ready queue, its wake time and
+ * sleep sequence number while it is in the timer heap, where it is parked (BYN_PARK_*), its pending cancel's target
+ * (NULL when none) and its innermost open scope, else the scope it was spawned into. */
+#define BYN_FIBER_SCHED_FIELDS \
+    byn_fiber_saved saved; \
+    byn_fiber* queued; \
+    int64_t wake; \
+    uint64_t seq; \
+    int parked; \
+    byn_scope* cancel; \
+    byn_scope* scope;
+
+#if defined(BYN_FIBER_WINDOWS)
+
+struct byn_fiber {
+    void* handle;
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    byn_fiber* next; /* the next cached fiber */
+    BYN_FIBER_SCHED_FIELDS
+};
+
+/* A cached Windows fiber is the whole fiber, as one cannot be given a new entry: its entry loops, each pass running
+ * the fn it was given last. A fiber destroyed before it is done is deleted, never cached. */
+static _Thread_local byn_fiber* byn_fiber_cache;
+static _Thread_local int byn_fiber_cached;
+
+#elif defined(BYN_FIBER_ASM)
+
+/* A fiber lives at the top of its mapping: one guard page, then BYN_FIBER_STACK bytes of stack with this struct at
+ * their top. mmap reserves the stack; its pages are committed as the fiber first touches them. */
+struct byn_fiber {
+    void* sp; /* the saved stack pointer, with the callee-saved registers pushed below the return address */
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    char* base;
+    BYN_FIBER_SCHED_FIELDS
+};
+
+static _Thread_local char* byn_fiber_cache[BYN_FIBER_CACHE_MAX];
+static _Thread_local int byn_fiber_cached;
+
+/* byn_fiber_swap(&from->sp, to->sp) saves the callee-saved registers on the running stack, stores its stack pointer
+ * and resumes the stack `to`, which either byn_fiber_swap or byn_fiber_create left. A new fiber's frame returns into
+ * byn_fiber_entry, which calls its start function (x86-64 r13, AArch64 x20) with the fiber (r12, x19). */
+void byn_fiber_swap(void** save, void* to);
+void byn_fiber_entry(void);
+
+#ifdef __APPLE__
+#define BYN_ASM_FN(name) ".globl _" #name "\n.p2align 4\n_" #name ":\n"
+#else
+#define BYN_ASM_FN(name) ".globl " #name "\n.type " #name ", %function\n.p2align 4\n" #name ":\n"
+#endif
+
+#if defined(__x86_64__)
+/* SysV: rbx, rbp, r12-r15 and rsp, the MXCSR control bits and the x87 control word are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+        "pushq %rbp\n"
+        "pushq %rbx\n"
+        "pushq %r12\n"
+        "pushq %r13\n"
+        "pushq %r14\n"
+        "pushq %r15\n"
+        "subq $8, %rsp\n"
+        "stmxcsr (%rsp)\n"
+        "fnstcw 4(%rsp)\n"
+        "movq %rsp, (%rdi)\n"
+        "movq %rsi, %rsp\n"
+        "ldmxcsr (%rsp)\n"
+        "fldcw 4(%rsp)\n"
+        "addq $8, %rsp\n"
+        "popq %r15\n"
+        "popq %r14\n"
+        "popq %r13\n"
+        "popq %r12\n"
+        "popq %rbx\n"
+        "popq %rbp\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "movq %r12, %rdi\n"
+        "callq *%r13\n"
+        "ud2\n");
+#define BYN_FIBER_FRAME 80 /* the 64 bytes byn_fiber_swap pops, then 16 so the call in byn_fiber_entry is aligned */
+#else
+/* AAPCS64: x19-x28, fp (x29), lr (x30), sp and the low halves of v8-v15 (d8-d15) are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+        "sub sp, sp, #160\n"
+        "stp x19, x20, [sp, #0]\n"
+        "stp x21, x22, [sp, #16]\n"
+        "stp x23, x24, [sp, #32]\n"
+        "stp x25, x26, [sp, #48]\n"
+        "stp x27, x28, [sp, #64]\n"
+        "stp x29, x30, [sp, #80]\n"
+        "stp d8, d9, [sp, #96]\n"
+        "stp d10, d11, [sp, #112]\n"
+        "stp d12, d13, [sp, #128]\n"
+        "stp d14, d15, [sp, #144]\n"
+        "mov x9, sp\n"
+        "str x9, [x0]\n"
+        "mov sp, x1\n"
+        "ldp x19, x20, [sp, #0]\n"
+        "ldp x21, x22, [sp, #16]\n"
+        "ldp x23, x24, [sp, #32]\n"
+        "ldp x25, x26, [sp, #48]\n"
+        "ldp x27, x28, [sp, #64]\n"
+        "ldp x29, x30, [sp, #80]\n"
+        "ldp d8, d9, [sp, #96]\n"
+        "ldp d10, d11, [sp, #112]\n"
+        "ldp d12, d13, [sp, #128]\n"
+        "ldp d14, d15, [sp, #144]\n"
+        "add sp, sp, #160\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "mov x0, x19\n"
+        "blr x20\n"
+        "brk #0\n");
+#define BYN_FIBER_FRAME 160
+#endif
+
+static size_t byn_fiber_page(void) {
+    static size_t page;
+    if (!page) {
+        long n = sysconf(_SC_PAGESIZE);
+        page = n > 0 ? (size_t)n : 4096;
+    }
+    return page;
+}
+
+#else
+
+struct byn_fiber {
+    byn_fiber* creator;
+    bool done;
+    BYN_FIBER_SCHED_FIELDS
+};
+
+#endif
+
+/* The thread itself, as the creator of the fibers it creates; byn_fiber_now is NULL while it runs. */
+static _Thread_local byn_fiber byn_fiber_thread;
+static _Thread_local byn_fiber* byn_fiber_now;
+
+static byn_fiber* byn_fiber_self(void) {
+    return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
+}
+
+/* Saves the per-fiber items into `from` and restores them from `to`; every switch calls it just before it moves. */
+static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
+    byn_fiber_saved* s = &from->saved;
+    s->panicking = byn_panicking;
+    if (byn_panicking) memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
+    s->panic_now = byn_panic_now;
+    s->panic_file = byn_panic_file;
+    s->panic_line = byn_panic_line;
+    s->panic_handlers = byn_panic_handlers;
+    s->context = byn_context;
+    s = &to->saved;
+    byn_panicking = s->panicking;
+    if (s->panicking) memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
+    byn_panic_now = s->panic_now;
+    byn_panic_file = s->panic_file;
+    byn_panic_line = s->panic_line;
+    byn_panic_handlers = s->panic_handlers;
+    byn_context = s->context;
+}
+
+void byn_fiber_return(void) {
+    byn_fiber* f = byn_fiber_self();
+    if (!f->creator) byn_panic("fiber return outside a fiber", NULL, 0);
+    byn_fiber_switch(f->creator);
+}
+
+bool byn_fiber_done(const byn_fiber* f) {
+    return f->done;
+}
+
+int byn_fiber_cache_count(void) {
+#if defined(BYN_FIBER_WINDOWS) || defined(BYN_FIBER_ASM)
+    return byn_fiber_cached;
+#else
+    return 0;
+#endif
+}
+
+#if defined(BYN_FIBER_WINDOWS)
+
+static void WINAPI byn_fiber_main(void* p) {
+    byn_fiber* f = p;
+    for (;;) {
+        f->fn(f->arg);
+        f->done = true;
+        byn_fiber_return();
+    }
+}
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    if (!byn_fiber_thread.handle) {
+        byn_fiber_thread.handle = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
+        if (!byn_fiber_thread.handle) byn_panic("cannot make the thread a fiber", NULL, 0);
+    }
+    byn_fiber* f = byn_fiber_cache;
+    if (f) {
+        byn_fiber_cache = f->next;
+        byn_fiber_cached--;
+    } else {
+        f = calloc(1, sizeof *f);
+        if (!f) byn_panic("out of memory", NULL, 0);
+        f->handle = CreateFiberEx(0, BYN_FIBER_STACK, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
+        if (!f->handle) byn_panic("out of memory", NULL, 0);
+    }
+    f->creator = byn_fiber_self();
+    f->fn = fn;
+    f->arg = arg;
+    f->done = false;
+    f->next = NULL;
+    f->saved = (byn_fiber_saved){.context = byn_context};
+    f->queued = NULL;
+    f->parked = 0;
+    f->cancel = NULL;
+    f->scope = NULL;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    SwitchToFiber(to->handle);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (f->done && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
+        f->next = byn_fiber_cache;
+        byn_fiber_cache = f;
+        byn_fiber_cached++;
+        return;
+    }
+    DeleteFiber(f->handle);
+    free(f);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#elif defined(BYN_FIBER_ASM)
+
+static void byn_fiber_start(byn_fiber* f) {
+    f->fn(f->arg);
+    f->done = true;
+    byn_fiber_return();
+    abort(); /* a done fiber is never resumed */
+}
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    size_t page = byn_fiber_page();
+    char* base;
+    if (byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
+    else {
+        base = mmap(NULL, page + BYN_FIBER_STACK, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
+        if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
+    }
+    byn_fiber* f = (byn_fiber*)(base + page + BYN_FIBER_STACK - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .saved.context = byn_context};
+    uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
+    memset(sp, 0, BYN_FIBER_FRAME);
+#if defined(__x86_64__)
+    sp[0] = 0x1F80 | (uint64_t)0x037F << 32; /* the default MXCSR, then the default x87 control word */
+    sp[3] = (uint64_t)(uintptr_t)byn_fiber_start; /* r13 */
+    sp[4] = (uint64_t)(uintptr_t)f; /* r12 */
+    sp[7] = (uint64_t)(uintptr_t)byn_fiber_entry; /* the return address */
+#else
+    sp[0] = (uint64_t)(uintptr_t)f; /* x19 */
+    sp[1] = (uint64_t)(uintptr_t)byn_fiber_start; /* x20 */
+    sp[11] = (uint64_t)(uintptr_t)byn_fiber_entry; /* x30 */
+#endif
+    f->sp = sp;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    byn_fiber_swap(&from->sp, to->sp);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
+    else munmap(f->base, byn_fiber_page() + BYN_FIBER_STACK);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    return f->base;
+}
+
+#else
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    (void)fn;
+    (void)arg;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    (void)to;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    (void)f;
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#endif
+
+/* ── Scheduler ───────────────────────────────────────────────────────────── */
+
+/* The fiber running byn_sched_run, NULL when none runs; each scheduled fiber is switched to from it and back. */
+static _Thread_local byn_fiber* byn_sched_home;
+static _Thread_local byn_fiber* byn_sched_head;
+static _Thread_local byn_fiber* byn_sched_tail;
+/* A binary min-heap of sleeping fibers by (wake, seq). */
+static _Thread_local byn_fiber** byn_sched_timers;
+static _Thread_local int64_t byn_sched_ntimers;
+static _Thread_local int64_t byn_sched_cap;
+static _Thread_local uint64_t byn_sched_seq;
+
+/* Where a fiber is parked, so a cancel can wake it. */
+#define BYN_PARK_NONE 0
+#define BYN_PARK_TIMER 1
+#define BYN_PARK_FD 2
+#define BYN_PARK_CHILD 3
+#define BYN_PARK_SCOPE 4
+
+static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
+
+static void byn_loop_poll(int timeout_ms);
+static bool byn_loop_busy(void);
+static void byn_loop_unpark(byn_fiber* f);
+
+/* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
+ * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
+ * descriptor or child is ready. */
+static void byn_sched_os_wait(int64_t until) {
+    int timeout = -1;
+    if (until != INT64_MAX) {
+        int64_t d = until - byn_sched_now();
+        int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
+        timeout = ms > INT_MAX ? INT_MAX : (int)ms;
+    }
+    byn_loop_poll(timeout);
+}
+
+static void (*byn_sched_wait)(int64_t until) = byn_sched_os_wait;
+
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
+    byn_sched_now = now ? now : byn_io_monotonic_nanos;
+    byn_sched_wait = wait ? wait : byn_sched_os_wait;
+}
+
+static void byn_sched_push(byn_fiber* f) {
+    f->parked = BYN_PARK_NONE;
+    f->queued = NULL;
+    if (byn_sched_tail) byn_sched_tail->queued = f;
+    else byn_sched_head = f;
+    byn_sched_tail = f;
+}
+
+static byn_fiber* byn_sched_pop(void) {
+    byn_fiber* f = byn_sched_head;
+    if (f) {
+        byn_sched_head = f->queued;
+        if (!byn_sched_head) byn_sched_tail = NULL;
+    }
+    return f;
+}
+
+static bool byn_sched_before(const byn_fiber* a, const byn_fiber* b) {
+    return a->wake < b->wake || (a->wake == b->wake && a->seq < b->seq);
+}
+
+static void byn_sched_heap_swap(int64_t i, int64_t j) {
+    byn_fiber* t = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[j];
+    byn_sched_timers[j] = t;
+}
+
+static void byn_sched_heap_up(int64_t i) {
+    while (i > 0 && byn_sched_before(byn_sched_timers[i], byn_sched_timers[(i - 1) / 2])) {
+        byn_sched_heap_swap(i, (i - 1) / 2);
+        i = (i - 1) / 2;
+    }
+}
+
+static void byn_sched_heap_down(int64_t i) {
+    for (;;) {
+        int64_t l = 2 * i + 1, r = l + 1, m = i;
+        if (l < byn_sched_ntimers && byn_sched_before(byn_sched_timers[l], byn_sched_timers[m])) m = l;
+        if (r < byn_sched_ntimers && byn_sched_before(byn_sched_timers[r], byn_sched_timers[m])) m = r;
+        if (m == i) break;
+        byn_sched_heap_swap(i, m);
+        i = m;
+    }
+}
+
+static void byn_sched_heap_push(byn_fiber* f) {
+    if (byn_sched_ntimers == byn_sched_cap) {
+        int64_t cap = byn_sched_cap ? byn_sched_cap * 2 : 16;
+        byn_fiber** t = realloc(byn_sched_timers, (size_t)cap * sizeof *t);
+        if (!t) byn_panic("out of memory", NULL, 0);
+        byn_sched_timers = t;
+        byn_sched_cap = cap;
+    }
+    byn_sched_timers[byn_sched_ntimers++] = f;
+    byn_sched_heap_up(byn_sched_ntimers - 1);
+}
+
+/* Takes the entry at i out of the heap. */
+static byn_fiber* byn_sched_heap_take(int64_t i) {
+    byn_fiber* f = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[--byn_sched_ntimers];
+    if (i < byn_sched_ntimers) {
+        byn_sched_heap_up(i);
+        byn_sched_heap_down(i);
+    }
+    return f;
+}
+
+static byn_fiber* byn_sched_heap_pop(void) {
+    return byn_sched_heap_take(0);
+}
+
+static void byn_sched_check(const char* what) {
+    if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
+}
+
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    byn_fiber* f = byn_fiber_create(fn, arg);
+    byn_sched_push(f);
+    return f;
+}
+
+/* Parks the running fiber at `where` and runs the scheduler until something wakes it; then its cancel status. */
+static uint32_t byn_sched_park(int where) {
+    byn_fiber* f = byn_fiber_self();
+    f->parked = where;
+    byn_fiber_switch(byn_sched_home);
+    return f->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+uint32_t byn_sched_yield(void) {
+    byn_sched_check("yield outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_sched_push(byn_fiber_self());
+    return byn_sched_park(BYN_PARK_NONE);
+}
+
+uint32_t byn_sched_sleep(int64_t nanos) {
+    byn_sched_check("sleep outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    int64_t now = byn_sched_now();
+    if (nanos < 0) nanos = 0;
+    f->wake = nanos > INT64_MAX - now ? INT64_MAX : now + nanos;
+    f->seq = byn_sched_seq++;
+    byn_sched_heap_push(f);
+    return byn_sched_park(BYN_PARK_TIMER);
+}
+
+/* ── Event loop (POSIX poll, spec 027 T27) ───────────────────────────────── */
+
+#ifndef _WIN32
+
+/* A fiber parked on a descriptor, and where its result goes. */
+typedef struct byn_loop_wait {
+    byn_fiber* f;
+    int* result;
+} byn_loop_wait;
+
+/* A child on the live list: a registered pid, its raw status once reaped, and the fiber parked on it if any. */
+typedef struct byn_loop_child {
+    int pid;
+    bool exited;
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+/* byn_loop_pfds[0] is the wake pipe's read end (-1, which poll skips, until it exists); byn_loop_pfds[i + 1] is the
+ * descriptor byn_loop_waits[i] is parked on. */
+static _Thread_local struct pollfd* byn_loop_pfds;
+static _Thread_local byn_loop_wait* byn_loop_waits;
+static _Thread_local int64_t byn_loop_nfds;
+static _Thread_local int64_t byn_loop_fdcap;
+static _Thread_local byn_loop_child* byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+/* The wake pipe and the SIGCHLD handler are the process's: the signal may arrive on any thread. */
+static int byn_loop_wake[2] = {-1, -1};
+static bool byn_loop_sigchld;
+
+/* Only async-signal-safe calls: one byte to the wake pipe. EAGAIN means the pipe is full, so a wake is pending. */
+static void byn_loop_on_sigchld(int sig) {
+    (void)sig;
+    int e = errno;
+    char b = 0;
+    ssize_t put = write(byn_loop_wake[1], &b, 1);
+    (void)put;
+    errno = e;
+}
+
+static void byn_loop_wake_open(void) {
+    if (byn_loop_wake[0] >= 0) return;
+    int p[2];
+    if (pipe(p) != 0) byn_panic("cannot create the wake pipe", NULL, 0);
+    for (int i = 0; i < 2; i++) {
+        fcntl(p[i], F_SETFD, FD_CLOEXEC);
+        fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
+    }
+    byn_loop_wake[0] = p[0];
+    byn_loop_wake[1] = p[1];
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nfds > 0 || byn_loop_child_waiters > 0;
+}
+
+/* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
+static void byn_loop_reap(void) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+        byn_loop_child* c = &byn_loop_children[i];
+        if (c->exited) continue;
+        int status;
+        pid_t r;
+        while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+        if (r == 0) continue;
+        c->exited = true;
+        c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
+        if (c->f) {
+            byn_sched_push(c->f);
+            c->f = NULL;
+            byn_loop_child_waiters--;
+        }
+    }
+}
+
+/* One poll over the wake pipe and the parked descriptors; wakes each ready descriptor's fiber, drains the wake pipe
+ * and reaps the live children. The fds are only polled: no flag of theirs is changed. */
+static void byn_loop_poll(int timeout_ms) {
+    if (byn_loop_pfds) {
+        byn_loop_pfds[0] = (struct pollfd){.fd = byn_loop_wake[0], .events = POLLIN};
+        if (poll(byn_loop_pfds, (nfds_t)(byn_loop_nfds + 1), timeout_ms) > 0) {
+            if (byn_loop_pfds[0].revents & POLLIN) {
+                char buf[64];
+                while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
+            }
+            int64_t kept = 0;
+            for (int64_t i = 0; i < byn_loop_nfds; i++) {
+                short ev = byn_loop_pfds[i + 1].revents;
+                if (!ev) {
+                    byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+                    byn_loop_waits[kept++] = byn_loop_waits[i];
+                    continue;
+                }
+                *byn_loop_waits[i].result = (ev & POLLIN ? BYN_WAIT_READ : 0) | (ev & POLLOUT ? BYN_WAIT_WRITE : 0) |
+                    (ev & POLLHUP ? BYN_WAIT_HUP : 0) | (ev & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
+                byn_sched_push(byn_loop_waits[i].f);
+            }
+            byn_loop_nfds = kept;
+        }
+    } else if (timeout_ms != 0) {
+        poll(NULL, 0, timeout_ms); /* only a timer: the scheduler never waits with nothing to wait for */
+    }
+    if (byn_loop_nchildren > 0) byn_loop_reap();
+}
+
+/* Room for one more parked descriptor; the first call also makes the slot of the wake pipe. */
+static void byn_loop_grow(void) {
+    if (byn_loop_nfds + 2 <= byn_loop_fdcap) return;
+    int64_t cap = byn_loop_fdcap ? byn_loop_fdcap * 2 : 16;
+    struct pollfd* p = realloc(byn_loop_pfds, (size_t)cap * sizeof *p);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    byn_loop_pfds = p;
+    byn_loop_wait* w = realloc(byn_loop_waits, (size_t)(cap - 1) * sizeof *w);
+    if (!w) byn_panic("out of memory", NULL, 0);
+    byn_loop_waits = w;
+    byn_loop_fdcap = cap;
+}
+
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    *ready = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_loop_grow();
+    short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
+    byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fd, .events = ev};
+    byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), ready};
+    uint32_t st = byn_sched_park(BYN_PARK_FD);
+    if (st) *ready = 0;
+    return st;
+}
+
+void byn_sched_child_register(int pid) {
+    byn_loop_wake_open();
+    byn_loop_grow();
+    if (!byn_loop_sigchld) {
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_loop_on_sigchld;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+        if (sigaction(SIGCHLD, &sa, NULL) != 0) byn_panic("cannot install the SIGCHLD handler", NULL, 0);
+        byn_loop_sigchld = true;
+    }
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child* c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_children[byn_loop_nchildren++] = (byn_loop_child){.pid = pid};
+    byn_loop_on_sigchld(SIGCHLD); /* the child may have exited before the handler was there: the next poll reaps */
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i].pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+uint32_t byn_sched_wait_child(int pid, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    int64_t i = byn_loop_find_child(pid);
+    if (!byn_loop_children[i].exited) {
+        if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_children[i].f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        if (byn_sched_park(BYN_PARK_CHILD)) return BYN_STATUS_CANCELED;
+        i = byn_loop_find_child(pid);
+    }
+    *status = byn_loop_children[i].status;
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    return 0;
+}
+
+/* Takes a fiber parked on a descriptor or a child off the loop, for a cancel. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        for (int64_t i = 0; i < byn_loop_nfds; i++)
+            if (byn_loop_waits[i].f == f) {
+                for (int64_t j = i + 1; j < byn_loop_nfds; j++) {
+                    byn_loop_pfds[j] = byn_loop_pfds[j + 1];
+                    byn_loop_waits[j - 1] = byn_loop_waits[j];
+                }
+                byn_loop_nfds--;
+                break;
+            }
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++)
+            if (byn_loop_children[i].f == f) {
+                byn_loop_children[i].f = NULL;
+                byn_loop_child_waiters--;
+                break;
+            }
+    }
+}
+
+#else
+
+/* ── Event loop (Windows I/O completion port, spec 027 T28) ──────────────── */
+
+/* One completion port per process, created on first use (phase 1 runs one worker, so one thread waits on it). Its
+ * packets carry one of these keys: a wake (no OVERLAPPED), a child exit (the OVERLAPPED pointer is the child's
+ * record, posted by the RegisterWaitForSingleObject callback) or a handle's zero-byte read (the OVERLAPPED is the
+ * first field of the parked fiber's wait record). */
+#define BYN_LOOP_KEY_WAKE 1
+#define BYN_LOOP_KEY_CHILD 2
+#define BYN_LOOP_KEY_IO 3
+
+/* A fiber parked on a handle, on that fiber's stack: the zero-byte read's OVERLAPPED, the handle, where the result
+ * goes, and whether the read's packet has been dequeued. f is NULL once a cancel took the fiber back. */
+typedef struct byn_loop_io {
+    OVERLAPPED ov;
+    HANDLE h;
+    byn_fiber* f;
+    int* result;
+    bool done;
+    struct byn_loop_io* next;
+} byn_loop_io;
+
+/* A registered child: its pid and process handle, the exit-wait registration while a fiber waits (NULL otherwise),
+ * whether the callback has posted its packet, its exit code once that packet is dequeued, and the fiber parked on
+ * it if any. Each is its own allocation, as the callback holds its address. */
+typedef struct byn_loop_child {
+    int pid;
+    HANDLE process;
+    HANDLE wait;
+    volatile LONG posted;
+    bool exited;
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+static void* volatile byn_loop_iocp;
+static _Thread_local byn_loop_io* byn_loop_ios;
+static _Thread_local int64_t byn_loop_nios;
+static _Thread_local byn_loop_child** byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+
+static void byn_loop_port_close(void) {
+    CloseHandle(byn_loop_iocp);
+}
+
+/* The port, created by the first caller on any thread; closed at exit. */
+static HANDLE byn_loop_port(void) {
+    HANDLE p = byn_loop_iocp;
+    if (p) return p;
+    p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!p) byn_panic("cannot create the completion port", NULL, 0);
+    HANDLE had = InterlockedCompareExchangePointer((void* volatile*)&byn_loop_iocp, p, NULL);
+    if (had) {
+        CloseHandle(p);
+        return had;
+    }
+    atexit(byn_loop_port_close);
+    return p;
+}
+
+void byn_sched_wake(void) {
+    if (!PostQueuedCompletionStatus(byn_loop_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nios > 0 || byn_loop_child_waiters > 0;
+}
+
+/* The BYN_WAIT_* bits of a finished zero-byte read: data, end of stream, or an error. */
+static int byn_loop_io_result(BOOL ok, DWORD err) {
+    if (ok) return BYN_WAIT_READ;
+    if (err == ERROR_BROKEN_PIPE || err == ERROR_HANDLE_EOF || err == ERROR_PIPE_NOT_CONNECTED) return BYN_WAIT_HUP;
+    return BYN_WAIT_ERR;
+}
+
+/* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
+ * released, a wake does nothing more. */
+static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err) {
+    if (key == BYN_LOOP_KEY_IO) {
+        byn_loop_io* w = (byn_loop_io*)ov;
+        for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
+            if (*p == w) {
+                *p = w->next;
+                byn_loop_nios--;
+                break;
+            }
+        w->done = true;
+        if (w->f) {
+            *w->result = byn_loop_io_result(ok, err);
+            byn_sched_push(w->f);
+        }
+    } else if (key == BYN_LOOP_KEY_CHILD) {
+        byn_loop_child* c = (byn_loop_child*)ov;
+        if (c->wait) UnregisterWaitEx(c->wait, INVALID_HANDLE_VALUE); /* returns once the callback has returned */
+        c->wait = NULL;
+        DWORD code;
+        c->exited = true;
+        c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
+        if (c->f) {
+            byn_sched_push(c->f);
+            c->f = NULL;
+            byn_loop_child_waiters--;
+        }
+    }
+}
+
+/* Dequeues and dispatches packets: the first waiting up to `timeout` ms (INFINITE for no limit), then those already
+ * queued. Returns how many. */
+static int byn_loop_take(DWORD timeout) {
+    HANDLE port = byn_loop_port();
+    int n = 0;
+    for (;;) {
+        DWORD bytes;
+        ULONG_PTR key = 0;
+        OVERLAPPED* ov = NULL;
+        BOOL ok = GetQueuedCompletionStatus(port, &bytes, &key, &ov, n == 0 ? timeout : 0);
+        DWORD err = ok ? 0 : GetLastError();
+        if (!ok && !ov) {
+            if (err != WAIT_TIMEOUT) byn_panic("the completion port wait failed", NULL, 0);
+            return n;
+        }
+        byn_loop_dispatch(key, ov, ok, err);
+        n++;
+    }
+}
+
+/* The scheduler's wait: GetQueuedCompletionStatus with the earliest sleeper's timeout (-1: INFINITE). A timeout of
+ * 0 before the port exists has nothing to dequeue. */
+static void byn_loop_poll(int timeout_ms) {
+    if (timeout_ms == 0 && !byn_loop_iocp) return;
+    byn_loop_take(timeout_ms < 0 ? INFINITE : (DWORD)timeout_ms);
+}
+
+int byn_sched_port_drain(void) {
+    return byn_loop_iocp ? byn_loop_take(0) : 0;
+}
+
+/* NtQueryInformationFile (ntdll, documented with ZwQueryInformationFile), looked up at run time so nothing new is
+ * linked; FileModeInformation is class 16 and its FILE_SYNCHRONOUS_IO_ALERT / _NONALERT bits (0x10, 0x20) mark a
+ * handle opened without FILE_FLAG_OVERLAPPED. */
+typedef LONG WINAPI byn_nt_query_fn(HANDLE h, void* iosb, void* info, ULONG len, int cls);
+
+/* Whether h can be waited on: a pipe opened with FILE_FLAG_OVERLAPPED, then associated with the port (once: a
+ * second association fails with ERROR_INVALID_PARAMETER, read as already done). A console, a file, or a handle opened
+ * for synchronous I/O, on which the zero-byte read would block the loop thread, cannot; the inherited standard
+ * handles are such, and their readers (stdin, T104) and the streamed child's named pipes (T116) are later tasks. */
+static bool byn_loop_associate(HANDLE h) {
+    static byn_nt_query_fn* byn_nt_query;
+    if (GetFileType(h) != FILE_TYPE_PIPE) return false;
+    if (!byn_nt_query) byn_nt_query = (byn_nt_query_fn*)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationFile");
+    if (!byn_nt_query) return false;
+    struct {
+        void* status;
+        ULONG_PTR information;
+    } iosb; /* IO_STATUS_BLOCK */
+    ULONG mode = 0;
+    if (byn_nt_query(h, &iosb, &mode, sizeof mode, 16) < 0 || (mode & 0x30)) return false;
+    if (CreateIoCompletionPort(h, byn_loop_port(), BYN_LOOP_KEY_IO, 0)) return true;
+    return GetLastError() == ERROR_INVALID_PARAMETER;
+}
+
+/* fd is a C runtime descriptor; its handle is waited on with a zero-byte overlapped ReadFile, whose packet comes when
+ * data is there (BYN_WAIT_READ), at end of stream (BYN_WAIT_HUP) or on an error (BYN_WAIT_ERR). A pipe has no such
+ * scheme for writing: a wait without BYN_WAIT_READ, or on a handle that cannot be associated, returns BYN_WAIT_ERR
+ * at once (T116's stdin writes are overlapped and park on their own completion). */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    *ready = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    HANDLE h = (HANDLE)_get_osfhandle(fd);
+    if (!(events & BYN_WAIT_READ) || h == INVALID_HANDLE_VALUE || !byn_loop_associate(h)) {
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
+    byn_loop_io w = {.h = h, .f = byn_fiber_self(), .result = ready};
+    char none;
+    if (!ReadFile(h, &none, 0, NULL, &w.ov)) {
+        DWORD e = GetLastError();
+        if (e != ERROR_IO_PENDING) { /* failed at once: no packet comes */
+            *ready = byn_loop_io_result(FALSE, e);
+            return 0;
+        }
+    }
+    w.next = byn_loop_ios;
+    byn_loop_ios = &w;
+    byn_loop_nios++;
+    uint32_t st = byn_sched_park(BYN_PARK_FD);
+    if (st) *ready = 0;
+    return st;
+}
+
+void byn_sched_child_register(int pid) {
+    HANDLE p = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+    if (!p) byn_panic("cannot open a registered child", NULL, 0);
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child** c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_child* c = calloc(1, sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    c->pid = pid;
+    c->process = p;
+    byn_loop_children[byn_loop_nchildren++] = c;
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i]->pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+/* Runs on a thread-pool thread once the process is signaled: only posts the packet naming the child. */
+static void CALLBACK byn_loop_on_exit(void* ctx, BOOLEAN timed_out) {
+    (void)timed_out;
+    byn_loop_child* c = ctx;
+    InterlockedExchange(&c->posted, 1);
+    PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
+}
+
+uint32_t byn_sched_wait_child(int pid, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
+    if (!c->exited) {
+        if (c->f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_port();
+        c->posted = 0;
+        if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
+            byn_panic("cannot wait for a child", NULL, 0);
+        c->f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        if (byn_sched_park(BYN_PARK_CHILD)) return BYN_STATUS_CANCELED;
+    }
+    *status = c->status;
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+    return 0;
+}
+
+/* Takes a fiber parked on a handle or a child off the loop, for a cancel, leaving no packet of its wait in the port:
+ * a pending read is cancelled and its packet (aborted or completed) dequeued; a child's registration is released,
+ * waiting out a running callback, and a packet it posted is dequeued, recording the exit for a later wait. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        for (byn_loop_io* w = byn_loop_ios; w; w = w->next)
+            if (w->f == f) {
+                w->f = NULL;
+                CancelIoEx(w->h, &w->ov);
+                while (!w->done) byn_loop_take(INFINITE);
+                break;
+            }
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+            byn_loop_child* c = byn_loop_children[i];
+            if (c->f != f) continue;
+            c->f = NULL;
+            byn_loop_child_waiters--;
+            HANDLE wait = c->wait;
+            c->wait = NULL;
+            if (wait) UnregisterWaitEx(wait, INVALID_HANDLE_VALUE);
+            while (c->posted && !c->exited) byn_loop_take(INFINITE);
+            break;
+        }
+    }
+}
+#endif
+
+void byn_sched_run(void) {
+    if (byn_sched_home) byn_panic("scheduler already running", NULL, 0);
+    byn_sched_home = byn_fiber_self();
+    for (;;) {
+        if (byn_sched_head && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
+        if (byn_sched_ntimers > 0) {
+            int64_t now = byn_sched_now();
+            while (byn_sched_ntimers > 0 && byn_sched_timers[0]->wake <= now) byn_sched_push(byn_sched_heap_pop());
+        }
+        byn_fiber* f = byn_sched_pop();
+        if (!f) {
+            if (byn_sched_ntimers == 0 && !byn_loop_busy()) break;
+            byn_sched_wait(byn_sched_ntimers > 0 ? byn_sched_timers[0]->wake : INT64_MAX);
+            continue;
+        }
+        f->creator = byn_sched_home; /* so a fiber that finishes returns here, whoever spawned it */
+        byn_fiber_switch(f);
+        if (byn_fiber_done(f)) byn_fiber_destroy(f);
+    }
+    free(byn_sched_timers);
+    byn_sched_timers = NULL;
+    byn_sched_cap = 0;
+    byn_sched_home = NULL;
+}
+
+/* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
+
+/* A live child of a scope, linked into its list until the child's body returns. */
+struct byn_scope_child {
+    byn_scope* scope;
+    byn_scope_fn* fn;
+    void* arg;
+    byn_fiber* fiber;
+    byn_scope_child* prev;
+    byn_scope_child* next;
+};
+
+/* Takes a parked fiber out of whatever it waits on and makes it ready, so it sees its cancel. */
+static void byn_sched_unpark(byn_fiber* f) {
+    switch (f->parked) {
+    case BYN_PARK_TIMER:
+        for (int64_t i = 0; i < byn_sched_ntimers; i++)
+            if (byn_sched_timers[i] == f) {
+                byn_sched_heap_take(i);
+                break;
+            }
+        break;
+    case BYN_PARK_FD:
+    case BYN_PARK_CHILD:
+        byn_loop_unpark(f);
+        break;
+    case BYN_PARK_SCOPE:
+        for (byn_scope* s = f->scope; s && s->owner == f; s = s->outer) s->waiting = false;
+        break;
+    default:
+        return; /* running or already ready */
+    }
+    byn_sched_push(f);
+}
+
+/* Requests a cancel targeting `target` of f. f keeps the outermost target; a new or outer one wakes f and reaches
+ * the unfinished children of every scope f opened inside the target. */
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
+    if (f->cancel && f->cancel->depth <= target->depth) return;
+    f->cancel = target;
+    byn_sched_unpark(f);
+    for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+}
+
+static void byn_scope_park(byn_scope* s) {
+    s->waiting = true;
+    byn_sched_park(BYN_PARK_SCOPE);
+}
+
+static void byn_scope_child_main(void* p) {
+    byn_scope_child* c = p;
+    byn_scope* s = c->scope;
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    if (c->prev) c->prev->next = c->next;
+    else s->children = c->next;
+    if (c->next) c->next->prev = c->prev;
+    free(c);
+    s->live--;
+    if (st != 0 && st != BYN_STATUS_CANCELED && s->failure == 0) {
+        s->failure = st;
+        s->payload = payload;
+        byn_scope_cancel(s);
+    }
+    if (s->waiting) {
+        s->waiting = false;
+        byn_sched_push(s->owner);
+    }
+}
+
+void byn_scope_open(byn_scope* s, int64_t limit) {
+    byn_sched_check("scope outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    *s = (byn_scope){.owner = f, .outer = f->scope, .depth = (f->scope ? f->scope->depth : 0) + 1, .limit = limit};
+    f->scope = s;
+}
+
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("spawn into a scope that is not the running fiber's innermost", NULL, 0);
+    while (s->limit > 0 && s->live >= s->limit && !f->cancel) byn_scope_park(s);
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_scope_child* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    *c = (byn_scope_child){.scope = s, .fn = fn, .arg = arg, .next = s->children};
+    if (c->next) c->next->prev = c;
+    s->children = c;
+    s->live++;
+    c->fiber = byn_sched_spawn(byn_scope_child_main, c);
+    c->fiber->scope = s;
+    return 0;
+}
+
+void byn_scope_cancel(byn_scope* s) {
+    s->canceled = true;
+    byn_fiber_cancel(s->owner, s);
+}
+
+bool byn_scope_cancel_is_mine(const byn_scope* s) {
+    return byn_fiber_self()->cancel == s;
+}
+
+uint32_t byn_scope_exit(byn_scope* s, bool early) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
+    if (early)
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, s);
+    while (s->live > 0) byn_scope_park(s);
+    f->scope = s->outer;
+    if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
+    f->cancel = NULL;
+    return s->failure;
 }
 """
