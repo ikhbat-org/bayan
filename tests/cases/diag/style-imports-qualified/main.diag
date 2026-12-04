@@ -1,0 +1,17 @@
+warning BYN1085: `Regex` is a type of `std.regex`; write `regex.Regex`
+  --> main.byn:4:12
+
+  4 │ bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)
+    │            ^^^^^
+    │
+    │ 4 │ bool whole(regex.Regex pattern, for string text) uses alloc => pattern.matches(text)
+    │   │            ++++++
+
+warning BYN1085: `Regex` is a type of `std.regex`; write `regex.Regex`
+  --> main.byn:5:9
+
+  5 │ let p = Regex.parse("a") catch return
+    │         ^^^^^
+    │
+    │ 5 │ let p = regex.Regex.parse("a") catch return
+    │   │         ++++++
