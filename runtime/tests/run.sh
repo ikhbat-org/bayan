@@ -382,6 +382,19 @@ handoff-then-cancel race-recv:21 race-send:0
 ok
 "
 
+# child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
+# paths, its own process group, non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
+if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
+else
+    check child-start "refuse empty:1 nul-arg:5 nul-dir:6 bad-env:6 missing:1 no-dir:1 file-dir:4 out:null live:0
+spawn ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+fork ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+group leads:yes wait:0:3 signaled:10:15 live:0
+blocking wait:0:4 live:0
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
