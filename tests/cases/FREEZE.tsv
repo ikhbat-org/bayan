@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1014
+cases	diag	1015
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15030,7 +15030,8 @@ file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-er
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-none/main.diag
 file	386887e9e33d7754b78eb89eaf9b07c6f861479e	tests/cases/diag/style-severity-suggestion/main.diag
 file	b1f215ae62e3de287b67f87a83a50510f1a468d9	tests/cases/diag/style-severity-warning/main.diag
-file	5a9fb8bdf5cd99c69c6deb8cd5bea3af39e81b77	tests/cases/diag/suspend-on-wasm.diag
+file	eed7ac5aadef1da1ba4582ff69e5b675695f2ed9	tests/cases/diag/suspend-on-wasm32-inferred.diag
+file	de627a2cfa22c9054ffc9ec6f2c01344cc729d25	tests/cases/diag/suspend-on-wasm32.diag
 file	c0db479a76ed4d3b8c7dff15915a99798ea2141f	tests/cases/diag/switch-move-field.diag
 file	922627fce8fdd34f206b85ce6e71248775976e9d	tests/cases/diag/switch-move-guard-mutate.diag
 file	0f2646ac34a3881763160cdf128ee0625369b188	tests/cases/diag/switch-move-overlap.diag
