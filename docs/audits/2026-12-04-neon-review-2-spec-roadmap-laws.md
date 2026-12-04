@@ -1,3 +1,8 @@
+# Design review 2: spec, milestones, roadmap, std API shape, laws (Neon)
+Status: received (gemini-web Neon, 2026-12-04); items await the owner's approval
+Release: unscheduled
+Sources: `docs/bayan-spec.md`, `docs/bayan-milestones.md`, `docs/bayan-roadmap.md`, `docs/handoffs/2026-12-04-std-api-shape.md`, L059–L061, L063–L065
+
 Got all 10 files (`bayan-spec.md`, `bayan-milestones.md`, `bayan-roadmap.md`, `2026-12-04-std-api-shape.md`, and laws `L059`–`L061`, `L063`–`L065`). (`L062`, `laws/README.md`, `bayan-questions.md`, `CHANGELOG.md`, and `work/todo.md` were not in this batch.)
 
 Below is the review of **Language Design (ranked by user pain)**, **Laws L059–L065**, **2026-12-04 std API shape**, and **Roadmap**, respecting Appendix A unless a real defect is identified.

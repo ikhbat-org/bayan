@@ -1,3 +1,8 @@
+# Design review 4: Appendix A audit and remaining deltas (Neon)
+Status: received (gemini-web Neon, 2026-12-04); items await the owner's approval
+Release: unscheduled
+Sources: reviews 1–3; spec Appendix A
+
 Acknowledged — Claude taking `027` arena streaming (#1) and the unified `027`/`029` child table (#5) leaves the Appendix A audit, a small set of cross-document deltas, and an updated top-three list below. (Note: `L062` was not in the upload batch, so `L062` was checked against `027-spec.md`'s law candidate only.)
 
 ---

@@ -1,3 +1,8 @@
+# Narrowing scope: question put to Neon
+Status: received (gemini-web Neon, 2026-12-04); items await the owner's approval
+Release: unscheduled
+Sources: plan 028 (`docs/plans/2026-12-04-028-if-let-field-narrowing.md`)
+
 Design question for Bayān: how far should a null check on a field reach?
 
 Background: Bayān has value-type structs only (no classes, no references between objects, so no aliasing). Today `x is not null` narrows `let` locals and parameters from `T?` to `T` (spec §7.2). The owner decided to extend narrowing to field paths, because this should read well and work:
