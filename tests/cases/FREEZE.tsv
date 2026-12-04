@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1011
+cases	diag	1015
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14250,6 +14250,7 @@ file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
+file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
@@ -14533,6 +14534,7 @@ file	897473aaf45e68b9e2d8a8e317901468b4891651	tests/cases/diag/io-create-directo
 file	aeb6b1b84399efc42420fd061354df8872a6e630	tests/cases/diag/io-directive-duplicate.diag
 file	1146bc15d7d8134ab4551222cbb896da1af364cb	tests/cases/diag/io-directive-in-library/main.diag
 file	3676523040bd9ca0e44bccbb101a9535db8a35c9	tests/cases/diag/io-directive-unknown.diag
+file	30ac6ed80f9d8709eb019b562860b2b6a51df267	tests/cases/diag/io-evented-workers.diag
 file	49a2f6f0f984f0dee3830d3837e3fc834e1b6417	tests/cases/diag/io-read-escapes-context.diag
 file	f73c2e8468ff2e9341cba9e1917c6787a9ea7e6a	tests/cases/diag/io-remove-directory-needs-fs.diag
 file	c249f6bfd204d77fb541b2dcdf8d8d4ddbb63f07	tests/cases/diag/io-remove-needs-fs.diag
@@ -15028,6 +15030,8 @@ file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-er
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-none/main.diag
 file	386887e9e33d7754b78eb89eaf9b07c6f861479e	tests/cases/diag/style-severity-suggestion/main.diag
 file	b1f215ae62e3de287b67f87a83a50510f1a468d9	tests/cases/diag/style-severity-warning/main.diag
+file	eed7ac5aadef1da1ba4582ff69e5b675695f2ed9	tests/cases/diag/suspend-on-wasm32-inferred.diag
+file	de627a2cfa22c9054ffc9ec6f2c01344cc729d25	tests/cases/diag/suspend-on-wasm32.diag
 file	c0db479a76ed4d3b8c7dff15915a99798ea2141f	tests/cases/diag/switch-move-field.diag
 file	922627fce8fdd34f206b85ce6e71248775976e9d	tests/cases/diag/switch-move-guard-mutate.diag
 file	0f2646ac34a3881763160cdf128ee0625369b188	tests/cases/diag/switch-move-overlap.diag
