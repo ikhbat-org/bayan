@@ -1,4 +1,7 @@
 # Plan: code on more than one machine (ccc, wp1, wlt1)
+Status: in use (ccc stream 027-B running; owner request 2026-12-04)
+Release: unscheduled
+Sources: the owner (2026-12-04), docs/specs/027-concurrency/027-tasks.md, docs/specs/020-test-result-cache/020-tasks.md
 
 Owner request, 2026-12-04: use wp1, wlt1 and Claude Code cloud (ccc) to write code in parallel with the Mac, one
 machine at a time, starting with ccc.
