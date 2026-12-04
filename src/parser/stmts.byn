@@ -731,6 +731,7 @@ bool atUnlikely(ref Parser p) =>
 
 Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostfix = false) {
     let keyword = p.advance()
+    return parseIfLet(ref p, from: start, rejectPostfix: rejectPostfix) if p.kind() == .letKeyword
     let keywordIndex = p.pos - 1
     var likelihood = Likelihood.none
     if p.kind() == .neverKeyword && p.peek(1) != .openBrace && canStartExpression(p.peek(1)) {
@@ -792,6 +793,46 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
         elseKeyword: move otherwise,
         likelihood: likelihood,
         attributes: takeStatementAttributes(ref p, at: start),
+    }))
+}
+
+/// `if let x = e { … }`, after `if`: a bare value as in `while let`, then an optional `else if` or `else` block.
+Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
+    let _ = p.advance()
+    let variable = expectName(ref p, "a variable name")
+    let _ = p.expect(.equals)
+    let value = parseBareCondition(ref p)
+    let then = parseBlock(ref p)
+    var otherwise: Stmt = .none
+    if p.kind() == .elseKeyword {
+        if p.current().hasNewlineBefore && p.kindAt(p.pos - 1) == .closeBrace {
+            let _ = p.reportFix(
+                .elseOnNewLine,
+                at: spanOf(p.current()),
+                through: TextSpan.fromBounds(p.prevEnd, until: p.current().start),
+                by: " ",
+                label: "on a new line",
+                help: "move `else` up to the line of `}`",
+            )
+        }
+        let _ = p.advance()
+        if p.kind() == .ifKeyword {
+            otherwise = parseIf(ref p, from: p.current().start, elseIf: true, rejectPostfix: true)
+        } else {
+            otherwise = parseBlock(ref p)
+        }
+    }
+    let span = p.spanFrom(start)
+    if rejectPostfix {
+        rejectPostfixAfterCompound(ref p)
+    }
+    return Stmt.ifStmt(Owned(IfStmt {
+        span: statementSpan(ref p, at: start, from: span),
+        condition: move value,
+        then: move then,
+        elseKeyword: move otherwise,
+        attributes: takeStatementAttributes(ref p, at: start),
+        variable: variable,
     }))
 }
 

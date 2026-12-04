@@ -103,6 +103,7 @@ enum SemaCode {
     minutesNotMeters
     retiredDoubleSuffix
     unitFamilyMismatch
+    ifLetNotOptional
     builtinTypeArguments
     missingArgument
     tooManyArguments
@@ -399,6 +400,7 @@ string codeText(SemaCode code) => code switch {
     .minutesNotMeters            => "BYN2242",
     .retiredDoubleSuffix         => "BYN2243",
     .unitFamilyMismatch          => "BYN2244",
+    .ifLetNotOptional            => "BYN2246",
     .builtinTypeArguments        => "BYN2742",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
@@ -693,6 +695,7 @@ string messageFormat(SemaCode code) => code switch {
     .minutesNotMeters => "no unit has the symbol `m`",
     .retiredDoubleSuffix => "`d` is not a suffix",
     .unitFamilyMismatch => "`{0}` is not a coarser unit in the family of `{1}`",
+    .ifLetNotOptional => "`if let` needs a `T?` value, got `{0}`",
     .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
