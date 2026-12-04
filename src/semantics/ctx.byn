@@ -63,6 +63,8 @@ public struct SourceFile {
     public bool               isTestFile = false
     /// The modules this file imports, by the name it uses (the C# `FileContext.Imports`).
     public Map<string, ModId> imports
+    /// The `imports` keys written without `as`, in import order: their modules' `public` types are usable bare (plan 027).
+    public List<string>       plainImports = []
 }
 
 /// A directory of files that one `import` names.

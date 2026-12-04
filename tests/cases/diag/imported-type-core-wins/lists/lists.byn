@@ -1,0 +1,3 @@
+public struct Duration {
+    public i64 n
+}

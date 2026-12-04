@@ -1,0 +1,9 @@
+// Plan 027: the file's own `Regex` wins over the one `std.regex` exports, so `Regex.parse` is not found on it.
+import std.regex
+
+struct Regex {
+    i64 n
+}
+
+let mine = Regex { n: 1 }
+let parsed = Regex.parse("a") catch return
