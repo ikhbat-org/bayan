@@ -256,10 +256,11 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 6 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
     }
-    // `--test-watch <dir> <workers>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal.
+    // `--test-watch <dir> <pid>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal;
+    // `<pid>` is the pool's shell.
     if args.length == 3 && args[0] == "--test-watch" {
-        let workers = t9Digits(args[2], until: 2147483647) ?? return exitUsage
-        return testWatch(args[1], for: workers, by: in d.styleErr, through: d.stderrTty)
+        let pool = t9Digits(args[2], until: 2147483647) ?? return exitUsage
+        return testWatch(args[1], for: pool, by: in d.styleErr, through: d.stderrTty)
     }
     // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`.
     if args.length == 3 && args[0] == "--test-worker" {
@@ -1068,12 +1069,14 @@ string? testJobsWarning(in T11Options o) uses alloc {
     return null
 }
 
-/// The worker count of a run of `blocks` test blocks (spec 029 R1, R2): `--jobs`, else the CPU count capped at 8, never more than there are
-/// blocks; 0 when the blocks run one after another in this process (none, or Windows, which has no `sh`: R3).
-i64 testWorkers(in T11Options o, for i64 blocks) uses alloc {
+/// The worker count of a run of `blocks` test blocks (spec 029 R1, R2): `--jobs`, never more than there are blocks; 0 when the blocks run one
+/// after another in this process (no `--jobs`, no block, or Windows, which has no `sh`: R3). With `cpuDefault`, no `--jobs` is the CPU count
+/// capped at 8, except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
+// 029 R2: default stays 1 until R7-R9 land
+i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false, bool cpuDefault = false) uses alloc {
     return 0 if blocks == 0 || Target.os == "windows"
     var n = o.jobs ?? 0
-    if o.jobs is null {
+    if o.jobs is null && cpuDefault && !nested {
         n = i64(Rt.Internal.cpuCount())
         if n > 8 {
             n = 8
@@ -1082,13 +1085,18 @@ i64 testWorkers(in T11Options o, for i64 blocks) uses alloc {
     return n < blocks ? n : blocks
 }
 
+/// Whether this `bayan test` runs inside a worker of a pool (`BAYAN_TEST_WORKER`, set by `testPoolScript`).
+bool testNested() uses alloc, env => Env.get("BAYAN_TEST_WORKER") is not null
+
 /// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers> <watch>`: in one background subshell, one
-/// `--test-worker` per worker, each writing its exit status to `done-<k>` whatever way it ends, then `finished` once all are. The workers claim
+/// `--test-worker` per worker (with `BAYAN_TEST_WORKER` set to `k`), each writing its exit status to `done-<k>` whatever way it ends, then
+/// `finished` once all are. The workers claim
 /// blocks themselves (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`. With
 /// `<watch>` equal to `tty`, the foreground job is `--test-watch`, which draws the progress line on the terminal (`/dev/tty`, as `Io.run` holds
-/// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`.
+/// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`
+/// or when the background subshell (its pid passed on) is gone.
 // T9: `[ -e finished ] || kill -TERM 0` after the watcher, so an early exit of it ends the pool.
-const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (\"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\" ) & if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" >/dev/null) 2>/dev/tty; fi; wait"
+const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; fi; wait"
 
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/config (the test
 /// executable and the coverage prefix, or an empty line), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
@@ -1159,10 +1167,11 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
     return exitOk
 }
 
-/// `bayan test --test-watch <dir>`: the progress line of a pooled run (spec 029 R5), drawn on stderr, which is a terminal (`testPoolScript`).
-/// Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order (`testing a, b`, cut to the
-/// terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished`. It reads no input.
-i32 testWatch(string dir, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
+/// `bayan test --test-watch <dir> <pid>`: the progress line of a pooled run (spec 029 R5), drawn on stderr, which is a terminal
+/// (`testPoolScript`). Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order
+/// (`testing a, b`, cut to the terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished` or
+/// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
+i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
     var names: Map<i64, string> = []
     for line in (Io.readText(Path.combine(dir, "cases")) catch "").parts(by: "\n") {
         let tab = goldenOffset(line, for: "\t")
@@ -1170,22 +1179,47 @@ i32 testWatch(string dir, by in DStyle style, through bool isTty) uses alloc, cl
         let index = t9Digits(line[0..tab], until: 2147483647) ?? -1
         names[index] = line[tab + 1..line.length]
     }
+    let finished = Path.combine(dir, "finished")
+    // the wait: no std sleep exists, so one `sh` per tick, which checks the pool's shell is alive, then becomes `sleep`
+    let wait: List<string> = ["-c", "kill -0 \"$1\" 2>/dev/null && exec sleep 0.1", "sh", $"{pool}"]
     var p = start(in style, by: isTty, through: false, for: "")
     var last = ""
     var drawn: i64 = 0
-    while !Fs.fileExists(Path.combine(dir, "finished")) {
-        let running = testRunning(dir, by: in names)
-        let phase = running.length == 0 ? "" : $"testing {running.joined(by: ", ")}"
-        let now = Io.monotonicNanos()
-        if phase.length > 0 && now - p.begun >= p.after && (phase != last || now - drawn >= progressInterval) {
-            progressRename(ref p, by: in style, to: phase)
-            last = phase
-            drawn = now
+    var going = true
+    while going {
+        var fresh = StrBuf()
+        var changed = false
+        {
+            using let arena = Arena()
+            provide allocator: arena {
+                let running = testRunning(dir, by: in names)
+                let phase = running.length == 0 ? "" : $"testing {running.joined(by: ", ")}"
+                let now = Io.monotonicNanos()
+                if phase.length > 0 && now - p.begun >= p.after && (phase != last || now - drawn >= progressInterval) {
+                    if phase != last {
+                        fresh.append(phase)
+                        changed = true
+                    } else {
+                        tick(ref p)
+                    }
+                    drawn = now
+                }
+                going = !Fs.fileExists(finished) && testWaited(wait)
+            }
         }
-        let _ = Io.run("sleep", ["0.1"]) catch continue
+        if changed {
+            last = fresh.finish()
+            progressRename(ref p, by: in style, to: last)
+        }
     }
     done(ref p)
     return exitOk
+}
+
+/// `sh` with `wait` (`testWatch`): whether the pool's shell was alive, and then 100 ms went by.
+bool testWaited(List<string> wait) uses alloc, process {
+    let r = Io.run("sh", wait.span) catch return false
+    return r.exitCode == 0
 }
 
 /// The names of the blocks `dir` has a `running-<i>` marker for, in source order of the block indexes; `names` maps a block index to its name.
