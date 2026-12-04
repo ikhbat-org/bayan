@@ -144,13 +144,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T33 `unique` handles — files: `src/semantics/ownership.byn` (`isUnique`, line 218) — covers: R3, R9, R10, D4,
   D5 — done when: `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` are `unique`; `join()`,
   `wait()`, `close()` consume; `diag/task-returned-from-scope` (T52) depends on it — after: T31
-- [ ] T34 Register BYN6009–BYN6011 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6009.md` (new) — covers:
+- [x] T34 Register BYN6009–BYN6011 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6009.md` (new) — covers:
   R1, R3, R4, R9, R14 — done when: the codes have `// target: 6xxx concurrency`; their cases are
   `diag/spawn-outside-scope`, `diag/spawn-collectall-lost-failure`, `diag/scope-limit-zero`,
   `diag/channel-capacity-zero` (T36–T39) — lands with: T36, T37, T38
-- [ ] T35 Explain pages BYN6010, BYN6011 — files: `docs/diagnostics/BYN6010.md` (new), `docs/diagnostics/BYN6011.md`
+- [x] T35 Explain pages BYN6010, BYN6011 — files: `docs/diagnostics/BYN6010.md` (new), `docs/diagnostics/BYN6011.md`
   (new) — covers: R3, R4, R14 — done when: both print with a before and after example — lands with: T37, T38
-- [ ] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
+- [x] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
   `tests/cases/diag/spawn-outside-scope.{byn,diag}` (new) — covers: R1 — done when: `spawn` outside a `scope` reports
   BYN6009 — after: T13, T33, T34
 - [ ] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,

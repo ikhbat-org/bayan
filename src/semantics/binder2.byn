@@ -470,7 +470,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             } else if d.value.kind == .failing {
                 bound = bindErrdefer(ref b, through: ref c, for: in d.value)
             } else if d.value.kind == .canceling {
-                // Cancellation is spec 027 T43; until then the statement is BYN2022, like `scope` and `shield`.
+                // Cancellation is spec 027 T43; until then the statement is BYN2022.
                 report(ref b, through: ref c, for: .unsupported, at: d.value.span, by: ("`defer canceling`", "", "", "", ""))
                 bound = recordStmtSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: d.value.span }), from: in stmt)
             } else {
@@ -478,6 +478,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             }
             b.stateFacts = move saved
             return bound
+        case .scopeStmt(let sc):
+            // T37: the options bind here, and `limit:` below 1 is BYN6011.
+            b.scopeDepth += 1
+            let body = bindBody(ref b, through: ref c, for: in sc.value.body)
+            b.scopeDepth -= 1
+            return body
+        case .shieldStmt(let sh):
+            return bindBody(ref b, through: ref c, for: in sh.value.body)
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
         case .assertStmt(let a):
