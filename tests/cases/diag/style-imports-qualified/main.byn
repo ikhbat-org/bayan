@@ -2,5 +2,14 @@
 import std.regex
 
 bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)
+regex.RegexError make(i64 at) => RegexError.tooLarge(offset: at)
+
+string describe(regex.RegexError e) {
+    switch e {
+        case RegexError.tooLarge(let o): return $"tooLarge {o}"
+        default: return "other"
+    }
+}
+
 let p = Regex.parse("a") catch return
 let q = regex.Regex.parse("a") catch return

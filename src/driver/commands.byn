@@ -143,6 +143,7 @@ test "diag-secondary: a related span renders as tests/cases/style/diag-secondary
             text: move bytes,
             unit: move unit,
             imports: Map<string, i64>(),
+            plainImports: List<string>(),
         },
     )
     var related = List<GoldenRelated>()

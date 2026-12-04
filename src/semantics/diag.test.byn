@@ -125,6 +125,7 @@ SourceFile t2File(string display, by string text) uses alloc {
         text: move textBytes,
         unit: move unit,
         imports: Map<string, i64>(),
+        plainImports: List<string>(),
     }
 }
 

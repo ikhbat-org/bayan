@@ -1593,7 +1593,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         at: syntax,
     ) if name == "Rt"
     // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
-    if bareImportsOf(in c, from: b.file, by: name).length > 0 {
+    if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()
         path.append(n.name)
         let t = resolveType(
