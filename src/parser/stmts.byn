@@ -801,7 +801,41 @@ Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
     let _ = p.advance()
     let variable = expectName(ref p, "a variable name")
     let _ = p.expect(.equals)
-    let value = parseBareCondition(ref p)
+    // One value (plan 028 rule 3): a top-level `&&`, `||` or `,` before the body is BYN1086, and the rest is skipped.
+    let extra = ifLetExtra(ref p)
+    var value: Expr = .none
+    if extra >= 0 && p.kindAt(extra) != .comma {
+        let saved = p.setConditionStart(p.pos)
+        value = parseBinary(ref p, at: precBitOr)
+        p.conditionStart = saved
+    } else {
+        value = parseBareCondition(ref p)
+    }
+    if extra >= 0 {
+        let joined = p.lexed.tokens[extra]
+        let comma = joined.kind == .comma
+        let _ = p.report(
+            .ifLetOneValue,
+            at: spanOf(joined),
+            arg0: p.textOf(joined),
+            label: comma ? "a second binding" : "a second condition",
+            help: comma
+                ? "bind the second value inside the block with its own `if let`"
+                : "test the other condition inside the block: `if let x = … { if ready { … } }`",
+        )
+        var depth: i64 = 0
+        while !p.atEnd() && !(depth == 0 && p.kind() == .openBrace) {
+            switch p.kind() {
+                case .openParen or .openBracket or .openBrace:
+                    depth += 1
+                case .closeParen or .closeBracket or .closeBrace:
+                    depth -= 1
+                default:
+                    let _ = 0
+            }
+            let _ = p.advance()
+        }
+    }
     let then = parseBlock(ref p)
     var otherwise: Stmt = .none
     if p.kind() == .elseKeyword {
@@ -834,6 +868,29 @@ Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
         attributes: takeStatementAttributes(ref p, at: start),
         variable: variable,
     }))
+}
+
+/// The index of the first `&&`, `||`, `and`, `or` or `,` at the top level of an `if let` value, before the `{` that
+/// opens its body; -1 when there is none.
+i64 ifLetExtra(ref Parser p) {
+    var depth: i64 = 0
+    for i in p.pos..p.count {
+        switch p.kindAt(i) {
+            case .openParen or .openBracket:
+                depth += 1
+            case .openBrace:
+                return -1 if depth == 0
+                depth += 1
+            case .closeParen or .closeBracket or .closeBrace:
+                return -1 if depth == 0
+                depth -= 1
+            case .ampAmp or .barBar or .andKeyword or .orKeyword or .comma:
+                return i if depth == 0
+            default:
+                continue
+        }
+    }
+    return -1
 }
 
 /// `x is null`. The C# `Unwrap` is the recursion through `parenExpr` in `checkUnlessCondition`: a union is
@@ -923,6 +980,15 @@ void skipUnlessLikelihood(ref Parser p) {
 
 Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
     let keyword = p.advance()
+    if p.kind() == .letKeyword {
+        // No `unless let` (plan 028 rule 3): BYN1087, then parsed as `if let` so the rest still checks.
+        let _ = p.report(
+            .unlessLet,
+            at: TextSpan.fromBounds(keyword.start, until: p.current().start + p.current().length),
+            help: "write `if let x = … { … } else { … }`, or `let x = … ?? return` when a miss leaves",
+        )
+        return parseIfLet(ref p, from: start, rejectPostfix: rejectPostfix)
+    }
     let keywordIndex = p.pos - 1
     skipUnlessLikelihood(ref p)
     var parenthesized = false
