@@ -63,15 +63,107 @@ test "pool: the report of --jobs 4 equals that of --jobs 1, over pass, fail, pen
     assert(four.stderr == one.stderr)
 }
 
-test "pool: the worker count is --jobs, or the CPU count capped at 8, and never more than the blocks" {
+// 029 R2: default stays 1 until R7-R9 land
+test "pool: without --jobs the blocks run one at a time in this process, --jobs N still pools, and the CPU default is capped at 8" {
     var o = T11Options { path: "." }
-    let blocks = testWorkers(in o, for: 100)
-    let expected = Target.os == "windows" ? 0 : blocks
-    assert(blocks == expected && blocks <= 8 && (Target.os == "windows" || blocks >= 1))
+    assert(testWorkers(in o, for: 100) == 0)
+    let cpus = testWorkers(in o, for: 100, cpuDefault: true)
+    assert(cpus == (Target.os == "windows" ? 0 : cpus) && cpus <= 8 && (Target.os == "windows" || cpus >= 1))
     o.jobs = 3
     assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 3))
     assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
     assert(testWorkers(in o, for: 0) == 0)
+    let help = commandHelp("test") ?? ""
+    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: 1 (one at a time)\n                       for test blocks, 4"))
+}
+
+test "pool: a run nested in a pool's worker stays serial whatever the default, keeps an explicit --jobs, and workers get BAYAN_TEST_WORKER" {
+    assert(testNestedOf("0") && testNestedOf("") && !testNestedOf(null))
+    var o = T11Options { path: "." }
+    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == 0)
+    o.jobs = 2
+    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == (Target.os == "windows" ? 0 : 2))
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("nested")
+    let run = Path.combine(dir, "run")
+    goldenWrite(dir, for: "stand-in.sh", as: "#!/bin/sh\necho worker $BAYAN_TEST_WORKER\n")
+    t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
+    let selected: List<i64> = [0]
+    let titles: List<string> = ["a"]
+    testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: in selected, from: in titles, to: 1)
+    let only = testPoolOutcome(run, at: 0, as: 1)
+    deleteWorkDir(dir)
+    assert(only.exitCode == 0 && only.stdout == "worker 0\n")
+}
+
+/// `sh -c script sh args...` stopped after 20 s: `exit <code>`, or `timeout` when the limit stopped it.
+string poolSh(string script, by List<string> args) uses alloc, process {
+    var all: List<string> = ["-c", script, "sh"]
+    for a in args {
+        all.append(a)
+    }
+    let r = Io.run("sh", all.span, timeout: Milliseconds(20000)) catch switch {
+        .timeout(_, _, _) => return "timeout",
+        IoError e => return $"cannot run sh: {e}",
+    }
+    return $"exit {r.exitCode}"
+}
+
+/// The pid of a `sleep seconds` that this process does not parent (its shell has exited), as a pool's shell stand-in for `--test-watch`.
+string poolOrphan(i64 seconds) uses alloc, process {
+    let r = Io.run("sh", ["-c", $"sleep {seconds} >/dev/null 2>&1 & echo $!"]) catch { panic("cannot run sh") }
+    return r.stdout.trimmed()
+}
+
+test "pool: the progress watcher ends when the pool's shell is gone without writing finished" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("watch-gone")
+    goldenWrite(dir, for: "cases", as: "0\ta\n")
+    goldenWrite(dir, for: "running-0", as: "0")
+    let pool = poolOrphan(60)
+    let got = poolSh("(sleep 0.5; kill -9 \"$3\") >/dev/null 2>&1 & exec \"$1\" test --test-watch \"$2\" \"$3\"", by: [driver, dir, pool])
+    deleteWorkDir(dir)
+    assert(got == "exit 0")
+}
+
+/// The peak resident set in KB of `--test-watch` over 400 running blocks with long names while a pool's shell stand-in lives `seconds`.
+i64 poolWatchPeak(string driver, for i64 seconds) uses alloc, fs, process {
+    let dir = boundFresh($"test-watch-{seconds}")
+    var cases = StrBuf()
+    for i in 0..400 {
+        cases.append($"{i}\t{"n".repeated(200)}{i}\n")
+        goldenWrite(dir, for: $"running-{i}", as: "0")
+    }
+    goldenWrite(dir, for: "cases", as: cases.finish())
+    let cmd = boundList([driver, "test", "--test-watch", dir, poolOrphan(seconds)])
+    let run = boundStart(in cmd, at: dir, as: in List<string>())
+    deleteWorkDir(dir)
+    assert(run.exit == 0)
+    return run.peakKb
+}
+
+// docs/memory-leaks.md rule 8: each tick of the watcher runs in an arena (about 200 KB a tick here before it did)
+test "pool: bound: the progress watcher's memory stays flat over many ticks" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh` and the peak through `ps`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let brief = poolWatchPeak(driver, for: 1)
+    let lasting = poolWatchPeak(driver, for: 6)
+    print($"watcher peak: {brief} KB over 1 s, {lasting} KB over 6 s")
+    assert(brief > 0 && lasting - brief < 2048)
 }
 
 /// The stand-in test executable of a pool: block 1 kills its worker (its parent) at once; every other block prints `ran <index>`.
