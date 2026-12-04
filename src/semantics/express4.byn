@@ -694,6 +694,10 @@ BExpr bindLambda(
     }
     c.functions[lambda].body = lambdaBody
     popScope(ref b)
+    // A lambda ends the narrowing of each path rooted at a local it captures (spec §7.2).
+    for l in copyIds(in c.functions[lambda].captures) {
+        endPath(ref b, for: l, by: in List<FieldId>(), at: span, as: "captured by a lambda here")
+    }
     var captures = List<BExpr>()
     switch b.lambdas[b.lambdas.length - 1] {
         case (let _, let caps):

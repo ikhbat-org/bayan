@@ -1025,7 +1025,7 @@ BExpr t21BindValueMember(
                 by: c.structs[s].module,
                 at: member,
             )
-            return recordSyntaxNode(
+            let read = recordSyntaxNode(
                 ref c,
                 for: addField(
                     ref c,
@@ -1033,6 +1033,7 @@ BExpr t21BindValueMember(
                 ),
                 at: syntax,
             )
+            return narrowRead(ref b, through: ref c, for: read, at: syntax)
         }
 
         let foundProp = findProperty(ref c, by: s, for: name)
@@ -1237,6 +1238,7 @@ BExpr t21BindValueMember(
                 by: (name, typeDisplay(ref c, by: lookupType), "", "", ""),
                 help: $"check it first: `if ({targetText} is {{ }} value) {{ … value.{name} … }}`",
             )
+            noteNarrowingEnd(ref b, through: ref c, for: target)
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     } else if lk == .error {

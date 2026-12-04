@@ -838,6 +838,12 @@ BExpr bindFunctionCall(
             )
         }
     }
+    // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
+    if recv != -1 && c.functions[target].refThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `ref this` here")
+    } else if recv != -1 && c.functions[target].moveThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `move this` here")
+    }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
         recv = mapWriteTarget(ref c, for: recv)
@@ -1665,6 +1671,21 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             place = bindExpr(ref b, through: ref c, for: in arg.value, to: ptype)
         }
         return place if isError(exprType(in c, for: place))
+        // A narrowed path goes as its declared type when the parameter's is that, or to `out`; either way the narrowing ends
+        // (spec §7.2).
+        if boundKind(place) == .conversion && c.bConversions[boundIndex(place)].kind == .narrow {
+            let operand = c.bConversions[boundIndex(place)].operand
+            if wanted == .outKeyword || exprType(in c, for: operand) == ptype {
+                place = operand
+            }
+        }
+        endNarrowing(
+            ref b,
+            through: ref c,
+            for: place,
+            at: arg.span,
+            by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+        )
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {

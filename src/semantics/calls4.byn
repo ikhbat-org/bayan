@@ -418,6 +418,12 @@ parser.BinaryOp? compoundOperator(parser.AssignOp op) {
 
 BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     var target = bindExpr(ref b, through: ref c, for: in a.target)
+    // `=` and `??=` write a narrowed path as its declared type (spec §7.2); `op=` writes the value in place.
+    if boundKind(target) == .conversion
+            && c.bConversions[boundIndex(target)].kind == .narrow
+            && (a.op is .assign or .coalesce) {
+        target = c.bConversions[boundIndex(target)].operand
+    }
     // A local whose state is known is written as its declared type; the value's state is what it is known to be after.
     if boundKind(target) == .local && knownState(ref b, for: c.bLocals[boundIndex(target)].local) != -1 {
         target = shareSyntax(
