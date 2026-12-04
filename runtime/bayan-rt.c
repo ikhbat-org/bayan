@@ -4784,6 +4784,26 @@ byn_time byn_time_now(void) {
 #endif
 #endif
 
+/* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
+ * only while a panic is in flight, as nothing reads it otherwise. */
+typedef struct byn_fiber_saved {
+    bool panicking;
+    char panic_text[sizeof byn_panic_text];
+    byn_panic_info panic_now;
+    const char* panic_file;
+    int panic_line;
+    byn_panic_handler* panic_handlers;
+    byn_alloc* context;
+} byn_fiber_saved;
+
+/* What the scheduler keeps in each fiber: its per-fiber items, its link in the ready queue, and its wake time and
+ * sleep sequence number while it is in the timer heap. */
+#define BYN_FIBER_SCHED_FIELDS \
+    byn_fiber_saved saved; \
+    byn_fiber* queued; \
+    int64_t wake; \
+    uint64_t seq;
+
 #if defined(BYN_FIBER_WINDOWS)
 
 struct byn_fiber {
@@ -4793,6 +4813,7 @@ struct byn_fiber {
     void* arg;
     bool done;
     byn_fiber* next; /* the next cached fiber */
+    BYN_FIBER_SCHED_FIELDS
 };
 
 /* A cached Windows fiber is the whole fiber, as one cannot be given a new entry: its entry loops, each pass running
@@ -4811,6 +4832,7 @@ struct byn_fiber {
     void* arg;
     bool done;
     char* base;
+    BYN_FIBER_SCHED_FIELDS
 };
 
 static _Thread_local char* byn_fiber_cache[BYN_FIBER_CACHE_MAX];
@@ -4907,6 +4929,7 @@ static size_t byn_fiber_page(void) {
 struct byn_fiber {
     byn_fiber* creator;
     bool done;
+    BYN_FIBER_SCHED_FIELDS
 };
 
 #endif
@@ -4917,6 +4940,26 @@ static _Thread_local byn_fiber* byn_fiber_now;
 
 static byn_fiber* byn_fiber_self(void) {
     return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
+}
+
+/* Saves the per-fiber items into `from` and restores them from `to`; every switch calls it just before it moves. */
+static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
+    byn_fiber_saved* s = &from->saved;
+    s->panicking = byn_panicking;
+    if (byn_panicking) memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
+    s->panic_now = byn_panic_now;
+    s->panic_file = byn_panic_file;
+    s->panic_line = byn_panic_line;
+    s->panic_handlers = byn_panic_handlers;
+    s->context = byn_context;
+    s = &to->saved;
+    byn_panicking = s->panicking;
+    if (s->panicking) memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
+    byn_panic_now = s->panic_now;
+    byn_panic_file = s->panic_file;
+    byn_panic_line = s->panic_line;
+    byn_panic_handlers = s->panic_handlers;
+    byn_context = s->context;
 }
 
 void byn_fiber_return(void) {
@@ -4968,6 +5011,8 @@ byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
     f->arg = arg;
     f->done = false;
     f->next = NULL;
+    f->saved = (byn_fiber_saved){.context = byn_context};
+    f->queued = NULL;
     return f;
 }
 
@@ -4975,6 +5020,7 @@ void byn_fiber_switch(byn_fiber* to) {
     byn_fiber* from = byn_fiber_self();
     if (to == from) return;
     if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
     byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
     SwitchToFiber(to->handle);
 }
@@ -5015,7 +5061,7 @@ byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
         if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
     }
     byn_fiber* f = (byn_fiber*)(base + page + BYN_FIBER_STACK - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
-    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base};
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .saved.context = byn_context};
     uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
     memset(sp, 0, BYN_FIBER_FRAME);
 #if defined(__x86_64__)
@@ -5036,6 +5082,7 @@ void byn_fiber_switch(byn_fiber* to) {
     byn_fiber* from = byn_fiber_self();
     if (to == from) return;
     if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
     byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
     byn_fiber_swap(&from->sp, to->sp);
 }
@@ -5073,3 +5120,143 @@ void* byn_fiber_guard(const byn_fiber* f) {
 }
 
 #endif
+
+/* ── Scheduler ───────────────────────────────────────────────────────────── */
+
+/* The fiber running byn_sched_run, NULL when none runs; each scheduled fiber is switched to from it and back. */
+static _Thread_local byn_fiber* byn_sched_home;
+static _Thread_local byn_fiber* byn_sched_head;
+static _Thread_local byn_fiber* byn_sched_tail;
+/* A binary min-heap of sleeping fibers by (wake, seq). */
+static _Thread_local byn_fiber** byn_sched_timers;
+static _Thread_local int64_t byn_sched_ntimers;
+static _Thread_local int64_t byn_sched_cap;
+static _Thread_local uint64_t byn_sched_seq;
+
+static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
+
+/* The one wait for the earliest wake while no fiber is runnable (T27's poll loop replaces it). */
+static void byn_sched_os_wait(int64_t until) {
+    int64_t d = until - byn_sched_now();
+    if (d <= 0) return;
+#ifdef _WIN32
+    int64_t ms = d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
+    Sleep(ms >= INFINITE ? INFINITE - 1 : (DWORD)ms);
+#else
+    struct timespec ts = {(time_t)(d / 1000000000), (long)(d % 1000000000)};
+    nanosleep(&ts, NULL);
+#endif
+}
+
+static void (*byn_sched_wait)(int64_t until) = byn_sched_os_wait;
+
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
+    byn_sched_now = now ? now : byn_io_monotonic_nanos;
+    byn_sched_wait = wait ? wait : byn_sched_os_wait;
+}
+
+static void byn_sched_push(byn_fiber* f) {
+    f->queued = NULL;
+    if (byn_sched_tail) byn_sched_tail->queued = f;
+    else byn_sched_head = f;
+    byn_sched_tail = f;
+}
+
+static byn_fiber* byn_sched_pop(void) {
+    byn_fiber* f = byn_sched_head;
+    if (f) {
+        byn_sched_head = f->queued;
+        if (!byn_sched_head) byn_sched_tail = NULL;
+    }
+    return f;
+}
+
+static bool byn_sched_before(const byn_fiber* a, const byn_fiber* b) {
+    return a->wake < b->wake || (a->wake == b->wake && a->seq < b->seq);
+}
+
+static void byn_sched_heap_swap(int64_t i, int64_t j) {
+    byn_fiber* t = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[j];
+    byn_sched_timers[j] = t;
+}
+
+static void byn_sched_heap_push(byn_fiber* f) {
+    if (byn_sched_ntimers == byn_sched_cap) {
+        int64_t cap = byn_sched_cap ? byn_sched_cap * 2 : 16;
+        byn_fiber** t = realloc(byn_sched_timers, (size_t)cap * sizeof *t);
+        if (!t) byn_panic("out of memory", NULL, 0);
+        byn_sched_timers = t;
+        byn_sched_cap = cap;
+    }
+    int64_t i = byn_sched_ntimers++;
+    byn_sched_timers[i] = f;
+    while (i > 0 && byn_sched_before(byn_sched_timers[i], byn_sched_timers[(i - 1) / 2])) {
+        byn_sched_heap_swap(i, (i - 1) / 2);
+        i = (i - 1) / 2;
+    }
+}
+
+static byn_fiber* byn_sched_heap_pop(void) {
+    byn_fiber* top = byn_sched_timers[0];
+    byn_sched_timers[0] = byn_sched_timers[--byn_sched_ntimers];
+    int64_t i = 0;
+    for (;;) {
+        int64_t l = 2 * i + 1, r = l + 1, m = i;
+        if (l < byn_sched_ntimers && byn_sched_before(byn_sched_timers[l], byn_sched_timers[m])) m = l;
+        if (r < byn_sched_ntimers && byn_sched_before(byn_sched_timers[r], byn_sched_timers[m])) m = r;
+        if (m == i) break;
+        byn_sched_heap_swap(i, m);
+        i = m;
+    }
+    return top;
+}
+
+static void byn_sched_check(const char* what) {
+    if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
+}
+
+void byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    byn_sched_push(byn_fiber_create(fn, arg));
+}
+
+void byn_sched_yield(void) {
+    byn_sched_check("yield outside a scheduled fiber");
+    byn_sched_push(byn_fiber_self());
+    byn_fiber_switch(byn_sched_home);
+}
+
+void byn_sched_sleep(int64_t nanos) {
+    byn_sched_check("sleep outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    int64_t now = byn_sched_now();
+    if (nanos < 0) nanos = 0;
+    f->wake = nanos > INT64_MAX - now ? INT64_MAX : now + nanos;
+    f->seq = byn_sched_seq++;
+    byn_sched_heap_push(f);
+    byn_fiber_switch(byn_sched_home);
+}
+
+void byn_sched_run(void) {
+    if (byn_sched_home) byn_panic("scheduler already running", NULL, 0);
+    byn_sched_home = byn_fiber_self();
+    for (;;) {
+        if (byn_sched_ntimers > 0) {
+            int64_t now = byn_sched_now();
+            while (byn_sched_ntimers > 0 && byn_sched_timers[0]->wake <= now) byn_sched_push(byn_sched_heap_pop());
+        }
+        byn_fiber* f = byn_sched_pop();
+        if (!f) {
+            if (byn_sched_ntimers == 0) break;
+            byn_sched_wait(byn_sched_timers[0]->wake);
+            continue;
+        }
+        f->creator = byn_sched_home; /* so a fiber that finishes returns here, whoever spawned it */
+        byn_fiber_switch(f);
+        if (byn_fiber_done(f)) byn_fiber_destroy(f);
+    }
+    free(byn_sched_timers);
+    byn_sched_timers = NULL;
+    byn_sched_cap = 0;
+    byn_sched_home = NULL;
+}
