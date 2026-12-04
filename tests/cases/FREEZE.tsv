@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1004
+cases	diag	1009
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14332,11 +14332,16 @@ file	0e6a542fc6212f20ba6a4c05e165e88e2aa38e5b	tests/cases/diag/dyn-ref-this-argu
 file	debeef2a3a13cacddb6c4fe8f643e073626e433f	tests/cases/diag/dyn-ref-this-field-outlived.diag
 file	30da84a55ecb1a1db8efb1d36cb70478cffb3cea	tests/cases/diag/dyn-ref-this-list-field-modified.diag
 file	13a34b52c25f84b7916593df8a366bb68350c08f	tests/cases/diag/effect-bound-exceeded.diag
+file	077fac4406eaf59b1c2425858823c349d8b1dc7f	tests/cases/diag/effect-child-local-drop.diag
+file	b139316ebd3655c4bac0e6f606481c8474706bd2	tests/cases/diag/effect-concurrency-ops.diag
 file	ec6f364eabbc06c0143b74dbb8ab58111da3656a	tests/cases/diag/effect-direct-after-indirect-span.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/effect-for-enumerator-control.diag
 file	4f5d48a28821b2525402a48ffd52f1f87b18d91f	tests/cases/diag/effect-for-enumerator.diag
+file	53dd72a5c02f7ab885a4030a17d1bf38064d1c55	tests/cases/diag/effect-holds-child-wrapped.diag
+file	2f134012f19df7ba3ac4d5d670c282072df8e89d	tests/cases/diag/effect-move-this-child.diag
 file	82fb6d1990e0bf1cce0db031daea7a6340ca51d6	tests/cases/diag/effect-not-declared.diag
 file	51211aa364fb3775fe80b4f630af43cd61d77f17	tests/cases/diag/effect-random-not-declared.diag
+file	9c96f92f47762c72054623013826347078b01ea8	tests/cases/diag/effect-ref-child-drop.diag
 file	384e3678b651f4958cee5181b938315f3788bbcd	tests/cases/diag/effect-start-undeclared.diag
 file	0daaa00382f09125dd7c1184e47acbda3c6bfcb3	tests/cases/diag/else-on-new-line.diag
 file	02a9c1a387f2abeca32f4d9ec937d2055c070492	tests/cases/diag/empty-enum.diag
