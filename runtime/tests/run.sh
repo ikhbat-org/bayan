@@ -307,7 +307,7 @@ fi
 
 # fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
 # reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
-parked="parked fails child-canceled fd-canceled exit:7
+parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
 "
 [ $windows = 1 ] && parked=
 check fiber-scope "limit max running 2, finished 5
