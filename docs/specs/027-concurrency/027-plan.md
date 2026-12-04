@@ -12,13 +12,13 @@ Phase 1 is one worker thread running many fibers. Every piece of it lives in thr
 (`runtime/bayan-rt.c`, copied into `src/driver/runtime.byn` by `scripts/selfhost/gen-driver-files.sh`), the emitter's
 lowering of suspend points, and the checker's rules for `scope`, `spawn`, borrows and effects.
 
-The lowering is the central choice. A function that may be canceled lowers to C as a function with an error
-channel, whether or not it fails, and that channel has one hidden status, cancel. "May be canceled" (`mayCancel`) is
-an emitter-internal bit, not an effect: the transitive closure over calls of the `suspend` effect (declared or
-inferred) and of `Fiber.checkCanceled()`. `Fiber.checkCanceled()` has no effect (R8b), so a function without
-`suspend` that calls it still unwinds and runs `defer canceling` (R8) without gaining `suspend` or BYN6012. An
-indirect call (a lambda, a function value, an interface method) lowers with the channel when the program has any
-`mayCancel` function. A suspend point or `Fiber.checkCanceled()` that finds a cancel pending returns cancel. The
+The lowering is the central choice. A function with the `suspend` effect (declared or inferred) lowers to C as a
+function with an error channel, whether or not it fails, and that channel has one hidden status, cancel. Cancel
+points are emitted only at `suspend` calls: a call to a `suspend` function, a suspend point, and an indirect call (a
+lambda, a function value, an interface method) whose function type has `suspend`. `Fiber.checkCanceled()` uses
+`suspend` and is a suspend point (R8, owner 2026-12-04, L15), so a function that calls it has `suspend` like any
+other; the pure `Fiber.isCanceled()` is no cancel point. There is no separate "may be canceled" bit: the plan's earlier
+emitter-internal `mayCancel` closure is dropped. A suspend point that finds a cancel pending returns cancel. The
 emitter propagates it like an error through every frame, runs `defer`, bare `defer failing` and `defer canceling` on
 the way, skips `defer failing (e)`, and never lets a `catch` take it. The status names its target scope: only that
 scope turns it back into a normal exit (R6b) or into `DeadlineError.exceeded` (R5), any other scope boundary passes
@@ -29,7 +29,7 @@ cancel of an enclosing scope … continues outward"). Nothing in the source lang
 Parking is real stack switching: a parked fiber keeps its C stack and the worker runs another fiber. So fibers stay
 colorless, and a library function that reads a child's pipe works the same from `main` or from a spawned child.
 
-A program with no `mayCancel` function emits no fiber calls. The runtime's fiber code is reached only from emitted
+A program with no `suspend` function emits no fiber calls. The runtime's fiber code is reached only from emitted
 calls, so the compiler (R13) and the bootstrap stay free of it. Their C still changes in one place: `byn_errors[]`
 and `byn_exit_codes` hold a row for every built-in variant (`src/emitter/cprint/program.byn:37`; `IoError` is bound in
 every program, `src/semantics/builtins.byn:208`), so the new built-in sets and `IoError` variants change `bootstrap/`
@@ -111,11 +111,10 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
    items (R14). A child whose spawn call passes a `ref` argument or a mutable `Span<T>` runs in the parent's allocator
    with no arena, so nothing it stores through a parent borrow can dangle. A `ref` to a runtime handle is exempt,
    because none of its operations stores into the caller's allocator (`send` fills the slot buffer, `receive` and the
-   child reads allocate in the child's own arena), so the Approach's `ref Sender<…>` worker keeps its arena. Until
-   Needs decision 1 is answered, relocation copies a `CancelSource` by pointer (copies share its cell, R6b), and a
-   child whose result type, error payloads, arguments or sent item types contain a `CancelSource` runs in the
-   parent's allocator with no arena, so a cell made in a child arena never outlives it. This also covers
-   collections: a list binds its allocator on first growth (`if (!l->alloc) l->alloc = byn_context;` in
+   child reads allocate in the child's own arena), so the Approach's `ref Sender<…>` worker keeps its arena. A
+   `CancelSource` is `unique` over a reference-counted cell on the runtime heap (Decision 8, Needs decision 1
+   answered), so relocation moves its pointer as for the other runtime handles, and a child holding one keeps its
+   arena. The no-arena rule also covers collections: a list binds its allocator on first growth (`if (!l->alloc) l->alloc = byn_context;` in
    `src/emitter/cprint/builtin.byn`, line 212; the `alloc` field of `byn_map_hdr` in `runtime/bayan-rt.h`), so an
    empty parent list first grown inside a child arena would dangle. Rejected: restricting
    result types to values with no heap data, which fails R2's own criterion (a child returns a `string` it built).
@@ -133,12 +132,14 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
    call them do not change. A test that needs a real child writes `provide io: Io.Evented(workers: 1) { … }`.
    Rejected: passing OS waits through, which makes the simulated schedule depend on when the OS delivers bytes and
    deadlocks P2's shape (one fiber writes a child's stdin while another reads it) on a scheduler that blocks.
-8. **`CancelSource` shared state.** Chosen: `CancelSource()` allocates one small cell (the canceled flag and an
-   intrusive doubly linked list of attached scopes) from `context.allocator`; copies share the cell, and it lives as
-   long as that allocator (its placement when a source leaves a child arena: Decision 5 and Needs decision 1). Each
+8. **`CancelSource` shared state.** Chosen: `CancelSource()` allocates one small cell (the canceled flag, an atomic
+   handle count and an intrusive doubly linked list of attached scopes) on the runtime heap, as `Sender<T>`'s channel
+   is (D8). The source is `unique`; `src.share()` makes another handle and counts it atomically, and the last handle's
+   drop frees the cell (owner, 2026-12-04, L16; was: copies share a cell in `context.allocator`). A plain copy is
+   BYN2780 (`diag/cancel-source-copied`). Each
    `scope(cancel:)` links a node kept in its own `byn_scope` frame into the cell's list on entry and unlinks it on
    exit, so one source attached to two live scopes (nested or siblings) cancels both, a cancel after every scope
-   ended does nothing, and `isCanceled` still reads the flag. `CancelSource()` therefore uses `alloc`. Rejected: a
+   ended does nothing, and `isCanceled` still reads the flag. `CancelSource()` uses `alloc`. Rejected: a
    generation-checked runtime table like §9.6's `Handle<T>`. A slot freed at scope exit forgets a cancel made before
    attaching and loses `isCanceled` after the block (R6b needs both), and a slot kept forever grows with every
    request. Rejected: one attached-scope slot, which a second attachment would overwrite.
@@ -224,7 +225,7 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
   dynamic `limit:` below 1 traps (R4) — R1, R3, R4, R5, R7
 - `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107) — `suspend` on `scope`, `join`,
   channel operations, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, the dropping of a `Child` (Decision 4), child and
-  new stdin operations and a suspending `defer` body; none on `Fiber.checkCanceled()`; BYN6012 when the target is
+  new stdin operations, `Fiber.checkCanceled()` and a suspending `defer` body; none on `Fiber.isCanceled()`; BYN6012 when the target is
   `wasm32`; BYN6013 for an `Io.Evented(workers:)` constant other than 1 — R8b, R12, R20
 - `src/semantics/flow.byn` (`t23Assign`, line 62) — definite assignment flows out of a `scope` block, but not out of a
   `scope(cancel:)` — R2, R6b
@@ -248,15 +249,16 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
 - `src/emitter/lctx.byn` (`LCleanup`, line 28) — a cleanup kind that runs on cancel, and the rule that
   `errdeferCleanup` with a binding does not — R6
 - `src/emitter/lowerstmt.byn` (`deferStmt`/`errdeferStmt` cleanups, lines 113–119) — `defer canceling`; each
-  `mayCancel` `defer` body wrapped in the implicit shield (a body that cannot suspend cannot be canceled, so pure
+  `defer` body that reaches a `suspend` call wrapped in the implicit shield (a body that cannot suspend cannot be canceled, so pure
   defers keep today's C, R13, R20): its 5 s grace timer is armed only when a cancel is pending at entry or arrives
   mid-body, each `defer` gets its own, at expiry the rest of that body is abandoned and the next `defer` runs, and a
   panic unwind arms none (R7); `scope`, `shield` and the spawn thunk (child arena, relocation of the result or error
   payload, arena free); `return`, `break`, `continue` and `try` that leave a `scope` run its exit (cancel unfinished
   children, wait for all) as a cleanup, as they run `defer`; a `spawn` under `limit:` is a suspend point that parks at
   the cap and checks cancel — R2, R4, R6, R7
-- `src/emitter/lowerexpr.byn` — the `mayCancel` bit (Approach); calls to `mayCancel` functions and suspend points
-  check the cancel status and propagate it; `Fiber.checkCanceled()` lowers to the check alone — R6, R8
+- `src/emitter/lowerexpr.byn` — cancel points only at `suspend` calls (Approach): calls to `suspend` functions,
+  suspend points and indirect calls whose type has `suspend` check the cancel status and propagate it;
+  `Fiber.checkCanceled()` lowers to the check alone, `Fiber.isCanceled()` to a read of the pending flag — R6, R8
 - `src/emitter/cprint/expr.byn` (the `byn_io_read_stdin_some` and `byn_io_run_with` thunks, lines 501 and 551) — new
   thunks for the stdin reads, `Io.start` and the child handles — R10, R11
 - `src/emitter/cprint/program.byn` (`int main`, line 225; `byn_errors[]`, line 32) — a program with `suspend` starts
@@ -330,7 +332,7 @@ Signatures in Bayān form; effects as R8b gives them. `Duration` and `Uptime` ar
 ```cs
 // std.fiber
 public struct unique Task<T> { public T join(move this) uses suspend fails … }   // the child's own error set
-public struct CancelSource { public void cancel(this); public bool isCanceled }
+public struct unique CancelSource { public void cancel(); public bool isCanceled; public CancelSource share() }   // share(): atomic count
 CancelSource CancelSource() uses alloc
 public union error DeadlineError { exceeded }
 public union error ChannelError { closed }
@@ -339,7 +341,8 @@ public struct unique Sender<T> { void send(ref this, T value) uses suspend, allo
 public struct unique Receiver<T> { T? receive(ref this) uses suspend }
 void Fiber.yieldNow() uses suspend
 void Fiber.sleep(for: Duration d) uses suspend
-void Fiber.checkCanceled()
+void Fiber.checkCanceled() uses suspend
+bool Fiber.isCanceled()
 
 // std.process
 Child Io.start(program, args:, directory:, env:) uses process, suspend, alloc fails IoError   // Io.run's parameters, without input: and timeout:
@@ -431,14 +434,13 @@ Spec 026 lands before T1 (Tech / dependencies). Each task lands the explain page
   codes after them (Approach).
 - T5 Borrows and flow: BYN3220, help lines on BYN3002, BYN3004 and BYN3006, read-only spawn borrows, method receivers,
   locals of nested blocks, `Task<T>` escape, definite assignment.
-- T6 Emitter: the `mayCancel` bit and the cancel status with its target scope, `scope`/`spawn`/`join`, scope exit on
+- T6 Emitter: the cancel status with its target scope, emitted only at `suspend` calls, `scope`/`spawn`/`join`, scope exit on
   `return`/`break`/`continue`/`try`, first-failure cancel, `.collectAll`, `limit:` (spawn as a suspend point),
   child arenas and relocation of results, error payloads and `unique` values. Measures the relocation cost
   (Decision 5).
 - T7 Deadlines and `shield`: `timeout:`, `until:`, `DeadlineError`, the implicit `defer` shield with lazy grace,
-  `Fiber.*` including `Fiber.checkCanceled()`.
-- T8 `CancelSource` and `scope(cancel:)`, the cell's list of attached scopes; the cell's placement per Needs
-  decision 1.
+  `Fiber.*` including `Fiber.checkCanceled()` and `Fiber.isCanceled()`.
+- T8 `CancelSource` and `scope(cancel:)`, the cell's list of attached scopes, `share()` and the atomic count.
 - T9 Channels, `share()`, `close()`, slot buffers freed on `receive`, BYN3217 live.
 - T10 `Io.Blocking` with its panic, `Io.Simulated` with its virtual clock and deadlock panic, `provide io:` and its
   nesting, `#:io` selection, BYN6007's message, BYN6013.
@@ -480,6 +482,11 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   (BYN3004 help), `spawn-borrows-nested-local` (BYN3002 help), `spawn-receiver-used-by-parent` (BYN3220 on
   `spawn obj.method()`), `spawn-ref-moved` (BYN3006 help), `defer-canceling-jump-out` (BYN2610's message),
   `suspend-on-wasm32-inferred` (BYN6012 through a private function; `suspend-on-wasm32` is the declared one).
+  Added after the 2026-12-04 decisions: `cancel-source-copied` (must reject: `let s2 = src` on a `CancelSource` is
+  BYN2780, the fix-it writes `src.share()`; L16), `spawn-block-operand` (a teaching diagnostic on `spawn { work() }`:
+  `spawn` takes a call, write `spawn work()`; the next free 1xxx code, R14; L18) and `defer-failing-binding-cancel`
+  (a note on `defer failing (e) { … }` in a function with `suspend`: it runs on failure only, not on cancel, and a
+  bare `defer failing` covers both; the next free code, R14; L19).
 - `parse/` cases: `scope-forms`, `spawn-expression`, `shield-forms`, `defer-canceling`, and
   `contextual-scope-spawn-shield-names` (existing identifiers named `scope`, `spawn`, `shield` still parse,
   including `return spawn` followed by a newline and the call statements `scope(x)` and `shield(x)`).
@@ -490,8 +497,8 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   `channel-closed`, `stdin-read-message` (with `.stdin`), `stdin-readline-cap`, `child-stream-lines`,
   `child-line-too-long`, `child-drop-kills`, `child-signaled`, `child-sigpipe`, `child-stdin-closed`,
   `blocking-deadlock-panic`, `panic-kills-children`, `io-blocking-directive`. Added after the Neon review:
-  `fiber-check-canceled` (a function without `suspend` that calls `Fiber.checkCanceled()` unwinds and runs its
-  `defer canceling`), `scope-limit-dynamic-trap`, `channel-capacity-dynamic-trap`, `read-max-dynamic-trap`,
+  `fiber-check-canceled` (a private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`,
+  unwinds and runs its `defer canceling`; `Fiber.isCanceled()` before it returns `true` and does not unwind), `scope-limit-dynamic-trap`, `channel-capacity-dynamic-trap`, `read-max-dynamic-trap`,
   `scope-timeout-zero`, `scope-until-past`, `scope-timeout-and-until` (the earlier wins),
   `scope-failure-beats-timeout`, `scope-collectall-error-set` (a child failure leaves the scope, reaches only its
   `join()`), `scope-break-continue-try` (each exit cancels and waits), `scope-task-dropped`,
@@ -506,6 +513,11 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   `child-directory-signals` (the fork path's default signals), `stdin-readline-then-readall`, `stdin-two-readers`,
   `blocking-sleep`, `oom-kills-children` (T14 confirms the `run/` harness can cap memory; if it cannot, a script
   test). Timing rows use `BAYAN_TEST_TIME_SCALE`.
+- `scope-limit` is L062's proof (owner, 2026-12-04, R5-4), so its children must overlap: each child counts itself in
+  `live` and `peak`, then calls `Fiber.yieldNow()` while counted, so a broken cap would let more than `n` run
+  together; the counters are atomic or the case pins one worker (`Io.Evented(workers: 1)`, phase 1's only choice); a
+  latch with a timeout holds every child until `n` are alive, and after the scope the case asserts `peak == n`, not
+  only `peak <= n`. A latch that times out fails the case.
 - `test` blocks under `Io.Simulated`: deterministic interleaving, virtual time for `Fiber.sleep` and deadlines,
   `Uptime.now()` on the virtual clock with `scope(until:)`, the all-parked panic, the refusal of `Io.start`
   (Decision 7), and `provide io: Io.Evented(workers: 1)`, nested.
@@ -525,9 +537,9 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   T16 checks that no line present after T4 changed.
 
 ## Risks & mitigations
-- A frame that suspends but was lowered without the cancel status would skip defers. Mitigation: the `mayCancel`
-  bit, from the checker's inferred `suspend` effect and `Fiber.checkCanceled()` calls, not a syntactic test, decides
-  the lowering; T6 adds a `run/` case with a private function that suspends only through inference.
+- A frame that suspends but was lowered without the cancel status would skip defers. Mitigation: the checker's
+  `suspend` effect, declared or inferred (`Fiber.checkCanceled()` included), not a syntactic test, decides the
+  lowering; T6 adds a `run/` case with a private function that suspends only through inference.
 - Per-fiber state missed in the switch (`byn_panic_handlers`, `byn_context`, coverage counters, stdout buffer
   ownership). Mitigation: T3 lists every `_Thread_local` and file-level mutable in `runtime/bayan-rt.c` and records
   for each whether it is per-fiber or per-worker.
@@ -553,18 +565,10 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   macOS and Windows; the stdin reads flush stdout first, as `read(to:)` does today.
 
 ## Needs decision
-1. **`CancelSource` across a child arena** (finding 2). The cell lives in the allocator that made it, and Decision 5
-   frees a child's arena when the child ends, so a source made in a child and returned or sent out would dangle;
-   a deep relocation would split the cell and break R6b's sharing.
-   - (a) `CancelSource` becomes `unique` with `share()`, over a reference-counted cell on the runtime heap, as
-     `Sender<T>` does (D8). Sound everywhere, and phase 2's sendable `CancelSource` (R16) only makes the count
-     atomic. It changes R6b's "copies of it share one source" (`docs/specs/027-concurrency/027-spec.md:99`) and
-     §5.2's `share()` text, so it needs the owner.
-   - (b) Copyable, cell in `context.allocator`, relocated by pointer, and a child whose result, error payloads,
-     arguments or sent item types contain a `CancelSource` runs without an arena (Decision 5). No spec change, but
-     such children lose R2's arena isolation, and the rule is one more exception to explain.
-   - (c) Copyable, cell on the runtime heap, never freed. Rejected already in Decision 8: it grows with every request.
-   Recommended: (a). Meanwhile the plan follows (b), the option that needs no spec change.
+1. **`CancelSource` across a child arena** (finding 2). Answered by the owner on 2026-12-04 (L16): option (a),
+   `CancelSource` is `unique` with `share()` over a reference-counted cell on the runtime heap, the count atomic
+   (Decision 8). R6b and §13.3 say so; a copy is BYN2780 (`diag/cancel-source-copied`). Was: (b) copyable with a cell
+   in `context.allocator` and children holding one run without an arena; (c) a cell never freed.
 2. **Shape of the chunk reads** (finding 9). R11 names "the `read(into:)` shape spec 023 R14 accepted"
    (`docs/specs/027-concurrency/027-spec.md:144`, `docs/specs/023-spec-catch-up/023-spec.md:43`): a read into a
    buffer the caller owns, as the shipped `Io.stdin.read(to:)` is (`src/semantics/builtins.byn:363`). Decision 3's
@@ -586,12 +590,12 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
 | R1 | Semantics (BYN6009, BYN3217 scope), Testing `spawn-outside-scope`; T4 |
 | R2 | Decision 5 (relocation of results, error payloads, `unique` values; handle exemption); Semantics (flow, region: `ref` and read-only borrows, receivers, nested-block locals); Emitter (spawn thunk, scope exit on `return`/`break`/`continue`/`try`); Testing `scope-return-cancels`, `scope-join-string`, `spawn-ref-*`, `spawn-readonly-borrow-mutated`, `spawn-borrows-nested-local`, `scope-break-continue-try`, `child-unique-result`, `child-error-payload`; T5, T6 |
 | R3 | Semantics (builtins, ownership, BYN6010, BYN3201 exemption, `.collectAll` error set); Data (`Task<T>` drop); Testing `scope-collectall`, `scope-collectall-error-set`, `scope-first-failure`, `scope-task-dropped`, `task-returned-from-scope`; T4, T6 |
-| R4 | Semantics (BYN6011, dynamic trap); Runtime (cap); Emitter (`spawn` at the cap is a suspend point); Testing `scope-limit`, `scope-limit-zero`, `scope-limit-dynamic-trap`; T4, T6 |
+| R4 | Semantics (BYN6011, dynamic trap); Runtime (cap on direct children alive, running or parked); Emitter (`spawn` at the cap is a suspend point); Testing `scope-limit` (children overlap: L062's proof shape), `scope-limit-zero`, `scope-limit-dynamic-trap`; T4, T6 |
 | R5 | Runtime (timer heap, clock hook); Data (`DeadlineError`); Semantics (option precedence); Testing `scope-timeout`, `scope-until`, `scope-timeout-zero`, `scope-until-past`, `scope-timeout-and-until`, `scope-failure-beats-timeout`; T7 |
-| R6 | Approach (cancel status, `mayCancel`, target scope); Emitter (lctx, lowerstmt); Testing `cancel-catch-passes`, `cancel-defer-forms`, `defer-canceling-jump-out`; T6 |
-| R6b | Decision 8 (list of attached scopes); Approach (target scope); Semantics (flow); Testing `cancel-source-*`, `scope-cancel-definite-assignment`; T8 — partial: the cell's placement across a child arena waits on Needs decision 1 (plan follows option b) |
-| R7 | Emitter (implicit shield on `mayCancel` defers, lazy grace per `defer`); Testing `shield-*`, `defer-shield-mid-cancel`, `defer-shield-grace-expires`; T7 |
-| R8 | Approach (`mayCancel`); Data (`Fiber`); Testing `fiber-yield-interleave`, `fiber-sleep`, `fiber-check-canceled`; T7 |
+| R6 | Approach (cancel status at `suspend` calls only, target scope); Emitter (lctx, lowerstmt); Testing `cancel-catch-passes`, `cancel-defer-forms`, `defer-canceling-jump-out`; T6 |
+| R6b | Decision 8 (list of attached scopes); Approach (target scope); Semantics (flow); Testing `cancel-source-*`, `cancel-source-copied`, `scope-cancel-definite-assignment`; T8 |
+| R7 | Emitter (implicit shield on defers that reach a `suspend` call, lazy grace per `defer`); Testing `shield-*`, `defer-shield-mid-cancel`, `defer-shield-grace-expires`; T7 |
+| R8 | Approach (`Fiber.checkCanceled()` is a suspend point); Data (`Fiber`, `isCanceled`); Testing `fiber-yield-interleave`, `fiber-sleep`, `fiber-check-canceled`; T7 |
 | R8b | Semantics (effects: `Io.start`, `Child` drop); Data (`Io.start` with `suspend`); Testing `effect-start-undeclared`; T4, T12 |
 | R9 | Decision 5 (slot buffers); Data (channels, `Sender.close`); Semantics (BYN3217, BYN2024, BYN6011); Testing `channel-*`; T9 |
 | R10 | Decisions 2, 3, 4, 6; Runtime (spawn paths, `SIGCHLD` reaping, fd transfer, live-children list, both abort sites); Data (contracts); Testing `child-*`, `panic-kills-children`, `oom-kills-children`; T12, T13, T14 |
@@ -599,7 +603,7 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
 | R12 | Lexer and parser (`#:io`, BYN1082, BYN1083, BYN1084); Data (`Io` implementations, BYN6013); Runtime (`Io.Blocking`); Testing `blocking-deadlock-panic`, `blocking-sleep`, `io-blocking-directive`, `io-directive-*`, `io-evented-workers`; T2, T10 |
 | R12b | Decision 7; Semantics (`bindContext`); Runtime (virtual clock, all-parked panic, nested `provide io:`); Testing `test` blocks under `Io.Simulated`; T10 |
 | R12c | Runtime (per-fiber panic chain, both abort sites); Testing `panic-kills-children`, `oom-kills-children`; T14 |
-| R13 | Approach (`mayCancel`, the one T4 regeneration); Not touched; T16 |
+| R13 | Approach (no fiber calls without a `suspend` function, the one T4 regeneration); Not touched; T16 |
 | R14 | Data (codes with `// target:` comments); Spec and documents (explain pages per task); Testing (diag, run, bounds); T1, T17, T19 |
 | R15 | Phase 2; not covered by this plan (phase 2 plan) |
 | R16 | Phase 2; not covered by this plan (phase 2 plan) |
@@ -612,12 +616,12 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
 | D6 (`async`/`await`) | Decision 10; Lexer and parser (BYN1081); Testing `async-await-input`; T2 |
 | P1–P4 | Testing (IDE rows); T18 |
 
-Gaps: R15–R19 and P5 are phase 2 and 3 work, as the spec's acceptance criteria say. In phase 1, R6b and R11 are
-partial until Needs decisions 1 and 2 are answered (review findings 2 and 9); everything else is covered.
+Gaps: R15–R19 and P5 are phase 2 and 3 work, as the spec's acceptance criteria say. In phase 1, R11 is partial until
+Needs decision 2 is answered (review finding 9); everything else is covered.
 
 ## Review response (Neon, 2026-11-27)
-1. fixed: the emitter-internal `mayCancel` bit (Approach) decides the cancel channel; `Fiber.checkCanceled()` keeps no effect; `fiber-check-canceled`.
-2. needs decision: Needs decision 1 (unique `CancelSource` with `share()` recommended); meanwhile Decision 5 runs children that move a source out without an arena.
+1. fixed, then revised by the owner on 2026-12-04 (L15): `Fiber.checkCanceled()` uses `suspend`, cancel points are emitted only at `suspend` calls, and the `mayCancel` bit is dropped; `fiber-check-canceled`.
+2. fixed: Needs decision 1 answered (a) on 2026-12-04 (L16): `unique` `CancelSource` with `share()`; `cancel-source-copied`.
 3. fixed: Decision 8's cell keeps an intrusive list of attached scopes; `cancel-source-attached-twice`.
 4. fixed: Decision 5 relocates results, error payloads and `unique` values, uses channel slot buffers freed on `receive`, and exempts `ref` runtime handles from the no-arena rule.
 5. fixed: region rules for read-only spawn borrows (BYN3004, `src/semantics/codes.byn:485`) and nested-block locals (BYN3002, `src/semantics/codes.byn:483`), with diag cases.
@@ -629,7 +633,7 @@ partial until Needs decisions 1 and 2 are answered (review findings 2 and 9); ev
 11. fixed: `Uptime.now()`, deadlines and `Fiber.sleep` read the active `Io`'s clock hook, virtual under `Io.Simulated` (Runtime).
 12. fixed: BYN1084 for `#:io` outside the entry file and for a duplicate, from the driver, with two diag cases.
 13. fixed: out of memory already reaches `byn_panic_resume` (`runtime/bayan-rt.c:1413` calls `byn_panic`, `runtime/bayan-rt.c:107` resumes); the unhooked site was the panic-in-a-handler `abort()` at `runtime/bayan-rt.c:95`, now hooked beside `runtime/bayan-rt.c:127`; `oom-kills-children` added.
-14. fixed: the implicit shield wraps only `mayCancel` defers, arms its grace lazily, resets it per `defer`; two `run/` cases.
+14. fixed: the implicit shield wraps only defers that reach a `suspend` call (was: `mayCancel` defers, dropped 2026-12-04), arms its grace lazily, resets it per `defer`; two `run/` cases.
 15. fixed: one stdin read-ahead buffer on every OS, drained by every stdin read, and a FIFO waiter queue (Runtime).
 16. fixed: `Io` implementations in Data / interfaces, BYN6013 for `workers:` other than 1, nested `provide io:` scoping and the `IsThreadAFiber()` guard (Runtime).
 17. fixed: the Contracts list in Data / interfaces, `Sender<T>.close(move this)`, `Task<T>` drop.
