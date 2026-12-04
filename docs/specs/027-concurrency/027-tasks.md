@@ -144,23 +144,25 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T33 `unique` handles — files: `src/semantics/ownership.byn` (`isUnique`, line 218) — covers: R3, R9, R10, D4,
   D5 — done when: `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` are `unique`; `join()`,
   `wait()`, `close()` consume; `diag/task-returned-from-scope` (T52) depends on it — after: T31
-- [ ] T34 Register BYN6009–BYN6011 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6009.md` (new) — covers:
+- [x] T34 Register BYN6009–BYN6011 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6009.md` (new) — covers:
   R1, R3, R4, R9, R14 — done when: the codes have `// target: 6xxx concurrency`; their cases are
   `diag/spawn-outside-scope`, `diag/spawn-collectall-lost-failure`, `diag/scope-limit-zero`,
   `diag/channel-capacity-zero` (T36–T39) — lands with: T36, T37, T38
-- [ ] T35 Explain pages BYN6010, BYN6011 — files: `docs/diagnostics/BYN6010.md` (new), `docs/diagnostics/BYN6011.md`
+- [x] T35 Explain pages BYN6010, BYN6011 — files: `docs/diagnostics/BYN6010.md` (new), `docs/diagnostics/BYN6011.md`
   (new) — covers: R3, R4, R14 — done when: both print with a before and after example — lands with: T37, T38
-- [ ] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
+- [x] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
   `tests/cases/diag/spawn-outside-scope.{byn,diag}` (new) — covers: R1 — done when: `spawn` outside a `scope` reports
   BYN6009 — after: T13, T33, T34
 - [ ] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,
   `tests/cases/diag/spawn-collectall-lost-failure.{byn,diag}` (new) — covers: R3 — done when: the scope's set is body
   plus children; under `.collectAll` the body's alone and a child's set reaches only its `join()` (checked again by
   `run/scope-collectall-error-set`, T59); a bare failing `spawn` under `.collectAll` reports BYN6010 — after: T36
+  Also: remove BYN6010 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6010.md`.
 - [ ] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
   (new) — covers: R4, R5, R6b, R7 — done when: `limit:`, `timeout:`, `until:`, `policy:`, `cancel:` and
   `shield(timeout:)` type-check; `DeadlineError` joins the set with `timeout:`/`until:` and in every explicit
   `shield`; a constant `limit:` or `capacity:` below 1 reports BYN6011 — after: T37
+  Also: remove BYN6011 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6011.md`.
 - [ ] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
   done when: `Channel<i32>.open(capacity: 0)` reports BYN6011 — after: T38
 - [ ] T40 Bare `spawn` exempt from BYN3201 — files: `src/semantics/express.byn` (`.unusedValue`, line 110) — covers:

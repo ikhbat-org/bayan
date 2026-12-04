@@ -1765,3 +1765,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027: `sem/SelfhostDefaultP2Tests/CorpusBoundNodesRecordTheCSharpSyntax-122`, `-139`, `-140`, `-142`, `-143` fail on the 027 branch with the pre-T31 compiler as well (found while gating T32, 2026-12-04); cause not yet traced (027 T25–T30 or earlier).
 - 027 T32: `IoError.lineTooLong(i64 limit)` is not in `detailVariants` (builtins.byn); add it when the runtime fills its payload from the detail slot.
 - 027 T43 (ccc): `defer canceling` binds to a `BErrdefer` marked in `Ctx.cancelErrdefers`, and `lowerstmt.byn` skips it. The emitter task (cancel cleanup) must lower marked errdefers on the cancellation exit.
+- 027 T34: `docs/DIAGNOSTICS.md` rows 402-404 and `docs/diagnostics-allocated.txt` rows for BYN6009-BYN6011 still say `plan`; make them `live` with a link to the new pages.
+- 027 T34: BYN6010 and BYN6011 are in the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` (as BYN3217); T37 and T38 each remove their code from both lists.
