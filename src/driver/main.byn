@@ -152,6 +152,9 @@ Options:
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
   --only <text>        only tests whose name contains <text>; repeatable
+  --jobs <n>           run up to <n> tests at once (default: the CPU count, at most 8;
+                       a directory of golden cases defaults to 4); 1 runs them one
+                       after another; Windows always does
   -v                   also list the passing and pending tests
   --mutate             run every mutant against the tests that reach it
   --run <cmd>          with --mutate: run <cmd> once per mutant instead, with
