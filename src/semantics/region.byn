@@ -472,6 +472,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
     if !r.summary {
         checkMutations(ref r, through: ref c)
         checkSpawnBorrows(ref r, through: ref c)
+        checkChannelItems(ref r, through: ref c)
     }
 }
 

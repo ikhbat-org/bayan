@@ -97,7 +97,7 @@ test "binder2 t29: @unobservable on every statement kind" {
             """
     assert t29b2Is(
         text,
-        as: "BYN3219 194+5 `1 + 2` is not a mutation operator | BYN2234 618+6 `while let` needs a `T?` value, got `i64` | BYN7007 984+4 `f` has no state `.done` | BYN6007 1031+5 `limit` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`",
+        as: "BYN3219 194+5 `1 + 2` is not a mutation operator | BYN2234 618+6 `while let` needs a `T?` value, got `i64` | BYN7007 984+4 `f` has no state `.done` | BYN6007 1031+5 `limit` is not a handler; `provide` takes `alloc`, `io`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`",
     )
 }
 

@@ -1,0 +1,5 @@
+void run() {
+    let a = Channel<Span<i64>>.open(capacity: 1)
+    let b = Channel<ReadOnlySpan<u8>>.open(capacity: 1)
+    let c = Channel<i64>.open(capacity: 1)
+}

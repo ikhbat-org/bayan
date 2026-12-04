@@ -2163,3 +2163,29 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         }
     }
 }
+
+/// R9: a channel's item may not hold a borrowed reference (BYN3217), as the receiving fiber could outlive the owner.
+void checkChannelItems(ref Regions r, through ref Ctx c) {
+    for node in descendants(in c, for: c.functions[r.fn].body) {
+        continue if boundKind(node) != .call
+        let i = boundIndex(node)
+        continue if c.functions[c.bCalls[i].function].builtin != .channelOpen
+        let pair = c.bCalls[i].type
+        continue if kindOf(pair) != .tuple
+        let sender = c.tupleTypes[typeIndex(pair)][0].type
+        continue if kindOf(sender) != .handle
+        let item = c.handleTypes[typeIndex(sender)].item
+        var seen = List<Type>()
+        continue if !mayBorrow(ref c, for: item, by: ref seen)
+        let shown = typeDisplay(ref c, by: item)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .borrowCrossesFiber,
+            at: nodeSpan(in c, for: node),
+            by: ($"`{shown}`", "", "", "", ""),
+            label: "this channel's items may hold a borrowed reference",
+            help: "send an owned value: copy the data into an owned type first",
+        )
+    }
+}
