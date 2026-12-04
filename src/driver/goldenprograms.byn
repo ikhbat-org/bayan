@@ -2635,7 +2635,8 @@ test "every exported case's Windows command line, `<repo>` read as its scratch d
     }
     let root = repo.finish()
     let prog = $"{root}\\tmp\\golden-programs\\{t9Hash("")}\\prog.exe"
-    let tmp = Path.fullPath("tmp")
+    // the scratch root `goldenProgramScratch` is below, `$BAYAN_SCRATCH_DIR` when set; read as `<root>\tmp`
+    let tmp = goldenScratchRoot()
     let cases = Path.fullPath("tests/cases")
     var over = StrBuf()
     for kind in ["sem", "emit-c", "lex", "parse"] {
