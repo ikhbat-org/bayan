@@ -915,6 +915,10 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 for: addErrorExpr(ref c, from: BErrorExpr { span: eNode.value.span }),
                 from: in e,
             )
+        case .spawnExpr(let sp):
+            // T37: the error-set rule and BYN6010 go here; the task type replaces the call's type.
+            report(ref b, through: ref c, for: .spawnOutsideScope, at: sp.value.span, by: ("", "", "", "", "")) if b.scopeDepth == 0
+            return bindExpr(ref b, through: ref c, for: in sp.value.operand)
         default:
             let span = parser.exprSpan(in e)
             report(ref b, through: ref c, for: .unsupported, at: span, by: ("this expression", "", "", "", ""))

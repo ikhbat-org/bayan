@@ -763,6 +763,8 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>            targets
     public i64                         deferDepth     = 0
+    /// The `scope` blocks the statement being bound sits inside.
+    public i64                         scopeDepth     = 0
     public bool                        inPanicHandler = false
     /// The first statement of the body being bound, or -1.
     public i64                         firstStatement = -1

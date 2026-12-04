@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — 027 T34–T36: BYN6009–BYN6011, explain pages, `scope`/`spawn`/`shield` binding (`worker-p027-t36`).**
+  - `codes.byn` registers `spawnOutsideScope`, `spawnFailureLost`, `countBelowOne` (BYN6009–BYN6011, `// target: 6xxx concurrency`) with the plan's messages; `diag.test.byn` code lists extended; three explain pages in `docs/diagnostics/` and `src/driver/diagdocs.byn` regenerated.
+  - `binder2.byn`: `scope` and `shield` bind their body as a block; `Binder.scopeDepth` counts open `scope` bodies; `express.byn`: `spawn` binds its call and reports BYN6009 at depth 0. Options, the error-set rule, BYN6010 and BYN6011 emission stay for T37/T38 (`// T37:` notes). The spawn expression still has the call's own type until T37.
+  - Tests: `diag/spawn-outside-scope`, `diag/spawn-in-scope` (empty `.diag`); each break (condition never true, depth never raised) failed one case.
+
 - **2026-12-04 — 027 T31: built-in types and members (`worker-p027-t31`).**
   - `TypeKind.handle` (ordinal 27) with `Ctx.handleTypes` for `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`; `BuiltinKind` `fiber`, `cancelSource`, `child`, `childStdin`, `childReader`, `childChunk` (19–24); the builtin enum `ChildStream`. All built in last in `t9Create` (`t9Concurrency`) so earlier builtin ids keep their numbers.
   - Bound: `Io.start` (options named only and defaulted like `Io.run`), `Io.Evented(workers:)`, `Io.Blocking`, `Io.Simulated`, `Io.stdin.readLine(max:)`, `Fiber.yieldNow/sleep(for: Duration)/checkCanceled`, `CancelSource()` with `cancel()` and `isCanceled`, `Channel<T>.open(capacity:)` returning `(Sender<T> sender, Receiver<T> receiver)`, and the instance members (`t9Member`, made once per receiver type, with `ref this`/`move this` markers and `fails IoError` where the plan says). Effects in `t23Builtin`. `t9IsUnique` covers the handles (not `Channel<T>`) and the three `Child` types.
