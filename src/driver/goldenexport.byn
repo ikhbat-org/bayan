@@ -1494,7 +1494,7 @@ int main(int argc, char **argv) {
 /// unchanged) by the C compiler of Toolchain.cs:112-120 `FindCompiler` (`t5FindCompiler`: `$BAYAN_CC`, else `ccFindCompiler`): its path, or ""
 /// with `failure` set.
 string goldenCliFakeExe(through ref string failure) uses alloc, env, fs, process {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "cli"), "t3-fake")
+    let dir = Path.combine(Path.combine(goldenScratchRoot(), "cli"), "t3-fake")
     let source = Path.combine(dir, "fake.c")
     let exe = Path.combine(dir, "fake.exe")
     return exe if Fs.fileExists(exe) && (Io.readText(source) catch "") == goldenCliFakeSource
@@ -2597,7 +2597,7 @@ List<string> goldenCliPair(string name, as string spec, from string a, to string
     results.append(goldenCliFixtureRun(root, for: name, by: exe))
     results.append(goldenCliFixtureRun(root, for: $"{name}-changed", by: exe))
     deleteWorkDir(root)
-    let scratch = Path.combine(Path.fullPath("tmp"), "cli")
+    let scratch = Path.combine(goldenScratchRoot(), "cli")
     let cls = Path.directoryName(name) ?? ""
     deleteWorkDir(Path.combine(scratch, $"{cls}_{Path.fileName(name)}"))
     deleteWorkDir(Path.combine(scratch, $"{cls}_{Path.fileName(name)}-changed"))
@@ -3200,7 +3200,7 @@ test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDAT
     let written = Fs.fileExists(Path.combine(dir, "input.byn"))
     deleteWorkDir(root)
     deleteWorkDir(
-        Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
+        Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
     )
     assert(failure == "")
     assert(staged == text)
@@ -3222,7 +3222,7 @@ test "an `input.byn.ref` pointer with no file below inputs/files fails the case 
     let failure = goldenCliFixtureRun(root, for: name)
     deleteWorkDir(root)
     deleteWorkDir(
-        Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
+        Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
     )
     assert(
         failure.contains($"missing input file {Path.combine(Path.combine(Path.combine(root, "inputs"), "files"), sha)}")
