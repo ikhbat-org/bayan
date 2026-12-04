@@ -1766,3 +1766,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T32: `IoError.lineTooLong(i64 limit)` is not in `detailVariants` (builtins.byn); add it when the runtime fills its payload from the detail slot.
 - 027 T43 (ccc): `defer canceling` binds to a `BErrdefer` marked in `Ctx.cancelErrdefers`, and `lowerstmt.byn` skips it. The emitter task (cancel cleanup) must lower marked errdefers on the cancellation exit.
 - 027 T41 (ccc): `diag/unique-handle-moved-once` and `diag/unique-handle-use-after-close` fail with BYN2602: `s.send(1)` has no `try` since T32 gave `send` `fails ChannelError`; the T33 inputs need `try` and re-recording.
+- 027 T42 follow-up (review rv-027-t41 LOW): BYN6002 help says "remove the call" at the parameter when the charge comes from a `move` Child parameter; word it for the parameter case.
+- 027 T42 follow-up (review rv-027-t41 LOW): the conservative charge rejects forwarding functions (a `move` Child handed straight to another owner) under BYN6005; narrow it when ownership transfer is tracked.
+- 027 T42 follow-up (review rv-027-t41 LOW): the T41 sink covers every `Io.start` argument, `directory:` and `env:` included; no case tests those two.

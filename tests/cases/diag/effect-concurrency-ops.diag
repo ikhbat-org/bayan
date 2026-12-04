@@ -1,0 +1,53 @@
+error BYN6002: `waits` uses `process` but does not declare it
+
+  3 │     return try child.wait()
+    │                ^^^^^^^^^^^^ uses `process`
+    │
+  help: add `process` to the `uses` clause, or remove the call
+    │ 2 │ public i32 waits(move Child child) uses suspend, process fails IoError {
+    │   │                                                +++++++++
+
+error BYN6002: `reads` uses `console` but does not declare it
+
+  7 │     let _ = try Io.stdin.readLine(max: 80)
+    │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `console`
+    │
+  help: add `console` to the `uses` clause, or remove the call
+    │ 6 │ public void reads() uses suspend, alloc, console fails IoError {
+    │   │                                        +++++++++
+
+error BYN6002: `joins` uses `suspend` but does not declare it
+
+  11 │     return t.join()
+     │            ^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 10 │ public i64 joins(move Task<i64> t) uses suspend {
+     │    │                                   +++++++++++++
+
+error BYN6002: `sends` uses `suspend` but does not declare it
+
+  15 │     try s.send(1)
+     │         ^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 14 │ public void sends(ref Sender<i32> s) uses alloc, suspend fails ChannelError {
+     │    │                                                +++++++++
+
+error BYN6002: `receives` uses `suspend` but does not declare it
+
+  19 │     let _ = r.receive()
+     │             ^^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 18 │ public void receives(ref Receiver<i32> r) uses suspend {
+     │    │                                          +++++++++++++
+
+error BYN6002: `sleeps` uses `suspend` but does not declare it
+
+  24 │     Fiber.sleep(for: d)
+     │     ^^^^^^^^^^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 22 │ public void sleeps() uses suspend {
+     │    │                     +++++++++++++
