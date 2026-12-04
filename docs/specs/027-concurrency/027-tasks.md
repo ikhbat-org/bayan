@@ -123,7 +123,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T28 Windows IOCP loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: the same loop interface on
   a completion port with `RegisterWaitForSingleObject` for child exits; `windows-latest` in `.github/workflows/ci.yml`
   passes every existing `run/` case; `run/child-stream-fixed-size` (T123) exercises it — after: T27
-- [ ] T29 Scope bookkeeping — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R3, R4, R6 — done when:
+- [x] T29 Scope bookkeeping — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R3, R4, R6 — done when:
   `byn_scope` with the `limit:` cap, first-failure cancel, wait-for-all, the cancel target (outermost pending wins),
   and a reserved cancel status no `byn_errors[]` row uses; `run/scope-first-failure` (T58) and `run/scope-limit`
   (T63) exercise it — after: T26
