@@ -12,7 +12,7 @@ string poolTestDir(string name) uses alloc, fs {
 /// `text` with the seconds of its summary line (the last word of the line that starts with the dot) dropped.
 string poolMasked(string report) uses alloc {
     var text = StrBuf()
-    for line in text.parts(by: "\n") {
+    for line in report.parts(by: "\n") {
         var kept = line
         if line.contains(" passed ") {
             var cut = line.length
