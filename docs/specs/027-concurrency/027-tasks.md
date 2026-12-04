@@ -113,7 +113,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   switch saving x86-64 SysV `rbx`, `rbp`, `r12`–`r15`, `rsp`, MXCSR, x87 control word and AArch64 `x19`–`x28`, `fp`,
   `lr`, `sp`, `d8`–`d15`; `CreateFiberEx` on `windows-*`; `bash scripts/test.sh --only runtime` and every existing
   `run/` case pass; `run/fiber-yield-interleave` (T75) exercises it — after: T24
-- [ ] T26 Scheduler — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R8, R12 — done when: ready queue,
+- [x] T26 Scheduler — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R8, R12 — done when: ready queue,
   timer heap on `byn_io_monotonic_nanos` (line 4511) behind the `Io` clock hook, T24's per-fiber items swapped on each
   switch; `run/fiber-sleep` (T75) exercises it — after: T25
 - [ ] T27 POSIX `poll` loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: one wake pipe, a `SIGCHLD`

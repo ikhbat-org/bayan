@@ -282,6 +282,13 @@ if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O2 -g -DBYN_DEBUG -I "$rt" 
     else bad fiber-switch.c "exit $rc: $out"; fi
 else bad fiber-switch.c "build failed: $(cat "$work/fiber-switch.build")"; fi
 
+# fiber-sched.c (spec 027 T26): yield order, fake-clock wake order, a real 10 ms sleep, per-fiber items, the cache.
+check fiber-sched "yield a0 b0 a1 b1 a2 b2 a3 b3
+sleep s10@10 e1@15 e2@15 e3@15 e4@15 e5@15 e6@15 s20@20 s30@30
+cache after 20 finished 16
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
