@@ -395,6 +395,31 @@ ok
 "
 fi
 
+# child-io.c (spec 027 T111): line reads (cap, invalidUtf8), chunk reads, the combined read of two full pipes, stdin
+# back-pressure and `closed` without SIGPIPE, the child's own SIGPIPE, wait and a taken stdin, `signaled`, the drop's
+# group kill, its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
+if [ $windows = 1 ]; then skip child-io.c "POSIX only (Windows child I/O: T123)"
+else
+    check child-io "lines max:10 [one] [two] [] [three] <null>
+lines max:4 <long> <long> [ij] [xy] [abcd] <long> [e] <null>
+lines max:8 <utf8> [ok] <null>
+lines max:8 [abc] [de] <null>
+chunks wait:0:0 [hel] [lo] <null>
+combined stdout:150000 stderr:200001 several:yes wait:0:0
+combined both-taken:0:null
+write 1MiB:0 ticks-during:yes wait:0:0
+write after close:99 sigpipe:default pending:no
+child sigpipe:10:13
+closer closes then wait:0:6
+signaled:10:9
+drop fast:yes tree-gone:yes live:0
+expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
+wait canceled:yes fast:yes gone:yes live:0
+max-zero panics:yes
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

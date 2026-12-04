@@ -396,12 +396,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `bash scripts/test.sh --only scripts` runs it — after: T106
 
 ## Child processes on POSIX (plan T12)
-- [ ] T110 Runtime `Io.start` — files: `runtime/bayan-rt.c` (lines 4213, 4243, 4334–4351), `runtime/bayan-rt.h` —
+- [x] T110 Runtime `Io.start` — files: `runtime/bayan-rt.c` (lines 4213, 4243, 4334–4351), `runtime/bayan-rt.h` —
   covers: R10, D4 — done when: `byn_child` with `Io.run`'s lookup and refusal rules; default dispositions (`SIGCHLD`
   included) and an empty mask on the `posix_spawn` and fork paths; own process group; non-blocking parent pipe ends;
   the live-children list; `take*()` moves the fd; `run/child-stream-lines` (T112) and `run/child-directory-signals`
   (T119) exercise it — after: T27
-- [ ] T111 Runtime child I/O and drop — files: `runtime/bayan-rt.c` — covers: R10 — done when: `SIGKILL` to the group
+- [x] T111 Runtime child I/O and drop — files: `runtime/bayan-rt.c` — covers: R10 — done when: `SIGKILL` to the group
   on drop, a shielded park of at most 1 s, then one stderr line naming the pid; `wait` closes an untaken stdin;
   `SIGPIPE` ignored around stdin writes; `IoError.closed`, `lineTooLong`, `invalidUtf8` raised; `signaled` with empty
   strings; `run/child-drop-kills` (T117) and `run/child-stdin-closed` (T114) exercise it — after: T110
