@@ -1,7 +1,7 @@
 // A `Sender<T>` is consumed by `close()`: it cannot be used again (BYN2781).
-void finish(move Sender<i32> s) uses suspend, alloc {
+void finish(move Sender<i32> s) fails ChannelError uses suspend, alloc {
     s.close()
-    s.send(1)
+    try s.send(1)
 }
 
 void main() {
