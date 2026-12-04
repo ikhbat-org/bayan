@@ -116,7 +116,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T26 Scheduler — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R8, R12 — done when: ready queue,
   timer heap on `byn_io_monotonic_nanos` (line 4511) behind the `Io` clock hook, T24's per-fiber items swapped on each
   switch; `run/fiber-sleep` (T75) exercises it — after: T25
-- [ ] T27 POSIX `poll` loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: one wake pipe, a `SIGCHLD`
+- [x] T27 POSIX `poll` loop — files: `runtime/bayan-rt.c` — covers: R10, R11 — done when: one wake pipe, a `SIGCHLD`
   handler (`SA_RESTART | SA_NOCLDSTOP`, installed with the first streamed child) writing to it, per-pid
   `waitpid(WNOHANG)` over the live-children list only; `Io.run`'s wait (line 4444) unchanged;
   `run/child-stream-lines` (T112) and `run/stdin-two-readers` (T107) exercise it — after: T26

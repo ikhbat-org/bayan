@@ -289,6 +289,22 @@ cache after 20 finished 16
 ok
 "
 
+# fiber-poll.c (spec 027 T27): the POSIX poll loop: pipe wake while another fiber yields, hang-up, child wait and the
+# SIGCHLD handler, an unregistered child left alone, timer against descriptor, no spin after a wake, fd 0 flags. Windows is T28 (IOCP).
+if [ $windows = 1 ]; then skip fiber-poll.c "POSIX only"
+else
+    check fiber-poll "pipe r-park w0 y0 w-write y1 r-got:x:1 y2 y3
+hang-up 1, invalid fd error 1
+handler default before 1, installed at registration 1
+child exit 7
+unregistered child left for waitpid 1, exit 3
+race fd timer timer fd
+idle wait spins 0
+stdin flags kept 1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
