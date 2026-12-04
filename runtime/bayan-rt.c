@@ -5149,19 +5149,14 @@ static _Thread_local uint64_t byn_sched_seq;
 
 static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 
-#ifndef _WIN32
 static void byn_loop_poll(int timeout_ms);
-#endif
+static bool byn_loop_busy(void);
+static void byn_loop_unpark(byn_fiber* f);
 
-/* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. On POSIX it
- * is the poll loop (T27), which also returns when a parked descriptor or child is ready. */
+/* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
+ * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
+ * descriptor or child is ready. */
 static void byn_sched_os_wait(int64_t until) {
-#ifdef _WIN32
-    int64_t d = until - byn_sched_now();
-    if (d <= 0) return;
-    int64_t ms = d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
-    Sleep(ms >= INFINITE ? INFINITE - 1 : (DWORD)ms);
-#else
     int timeout = -1;
     if (until != INT64_MAX) {
         int64_t d = until - byn_sched_now();
@@ -5169,7 +5164,6 @@ static void byn_sched_os_wait(int64_t until) {
         timeout = ms > INT_MAX ? INT_MAX : (int)ms;
     }
     byn_loop_poll(timeout);
-#endif
 }
 
 static void (*byn_sched_wait)(int64_t until) = byn_sched_os_wait;
@@ -5466,26 +5460,315 @@ uint32_t byn_sched_wait_child(int pid, int* status) {
     return 0;
 }
 
+/* Takes a fiber parked on a descriptor or a child off the loop, for a cancel. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        for (int64_t i = 0; i < byn_loop_nfds; i++)
+            if (byn_loop_waits[i].f == f) {
+                for (int64_t j = i + 1; j < byn_loop_nfds; j++) {
+                    byn_loop_pfds[j] = byn_loop_pfds[j + 1];
+                    byn_loop_waits[j - 1] = byn_loop_waits[j];
+                }
+                byn_loop_nfds--;
+                break;
+            }
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++)
+            if (byn_loop_children[i].f == f) {
+                byn_loop_children[i].f = NULL;
+                byn_loop_child_waiters--;
+                break;
+            }
+    }
+}
+
+#else
+
+/* ── Event loop (Windows I/O completion port, spec 027 T28) ──────────────── */
+
+/* One completion port per process, created on first use (phase 1 runs one worker, so one thread waits on it). Its
+ * packets carry one of these keys: a wake (no OVERLAPPED), a child exit (the OVERLAPPED pointer is the child's
+ * record, posted by the RegisterWaitForSingleObject callback) or a handle's zero-byte read (the OVERLAPPED is the
+ * first field of the parked fiber's wait record). */
+#define BYN_LOOP_KEY_WAKE 1
+#define BYN_LOOP_KEY_CHILD 2
+#define BYN_LOOP_KEY_IO 3
+
+/* A fiber parked on a handle, on that fiber's stack: the zero-byte read's OVERLAPPED, the handle, where the result
+ * goes, and whether the read's packet has been dequeued. f is NULL once a cancel took the fiber back. */
+typedef struct byn_loop_io {
+    OVERLAPPED ov;
+    HANDLE h;
+    byn_fiber* f;
+    int* result;
+    bool done;
+    struct byn_loop_io* next;
+} byn_loop_io;
+
+/* A registered child: its pid and process handle, the exit-wait registration while a fiber waits (NULL otherwise),
+ * whether the callback has posted its packet, its exit code once that packet is dequeued, and the fiber parked on
+ * it if any. Each is its own allocation, as the callback holds its address. */
+typedef struct byn_loop_child {
+    int pid;
+    HANDLE process;
+    HANDLE wait;
+    volatile LONG posted;
+    bool exited;
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+static void* volatile byn_loop_iocp;
+static _Thread_local byn_loop_io* byn_loop_ios;
+static _Thread_local int64_t byn_loop_nios;
+static _Thread_local byn_loop_child** byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+
+static void byn_loop_port_close(void) {
+    CloseHandle(byn_loop_iocp);
+}
+
+/* The port, created by the first caller on any thread; closed at exit. */
+static HANDLE byn_loop_port(void) {
+    HANDLE p = byn_loop_iocp;
+    if (p) return p;
+    p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!p) byn_panic("cannot create the completion port", NULL, 0);
+    HANDLE had = InterlockedCompareExchangePointer((void* volatile*)&byn_loop_iocp, p, NULL);
+    if (had) {
+        CloseHandle(p);
+        return had;
+    }
+    atexit(byn_loop_port_close);
+    return p;
+}
+
+void byn_sched_wake(void) {
+    if (!PostQueuedCompletionStatus(byn_loop_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nios > 0 || byn_loop_child_waiters > 0;
+}
+
+/* The BYN_WAIT_* bits of a finished zero-byte read: data, end of stream, or an error. */
+static int byn_loop_io_result(BOOL ok, DWORD err) {
+    if (ok) return BYN_WAIT_READ;
+    if (err == ERROR_BROKEN_PIPE || err == ERROR_HANDLE_EOF || err == ERROR_PIPE_NOT_CONNECTED) return BYN_WAIT_HUP;
+    return BYN_WAIT_ERR;
+}
+
+/* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
+ * released, a wake does nothing more. */
+static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err) {
+    if (key == BYN_LOOP_KEY_IO) {
+        byn_loop_io* w = (byn_loop_io*)ov;
+        for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
+            if (*p == w) {
+                *p = w->next;
+                byn_loop_nios--;
+                break;
+            }
+        w->done = true;
+        if (w->f) {
+            *w->result = byn_loop_io_result(ok, err);
+            byn_sched_push(w->f);
+        }
+    } else if (key == BYN_LOOP_KEY_CHILD) {
+        byn_loop_child* c = (byn_loop_child*)ov;
+        if (c->wait) UnregisterWaitEx(c->wait, INVALID_HANDLE_VALUE); /* returns once the callback has returned */
+        c->wait = NULL;
+        DWORD code;
+        c->exited = true;
+        c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
+        if (c->f) {
+            byn_sched_push(c->f);
+            c->f = NULL;
+            byn_loop_child_waiters--;
+        }
+    }
+}
+
+/* Dequeues and dispatches packets: the first waiting up to `timeout` ms (INFINITE for no limit), then those already
+ * queued. Returns how many. */
+static int byn_loop_take(DWORD timeout) {
+    HANDLE port = byn_loop_port();
+    int n = 0;
+    for (;;) {
+        DWORD bytes;
+        ULONG_PTR key = 0;
+        OVERLAPPED* ov = NULL;
+        BOOL ok = GetQueuedCompletionStatus(port, &bytes, &key, &ov, n == 0 ? timeout : 0);
+        DWORD err = ok ? 0 : GetLastError();
+        if (!ok && !ov) {
+            if (err != WAIT_TIMEOUT) byn_panic("the completion port wait failed", NULL, 0);
+            return n;
+        }
+        byn_loop_dispatch(key, ov, ok, err);
+        n++;
+    }
+}
+
+/* The scheduler's wait: GetQueuedCompletionStatus with the earliest sleeper's timeout (-1: INFINITE). A timeout of
+ * 0 before the port exists has nothing to dequeue. */
+static void byn_loop_poll(int timeout_ms) {
+    if (timeout_ms == 0 && !byn_loop_iocp) return;
+    byn_loop_take(timeout_ms < 0 ? INFINITE : (DWORD)timeout_ms);
+}
+
+int byn_sched_port_drain(void) {
+    return byn_loop_iocp ? byn_loop_take(0) : 0;
+}
+
+/* NtQueryInformationFile (ntdll, documented with ZwQueryInformationFile), looked up at run time so nothing new is
+ * linked; FileModeInformation is class 16 and its FILE_SYNCHRONOUS_IO_ALERT / _NONALERT bits (0x10, 0x20) mark a
+ * handle opened without FILE_FLAG_OVERLAPPED. */
+typedef LONG WINAPI byn_nt_query_fn(HANDLE h, void* iosb, void* info, ULONG len, int cls);
+
+/* Whether h can be waited on: a pipe opened with FILE_FLAG_OVERLAPPED, then associated with the port (once: a
+ * second association fails with ERROR_INVALID_PARAMETER, read as already done). A console, a file, or a handle opened
+ * for synchronous I/O, on which the zero-byte read would block the loop thread, cannot; the inherited standard
+ * handles are such, and their readers (stdin, T104) and the streamed child's named pipes (T116) are later tasks. */
+static bool byn_loop_associate(HANDLE h) {
+    static byn_nt_query_fn* byn_nt_query;
+    if (GetFileType(h) != FILE_TYPE_PIPE) return false;
+    if (!byn_nt_query) byn_nt_query = (byn_nt_query_fn*)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationFile");
+    if (!byn_nt_query) return false;
+    struct {
+        void* status;
+        ULONG_PTR information;
+    } iosb; /* IO_STATUS_BLOCK */
+    ULONG mode = 0;
+    if (byn_nt_query(h, &iosb, &mode, sizeof mode, 16) < 0 || (mode & 0x30)) return false;
+    if (CreateIoCompletionPort(h, byn_loop_port(), BYN_LOOP_KEY_IO, 0)) return true;
+    return GetLastError() == ERROR_INVALID_PARAMETER;
+}
+
+/* fd is a C runtime descriptor; its handle is waited on with a zero-byte overlapped ReadFile, whose packet comes when
+ * data is there (BYN_WAIT_READ), at end of stream (BYN_WAIT_HUP) or on an error (BYN_WAIT_ERR). A pipe has no such
+ * scheme for writing: a wait without BYN_WAIT_READ, or on a handle that cannot be associated, returns BYN_WAIT_ERR
+ * at once (T116's stdin writes are overlapped and park on their own completion). */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    *ready = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    HANDLE h = (HANDLE)_get_osfhandle(fd);
+    if (!(events & BYN_WAIT_READ) || h == INVALID_HANDLE_VALUE || !byn_loop_associate(h)) {
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
+    byn_loop_io w = {.h = h, .f = byn_fiber_self(), .result = ready};
+    char none;
+    if (!ReadFile(h, &none, 0, NULL, &w.ov)) {
+        DWORD e = GetLastError();
+        if (e != ERROR_IO_PENDING) { /* failed at once: no packet comes */
+            *ready = byn_loop_io_result(FALSE, e);
+            return 0;
+        }
+    }
+    w.next = byn_loop_ios;
+    byn_loop_ios = &w;
+    byn_loop_nios++;
+    uint32_t st = byn_sched_park(BYN_PARK_FD);
+    if (st) *ready = 0;
+    return st;
+}
+
+void byn_sched_child_register(int pid) {
+    HANDLE p = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+    if (!p) byn_panic("cannot open a registered child", NULL, 0);
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child** c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_child* c = calloc(1, sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    c->pid = pid;
+    c->process = p;
+    byn_loop_children[byn_loop_nchildren++] = c;
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i]->pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+/* Runs on a thread-pool thread once the process is signaled: only posts the packet naming the child. */
+static void CALLBACK byn_loop_on_exit(void* ctx, BOOLEAN timed_out) {
+    (void)timed_out;
+    byn_loop_child* c = ctx;
+    InterlockedExchange(&c->posted, 1);
+    PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
+}
+
+uint32_t byn_sched_wait_child(int pid, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
+    if (!c->exited) {
+        if (c->f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_port();
+        c->posted = 0;
+        if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
+            byn_panic("cannot wait for a child", NULL, 0);
+        c->f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        if (byn_sched_park(BYN_PARK_CHILD)) return BYN_STATUS_CANCELED;
+    }
+    *status = c->status;
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+    return 0;
+}
+
+/* Takes a fiber parked on a handle or a child off the loop, for a cancel, leaving no packet of its wait in the port:
+ * a pending read is cancelled and its packet (aborted or completed) dequeued; a child's registration is released,
+ * waiting out a running callback, and a packet it posted is dequeued, recording the exit for a later wait. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        for (byn_loop_io* w = byn_loop_ios; w; w = w->next)
+            if (w->f == f) {
+                w->f = NULL;
+                CancelIoEx(w->h, &w->ov);
+                while (!w->done) byn_loop_take(INFINITE);
+                break;
+            }
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+            byn_loop_child* c = byn_loop_children[i];
+            if (c->f != f) continue;
+            c->f = NULL;
+            byn_loop_child_waiters--;
+            HANDLE wait = c->wait;
+            c->wait = NULL;
+            if (wait) UnregisterWaitEx(wait, INVALID_HANDLE_VALUE);
+            while (c->posted && !c->exited) byn_loop_take(INFINITE);
+            break;
+        }
+    }
+}
 #endif
 
 void byn_sched_run(void) {
     if (byn_sched_home) byn_panic("scheduler already running", NULL, 0);
     byn_sched_home = byn_fiber_self();
     for (;;) {
-#ifndef _WIN32
         if (byn_sched_head && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
-#endif
         if (byn_sched_ntimers > 0) {
             int64_t now = byn_sched_now();
             while (byn_sched_ntimers > 0 && byn_sched_timers[0]->wake <= now) byn_sched_push(byn_sched_heap_pop());
         }
         byn_fiber* f = byn_sched_pop();
         if (!f) {
-            bool io = false;
-#ifndef _WIN32
-            io = byn_loop_busy();
-#endif
-            if (byn_sched_ntimers == 0 && !io) break;
+            if (byn_sched_ntimers == 0 && !byn_loop_busy()) break;
             byn_sched_wait(byn_sched_ntimers > 0 ? byn_sched_timers[0]->wake : INT64_MAX);
             continue;
         }
@@ -5521,27 +5804,10 @@ static void byn_sched_unpark(byn_fiber* f) {
                 break;
             }
         break;
-#ifndef _WIN32
     case BYN_PARK_FD:
-        for (int64_t i = 0; i < byn_loop_nfds; i++)
-            if (byn_loop_waits[i].f == f) {
-                for (int64_t j = i + 1; j < byn_loop_nfds; j++) {
-                    byn_loop_pfds[j] = byn_loop_pfds[j + 1];
-                    byn_loop_waits[j - 1] = byn_loop_waits[j];
-                }
-                byn_loop_nfds--;
-                break;
-            }
-        break;
     case BYN_PARK_CHILD:
-        for (int64_t i = 0; i < byn_loop_nchildren; i++)
-            if (byn_loop_children[i].f == f) {
-                byn_loop_children[i].f = NULL;
-                byn_loop_child_waiters--;
-                break;
-            }
+        byn_loop_unpark(f);
         break;
-#endif
     case BYN_PARK_SCOPE:
         for (byn_scope* s = f->scope; s && s->owner == f; s = s->outer) s->waiting = false;
         break;

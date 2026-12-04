@@ -305,6 +305,22 @@ ok
 "
 fi
 
+# fiber-iocp.c (spec 027 T28): the Windows completion-port loop: a cross-thread wake, timer order through the port
+# wait, a child's exit code, overlapped pipe readiness and end of stream, cancel of parked child and pipe waits with no
+# packet left behind, the stack cache.
+if [ $windows = 0 ]; then skip fiber-iocp.c "Windows only"
+else
+    check fiber-iocp "wake slept woke
+timers s10 e1 e2 s20 s30
+child 0:3
+pipe r-park w-write r-ready:1 r-got:x:1 w-close r-eof:4
+cancel never 1, late 1, pipe 1:0, exit 7, packets left 0
+after cancel late 3, never 5
+cache within cap 1
+ok
+"
+fi
+
 # fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
 # reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
 parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
