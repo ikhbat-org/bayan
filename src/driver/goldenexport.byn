@@ -1612,12 +1612,12 @@ string goldenCliT3Windows(string argv, for string target, at string host) uses a
     return sb.finish()
 }
 
-/// The scratch directory `goldenCli` runs the `cli` case whose `args` is `input` in: tmp/cli/<Class>_<case>, its `bin` directory beside it with
-/// `-bin` added.
-string goldenCliScratch(string input) uses alloc, fs {
+/// The scratch directory `goldenCli` runs the `cli` case whose `args` is `input` in: tmp/cli/<Class>_<case> (under `goldenScratchRoot`), its
+/// `bin` directory beside it with `-bin` added.
+string goldenCliScratch(string input) uses alloc, env, fs {
     let dir = Path.directoryName(input) ?? ""
     let cls = Path.fileName(Path.directoryName(dir) ?? "")
-    return Path.combine(Path.combine(Path.fullPath("tmp"), "cli"), $"{cls}_{Path.fileName(dir)}")
+    return Path.combine(Path.combine(goldenScratchRoot(), "cli"), $"{cls}_{Path.fileName(dir)}")
 }
 
 /// The `cli` case whose `args` is `input` through the driver `exe` (spec 019 T17b): null when it passes, else the failures, each naming its
@@ -2764,7 +2764,7 @@ test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp
         "RejectedCAsCliApp",
     ] {
         assert(goldenCli(Path.combine(Path.combine(root, name), "args"), by: exe) is null)
-        deleteWorkDir(Path.combine(Path.fullPath("tmp/cli"), $"SelfhostDriverT5Tests_{name}"))
+        deleteWorkDir(Path.combine(Path.combine(goldenScratchRoot(), "cli"), $"SelfhostDriverT5Tests_{name}"))
     }
 }
 
