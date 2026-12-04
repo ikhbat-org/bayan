@@ -1161,6 +1161,25 @@ public struct Workspace {
         return mods
     }
 
+    /// The module of a file as a directory path, the way an `import` names it: under the last `src/` (`src/x/orders/` is `x/orders`),
+    /// else relative to a workspace root, else the directory's own name.
+    public string modulePath(ref this, string uri) uses alloc {
+        let dir = directoryOf(uri)
+        let slashed = $"{dir}/"
+        let src = slashed.lastPosition("/src/")
+        if src is not null {
+            let from = src + 5
+            return slashed[from..slashed.length - 1]
+        }
+        for root in roots {
+            if dir.length > root.length + 1 && dir.startsWith($"{root}/") {
+                return dir[root.length + 1..dir.length]
+            }
+        }
+        let last = dir.lastPosition("/") ?? 0
+        return dir[last + 1..dir.length]
+    }
+
     /// The module (as the file's plain `import` spells it) that gives the bare name of type `r` to `doc`, or null: `r` must be a
     /// `public` top-level type of a plainly imported module.
     public string? bareModule(ref this, Document doc, for SymbolRef r) uses alloc {
@@ -1183,9 +1202,8 @@ public struct Workspace {
             at = begin
         }
         return null if !isPublic
-        let dir = directoryOf(docs[r.doc].uri)
         for m in plainImports(doc) {
-            return m.name if dir.endsWith($"/{m.path}")
+            return m.name if modulePath(docs[r.doc].uri) == m.path
         }
         return null
     }
