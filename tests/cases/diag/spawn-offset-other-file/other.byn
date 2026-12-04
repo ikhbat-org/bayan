@@ -1,0 +1,11 @@
+void bumq(ref i64 total) {
+    total += 1
+}
+
+void mian() {
+    var total: i64 = 0
+    scope {
+              bumq(ref total)
+        print($"{total}")
+    }
+}

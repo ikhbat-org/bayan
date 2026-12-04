@@ -1,0 +1,8 @@
+void mian() {
+    let source = CancelSource()
+    var cut: i64
+                           {
+        cut = 1
+    }
+    print($"{cut}")
+}

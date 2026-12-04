@@ -1,0 +1,7 @@
+void main() {
+    let source = CancelSource()
+    var cut: i64
+    scope(cancel: source) {
+        cut = 2
+    }
+}
