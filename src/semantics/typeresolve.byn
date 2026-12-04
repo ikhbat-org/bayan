@@ -447,6 +447,11 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             }
             let item = resolve(ref c, through: in r, for: in n.args[0])
             return item if isError(item)
+            // `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9).
+            if text != "Task" && kindOf(item) == .optional {
+                let shown = typeDisplay(ref c, by: item)
+                report(ref c, for: .nestedOptional, from: r.file, at: t8TypeSpan(in n.args[0]), by: (shown, "", "", "", ""))
+            }
             return internHandle(ref c, by: .task, for: item) if text == "Task"
             return internHandle(ref c, by: .channel, for: item) if text == "Channel"
             return internHandle(ref c, by: .sender, for: item) if text == "Sender"

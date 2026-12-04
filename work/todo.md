@@ -1786,3 +1786,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-deadline.c:159 (f) early-exit disarm path is untested.
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-cancel-cell.c:232 (d) twice-nested leaves a second attach after a nested exit untested.
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-channel.c has no case for a send/receive entered with a pending cancel.
+- LOW (027 effects): BYN6012 is reported for every function in a wasm32 call chain (effects.byn t128SuspendOnWasm), not once per program or at the origin; the BYN2024 explain page (docs/diagnostics/BYN2024.md) does not mention channel items (Channel/Sender/Receiver<T?>).

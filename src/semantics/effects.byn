@@ -423,6 +423,61 @@ void analyzeEffects(ref Ctx c) {
             }
         }
     }
+
+    // Spec 027 R12 and R20.
+    let wasm = (c.target ?? Target.arch) == "wasm32"
+    for k in 0..functions.length {
+        let fn = functions[k]
+        continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
+        t102EventedWorkers(ref c, for: fn)
+        if wasm {
+            t128SuspendOnWasm(ref c, by: in e, for: k)
+        }
+    }
+}
+
+/// Spec 027 R12: phase 1 runs one worker, so a constant `workers:` of `Io.Evented` other than 1 is BYN6013; another value traps.
+void t102EventedWorkers(ref Ctx c, for FuncId fn) {
+    for node in descendants(in c, for: c.functions[fn].body) {
+        continue if boundKind(node) != .call
+        let i = boundIndex(node)
+        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented || c.bCalls[i].arguments.length != 1
+        let workers = c.bCalls[i].arguments[0]
+        if (exprConstant(in c, for: workers) is { } k) {
+            continue if k.kind != .integer || bigEq(k.integer, as: Big { lo: 1, hi: 0 })
+            report(
+                ref c,
+                for: .workersNotOne,
+                from: c.functions[fn].file,
+                at: nodeSpan(in c, for: workers),
+                by: ("", "", "", "", ""),
+                label: "not 1",
+                help: "write `workers: 1`; more workers come in a later phase",
+            )
+        }
+    }
+}
+
+/// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012, at its first suspending use or,
+/// when only its `uses` clause names `suspend`, at its name.
+void t128SuspendOnWasm(ref Ctx c, by in T23Effects e, for i64 k) {
+    let fn = e.functions[k]
+    var at = c.functions[fn].nameSpan
+    let use = t23UseIndex(e.used[k], by: "suspend")
+    if use >= 0 {
+        at = e.used[k][use].span
+    } else if !e.declared.contains(fn) || !listContainsString(in e.declared[fn], by: "suspend") {
+        return
+    }
+    report(
+        ref c,
+        for: .suspendOnWasm,
+        from: c.functions[fn].file,
+        at: at,
+        by: (c.functions[fn].name, "", "", "", ""),
+        label: "suspends",
+        help: "build for a native target, or remove the suspending call",
+    )
 }
 
 /// C# `Visible`: an instance's template's effects, the declared set, the inferred set, or the `uses` clause.

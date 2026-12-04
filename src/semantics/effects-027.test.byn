@@ -1,0 +1,30 @@
+// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012. Golden `diag/` cases compile for
+// the host, with no `--target`, so the target is only reachable here.
+
+import lexer
+
+/// Each BYN6012 of `text` compiled as `a.byn` for `target`, as `start+length message`, one per line.
+string t128SuspendDiags(string text, for string target) uses alloc, clock, fs {
+    var sources = List<lexer.SourceText>()
+    sources.append(t29s1Source("a.byn", from: text))
+    let c = create(from: move sources, at: ".", by: CompilationOptions { target: target })
+    var sb = StrBuf()
+    for d in c.diagnostics {
+        continue if d.code != "BYN6012"
+        sb.append($"{d.span.start}+{d.span.length} {d.message}\n")
+    }
+    return sb.finish()
+}
+
+test "effects 027: a declared `suspend` built for wasm32 is BYN6012" {
+    let text = "public void waits() uses suspend {\n    Fiber.yieldNow()\n}\n\npublic void declares() uses suspend {\n}\n"
+    let want = "39+16 `waits` suspends, and `wasm32` has no fibers\n71+8 `declares` suspends, and `wasm32` has no fibers\n"
+    assert t128SuspendDiags(text, for: "wasm32") == want
+    assert t128SuspendDiags(text, for: "linux-x64") == ""
+}
+
+test "effects 027: a private function inferring `suspend` built for wasm32 is BYN6012" {
+    let text = "void pause() {\n    Fiber.yieldNow()\n}\n\nvoid check() {\n    Fiber.checkCanceled()\n}\n"
+    assert t128SuspendDiags(text, for: "wasm32") == "19+16 `pause` suspends, and `wasm32` has no fibers\n"
+    assert t128SuspendDiags(text, for: "macos-arm64") == ""
+}
