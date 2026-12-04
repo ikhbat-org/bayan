@@ -5,11 +5,11 @@ status: proposed
 release: unscheduled
 sources: spec 027 R4
 kind: invariant
-scope: runtime/bayan-rt.c (byn_scope_spawn)
+scope: runtime/bayan-rt.c (byn_scope_spawn), src/emitter/lowerstmt.byn
 ---
 
 ## Statement
-For every `scope(limit: n)` with a constant `n >= 1`, at most `n` children spawned by that scope are running at any instant: `spawn` parks the parent at the cap, so a counterexample is a run in which `n + 1` children are alive at once (R4).
+For every `scope(limit: n)` with `n >= 1`, at most `n` children spawned directly by that scope are alive (spawned and not yet exited, running or parked) at any instant.
 
 ## Counterexample looks like
 A limit of four over a thousand spawns, each child printing the live-child count on entry:
