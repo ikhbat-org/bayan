@@ -1,0 +1,2 @@
+panic: boom
+  at cancel-panic-defer-shield.byn:15

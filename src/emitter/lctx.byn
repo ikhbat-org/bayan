@@ -116,6 +116,7 @@ public struct LCtx {
     public List<LFiberScope>  fiberScopes  = []
     /// The C slots of the current function's `scope`s (`byn_sN`).
     public i64                scopeSlots   = 0
-    /// Above 0 while a cancel unwind lowers its cleanups, which take no cancel point of their own.
+    /// Above 0 while a cancel unwind lowers its cleanups or any `defer` body is lowered (an implicit shield, R7), which
+    /// take no cancel point of their own.
     public i64                unwinding    = 0
 }

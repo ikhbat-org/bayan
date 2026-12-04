@@ -138,7 +138,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let slot = l.panicSlots
             l.panicSlots += 1
             captureBegin(ref l)
+            // Spec 027 R7: a `defer` body takes no cancel point (`t55CancelPoint`).
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: 0, for: handler)
+            l.unwinding -= 1
             let lowered = captureEnd(ref l)
             let body = block(ref c, at: semantics.nodeSpan(in c, for: handler), for: move lowered)
             emit(
