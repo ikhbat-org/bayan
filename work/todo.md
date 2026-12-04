@@ -1762,4 +1762,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `site/content/book-01-start.page:110` and `docs/bayan-milestones.md:184` still say the scaffold writes `#:io threaded`.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): stray "  built" line at `docs/specs/027-concurrency/027-tasks.md:195`.
 - 027: `Channel<T>.open` returns a tuple of unique ends; `let s = ends.sender` is BYN2780 and `move ends.sender` is BYN2782, and `let (s, r) = ...` does not parse, so the ends cannot be taken out yet (found in T33).
-- 027 T43 (ccc): `defer canceling` binds to an empty block until the emitter has cancellation; its body is bound for diagnostics only, so ownership/flow passes do not see it. The emitter task (lowerstmt cancel cleanup) must replace the empty block with a real bound node.
+- 027 T43 (ccc): `defer canceling` binds to a `BErrdefer` marked in `Ctx.cancelErrdefers`, and `lowerstmt.byn` skips it. The emitter task (cancel cleanup) must lower marked errdefers on the cancellation exit.
