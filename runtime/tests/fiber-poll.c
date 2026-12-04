@@ -5,6 +5,9 @@
  * a timer and a descriptor wait wake in the order of their events; parking on fd 0 and reading leaves its flags as
  * they were; an idle wait after a SIGCHLD does not spin. Prints the traces, then "ok", else one line per failed
  * check. An alarm ends a hung wait. */
+#if defined(__linux__) && !defined(_XOPEN_SOURCE)
+#define _XOPEN_SOURCE 700 /* sigaction, siginfo_t, waitid under -std=c11: glibc hides them without a feature macro */
+#endif
 #include "bayan-rt.h"
 #include <fcntl.h>
 #include <signal.h>
