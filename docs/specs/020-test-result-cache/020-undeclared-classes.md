@@ -243,4 +243,4 @@ bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/go
 | tmp/بيت missing | 1 | declared, absence-keyed | src/driver/golden-a040.test.byn:10 |
 | C:\w\X/tmp/t9-fix/cs/post, C:\s/main broken missing | 2 | declared, absence-keyed | Windows fixtures that are relative checkout paths off Windows (goldenexport.byn:3277, goldenprograms.byn:2472) |
 | Log missing | 1 | declared, absence-keyed | a checkout-relative probe; the source is not pinned (the trace left with the recorder's scratch) |
-| out/test probed-then-created | 1 | Needs decision (Neon) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json; outside tmp/, so the (b) excuse misses it |
+| out/test probed-then-created | 1 | excused (Neon 2026-12-05: option b scoped to `out/test`) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json, never read back; the verifier's `scratchExcusable` now covers `out/test` as it does `tmp/`; a read under it, or any other `out/` path, stays UNDECLARED |
