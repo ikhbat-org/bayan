@@ -2992,7 +2992,13 @@ bool foreignAt(ref TraceJudge judge, at string path) {
     return false
 }
 
-/// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` the run
+/// Whether a failed lookup of checkout path `rel` may be excused when the run makes it later: `tmp/`, and `out/test`,
+/// where `bayan test` writes results.json and never reads it back (Neon 2026-12-05, scoped to `out/test`, not all of `out/`).
+bool scratchExcusable(string rel) {
+    return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
+}
+
+/// The failed lookups in the checkout `observed` held, each judged once the whole trace is read: one under `tmp/` (or `out/test`) the run
 /// made later (`createdByTree`: the path itself or a directory above it, with its refusals) is the scratch the run looked
 /// for before making it, no read outside (owner 2026-12-01, Q1293 (b)), and prints `EXCUSED: <part> <path>` for review;
 /// any other is UNDECLARED, as `probed-then-created` when the run made it later (outside `tmp/`, or by a bare O_CREAT)
@@ -3004,7 +3010,7 @@ void laterLookups(ref TraceJudge judge) uses alloc, console {
         let path = judge.lookups[i]
         let rel = shownPath(ref judge, for: path)
         let mine = createdByTree(ref judge, at: path)
-        if rel.startsWith("tmp/") && mine {
+        if scratchExcusable(rel) && mine {
             excused.append(rel)
         } else {
             // a foreign path the run made (a rename's or a link's target) is no longer `mine` but was still made by it
@@ -6243,6 +6249,25 @@ test "verify still prints UNDECLARED for a failed lookup under tmp/ the run neve
     assert(lines[1] == "bar\tgolden\tprobed tmp/q1293-never/y (missing) outside the declared inputs")
     assert(lines[2] == "UNDECLARED: golden tmp/q1293-old/v read")
     assert(lines[3] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
+}
+
+test "verify excuses a failed lookup of out/test the run makes later, and still bars a read under it and a lookup of another out/ path (020 T13a)" {
+    let t = traceFixture("t13a-out-test", as: "4242  stat(\"out/test\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"out\", 0777) = 0\n4242  mkdir(\"out/test\", 0777) = 0\n4242  openat(AT_FDCWD, \"out/test/results.json.tmp\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\n4242  rename(\"out/test/results.json.tmp\", \"out/test/results.json\") = 0\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 0)
+    assert(lines[0] == "EXCUSED: golden out/test")
+    let read = traceFixture("t13a-out-test-read", as: "4242  openat(AT_FDCWD, \"out/test/results.json\", O_RDONLY) = 3\n")
+    let r = verifyAt(read, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(outLines(r.text)[0] == "UNDECLARED: golden out/test/results.json read")
+    let other = traceFixture("t13a-out-other", as: "4242  stat(\"out/bin\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n4242  mkdir(\"out\", 0777) = 0\n4242  mkdir(\"out/bin\", 0777) = 0\n")
+    let o = verifyAt(other, at: ".")
+    print(o.text)
+    assert(o.code == 1)
+    assert(outLines(o.text)[0] == "UNDECLARED: golden out/bin probed-then-created")
 }
 
 test "verify excuses a tmp/ read only of a file the part created earlier in the run (020 decision 9)" {
