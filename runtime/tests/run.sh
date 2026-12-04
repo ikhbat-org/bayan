@@ -265,6 +265,23 @@ check rt-internal "ok
 check uptime-clock "ok
 "
 
+# fiber-switch.c (spec 027 T25): built at -O2, so the values it holds across switches sit in callee-saved registers.
+want='trace a0 b0 a1 b1 a2 b2 a3 b3 a4 b4 c0 main-c-live d0 c-d-live d1 c-d-done c1 main-c-done
+cache 0, after 40 destroyed 16, after 16 created 0, after 16 destroyed 16
+'
+if [ $windows = 1 ]; then want="${want}guard skipped: no fork on Windows; CreateFiberEx places the stack's guard page
+"
+else want="${want}guard: first byte faults, last byte faults, byte above writable, overflow faults
+"; fi
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O2 -g -DBYN_DEBUG -I "$rt" "$here/fiber-switch.c" "$rt/bayan-rt.c" \
+    -o "$work/fiber-switch.exe" $lib >"$work/fiber-switch.build" 2>&1; then
+    "$work/fiber-switch.exe" >"$work/fiber-switch.out" 2>"$work/fiber-switch.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fiber-switch.out")
+    if [ $rc -eq 0 ] && [ "$out" = "${want}ok" ]; then ok fiber-switch.c
+    else bad fiber-switch.c "exit $rc: $out"; fi
+else bad fiber-switch.c "build failed: $(cat "$work/fiber-switch.build")"; fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
