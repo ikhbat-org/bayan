@@ -205,6 +205,9 @@ public enum BuiltinMember {
     unitFloor
     unitCeiling
     unitRounded
+    cancelSourceIsCanceled
+    childChunkFrom
+    childChunkBytes
 }
 
 /// C# `ConversionKind`, in C# order.

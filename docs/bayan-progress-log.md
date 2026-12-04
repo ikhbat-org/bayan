@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — 027 T31: built-in types and members (`worker-p027-t31`).**
+  - `TypeKind.handle` (ordinal 27) with `Ctx.handleTypes` for `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`; `BuiltinKind` `fiber`, `cancelSource`, `child`, `childStdin`, `childReader`, `childChunk` (19–24); the builtin enum `ChildStream`. All built in last in `t9Create` (`t9Concurrency`) so earlier builtin ids keep their numbers.
+  - Bound: `Io.start` (options named only and defaulted like `Io.run`), `Io.Evented(workers:)`, `Io.Blocking`, `Io.Simulated`, `Io.stdin.readLine(max:)`, `Fiber.yieldNow/sleep(for: Duration)/checkCanceled`, `CancelSource()` with `cancel()` and `isCanceled`, `Channel<T>.open(capacity:)` returning `(Sender<T> sender, Receiver<T> receiver)`, and the instance members (`t9Member`, made once per receiver type, with `ref this`/`move this` markers and `fails IoError` where the plan says). Effects in `t23Builtin`. `t9IsUnique` covers the handles (not `Channel<T>`) and the three `Child` types.
+  - Left: `ChannelError` on `send`, `IoError.closed`/`lineTooLong` (T32); `join`'s error set (T37); consumption and `ref this` checks on these members (T33); `read(max:)` (T121).
+  - Tests: `src/semantics/builtins-027.test.byn`, four tests; each broken once (no `share`, no `Io.Simulated`, no `send`, no `yieldNow` effect) and failed; `src/semantics` 449 passed, `typed/` 18 passed, `emit/` passed.
+
 - **2026-12-03 — 027 T1–T6: concurrency spec revision 0027, docs only (`worker-p027-docs`).**
   - T1 prerequisites, re-run at 959b686cd: all pass. `public union error extensible IoError` is at `src/semantics/builtins.byn:60` (spec 026); `028-spec.md` and `028-tasks.md` say `Status: done` (`028-plan.md` still says draft); BYN1081–BYN1084, BYN6009–BYN6013 and BYN3220 appear in neither `docs/DIAGNOSTICS.md` nor `src/`; `docs/laws/` has no L059–L065 file and `docs/laws/README.md` no row. BYN2833 is left to spec 029.
   - T2: ten `plan` rows in `docs/diagnostics-allocated.txt` with the plan's names and draft messages; `L059–L065 | 027 concurrency` reserved in `docs/laws/README.md`.
