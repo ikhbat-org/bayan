@@ -153,7 +153,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T36 Bind `scope`/`spawn`/`shield`, BYN6009 — files: `src/semantics/binder2.byn` (statement binding, line 225),
   `tests/cases/diag/spawn-outside-scope.{byn,diag}` (new) — covers: R1 — done when: `spawn` outside a `scope` reports
   BYN6009 — after: T13, T33, T34
-- [ ] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,
+- [x] T37 Scope error set, BYN6010 — files: `src/semantics/binder2.byn`,
   `tests/cases/diag/spawn-collectall-lost-failure.{byn,diag}` (new) — covers: R3 — done when: the scope's set is body
   plus children; under `.collectAll` the body's alone and a child's set reaches only its `join()` (checked again by
   `run/scope-collectall-error-set`, T59); a bare failing `spawn` under `.collectAll` reports BYN6010 — after: T36
