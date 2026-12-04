@@ -114,7 +114,7 @@ const unavailablePrefix: string = "result cache: key unavailable: "
 /// The line of the tool digest among the `fingerprint` lines; its hex is the entry's `tool` (R8).
 const toolLinePrefix: string = "tool: sha256 "
 /// The parts scripts/test.sh runs (T3's units.tsv has one row per part); a store path is built from the name.
-const partNames: string[6] = ["golden", "bayan", "parity", "scripts", "repo", "runtime"]
+const partNames: string[7] = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
 /// The outcomes a units.tsv row names (T3 writes pass, fail and skip; T9's caller and a rerun can name the rest).
 const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
 /// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
@@ -1196,7 +1196,7 @@ string storeState(string dir) uses fs, alloc {
     return "present"
 }
 
-/// Whether `part` is one of the six parts scripts/test.sh runs; a store path is built from the name.
+/// Whether `part` is one of the seven parts scripts/test.sh runs; a store path is built from the name.
 bool safePart(string part) {
     for name in partNames {
         return true if part == name
@@ -1513,7 +1513,7 @@ i64 numberOf(string s) {
 /// outcome is exit 0.
 i32 storePart(string part, from string units, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process, random {
     unless safePart(part) {
-        lines.append($"store: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime)")
+        lines.append($"store: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime, docs)")
         return 2
     }
     let _ = Fs.realPath(root) catch {
@@ -1716,7 +1716,7 @@ i32 storeLocked(string part, from PartRow row, at string root, by KeyState state
 /// unavailable included.
 i32 lookupPart(string part, at string root, by string exe, as string dir, through Toolchains tools, to ref List<string> lines) uses alloc, clock, env, fs, process {
     unless safePart(part) {
-        lines.append($"lookup: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime)")
+        lines.append($"lookup: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime, docs)")
         return 2
     }
     let _ = Fs.realPath(root) catch {
@@ -2236,7 +2236,7 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
 /// human-kept and bars on every lookup and store.
 i32 admitPart(string part, at string root, as string dir, to ref List<string> lines) uses alloc, clock, fs, process, random {
     unless safePart(part) {
-        lines.append($"admit: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime)")
+        lines.append($"admit: unknown part `{part}` (golden, bayan, parity, scripts, repo, runtime, docs)")
         return 2
     }
     if insideCheckout(root, for: dir) {
@@ -3641,7 +3641,7 @@ i32 parseTraceCommand(string trace, at string root) uses alloc, console, fs, pro
 /// under it is created by the run (R3, R6); one not strictly inside `<root>/tmp` is exit 2.
 i32 verifyCommand(string part, at string trace, as string root, for string scratch) uses alloc, console, fs, process {
     unless safePart(part) {
-        print($"verify: `{part}` is not one of the six parts a units.tsv names")
+        print($"verify: `{part}` is not one of the seven parts a units.tsv names")
         return 2
     }
     let top = Fs.realPath(root) catch {
@@ -4508,10 +4508,10 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
     let units = Path.combine(fix.repo, "units.tsv")
     var lines = List<string>()
     assert(storePart("nope", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
-    assert(lines.length == 1 && lines[0] == "store: unknown part `nope` (golden, bayan, parity, scripts, repo, runtime)")
+    assert(lines.length == 1 && lines[0] == "store: unknown part `nope` (golden, bayan, parity, scripts, repo, runtime, docs)")
     lines = List<string>()
     assert(lookupPart("nope", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
-    assert(lines.length == 1 && lines[0] == "lookup: unknown part `nope` (golden, bayan, parity, scripts, repo, runtime)")
+    assert(lines.length == 1 && lines[0] == "lookup: unknown part `nope` (golden, bayan, parity, scripts, repo, runtime, docs)")
     // no row for the part
     lines = List<string>()
     assert(storePart("parity", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
@@ -5034,7 +5034,7 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
     var env: Map<string, string?> = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     env["TEST_SH_RESULT_CACHE"] = tool
-    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME"]
+    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
     for i in 0..partNames.length {
         write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
         let stub = Path.combine(shared, $"stub/{partNames[i]}")
@@ -5043,7 +5043,7 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
         env[stubVars[i]] = stub
     }
     let testSh: List<string> = [Path.combine(root, "scripts/test.sh")]
-    let all = " golden bayan parity scripts repo runtime"
+    let all = " golden bayan parity scripts repo runtime docs"
     let v1 = Path.combine(fix.store, "v1")
     let values: List<string> = ["unset", "off"]
     for value in values {
@@ -5063,7 +5063,7 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
     assert(refused.code == 2 && refused.text.contains("BAYAN_RESULT_CACHE must be off, on or record, got 'yes'"))
     assert(t10Ran(marks) == "" && !listable(v1))
     // on, from an empty store: every part misses, runs and is recorded
-    let none = "result cache: 0 parts (0 tests) reused from cache, 6 parts run, 0 reused parts rerun as a sample, 0 barred"
+    let none = "result cache: 0 parts (0 tests) reused from cache, 7 parts run, 0 reused parts rerun as a sample, 0 barred"
     fresh(marks)
     env["BAYAN_RESULT_CACHE"] = "on"
     let first = t10Run("bash", by: testSh, as: env)
@@ -5173,12 +5173,12 @@ test "the cache never selects: a part the selection map does not name is still l
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     env["BAYAN_RESULT_CACHE"] = "on"
     env["TEST_SH_RESULT_CACHE"] = wrap
-    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME"]
+    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
     for i in 0..partNames.length {
         write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
         env[stubVars[i]] = Path.combine(shared, $"stub/{partNames[i]}")
     }
-    let modes: List<string> = ["+x", wrap, env["TEST_SH_GOLDEN"] ?? "", env["TEST_SH_BAYAN"] ?? "", env["TEST_SH_PARITY"] ?? "", env["TEST_SH_SCRIPTS"] ?? "", env["TEST_SH_REPO"] ?? "", env["TEST_SH_RUNTIME"] ?? ""]
+    let modes: List<string> = ["+x", wrap, env["TEST_SH_GOLDEN"] ?? "", env["TEST_SH_BAYAN"] ?? "", env["TEST_SH_PARITY"] ?? "", env["TEST_SH_SCRIPTS"] ?? "", env["TEST_SH_REPO"] ?? "", env["TEST_SH_RUNTIME"] ?? "", env["TEST_SH_DOCS"] ?? ""]
     let _ = Io.run("chmod", modes.span) catch { panic("cannot run chmod") }
     let testSh: List<string> = [Path.combine(root, "scripts/test.sh"), "--only", "bayan"]
     let r = t10Run("bash", by: testSh, as: env)
@@ -5653,7 +5653,7 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
     let shared = keyShared("t8-shared-lock")
-    let fix = t7Fixture("t8-lock", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tpass\t1\t1\nrepo\tpass\t1\t1\nruntime\tpass\t1\t1\n")
+    let fix = t7Fixture("t8-lock", at: shared, as: "golden\tpass\t3\t4\nbayan\tpass\t1\t1\nparity\tpass\t1\t1\nscripts\tpass\t1\t1\nrepo\tpass\t1\t1\nruntime\tpass\t1\t1\ndocs\tpass\t1\t1\n")
     write(fix.repo, for: "units-fail.tsv", as: "runtime\tfail\t1\t1\n")
     let units = Path.fullPath(Path.combine(fix.repo, "units.tsv"))
     let failed = Path.fullPath(Path.combine(fix.repo, "units-fail.tsv"))
@@ -5661,8 +5661,8 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
     // runtime has a pass of the key, so its fail in the first round bars it
     var lines = List<string>()
     assert(storePart("runtime", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    // six stores at once, three rounds: five passes and the runtime fail
-    let script = "r=1\nwhile [ $r -le 3 ]; do\n  for p in golden bayan parity scripts repo runtime; do\n    u=$3; [ $p = runtime ] && u=$4\n    ( out=$(\"$1\" run tools/selfhost/result-cache.byn -- store $p \"$u\" \"$2\" 2>&1); echo \"$p $r exit $? $out\" ) &\n  done\n  wait\n  r=$((r + 1))\ndone\n"
+    // seven stores at once, three rounds: six passes and the runtime fail
+    let script = "r=1\nwhile [ $r -le 3 ]; do\n  for p in golden bayan parity scripts repo runtime docs; do\n    u=$3; [ $p = runtime ] && u=$4\n    ( out=$(\"$1\" run tools/selfhost/result-cache.byn -- store $p \"$u\" \"$2\" 2>&1); echo \"$p $r exit $? $out\" ) &\n  done\n  wait\n  r=$((r + 1))\ndone\n"
     let args: List<string> = ["-c", script, "sh", exe, repo, units, failed]
     var env: Map<string, string?> = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
@@ -5675,7 +5675,7 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
         ok += 1 if line.contains(" exit 0 ")
         assert(!line.contains(" exit 2 ") && !line.contains("cannot move"))
     }
-    assert(ok == 18)
+    assert(ok == 21)
     for part in partNames {
         lines = List<string>()
         assert(lookupPart(part, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
@@ -6762,7 +6762,7 @@ test "parse-trace and verify refuse a usage error, a bad part and an unreadable 
     let badPart = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "nope", Path.fullPath(keptTrace("read")), "."])
     print(badPart.text)
     assert(badPart.code == 2)
-    assert(outLines(badPart.text)[0] == "verify: `nope` is not one of the six parts a units.tsv names")
+    assert(outLines(badPart.text)[0] == "verify: `nope` is not one of the seven parts a units.tsv names")
 }
 
 /// A copy of the store `store`, made the way the nightly job makes its snapshot before the run records (T14, R15).
