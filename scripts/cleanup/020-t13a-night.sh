@@ -22,7 +22,7 @@ failed=0
 echo "== 1. local writer worktree worker-020-t16"
 wt="$root/.worktrees/worker-020-t16"
 if [ ! -d "$wt" ]; then echo "skip:  $wt gone"
-elif ! st=$(git -C "$wt" status --porcelain 2>&1); then echo "refuse: git status failed in $wt: $st"; failed=1
+elif ! st=$(git -C "$wt" status --porcelain 2>/dev/null); then echo "refuse: git status failed in $wt"; failed=1
 elif [ -n "$st" ]; then echo "refuse: $wt has changes; left alone"; failed=1
 elif [ "$execute" = 1 ]; then
   if git -C "$root" worktree remove "$wt"; then
@@ -37,11 +37,13 @@ execute=$1; failed=0
 command -v pgrep >/dev/null || { echo "refuse: no pgrep here, cannot tell whether a chain runs"; exit 1; }
 if pgrep -f "t13a-(remote2|vm)\.sh" >/dev/null; then echo "refuse: a T13a chain is running; nothing removed"; exit 1; fi
 found=0
-for d in "$HOME"/code/t13a-*; do
+for d in "$HOME"/code/t13a-*-c*; do
   [ -d "$d" ] || continue
   case "${d##*/}" in (t13a-logs-*) continue ;; esac
   found=1
-  if [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null)" ]; then echo "refuse: $d has changes to tracked files; left alone"; failed=1; continue; fi
+  [ ! -L "$d" ] && [ -e "$d/.git" ] && [ "$(cd "$d" && git rev-parse --show-toplevel 2>/dev/null)" = "$(cd "$d" && pwd -P)" ] || { echo "refuse: $d is not a git clone; left alone"; failed=1; continue; }
+  if ! st=$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null); then echo "refuse: git status failed in $d"; failed=1; continue; fi
+  if [ -n "$st" ]; then echo "refuse: $d has changes to tracked files; left alone"; failed=1; continue; fi
   if [ "$execute" = 1 ]; then
     chmod -R u+rwx -- "$d" 2>/dev/null; rm -rf -- "$d" 2>/dev/null
     if [ -e "$d" ]; then echo "failed: $d still there"; failed=1; else echo "removed $d"; fi
