@@ -1,0 +1,40 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+
+    void leave(move this) {}
+}
+
+void seat(move Table table) {}
+
+void fill(out Table table) {
+    table = Table { guest: null }
+}
+
+void moved() {
+    let table = Table { guest: Seat { name: "Bilal", plates: 1 } }
+    if table.guest is not null {
+        seat(move table)
+        print(table.guest.name)
+    }
+}
+
+void left() {
+    let table = Table { guest: Seat { name: "Bilal", plates: 1 } }
+    if table.guest is not null {
+        table.leave()
+        print(table.guest.name)
+    }
+}
+
+void filled() {
+    var table = Table { guest: Seat { name: "Bilal", plates: 1 } }
+    if table.guest is not null {
+        fill(out table)
+        print(table.guest.name)
+    }
+}

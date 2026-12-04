@@ -326,8 +326,8 @@ string? t5Source(ref semantics.Ctx c, by in T5Options o, to ref StrBuf sites) us
         let program = emitter.lower(ref c, to: ref l)
         return cprint.emit(ref c, from: in l.tree, through: in program, by: o.mode == "debug")
     }
-    return t5EmitC(ref c, by: o.mode) if o.schemataFiles is null
-    let keep = t5SchemataKeep(o.schemataFiles ?? "")
+    let files = o.schemataFiles ?? return t5EmitC(ref c, by: o.mode)
+    let keep = t5SchemataKeep(files)
     var skip = List<string>()
     var compiled = List<string>()
     for f in c.files {

@@ -1,0 +1,10 @@
+error BYN2202: expected `Seat`, found `Seat?`
+
+  22 │             print(iftar.table.guest.name)
+     │                   ^^^^^^^^^^^^^^^^^
+     │
+  23 │             iftar.table.guest = null
+     │             ------------------------ assigned here, which ends the narrowing before the loop
+     │                                      repeats
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats

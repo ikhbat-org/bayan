@@ -146,11 +146,11 @@ const scaffoldCi: string = """
 /// Scaffold.cs:18 `New`.
 i32 scaffoldNew(ReadOnlySpan<string> args) uses alloc, console, env, fs, process {
     let o = scaffoldParseOptions(args, for: "new") ?? return exitUsage
+    let target = o.target ?? ""
     if o.target is null {
         Io.stderr.write("bayan: expected a name, e.g. `bayan new tally`\n")
         return exitUsage
     }
-    let target = o.target ?? ""
     let full = scaffoldTrimEnd(Path.fullPath(target))
     let dirName = Path.fileName(full)
     let names = scaffoldNames(dirName, for: o.layout) ?? return exitUsage

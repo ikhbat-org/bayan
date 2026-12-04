@@ -13,6 +13,7 @@ type T3LLabel            = ltree.LLabel
 type T3LLoop             = ltree.LLoop
 type T3LNever            = ltree.LNever
 type T3LNextChar         = ltree.LNextChar
+type T3LOptionalValue    = ltree.LOptionalValue
 type T3LPushPanicHandler = ltree.LPushPanicHandler
 type T3LReturnError      = ltree.LReturnError
 type T3BBuiltinCall      = semantics.BBuiltinCall
@@ -1025,6 +1026,19 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
             return lowerBuiltinCall(ref c, through: ref l, for: e) if c.bBuiltinCalls[i].member is .mapIndexSet
                 or .mapSlot
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
+        case .conversion:
+            // A narrowed path (spec §7.2) is written in place: its optional's value.
+            if c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
+                return ltree.addLOptionalValue(
+                    ref l.tree,
+                    from: T3LOptionalValue {
+                        span: c.bConversions[i].span,
+                        optional: lowerLvalue(ref c, through: ref l, for: c.bConversions[i].operand),
+                        type: c.bConversions[i].type,
+                    },
+                )
+            }
+            return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         default:
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
     }
@@ -1044,6 +1058,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
         default:
             return false
     }

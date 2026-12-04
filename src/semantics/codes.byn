@@ -104,6 +104,7 @@ enum SemaCode {
     retiredDoubleSuffix
     unitFamilyMismatch
     ifLetNotOptional
+    optionalMethodWins
     builtinTypeArguments
     missingArgument
     tooManyArguments
@@ -401,6 +402,7 @@ string codeText(SemaCode code) => code switch {
     .retiredDoubleSuffix         => "BYN2243",
     .unitFamilyMismatch          => "BYN2244",
     .ifLetNotOptional            => "BYN2246",
+    .optionalMethodWins          => "BYN2247",
     .builtinTypeArguments        => "BYN2742",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
@@ -696,6 +698,7 @@ string messageFormat(SemaCode code) => code switch {
     .retiredDoubleSuffix => "`d` is not a suffix",
     .unitFamilyMismatch => "`{0}` is not a coarser unit in the family of `{1}`",
     .ifLetNotOptional => "`if let` needs a `T?` value, got `{0}`",
+    .optionalMethodWins => "`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`",
     .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
@@ -904,7 +907,7 @@ bool isWarning(SemaCode code) => code switch {
         or .numberAgreementOne
         or .countName
         or
-        .doerWithoutVerb or .instrumentChangesThis => true,
+        .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins => true,
     _ => false,
 }
 

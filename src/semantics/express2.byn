@@ -1005,6 +1005,19 @@ BExpr t21BindValueMember(
     from i64 syntax
 ) {
     let name = t18Text(in c, from: b.file, at: member)
+    // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent.
+    if boundKind(target) == .conversion
+            && c.bConversions[boundIndex(target)].kind == .narrow
+            && hasMethod(ref c, for: exprType(in c, for: c.bConversions[boundIndex(target)].operand), by: name) {
+        let optional = c.bConversions[boundIndex(target)].operand
+        let payload = exprType(in c, for: target)
+        if hasMethod(ref c, for: payload, by: name) {
+            report(ref b, through: ref c, for: .optionalMethodWins, at: member, by: (name, typeDisplay(ref c, by: payload), "", "", ""))
+        }
+        dropNarrowedRead(ref b, for: target)
+        endNarrowing(ref b, through: ref c, for: optional, at: span, by: $"`{name}` empties it here")
+        return t21BindValueMember(ref b, through: ref c, at: span, for: optional, by: member, from: syntax)
+    }
     let targetType = exprType(in c, for: target)
     var lookupType = targetType
     if kindOf(targetType) == .state {
@@ -1025,7 +1038,7 @@ BExpr t21BindValueMember(
                 by: c.structs[s].module,
                 at: member,
             )
-            return recordSyntaxNode(
+            let read = recordSyntaxNode(
                 ref c,
                 for: addField(
                     ref c,
@@ -1033,6 +1046,7 @@ BExpr t21BindValueMember(
                 ),
                 at: syntax,
             )
+            return narrowRead(ref b, through: ref c, for: read, at: syntax)
         }
 
         let foundProp = findProperty(ref c, by: s, for: name)
@@ -1237,6 +1251,7 @@ BExpr t21BindValueMember(
                 by: (name, typeDisplay(ref c, by: lookupType), "", "", ""),
                 help: $"check it first: `if ({targetText} is {{ }} value) {{ … value.{name} … }}`",
             )
+            noteNarrowingEnd(ref b, through: ref c, for: target)
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     } else if lk == .error {
@@ -1549,9 +1564,8 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
     } else if isArrayT && name == "toList" {
         renamed = "span.copy"
     }
-    return false if renamed is null
+    let ren = renamed ?? return false
     let call = (name is "asString" or "toList") ? "()" : ""
-    let ren = renamed ?? ""
     report(
         ref b,
         through: ref c,

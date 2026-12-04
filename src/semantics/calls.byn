@@ -708,8 +708,10 @@ BExpr bindParse(
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
 /// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
 void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
-    if b.covered is not null {
-        var covered = b.covered.take() ?? List<CoveredCall>()
+    // `take` before a null check, so it stays the optional's (BYN2247); `b.covered.append` once the seed narrows fields.
+    let collecting = b.covered is not null
+    var covered = b.covered.take() ?? List<CoveredCall>()
+    if collecting {
         covered.append(CoveredCall { span: span, name: name, structLiteral: false })
         b.covered = move covered
     } else {
@@ -837,6 +839,12 @@ BExpr bindFunctionCall(
                 help: $"take `{param}` by `move` and return the new state as a value",
             )
         }
+    }
+    // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
+    if recv != -1 && c.functions[target].refThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `ref this` here")
+    } else if recv != -1 && c.functions[target].moveThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `move this` here")
     }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
@@ -1665,6 +1673,22 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             place = bindExpr(ref b, through: ref c, for: in arg.value, to: ptype)
         }
         return place if isError(exprType(in c, for: place))
+        // A narrowed path goes as its declared type when the parameter's is that, or to `out`; either way the narrowing ends
+        // (spec §7.2).
+        if boundKind(place) == .conversion && c.bConversions[boundIndex(place)].kind == .narrow {
+            let operand = c.bConversions[boundIndex(place)].operand
+            if wanted == .outKeyword || exprType(in c, for: operand) == ptype {
+                dropNarrowedRead(ref b, for: place)
+                place = operand
+            }
+        }
+        endNarrowing(
+            ref b,
+            through: ref c,
+            for: place,
+            at: arg.span,
+            by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+        )
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {

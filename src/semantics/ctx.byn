@@ -737,6 +737,17 @@ public struct CoveredCall {
     public bool     structLiteral
 }
 
+/// A path a null check narrowed (spec §7.2): `local` then `fields`, holding while scope `scope` is open. `ended` is set by
+/// the first statement that could have changed it, `end` and `endedBy` say where and how (an empty `endedBy` gives no note).
+public struct NonNullPath {
+    public i64           scope
+    public LocalId       local
+    public List<FieldId> fields
+    public bool          ended   = false
+    public TextSpan      end     = TextSpan { start: 0, length: 0 }
+    public string        endedBy = ""
+}
+
 /// The C# `Binder`'s per-body state: the file and function being bound, the scopes, the jump targets
 /// and the narrowing facts. Every field is a T1 handle or a parser type.
 public struct Binder {
@@ -766,8 +777,12 @@ public struct Binder {
     public Map<i64, i64>               pending
     public Map<i64, i64>               constraints
     public Map<i64, i64>               peers
-    /// Locals known to be non-null, and their span start.
-    public List<(i64, LocalId)>        nonNullLocals
+    /// Paths known to be non-null (spec §7.2), in the order they were learned.
+    public List<NonNullPath>           nonNullPaths
+    /// Each read a narrowing gave the non-null type: the read and its `nonNullPaths` index (a loop's back edge checks them).
+    public List<(BExpr, i64)>          narrowedReads  = []
+    /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
+    public Map<BExpr, Related>         narrowingEnds  = []
     public List<(i64, LocalId, Type)>  stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>     errorNarrowed
