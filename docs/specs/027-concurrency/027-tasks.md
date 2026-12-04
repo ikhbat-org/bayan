@@ -216,7 +216,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   flows out of `scope { }`, not out of `scope(cancel:) { }` — after: T38
 
 ## Emitter: `scope`, `spawn`, cancel (plan T6)
-- [ ] T54 Evented entry — files: `src/emitter/cprint/program.byn` (`int main`, line 225) — covers: R12, R13 — done
+- [x] T54 Evented entry — files: `src/emitter/cprint/program.byn` (`int main`, line 225) — covers: R12, R13 — done
   when: a program with `suspend` runs `main` under `Io.Evented(workers: 1)`, shown by `run/fiber-yield-interleave`
   (T75); a program without it emits the same C (no `run-c.sha256` line present after T32 changes) — after: T30, T42
 - [ ] T55 `mayCancel` and the cancel status — files: `src/emitter/lowerexpr.byn`, `src/emitter/lctx.byn` — covers:
