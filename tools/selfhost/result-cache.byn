@@ -2761,6 +2761,9 @@ string netAddress(string arg) uses alloc {
 struct TraceJudge {
     bool echo = false
     bool verify = false
+    // a `mkdir` of exactly `<top>/out/test` failed with EEXIST: the run's `Io.createDirectory` before it writes results.json
+    // (src/driver/test.byn:660) on a checkout an earlier run left out/test in (Neon 2026-12-05, option (a) tightened)
+    bool outTestExisted = false
     string part = ""
     string top = ""
     string scratch = ""
@@ -3082,6 +3085,11 @@ bool metadataExcused(ref TraceJudge judge, at string path) uses alloc {
     return path == (Path.directoryName(judge.scratch) ?? "")
 }
 
+/// Whether `path` is exactly `<top>/out/test`, where `bayan test` writes results.json and never reads it back.
+bool outTestPath(ref TraceJudge judge, at string path) uses alloc {
+    return path != "" && judge.top != "" && path == Path.combine(judge.top, "out/test")
+}
+
 /// Whether call `name` follows a final symlink in its first path: an open without O_NOFOLLOW (or O_CREAT with
 /// O_EXCL), an exec, a `chdir`, and the stat family and `access` without AT_SYMLINK_NOFOLLOW (`lstat`, `readlink`,
 /// `unlink`, `mkdir`, `rename` and the links act on the link itself).
@@ -3134,6 +3142,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if result.startsWith("-1 ") {
         observed(ref judge, for: "lookup-failed", at: path, by: false) if error == "ENOENT" && path != ""
+        judge.outTestExisted = true if (name == "mkdir" || name == "mkdirat") && error == "EEXIST" && outTestPath(ref judge, at: path)
         return
     }
     if name == "open" || name == "openat" {
@@ -3183,6 +3192,10 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // a metadata-only call (not readlink) on exactly `<top>/tmp` (scripts/test.sh:76 `mkdir -p`) or exactly the
         // scratch's parent reads no content: no read (020 owner picks 2026-12-03, items 2 and 3)
         return if judge.verify && name != "readlink" && name != "readlinkat" && metadataExcused(ref judge, at: path)
+        // a stat (not access, not readlink) of exactly `<top>/out/test` after its `mkdir` failed with EEXIST is the
+        // existence check that `mkdir` makes; nothing below it is excused (Neon 2026-12-05)
+        let statOnly = name == "stat" || name == "lstat" || name == "newfstatat" || name == "statx"
+        return if judge.verify && statOnly && judge.outTestExisted && outTestPath(ref judge, at: path)
         observed(ref judge, for: "read", at: path, by: own) if path != ""
         return
     }
@@ -6260,6 +6273,28 @@ test "verify still prints UNDECLARED for a failed lookup under tmp/ the run neve
     assert(lines[1] == "bar\tgolden\tprobed tmp/q1293-never/y (missing) outside the declared inputs")
     assert(lines[2] == "UNDECLARED: golden tmp/q1293-old/v read")
     assert(lines[3] == "bar\tgolden\tread tmp/q1293-old/v outside the declared inputs")
+}
+
+test "verify excuses a stat of an existing out/test only after its mkdir failed with EEXIST, and still bars access, a stat without that mkdir, and a read under it (020 T13a)" {
+    let t = traceFixture("t13a-out-test-exists", as: "4242  mkdir(\"out/test\", 0777) = -1 EEXIST (File exists)\n4242  newfstatat(AT_FDCWD, \"out/test\", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0\n4242  openat(AT_FDCWD, \"out/test/results.json.tmp\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\n4242  rename(\"out/test/results.json.tmp\", \"out/test/results.json\") = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    let bare = traceFixture("t13a-out-test-stat", as: "4242  newfstatat(AT_FDCWD, \"out/test\", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0\n")
+    let b = verifyAt(bare, at: ".")
+    print(b.text)
+    assert(b.code == 1)
+    assert(outLines(b.text)[0] == "UNDECLARED: golden out/test read")
+    let access = traceFixture("t13a-out-test-access", as: "4242  mkdir(\"out/test\", 0777) = -1 EEXIST (File exists)\n4242  access(\"out/test\", F_OK) = 0\n")
+    let a = verifyAt(access, at: ".")
+    print(a.text)
+    assert(a.code == 1)
+    assert(outLines(a.text)[0] == "UNDECLARED: golden out/test read")
+    let under = traceFixture("t13a-out-test-under", as: "4242  mkdir(\"out/test\", 0777) = -1 EEXIST (File exists)\n4242  newfstatat(AT_FDCWD, \"out/test/results.json\", {st_mode=S_IFREG|0644, st_size=10, ...}, 0) = 0\n")
+    let u = verifyAt(under, at: ".")
+    print(u.text)
+    assert(u.code == 1)
+    assert(outLines(u.text)[0] == "UNDECLARED: golden out/test/results.json read")
 }
 
 test "verify excuses a failed lookup of out/test the run makes later, and still bars a read under it and a lookup of another out/ path (020 T13a)" {
