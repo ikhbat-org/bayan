@@ -38,6 +38,6 @@ else echo "refuse $b: moved to $tip since the audit"; fi
 
 # 4. act
 if [ $execute = 0 ] || [ $remote = 0 ]; then echo "dry run: ${#del[@]} to delete; rerun with --execute --delete-remote"; exit 0; fi
-for b in "${del[@]}"; do git -C "$repo" push origin --delete "$b"; done
+for b in ${del[@]+"${del[@]}"}; do git -C "$repo" push origin --delete "$b"; done
 git -C "$repo" fetch -q --prune origin
 echo "left on GitHub:"; git -C "$repo" ls-remote --heads origin | cut -f2 | sed 's|refs/heads/|  |'
