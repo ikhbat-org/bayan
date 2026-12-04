@@ -1,0 +1,130 @@
+// Spec 029 T7 (the worker pool of `bayan test`): the worker count, the report of a pooled run against a pool of one, and a worker that dies
+// with a block claimed. The pool runs through `sh`, so the tests that start it are todo on Windows, where a run stays in process (R3).
+
+/// tmp/test-pool/<name> under the working directory, emptied.
+string poolTestDir(string name) uses alloc, fs {
+    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "test-pool"), name)
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    return dir
+}
+
+/// `text` with the seconds of its summary line (the last word of the line that starts with the dot) dropped.
+string poolMasked(string text) uses alloc {
+    var out = StrBuf()
+    for line in text.parts(by: "\n") {
+        var kept = line
+        if line.contains(" passed ") {
+            var cut = line.length
+            while cut > 0 && line[cut - 1..cut] != " " {
+                cut -= 1
+            }
+            kept = line[0..cut]
+        }
+        out.append(kept)
+        out.append("\n")
+    }
+    return out.finish()
+}
+
+/// A package of seven blocks that pass, fail, are pending and time out (the limit is 1 s), `bayan test` of it with `--jobs jobs`.
+GoldenOutcome poolRunFixture(string name, by string jobs, through ref string failure) uses alloc, clock, env, fs, process {
+    let exe = goldenExe(through: ref failure)
+    let dir = poolTestDir(name)
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/pool\", version: \"0.1.0\" }\n")
+    goldenWrite(
+        dir,
+        for: "src/app/a.test.byn",
+        as: "test \"alpha passes\" { assert(1 + 1 == 2) }\ntest \"beta fails\" { assert(1 + 1 == 3) }\ntest \"gamma pending\" { todo(\"later\") }\ntest \"delta spins\" {\n    let t = Io.monotonicNanos()\n    while Io.monotonicNanos() - t < 5000000000 {}\n}\ntest \"epsilon passes\" { assert(true) }\ntest \"zeta fails\" { assert(false) }\ntest \"eta passes\" { assert(2 > 1) }\n",
+    )
+    var env = goldenEnv()
+    env["BAYAN_TEST_TIMEOUT_MS"] = "1000"
+    var args = List<string>()
+    for a in ["test", "--jobs", jobs] {
+        args.append(a)
+    }
+    let outcome = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    deleteWorkDir(dir)
+    return outcome
+}
+
+test "pool: the report of --jobs 4 equals that of --jobs 1, over pass, fail, pending and timed-out blocks" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let one = poolRunFixture("one", by: "1", through: ref failure)
+    let four = poolRunFixture("four", by: "4", through: ref failure)
+    assert(failure == "")
+    assert(one.exitCode == exitTestFailure && four.exitCode == exitTestFailure)
+    assert(one.stdout.contains("3 passed") && one.stdout.contains("3 failed") && one.stdout.contains("1 pending"))
+    assert(one.stdout.contains("timed out after 1 s"))
+    assert(poolMasked(four.stdout) == poolMasked(one.stdout))
+    assert(four.stderr == one.stderr)
+}
+
+test "pool: the worker count is --jobs, or the CPU count capped at 8, and never more than the blocks" {
+    var o = T11Options { path: "." }
+    let blocks = testWorkers(in o, for: 100)
+    let expected = Target.os == "windows" ? 0 : blocks
+    assert(blocks == expected && blocks <= 8 && (Target.os == "windows" || blocks >= 1))
+    o.jobs = 3
+    assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 3))
+    assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
+    assert(testWorkers(in o, for: 0) == 0)
+}
+
+/// The stand-in test executable of a pool: block 1 kills its worker (its parent) at once; every other block prints `ran <index>`.
+string poolStandIn(string dir) uses alloc, fs, process {
+    goldenWrite(dir, for: "stand-in.sh", as: "#!/bin/sh\nif [ \"$2\" = 1 ]; then kill -9 $PPID; exit 0; fi\necho ran $2\n")
+    t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
+    return Path.combine(dir, "stand-in.sh")
+}
+
+test "pool: a worker killed mid-block still writes done-<k>, and its claimed block fails with the exit status" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("killed")
+    let run = Path.combine(dir, "run")
+    let standIn = poolStandIn(dir)
+    let selected: List<i64> = [0, 1, 2]
+    let titles: List<string> = ["a", "b", "c"]
+    testPoolRun(run, by: driver, for: standIn, through: null, as: in selected, from: in titles, to: 2)
+    let first = testPoolOutcome(run, at: 0, as: 2)
+    let second = testPoolOutcome(run, at: 1, as: 2)
+    let third = testPoolOutcome(run, at: 2, as: 2)
+    let finished = Fs.fileExists(Path.combine(run, "finished"))
+    let owner = (Io.readText(Path.combine(run, "claim-1")) catch "").trimmed(from: .end)
+    let status = (Io.readText(Path.combine(run, $"done-{owner}")) catch "").trimmed(from: .end)
+    deleteWorkDir(dir)
+    assert(finished)
+    assert(first.exitCode == 0 && first.stdout == "ran 0\n")
+    assert(third.exitCode == 0 && third.stdout == "ran 2\n")
+    assert(status == "137")
+    assert(second.exitCode == 1)
+    assert(second.stdout == $"test: worker {owner} stopped (exit status 137) while running this block")
+}
+
+test "pool: a block no worker reached fails and says so" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("unreached")
+    let run = Path.combine(dir, "run")
+    let standIn = poolStandIn(dir)
+    // one worker: block 1 kills it, so block 2 is never claimed
+    let selected: List<i64> = [0, 1, 2]
+    let titles: List<string> = ["a", "b", "c"]
+    testPoolRun(run, by: driver, for: standIn, through: null, as: in selected, from: in titles, to: 1)
+    let last = testPoolOutcome(run, at: 2, as: 1)
+    deleteWorkDir(dir)
+    assert(last.exitCode == 1)
+    assert(last.stdout == "test: no worker reached this block (1 workers started)")
+}
