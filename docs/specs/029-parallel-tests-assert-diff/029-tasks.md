@@ -55,14 +55,14 @@ land in separate commits.
   2026-12-03-017 item 5). No other Windows runtime change.
 
 ## Parallel runner
-- [ ] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
+- [x] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
   `test.byn:268-271`; default `min(cpuCount, 8)`; help text — files: `src/driver/test.byn` — covers: R1, R2, R4,
   R10 — done when: the report of `--jobs 4` equals `--jobs 1` (a pool of one) on macOS and Linux, and equals the
   in-process loop's report on wp1 (Windows), on a package with pass/fail/pending/timeout blocks; `--changed`,
   `--only`, `--json` and the coverage merge match a serial run; a worker killed mid-block still writes `done-<k>`,
   and its claimed block is reported failed with the exit status. A worker killed with SIGKILL on macOS leaves its
   timed children until their timeouts end (plan Risks, outside R6); not tested.
-- [ ] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
+- [x] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
 - [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
@@ -75,7 +75,7 @@ land in separate commits.
   nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
   down ended too, decision 2026-12-03-017); the harness starts the driver through
   `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
-- [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
+- [x] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
   `diag/` case for misuse — covers: R8 — done when: serial blocks never overlap another block (timestamps) and run
