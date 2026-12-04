@@ -23,7 +23,7 @@ void sendBlocked(ref Sender<i32> sender) uses suspend, alloc fails ChannelError 
 }
 
 var (sender, receiver) = Channel<i32>.open(capacity: 1)
-sender.send(0)                // fills the buffer, so the child's send parks
+sender.send(0) catch { panic("the buffer has room") }   // fills the buffer, so the child's send parks
 let src = CancelSource()
 scope(cancel: src) {
     spawn sendBlocked(ref sender)

@@ -15,9 +15,10 @@ For every exit of a fiber that owns a running streamed child — normal return, 
 An owner returns without waiting while its child runs:
 
 ```bayan
-{
-    let child = Io.start("sleep", ["60"])   // streamed child handle, never waited on
-    return
+void owner() uses process, suspend, alloc fails IoError {
+    let args: string[1] = ["60"]
+    let child = try Io.start("sleep", args.span)   // streamed child handle, never waited on
+    // returning drops `child`; the child's process tree must be gone before the caller resumes
 }
 ```
 
