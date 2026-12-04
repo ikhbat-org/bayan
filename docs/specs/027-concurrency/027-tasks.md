@@ -219,7 +219,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T54 Evented entry — files: `src/emitter/cprint/program.byn` (`int main`, line 225) — covers: R12, R13 — done
   when: a program with `suspend` runs `main` under `Io.Evented(workers: 1)`, shown by `run/fiber-yield-interleave`
   (T75); a program without it emits the same C (no `run-c.sha256` line present after T32 changes) — after: T30, T42
-- [ ] T55 `mayCancel` and the cancel status — files: `src/emitter/lowerexpr.byn`, `src/emitter/lctx.byn` — covers:
+- [x] T55 `mayCancel` and the cancel status — files: `src/emitter/lowerexpr.byn`, `src/emitter/lctx.byn` — covers:
   R6, R8 — done when: `mayCancel` is the closure over calls of `suspend` and `Fiber.checkCanceled()`; such calls, and
   indirect calls when any `mayCancel` function exists, propagate the status; no `catch` takes it;
   `run/cancel-inferred-suspend` (T67) exercises it — after: T54
@@ -228,14 +228,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `run/scope-collectall-error-set`, `run/scope-task-dropped` (T57–T60) pass — after: T55
 - [ ] T57 `join` case — files: `tests/cases/run/scope-join-string.{byn,stdout}` (new) — covers: R3 — done when: the
   parent reads the child's `string` intact — after: T56
-- [ ] T58 First-failure case — files: `tests/cases/run/scope-first-failure.{byn,stdout}` (new) — covers: R2, R3 —
+- [x] T58 First-failure case — files: `tests/cases/run/scope-first-failure.{byn,stdout}` (new) — covers: R2, R3 —
   done when: the siblings are canceled and the scope fails — after: T56
 - [ ] T59 `.collectAll` cases — files: `tests/cases/run/scope-collectall.{byn,stdout}` (new),
   `tests/cases/run/scope-collectall-error-set.{byn,stdout}` (new) — covers: R3 — done when: two of three finish and
   each `join()` returns its own result; the failure reaches only its `join()` — after: T56
-- [ ] T60 Dropped task case — files: `tests/cases/run/scope-task-dropped.{byn,stdout}` (new) — covers: R3 — done
+- [x] T60 Dropped task case — files: `tests/cases/run/scope-task-dropped.{byn,stdout}` (new) — covers: R3 — done
   when: the child runs to the scope's end and its failure fails the scope — after: T40, T56
-- [ ] T61 Scope exits — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-return-cancels.{byn,stdout}` (new)
+- [x] T61 Scope exits — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-return-cancels.{byn,stdout}` (new)
   — covers: R2 — done when: a `return` from a scope with two running children cancels both and they have ended
   before the function returns — after: T56
 - [ ] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
