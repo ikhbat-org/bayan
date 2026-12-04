@@ -2025,8 +2025,11 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
             blocks.append(nodeSpan(in c, for: node))
-        } else if k == .whileStmt || k == .forStmt {
+        } else if k == .whileStmt || k == .doWhile {
             loops.append(nodeSpan(in c, for: node))
+        } else if k == .forStmt {
+            // The iterable runs once, before any task exists: the loop is its body.
+            loops.append(nodeSpan(in c, for: c.bFors[i].body))
         }
     }
     // What the body modifies or moves structurally (`items.append(1)`, a write through a `ref` argument).
