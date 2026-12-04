@@ -254,3 +254,5 @@ bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0; rc=1 only from 
 | tmp/w/bayan-stage1 read | 1 per shard | harness | as in the 142c9c0628 table: the chain built into tmp/w |
 | tmp/output missing | 1 per shard | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a golden run |
 | tmp/style-cache missing | 1 (2/8) | declared, absence-keyed | the same cleanup loop |
+| tmp/scaffold missing | 1 (4/8) | declared, absence-keyed | the same cleanup loop (golden.byn:1283; the scaffold cases make tmp/scaffold/new-<layout>, :2418) |
+| out/test read | 1 (4/8) | open, asked Neon | test.byn:660 `mkdir` gets EEXIST and stats the existing directory, because golden 2/8 ran earlier in the same clone and left out/test behind; in a fresh checkout it is probed-then-created, which is excused. Options: excuse a stat of an existing out/test directory the run then writes into, or key on it as an input row (results.json changes on every run, so the key churns on a developer checkout) |
