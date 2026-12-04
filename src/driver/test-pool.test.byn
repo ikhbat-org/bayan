@@ -219,7 +219,9 @@ test "pool: a block no worker reached fails and says so" {
     let last = testPoolOutcome(run, at: 2, as: 1)
     deleteWorkDir(dir)
     assert(setup == "" && last.exitCode == 1)
-    assert(last.stdout == "test: no worker reached this block (1 workers started)")
+    // where the shell reports the SIGKILL (Linux `sh` prints "Killed"), the worker's stderr follows the first line
+    let head = "test: no worker reached this block (1 workers started)"
+    assert(last.stdout == head || last.stdout.startsWith($"{head}\nworker 0 exited with status 137:\n"))
 }
 
 test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
