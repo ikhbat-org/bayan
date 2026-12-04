@@ -211,6 +211,22 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ let x� = 1
     │   │      -
 
+error BYN1082: `#:io threaded` is now `#:io evented`
+  --> <repo>/tests/cases/lex/bom-shebang.byn:2:1
+
+  2 │ #:io threaded
+    │ ^^^^^^^^^^^^^ the input form
+    │
+  help: write `#:io evented`
+
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+  --> <repo>/tests/cases/lex/bom-shebang.byn:2:1
+
+  2 │ #:io threaded
+    │ ^^^^^^^^^^^^^ not in the entry file
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements
+
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tests/cases/lex/chars.byn:1:1
 
@@ -516,6 +532,22 @@ error BYN0012: `select` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
+error BYN1082: `#:io threaded` is now `#:io evented`
+  --> <repo>/tests/cases/lex/shebang.byn:2:1
+
+  2 │ #:io threaded
+    │ ^^^^^^^^^^^^^ the input form
+    │
+  help: write `#:io evented`
+
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+  --> <repo>/tests/cases/lex/shebang.byn:2:1
+
+  2 │ #:io threaded
+    │ ^^^^^^^^^^^^^ not in the entry file
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements
+
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tests/cases/lex/strings.byn:1:1
 
@@ -601,5 +633,5 @@ error BYN0004: unterminated block comment
     │
   help: close it with `*/`
 
-✗ build failed: 73 errors, 1 warning
+✗ build failed: 77 errors, 1 warning
   explain: bayan explain BYN0007

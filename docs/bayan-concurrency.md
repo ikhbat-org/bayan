@@ -1,6 +1,6 @@
 # Bayān — Concurrency design
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.4-dev (matches `bayan --version`)
 
 Nov 1, 2026 · Confirmed design, to be specced in round 4 and implemented in v0.2. Nothing here changes 010–013.
 
@@ -424,7 +424,7 @@ User decisions 2026-11-04 (review rows C4, C16–C19). The round-4 revision make
 | --- | --- | --- |
 | §13.1 table (:1537-1543) | Drop `Io.Threaded`. `Io.Evented(workers: .perCore \| n)` is the server default; `bayan run` and scripts use `Io.Evented(workers: 1)`. `Io.Blocking` and `Io.Simulated` stay. | C16 |
 | §13.1 (:1545) | Keep "Libraries never choose an implementation". `#:io evented` / `#:io blocking` are the script overrides | C16 |
-| §13.1, new | `Io.Blocking` runs `spawn` children in order, inline. A child that would wait on something only a later sibling can provide (a channel receive, a join) is a runtime panic naming both, never a silent hang. | C16 |
+| §13.1, new | `Io.Blocking` runs `spawn` children in order, inline. A child that would wait on something only a later sibling can provide (a channel receive, a join) is a runtime panic naming the blocked fiber and the operation it waits on (`panic: fiber `{name}` ({file}:{line}) waits on `{operation}`, which no running fiber can complete`; spec 027 D7, revision 0027), never a silent hang. | C16 |
 | §13.1, new | `workers: .compute` under `Io.Evented` is a separate pool from the I/O workers: default size one thread per core. New `package.byn` block `workers: Workers { io, compute, blocking }` (defaults `.perCore`, `.perCore`, 64, the last provisional until Sūq measures it); code may override any (`Io.Evented(workers: n)` overrides `io`) (I15). Under `Io.Blocking` and `Io.Simulated` it runs inline. | C16 |
 | §13.2 (:1547-1564) | Replace `async`/`await`/`Future` with `scope`/`spawn`/`join()` (C1). Remove "`Canceled` is in every I/O error set" (:1551); cancellation is an unwind, not an error value. Replace `provide timeout:` with `scope(timeout:)`/`until:`, and `context.checkDeadline()` with `Fiber.checkCanceled()`. | C1, C4 |
 | §13.2, new | `shield(timeout: d) { }` is the one uncancelable region (default 5s); every `defer` body runs as one. At timeout the region is canceled: a pending cancel continues, otherwise `DeadlineError.exceeded`. Nested shields are capped by the outer one; a `defer`'s implicit shield is a grace period that counts while a cancel is pending during the body (not on a panic unwind) and never adds an error. `scope(timeout:)`/`until:` expiry fails the scope with `DeadlineError.exceeded` (new `union error DeadlineError { exceeded }`): a child's earlier failure wins, the set includes it only when `timeout:`/`until:` is given. Remove :1559 ("Expiry fails the suspended operation with `TimeoutError`"). | C4 |
@@ -433,6 +433,6 @@ User decisions 2026-11-04 (review rows C4, C16–C19). The round-4 revision make
 | §13.4 (:1568-1575) | Keep the guard rule. Add `unlock(move this)` as the one early release. No `Mutex.with`. | C19 |
 | §13.5 (:1580) | Replace the `unsafe` marker with `@sendable because "…"` (non-empty reason). | C17 |
 | §13.5 (:1582) | Remove `Io.offload(op)`; `scope(workers: .compute)` replaces it. | C18 |
-| §21 (:2279), §23 (:2379, :2383) | `bayan new --script` writes `#:io evented`, not `#:io threaded`; the script default `Io` is `Evented(workers: 1)`. | C16 |
+| §21 (:2279), §23 (:2379, :2383) | `bayan new --script` writes no `#:io` line (not `#:io threaded`, not `#:io evented`); the script default `Io` is `Evented(workers: 1)` (spec 027 R12, revision 0027). | C16 |
 | Appendix A | `scope`/`spawn` replaces `async`/`await` (C1, decision 2026-11-04). | C1 |
 

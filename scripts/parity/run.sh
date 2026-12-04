@@ -58,6 +58,8 @@ same_files() {
 }
 
 scratch="${BAYAN_PARITY_DIR:-$root/tmp/parity}/$tool"
+# Absolute, so GIT_CEILING_DIRECTORIES below holds: git ignores a relative ceiling.
+case "$scratch" in /*) ;; *) scratch="$PWD/$scratch" ;; esac
 bad=0; n=0
 for c in "${cases[@]}"; do
   case "$c" in ""|.|..|*/*) echo "FAIL $tool/$c: bad case name"; bad=1; continue ;; esac
@@ -65,6 +67,9 @@ for c in "${cases[@]}"; do
   n=$((n+1))
   work="$scratch/$c/work"; got="$scratch/$c/got"
   rm -rf "${scratch:?}/$c"; mkdir -p "$work" "$got"
+  # git in a cli-* work dir never walks up to the checkout's .git (020 wp1 undeclared); the other tools' originals find
+  # the checkout through git (review-brief reads scripts/selfhost/specs.tsv at `rev-parse --show-toplevel`)
+  case "$tool" in cli-*) export GIT_CEILING_DIRECTORIES="$scratch/$c" ;; esac
   [ -d "$case_dir/in" ] && cp -R "$case_dir/in/." "$work/"
   [ -d "$work/bin" ] && chmod +x "$work/bin"/*  # stubs, whatever mode the checkout gave them
   argv=()

@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
-Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0026
+Version: 0.4.4-dev (matches `bayan --version`)
+Revisions applied: 0001–0027
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -55,7 +55,7 @@ Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively c
 | Naming | Types `PascalCase`; everything else `camelCase`. Casing encodes part of speech (§5). |
 | Derivation | A closed set of patterns derives forms (`tryX`, `xInto`, `xOp`, `T.Builder`, …). |
 | Generics | C# syntax, constraints checked at definition, monomorphized. |
-| Async | Colorless: no `async` on declarations. Round 4 replaces call-site `async`/`await` with `scope`/`spawn` (user decision 2026-11-04, revision 0019); I/O through `context.Io`. |
+| Async | Colorless: no `async` on declarations. Fibers start with `spawn` inside a `scope` block, which waits for all of them; `Io.Evented(workers: 1)`, `Io.Blocking` and `Io.Simulated` run them; I/O through `context.Io` (§13; not in 0.4). (rev 0027) |
 | Comptime | Ordinary Bayan run at compile time by the interpreter; deterministic and sandboxed. |
 | Modules | A directory is a module. `import`. No cycles. Default visibility: module. |
 | Safety | No undefined behavior outside `unsafe`. Taint tracking, `Secret<T>`, capability declarations. |
@@ -117,13 +117,13 @@ The declaration-only keywords `error unit distinct open extensible type effect l
 
 **Errors & effects:** `fails fail try catch never requires uses because`
 
-**Concurrency:** `async await`
+**Concurrency:** `async await` stay reserved and are not Bayān: in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()` (§13.8; not in 0.4: 0.4 reports BYN0012). The concurrency words `scope`, `shield`, `spawn` and `canceling` are contextual (below). (rev 0027)
 
 **Expressions:** `is and or not except with move ref out this null true false comptime checked`
 
 **Tests:** `test property fuzz model assert`
 
-**Contextual words** (keywords only in one position, names everywhere else): `failing`, `panicking` after `defer` (§7.6); `unlikely`, `never` after `if` (§7.2); `it` inside a lambda argument (§3.16) and a `requires` clause (§7.9); `bench`, `measure` in benchmarks (§20); `states` at the start of a member declaration when followed by `{`, and `becomes` after a parameter list (§3.17); `pattern` after `=` in a `const` declaration (§6.5); the effect names `alloc suspend net fs clock random env process console` inside a `uses` clause (§14); `rest` before a parameter's type (§8, §10); `expects` after a parameter list (§2.5, §7.9); `when` after a `switch` arm pattern (§6.5). The particles `from to until through at by for as` (§10) are labels, not keywords; `for` and `as` stay reserved and are allowed only in label position (`for:`). The C# primitive names `sbyte byte short ushort int uint long ulong nint nuint float double` are reserved in every project, whatever its `style.primitives` (§3.1).
+**Contextual words** (keywords only in one position, names everywhere else): `failing`, `panicking`, `canceling` after `defer` (§7.6); `scope`, `shield` at the start of a statement when followed by `{` or `( … ) {`, and `spawn` before a name on the same line (§13; not in 0.4); `unlikely`, `never` after `if` (§7.2); `it` inside a lambda argument (§3.16) and a `requires` clause (§7.9); `bench`, `measure` in benchmarks (§20); `states` at the start of a member declaration when followed by `{`, and `becomes` after a parameter list (§3.17); `pattern` after `=` in a `const` declaration (§6.5); the effect names `alloc suspend net fs clock random env process console` inside a `uses` clause (§14); `rest` before a parameter's type (§8, §10); `expects` after a parameter list (§2.5, §7.9); `when` after a `switch` arm pattern (§6.5). The particles `from to until through at by for as` (§10) are labels, not keywords; `for` and `as` stay reserved and are allowed only in label position (`for:`). The C# primitive names `sbyte byte short ushort int uint long ulong nint nuint float double` are reserved in every project, whatever its `style.primitives` (§3.1).
 
 **Reserved (no meaning yet; may not be used as identifiers):** `actor macro select` (`ensures` is unreserved and `Gc`/`gc` are gone: no GC tier, revision 0019, round-4 batch 1; `law`, for v0.2 laws, and `effect`, for effect aliases (§14), left this list for the contextual declaration keywords; `become` left it for typestate, §3.17)
 
@@ -787,7 +787,7 @@ Users may create roots, never patterns. Derived members are generated only when 
 - **States** (§3.17) are participles or adjectives and are exempt from the `-ed` copy-pattern rule, which applies only to members.
 - **Events** (§16) are named for what happened: a past participle (`placed`, `changed`) or an adjective (`low`). The `on` prefix (`onChange`, `onPaid`) is rejected, and so is any stored function field named with it: a member is named with a verb or a noun, a stored function field with a noun for its role (`handler`, `pricer`, `formatter`), and subscribing is spelled `subscribe(by:)` (BYN5010, plan).
 - **Particle words are not member names.** `at(k)`, `to(x)`, `by(f)` fail the grammar check; members are verbs or nouns (BYN5009).
-- **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5009).
+- **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5009). Beside `copy()`, an independent value, `share()` makes another handle to the same shared thing: `sender.share()` is a second `Sender<T>` for the same channel (§13.6; not in 0.4). (rev 0027)
 - **Nouns with no arguments are properties** (`x.abs`, `v.magnitude`, `rows.isEmpty`); with arguments or type arguments they are calls (`x.pow(2)`, `t.floor<Seconds>()`). A generic member stays a call when its type argument is inferred (`let s: Seconds = t.floor()`). A noun member that needs `ref this` is a call (`xs.mutableSpan()`), because mutable access must be visible at the call site. Static factories keep `from` (`T.fromJson(…)`, `T.tryFrom(x)`, `fromBounds(start, until:)`): a factory names the source a `T` is built from.
 - **Math vocabulary is a documented naming exemption** (a naming rule, not a synonym): `abs`, `sign`, `sqrt`, `cbrt`, `pow`, `exp`, `ln`, `log2`, `log10`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `radians`, `degrees`. There is no `log` member: `log` is the logging verb.
 - **No abbreviations** applies to tools as well: the formatter is `bayan format` (§21.2).
@@ -1250,10 +1250,11 @@ defer panicking (p) log($"{p}", as: .error)   // panic in progress
 
 - A `unique` value is cleaned up exactly once when its single owner goes away; there is no `using` for disposal.
 - `defer stmt` runs at scope exit, always.
-- `defer failing stmt` / `defer failing (e) { … }` runs only when the function exits by failing; it is allowed only in functions that `fails`. It also runs on fiber cancellation (not in 0.4: no fibers).
+- `defer failing stmt` / `defer failing (e) { … }` runs only when the function exits by failing; it is allowed only in functions that `fails`. Bare `defer failing stmt` also runs on fiber cancellation; `defer failing (e) { … }` runs only on failure, because cancellation has no error value (§13.3; not in 0.4).
+- `defer canceling stmt` runs only when the fiber is canceled (§13.3), and is allowed in functions that do not fail; BYN2606's help for a bare `defer failing` in such a function points to it (not in 0.4). A `defer` body that can suspend runs as an implicit `shield` (§13.4). (rev 0027)
 - `defer panicking stmt` / `defer panicking (p) { … }` runs only while a panic is in progress, and is allowed anywhere.
 - A postfix modifier on a deferred statement is evaluated once, when the `defer` is **registered**, and its value is captured, the same rule as for any `if`/`unless` modifier (§7.3): in `defer failing tx.rollback() unless dryRun`, a later change to `dryRun` has no effect. To decide at exit, test inside the body: `defer { if dryRun { … } }`.
-- `failing` and `panicking` are contextual words, valid only after `defer`. Future statement modifiers follow the same ḥāl rule: head verb, then a participle.
+- `failing`, `panicking` and `canceling` are contextual words, valid only after `defer`. Future statement modifiers follow the same ḥāl rule: head verb, then a participle.
 - All run in reverse registration order. Bodies **cannot fail** (no `try`).
 - **On a panic, only `defer panicking` handlers run** (innermost first); plain `defer` and `defer failing` do not, because a panic aborts without unwinding. Order: the panicking fiber's `defer panicking` handlers, then `Panic.handler`, then the default trace, then abort. The test runner is its own entry point with its own handler (it fails the test).
 - **Panic handler bodies are restricted:** no `alloc` or `suspend` effect (§14; logging is ambient); no `try`; they read only `let` bindings and parameters; they write only to panic-safe sinks (stderr, panic-safe log sinks). `return`, `break` and assignment are errors ("panic handlers can't recover").
@@ -1275,7 +1276,7 @@ void main() {
 - Allowed only as the **first statement of the entry method**, at most once; libraries cannot set it. Anywhere else is a compile error. Same body restrictions as `defer panicking`.
 - The handler's bound is `uses console`: it may write to stderr (`print(p, to: .stderr)`; `Stderr.write` stays as the raw, unformatted writer), and it may not allocate, suspend or do other I/O. This is round 2's "implicitly `noalloc` and `nosuspend`" expressed as effects.
 - In 0.3 the hook takes a named function `void f(Panic p)` (`Panic.handler = onCrash`); the lambda form needs §3.16 (not in 0.4).
-- Fiber isolation on panic is deferred.
+- A panic in any fiber aborts the process; no `scope` catches a fiber's panic (§13.8; not in 0.4). (rev 0027)
 
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
 
@@ -1286,7 +1287,7 @@ void main() {
 > Round 3 §19: capturing the modifier at registration means the cleanup decision matches the state the scope was entered with.
 
 ### 7.7 `provide` and `context` (partial in 0.4: only the `allocator` handler; the other handlers get BYN2022)
-`provide allocator: arena, io: Io.evented() { … }` (`io:`: not in 0.x, §13) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6006).
+`provide allocator: arena, io: Io.Evented(workers: 1) { … }` (`io:`: not in 0.4, §13.1) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6006).
 
 ```csharp
 let net = FakeNet(label)
@@ -1299,7 +1300,7 @@ let logs = LogRecorder()
 provide log: logs { … }
 ```
 
-- Handler names are the effects `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, plus `log`; any other name is BYN6007, and `suspend` has no handler.
+- Handler names are the effects `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, plus `log` and `io` (the `Io` implementation, §13.1; not in 0.4); any other name is BYN6007, and `suspend` has no handler. (rev 0027)
 - Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
 - The test runner provides `console` per test as a capture buffer; output is shown when a test fails, or always with `bayan test --verbose`.
 
@@ -1421,7 +1422,8 @@ let resp = signUp(form) catch switch {
 - Variants are namespaced by their set (`EmailError.invalid` ≠ `UrlError.invalid`); an ambiguous `.invalid` is an error.
 - Call sites: `try f()` propagates; `f() catch value`; `f() catch return …`; `f() catch switch { … }` (exhaustive; each arm is a pattern over the error union and binds its own name, `DbError e => …`); `f() catch (Set.variant) …` handles some and propagates the rest (which must appear in the caller's `fails`). There is no `catch (e)`.
 - `f() catch { … }` runs a block when `f` fails. On a `void` call the block may complete normally. When `f` returns a value, the block has no value to give, so it must not complete normally: it ends in `return`, `break`, `continue`, a panic or another `never` expression (`let n = parse(s) catch { return -1 }`), and a block that can fall through is BYN2611. A brace body of comma-separated `name: value` fields is a target-typed struct literal, not a block: `f() catch { x: 1 }` gives that struct value. `catch {}` is an empty block, so an empty struct handler names its type: `f() catch P{}`.
-- Built-in error sets, numbered first in declaration order: `IoError`, which is extensible (§3.13) (codes 1–11; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Duration after, string stdout, string stderr)` 11), `Utf8Error` (`invalidSequence`, code 12, from `string(bytes)`, §3.2) and `ParseError` (`badDigit` 13, `overflow` 14); user error variants are numbered from 15.
+- Built-in error sets, numbered first in declaration order: `IoError`, which is extensible (§3.13) (codes 1–13; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Duration after, string stdout, string stderr)` 11, `closed` 12 and `lineTooLong(i64 limit)` 13, §13.7), `Utf8Error` (`invalidSequence`, code 14, from `string(bytes)`, §3.2), `ParseError` (`badDigit` 15, `overflow` 16), `DeadlineError` (`exceeded` 17, §13.2) and `ChannelError` (`closed` 18, §13.6); user error variants are numbered from 19. The numbers are not part of the language. (not in 0.4: 0.4 numbers `IoError` 1–11, `Utf8Error` 12, `ParseError` 13–14 and user variants from 15.) (rev 0027)
+- **Cancellation is not an error** (§13.3): it is in no `fails` list, and no `catch` handles it; it passes through to the canceled scope's boundary (not in 0.4).
 - The number of an error case is not part of the language: no expression reads it, it is not the process exit code, and it may differ between two compiler versions; adding a case to a built-in set shifts every later number. What is promised: case names, payload shapes, and the exit code given by `@exitCode` (1 when absent). C code that links the runtime uses the `BYN_IO_*` names from `bayan-rt.h` with the runtime of the same compiler version, and `BYN_RUNTIME_VERSION` is bumped by every change that moves a built-in code.
 - Payloads: `union error ParseError` with cases `badDigit(Bytes at)` and `overflow`, one per line (§3.14).
 - **`try` covers the entire expression to its right**, down to the lowest-precedence operator. Applying it to a sub-expression requires parentheses (`(try f()) + g()`); the diagnostic suggests where (BYN1054).
@@ -1457,6 +1459,7 @@ let resp = signUp(form) catch switch {
 | HTTP request | Per-request `Arena`, with a memory cap (default 16 MiB) |
 | Script | Never-freed `Arena` |
 | Test | `General`, leak-checking (a leak fails the test) |
+| Spawned child (§13.2) | The child's own child `Arena`, freed when the child ends; its result or error payload is copied into the parent's allocator (not in 0.4) |
 
 ### 9.3 Ownership
 `unique` types move with `move` and are disposed exactly once. Using a moved value is a compile error.
@@ -1480,7 +1483,7 @@ let resp = signUp(form) catch switch {
 7. Literals and `const` data are static and may go anywhere.
 8. **A borrow stored in a struct field binds the struct to the referent's region.** A struct that holds a reference (a `Span<T>`, a `ReadOnlySpan<T>`, a borrowed field) never outlives the referent, cannot be returned past its owner, and its owner cannot be modified while it is alive (rules 3 and 5). `Rows<T>`, `Subscription` and the span views rely on this.
    - A struct holding a mutable reference (`Span<T>`, a `ref` field) is implicitly `unique` (§3.11): it cannot be copied, so two mutable aliases cannot exist. Copying one is the use-after-move error of any `unique` value. Read-only references (`ReadOnlySpan<T>`) copy freely.
-   - A struct holding a reference cannot be passed to a fiber that may outlive the referent (BYN3217); within a structured scope that ends first (`docs/bayan-concurrency.md`, not in 0.x), it can.
+   - Fibers (§13.2; not in 0.4): a `Task<T>` borrows its `scope`, so it cannot be stored or returned past it. A child may borrow the parent's locals until its task is joined or the scope ends, because no child outlives its scope; while it holds the borrow, rules 3 and 5 apply to the parent and siblings (BYN3220, BYN3004, BYN3006). A channel item may not hold a reference in phase 1 (BYN3217, §13.6). (rev 0027)
 
 > Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN2115.
 
@@ -1711,9 +1714,108 @@ Packages reserve a code prefix in `package.byn`; the registry enforces uniquenes
 
 ---
 
-## 13. Concurrency (not in 0.x)
+## 13. Concurrency (not in 0.4)
 
-0.x programs are single-threaded: there is no `async`/`await`, `Io` implementation choice, fiber, thread or task, and `async` and `await` stay reserved words. The planned design, `scope`/`spawn` with `scope(timeout:)` deadlines (user decision 2026-11-04, revision 0019), is `docs/bayan-concurrency.md`. That document is a design, not normative text; a later revision turns it into this section. (rev 0023)
+Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and the block does not end until every fiber it started has ended. Fibers are colorless: a function that waits on I/O, a timer or another fiber has the `suspend` effect (§14) and is called like any other. This section is phase 1, planned for 0.5.0: one worker thread runs many fibers. Several workers (`Io.Evented(workers: .perCore)`), sendable and shareable types, `scope(workers: .compute)`, `Mutex`, `AsyncMutex`, `Arc<T>`, `@threadLocal` and `@blocking` externs are phases 2 and 3, each with its own revision; `docs/bayan-concurrency.md` is their design. The compiler's own source uses none of this section. (rev 0027)
+
+### 13.1 `Io` implementations
+
+| `Io` | Runs fibers |
+|---|---|
+| `Io.Evented(workers: 1)` | On one worker thread with an event loop; a parked fiber keeps its stack and the worker runs another |
+| `Io.Blocking` | Inline, in order; every wait blocks the thread |
+| `Io.Simulated` | On a deterministic single-threaded scheduler with a virtual clock, for tests (§20) |
+
+- **Every entry point uses `Io.Evented(workers: 1)`:** `bayan run`, a built program's `main` and scripts. A constant `workers:` other than 1 is BYN6013; another value traps. There is no `Io.Threaded`.
+- **A script chooses with one `#:io` line in its entry file:** `#:io evented` or `#:io blocking`. `#:io threaded` is an input form for `#:io evented` (BYN1082); any other word is BYN1083; a `#:io` line in any other file, or a second one in the entry file, is BYN1084. Libraries never choose an `Io`.
+- **`provide io: X { … }`** runs its block under `X` (§14).
+- **`Io.Blocking`** runs each `spawn` child inline, in order. A wait on another fiber (a channel, `join`, the `limit:` cap) that cannot complete panics at once instead of hanging, naming the blocked fiber and its operation:
+
+  ```text
+  panic: fiber `{name}` ({file}:{line}) waits on `{operation}`, which no running fiber can complete
+  ```
+
+  A wait on the operating system (stdin, a child's pipes) blocks the thread; a deadlock through one is not detected.
+- **`Io.Simulated`** panics with the same text when every fiber is parked and no timer is pending. `Uptime.now()`, deadlines and `Fiber.sleep` read its virtual clock. It refuses `Io.start`, `Io.stdin.read(max:)` and `Io.stdin.readLine(max:)` with `IoError.unsupported`; the blocking `Io.run`, `Io.runBatch` and stdin reads of §15.1 work as without it.
+
+### 13.2 `scope`, `spawn` and `join`
+
+```csharp
+public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails ApiError, DeadlineError {
+    scope(timeout: 2s) {
+        var user = spawn fetchUser(id)
+        var orders = spawn countOrders(id)
+        return (try user.join(), try orders.join())
+    }
+}
+```
+
+- **`scope`, `shield` and `spawn` are contextual keywords** (§2.4). `spawn` outside a `scope` block is BYN6009.
+- **A `scope` is a block, not a closure:** `return`, `break`, `continue` and `try` keep their meaning. Leaving the block early cancels its unfinished children and waits for all of them. Definite assignment flows out of the block, except from a scope with `cancel:` (§13.3).
+- **`spawn f(…)` returns a `unique` `Task<T>`** that borrows its scope, so it cannot be stored or returned past it (§9.4 rule 8). `join(move this)` returns the child's value or propagates its failure. A bare `spawn f(…)` statement is allowed whatever `T` is (no BYN3201). A `Task<T>` dropped without `join()` cancels nothing: its child runs until it ends or the scope ends.
+- **Children may borrow the parent's locals.** While a child holds `ref` to a local (an argument, or the receiver of `spawn obj.method()`), neither the parent nor a sibling may use it (BYN3220; BYN3006 for a move). While a child holds a read-only borrow, neither may mutate it (BYN3004). A spawn that borrows a local of a block nested inside the scope is BYN3002. Each of these carries a help line about the task. A child's borrow lasts until its task is joined or the scope ends.
+- **Each child allocates its temporaries from its own child arena** (§9.2), freed when the child ends; its result or error payload is copied into the parent's allocator when it ends.
+- **Failure policy.** By default the first child failure, joined or not, cancels the siblings and fails the scope; the scope's error set is the union of its body's and its children's. With `policy: .collectAll` no sibling is canceled, each `join()` returns its own result, a child failure does not fail the scope, and the scope's set is its body's; a bare `spawn` of a function that can fail is then BYN6010, because its failure would be lost.
+- **Options** (all optional, any order):
+
+  | Option | Type | Effect |
+  |---|---|---|
+  | `limit:` | `i64` | At most `n` children run at once; `spawn` parks the parent at the cap. A constant below 1 is BYN6011; a value below 1 traps |
+  | `timeout:` | `Duration` | Cancels the scope after `d` and fails it with `DeadlineError.exceeded`; `d <= 0` cancels at once |
+  | `until:` | `Uptime` | As `timeout:`, at `t`; a `t` already past cancels at once |
+  | `policy:` | `.collectAll` | As above |
+  | `cancel:` | `CancelSource` | Attaches a source (§13.3) |
+
+  `union error DeadlineError { exceeded }` is in the scope's set only when `timeout:` or `until:` is given; neither needs `clock`. With both, the earlier deadline wins. A child's failure before the deadline wins over it. With `cancel:` and a deadline, whichever comes first decides: a source cancel ends the scope normally, the deadline fails it with `DeadlineError.exceeded`.
+
+### 13.3 Cancellation
+
+- **Cancellation unwinds a fiber at its next suspend point,** running `defer`, bare `defer failing` and `defer canceling` bodies in reverse registration order (§7.6). `defer failing (e) { … }` runs only on failure, never on cancellation. A scope cancels its children by canceling each of them.
+- **Cancellation is not an error value:** it is in no `fails` list and passes through every `catch`. Only the boundary of the canceled scope ends the unwind: there control continues after the block, or the scope fails with `DeadlineError.exceeded` when a deadline canceled it.
+- **`CancelSource()`** (`uses alloc`) makes a source; copies of it share one source, so a request table can hold one while its scope runs. `scope(cancel: src) { … }` attaches it. `src.cancel()` cancels that scope, its body and its children, without failing it or affecting any other scope, and control continues after the block; a local first assigned inside the block is therefore not definitely assigned after it. `src.isCanceled` says a cancel was requested, not that the block was cut short: code that needs the block's result assigns a `T?` local inside and tests it.
+- A source may be canceled before, during or after its scope; after, it does nothing. A canceled source stays canceled: attaching it to another `scope(cancel:)` cancels that scope at once. A cancel of an enclosing scope pending at the same time continues outward.
+
+### 13.4 `shield`
+
+- **`shield(timeout: d) { … }`** (default `5s`) delays a pending cancel until its block ends; an explicit `shield` always has `DeadlineError` in its error set. At timeout its region is canceled: a pending cancel continues outward, otherwise the shield fails with `DeadlineError.exceeded`. A nested shield is capped at the enclosing one's remaining time.
+- **Every `defer` body runs as an implicit shield** (default `5s`) whose timeout counts only while a cancel is pending, so a cancel arriving mid-body gets the full grace. It never adds `DeadlineError`, and a panic unwind gets no grace. When a body's grace runs out, the rest of that body is abandoned and the next `defer` runs with its own.
+
+### 13.5 `Fiber`
+
+- `Fiber.yieldNow()` and `Fiber.sleep(for: d)` (a `Duration`) are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing; it has no effect.
+- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, the reads and writes of §13.7 and dropping a running `Child`. Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
+
+### 13.6 Channels
+
+```csharp
+var (sender, receiver) = Channel<Job>.open(capacity: 64)
+scope {
+    spawn produce(move sender)
+    while let job = receiver.receive() { handle(job) }
+}
+```
+
+- **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6011; a value below 1 traps.
+- **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does.
+- **`send(value)`** parks when the channel is full and fails `ChannelError.closed` when the receiver is gone (`union error ChannelError { closed }`).
+- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). In phase 1, `T` may not hold a borrowed reference (BYN3217).
+- Both are suspend points that unwind on cancel.
+
+### 13.7 Child processes and stdin
+
+- **`Io.start(program, args:, directory:, env:)`** (`uses process, suspend, alloc`, `fails IoError`) starts a child and returns a `unique` `Child` while it runs. It keeps `Io.run`'s rules (§15.1): no shell, `.bat`/`.cmd` refused on Windows, the parent's `PATH` and working directory for lookup, and an `Untrusted<T>` argument is BYN2786. The child starts with default signal dispositions and an empty signal mask, whatever the parent ignores or blocks.
+- **`child.takeStdin()`, `takeStdout()` and `takeStderr()`** split off a `unique` `ChildStdin` or `ChildReader`, once each (a second call returns `null`), so separate fibers write and read at once. A single reader uses `child.read(max:)`, which returns the next chunk of stdout or stderr, whichever is ready, and cannot deadlock on a full pipe.
+- **Line reads have a required byte cap:** `readLine(max:)` returns the line without its `\n` or `\r\n`, fails `IoError.lineTooLong` past `max:` and `IoError.invalidUtf8` on a line that is not UTF-8. Chunk reads return raw bytes. Every read returns `Untrusted<…>` and `null` at EOF; `max:` below 1 traps.
+- **`ChildStdin.write`** parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError.closed` once the child closed its stdin. `close(move this)` or dropping it signals EOF.
+- **`child.wait(move this)`** closes an untaken stdin, then returns the exit code or fails `IoError.signaled` with empty strings.
+- **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills its process tree (process group on POSIX, Job object on Windows) and waits a bounded time for it before the owner continues.
+- **`Io.stdin.read(max:)` and `Io.stdin.readLine(max:)`** (`uses console, suspend, alloc`) return the bytes or line available without waiting for EOF; under `Io.Evented` one fiber waits on stdin while others run. Whether the chunk reads allocate (`read(max:)`) or fill a caller-owned buffer is an open owner decision (spec 027 plan, Needs decision 2); the shape here is provisional. No read sets `O_NONBLOCK` on file descriptors 0–2. Writes to stdout and stderr stay blocking.
+
+### 13.8 Panics, abort and `wasm32`
+
+- **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child's process tree before exiting.
+- **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
+- **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
 
 ---
 
@@ -1733,7 +1835,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   | Effect | Covers |
   |---|---|
   | `alloc` | Heap allocation |
-  | `suspend` | Parking the current fiber (waiting on I/O or a timer); the effect is checked, fiber parking is not in 0.x (§13) |
+  | `suspend` | Parking the current fiber (waiting on I/O, a timer or another fiber): `scope`, `join`, channels, `Fiber.yieldNow`, `Fiber.sleep`, child processes and incremental stdin reads (§13.5); the effect is checked, fiber parking is not in 0.4 |
   | `net` | Any socket: TCP, UDP, Unix domain sockets, named pipes |
   | `fs` | Files and directories |
   | `clock` | Reading the time |
@@ -1778,7 +1880,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   ```
 
   `print` is program output, not diagnostics: it `uses console`.
-- **Handlers use `provide`** (partial in 0.4: only `alloc` and `allocator`; the other handlers get BYN2022)**;** `context` remains only the value (`context.Io`). Handler names are the effects plus `log` (BYN6007 otherwise); `suspend` has no handler. Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
+- **Handlers use `provide`** (partial in 0.4: only `alloc` and `allocator`; the other handlers get BYN2022)**;** `context` remains only the value (`context.Io`). Handler names are the effects plus `log` and `io` (BYN6007 otherwise; `io` not in 0.4, §13.1); `suspend` has no handler. Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
 
   ```csharp
   let net = FakeNet(label)
@@ -1841,8 +1943,9 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 - `T.fromJson(untrusted)` returns a trusted `T` only if every field's type is either a type with `requires` or a non-text scalar (numbers, bools, units, plain unions); any free `string` or byte field makes the result `Untrusted<T>`.
 - Explicit escape: `x.trustUnchecked() because "…"` (§4.4). `trust(x, reason: …)` is an input form (BYN1062).
 - This model is provisional and must be exercised in the reference application.
-- **Processes.** `Io.run(program, args: args)` never goes through a shell, and refuses `.bat`/`.cmd` files on Windows (`cmd.exe` re-parses their arguments). `Io.runBatch(path, args: args)` runs a batch file: it runs the system directory's `cmd.exe /d /e:ON /v:OFF /s /c` with the path and each argument in double quotes, and fails with `invalidInput` without starting anything when the path does not end in `.bat`/`.cmd`, has no `/` or `\` (a bare name would make `cmd.exe` search the current directory and `PATH`; write `.\build.cmd`), or the path or an argument holds NUL, CR, LF, `"` or `%`. Off Windows it fails with `unsupported`. The arguments of both are a sink: an `Untrusted<T>` program, path or argument (or a list, span or array of them) is a compile error (BYN2786). `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and option injection (`--upload-pack=…` to `git`, `-oProxyCommand=…` to `ssh`) makes the program itself run attacker-chosen commands. `IoError` gains `invalidInput` and `unsupported`; with `crossDevice` (from `Fs.rename`), `isDirectory` (from `Fs.copy`), `signaled` and `timeout` its codes are 1–11, and `Utf8Error` is 12. A child killed by a signal fails with `.signaled`, which carries the signal number (never an exit code of 128 + n) and what the child wrote to stdout and stderr before it died (both empty if either is not UTF-8). The program is found with the parent's `PATH` and current directory: neither the child's `env:` nor its `directory:` changes which program runs (Q1247). A child still running after `timeout:` is stopped and the call fails with `.timeout`, which carries the limit and what the child wrote to stdout and stderr before it was stopped (both empty if either is not UTF-8). With `timeout:`, each stream keeps at most its first 64 KiB and its last 64 KiB, as `bayan test` does for a test's output; the bytes between are dropped and replaced by one line, `\n… N bytes omitted …\n`, where N is the exact count dropped (U+2026 on both sides). When bytes are dropped, the kept head and tail are decoded separately, so a character cut at either edge becomes U+FFFD. Without `timeout:` every byte is kept, so a caller that needs a child's whole output (`bayan run`, a `git` call) gets all of it (Q1227).
+- **Processes.** `Io.run(program, args: args)` never goes through a shell, and refuses `.bat`/`.cmd` files on Windows (`cmd.exe` re-parses their arguments). `Io.runBatch(path, args: args)` runs a batch file: it runs the system directory's `cmd.exe /d /e:ON /v:OFF /s /c` with the path and each argument in double quotes, and fails with `invalidInput` without starting anything when the path does not end in `.bat`/`.cmd`, has no `/` or `\` (a bare name would make `cmd.exe` search the current directory and `PATH`; write `.\build.cmd`), or the path or an argument holds NUL, CR, LF, `"` or `%`. Off Windows it fails with `unsupported`. The arguments of both are a sink: an `Untrusted<T>` program, path or argument (or a list, span or array of them) is a compile error (BYN2786). `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and option injection (`--upload-pack=…` to `git`, `-oProxyCommand=…` to `ssh`) makes the program itself run attacker-chosen commands. `IoError` gains `invalidInput` and `unsupported`; with `crossDevice` (from `Fs.rename`), `isDirectory` (from `Fs.copy`), `signaled` and `timeout` its codes are 1–11, and `Utf8Error` is 12 (0.4; with `closed` and `lineTooLong` they are 1–13 and `Utf8Error` is 14, §8). A child killed by a signal fails with `.signaled`, which carries the signal number (never an exit code of 128 + n) and what the child wrote to stdout and stderr before it died (both empty if either is not UTF-8). The program is found with the parent's `PATH` and current directory: neither the child's `env:` nor its `directory:` changes which program runs (Q1247). A child still running after `timeout:` is stopped and the call fails with `.timeout`, which carries the limit and what the child wrote to stdout and stderr before it was stopped (both empty if either is not UTF-8). With `timeout:`, each stream keeps at most its first 64 KiB and its last 64 KiB, as `bayan test` does for a test's output; the bytes between are dropped and replaced by one line, `\n… N bytes omitted …\n`, where N is the exact count dropped (U+2026 on both sides). When bytes are dropped, the kept head and tail are decoded separately, so a character cut at either edge becomes U+FFFD. Without `timeout:` every byte is kept, so a caller that needs a child's whole output (`bayan run`, a `git` call) gets all of it (Q1227).
 - **Standard streams.** `Io.stdout.write(text)` and `Io.stderr.write(text)` write without a newline (stdout is buffered with `print`). `Io.stdin.readAll()` returns `Result<string, IoError>`: the rest of standard input, bytes as-is (binary mode on Windows), allocated from `context.allocator`; it fails with `invalidUtf8` when they are not UTF-8, as `Io.readText` does. `List<u8> Io.stdin.readAllBytes() fails IoError`: the same bytes, not checked for UTF-8, from `context.allocator`; handled with `catch` or `try` like `Io.readFile`. `i64 Io.stdin.read(to: Span<u8> buffer) fails IoError` fills a buffer the caller owns and returns the number of bytes read: one read, which blocks until at least one byte is there and may return fewer than the buffer holds; 0 means standard input is closed (an empty buffer also returns 0); bytes as-is, binary mode on Windows; it allocates nothing. It writes out what stdout has buffered before it reads, so a reply is not held back while the program waits for the next message. A `readAll` or `readAllBytes` after `read` returns the rest of the input. It is the first member of the stream API (Q1141); framing and size limits belong to the caller (spec 019 R20, OQ8). For now `readAll` returns a plain `string`, not `Untrusted<string>`. (Validation and `readAllBytes`: user, 2026-11-06 and 2026-11-07, runtime audit HIGH 2.)
+- **Streamed processes and incremental stdin** (§13.7; not in 0.4). `Io.start(program, args:, directory:, env:)` starts a child under `Io.run`'s rules (no shell, `.bat`/`.cmd` refused, the same lookup, BYN2786 on an `Untrusted<T>` argument) and returns a `unique` `Child`; `takeStdin()`, `takeStdout()` and `takeStderr()` split off a `unique` `ChildStdin` or `ChildReader`, and `child.read(max:)` returns a `ChildChunk` from whichever stream is ready. `Io.stdin`, `ChildReader` and `Child` read without waiting for EOF: `read(max:)` returns `Untrusted<List<u8>>?` (in a `ChildChunk` on `Child`) and `readLine(max:)` returns `Untrusted<string>?`, `null` at EOF; the chunk-read shape is provisional until spec 027 plan Needs decision 2 is answered; `max:` is required on `readLine` and a longer line fails `IoError.lineTooLong`. A write to a child's stdin after the child closed it fails `IoError.closed`. These are stdin and child-output sources like the others above. (rev 0027)
 - **Random.** `u64 Io.randomU64() uses random` returns 64 bits from the operating system's CSPRNG, the source of the map hash seed (`getrandom` on Linux, `arc4random_buf` elsewhere on POSIX, `BCryptGenRandom` on Windows); a failure to read it panics. It is not a seeded generator and has no handler yet. (User, 2026-11-13, plan 011.)
 - Terminal output and logs escape control characters in untrusted values.
 - **Implemented so far:** `Untrusted<T>` has the C representation of `T`; `Untrusted(x)` wraps and `x.trustUnchecked() because "…"` unwraps, with a non-empty string literal as the reason; the old `trust(x, reason: "…")` form is BYN1062. There is no implicit conversion either way. Sources are not yet wrapped.
@@ -2266,11 +2369,11 @@ Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for
 - **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6002. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
 - **No ambient zone:** `Date.now()` is a compile error (`DateHasNoNow`).
 - **Durations and serialization:** time elapsed since an `Uptime` reading is `Uptime.now() - start`, a `Duration`. `Uptime` does not mix with `Instant`, and deriving a serializer for `Uptime` is a compile error (`UptimeSerialized`).
-- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203. It has no `Display`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
+- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `Display`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
 - **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN4003; there is no fallback to another clock.
 - **Fakes:** `provide clock: FakeClock(at: t) { }` and `ManualClock` with `advance(by:)`.
 - **Smearing:** `Instant.now()` may be smeared or stepped across leap seconds.
-- **Sleep:** `sleep(for: duration)` uses `Uptime`; `sleep(until: Instant)` is a wall-clock deadline that re-checks after clock steps.
+- **Sleep:** `Fiber.sleep(for: duration)` (§13.5; not in 0.4) uses `Uptime` and replaces a free `sleep(for:)`. `sleep(until: Instant)` is a wall-clock deadline that re-checks after clock steps; it stays in `std.time`, outside phase 1, and when it ships it suspends, so it becomes `Fiber.sleep(until:)` with `suspend`. (rev 0027)
 
 #### Zones
 
@@ -2549,7 +2652,7 @@ model test "cart behaves like a list" {
 - **`property`** tests generate inputs from the parameter types' `requires` rules (§7.9) and shrink failures into `testdata/` (not in 0.4).
 - **Laws** are opt-in, never imposed, and never feed the optimizer: the release binary is byte-identical with laws on or off. When on, laws generate property tests, and a violated law fails `bayan test` with a minimal counterexample.
 - Tests live in the same file or in a sibling `x.test.byn` (same module, private access). Integration tests in `tests/` see only the public API. Release builds strip tests.
-- Tests run with a **simulated context** by default (fixed clock, seeded randomness, `Io.Simulated`). The test runner provides `console` per test as a capture buffer: output is shown when the test fails, or always with `bayan test --verbose` (§14).
+- Tests run with a **simulated context** by default (fixed clock, seeded randomness, `Io.Simulated`). `Io.Simulated` runs a test's fibers on a deterministic single-threaded scheduler with a virtual clock and refuses `Io.start` (§13.1); a test that needs a real child writes `provide io: Io.Evented(workers: 1) { … }` (not in 0.4). (rev 0027) The test runner provides `console` per test as a capture buffer: output is shown when the test fails, or always with `bayan test --verbose` (§14).
 - **Derived law tests** run automatically (round trips, `tryX` consistency, equality/hash, ordering, idempotent `ensureX`, `Xed()` non-mutation, codec round trips, `Builder`, `Op`) plus **boundary tests from `requires`** and **differential tests of specializations against the general version**.
 - A function without `uses alloc` is proven allocation-free at compile time (§14); `assertNoAlloc` checks at runtime.
 - `bayan new test X` scaffolds one case per success and error variant; `todo(…)` reports **pending**, never passing.
@@ -2657,7 +2760,7 @@ Incremental rebuild under 100 ms on a reference project; cold-build budget track
 
 ### 21.4 Projects, outputs and VCS
 
-**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`; `package.lock.byn` stays committed; not in 0.4: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and `#:io threaded`, with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
+**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`; `package.lock.byn` stays committed; not in 0.4: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and no `#:io` line (§23; not in 0.4: 0.4 still writes `#:io threaded`), with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
 
 **Names.** A project directory is named in kebab-case (`my-app`) or camelCase (`myApp`). The package name is `local/<kebab-case>` until published; a library's module is the camelCase form, so it can be imported.
 
@@ -2750,11 +2853,12 @@ The `add` through `toString()` rows are beyond the round-2 design doc's table; t
 #!/usr/bin/env bayan
 #:package acme/http
 #:allow none except net("api.github.com"), read("./dist")
-#:io threaded
+#:io blocking
 ```
 
 - Compile-and-cache (hash of source, directives and compiler version), with interpreter tiering: the first run interprets while compiling in the background.
-- Default allocator: never-freed arena. Default `Io`: `Threaded`. Safety checks on.
+- Default allocator: never-freed arena. Default `Io`: `Io.Evented(workers: 1)`, as for every entry point (§13.1); `#:io blocking` chooses `Io.Blocking`. Safety checks on. (not in 0.4: 0.4 reads no `#:io` line and runs single-threaded.)
+- `#:io` appears at most once, in the entry file (BYN1084). `#:io threaded`, which 0.3's `bayan new --script` wrote, is an input form for `#:io evented` (BYN1082); any other word is BYN1083 (not in 0.4). (rev 0027)
 - Permissions are deny-by-default (ḥaṣr).
 - Kiln-compatible `#:` directive syntax; zero-allocation C# scripts run unchanged.
 
@@ -2820,7 +2924,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 - No angle-bracket unit syntax (`5<s>`, `int<Bytes>`).
 - No inheritance; there is no GC tier (revision 0019, round-4 batch 1).
 - No language-level JSON; JSON is a first-class standard-library feature.
-- `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019).
+- `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019), specified in §13 (revision 0027). `async` and `await` stay reserved, and in source are an input form (BYN1081).
 - One copy-with-changes form: `x with { f: v }`. No derived `withF(v)`.
 - No `ensures`: postconditions are `@cases` tests, `property` tests and laws (§20). Re-propose only with a Sūq or selfhost case that none of them can express. (rev 0022)
 

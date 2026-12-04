@@ -296,6 +296,7 @@ Ctx t2Create(
     for f in copyIds(in c.modules[c.entryModule].files) {
         c.files[f].isEntry = true
     }
+    reportIoDirectives(ref c)
     c.parseTime = Io.monotonicNanos() - clock
     // Syntax errors stop here: binding a broken tree mostly reports their echoes.
     return c if t11HasErrors(in c)
@@ -313,6 +314,65 @@ Ctx t2Create(
     }
     c.checkTime = Io.monotonicNanos() - clock
     return c
+}
+
+/// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN1084. The
+/// parser reads the directives (`CompilationUnit.ioDirectives`); only the loader knows which file is the entry file.
+void reportIoDirectives(ref Ctx c) uses alloc {
+    let entry = ioEntryFile(c)
+    var seen = false
+    for f in 0..c.files.length {
+        let isEntry = f == entry
+        var spans = List<TextSpan>()
+        for s in c.files[f].unit.ioDirectives {
+            spans.append(s)
+        }
+        for s in spans {
+            if isEntry && !seen {
+                seen = true
+                continue
+            }
+            let d = parser.ioDirectiveMisplaced(s, inEntry: isEntry)
+            addDiag(ref c, by: Diag {
+                code: d.code,
+                file: f,
+                span: d.span,
+                message: d.message,
+                label: d.label,
+                help: d.help,
+                isWarning: false,
+                hasFix: false,
+                fixSpan: d.fixSpan,
+                fixReplacement: "",
+                related: List<Related>(),
+            })
+        }
+    }
+}
+
+/// The file `declare` will take `main` from, read from syntax so BYN1084 reports beside the syntax errors: the first
+/// entry-module file declaring a function `main` or holding a top-level statement that is not `const` (test files hold
+/// no entry statements); -1 when there is neither.
+FileId ioEntryFile(Ctx c) uses alloc {
+    for f in c.modules[c.entryModule].files {
+        for m in c.files[f].unit.members {
+            switch m {
+                case .functionDecl(let fn):
+                    return f if t11Text(c, from: f, at: fn.value.name) == "main"
+                case .globalStatement(let g):
+                    continue if c.files[f].isTestFile
+                    switch g.value.statement {
+                        case .localDecl(let k):
+                            return f if k.value.kind != .constKeyword
+                        default:
+                            return f
+                    }
+                default:
+                    continue
+            }
+        }
+    }
+    return -1
 }
 
 /// The C# `DiagnosticBag.HasErrors` of `Diagnostics`.

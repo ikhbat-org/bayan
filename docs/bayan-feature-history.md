@@ -1,7 +1,7 @@
 # Bayān feature history
 
-Version: 0.4.2 (matches `bayan --version`)
-Revisions applied: 0001–0026
+Version: 0.4.4-dev (matches `bayan --version`)
+Revisions applied: 0001–0027
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -260,7 +260,7 @@ Design sources:
   - `0024-numeric-conversions-and-dec.md`: §12.4, comptime numeric results equal the compiled program's bit for bit, except under `@fastMath` (§17).
     Why: "deterministic" did not tie comptime numeric evaluation to compiled code.
 
-### §13. Concurrency (not in 0.x)
+### §13. Concurrency (not in 0.4)
 
 - From: first spec (async/await, fibers); round 2 §14; round 3 §13.
 - Built: not built. 0.x programs are single-threaded. The planned design is `docs/bayan-concurrency.md`.
@@ -272,6 +272,8 @@ Design sources:
     Why: no `async`/`await` binding exists.
   - `0023-syntax-freeze-provisional-sections.md`: §13.1–13.5 removed; the section is a placeholder.
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
+  - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
+    Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
 
 ### §14. Effects and capabilities
 

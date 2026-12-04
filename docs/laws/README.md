@@ -1,6 +1,6 @@
 # Laws
 
-Version: 0.4.2 (matches `bayan --version`)
+Version: 0.4.4-dev (matches `bayan --version`)
 
 Rules this project must never break, each backed by a test that proves it. One law per
 file, `NNN-slug.md`, numbered in the order they were written and revised in place.
@@ -95,6 +95,7 @@ reserved range, not past the highest file.
 | L046–L047 | 024 sabk | owner, 2026-11-18 |
 | L048–L050 | 025 LLM eval set | |
 | L051–L058 | 028 units, Duration, Uptime | proposed, owner enacts |
+| L059–L065 | 027 concurrency | proposed 2026-12-03 (T2), owner enacts |
 
 ## Writing a law
 

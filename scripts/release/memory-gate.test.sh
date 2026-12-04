@@ -35,6 +35,9 @@ STUB
 chmod +x "$tmp/bin/dotnet"
 w="$tmp/w"; mkdir -p "$w/scripts/release" "$w/scripts/ci"; cp "$gate" "$w/scripts/release/"; cp "$root/scripts/ci/env.sh" "$w/scripts/ci/"
 printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\nexit 0\n' > "$w/scripts/pinned-bayan.test.sh"
+# A stub bayan-mcp bound: logs the driver it was given, fails when FAIL_ON is mcp.
+mkdir -p "$w/tests/tooling/mcp"
+printf '#!/bin/bash\necho "mcp-bound exe=$BAYAN_EXE" >> "$LOG"\n[ "$FAIL_ON" = mcp ] && exit 1\nexit 0\n' > "$w/tests/tooling/mcp/bound.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
 # the block pending when PENDING is set and a failed block when RANFAIL is set.
 cat > "$tmp/bin/bayan" <<'STUB'
@@ -63,7 +66,7 @@ ZIG_GLOBAL_CACHE_DIR=/z FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev
 [ "$(cat "$LOG.zig")" = /z ] || fail "a set ZIG_GLOBAL_CACHE_DIR was not passed through: $(cat "$LOG.zig")"
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 6 ] || fail "the gate did not run all 6 commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "the gate did not run all 7 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
 grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"
 grep -qE "^bayan timeout=[0-9]* test --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks: $(cat "$LOG")"
@@ -77,7 +80,7 @@ grep -q '^test "bound: ' "$root/src/driver/bounds.byn" || fail "src/driver/bound
 : > "$LOG"
 if FAIL_ON="bound: " bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a failing bound: run passed the gate"; fi
 grep -q "FAILED: $BAYAN_EXE test --package src src/driver --only bound: " "$tmp/err" || fail "the failing command was not named: $(cat "$tmp/err")"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 6 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
 ! grep -q PASS "$tmp/out" || fail "a failing gate printed PASS"
 
 : > "$LOG"
@@ -87,6 +90,11 @@ grep -qF "FAILED: the result-store (R22) blocks did not all pass" "$tmp/err" || 
 : > "$LOG"
 if FAIL_ON=pinned bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing pinned-bayan test passed the gate"; fi
 grep -q "FAILED: bash scripts/pinned-bayan.test.sh" "$tmp/err" || fail "the pinned-bayan failure was not named"
+grep -qxF "mcp-bound exe=$BAYAN_EXE" "$LOG" || fail "the gate did not run the bayan-mcp bound with its driver: $(cat "$LOG")"
+
+: > "$LOG"
+if FAIL_ON=mcp bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing bayan-mcp bound passed the gate"; fi
+grep -q "FAILED: bash tests/tooling/mcp/bound.sh" "$tmp/err" || fail "the bayan-mcp bound failure was not named: $(cat "$tmp/err")"
 
 : > "$LOG"
 if FAIL_ON="--only" bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing golden runner bound passed the gate"; fi

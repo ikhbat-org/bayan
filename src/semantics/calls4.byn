@@ -586,6 +586,28 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         )
         return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
     }
+    if targetType == builtinType(.uptime) && (bop is .add or .sub) {
+        // Spec 028 R15 (Q1307): `t += d` and `t -= d` take the right sides `Uptime ± d` takes, a `Duration` or a coarser
+        // time unit, with `t` evaluated once; a bare integer constant is BYN3203 through `convert`, anything else BYN2208.
+        let duration = t9Type(ref c, for: "Nanoseconds")
+        var bare = false
+        if (exprConstant(in c, for: value) is { } k) {
+            bare = k.kind == .integer && isInteger(valueType)
+        }
+        if bare || implicit(ref c, from: valueType, to: duration) is not null {
+            let step = convert(ref b, through: ref c, for: value, to: duration, at: valueSpan, constrains: false)
+            return recordAssignSyntax(
+                ref c,
+                for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }),
+                from: in a,
+            ) if isError(exprType(in c, for: step))
+            return recordAssignSyntax(
+                ref c,
+                for: addAssign(ref c, from: BAssign { span: a.span, target: target, value: step, op: bop }),
+                from: in a,
+            )
+        }
+    }
     var unitApplies = false
     if kindOf(targetType) == .unitType && (bop is .add or .sub) {
         // Spec 028 R6, R10, D-U7: a bare integer constant is BYN3203 and a unit of the target's family converts or is
