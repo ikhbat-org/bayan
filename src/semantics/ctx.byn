@@ -441,6 +441,8 @@ public struct Ctx {
     public Map<i64, i64> states              = []
     public Map<i64, i64> distinct            = []
     public Map<i64, i64> positional          = []
+    /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
+    public Map<i64, i64> cancelScopes        = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
