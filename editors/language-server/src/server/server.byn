@@ -246,7 +246,13 @@ public struct Server {
             }
             for g in ws.globals() {
                 let s = ws.docs[g.doc].symbol(g.sym)
-                if !(s.kind is .testCase) {
+                if s.isType && s.container is null && workspace.directoryOf(ws.docs[g.doc].uri) != workspace.directoryOf(doc.uri) {
+                    // A type of another module is bare only through a plain import of a `public` type.
+                    let module = ws.bareModule(doc, for: g)
+                    if module is not null {
+                        items.add(s.name, as: memberKind(s), for: $"// in module {module}", by: s.doc, sort: "3")
+                    }
+                } else if !(s.kind is .testCase) {
                     items.add(s.name, as: memberKind(s), for: s.detail, by: s.doc, sort: "3")
                 }
             }
@@ -375,6 +381,10 @@ public struct Server {
                 code = s.detail
             } else {
                 let c = s.container
+                if s.isType && hit.doc >= 0 && workspace.directoryOf(ws.docs[hit.doc].uri) != workspace.directoryOf(doc.uri) {
+                    let module = ws.bareModule(doc, for: hit)
+                    code = module is null ? "" : $"// in module {module}\n"
+                }
                 let caseOrState = s.kind is .caseMember or .state
                 if c is not null && !caseOrState {
                     code = $"// in {c}\n"

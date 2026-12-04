@@ -1105,7 +1105,26 @@ public struct Workspace {
             let m = member(doc.nameOf(ty), for: name)
             return m if m is not null
         }
-        let named = symbolsNamed(name)
+        var named = List<SymbolRef>()
+        var imported = List<string>()
+        for e in symbolsNamed(name) {
+            let c = docs[e.doc].symbols[e.sym]
+            if !c.isType || c.containerStart >= 0 || directoryOf(docs[e.doc].uri) == directoryOf(doc.uri) {
+                named.append(e)
+                continue
+            }
+            let module = bareModule(doc, for: e)
+            if module is not null {
+                named.append(e)
+                imported.append(module)
+            }
+        }
+        // A type of this module wins; otherwise two plain imports exporting the name make it ambiguous (BYN2035).
+        for e in named {
+            let c = docs[e.doc].symbols[e.sym]
+            return e if c.isType && c.containerStart < 0 && directoryOf(docs[e.doc].uri) == directoryOf(doc.uri)
+        }
+        return null if imported.length > 1
         // Prefer a top-level symbol, then one in this document, then any.
         for e in named {
             return e if docs[e.doc].symbols[e.sym].containerStart < 0
@@ -1114,6 +1133,61 @@ public struct Workspace {
             return e if key(docs[e.doc].uri) == key(doc.uri)
         }
         return named.length > 0 ? named[0] : null
+    }
+
+    /// The plain `import` lines of `doc` (not `as`): the module as written and as a directory suffix.
+    public List<ModuleImport> plainImports(ref this, Document doc) uses alloc {
+        var mods = List<ModuleImport>()
+        var i: i64 = 0
+        while i < doc.tokens.length {
+            if !doc.isTextAt(i, as: "import") {
+                i += 1
+                continue
+            }
+            var name = ""
+            var path = ""
+            var j = i + 1
+            while j < doc.tokens.length && !(doc.tokens[j].kind is .newline or .eof) && !doc.isTextAt(j, as: "as") {
+                let word = doc.textOf(doc.tokens[j])
+                name = $"{name}{word}"
+                path = word == "." ? $"{path}/" : $"{path}{word}"
+                j += 1
+            }
+            if !doc.isTextAt(j, as: "as") && name.length > 0 {
+                mods.append(ModuleImport { name: name, path: path })
+            }
+            i = j
+        }
+        return mods
+    }
+
+    /// The module (as the file's plain `import` spells it) that gives the bare name of type `r` to `doc`, or null: `r` must be a
+    /// `public` top-level type of a plainly imported module.
+    public string? bareModule(ref this, Document doc, for SymbolRef r) uses alloc {
+        let s = docs[r.doc].symbols[r.sym]
+        return null if !s.isType || s.containerStart >= 0
+        // `public` sits among the modifiers just before the declaration (unopened documents keep no tokens, so read the text).
+        var at = i64(s.declStart)
+        var isPublic = false
+        while true {
+            var end = at
+            while end > 0 && docs[r.doc].text[end - 1] is 0x20 or 0x09 or 0x0A or 0x0D {
+                end -= 1
+            }
+            var begin = end
+            while begin > 0 && docs[r.doc].text[begin - 1] >= 0x61 && docs[r.doc].text[begin - 1] <= 0x7A {
+                begin -= 1
+            }
+            break if begin == end || !keywords.isModifier(docs[r.doc].text.span[begin..end])
+            isPublic = isPublic || indexer.decode(docs[r.doc].text.span[begin..end]) == "public"
+            at = begin
+        }
+        return null if !isPublic
+        let dir = directoryOf(docs[r.doc].uri)
+        for m in plainImports(doc) {
+            return m.name if dir.endsWith($"/{m.path}")
+        }
+        return null
     }
 
     /// Static type name of a receiver expression ending at token `idx`.
@@ -1207,6 +1281,12 @@ public struct Workspace {
 }
 
 /// A symbol: the slot of its document (-1 for the document a request reads) and its index among that document's symbols.
+/// A plain import: the module as written (`app.orders`) and as a directory suffix (`app/orders`).
+public struct ModuleImport {
+    public string name
+    public string path
+}
+
 public struct SymbolRef {
     public i64 doc
     public i64 sym
@@ -1216,6 +1296,13 @@ public struct SymbolRef {
 }
 
 /// The innermost type declaration around `offset`, or -1.
+/// The directory of a document's file, which is its module.
+public string directoryOf(string uri) uses alloc {
+    let path = parseUri(uri).localPath
+    let slash = path.lastPosition("/") ?? 0
+    return path[0..slash]
+}
+
 public i64 enclosingType(Document doc, at i64 offset) {
     var best: i64 = -1
     for i in 0..doc.symbols.length {

@@ -1763,3 +1763,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - Plan 027 follow-up (spec §19.3): the dependency update command, when it lands, rewrites a bare type use that the update makes ambiguous to the module it resolved to before; no update command or lockfile exists in 0.4.
 - Plan 027 follow-up: the language server has no code actions; add one that applies a diagnostic fix (the bare-type collision fix, `imports.qualified`).
 - Plan 027 follow-up (pre-existing parser gap): the 3-segment qualified pattern `case regex.RegexError.syntax(...)` does not parse; the bare `case RegexError.syntax(...)` works since plan 027.
+Plan 027 follow-up: bayan-lsp does not index std, so bare std types (`Regex`, `Json`) get no hover/definition/completion
