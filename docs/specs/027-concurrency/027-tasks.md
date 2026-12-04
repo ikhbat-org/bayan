@@ -136,7 +136,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `Channel<T>`, `Sender<T>` with `share()`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, `ChildChunk`,
   `ChildStream`, `Io.start`, `Io.stdin.readLine(max:)` and `Io.Evented`/`Io.Blocking`/`Io.Simulated` bind with the
   plan's signatures; the `read(max:)` chunk reads wait for T121; no `typed/` file changes — after: T30
-- [ ] T32 Built-in error sets — files: `src/semantics/builtins.byn` (`ioErrorSource`, line 60),
+- [x] T32 Built-in error sets — files: `src/semantics/builtins.byn` (`ioErrorSource`, line 60),
   `tests/cases/emit/run-c.sha256` — covers: R5, R9, R10, R14 — done when: `deadlineErrorSource`, `channelErrorSource`,
   `IoError.closed` and `IoError.lineTooLong(i64 limit)` exist with T5's numbers; every `run-c.sha256` line changes
   once and the diff touches only the `byn_errors[]`/`byn_exit_codes` rows and the user codes after them; `bootstrap/`

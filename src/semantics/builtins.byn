@@ -57,7 +57,11 @@ const validationErrorSource: string = "public union error ValidationError {\n   
 
 const ruleSource: string = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n}"
+const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
+
+const deadlineErrorSource: string = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
+
+const channelErrorSource: string = "public union error ChannelError {\n    /// The other end of the channel is gone.\n    closed,\n}"
 
 const childStreamSource: string = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
@@ -391,6 +395,8 @@ ModId t9Create(ref Ctx c) {
     let _ = t9ErrorSet(ref c, from: validationErrorSource, by: m)
     let _ = t9Rule(ref c, by: m)
     let parseError = t9ErrorSet(ref c, from: parseErrorSource, by: m)
+    let _ = t9ErrorSet(ref c, from: deadlineErrorSource, by: m)
+    let _ = t9ErrorSet(ref c, from: channelErrorSource, by: m)
     let invalid = t9Enum(ref c, from: utf8InvalidSource, by: m)
     let decode = t9Make(
         ref c,
@@ -742,7 +748,6 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Io.Simulated",
     )
     // Not a static member of `Io`: the binder calls it for `Io.stdin.readLine(max: n)`.
-    // T32: `IoError.lineTooLong` joins `IoError` there.
     let readLine = t9Make(
         ref c,
         by: m,
@@ -823,6 +828,8 @@ struct T9Member {
     bool   refThis       = false
     bool   moveThis      = false
     bool   failing       = false
+    /// Fails `ChannelError`.
+    bool   channelFails  = false
 }
 
 /// The spec 027 member `name` of `receiver` (`Task<T>.join`, `Sender<T>.send`, `Child.wait`, …), or null.
@@ -837,13 +844,13 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                     return T9Member { kind: .taskJoin, returns: item, moveThis: true } if name == "join"
                 case .sender:
                     switch name {
-                        // T32: `fails ChannelError`.
                         case "send": return T9Member {
                             kind: .senderSend,
                             returns: prim(.void),
                             parameterName: "value",
                             parameter: item,
                             refThis: true,
+                            channelFails: true,
                         }
                         case "share": return T9Member { kind: .senderShare, returns: receiver }
                         case "close": return T9Member { kind: .senderClose, returns: prim(.void), moveThis: true }
@@ -884,7 +891,7 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                             failing: true,
                         }
                     }
-                // T121: `read(max:)`. T32: `IoError.lineTooLong`.
+                // T121: `read(max:)`.
                 case .childReader:
                     return T9Member {
                         kind: .childReaderReadLine,
@@ -894,7 +901,6 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                         refThis: true,
                         failing: true,
                     } if name == "readLine"
-                // T32: `IoError.closed`.
                 case .childStdin:
                     switch name {
                         case "write": return T9Member {
@@ -937,6 +943,9 @@ FuncId t9Member(ref Ctx c, for Type receiver, by string name) {
     }
     if s.failing {
         t9Fails(ref c, for: f, by: typeIndex(t9Type(ref c, for: "IoError")))
+    }
+    if s.channelFails {
+        t9Fails(ref c, for: f, by: typeIndex(t9Type(ref c, for: "ChannelError")))
     }
     return f
 }

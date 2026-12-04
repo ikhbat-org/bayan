@@ -413,7 +413,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             let t = expand(ref c, through: in r, for: found)
             return construct(ref c, through: in r, for: in n, by: t, at: name)
         }
-        if text is "IoError" or "Utf8Error" or "ParseError" {
+        if text is "IoError" or "Utf8Error" or "ParseError" or "DeadlineError" or "ChannelError" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t8BuiltinSet(in c, for: text)
         }
@@ -1105,6 +1105,8 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "IoError",
         "Utf8Error",
         "ParseError",
+        "DeadlineError",
+        "ChannelError",
         "ValidationError",
         "Violation",
         "Rule",
