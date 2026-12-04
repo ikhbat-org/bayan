@@ -1,9 +1,0 @@
-error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
-`fails`
-
-  4 │ void drain(move Sender<i32> s) fails ChannelError uses suspend, alloc {
-    │                                                   ^^^^ out of order
-    │
-  help: move `uses` before `fails`
-    │ 4 │ void drain(move Sender<i32> s) uses suspend, alloc fails ChannelError {
-    │   │                                ++++++++++++++++++++++++++++++++++++++
