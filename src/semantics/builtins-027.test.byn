@@ -53,7 +53,7 @@ test "builtins 027: `Io.start`, `Child`, `ChildReader`, `ChildStdin`, `ChildChun
             let pErrors = pChild.takeStderr()
             let pCode = try pChild.wait()
             let pLine = try Io.stdin.readLine(max: 100)
-            let pEvented = Io.Evented(workers: 4)
+            let pEvented = Io.Evented(workers: 1)
             let pBlocking = Io.Blocking
             let pSimulated = Io.Simulated
         }
