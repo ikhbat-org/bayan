@@ -1,0 +1,11 @@
+error BYN2002: unknown type `Secret`
+  --> main.byn:5:10
+
+  5 │ i64 read(Secret s) => 0
+    │          ^^^^^^
+
+error BYN2002: unknown type `Secret`
+  --> main.byn:6:9
+
+  6 │ let s = Secret { n: 1 }
+    │         ^^^^^^

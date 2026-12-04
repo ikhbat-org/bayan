@@ -1,0 +1,35 @@
+warning BYN1085: `Regex` is a type of `std.regex`; write `regex.Regex`
+  --> main.byn:4:12
+
+  4 │ bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)
+    │            ^^^^^
+    │
+    │ 4 │ bool whole(regex.Regex pattern, for string text) uses alloc => pattern.matches(text)
+    │   │            ++++++
+
+warning BYN1085: `RegexError` is a type of `std.regex`; write `regex.RegexError`
+  --> main.byn:5:34
+
+  5 │ regex.RegexError make(i64 at) => RegexError.tooLarge(offset: at)
+    │                                  ^^^^^^^^^^
+    │
+    │ 5 │ regex.RegexError make(i64 at) => regex.RegexError.tooLarge(offset: at)
+    │   │                                  ++++++
+
+warning BYN1085: `RegexError` is a type of `std.regex`; write `regex.RegexError`
+  --> main.byn:9:14
+
+  9 │         case RegexError.tooLarge(let o): return $"tooLarge {o}"
+    │              ^^^^^^^^^^
+    │
+    │ 9 │         case regex.RegexError.tooLarge(let o): return $"tooLarge {o}"
+    │   │              ++++++
+
+warning BYN1085: `Regex` is a type of `std.regex`; write `regex.Regex`
+  --> main.byn:14:9
+
+  14 │ let p = Regex.parse("a") catch return
+     │         ^^^^^
+     │
+     │ 14 │ let p = regex.Regex.parse("a") catch return
+     │    │         ++++++
