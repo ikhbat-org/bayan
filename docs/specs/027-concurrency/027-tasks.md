@@ -263,7 +263,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   when: a `unique` struct with `string` fields reads intact after `join()` — after: T68
 
 ## Deadlines, `Fiber`, `shield` (plan T7)
-- [ ] T70 Runtime deadlines and `Fiber` — files: `runtime/bayan-rt.c` — covers: R5, R8 — done when: scope deadlines
+- [x] T70 Runtime deadlines and `Fiber` — files: `runtime/bayan-rt.c` — covers: R5, R8 — done when: scope deadlines
   on the timer heap cancel and fail with `DeadlineError.exceeded`; a child's earlier failure wins; `Fiber.yieldNow`
   and `Fiber.sleep(for:)` park; `run/scope-timeout` (T72) and `run/fiber-sleep` (T75) exercise it — after: T29
 - [ ] T71 Lower `timeout:`, `until:`, `Fiber.*` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` —
