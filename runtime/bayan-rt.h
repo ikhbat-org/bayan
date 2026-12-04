@@ -112,8 +112,8 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
-/* Ends a handler: runs the next one of the running fiber's chain, then `Panic.onPanic`, then prints the trace, kills
- * every live streamed child's tree (byn_kill_all_children) and aborts. */
+/* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
+ * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -785,9 +785,10 @@ uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr,
  * BYN_IO_SIGNALED with the signal in *detail (`IoError.signaled` with two empty strings); BYN_IO_OTHER when the status
  * cannot be read. A cancel while it waits drops the child (byn_child_drop) and returns BYN_STATUS_CANCELED. */
 uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail);
-/* A Child's drop: SIGKILL to its process group and to itself (TerminateJobObject on Windows), then a wait of at most
- * 1 s for its exit, shielded from cancel (other fibers run meanwhile); past that one stderr line names the pid, and
- * the event loop reaps the child later (under Io.Blocking it stays unreaped). Frees c; NULL does nothing. */
+/* A Child's drop: SIGKILL to its process group and to itself unless the event loop already reaped it
+ * (TerminateJobObject on Windows), then a wait of at most 1 s for its exit, shielded from cancel (other fibers run
+ * meanwhile); past that one stderr line names the pid, and the event loop reaps the child later (under Io.Blocking it
+ * stays unreaped). Frees c; NULL does nothing. */
 void byn_child_drop(byn_child* c);
 /* `ChildReader.read(max:)`: the read-ahead first, else one read of at most min(max, 64 KiB) bytes; 0 with *got false at
  * the end. Returns 0, BYN_IO_OTHER or BYN_STATUS_CANCELED. Windows: BYN_IO_UNSUPPORTED until T123. */
@@ -806,8 +807,10 @@ uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, 
 /* A taken pipe's drop, and `ChildStdin.close()`: closes it (EOF for the child's stdin) and frees p; NULL does nothing. */
 void byn_child_pipe_drop(byn_child_pipe* p);
 /* The abort path (R12c): SIGKILL to each live child's process group and to the child (TerminateJobObject on
- * Windows), with no allocation and no wait. byn_panic_resume and the panic-in-a-handler abort call it just before
- * abort(). */
+ * Windows), with no allocation and no wait; a child the event loop already reaped gets no signal. byn_panic_resume and
+ * the panic-in-a-handler abort call it first, before any hook or flush. On POSIX the first started child also installs
+ * a handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT, each where still SIG_DFL, that calls it and re-raises the signal
+ * under SIG_DFL. */
 void byn_kill_all_children(void);
 /* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
  * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
