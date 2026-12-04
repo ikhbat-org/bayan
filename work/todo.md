@@ -10,6 +10,12 @@ wish list; the value is in recording the ones nobody has got to yet.
 ## Now-ish
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.
+- 2026-12-04 rv-029-wp1 item 5 (recorded, out of scope): parent-death cleanup at `src/driver/test.byn:1090/:1119` and the temp dir left after an interrupt belong to the R6 interrupt task. Fixing task: 029 T9.
+- 2026-12-04 rv-029-wp1 LOW: `--jobs` has no upper cap (`src/driver/test.byn` testWorkers, :1072).
+- 2026-12-04 rv-029-wp1 LOW: `--jobs 1`/a single block still runs through a `sh` subprocess (`src/driver/test.byn` testPoolRun, :1086).
+- 2026-12-04 rv-029-wp1 LOW: a killed worker pins the whole `err-<k>` into the failure line (`src/driver/test.byn` testPoolOutcome, :1229).
+- 2026-12-04 rv-029-wp1 LOW (unverified): result length is a byte length read by `Io.readText` (`src/driver/test.byn` testWorker/testPoolOutcome, :1149/:1210).
+- 2026-12-04 rv-029-wp1 LOW (unverified): `create_exclusive` on NFS/drvfs (`src/driver/test.byn` testWorker, :1135).
 - 2026-11-28 BYN2311 slice lint, left after review d63f899..888f2e3 (low): a Span captured by a lambda and written there (`let s = b[0..2]; let f = () => curve(s)`) still warns for `b`; block, `try` and `catch` expressions are not followed by `spanViewed` (src/semantics/calls4.byn); a `var s` passed by `ref Span` gets BYN2311 for `s` next to BYN2202 (probe p6b, tmp/rv-probe/). Owner: BYN2311 follow-up.
 - 2026-11-28 DIVERGENCES.tsv row diag/slice-span-argument-writes-var says the C# reports BYN2311 for a, b, r, d, e, g, h and k; not checked against a csharp-final build (review d63f899..888f2e3, low). Check when the ddc job's C# CLI is next built.
 - 2026-11-28 runtime/tests/run.sh on musl (zig cc -target x86_64-linux-musl, wp1 WSL): io-read-release.c prints "unsupported" (its heap probe covers macOS and glibc only, as its header says) and run.sh counts that as FAIL; make run.sh skip it there, or add a musl heap probe.

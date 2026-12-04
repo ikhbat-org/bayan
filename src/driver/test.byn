@@ -256,9 +256,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 6 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
     }
-    // `--test-watch <dir>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal.
-    if args.length == 2 && args[0] == "--test-watch" {
-        return testWatch(args[1], by: in d.styleErr, through: d.stderrTty)
+    // `--test-watch <dir> <workers>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal.
+    if args.length == 3 && args[0] == "--test-watch" {
+        let workers = t9Digits(args[2], until: 2147483647) ?? return exitUsage
+        return testWatch(args[1], for: workers, by: in d.styleErr, through: d.stderrTty)
     }
     // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`.
     if args.length == 3 && args[0] == "--test-worker" {
@@ -415,7 +416,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var failureSelectable = List<bool>()
     let total = Io.monotonicNanos()
     // spec 029 T7: with workers, every block runs first and the loop below prints the results in source order (R4)
-    let workers = testWorkers(in o, for: selected.length)
+    let workers = testWorkers(in o, for: selected.length, nested: testNested())
     var poolDir: string? = null
     if workers > 0 {
         let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
