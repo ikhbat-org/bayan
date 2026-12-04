@@ -99,15 +99,16 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
 }
 
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
-    byn_stdout_flush();
     if (byn_panicking) {
+        byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
+        byn_stdout_flush();
         byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
         byn_panic_print("panic in a panic handler: ", msg, len, file, line);
         fflush(stderr);
         byn_cov_flush_once();
-        byn_kill_all_children(); /* R12c: no streamed child outlives the abort */
         abort();
     }
+    byn_stdout_flush();
     byn_panicking = true;
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
@@ -131,6 +132,7 @@ void byn_panic_resume(void) {
         longjmp(h->jump, 1);
     }
 #endif
+    byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if the hook or a flush never returns */
     void (*hook)(byn_panic_info) = byn_on_panic;
     byn_on_panic = NULL;
     if (hook) hook(byn_panic_now);
@@ -138,7 +140,6 @@ void byn_panic_resume(void) {
     byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
     fflush(stderr);
     byn_cov_flush_once();
-    byn_kill_all_children(); /* R12c: no streamed child outlives the abort */
     abort();
 }
 
@@ -5458,6 +5459,8 @@ static bool byn_loop_busy(void) {
     return byn_loop_nfds > 0 || byn_loop_child_waiters > 0;
 }
 
+static void byn_child_mark_reaped(int pid);
+
 /* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
 static void byn_loop_reap(void) {
     for (int64_t i = 0; i < byn_loop_nchildren; i++) {
@@ -5469,6 +5472,7 @@ static void byn_loop_reap(void) {
         if (r == 0) continue;
         c->exited = true;
         c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
+        byn_child_mark_reaped(c->pid);
         if (c->orphan) {
             byn_loop_children[i--] = byn_loop_children[--byn_loop_nchildren];
             continue;
@@ -5983,6 +5987,7 @@ struct byn_child {
     bool sched; /* started in a scheduled fiber: registered with the event loop, and its waits park */
     bool eof[3]; /* the combined read saw the end of stdout (1) or stderr (2) */
     int next; /* the stream the combined read tries first, 1 or 2, alternating */
+    bool reaped; /* the event loop reaped it (POSIX): its pid may name another process now, so nothing signals it */
 #ifdef _WIN32
     HANDLE process;
     HANDLE job;
@@ -6023,6 +6028,15 @@ static void byn_child_unlink(byn_child* c) {
     if (c->live_next) c->live_next->live_prev = c->live_prev;
     c->live_prev = c->live_next = NULL;
 }
+
+#ifndef _WIN32
+static void byn_child_fatal_on(void);
+
+static void byn_child_mark_reaped(int pid) {
+    for (byn_child* c = byn_children_live; c; c = c->live_next)
+        if (c->sched && c->pid == pid) c->reaped = true;
+}
+#endif
 
 int64_t byn_child_live_count(void) {
     int64_t n = 0;
@@ -6160,6 +6174,7 @@ uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, co
     c->next = BYN_CHILD_STDOUT;
 #ifndef _WIN32
     byn_loop_sigchld_on();
+    byn_child_fatal_on();
 #endif
     err = byn_child_spawn(&a, c);
     if (err != 0) {
@@ -6286,13 +6301,14 @@ void byn_child_set_kill(int sig, int64_t wait_ms) {
 }
 
 /* Kills the child's tree: SIGKILL to its process group and to the child itself (which may have left the group), or
- * TerminateJobObject. No allocation and no wait, so the abort path can call it. A child already reaped but not yet
- * waited for or dropped is still on the list: the group signal reaches what it left behind (its pid cannot name
- * another group while that group has members). */
+ * TerminateJobObject. No allocation and no wait, so the abort path and the signal handler can call it. A child the
+ * event loop already reaped gets no signal: its pid may have been reused, so what it left in its group is not
+ * reached. */
 static void byn_child_kill(byn_child* c) {
 #ifdef _WIN32
     if (!byn_child_kill_signal_value) TerminateJobObject(c->job, 1);
 #else
+    if (c->reaped) return;
     int sig = byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL;
     kill(-(pid_t)c->pid, sig);
     kill((pid_t)c->pid, sig);
@@ -6302,6 +6318,37 @@ static void byn_child_kill(byn_child* c) {
 void byn_kill_all_children(void) {
     for (byn_child* c = byn_children_live; c; c = c->live_next) byn_child_kill(c);
 }
+
+#ifndef _WIN32
+/* Each streamed child leads its own group, so a terminal's Ctrl-C or a SIGTERM to this process no longer reaches it.
+ * For each of these signals still at SIG_DFL when the first child starts, a handler kills every live child's tree, then
+ * re-raises the signal under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
+ * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
+static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+
+/* Only async-signal-safe calls: kill (the walk of the live list) and raise. */
+static void byn_child_on_fatal(int sig) {
+    byn_kill_all_children();
+    raise(sig);
+}
+
+static void byn_child_fatal_on(void) {
+    static bool done;
+    if (done) return;
+    done = true;
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++) {
+        struct sigaction old;
+        if (sigaction(byn_child_fatal_signals[i], NULL, &old) != 0) continue;
+        if ((old.sa_flags & SA_SIGINFO) || old.sa_handler != SIG_DFL) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_child_on_fatal;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_RESETHAND;
+        sigaction(byn_child_fatal_signals[i], &sa, NULL);
+    }
+}
+#endif
 
 void byn_child_drop(byn_child* c) {
     if (!c) return;
