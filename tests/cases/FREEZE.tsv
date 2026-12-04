@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1003
+cases	diag	1005
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14454,6 +14454,7 @@ file	a7d9dfc466c54699610b2dcbc37d38fa792210f8	tests/cases/diag/hashmap-not-suppo
 file	4ea1f271f6fc412caac20644c780bc84eabc745f	tests/cases/diag/hashmap-type-argument-count.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
+file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
 file	f0e4eb3775546fb5f07490accfe7692849386ee6	tests/cases/diag/imported-type-as-alias/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/imported-type-collision-unused/main.diag
 file	e466e8d3beadd1c1cba57b7fb2b573bf50226b8f	tests/cases/diag/imported-type-collision/main.diag
@@ -15014,6 +15015,7 @@ file	6ddcbb1a8fe450e8644d114c41940fffaa956f1f	tests/cases/diag/style-functions-l
 file	67294790fb906f8e25e4d6df852d9b5b5a82b1e0	tests/cases/diag/style-guards-postfix.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-default/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-off.diag
+file	1aec57c89d87f9a3e1e94769b14ade7ebafe703a	tests/cases/diag/style-imports-qualified-shadowed/main.diag
 file	2deb4b6a82dcabdcb8e248eab99b4587b04efe8f	tests/cases/diag/style-imports-qualified/main.diag
 file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.diag
 file	2ef9d3e4d1e2727f887d9394f72bf1e76f656202	tests/cases/diag/style-literals-empty.diag
