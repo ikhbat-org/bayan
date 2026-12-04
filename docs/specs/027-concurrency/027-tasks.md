@@ -370,8 +370,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T101 Nested `provide io:` — files: `tests/cases/run/simulated-provide-nested.test.{byn,stdout}` (new, named
   here) — covers: R12b — done when: `provide io: Io.Evented(workers: 1)` nested in a test resumes the outer scheduler
   after its block — after: T98
-- [x] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
+- [ ] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
   covers: R12 — done when: a constant `workers:` other than 1 reports BYN6013; another value traps — after: T42
+  (BYN6013 done; run-time trap waits for the emitter)
 - [x] T103 Register BYN6013 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6013.md` (new) — covers: R12,
   R14 — done when: `// target: 6xxx concurrency`; case `diag/io-evented-workers` (T102) — lands with: T102
 

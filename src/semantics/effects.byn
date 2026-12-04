@@ -431,7 +431,7 @@ void analyzeEffects(ref Ctx c) {
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
         t102EventedWorkers(ref c, for: fn)
         if wasm {
-            t128SuspendOnWasm(ref c, by: in e, for: k)
+            t128SuspendOnWasm(ref c, by: e, for: k)
         }
     }
 }
@@ -460,7 +460,7 @@ void t102EventedWorkers(ref Ctx c, for FuncId fn) {
 
 /// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012, at its first suspending use or,
 /// when only its `uses` clause names `suspend`, at its name.
-void t128SuspendOnWasm(ref Ctx c, by in T23Effects e, for i64 k) {
+void t128SuspendOnWasm(ref Ctx c, by T23Effects e, for i64 k) {
     let fn = e.functions[k]
     var at = c.functions[fn].nameSpan
     let use = t23UseIndex(e.used[k], by: "suspend")
