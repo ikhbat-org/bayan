@@ -17,13 +17,14 @@
 # `bar` rows are R11's known-flaky list as well as its never-cache list.
 env	BAYAN_EXE	scripts/test.sh runs every part with this driver and src/driver/golden.byn starts its workers and case programs with it; the binary's content is keyed by R2, its path here
 env	CC	scripts/test.sh decides whether the runtime part runs or is skipped from it (no $CC, cc or zig)
-env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts and repo parts run with it
+env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts, repo and docs parts run with it
 env	TEST_SH_GOLDEN	scripts/test.sh replaces the golden part's command with it (tests only)
 env	TEST_SH_BAYAN	scripts/test.sh replaces the bayan part's command with it (tests only)
 env	TEST_SH_PARITY	scripts/test.sh replaces the parity part's command with it (tests only)
 env	TEST_SH_SCRIPTS	scripts/test.sh replaces the scripts part's command with it (tests only)
 env	TEST_SH_REPO	scripts/test.sh replaces the repo part's command with it (tests only)
 env	TEST_SH_RUNTIME	scripts/test.sh replaces the runtime part's command with it (tests only)
+env	TEST_SH_DOCS	scripts/test.sh replaces the docs part's command with it (tests only)
 env	BAYAN_TEST_SHARD	src/driver/golden.byn runs only shard i/n of the cases with it; scripts/test.sh sets it from --shard for the golden part
 env	BAYAN_UPDATE	src/driver/golden.byn rewrites expected files instead of comparing when it is set
 env	BAYAN_COVERAGE_CASES	src/driver/golden.byn picks the cases a coverage run builds with it
@@ -95,6 +96,7 @@ input	a.byn	src/driver/test-t29.test.byn:206 parses test options naming a checko
 volatile	/usr/bin/awk	scripts/test.sh:104 counts the parity part's cases with awk (020 T13a, wp1 run 86ddf3bb2)
 volatile	/usr/bin/tail	scripts/test.sh:109 reads the runtime part's total with tail; scripts/parity/run.sh:130 reads a case's last stderr line with it (020 T13a, wp1 run 86ddf3bb2)
 never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
+never	docs	docs group reads the checkout .git (020 T13b, owner 2026-12-02 Q1306 (d))
 never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
 never	golden	its cli cases link under tmp/cli outside the scratch and the traced run passes the strace timeout; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
 bar	bayan	read the volatile system path /usr/bin/bash, not on a volatile row (and 6093 more; nightly run 46914928465)
