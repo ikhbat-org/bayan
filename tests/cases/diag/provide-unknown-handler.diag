@@ -1,0 +1,12 @@
+error BYN2202: expected `Io`, found `Arena`
+
+  6 │     provide io: arena {
+    │                 ^^^^^
+
+error BYN6007: `ios` is not a handler; `provide` takes `alloc`, `io`, `net`, `fs`, `clock`,
+`random`, `env`, `process`, `console` or `log`
+
+  9 │     provide ios: Io.Blocking {
+    │             ^^^ not a handler
+    │
+  help: choose one of the handler names (`alloc`, `io`, ...); `suspend` has no handler
