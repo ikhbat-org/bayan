@@ -15,10 +15,14 @@ For every program run and every `scope` block, every fiber `spawn`ed in that blo
 One child still running when its scope exits:
 
 ```bayan
-scope {
-    spawn child()   // sleeps for 60s, then prints "child done"
-    return
+void parent(bool early) uses suspend {
+    scope {
+        spawn child()   // sleeps for 60s, then prints "child done"
+        return if early
+    }
 }
+
+parent(true)
 print("parent returned")
 ```
 
