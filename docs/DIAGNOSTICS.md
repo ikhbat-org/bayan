@@ -397,7 +397,7 @@ From `docs/diagnostics-allocated.txt`.
 | BYN1088 | ProvideAllocatorForm | Error: `provide allocator:` is an input form; write `provide alloc:`. Spec §7.7, §21.5; revision 0028. |
 | BYN2233 | UnlikelyOnErrorReturn | Warning: `unlikely` on an error return is redundant. Plan 2026-10-21-001-design-round-2.md; cited in docs/bayan-spec.md. |
 | BYN2834 | ShadowsCoreType | Warning: `{0}` is the name of a core type; in this module it hides `core.{0}`. Spec §3.3, §19.1; revision 0028. |
-| BYN2835 | ShadowsImportedType | Warning: `{0}` hides `{1}.{0}` (from `import {2}`): the qualified spelling the user types, then the import it came from (owner, 2026-12-04). Spec §19.1; revision 0028. |
+| BYN2835 | ShadowsImportedType | Warning: `{0}` hides `{1}.{0}` (from `import {2}`). Spec §19.1; revision 0028. |
 | BYN2836 | NamespaceStructConstructed | Error: `{0}` has only static members and is never constructed. Spec §3.10; revision 0028. |
 | BYN3210 | IndexTypeMismatch | Error: `{0}` indexes `{1}`, which uses `{2}`. Plan round 3 §9; docs/bayan-spec.md; docs/bayan-style.md; revision 0005. |
 | BYN3211 | RowNotFlat | Error: `Row` needs flat fields; `{0}` is a `{1}`. Plan round 3; docs/bayan-spec.md. |
