@@ -265,7 +265,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   when: a `unique` struct with `string` fields reads intact after `join()` — after: T68
 
 ## Deadlines, `Fiber`, `shield` (plan T7)
-- [ ] T70 Runtime deadlines and `Fiber` — files: `runtime/bayan-rt.c` — covers: R5, R8 — done when: scope deadlines
+- [x] T70 Runtime deadlines and `Fiber` — files: `runtime/bayan-rt.c` — covers: R5, R8 — done when: scope deadlines
   on the timer heap cancel and fail with `DeadlineError.exceeded`; a child's earlier failure wins; `Fiber.yieldNow`
   and `Fiber.sleep(for:)` park; `run/scope-timeout` (T72) and `run/fiber-sleep` (T75) exercise it — after: T29
 - [ ] T71 Lower `timeout:`, `until:`, `Fiber.*` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` —
@@ -295,7 +295,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   done when: the rest of the body is abandoned and the next `defer` runs with its own grace — after: T76
 
 ## `CancelSource` (plan T8)
-- [ ] T80 Runtime cancel cell — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R6b, D2 — done when:
+- [x] T80 Runtime cancel cell — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R6b, D2 — done when:
   `byn_cancel_cell` holds the flag and an intrusive list of attached scopes linked from `byn_scope` frames;
   `run/cancel-source-two-scopes` (T82) exercises it — after: T29
 - [ ] T81 Lower `CancelSource` and `scope(cancel:)` — files: `src/emitter/lowerexpr.byn`,
@@ -317,7 +317,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   holds with `until:` — after: T71, T81
 
 ## Channels (plan T9)
-- [ ] T85 Runtime channels — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R9, D5 — done when:
+- [x] T85 Runtime channels — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R9, D5 — done when:
   `byn_channel` on the runtime heap with slot buffers, a sender count, parking on full and empty, close;
   `run/channel-three-senders` (T87) exercises it — after: T29
 - [ ] T86 Lower channels — files: `src/emitter/lowerexpr.byn`, `src/emitter/cprint/expr.byn` — covers: R9, D8 — done

@@ -338,6 +338,50 @@ ${parked}cache after 21 fibers 16
 ok
 "
 
+# fiber-deadline.c (spec 027 T70): `timeout:`/`until:` deadlines on the timer heap, zero and past deadlines, the
+# earlier of two, a child failure before the deadline winning, no timer outliving its scope, nested deadlines,
+# Fiber.checkCanceled, and a real 20 ms timeout around a 1 s sleep.
+check fiber-deadline "timeout child-defer@50 exit:7@50
+zero body-canceled@0 exit:7@0
+past body-canceled@1000 exit:7@1000
+both until-first child-defer@30 exit:7@30
+both timeout-first child-defer@30 exit:7@30
+failure-first child-fails@10 child-defer@10 exit:42@10 after@110
+failure-unwinding child-fails-unwinding@20 exit:7@20
+left normal child-done@10 exit:0@10 after@110
+left early child-defer@10 exit:0@10 after@110
+nested child-defer@30 inner-exit-canceled@30 exit:7@30
+check child-fails@1 check-canceled@1 exit:42@1
+real status 7, in bounds 1
+ok
+"
+
+# fiber-cancel-cell.c (spec 027 T80): CancelSource cells: two sources, a cancel after the scope, outer and inner
+# cancels in both orders, one source on two scopes (siblings, nested), a source against a deadline, a self-cancel.
+check fiber-cancel-cell "two-sources cancel@10 one-unwinds@10 one-exit:0@10 two-done@100 two-exit:0@100
+two-sources isCanceled 1 0
+late first-exit:0@10 late-cancel-reads-canceled@10 second-body-canceled@20 second-exit:0@20
+inner-then-outer grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+outer-then-inner grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+twice-siblings cancel@10 right-unwinds@10 left-unwinds@10 right-exit:0@10 left-exit:0@10
+twice-nested cancel@10 inner-child-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+cancel-before-deadline cancel@10 src-unwinds@10 src-exit:0@10
+deadline-no-cancel src-unwinds@50 src-exit:7@50
+self body-canceled@5 child-unwinds@5 self-exit:0@5
+ok
+"
+
+# fiber-channel.c (spec 027 T85): channels: three shared senders into capacity 2, closed by the receiver's drop,
+# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel.
+check fiber-channel "three-senders received:15 max-buffered:2
+closed receiver-drops parked-send:9 later-send:9 dropped-sum:3
+cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
+close-one close-first second-sends got:11@20 second-drops null@30
+fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
+handoff-then-cancel race-recv:21 race-send:0
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
