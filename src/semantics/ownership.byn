@@ -615,6 +615,13 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             let arguments = copyIds(in c.bCalls[i].arguments)
             if receiver != -1 {
                 state = t24Expr(ref a, through: ref c, for: receiver, by: move state)
+                // A `move this` member (`join`, `wait`, `close`) consumes its receiver.
+                if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
+                    let moved = c.bLocals[boundIndex(receiver)].local
+                    if isUnique(ref c, for: c.locals[moved].type) {
+                        t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
+                    }
+                }
             }
             var outs = List<LocalId>()
             let parameters = copyIds(in c.functions[function].parameters)

@@ -1841,8 +1841,7 @@ bool t9IsUnique(ref Ctx c, for Type t) {
     let i = typeIndex(t)
     switch kindOf(t) {
         case .list or .map or .owned: return true
-        case .builtin: return builtinKindOf(i) is .strBuf or .child or .childStdin or .childReader
-        case .handle: return c.handleTypes[i].kind != .channel
+        case .builtin or .handle: return isUniqueHandle(ref c, for: t)
         case .untrusted: return t9IsUnique(ref c, for: c.untrustedTypes[i])
         case .optional: return t9IsUnique(ref c, for: c.optionalTypes[i])
         case .result: return t9IsUnique(ref c, for: c.resultTypes[i].value)
