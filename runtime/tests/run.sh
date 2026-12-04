@@ -338,6 +338,24 @@ ${parked}cache after 21 fibers 16
 ok
 "
 
+# fiber-deadline.c (spec 027 T70): `timeout:`/`until:` deadlines on the timer heap, zero and past deadlines, the
+# earlier of two, a child failure before the deadline winning, no timer outliving its scope, nested deadlines,
+# Fiber.checkCanceled, and a real 20 ms timeout around a 1 s sleep.
+check fiber-deadline "timeout child-defer@50 exit:7@50
+zero body-canceled@0 exit:7@0
+past body-canceled@1000 exit:7@1000
+both until-first child-defer@30 exit:7@30
+both timeout-first child-defer@30 exit:7@30
+failure-first child-fails@10 child-defer@10 exit:42@10 after@110
+failure-unwinding child-fails-unwinding@20 exit:7@20
+left normal child-done@10 exit:0@10 after@110
+left early child-defer@10 exit:0@10 after@110
+nested child-defer@30 inner-exit-canceled@30 exit:7@30
+check child-fails@1 check-canceled@1 exit:42@1
+real status 7, in bounds 1
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

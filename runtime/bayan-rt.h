@@ -759,6 +759,15 @@ int byn_sched_port_drain(void);
 
 typedef struct byn_scope byn_scope;
 typedef struct byn_scope_child byn_scope_child;
+/* An entry of the scheduler's timer heap: a sleeping fiber's wake, or a scope's deadline (spec 027 T70). index is its
+ * place in the heap, -1 while it is not there. */
+typedef struct byn_timer {
+    int64_t wake;
+    uint64_t seq;
+    int64_t index;
+    byn_fiber* fiber; /* the sleeper, or NULL for a deadline */
+    byn_scope* scope; /* the scope whose deadline this is */
+} byn_timer;
 /* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
 typedef uint32_t byn_scope_fn(void* arg, void** payload);
 /* A scope opened by a scheduled fiber, its owner, on storage the owner keeps until byn_scope_exit returns. Each
@@ -775,6 +784,8 @@ struct byn_scope {
     void* payload; /* and its payload */
     bool canceled; /* a cancel targeting this scope was requested */
     bool waiting; /* the owner is parked until a child ends */
+    byn_timer deadline; /* the `timeout:`/`until:` deadline on the timer heap; index -1 when none is armed */
+    uint32_t deadline_code; /* the DeadlineError.exceeded code it fails the scope with */
 };
 /* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
 void byn_scope_open(byn_scope* s, int64_t limit);
@@ -791,5 +802,20 @@ bool byn_scope_cancel_is_mine(const byn_scope* s);
  * pending (it continues outward); otherwise clears a cancel that targets s and returns the first failure (its payload
  * in s->payload), else 0. */
 uint32_t byn_scope_exit(byn_scope* s, bool early);
+/* Arms a deadline on s (`until:`, a time on the scheduler's clock hook): when the clock reaches `until` before s
+ * exits, and no child failure or other cancel of s came first, s fails with `code` (the program's
+ * DeadlineError.exceeded) and is canceled as a first failure cancels it. A deadline at or before now fires at once.
+ * Called again it keeps the earlier deadline. The deadline counts while the owner waits for children at a normal
+ * exit; an early exit disarms it, so a `return` never turns into a DeadlineError. */
+void byn_scope_deadline(byn_scope* s, int64_t until, uint32_t code);
+/* byn_scope_deadline at now + nanos (`timeout:`); nanos <= 0 fires at once. */
+void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code);
+
+/* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
+
+/* Fiber.yieldNow() is byn_sched_yield and Fiber.sleep(for: d) is byn_sched_sleep(d in nanoseconds): both park and
+ * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
+ * cancel, else 0, without suspending (0 outside a scheduled fiber). */
+uint32_t byn_fiber_check_canceled(void);
 
 #endif
