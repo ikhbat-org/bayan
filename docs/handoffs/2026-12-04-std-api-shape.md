@@ -1,4 +1,7 @@
 # Handoff: std call shape `module.Type.verb` (2026-12-04)
+Status: owner decision pending (Neon picked the owner's implicit type import, 2026-12-04)
+Release: unscheduled
+Sources: the owner, Neon (agy gem-think, two rounds), dev ac9c1f7d2
 
 Owner question (2026-12-04): why `regex.Regex.parse(...)` and not `regex.parse(...)` or `Regex.parse(...)`? `encoding.Base64.encode`
 reads acceptably (a type from a module, then its verb); `regex.Regex.parse` says `regex` twice. Is there a better, more elegant
