@@ -162,7 +162,7 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
 - Spec 023 #9 (units) lands first, through spec 028. Spec 023 #17 (`extern c`) is needed only by phase 3.
 - Spec 026 lands before T1: T1 writes §8's built-in numbers after 026's numbering is in (Data / interfaces), and once
   `IoError` is `extensible`, adding `closed` and `lineTooLong` in T4 does not break switches. `IoError` extensible
-  (rev 0025, BYN2412) shipped in 0.4.2; the user-declared `extensible` marker is still partial (CHANGELOG 0.4.3: spec 026 in progress).
+  (rev 0025, BYN2412) shipped in 0.4.3; the user-declared `extensible` marker is still partial (CHANGELOG 0.4.3: spec 026 in progress).
 - Spec 023 #16a (`provide` handlers and `Io.Simulated`) is not a prerequisite. T10 builds the minimal
   `Io.Simulated` that R12b needs, and #16a extends it.
 
