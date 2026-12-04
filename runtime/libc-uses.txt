@@ -2,13 +2,16 @@ AssignProcessToJobObject
 CloseHandle
 CommandLineToArgvW
 CompareStringOrdinal
+ConvertThreadToFiberEx
 CopyFileW
 CreateDirectoryW
+CreateFiberEx
 CreateFileW
 CreateJobObjectW
 CreatePipe
 CreateProcessW
 CreateThread
+DeleteFiber
 DeleteFileW
 FindClose
 FindFirstFileW
@@ -16,6 +19,7 @@ FindNextFileW
 FreeEnvironmentStringsW
 GetActiveProcessorCount
 GetCommandLineW
+GetCurrentFiber
 GetCurrentProcessId
 GetEnvironmentStringsW
 GetEnvironmentVariableW
@@ -34,6 +38,7 @@ GetStdHandle
 GetSystemDirectoryW
 GetSystemTimeAsFileTime
 GetSystemTimePreciseAsFileTime
+IsThreadAFiber
 LoadLibraryExW
 LocalFree
 MoveFileExW
@@ -48,12 +53,14 @@ SetFileTime
 SetHandleInformation
 SetInformationJobObject
 SetLastError
+SwitchToFiber
 TerminateJobObject
 TerminateProcess
 WaitForSingleObject
 WideCharToMultiByte
 WriteFile
 _NSGetExecutablePath
+__asm__
 _create_locale
 _exit
 _fileno
@@ -114,6 +121,9 @@ memcmp
 memcpy
 memset
 mkdir
+mmap
+mprotect
+munmap
 newlocale
 open
 opendir

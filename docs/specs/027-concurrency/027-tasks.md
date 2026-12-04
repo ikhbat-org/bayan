@@ -108,7 +108,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T24 Per-fiber state inventory — files: `docs/bayan-progress-log.md` — covers: R2, R12c — done when: every
   `_Thread_local` and file-level mutable in `runtime/bayan-rt.c` is listed as per-fiber or per-worker
   (`byn_panic_handlers`, `byn_context`, coverage counters, stdout buffer included) — after: T6
-- [ ] T25 Fiber stacks and switch — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R8 — done when:
+- [x] T25 Fiber stacks and switch — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R2, R8 — done when:
   1 MiB reserved stacks with one `sysconf(_SC_PAGESIZE)` `PROT_NONE` guard page and a cache of at most 16; assembly
   switch saving x86-64 SysV `rbx`, `rbp`, `r12`–`r15`, `rsp`, MXCSR, x87 control word and AArch64 `x19`–`x28`, `fp`,
   `lr`, `sp`, `d8`–`d15`; `CreateFiberEx` on `windows-*`; `bash scripts/test.sh --only runtime` and every existing

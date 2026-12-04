@@ -747,3 +747,10 @@ switch (T25/T26). Phase 1 runs one worker (`Io.Evented(workers: 1)`, R12), so pe
 | `static bool done` in `byn_stdio_binary` (66), `static bool binary` (2924), C locale `c` (1623, 1630) | per-worker | run-once process setup |
 
 T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` from parent to child at `spawn`.
+
+## 2026-12-04 — 027 T25: fiber stacks and switch
+
+- `runtime/bayan-rt.c` (section Fibers, at the end), `runtime/bayan-rt.h`: internal `byn_fiber_create`/`_switch`/`_return`/`_done`/`_destroy`, plus `byn_fiber_cache_count` and `byn_fiber_guard` for tests. POSIX x86-64 and AArch64: one `mmap` of `sysconf(_SC_PAGESIZE)` + 1 MiB, the low page `PROT_NONE`, the fiber struct at the stack top; a per-thread cache of at most 16 stacks, `munmap` past it. Top-level `__asm__` `byn_fiber_swap` saves rbx, rbp, r12–r15, rsp, MXCSR, x87 CW (x86-64 SysV) or x19–x28, fp, lr, sp, d8–d15 (AArch64); a new fiber starts at the default MXCSR/x87 CW. Windows: `CreateFiberEx`/`SwitchToFiber`, `ConvertThreadToFiberEx` on first create unless `IsThreadAFiber`; done fibers are cached whole (their entry loops). Other targets (wasm32) panic on create. The T24 per-fiber items are not swapped yet (T26).
+- `runtime/tests/fiber-switch.c` (built at -O2 by `runtime/tests/run.sh`): ping-pong trace with 10 integers and 8 doubles held across switches, return to creator (nested), x86-64 rounding modes per fiber, guard page writes and overflow faulting in child processes (skipped on Windows), 40 fibers leaving 16 cached. Each check fails when its code is broken (callee-saved restores dropped, `ldmxcsr`/`fldcw` dropped, no `mprotect`, cap 64, creator always the thread). Passes on macOS arm64 and on x86-64 under Rosetta (`CC="cc -arch x86_64"`; `io-read-release.c` fails there before this change too).
+- `runtime/libc-uses.txt`: `mmap`, `mprotect`, `munmap`, the six Windows fiber calls and `__asm__` (the check's scanner reads `__asm__(` as a call).
+- `BYN_RUNTIME_VERSION` not bumped (T30); `src/driver/runtime.byn` not regenerated, so `gen-driver-files.sh --check` fails until it is.
