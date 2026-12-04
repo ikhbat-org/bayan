@@ -247,7 +247,7 @@ bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/go
 
 ## wp1 confirming pass (e810b53ab1, 2026-12-05)
 
-bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0; rc=1 only from VOLATILE bars, accepted per the policy above. Golden shards 1/8 and 2/8:
+bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0. Its rc=1 was not only the VOLATILE bars: `src/driver/test-pool.test.byn` `poolWatchPeak` (from dev, spec 029) calls `boundFresh`, which `uses env` since the scratch-root change, and did not declare it (BYN6002), so the driver test blocks did not compile. Fixed on the branch (74b6244b62). Golden shards 1/8 and 2/8:
 
 | Path (golden part) | Lines | Verdict | Source and treatment |
 | --- | --- | --- | --- |
@@ -256,3 +256,4 @@ bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0; rc=1 only from 
 | tmp/style-cache missing | 1 (2/8) | declared, absence-keyed | the same cleanup loop |
 | tmp/scaffold missing | 1 (4/8) | declared, absence-keyed | the same cleanup loop (golden.byn:1283; the scaffold cases make tmp/scaffold/new-<layout>, :2418) |
 | out/test read | 1 (4/8) | excused (Neon 2026-12-05: option (a), tightened) | test.byn:660 `mkdir` gets EEXIST and stats the existing directory, because golden 2/8 ran earlier in the same clone and left out/test behind. The verifier now excuses a stat-family call (not access, not readlink) on exactly `<top>/out/test` after a `mkdir` of it failed with EEXIST; a stat without that mkdir, a listing, or anything under out/test stays UNDECLARED. Rejected: an input row (results.json holds elapsed time, so the key would churn on every developer checkout), and calling it a harness artifact (a warm checkout would still bar golden) |
+| .git (commondir missing, config, HEAD, index, info/exclude, objects, refs), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 12 (3/8) | fixed in the driver | the `dist` out case (golden.byn `goldenOut`) runs `bayan dist` in tmp/output/dist-layout/tally, and its `git -C … rev-parse --is-inside-work-tree` walked up to the checkout's .git. OutputTests.cs ran these cases in a fresh temp dir outside any work tree; the out cases now pass `GIT_CEILING_DIRECTORIES=<case dir>` as goldenexport.byn:686 does (2d4460e6b5). Expected output unchanged (tmp/ is ignored, so the source read was null either way) |
