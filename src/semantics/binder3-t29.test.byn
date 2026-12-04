@@ -121,7 +121,7 @@ test "binder3 t29: fail with an ambiguous, inferred, undeclared or non-error val
             """
     assert t29b3Is(
         text,
-        as: "BYN2227 106+2 `.x` is ambiguous; it exists in `A`, `B` | BYN2603 130+2 `.q` is not in the `fails` clause of `f1` | BYN2228 168+5 `nope` is not a variant of `the inferred error set` | BYN2603 211+3 `B` is not in the `fails` clause of `f3` | BYN2202 252+1 expected `an error`, found `i32` | BYN2610 362+0 `break` cannot leave a `defer` or `defer failing` body",
+        as: "BYN2227 106+2 `.x` is ambiguous; it exists in `A`, `B` | BYN2603 130+2 `.q` is not in the `fails` clause of `f1` | BYN2228 168+5 `nope` is not a variant of `the inferred error set` | BYN2603 211+3 `B` is not in the `fails` clause of `f3` | BYN2202 252+1 expected `an error`, found `i32` | BYN2610 362+0 `break` cannot leave a `defer`, `defer failing` or `defer canceling` body",
     )
 }
 

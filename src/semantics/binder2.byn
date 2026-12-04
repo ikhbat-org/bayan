@@ -470,9 +470,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             } else if d.value.kind == .failing {
                 bound = bindErrdefer(ref b, through: ref c, for: in d.value)
             } else if d.value.kind == .canceling {
-                // Cancellation is spec 027 T43; until then the statement is BYN2022, like `scope` and `shield`.
-                report(ref b, through: ref c, for: .unsupported, at: d.value.span, by: ("`defer canceling`", "", "", "", ""))
-                bound = recordStmtSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: d.value.span }), from: in stmt)
+                bound = bindCancelDefer(ref b, through: ref c, for: in d.value)
             } else {
                 bound = bindPanicDefer(ref b, through: ref c, for: in d.value)
             }
