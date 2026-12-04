@@ -112,7 +112,8 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
-/* Ends a handler: runs the next one, then `Panic.onPanic`, then prints the trace and aborts. */
+/* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
+ * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -752,6 +753,74 @@ void byn_sched_wake(void);
 /* Dequeues and acts on whatever packets the port holds, without waiting; returns how many. For tests. */
 int byn_sched_port_drain(void);
 #endif
+
+/* ── Streamed children (spec 027 T110, T111, R10, D4) ────────────────────── */
+
+/* `Io.start`'s child on the runtime heap, freed by byn_child_wait or byn_child_drop: its pid, its process group (POSIX)
+ * or Job object (Windows), and the parent ends of the pipes not yet taken. A started child is on the process's
+ * live-children list until then, which byn_kill_all_children walks. Started in a scheduled fiber (Io.Evented) its
+ * waits park the fiber and the event loop reaps it; elsewhere (Io.Blocking) they block the thread. */
+typedef struct byn_child byn_child;
+/* A pipe split off a child by byn_child_take (`ChildStdin`, `ChildReader`), on the runtime heap, freed by
+ * byn_child_pipe_drop; it holds the descriptor and a reader's read-ahead, and points nowhere into its child. */
+typedef struct byn_child_pipe byn_child_pipe;
+#define BYN_CHILD_STDIN 0
+#define BYN_CHILD_STDOUT 1
+#define BYN_CHILD_STDERR 2
+/* `Io.start(program, args:, directory:, env:)`: byn_io_run_with's refusals and lookup (no shell, `.bat`/`.cmd`
+ * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN2786). The
+ * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
+ * included) and an empty signal mask on both the posix_spawn and the fork (`directory:`) path, and gets three pipes
+ * whose parent ends are close-on-exec and non-blocking. Returns 0 with *out set, an IoError code, or
+ * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. */
+uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                         const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         byn_child** out);
+/* `takeStdin()`/`takeStdout()`/`takeStderr()` (which: BYN_CHILD_*): moves the pipe's descriptor (Windows: handle) into
+ * a new byn_child_pipe; NULL when it was taken before. */
+byn_child_pipe* byn_child_take(byn_child* c, int which);
+/* `child.read(max:)`, spec 023 R14's combined next-chunk read: at most min(max, 64 KiB) bytes from whichever untaken
+ * stream has some (alternating when both have), into alloc; *from is the ChildStream (stdout 0, stderr 1). With both
+ * streams ended or taken: 0 with *got false (the null). Returns 0, BYN_IO_OTHER on a read error, or BYN_STATUS_CANCELED.
+ * max below 1 panics. Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc);
+/* `child.wait()`: closes an untaken stdin, waits for the exit and frees c. 0 with the exit code in *code;
+ * BYN_IO_SIGNALED with the signal in *detail (`IoError.signaled` with two empty strings); BYN_IO_OTHER when the status
+ * cannot be read. A cancel while it waits drops the child (byn_child_drop) and returns BYN_STATUS_CANCELED. */
+uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail);
+/* A Child's drop: SIGKILL to its process group and to itself unless the event loop already reaped it
+ * (TerminateJobObject on Windows), then a wait of at most 1 s for its exit, shielded from cancel (other fibers run
+ * meanwhile); past that one stderr line names the pid, and the event loop reaps the child later (under Io.Blocking it
+ * stays unreaped). Frees c; NULL does nothing. */
+void byn_child_drop(byn_child* c);
+/* `ChildReader.read(max:)`: the read-ahead first, else one read of at most min(max, 64 KiB) bytes; 0 with *got false at
+ * the end. Returns 0, BYN_IO_OTHER or BYN_STATUS_CANCELED. Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc);
+/* `ChildReader.readLine(max:)`: the next line without its "\n" or "\r\n" (a last line without one at the end), at most
+ * max bytes, into alloc; 0 with *got false at the end. Never buffers more than max + 2 bytes. A longer line fails
+ * too_long_code (the program's IoError.lineTooLong) after consuming max bytes, so the next read goes on inside it; a
+ * line that is not UTF-8 is consumed and fails BYN_IO_INVALID_UTF8. Also BYN_IO_OTHER or BYN_STATUS_CANCELED.
+ * Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc);
+/* `ChildStdin.write(bytes)`: writes all n bytes, parking on back-pressure. SIGPIPE is ignored around each write(2), so
+ * the parent never gets it; once the child closed its stdin the write fails closed_code (the program's
+ * IoError.closed). Also BYN_IO_OTHER or BYN_STATUS_CANCELED (some bytes may have been written). Windows:
+ * BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code);
+/* A taken pipe's drop, and `ChildStdin.close()`: closes it (EOF for the child's stdin) and frees p; NULL does nothing. */
+void byn_child_pipe_drop(byn_child_pipe* p);
+/* The abort path (R12c): SIGKILL to each live child's process group and to the child (TerminateJobObject on
+ * Windows), with no allocation and no wait; a child the event loop already reaped gets no signal. byn_panic_resume and
+ * the panic-in-a-handler abort call it first, before any hook or flush. On POSIX the first started child also installs
+ * a handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT, each where still SIG_DFL, that calls it and re-raises the signal
+ * under SIG_DFL. */
+void byn_kill_all_children(void);
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
+ * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
+int64_t byn_child_pid(const byn_child* c);
+int byn_child_pipe_fd(const byn_child_pipe* p);
+int64_t byn_child_live_count(void);
+void byn_child_set_kill(int sig, int64_t wait_ms);
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
 

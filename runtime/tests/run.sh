@@ -387,6 +387,76 @@ destructor-drops-last-sender destructor-dropped:1
 ok
 "
 
+# child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
+# paths, its own process group, non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
+if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
+else
+    check child-start "refuse empty:1 nul-arg:5 nul-dir:6 bad-env:6 missing:1 no-dir:1 file-dir:4 out:null live:0
+spawn ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+fork ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+group leads:yes wait:0:3 signaled:10:15 live:0
+blocking wait:0:4 live:0
+ok
+"
+fi
+
+# child-io.c (spec 027 T111): line reads (cap, invalidUtf8), chunk reads, the combined read of two full pipes, stdin
+# back-pressure and `closed` without SIGPIPE, the child's own SIGPIPE, wait and a taken stdin, `signaled`, the drop's
+# group kill, its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
+if [ $windows = 1 ]; then skip child-io.c "POSIX only (Windows child I/O: T123)"
+else
+    check child-io "lines max:10 [one] [two] [] [three] <null>
+lines max:4 <long> <long> [ij] [xy] [abcd] <long> [e] <null>
+lines max:8 <utf8> [ok] <null>
+lines max:8 [abc] [de] <null>
+chunks wait:0:0 [hel] [lo] <null>
+combined stdout:150000 stderr:200001 several:yes wait:0:0
+combined both-taken:0:null
+write 1MiB:0 ticks-during:yes wait:0:0
+write after close:99 sigpipe:default pending:no
+child sigpipe:10:13
+closer closes then wait:0:6
+signaled:10:9
+drop fast:yes tree-gone:yes live:0
+expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
+wait canceled:yes fast:yes gone:yes live:0
+max-zero panics:yes
+ok
+"
+fi
+
+# child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
+# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first, before a flush
+# to a closed stdout can end the process by SIGPIPE.
+if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
+else
+    check child-abort "panic aborted:yes trees-gone:yes out:B-handler hook panic: boom|
+handler-panic aborted:yes trees-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
+oom aborted:yes trees-gone:yes out:B-handler hook panic: out of memory|
+closed-stdout sigpipe:yes trees-gone:yes out:B-handler hook 
+ok
+"
+fi
+
+# child-reaped.c (spec 027 R10, rv-027-t110): a drop sends no signal to a child the event loop already reaped (its pid
+# may be reused); a running child's drop sends two. The driver stubs kill.
+if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
+else
+    check child-reaped "reaped kills:0 live:0
+running kills:2 live:0
+ok
+"
+fi
+
+# child-signal.c (spec 027 R10, rv-027-t110): SIGTERM to a parent with a streamed child kills the child's tree and
+# the parent still dies of SIGTERM.
+if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
+else
+    check child-signal "sigterm died:yes tree-gone:yes
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

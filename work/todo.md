@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-04 027 T110 review: a dropped child past its kill-wait is marked orphan and swept only inside `byn_loop_poll`, which runs only while some fiber waits on a descriptor, a child or a timer, and never under Io.Blocking; `byn_child_drop`'s stderr line "it is reaped later" overstates this (runtime/bayan-rt.c `byn_child_drop`, `byn_sched_child_forget`).
 - 2026-12-04 027 T31: the spec 027 builtin members (`t9Member`) have no owner, so `functionHasThis` is false and a `ref this`/`move this` call on a `let` (`let s = ends.sender; s.send(1)`) is not refused; `bindFunctionCall` adds no `MutationCheck` for them. Fixing task: 027 T33.
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.
@@ -1793,3 +1794,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 wlt1 review: any `cancel:` value on `scope` triggers the join in flow.byn, and a duplicated scope option is not reported.
 - 027 wlt1 review: `policy:` accepts only `.collectAll` written as a target-member expression; other spellings of the value are not recognised.
 - 027 wlt1 review: `Ctx.cancelScopes`, `Ctx.spawnCalls` and `Ctx.scopeBodies` are never cleared between compilations of one Ctx.
+- LOW (027 T110 review): the first panic's `byn_stdout_flush` at the top of `byn_panic_raise` runs before any handler, so a closed stdout dies of SIGPIPE before children are killed (runtime/bayan-rt.c, byn_panic_raise). Fix with T124 follow-up.
+- LOW (027 T110 review): `byn_child_on_fatal` walks `byn_children_live` without a lock; safe only while phase 1 runs one worker. Revisit when `Io.Evented(workers: n>1)` lands (027 T102 follow-up).
