@@ -8,8 +8,8 @@
 # part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
 # uname) get that row too, under --only and under --skip.
 # The result cache (spec 020 T9), with a stand-in for result-cache.byn: off prints `result cache: off` and calls nothing; another
-# value exits 2; a key that cannot be computed runs every part with no lookup or store; the sample count for 0, 1, 20, 21, 40, 41
-# hits; every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
+# value exits 2; a key that cannot be computed runs every part with no lookup or store; the per-hit sample rule (the first 5% of
+# sha256 of commit + part; a run may rerun none); every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
 # SOUNDNESS:; misses run and are stored; record never looks up; under on and record a part gets a new empty BAYAN_CACHE and no
 # variable off the allow-list.
 # No driver is built: every part is stubbed.
@@ -292,36 +292,52 @@ for v in on record; do
   [ "$(ran)" = " golden bayan parity scripts repo runtime docs" ] || fail "$v with no key did not run every part: $(ran)"
 done
 
-# sample_count: max(1, ceil 5%) of the hits (R16).
-eval "$(grep '^sample_count() ' "$s")"
-for c in 0:0 1:1 20:1 21:2 40:2 41:3; do
-  [ "$(sample_count "${c%%:*}")" = "${c#*:}" ] || fail "sample_count ${c%%:*} is $(sample_count "${c%%:*}"), not ${c#*:}"
+# in_sample: the first 5% of the range of a hit's SHA-256(commit + part), per hit (R16, Q1291 (b)): the first 8 hex digits times 20 under 2^32.
+eval "$(grep '^in_sample() ' "$s")"
+for c in 00000000:0 0ccccccc:0 0ccccccd:1 ffffffff:1; do
+  in_sample "${c%%:*}" && got=0 || got=1
+  [ $got = "${c#*:}" ] || fail "in_sample ${c%%:*} is $got (0 in), not ${c#*:}"
 done
 
-# on, every part a hit: the key once, one lookup per part, the sample (the hit first by sha256 of HEAD's commit + part) runs and
-# is stored, the other six are reported from their entries and not started.
+# on, every part a hit: the key once, one lookup per part, the hits whose sha256 of HEAD's commit + part is in the first 5% run and are
+# stored, the others are reported from their entries and not started. A fake git on PATH gives HEAD's commit: one where some parts
+# are sampled and one where none are.
 sha() { if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1; }
-commit="$(git -C "$root" rev-parse HEAD)"
-first="$(for p in golden bayan parity scripts repo runtime docs; do echo "$(sha "$commit$p") $p"; done | sort | head -n 1 | cut -d ' ' -f 2)"
+mkdir -p "$tmp/gbin"; realgit="$(command -v git)"
+printf '#!/bin/sh\n[ "$1 $2" = "rev-parse HEAD" ] && { echo "$FAKE_COMMIT"; exit 0; }\nexec %s "$@"\n' "$realgit" > "$tmp/gbin/git"; chmod +x "$tmp/gbin/git"
+smp_of() { local p r=""; for p in golden bayan parity scripts repo runtime docs; do in_sample "$(sha "$1$p")" && r="$r $p"; done; echo "$r"; }
+c0=""; c1=""; i=0
+while [ -z "$c0" ] || [ -z "$c1" ]; do
+  i=$((i + 1)); [ $i -lt 3000 ] || fail "no fake commit with and without a sample in 3000"
+  if [ -z "$(smp_of "c$i")" ]; then [ -n "$c0" ] || c0="c$i"; else [ -n "$c1" ] || c1="c$i"; fi
+done
+smp="$(smp_of "$c1")"; first="${smp# }"; first="${first%% *}"; nsmp=$(echo $smp | wc -w | tr -d ' ')
 rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
-rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+rc=0; out="$(FAKE_COMMIT=$c1 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "on with every part a hit exited $rc: $out"
 [ "$(grep -c '^key ' "$tmp/rc.calls")" = 1 ] && [ "$(grep -c '^lookup ' "$tmp/rc.calls")" = 7 ] \
   || fail "on did not compute the key once and look each part up once: $(cat "$tmp/rc.calls")"
-[ "$(ran)" = " $first" ] || fail "on with every part a hit ran$(ran), not the sample $first"
-[ "$(grep '^store ' "$tmp/rc.calls" | cut -d ' ' -f 2)" = "$first" ] || fail "on stored other than the sample $first: $(cat "$tmp/rc.calls")"
+[ "$(ran)" = "$smp" ] || fail "on with every part a hit ran$(ran), not the sample$smp"
+[ "$(grep '^store ' "$tmp/rc.calls" | cut -d ' ' -f 2 | tr '\n' ' ')" = "${smp# } " ] || fail "on stored other than the sample$smp: $(cat "$tmp/rc.calls")"
 grep -qx "$first${tab}pass${tab}0${tab}[0-9]*" "$tmp/rc/stored-$first" || fail "the sample's stored row is not its pass: $(cat "$tmp/rc/stored-$first")"
 for p in golden bayan parity scripts repo runtime docs; do
-  [ $p = "$first" ] && continue
+  case "$smp " in (*" $p "*) continue ;; esac
   grep -q "^test: $p  *reused  *0s  12 tests from abcdef01 2026-11-29T10:00:00Z mb1, not run" <<<"$out" || fail "the hit $p has no reused summary line: $out"
   grep -qx "reused $p (12 tests) from abcdef01 2026-11-29T10:00:00Z mb1" <<<"$out" || fail "the hit $p has no report line: $out"
 done
-grep -qx 'result cache: 6 parts (72 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred' <<<"$out" \
+grep -qx "result cache: $((7 - nsmp)) parts ($(((7 - nsmp) * 12)) tests) reused from cache, $nsmp parts run, $nsmp reused parts rerun as a sample, 0 barred" <<<"$out" \
   || fail "on with every part a hit has no count line: $out"
+
+# no hit in the first 5%: nothing runs and nothing is stored (a run may rerun none)
+rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -z "$(ran)" ] && ! grep -q '^store ' "$tmp/rc.calls" \
+  && grep -qx 'result cache: 7 parts (84 tests) reused from cache, 0 parts run, 0 reused parts rerun as a sample, 0 barred' <<<"$out" \
+  || fail "on with every part a hit and none sampled did not reuse all seven (exit $rc, ran$(ran)): $out"
 
 # The sample that does not pass fails the run with a SOUNDNESS: line and its bar row, and its fail row goes to store.
 rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done; stub "$first" 1
-rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+rc=0; out="$(FAKE_COMMIT=$c1 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
 logs="$(sed -n "s#.*log: \(.*\)/$first\.log).*#\1#p" <<<"$out")"; case "$logs" in "$root"/tmp/test.*) rm -rf "$logs" ;; esac
 [ $rc = 1 ] && grep -q "^SOUNDNESS: $first: entry e$first was a reused pass and did not pass" <<<"$out" \
   && grep -q "^bar${tab}$first${tab}" <<<"$out" || fail "a failing sample did not fail the run with SOUNDNESS: (exit $rc): $out"
