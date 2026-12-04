@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1006
+cases	diag	1015
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	415
+cases	run	416
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14604,7 +14604,16 @@ file	48f9b32f476fe59e68854e13b0913a7f90db8fca	tests/cases/diag/mutates-without-r
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	a41174e38863b632fc25593ff45bedd17d02b9ed	tests/cases/diag/naming-grammar-participles.diag
 file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-empty/main.diag
+file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
+file	6d03edecbed18b4a0dcbed51e708a00617685079	tests/cases/diag/narrowing-ended-by-lambda.diag
+file	5eacd3e9a51cad2046e965908a65fadfb42e8204	tests/cases/diag/narrowing-ended-by-loop.diag
+file	7c3c6ed92b6f3a0168f40485ecfb7f463bd1b5a5	tests/cases/diag/narrowing-ended-by-mutating-method.diag
+file	87fe8d4ef3fa8dbe9db6068c8869fd904234c243	tests/cases/diag/narrowing-ended-by-ref.diag
 file	22067d8b1c642026837712e5f7e3422fda6142ec	tests/cases/diag/narrowing-ends-with-block.diag
+file	3ddf7aae8723ff1aec257562d042af9329feb5c9	tests/cases/diag/narrowing-field-path.diag
+file	07c569a00952a4b2ac17e663b0e6987850877928	tests/cases/diag/narrowing-index-not-narrowed.diag
+file	c0e924a1b80227994b443184d67262eec2f31718	tests/cases/diag/narrowing-longer-path-write.diag
+file	df43aa0a41dd48dcf58c83b55b87af98119950a0	tests/cases/diag/narrowing-var-local.diag
 file	20090384a6c40bef0d02428d73bdba95107b0354	tests/cases/diag/nested-optional.diag
 file	fb6c0eba26912ffd6d7cc2116f48973f0289259b	tests/cases/diag/never-returns.diag
 file	d4d2f36f20f0a16c6f7bf1d657887ca4bfc93902	tests/cases/diag/no-constructor.diag
@@ -15191,7 +15200,7 @@ file	b888de7f8486756255ec4eb691c40daa41688dcd	tests/cases/diag/validation-error-
 file	f9013d26300884542ce6556f31f412ff00c07dd6	tests/cases/diag/value-casing.diag
 file	b1ffb73cf4e0e3a32b61f7707cbc114d8a9f4924	tests/cases/diag/var-literal-inferred-range.diag
 file	dea894735b5bb58f8226a05c95849984d34b7811	tests/cases/diag/var-never-reassigned.diag
-file	7279bf83c6bcb6ad02de7ee7bfe2f616862ccda2	tests/cases/diag/var-not-narrowed.diag
+file	af6264e3d1d739626882631aae322a6fed98d89d	tests/cases/diag/var-not-narrowed.diag
 file	f1c7c7219783ecdb58b6e764c83ff732d8921136	tests/cases/diag/variant-has-no-payload.diag
 file	5975dcaf83d7b74365b16f85ae937fd56b112139	tests/cases/diag/variant-needs-payload.diag
 file	5067e02d6edc625d8a80872578c14f21dbcee3d6	tests/cases/diag/void-value.diag
@@ -49027,6 +49036,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-same-
 file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-last-use.stdout
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
+file	70eaaa9006e97bc0e5b5afe6f9d039256d73885e	tests/cases/run/narrowing-field-path.stdout
 file	89b2a0a19bb96b40f4ce9d25e44b3efd4362a2af	tests/cases/run/null-narrowing.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/on-panic-order.exitcode
 file	d9780b407e9f140bda998f27e92db286dae5b035	tests/cases/run/on-panic-order.stderr
