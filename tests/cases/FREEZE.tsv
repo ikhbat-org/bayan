@@ -14290,9 +14290,9 @@ file	b901c1e9cecead25b3353565722c15276bff7a1f	tests/cases/diag/count-name-exempt
 file	a1b7bd9d49fc8dd8890eb819fa61f50b1a282052	tests/cases/diag/count-name.diag
 file	cbea9b102b98a8c3a359f5302c27bbc9f3e541e1	tests/cases/diag/csharp-name-declared.diag
 file	e776701a8c6a3ba6c2a83de27f7032cd02237c62	tests/cases/diag/default-reads-field.diag
-file	067d1a603493ff192397e9f8d3c5d5fc56430a2f	tests/cases/diag/defer-canceling-unsupported.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/defer-canceling-unsupported.diag
 file	2dba2faeea85a1a9e293c6668c3a723956e8087a	tests/cases/diag/defer-declaration-body.diag
-file	b01d0a72d3722a7ec8aad2533dde263adc28ec6d	tests/cases/diag/defer-failing-without-fails.diag
+file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/defer-failing-without-fails.diag
 file	559a5a05c0fd2112a4477c151b256eff1173e348	tests/cases/diag/distinct-bare-literal.diag
 file	1bb1697a1c020145645b6dc071affadf4f17710f	tests/cases/diag/distinct-requires-field-write.diag
 file	5259a42f4d5bdfe0f24256299dbfb62979ee7a0b	tests/cases/diag/division-by-zero.diag
@@ -14346,7 +14346,7 @@ file	9b075edad7ea25943068112d5f08abbfe6db8b5c	tests/cases/diag/env-get-as-value.
 file	e5582b04136d7c4bb4bd182f0fcb355e35f4b72f	tests/cases/diag/env-get-escapes-context.diag
 file	8c7b0f72334e7042c0008a58c4506c1a0e333066	tests/cases/diag/env-get-needs-env.diag
 file	e05b4043e6d29852c1dd03ff27bdc033f291f7fd	tests/cases/diag/env-unknown-member.diag
-file	b01d0a72d3722a7ec8aad2533dde263adc28ec6d	tests/cases/diag/errdefer-without-fails.diag
+file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/errdefer-without-fails.diag
 file	7b56f9db901f519e827c9110037c30fa2b7ed383	tests/cases/diag/error-equality-list-payload.diag
 file	c4bb3f1a2e75f20a1174e41906a9458fe263a15a	tests/cases/diag/error-payload-mismatch.diag
 file	2637ea84ff97111eddb2bef74583a998f3d280b7	tests/cases/diag/error-payload-pattern.diag
@@ -14380,7 +14380,7 @@ file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-option
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
 file	7b938a8217623ed7a109399e51d156973d25efd3	tests/cases/diag/extension-conformance.diag
 file	94447bfeb7f131fd04f6a636f58a45b8bdc408ac	tests/cases/diag/fail-from-infallible.diag
-file	2c8e36b82941cd242d5170de429ee9719e6fb47a	tests/cases/diag/fail-in-defer.diag
+file	60b7c55b7b0807c4372ab4fe21ead86e3515eea1	tests/cases/diag/fail-in-defer.diag
 file	0bcbfea9babb2420f1191fb18b726a143a38011c	tests/cases/diag/fail-undeclared-case.diag
 file	a1bb83f4a3046541b0d1d17ca9cd6e442fd5ef73	tests/cases/diag/fails-shorthand-before-uses.diag
 file	c2212611e6c4fd626aecee79ea78601b87349951	tests/cases/diag/fails-shorthand-comment.diag
@@ -14528,7 +14528,7 @@ file	c249f6bfd204d77fb541b2dcdf8d8d4ddbb63f07	tests/cases/diag/io-remove-needs-f
 file	593cdcb41543f7485b50d07e1fcfd0d63546a8f6	tests/cases/diag/io-run-named.diag
 file	bf6736ed4df6cc04c62be6e98eb59f7a96e97a91	tests/cases/diag/io-threaded-input.diag
 file	211140ea5e270d33a0657f727ae9ab8c8c4183cd	tests/cases/diag/io-unknown-member-suggests-directory.diag
-file	82eab087611db3f0e7074d1f7b9d6161ac31309a	tests/cases/diag/jump-out-of-defer.diag
+file	8d3eade33c8028d8677cd64ad09a2b2d83143733	tests/cases/diag/jump-out-of-defer.diag
 file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop.diag
 file	afdafecbc9d23b08d8e7d58964f73809dd00971a	tests/cases/diag/l052-bare-literal-positions.diag
 file	a974e6e5e5f23fa263d3a5236a673ca5a26f22ee	tests/cases/diag/l057-uptime-no-clock.diag
