@@ -707,8 +707,33 @@ void byn_sched_yield(void);
 void byn_sched_sleep(int64_t nanos);
 /* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
 void byn_sched_run(void);
-/* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until.
- * NULL restores the default, byn_io_monotonic_nanos and an OS sleep (nanosleep, or Sleep on Windows). */
+/* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
+ * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
+ * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, Sleep on Windows. */
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
+
+#ifndef _WIN32
+/* ── Event loop (internal, POSIX poll, spec 027 T27) ─────────────────────── */
+
+/* The scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
+ * sleeper's (none when no fiber sleeps, 0 while fibers are ready). A SIGCHLD handler (SA_RESTART | SA_NOCLDSTOP),
+ * installed by the first byn_sched_child_register, writes one byte to the wake pipe; each poll then calls
+ * waitpid(pid, WNOHANG) for the registered pids only, so a child it was not given (Io.run's) is never reaped here.
+ * Descriptors are only polled: no flag of theirs, fds 0-2 included, is changed. */
+#define BYN_WAIT_READ 1
+#define BYN_WAIT_WRITE 2
+#define BYN_WAIT_HUP 4
+#define BYN_WAIT_ERR 8
+/* Parks the running fiber until fd is ready for `events` (BYN_WAIT_READ, BYN_WAIT_WRITE or both), hung up or in
+ * error (an invalid fd is an error). Returns the BYN_WAIT_* bits that hold. Panics outside a scheduled fiber. */
+int byn_sched_wait_fd(int fd, int events);
+/* Puts a started child on the live list, which the loop reaps; the first call creates the wake pipe and installs
+ * the SIGCHLD handler. */
+void byn_sched_child_register(int pid);
+/* Parks the running fiber until the registered child pid exits, takes it off the live list and returns its raw
+ * waitpid status (-1 if it stopped being this process's child). Panics outside a scheduled fiber, for a pid not
+ * registered, or when another fiber waits for it. */
+int byn_sched_wait_child(int pid);
+#endif
 
 #endif

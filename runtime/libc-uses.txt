@@ -125,7 +125,6 @@ mkdir
 mmap
 mprotect
 munmap
-nanosleep
 newlocale
 open
 opendir
