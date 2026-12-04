@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1022
+cases	diag	1023
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14607,6 +14607,7 @@ file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-em
 file	bcf35cc777db78d4cf0c311015a9ab80c1c1b16c	tests/cases/diag/narrowing-and-or.diag
 file	6266cccdbe14b088ee4e47339b520fa835b36910	tests/cases/diag/narrowing-assigned-value.diag
 file	1d9f02e701926beabc8b3333f3b29d9094a5d1ef	tests/cases/diag/narrowing-builtin-method-keeps.diag
+file	7c4d7821ea639afe77f3c1e2578e7ce20156c1ab	tests/cases/diag/narrowing-call-not-narrowed.diag
 file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
 file	6d03edecbed18b4a0dcbed51e708a00617685079	tests/cases/diag/narrowing-ended-by-lambda.diag
 file	5eacd3e9a51cad2046e965908a65fadfb42e8204	tests/cases/diag/narrowing-ended-by-loop.diag
@@ -20110,7 +20111,7 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitter
 file	f98a84be50765fbab72b8b1c7e06cdc7fcf18987	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-never-reassigned.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --all/expected.exitcode
-file	3748272616c8974fb2e1736c4d65d959d6b87262	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --all/expected.stderr
+file	c24d4c51072e139c3ba60242724cb158a13f2efa	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --all/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --diagnostics json/expected.exitcode
 file	6dd99bdd15a1423b56c09a728216c0c421442f4a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_var-not-narrowed.byn --diagnostics json/expected.stderr
@@ -22072,7 +22073,7 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitter
 file	660561fe49b5b983f642693c8ea48290098e9252	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_var-never-reassigned.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_var-not-narrowed.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_var-not-narrowed.byn/expected.exitcode
-file	3748272616c8974fb2e1736c4d65d959d6b87262	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_var-not-narrowed.byn/expected.stderr
+file	c24d4c51072e139c3ba60242724cb158a13f2efa	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_var-not-narrowed.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_variant-has-no-payload.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_variant-has-no-payload.byn/expected.exitcode
 file	3bffc6afc132778480c55eda8b34154b708059dc	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_variant-has-no-payload.byn/expected.stderr
@@ -52981,7 +52982,7 @@ file	3541efa7864ec3c15f5bd963428c16fef951f552	tests/cases/sem/SelfhostSemanticsP
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_var-never-reassigned.byn/expected.exitcode
 file	642cdb979482dadea9a21c288e9c654a0551b346	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_var-never-reassigned.byn/expected.stderr
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_var-not-narrowed.byn/expected.exitcode
-file	ec8ee2b7d7246bbc0d7242552cece35a3f4f4957	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_var-not-narrowed.byn/expected.stderr
+file	463c99ec957dad20a2bbd52d0e9514c1597123fb	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_var-not-narrowed.byn/expected.stderr
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_variant-has-no-payload.byn/expected.exitcode
 file	19e7a6112debb1fb0c844863c3faefd1da3a773f	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_variant-has-no-payload.byn/expected.stderr
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_variant-needs-payload.byn/expected.exitcode
@@ -53634,7 +53635,7 @@ file	b888de7f8486756255ec4eb691c40daa41688dcd	tests/cases/sem/SelfhostSemanticsP
 file	f9013d26300884542ce6556f31f412ff00c07dd6	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_value-casing.byn/expected.golden
 file	b1ffb73cf4e0e3a32b61f7707cbc114d8a9f4924	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_var-literal-inferred-range.byn/expected.golden
 file	dea894735b5bb58f8226a05c95849984d34b7811	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_var-never-reassigned.byn/expected.golden
-file	7279bf83c6bcb6ad02de7ee7bfe2f616862ccda2	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_var-not-narrowed.byn/expected.golden
+file	af6264e3d1d739626882631aae322a6fed98d89d	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_var-not-narrowed.byn/expected.golden
 file	f1c7c7219783ecdb58b6e764c83ff732d8921136	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_variant-has-no-payload.byn/expected.golden
 file	5975dcaf83d7b74365b16f85ae937fd56b112139	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_variant-needs-payload.byn/expected.golden
 file	5067e02d6edc625d8a80872578c14f21dbcee3d6	tests/cases/sem/SelfhostSemanticsParityTests/GoldenParity-diag_void-value.byn/expected.golden
