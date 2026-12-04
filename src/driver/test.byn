@@ -419,13 +419,14 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     // spec 029 T7: with workers, every block runs first and the loop below prints the results in source order (R4)
     let workers = testWorkers(in o, for: selected.length, nested: testNested())
     var poolDir: string? = null
+    var poolFailure = ""
     if workers > 0 {
         let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
         var titles = List<string>()
         for i in selected {
             titles.append(compiled.tests[program.tests[i]].title)
         }
-        testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: in selected, from: in titles, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
+        poolFailure = testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: selected, from: titles, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
         poolDir = pool
     }
     for i in selected {
@@ -434,7 +435,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         var progress = Progress {}
         var outcome = T11Outcome {}
         if (poolDir is { } pool) {
-            outcome = testPoolOutcome(pool, at: i, as: workers)
+            outcome = poolFailure.length > 0 ? T11Outcome { exitCode: 1, stdout: poolFailure } : testPoolOutcome(pool, at: i, as: workers)
         } else {
             progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
             outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout)
@@ -1103,9 +1104,9 @@ const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TE
 
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/config (the test
 /// executable and the coverage prefix, or an empty line), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
-/// every result unwritten, which `testPoolOutcome` reports per block.
+/// every result unwritten and is returned as its cause (empty when the pool ran); `testPoolOutcome` reports a block no worker reached.
 // T9: start `sh` through `Rt.Internal.runGroup` so an interrupt reaches the pool.
-void testPoolRun(
+string testPoolRun(
     string dir,
     by string driver,
     for string executable,
@@ -1120,13 +1121,17 @@ void testPoolRun(
     for k in 0..selected.length {
         cases.append($"{selected[k]}\t{visible(titles[k])}\n")
     }
-    return unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
-    return unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
+    return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
+    return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
     var args = List<string>()
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
     }
-    let _ = Io.run("sh", args.span) catch return
+    let _ = Io.run("sh", args.span) catch switch {
+        .timeout(_, _, _) => return "test: the worker pool timed out",
+        IoError e => return $"test: cannot start the worker pool: {e}",
+    }
+    return ""
 }
 
 /// `bayan test --test-worker <dir> <k>`: worker `k` of a pooled run. It takes each block of `dir`/cases in order, claiming block `i` by creating
@@ -1268,6 +1273,20 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
     }
     var why = $"test: no worker reached this block ({workers} workers started)"
+    for k in 0..workers {
+        let err = (Io.readText(Path.combine(dir, $"err-{k}")) catch "").trimmed(from: .end)
+        continue if err.length == 0
+        let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
+        // a worker that exited 0 did not stop the pool; its stderr is a warning, not the cause
+        continue if status == "0"
+        var lines = List<string>()
+        for line in err.parts(by: "\n") {
+            lines.append(line)
+            break if lines.length == 5
+        }
+        why = $"{why}\nworker {k} exited with status {status.length > 0 ? status : "unknown"}:\n{lines.joined(by: "\n")}"
+        break
+    }
     let owner = t9Digits((Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end), until: 2147483647)
     if (owner is { } k) {
         let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
