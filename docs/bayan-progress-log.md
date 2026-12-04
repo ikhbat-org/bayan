@@ -726,3 +726,8 @@ One entry per working session, added at the end of the session. Entries are kept
 - laws-check at the fix: L043 failed on `new/script.tree` (on dev since T17: the scaffold drops `#:io threaded`), recorded in `tests/cases/DIVERGENCES.tsv` (5072f9192), L043 rerun 0 failed; L048 failed one eval reference once and passed 80/80 on rerun.
 - `tmp/devmerge.sh` resolves `tests/cases/FREEZE.tsv` conflicts by taking the branch side and rewriting with `freeze-check.sh --write`.
 - Cleanup: `scripts/cleanup/session-2026-12-02.sh` (dry run by default; not run).
+
+## 2026-12-04 (wp1: 029 T7, T8, T10)
+- `feat/029-t7-wp1` (unpushed): `bayan test` runs blocks through a worker pool (`--test-worker`, exclusive `claim-<i>`, atomic `result-<i>`, `done-<k>`, `finished`), reports in source order; default `min(cpuCount, 8)`, `--jobs` refusal lifted; Windows keeps the in-process loop (T10) and warns once on an explicit `--jobs` above 1 there and with `--mutate`.
+- T8: a watcher (`--test-watch`, writing to `/dev/tty`) renames the progress line to every running block, cut to the terminal width; nothing goes to a non-tty stderr.
+- Linux (WSL Debian): `--jobs 4` report equals `--jobs 1` on a 7-block fixture (pass, fail, pending, timeout) and over every `lib/std` module; pty run with `BAYAN_TERMINAL=60` shows `testing delta spins` frames. Windows: serial run equals the default; warnings as above. Break tests recorded in the handoff.
