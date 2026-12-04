@@ -1676,6 +1676,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         if boundKind(place) == .conversion && c.bConversions[boundIndex(place)].kind == .narrow {
             let operand = c.bConversions[boundIndex(place)].operand
             if wanted == .outKeyword || exprType(in c, for: operand) == ptype {
+                dropNarrowedRead(ref b, for: place)
                 place = operand
             }
         }

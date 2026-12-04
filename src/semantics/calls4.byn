@@ -422,6 +422,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     if boundKind(target) == .conversion
             && c.bConversions[boundIndex(target)].kind == .narrow
             && (a.op is .assign or .coalesce) {
+        dropNarrowedRead(ref b, for: target)
         target = c.bConversions[boundIndex(target)].operand
     }
     // A local whose state is known is written as its declared type; the value's state is what it is known to be after.
@@ -979,6 +980,13 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
             return checkWritable(ref b, through: ref c, for: receiver, at: span, by: why)
         case .tupleElement:
             return checkWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span, by: why)
+        case .conversion:
+            // A narrowed path is written in place (spec §7.2).
+            if c.bConversions[i].kind == .narrow {
+                return checkWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span, by: why)
+            }
+            report(ref b, through: ref c, for: .mutateTemporary, at: span, by: ("", "", "", "", ""), label: why)
+            return false
         case .index:
             let indexed = c.bIndexes[i].target
             let tt = exprType(in c, for: indexed)
@@ -1074,6 +1082,8 @@ bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan s
             return isWritable(ref b, through: ref c, for: receiver, at: span)
         case .tupleElement:
             return isWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow && isWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span)
         case .index:
             let indexed = c.bIndexes[i].target
             let tt = exprType(in c, for: indexed)
@@ -1096,6 +1106,8 @@ LocalId writtenLocal(ref Ctx c, for BExpr e) {
         case .local: return c.bLocals[i].local
         case .field: return writtenLocal(ref c, for: c.bFields[i].receiver)
         case .tupleElement: return writtenLocal(ref c, for: c.bTupleElements[i].receiver)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow ? writtenLocal(ref c, for: c.bConversions[i].operand) : -1
         case .index:
             let indexed = c.bIndexes[i].target
             return writtenLocal(ref c, for: indexed) if boundKind(indexed) == .slice

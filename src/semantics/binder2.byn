@@ -797,6 +797,15 @@ BExpr narrowRead(ref Binder b, through ref Ctx c, for BExpr e, at i64 syntax) {
     return read
 }
 
+/// `read`, a narrowed read, turned out to be a place written as its declared type: the loop back edge no longer checks it.
+void dropNarrowedRead(ref Binder b, for BExpr read) {
+    for k in 0..b.narrowedReads.length {
+        if b.narrowedReads[k].item1 == read {
+            b.narrowedReads[k] = (read, -1)
+        }
+    }
+}
+
 /// When a narrowing of `local` then `fields` ended, keeps the statement that ended it for `read`'s type error.
 void keepNarrowingEnd(ref Binder b, for BExpr read, by LocalId local, through in List<FieldId> fields) {
     return if narrowedIndex(in b, for: local, by: in fields, ended: false) != -1
@@ -838,7 +847,8 @@ void endPath(ref Binder b, for LocalId root, by in List<FieldId> prefix, at Text
 
 /// An assignment, `++` or `--` ends the narrowing of the path it writes (spec §7.2); returns `s`.
 BStmt endAssigned(ref Binder b, through ref Ctx c, for BStmt s) {
-    if boundKind(s) == .assign {
+    // `op=`, `++` and `--` write a `T` into a narrowed `T` path, so they keep its narrowing.
+    if boundKind(s) == .assign && c.bAssigns[boundIndex(s)].op is null {
         let i = boundIndex(s)
         endNarrowing(ref b, through: ref c, for: c.bAssigns[i].target, at: c.bAssigns[i].span, by: "assigned here")
     }
@@ -994,10 +1004,26 @@ BStmt narrowAfter(ref Binder b, through ref Ctx c, for BStmt i) {
     let elseExits = node.elseBranch != -1 && exits(in c, for: node.elseBranch)
     if thenExits != elseExits {
         let scope = t16ScopeId(ref b)
+        let first = b.nonNullPaths.length
         nonNullCollect(in c, for: node.condition, when: elseExits, at: scope, to: ref b.nonNullPaths)
+        narrowPathsAfterExit(ref b, from: first)
         let _ = learnStates(ref b, through: ref c, for: node.condition, whenTrue: elseExits)
     }
     return i
+}
+
+/// Whether a field path, like a local, stays narrowed for the rest of the block after a branch that exits.
+const exitNarrowsFieldPaths: bool = true
+
+/// Early-exit narrowing of field paths (spec §7.2; a design question on it is open with the owner), decided here only:
+/// the paths `narrowAfter` proved from `first` on hold for the rest of the block, or, with `exitNarrowsFieldPaths` false,
+/// only the locals among them do.
+void narrowPathsAfterExit(ref Binder b, from i64 first) {
+    for i in first..b.nonNullPaths.length {
+        if b.nonNullPaths[i].fields.length > 0 && !exitNarrowsFieldPaths {
+            b.nonNullPaths[i].ended = true
+        }
+    }
 }
 
 bool exits(in Ctx c, for BStmt s) {

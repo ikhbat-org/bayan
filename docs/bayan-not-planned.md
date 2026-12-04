@@ -62,7 +62,7 @@ Deferred with no slot. Each waits for evidence or a user decision.
 | JS backend, `bayan gen ts` | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Guaranteed tail calls | Deferred | `become` now means typestate; the spelling is open | `docs/bayan-spec.md` Appendix B |
 | Interpolating prefixed literals (`sql"…{x}…"`, `html"…"`) | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
-| Fiber isolation on panic, `if let`, string `+`, fluent asserts | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
+| Fiber isolation on panic, string `+`, fluent asserts | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Effect variables in function types and interfaces | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Growing the particle set (`until`, `between`, `per`, `within`) | Only by revision when Sūq shows a need | Evidence first | `docs/bayan-spec.md` Appendix B |
 | Compile-time evaluation (section 12) | Not in 0.2; waits for evidence | Provisional text | `docs/bayan-spec.md` §12; `docs/bayan-design-round-4-inventory.md` (R4D §7 v0.3 comptime) |
