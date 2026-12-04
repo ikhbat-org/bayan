@@ -1762,3 +1762,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `site/content/book-01-start.page:110` and `docs/bayan-milestones.md:184` still say the scaffold writes `#:io threaded`.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): stray "  built" line at `docs/specs/027-concurrency/027-tasks.md:195`.
 - 027: `Channel<T>.open` returns a tuple of unique ends; `let s = ends.sender` is BYN2780 and `move ends.sender` is BYN2782, and `let (s, r) = ...` does not parse, so the ends cannot be taken out yet (found in T33).
+- 027: `sem/SelfhostDefaultP2Tests/CorpusBoundNodesRecordTheCSharpSyntax-122`, `-139`, `-140`, `-142`, `-143` fail on the 027 branch with the pre-T31 compiler as well (found while gating T32, 2026-12-04); cause not yet traced (027 T25–T30 or earlier).
