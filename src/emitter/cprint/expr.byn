@@ -431,6 +431,15 @@ public string call(
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .arenaNew:
             return "byn_arena_new()"
+        // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
+        case .fiberYieldNow:
+            cc.runsFibers = true
+            return "byn_sched_yield()"
+        case .fiberSleep:
+            cc.runsFibers = true
+            return $"byn_sched_sleep({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fiberCheckCanceled:
+            return "byn_fiber_check_canceled()"
         case .strBufNew:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let name = helper(
