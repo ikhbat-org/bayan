@@ -1277,6 +1277,8 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         let err = (Io.readText(Path.combine(dir, $"err-{k}")) catch "").trimmed(from: .end)
         continue if err.length == 0
         let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
+        // a worker that exited 0 did not stop the pool; its stderr is a warning, not the cause
+        continue if status == "0"
         var lines = List<string>()
         for line in err.parts(by: "\n") {
             lines.append(line)
