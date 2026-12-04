@@ -5,7 +5,8 @@
  * overlapped named pipe wakes readable after another fiber writes and with end of stream after it closes; (e) a
  * cancel wakes fibers parked on a never-exiting child, on a child that exited after its callback posted, and on a
  * pipe, each with the cancel status, leaving no packet in the port; both children are then still waitable; (f) the
- * stack cache is within its cap. Prints the traces, then "ok", else one line per failed check. A watchdog thread
+ * stack cache is within its cap; (g) a negative and a closed descriptor return BYN_WAIT_ERR instead of the CRT
+ * invalid-parameter abort. Prints the traces, then "ok", else one line per failed check. A watchdog thread
  * ends a hung wait after 20 s. */
 #include "bayan-rt.h"
 #include <windows.h>
@@ -223,6 +224,37 @@ static void wait_both(void* p) {
     byn_sched_wait_child((int)never.dwProcessId, &later_never);
 }
 
+/* ── (g) a negative and a closed descriptor ── */
+
+static int neg_result, closed_result;
+static int closed_fd;
+
+static void neg_reader(void* p) {
+    (void)p;
+    uint32_t st = byn_sched_wait_fd(-1, BYN_WAIT_READ, &neg_result);
+    note(st == 0 && (neg_result & BYN_WAIT_ERR) ? "neg-err" : "neg-bad");
+}
+
+static void closed_reader(void* p) {
+    (void)p;
+    uint32_t st = byn_sched_wait_fd(closed_fd, BYN_WAIT_READ, &closed_result);
+    note(st == 0 && (closed_result & BYN_WAIT_ERR) ? "closed-err" : "closed-bad");
+}
+
+static void bad_fds(void) {
+    HANDLE server, client;
+    closed_fd = open_pipe(3, &server, &client);
+    if (closed_fd < 0) {
+        fail("pipe failed");
+        return;
+    }
+    CloseHandle(client);
+    _close(closed_fd); /* a descriptor in range but closed: _get_osfhandle returns INVALID_HANDLE_VALUE */
+    byn_sched_spawn(neg_reader, NULL);
+    byn_sched_spawn(closed_reader, NULL);
+    byn_sched_run();
+}
+
 /* ── (f) stack cache ── */
 
 static void yield_once(void* p) {
@@ -270,6 +302,9 @@ int main(void) {
     byn_sched_run();
     _close(pfd);
     flush("pipe");
+
+    bad_fds();
+    flush("bad-fds");
 
     if (!spawn(L"cmd.exe /d /c exit 5", CREATE_SUSPENDED, &never) || !spawn(L"cmd.exe /d /c exit 3", CREATE_SUSPENDED, &late))
         fail("spawn failed");

@@ -294,7 +294,7 @@ ok
 if [ $windows = 1 ]; then skip fiber-poll.c "POSIX only"
 else
     check fiber-poll "pipe r-park w0 y0 w-write y1 r-got:x:1 y2 y3
-hang-up 1, invalid fd error 1
+hang-up 1, invalid fd error 1, negative fd error 1
 handler default before 1, installed at registration 1
 child exit 7
 unregistered child left for waitpid 1, exit 3
@@ -314,6 +314,7 @@ else
 timers s10 e1 e2 s20 s30
 child 0:3
 pipe r-park w-write r-ready:1 r-got:x:1 w-close r-eof:4
+bad-fds neg-err closed-err
 cancel never 1, late 1, pipe 1:0, exit 7, packets left 0
 after cancel late 3, never 5
 cache within cap 1
@@ -367,6 +368,9 @@ twice-siblings cancel@10 right-unwinds@10 left-unwinds@10 right-exit:0@10 left-e
 twice-nested cancel@10 inner-child-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
 cancel-before-deadline cancel@10 src-unwinds@10 src-exit:0@10
 deadline-no-cancel src-unwinds@50 src-exit:7@50
+cancel-during-unwind unwinding@50 cancel@50 src-exit:7@50
+deadline-then-cancel src-unwinds@50 src-exit:7@50 cancel@60
+canceled-child-fails cancel@10 child-fails@10 src-exit:0@10
 self body-canceled@5 child-unwinds@5 self-exit:0@5
 ok
 "
@@ -379,6 +383,7 @@ cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
 close-one close-first second-sends got:11@20 second-drops null@30
 fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
 handoff-then-cancel race-recv:21 race-send:0
+destructor-drops-last-sender destructor-dropped:1
 ok
 "
 
