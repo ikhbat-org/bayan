@@ -163,7 +163,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `shield(timeout:)` type-check; `DeadlineError` joins the set with `timeout:`/`until:` and in every explicit
   `shield`; a constant `limit:` or `capacity:` below 1 reports BYN6011 — after: T37
   Also: remove BYN6011 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6011.md`.
-- [ ] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
+- [x] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
   done when: `Channel<i32>.open(capacity: 0)` reports BYN6011 — after: T38
 - [ ] T40 Bare `spawn` exempt from BYN3201 — files: `src/semantics/express.byn` (`.unusedValue`, line 110) — covers:
   R3 — done when: a bare `spawn f()` of an `i32` function reports nothing; `run/scope-task-dropped` (T60) compiles —
