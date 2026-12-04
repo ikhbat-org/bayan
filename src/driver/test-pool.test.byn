@@ -272,7 +272,7 @@ GoldenOutcome poolEquivFixture(string name, by List<string> args, for string job
     goldenWrite(dir, for: "src/app/lib.byn", as: "i64 pick(bool first) {\n    if first {\n        return 1\n    }\n    return 2\n}\n")
     let tests = "test \"alpha passes\" { assert(pick(first: true) == 1) }\ntest \"beta fails\" { assert(1 + 1 == 3) }\ntest \"gamma pending\" { todo(\"later\") }\ntest \"delta passes\" { assert(true) }\n"
     goldenWrite(dir, for: "src/app/a.test.byn", as: tests)
-    let steps: List<List<string>> = [["init", "-q"], ["add", "."], ["-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]]
+    let steps: List<List<string>> = [["init", "-q"], ["add", "."], ["-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"]]
     for step in steps {
         var git: List<string> = ["-C", dir]
         for a in step {
@@ -341,8 +341,21 @@ test "pool: a driver that cannot start fails every block with the worker's stder
     assert(setup == "")
     assert(first.exitCode == 1 && second.exitCode == 1)
     assert(first.stdout.startsWith("test: no worker reached this block (2 workers started)"))
-    assert(first.stdout.contains("exited with status 127") && first.stdout.contains("command not found"))
+    // the shell's own wording differs (bash: "command not found", dash: "Permission denied"); only a non-empty cause is common
+    assert(first.stdout.contains("exited with status 127:\n") && !first.stdout.endsWith("127:\n"))
     assert(second.stdout == first.stdout)
+}
+
+test "pool: a block no worker reached names the worker that failed, not one that exited 0 with a warning" {
+    let dir = poolTestDir("warning-worker")
+    goldenWrite(dir, for: "err-0", as: "warning: a slow block\n")
+    goldenWrite(dir, for: "done-0", as: "0\n")
+    goldenWrite(dir, for: "err-1", as: "cannot read config\n")
+    goldenWrite(dir, for: "done-1", as: "1\n")
+    let outcome = testPoolOutcome(dir, at: 0, as: 2)
+    deleteWorkDir(dir)
+    assert(outcome.exitCode == 1)
+    assert(outcome.stdout == "test: no worker reached this block (2 workers started)\nworker 1 exited with status 1:\ncannot read config")
 }
 
 test "pool: a pool that cannot be set up reports its cause" {
