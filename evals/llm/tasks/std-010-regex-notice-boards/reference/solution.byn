@@ -2,8 +2,8 @@ import std.regex
 
 /// A rule that compiled: the board it sends a notice to and the pattern it looks for.
 struct Rule {
-    string      board
-    Regex pattern
+    string board
+    Regex  pattern
 }
 
 /// A board and the number of notices sent to it.
