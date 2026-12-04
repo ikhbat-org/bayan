@@ -1,0 +1,5 @@
+error BYN2003: `parse` is not a member of `Regex`
+  --> main.byn:9:20
+
+  9 │ let parsed = Regex.parse("a") catch return
+    │                    ^^^^^
