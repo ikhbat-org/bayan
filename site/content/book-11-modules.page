@@ -91,7 +91,23 @@ print($"{price.total()}")</code></pre>
 <path d="M390 270 L418 270"/>
 </g>
 </svg>
-<p>Two imports can both have a type of the same name. That is not an error until you write the bare name: then the compiler stops and lists the qualified spellings, and you pick one. It never picks for you, and neither does <code>bayan fix</code>.</p>
+<p>Two imports can both have a type of the same name. That is not an error until you write the bare name: then the compiler stops and lists the qualified spellings, and you pick one. It never picks for you, and neither does <code>bayan fix</code>. Here <code>shapes</code> and <code>sizes</code> both declare a <code>public</code> type <code>Box</code>:</p>
+<pre><code class="byn">// main.byn
+import shapes
+import sizes
+
+i64 area(Box b) =&gt; 0                  // which Box?
+i64 side(shapes.Box b) =&gt; b.side      // fine: qualified</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2035:</span> `Box` is exported by `shapes` and `sizes`
+  --&gt; main.byn:5:10
+
+  5 │ i64 area(Box b) =&gt; 0
+    │          ^^^
+    │
+  help: write `shapes.Box` or `sizes.Box`</pre>
+<figcaption>Real output from the compiler, from the test <code>tests/cases/diag/imported-type-collision</code>.</figcaption>
+</figure>
 <p>Rename a module with <code>as</code> when its name is long or two would clash. An import written with <code>as</code> brings in nothing bare: every name from it goes through the new name.</p>
 <pre><code class="byn">import money as m
 
