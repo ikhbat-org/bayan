@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1006
+cases	diag	1012
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -9,8 +9,8 @@ cases	lex	20100
 cases	manifest	21
 cases	new	3
 cases	out	3
-cases	parse	935
-cases	run	415
+cases	parse	936
+cases	run	416
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14452,6 +14452,11 @@ file	daced51d2039b987d55a3780882e215f84f81886	tests/cases/diag/grammar-dictionar
 file	bf7d630f8323d7664ecb64f9f69bab07f84bed92	tests/cases/diag/grammar-forms-class/main.diag
 file	a7d9dfc466c54699610b2dcbc37d38fa792210f8	tests/cases/diag/hashmap-not-supported.diag
 file	4ea1f271f6fc412caac20644c780bc84eabc745f	tests/cases/diag/hashmap-type-argument-count.diag
+file	8e7209f13b72ea243578bc4d6f5784296d129fbe	tests/cases/diag/if-let-and-or.diag
+file	9c209f031a974627ecb552bcb13592477767aba7	tests/cases/diag/if-let-name-after.diag
+file	db468d6e25c88734abdaa6e131aafbc35c7cda79	tests/cases/diag/if-let-name-in-else.diag
+file	39383a7d1a59be04162b8cf688e8f93bfbc9a70f	tests/cases/diag/if-let-not-optional.diag
+file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
 file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
@@ -15153,6 +15158,7 @@ file	8814def08f115286df8b0dcc334aba58d8a323d8	tests/cases/diag/unknown-union-var
 file	23263920316b86dd74fb055d840b166bfff325e0	tests/cases/diag/unknown-variant.diag
 file	11049d07bffcce8da4e348a867f17393cea3c9c7	tests/cases/diag/unknown-word.diag
 file	3bad01ffe063c9a46e2e3bcba0edc733fff3c657	tests/cases/diag/unless-else.diag
+file	b2506d21cd6687a13448c36ad6106615c8a2b151	tests/cases/diag/unless-let.diag
 file	d387fea929fb59b0b6f20ebf2b5556a16c4ca73c	tests/cases/diag/unless-negated.diag
 file	635696b4fd8e11e540b72bd7b56f1f0235176a46	tests/cases/diag/unless-not-else-braceless-fix.diag
 file	035543cc9d906ea03576a779d58f4df617b31919	tests/cases/diag/unless-parenthesized.diag
@@ -48677,6 +48683,7 @@ file	e82c5c13514c8e58d37c43df9af541a22b15f454	tests/cases/parse/function-types.a
 file	835216646ca14278acf53a3034c0da1a5cc63717	tests/cases/parse/generics.ast
 file	ceca46ec659a62af896c6b45d04d8ace68a408f6	tests/cases/parse/head-first-keywords.ast
 file	3d15182254795f7663000a3c0def9d8869cdb942	tests/cases/parse/hello.ast
+file	7935aa06f49e869dfa2b6e178affbfa7f5b4f5dc	tests/cases/parse/if-let.ast
 file	015f5b16997cdfd59a6fbcb5fc4a4da7b4d52f68	tests/cases/parse/input-fails-shorthand-forms.ast
 file	91663615ed3c698437a43afbb1092c909f8b382d	tests/cases/parse/input-forms-one-line.ast
 file	7afa37e5541a416544c8cf12a491e92568647370	tests/cases/parse/interfaces.ast
@@ -48869,6 +48876,7 @@ file	398641ed77732ea1055eccf06e7e4f6c00b7da49	tests/cases/run/generics-var-liter
 file	65b8e27885ba5cd2d53b3a4eda8e635f0bbe588d	tests/cases/run/hello.stdout
 file	2659db495bae6e1fee3a5c63214379abbce29b3f	tests/cases/run/hex-decode.stdout
 file	ef48ca8007a8b6e283e22f84d33255d61651eb71	tests/cases/run/hex-encode.stdout
+file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
 file	b274e272b105133b9f1dc1a78d4c5baf36bf5930	tests/cases/run/if-never-return.stderr
 file	c6c2586a5efd36649a1e86f940a7f70f3226bc47	tests/cases/run/if-never-return.stdout

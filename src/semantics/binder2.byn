@@ -323,6 +323,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .continueStmt(let cont):
             return bindContinue(ref b, through: ref c, for: in cont.value)
         case .ifStmt(let i):
+            return bindIfLet(ref b, through: ref c, for: i.value) if i.value.variable.length > 0
             let cond = bindCondition(ref b, through: ref c, for: in i.value.condition)
             var thenCond = (false, TextSpan { start: 0, length: 0 }, TextSpan { start: 0, length: 0 })
             switch i.value.condition {
@@ -1094,6 +1095,52 @@ BStmt bindWhileLet(ref Binder b, through ref Ctx c, for in parser.WhileLetStmt w
         body: body,
         target: target.id,
     }), as: .whileLetStmt, at: w.span)
+}
+
+/// `if let x = e { … } else { … }` is `if (e is { } x) { … } else { … }` with `x` in scope in the first block only.
+BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
+    let scope = t16ScopeId(ref b)
+    pushScope(ref b)
+    let value = bindExpr(ref b, through: ref c, for: in i.condition)
+    let valType = exprType(in c, for: value)
+    if kindOf(valType) != .optional && !isError(valType) {
+        report(
+            ref b,
+            through: ref c,
+            for: .ifLetNotOptional,
+            at: parser.exprSpan(in i.condition),
+            by: (typeDisplay(ref c, by: valType), "", "", "", ""),
+            help: $"test it with `if` and a condition, or bind it: `let {t15Text(in c, from: b.file, at: i.variable)} = …`",
+        )
+    }
+    let cond = recordNodeSyntax(ref c, for: addIs(ref c, from: BIs {
+        span: i.span,
+        value: value,
+        pattern: bindPresent(ref b, through: ref c, at: i.variable, as: valType),
+    }), as: .ifStmt, at: i.span)
+    // Each branch starts from the facts after the value; the code after gets their join.
+    let before = b.stateFacts.copy()
+    var branches = List<List<(i64, LocalId, Type)>>()
+    let sThen = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: true)
+    let thenBranch = bindBody(ref b, through: ref c, for: in i.then)
+    branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
+    popScope(ref b)
+    var elseBranch: BStmt = -1
+    unless i.elseKeyword is .none {
+        b.stateFacts = before.copy()
+        let sElse = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: false)
+        elseBranch = bindBody(ref b, through: ref c, for: in i.elseKeyword)
+        branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
+    }
+    let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {
+        span: i.span,
+        condition: cond,
+        then: thenBranch,
+        elseBranch: elseBranch,
+        isNever: false,
+    }), as: .ifStmt, at: i.span)
+    joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
+    return narrowAfter(ref b, through: ref c, for: node)
 }
 
 /// Whether `e` reads existing storage, through any arm, conversion, field or index, rather than a temporary the loop owns.

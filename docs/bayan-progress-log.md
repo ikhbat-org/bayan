@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — plan 028 W2: `if let` (`worker-iflet-w2`).**
+  - Parser: `if let x = e { … }` with `else if` / `else` is an `IfStmt` with the new `variable` field (`parseIfLet`, stmts.byn), so every statement walker still visits value, then and else; dump prints `IfLet x = e`, spans add `ifStmt variable`.
+  - Binder: `bindIfLet` (binder2.byn, next to `bindWhileLet`) binds it as `if (e is { } x)` with `x` in a scope that closes before `else`; a non-optional value is BYN2246 (new, `docs/diagnostics/BYN2246.md`, diagdocs and `docs/DIAGNOSTICS.md` regenerated). No emitter change: the bound tree is a `BIf` over a `BIs`, which the emitter already lowers.
+  - Cases: `diag/if-let-not-optional`, `diag/if-let-name-in-else`, `diag/if-let-name-after`, `run/if-let` (hit, miss, `else if`, `else if let`, `try` in the value), `parse/if-let`. Break tests: scope and BYN2246 check removed, `IfLet` dump label changed, each case failed, restored.
+  - Q1311 (forms rule 3 does not name; BYN2246 rather than the dropped BYN2245).
+  - Gate round 1: `&&`/`||`/`and`/`or` and a second binding (`,`) in an `if let` value are the parser error BYN1086 (`ifLetExtra`, the rest of the value skipped to the body), `unless let` is BYN1087 (then parsed as `if let`); pages, `diag/if-let-and-or`, `diag/if-let-second-binding`, `diag/unless-let`; the `--codes` golden check skips both as post-C# codes. Break tests: each check disabled, its case failed, restored.
+
 - **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
   - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
   - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
