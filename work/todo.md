@@ -1765,3 +1765,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027: `sem/SelfhostDefaultP2Tests/CorpusBoundNodesRecordTheCSharpSyntax-122`, `-139`, `-140`, `-142`, `-143` fail on the 027 branch with the pre-T31 compiler as well (found while gating T32, 2026-12-04); cause not yet traced (027 T25–T30 or earlier).
 - 027 T32: `IoError.lineTooLong(i64 limit)` is not in `detailVariants` (builtins.byn); add it when the runtime fills its payload from the detail slot.
 - 027 T43 (ccc): `defer canceling` binds to a `BErrdefer` marked in `Ctx.cancelErrdefers`, and `lowerstmt.byn` skips it. The emitter task (cancel cleanup) must lower marked errdefers on the cancellation exit.
+- 027 T41 (ccc): `diag/unique-handle-moved-once` and `diag/unique-handle-use-after-close` fail with BYN2602: `s.send(1)` has no `try` since T32 gave `send` `fails ChannelError`; the T33 inputs need `try` and re-recording.
