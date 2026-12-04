@@ -1111,7 +1111,7 @@ void testPoolRun(
     return unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
     return unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
     var args = List<string>()
-    for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", watched ? "tty" : "no"] {
+    for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
     }
     let _ = Io.run("sh", args.span) catch return
@@ -1177,7 +1177,7 @@ i32 testWatch(string dir, by in DStyle style, through bool isTty) uses alloc, cl
         let phase = running.length == 0 ? "" : $"testing {running.joined(by: ", ")}"
         let now = Io.monotonicNanos()
         if phase.length > 0 && now - p.begun >= p.after && (phase != last || now - drawn >= progressInterval) {
-            progressRename(ref p, in: style, to: phase)
+            progressRename(ref p, in style, to: phase)
             last = phase
             drawn = now
         }
