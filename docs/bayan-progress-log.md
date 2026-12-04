@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
+  - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
+  - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
+  - An ambiguous bare head in expression or pattern position (BYN2035) binds to an error expression, so no BYN2003 on `?` follows.
+  - Cases: `diag/style-imports-qualified-shadowed`, `diag/imported-type-ambiguous-error-case`; two test blocks in `src/driver/fix-027.test.byn`.
+  - Re-review (92051bc15..4b8797898, one HIGH, run by the reviewer): a module constant named like the alias still drew BYN1085, and `bayan fix` wrote `path.Glob`, which no longer compiled. `bareAliasShadowed` now also checks module constants and module types (the names `bindName` tries before an import alias); case `diag/style-imports-qualified-module-shadowed`, break-tested. Two LOWs to `work/todo.md`. Bootstrap regenerated (d828579e2).
 - **2026-12-03 — 027 T1–T6: concurrency spec revision 0027, docs only (`worker-p027-docs`).**
   - T1 prerequisites, re-run at 959b686cd: all pass. `public union error extensible IoError` is at `src/semantics/builtins.byn:60` (spec 026); `028-spec.md` and `028-tasks.md` say `Status: done` (`028-plan.md` still says draft); BYN1081–BYN1084, BYN6009–BYN6013 and BYN3220 appear in neither `docs/DIAGNOSTICS.md` nor `src/`; `docs/laws/` has no L059–L065 file and `docs/laws/README.md` no row. BYN2833 is left to spec 029.
   - T2: ten `plan` rows in `docs/diagnostics-allocated.txt` with the plan's names and draft messages; `L059–L065 | 027 concurrency` reserved in `docs/laws/README.md`.
@@ -726,3 +732,4 @@ One entry per working session, added at the end of the session. Entries are kept
 - laws-check at the fix: L043 failed on `new/script.tree` (on dev since T17: the scaffold drops `#:io threaded`), recorded in `tests/cases/DIVERGENCES.tsv` (5072f9192), L043 rerun 0 failed; L048 failed one eval reference once and passed 80/80 on rerun.
 - `tmp/devmerge.sh` resolves `tests/cases/FREEZE.tsv` conflicts by taking the branch side and rewriting with `freeze-check.sh --write`.
 - Cleanup: `scripts/cleanup/session-2026-12-02.sh` (dry run by default; not run).
+- **2026-12-04 — bayan-lsp bare imported types review fixes (`feat/bare-imported-types`).** `bareModule` reads `public` only from the declaration line (a `//` before the modifier no longer counts), never treats a core type name as bare-imported (`isCoreType`, kept in step with `resolveNamed`, `findInterface` and the `bindName` chain: `List`, `Result`, `Map`, `HashMap`, `IoError`, `Time`, `IEnumerator`, `Io` and the rest), and derives the module path from the normalised `key` of the slot URI (`didOpen` under `Shapes/` or `app/../shapes/` no longer hides the type). New sessions `bare-comment-public`, `bare-core-before-import`, `bare-uri-case`, `bare-uri-dotdot`; each fails with its fix reverted.

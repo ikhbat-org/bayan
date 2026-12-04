@@ -17,7 +17,7 @@ void main() {
         }
         let text = line.trimmed()
         continue if text.isEmpty
-        if path.Glob.matches(pattern, for: text) {
+        if Glob.matches(pattern, for: text) {
             matched += 1
             print($"{text}: match")
         } else {

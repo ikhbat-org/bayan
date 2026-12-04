@@ -19,6 +19,7 @@ lint sections.banner Suggestion
 lint conditions.patterns Suggestion
 lint literals.empty Suggestion
 lint optionals.bind Suggestion
+lint imports.qualified None
 booleans Symbols
 primitives Sized
 capabilities

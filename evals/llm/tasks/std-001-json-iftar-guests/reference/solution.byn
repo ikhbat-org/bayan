@@ -1,7 +1,7 @@
 import std.json
 
 /// The text of member `key` of an object, or null.
-string? textOf(json.JsonValue v, at string key) {
+string? textOf(JsonValue v, at string key) {
     if v is .object(let members) {
         for m in members {
             return value if m.key == key && m.value is .text(let value)
@@ -11,7 +11,7 @@ string? textOf(json.JsonValue v, at string key) {
 }
 
 /// The number of member `key` of an object, or null.
-f64? numberOf(json.JsonValue v, at string key) {
+f64? numberOf(JsonValue v, at string key) {
     if v is .object(let members) {
         for m in members {
             return value if m.key == key && m.value is .number(let value, _)
@@ -26,7 +26,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    let parsed = json.Json.parse(read.value) catch {
+    let parsed = Json.parse(read.value) catch {
         print("invalid json")
         return
     }

@@ -1,0 +1,9 @@
+import shapes
+
+struct Box {
+    i64 own
+}
+
+void run() {
+    let b: Box
+}
