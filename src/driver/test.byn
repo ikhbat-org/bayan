@@ -256,6 +256,16 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 6 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
     }
+    // `--test-watch <dir> <pid>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal;
+    // `<pid>` is the pool's shell.
+    if args.length == 3 && args[0] == "--test-watch" {
+        let pool = t9Digits(args[2], until: 2147483647) ?? return exitUsage
+        return testWatch(args[1], for: pool, by: in d.styleErr, through: d.stderrTty)
+    }
+    // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`.
+    if args.length == 3 && args[0] == "--test-worker" {
+        return testWorker(args[1], at: args[2])
+    }
     let o = t11ParseBuildOptions(in args) ?? return exitUsage
     // A cases directory (spec 019 T4): each golden case is one test with the time limit of a test block; golden.byn.
     if goldenIsCasesDir(o.path) {
@@ -265,9 +275,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         }
         return t11Golden(in o, by: ref d)
     }
-    if o.jobs is not null {
-        Io.stderr.write("bayan: unexpected argument `--jobs`\n")
-        return exitUsage
+    if (testJobsWarning(in o) is { } warning) {
+        Io.stderr.write(warning)
     }
     let symbolsErr = t19Symbols(in d.styleErr)
     var reported = List<semantics.T26Reported>()
@@ -407,11 +416,29 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var failureNames = List<string>()
     var failureSelectable = List<bool>()
     let total = Io.monotonicNanos()
+    // spec 029 T7: with workers, every block runs first and the loop below prints the results in source order (R4)
+    let workers = testWorkers(in o, for: selected.length, nested: testNested())
+    var poolDir: string? = null
+    if workers > 0 {
+        let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
+        var titles = List<string>()
+        for i in selected {
+            titles.append(compiled.tests[program.tests[i]].title)
+        }
+        testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: in selected, from: in titles, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
+        poolDir = pool
+    }
     for i in selected {
         let t = program.tests[i]
         let title = compiled.tests[t].title
-        var progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
-        let outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout)
+        var progress = Progress {}
+        var outcome = T11Outcome {}
+        if (poolDir is { } pool) {
+            outcome = testPoolOutcome(pool, at: i, as: workers)
+        } else {
+            progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
+            outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout)
+        }
         done(ref progress)
         if (coveragePrefix is { } prefix) {
             // coverage-exempt: Q1219 an unreadable counter file
@@ -489,6 +516,9 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 print($"      {visible(detail)}")
             }
         }
+    }
+    if (poolDir is { } pool) {
+        deleteWorkDir(pool)
     }
     let totalNanos = Io.monotonicNanos() - total
     var report = TestReport {
@@ -1023,6 +1053,233 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
         stderr: r.stderr,
         elapsedNanos: Io.monotonicNanos() - clock,
     }
+}
+
+/// The warning for an explicit `--jobs` above 1 that a run of test blocks cannot honour (spec 029 R3, R10): Windows and `--mutate` run
+/// serially. Null for the default and for `--jobs 1`, which print nothing.
+string? testJobsWarning(in T11Options o) uses alloc {
+    let n = o.jobs ?? 1
+    return null if n <= 1
+    if o.mutate {
+        return $"bayan: warning: `--jobs {n}` is ignored: `--mutate` runs one test at a time\n"
+    }
+    if Target.os == "windows" {
+        return $"bayan: warning: `--jobs {n}` is ignored: tests run one at a time on Windows\n"
+    }
+    return null
+}
+
+/// The worker count of a run of `blocks` test blocks (spec 029 R1, R2): `--jobs`, never more than there are blocks; 0 when the blocks run one
+/// after another in this process (no `--jobs`, no block, or Windows, which has no `sh`: R3). With `cpuDefault`, no `--jobs` is the CPU count
+/// capped at 8, except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
+// 029 R2: default stays 1 until R7-R9 land
+i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false, bool cpuDefault = false) uses alloc {
+    return 0 if blocks == 0 || Target.os == "windows"
+    var n = o.jobs ?? 0
+    if o.jobs is null && cpuDefault && !nested {
+        n = i64(Rt.Internal.cpuCount())
+        if n > 8 {
+            n = 8
+        }
+    }
+    return n < blocks ? n : blocks
+}
+
+/// Whether this `bayan test` runs inside a worker of a pool (`BAYAN_TEST_WORKER`, set by `testPoolScript`).
+bool testNested() uses alloc, env => testNestedOf(Env.get("BAYAN_TEST_WORKER"))
+
+/// Whether a run whose `BAYAN_TEST_WORKER` is `worker` is nested in a pool's worker: the variable is set.
+bool testNestedOf(string? worker) => worker is not null
+
+/// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers> <watch>`: in one background subshell, one
+/// `--test-worker` per worker (with `BAYAN_TEST_WORKER` set to `k`), each writing its exit status to `done-<k>` whatever way it ends, then
+/// `finished` once all are. The workers claim
+/// blocks themselves (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`. With
+/// `<watch>` equal to `tty`, the foreground job is `--test-watch`, which draws the progress line on the terminal (`/dev/tty`, as `Io.run` holds
+/// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`
+/// or when the background subshell (its pid passed on) is gone.
+// T9: `[ -e finished ] || kill -TERM 0` after the watcher, so an early exit of it ends the pool.
+const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; fi; wait"
+
+/// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/config (the test
+/// executable and the coverage prefix, or an empty line), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
+/// every result unwritten, which `testPoolOutcome` reports per block.
+// T9: start `sh` through `Rt.Internal.runGroup` so an interrupt reaches the pool.
+void testPoolRun(
+    string dir,
+    by string driver,
+    for string executable,
+    through string? coveragePrefix,
+    as in List<i64> selected,
+    from in List<string> titles,
+    to i64 workers,
+    bool watched = false
+)
+        uses alloc, fs, process {
+    var cases = StrBuf()
+    for k in 0..selected.length {
+        cases.append($"{selected[k]}\t{visible(titles[k])}\n")
+    }
+    return unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
+    return unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
+    var args = List<string>()
+    for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
+        args.append(a)
+    }
+    let _ = Io.run("sh", args.span) catch return
+}
+
+/// `bayan test --test-worker <dir> <k>`: worker `k` of a pooled run. It takes each block of `dir`/cases in order, claiming block `i` by creating
+/// `claim-<i>` exclusively (it moves on when another worker did), runs it through `runTest`, and writes `result-<i>`: `<exit status or
+/// timeout>\t<nanoseconds>\t<output bytes>\n`, then exactly that many bytes of the block's stdout and stderr (a length, so output holding NUL
+/// bytes parses the same). The file is renamed into place, so a worker killed while writing leaves none. `exitUsage` on a bad number.
+i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, process {
+    let worker = t9Digits(k, until: 2147483647) ?? return exitUsage
+    let config = Io.readText(Path.combine(dir, "config")) catch return exitFailure
+    var settings = List<string>()
+    for line in config.parts(by: "\n") {
+        settings.append(line)
+    }
+    return exitFailure if settings.length < 2
+    let cases = Io.readText(Path.combine(dir, "cases")) catch return exitFailure
+    let timeout = testTimeout()
+    for line in cases.parts(by: "\n") {
+        let tab = goldenOffset(line, for: "\t")
+        continue if tab < 0
+        let index = t9Digits(line[0..tab], until: 2147483647) ?? -1
+        continue if index < 0
+        let claim = Path.combine(dir, $"claim-{index}")
+        continue unless Rt.Internal.createExclusive(claim)
+        let _ = goldenWrote(claim, as: $"{worker}")
+        let running = Path.combine(dir, $"running-{index}")
+        let _ = goldenWrote(running, as: $"{worker}")
+        // what a block prints is freed when its result is written
+        using let arena = Arena()
+        provide allocator: arena {
+            let outcome = runTest(settings[0], at: index, by: settings[1].length > 0 ? settings[1] : null, for: timeout)
+            let output = $"{outcome.stdout}{outcome.stderr}"
+            let status = outcome.timedOut ? "timeout" : $"{outcome.exitCode}"
+            let path = Path.combine(dir, $"result-{index}")
+            let temp = $"{path}.tmp"
+            if goldenWrote(temp, as: $"{status}\t{outcome.elapsedNanos}\t{output.length}\n{output}") {
+                Fs.rename(temp, to: path) catch {}
+            }
+            Io.remove(running) catch {}
+        }
+    }
+    return exitOk
+}
+
+/// `bayan test --test-watch <dir> <pid>`: the progress line of a pooled run (spec 029 R5), drawn on stderr, which is a terminal
+/// (`testPoolScript`). Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order
+/// (`testing a, b`, cut to the terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished` or
+/// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
+i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
+    var names: Map<i64, string> = []
+    for line in (Io.readText(Path.combine(dir, "cases")) catch "").parts(by: "\n") {
+        let tab = goldenOffset(line, for: "\t")
+        continue if tab < 0
+        let index = t9Digits(line[0..tab], until: 2147483647) ?? -1
+        names[index] = line[tab + 1..line.length]
+    }
+    let finished = Path.combine(dir, "finished")
+    // the wait: no std sleep exists, so one `sh` per tick, which checks the pool's shell is alive, then becomes `sleep`
+    let wait: List<string> = ["-c", "kill -0 \"$1\" 2>/dev/null && exec sleep 0.1", "sh", $"{pool}"]
+    var p = start(in style, by: isTty, through: false, for: "")
+    var last = ""
+    var drawn: i64 = 0
+    var going = true
+    while going {
+        var fresh = StrBuf()
+        var changed = false
+        {
+            using let arena = Arena()
+            provide allocator: arena {
+                let running = testRunning(dir, by: in names)
+                let phase = running.length == 0 ? "" : $"testing {running.joined(by: ", ")}"
+                let now = Io.monotonicNanos()
+                if phase.length > 0 && now - p.begun >= p.after && (phase != last || now - drawn >= progressInterval) {
+                    if phase != last {
+                        fresh.append(phase)
+                        changed = true
+                    } else {
+                        tick(ref p)
+                    }
+                    drawn = now
+                }
+                going = !Fs.fileExists(finished) && testWaited(wait)
+            }
+        }
+        if changed {
+            last = fresh.finish()
+            progressRename(ref p, by: in style, to: last)
+        }
+    }
+    done(ref p)
+    return exitOk
+}
+
+/// `sh` with `wait` (`testWatch`): whether the pool's shell was alive, and then 100 ms went by.
+bool testWaited(List<string> wait) uses alloc, process {
+    let r = Io.run("sh", wait.span) catch return false
+    return r.exitCode == 0
+}
+
+/// The names of the blocks `dir` has a `running-<i>` marker for, in source order of the block indexes; `names` maps a block index to its name.
+List<string> testRunning(string dir, by in Map<i64, string> names) uses alloc, fs {
+    var indexes = List<i64>()
+    let entries = Io.listDir(dir) catch List<string>()
+    for entry in entries {
+        if entry.startsWith("running-") {
+            let index = t9Digits(entry[8..entry.length], until: 2147483647) ?? -1
+            if index >= 0 {
+                indexes.append(index)
+            }
+        }
+    }
+    indexes.sort()
+    var running = List<string>()
+    for i in indexes {
+        running.append(names.tryGet(at: i) ?? $"{i}")
+    }
+    return running
+}
+
+/// The outcome of block `index` of a pooled run in `dir` (`testWorker`'s `result-<index>`). A block with no result is a failed one (exit 1)
+/// whose output says why: the worker that claimed it stopped (its `done-<k>` status and its stderr), or no worker reached it.
+T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc, fs {
+    let text = Io.readText(Path.combine(dir, $"result-{index}")) catch ""
+    let end = goldenOffset(text, for: "\n")
+    if end >= 0 {
+        var fields = List<string>()
+        for f in text[0..end].parts(by: "\t") {
+            fields.append(f)
+        }
+        let bytes = fields.length == 3 ? t9Digits(fields[2], until: 9223372036854775807) ?? -1 : -1
+        let nanos = fields.length == 3 ? t9Digits(fields[1], until: 9223372036854775807) ?? -1 : -1
+        let code = fields.length == 3 ? (fields[0] == "timeout" ? -1 : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
+        if bytes >= 0 && nanos >= 0 && code != -2 && end + 1 + bytes <= text.length {
+            return T11Outcome {
+                exitCode: i32(code),
+                timedOut: code == -1,
+                stdout: text[end + 1..end + 1 + bytes],
+                elapsedNanos: nanos,
+            }
+        }
+    }
+    var why = $"test: no worker reached this block ({workers} workers started)"
+    let owner = t9Digits((Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end), until: 2147483647)
+    if (owner is { } k) {
+        let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
+        why = $"test: worker {k} stopped (exit status {status.length > 0 ? status : "unknown"}) while running this block"
+        let err = (Io.readText(Path.combine(dir, $"err-{k}")) catch "").trimmed(from: .end)
+        if err.length > 0 {
+            why = $"{why}\n{err}"
+        }
+    } else if Fs.fileExists(Path.combine(dir, $"claim-{index}")) {
+        why = "test: a worker stopped while running this block"
+    }
+    return T11Outcome { exitCode: 1, stdout: why }
 }
 
 /// CoverageInstrumenter.cs:60 `DeleteStale`: every `<prefix>.*` file is deleted.
