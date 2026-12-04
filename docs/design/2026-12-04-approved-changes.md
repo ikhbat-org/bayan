@@ -4,40 +4,86 @@ Snapshot: 2026-12-04; not maintained. Current text: `docs/bayan-spec.md`
 
 Status: reference, as of 2026-12-04. Not spec; see revision 0028.
 
-For the owner's review. Each section is one approved id of this branch (revision 0028). **Before** is the real output of the dev compiler (`bayan-stage1 run`) on the program shown. **After** is what the spec now says; the compiler is not changed yet, so After is "per spec, compiler not changed yet". Programs are in `tmp/approvals/<id>/main.byn` (not committed).
+For the owner's review. Each section is one approved id of this branch (revision 0028). **Before** is a program and the real output of the dev compiler (`bayan-stage1 run`) on it. **After** is the program as the spec now reads and the output the spec gives; the compiler is not changed yet, so every After is "per spec, compiler not changed yet". Programs are in `tmp/approvals/<id>/main.byn` (not committed).
 
 ## L3: `if let` leaves the deferred list
 Before: Appendix B lists `if let` as deferred. After: Appendix B no longer lists it, with the note "`if let` left this list: approved 2026-11-15."
 
 ## L4: a required parameter after the object takes a particle or its own name
+
 **Before**
 ```
 i64 readLine(i64 max) { return max }
-let n = readLine(max: 4096)
+
+void main() {
+    let n = readLine(max: 4096)
+    print($"{n}")
+}
 ```
-Output: `4096` (the compiler already accepts it; BYN5006 is still reported by the lint for some shapes).
+Output:
+```
+4096
+```
 
 **After** (per spec, compiler not changed yet)
 ```
 i64 readLine(i64 max) { return max }
-let n = readLine(max: 4096)     // label fixed at the declaration
+
+void main() {
+    let n = readLine(max: 4096)
+    print($"{n}")
+}
 ```
-The label is a particle when one fits the parameter's role, otherwise the parameter's own name, and BYN5006 no longer reports a missing particle (Q1312).
+Output:
+```
+4096
+```
+
+The label is a particle when one fits the parameter's role, otherwise the parameter's own name, fixed at the declaration; BYN5006 no longer reports a missing particle (Q1312).
 
 ## L5a: `const` in the §11 table
+
 **Before**
 ```
 const i32 N = 3
+
+void main() {
+    print($"{N}")
+}
 ```
-Output: `error BYN1043: i32 N is an input form; write const N: i32`. The §11 table wrote `const N: i32`.
+Output:
+```
+error BYN1043: `i32 N` is an input form; write `const N: i32`
+  --> tmp/approvals/L5a/main.byn:1:7
+
+  1 │ const i32 N = 3
+    │       ^^^^^ type before name
+    │
+  help: write `const N: i32`; local bindings put the name first
+    │ 1 │ const N: i32 = 3
+    │   │       ++++++
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1043
+```
 
 **After** (per spec, compiler not changed yet)
 ```
 const i32 N = 3
+
+void main() {
+    print($"{N}")
+}
 ```
-The §11 table writes `const i32 N`, type first like every other declaration.
+Output:
+```
+3
+```
+
+The §11 table wrote `const N: i32`; it now writes `const i32 N`, type first like every other declaration.
 
 ## L5b: module-scope `private`
+
 **Before**
 ```
 private i64 iftarCount() { return 3 }
@@ -46,26 +92,76 @@ void main() {
     print($"{iftarCount()}")
 }
 ```
-Output: `3`. §4.1 did not say what `private` means at module scope.
+Output:
+```
+3
+```
 
 **After** (per spec, compiler not changed yet)
-Same program, same output. §4.1 calls module-scope `private` "file-private": another file of the module cannot use `iftarCount`.
+```
+private i64 iftarCount() { return 3 }
+
+void main() {
+    print($"{iftarCount()}")
+}
+
+// in a second file of the module:
+let n = iftarCount()
+```
+Output:
+```
+main.byn: ok
+other.byn: error: `iftarCount` is private to main.byn   // message text not fixed by the spec
+```
+
+§4.1 did not say what `private` means at module scope; it now calls it "file-private", so another file of the module cannot use `iftarCount`.
 
 ## L5c: your module wins over `core`
+
 **Before**
 ```
 struct Symbol {
     i64 id
 }
 
-let s = Symbol { id: 1 }
+void main() {
+    let s = Symbol { id: 1 }
+    print($"{s.id}")
+}
 ```
-Output: `error BYN2114: Symbol is not a struct` (the compiler uses `core`'s `Symbol`).
+Output:
+```
+error BYN2114: `Symbol` is not a struct
+  --> tmp/approvals/L5c/main.byn:6:13
+
+  6 │     let s = Symbol { id: 1 }
+    │             ^^^^^^^^^^^^^^^^
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2114
+```
 
 **After** (per spec, compiler not changed yet)
-The program compiles with its own `Symbol` and the warning BYN2834 at the declaration. String literals still make `core.Symbol`, and diagnostics print `core.Symbol`.
+```
+struct Symbol {
+    i64 id
+}
+
+void main() {
+    let s = Symbol { id: 1 }
+    print($"{s.id}")
+}
+```
+Output:
+```
+warning BYN2834: `Symbol` has the name of a `core` type; this module's `Symbol` is used here
+1
+```
+
+A `Symbol` declared in your module is used inside it, with the warning BYN2834 at the declaration; string literals still make `core.Symbol`, and diagnostics print `core.Symbol`.
 
 ## L5d: `void cancel(this)`
+
 **Before**
 ```
 struct Task {
@@ -75,8 +171,27 @@ struct Task {
         print("cancelled")
     }
 }
+
+void main() {
+    let t = Task { id: 1 }
+    t.cancel()
+}
 ```
-Output: `error BYN1061: this without a state is the default receiver`. The 027 plan wrote `public void cancel(this);` and `Sender<T> share(this)`.
+Output:
+```
+error BYN1061: `this` without a state is the default receiver
+  --> tmp/approvals/L5d/main.byn:4:17
+
+  4 │     void cancel(this) {
+    │                 ^^^^ the default receiver
+    │
+  help: remove `this`, or add a state: `this is .s`
+    │ 4 │     void cancel(this) {
+    │   │                 ----
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1061
+```
 
 **After** (per spec, compiler not changed yet)
 ```
@@ -87,10 +202,20 @@ struct Task {
         print("cancelled")
     }
 }
-```
-The plan writes `void cancel()` and `Sender<T> share()`. The spec itself never had the example.
 
-## L5e: the §1 line about C#
+void main() {
+    let t = Task { id: 1 }
+    t.cancel()
+}
+```
+Output:
+```
+cancelled
+```
+
+The 027 plan wrote `void cancel(this)` and `Sender<T> share(this)`; a bare `this` is never written, so they are `cancel()` and `share()`. The spec itself never had the example.
+
+## L5e: the §1 line about the old language
 **Before**
 ```
 §1: A zero-allocation subset of C# is valid Bayan.
@@ -101,31 +226,81 @@ Not a program, so no compiler output.
 ```
 §1: (line deleted)
 ```
-Bayān is described by its own rules only.
+Not a program, so no compiler output. Bayān is described by its own rules only.
+
 
 ## L6: lambda parameters are names only
+
 **Before**
 ```
-let f = (i64 x) => x + 1
+void main() {
+    let f = (i64 x) => x + 1
+    print(f(1))
+}
 ```
-Output: `error BYN1001: expected a lambda parameter name, found i64 x`.
+Output:
+```
+error BYN1001: expected a lambda parameter name, found `i64 x`
+  --> tmp/approvals/L6/main.byn:2:14
+
+  2 │     let f = (i64 x) => x + 1
+    │              ^^^^^ not a bare name
+    │
+  help: write the parameter's name only; a lambda takes its parameter types from the function type
+        it is passed to
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1001
+```
 
 **After** (per spec, compiler not changed yet)
-Same error; §3.16 no longer allows "typed or not", so §3.16 and §7 agree.
+```
+void main() {
+    let f = (i64 x) => x + 1
+    print(f(1))
+}
+```
+Output:
+```
+error BYN1001: expected a lambda parameter name, found `i64 x`   // unchanged
+```
+
+§3.16 no longer allows "typed or not", so §3.16 and §7 agree: a lambda parameter is a name, and a typed one is BYN1001.
 
 ## L7: float to integer traps
+
 **Before**
 ```
-let f = 3000000000.0
-let n = i32(f)
-print($"{n}")
+void main() {
+    let f = 3000000000.0
+    let n = i32(f)
+    print($"{n}")
+}
 ```
-Output: `2147483647` (saturates).
+Output:
+```
+2147483647
+```
 
 **After** (per spec, compiler not changed yet)
-`i32(f)` traps because `f` is out of range, in every build mode, and `nan` traps too. `i32.saturatingFrom(f)` gives `2147483647`, and `nan` gives `0`.
+```
+void main() {
+    let f = 3000000000.0
+    let n = i32.saturatingFrom(f)
+    print($"{n}")
+}
+```
+Output:
+```
+2147483647
+
+// with `i32(f)` in place of `i32.saturatingFrom(f)`: the program traps, exit code non-zero
+```
+
+`i32(f)` traps when `f` is `nan` or out of range, in every build mode; `i32.saturatingFrom(f)` saturates and maps `nan` to `0`.
 
 ## L8: `try` is a prefix operator over its postfix chain
+
 **Before**
 ```
 i64 count(string s) fails ParseError {
@@ -135,37 +310,134 @@ i64 count(string s) fails ParseError {
 void main() fails ParseError {
     assert try count("42") == 42
     let total = try count("1") + try count("2")
+    print($"{total}")
 }
 ```
-Output: `error BYN1054: try covers count("42") == 42, which cannot fail` and `error BYN1054: try covers count("1") + try count("2"), which cannot fail`.
+Output:
+```
+error BYN1054: `try` covers `count("42") == 42`, which cannot fail
+  --> tmp/approvals/L8/main.byn:6:16
+
+  6 │     assert try count("42") == 42
+    │                ^^^^^^^^^^^^^^^^^ cannot fail
+    │
+  help: wrap the part that fails in parentheses: `(try count("42"))`
+    │ 6 │     assert (try count("42")) == 42
+    │   │            ++++++++++++++++
+
+error BYN1054: `try` covers `count("1") + try count("2")`, which cannot fail
+  --> tmp/approvals/L8/main.byn:7:21
+
+  7 │     let total = try count("1") + try count("2")
+    │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot fail
+    │
+  help: wrap the part that fails in parentheses: `(try count("1"))`
+    │ 7 │     let total = (try count("1")) + try count("2")
+    │   │                 +++++++++++++++
+
+✗ build failed: 2 errors, 0 warnings
+  explain: bayan explain BYN1054
+```
 
 **After** (per spec, compiler not changed yet)
-Both lines compile: `try` covers `count("42")` only, and each failing operand of `+` carries its own `try`. `try loadConfig().port` and `f(try g())` are legal. `try (a() + b())` and `try !f()` are BYN1054 (fix: `!try f()`).
+```
+i64 count(string s) fails ParseError {
+    return try i64.parse(s)
+}
+
+void main() fails ParseError {
+    assert try count("42") == 42
+    let total = try count("1") + try count("2")
+    print($"{total}")
+}
+```
+Output:
+```
+3
+```
+
+`try` covers the call chain after it, so each failing operand of `+` carries its own `try`; BYN1054 is now only `try` on an operand that cannot fail (`try (a() + b())`, `try !f()` with the fix `!try f()`).
 
 ## L9: English naming rules are public-API lints
+
 **Before**
 ```
+struct Token {
+    i64 id
+}
+
 public List<Token> sorted(this) {
     return []
 }
+
+void main() {
+    print("ok")
+}
 ```
-Output: `error BYN1061: this without a state is the default receiver`.
+Output:
+```
+error BYN1061: `this` without a state is the default receiver
+  --> tmp/approvals/L9/main.byn:5:27
+
+  5 │ public List<Token> sorted(this) {
+    │                           ^^^^ the default receiver
+    │
+  help: remove `this`, or add a state: `this is .s`
+    │ 5 │ public List<Token> sorted(this) {
+    │   │                           ----
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1061
+```
 
 **After** (per spec, compiler not changed yet)
-The example is written `public List<Token> sorted()`. BYN5001 (`-ed`) is a lint for public package API only (Q1319).
+```
+struct Token {
+    i64 id
+}
+
+public List<Token> sorted() {
+    return []
+}
+
+void main() {
+    print("ok")
+}
+```
+Output:
+```
+ok
+```
+
+The `-ed` rule BYN5001 is a lint on public package API only (Q1319), and the example is written with a valid receiver.
 
 ## L11: shadow warning and namespace structs
-**Before** (namespace struct)
+
+**Before** (1)
 ```
 struct Json {
     static i64 one() { return 1 }
 }
 
-let j = Json {}
+void main() {
+    let j = Json {}
+    print("built")
+}
 ```
-Output: builds and runs (`built`; plus an unrelated BYN5014 warning on `one`).
+Output:
+```
+built
+warning BYN5014: `one` is not a known verb, noun or adjective
+  --> tmp/approvals/L11/main.byn:2:16
 
-**Before** (shadow)
+  2 │     static i64 one() { return 1 }
+    │                ^^^
+    │
+  help: add it to `grammar` in package.byn: `nouns: ["one"]`, `verbs: ["one"]` or
+        `adjectives: ["one"]`
+```
+
+**Before** (2)
 ```
 import std.regex
 
@@ -173,12 +445,35 @@ struct Regex {
     i64 id
 }
 
-let r = Regex { id: 1 }
+void main() {
+    let r = Regex { id: 1 }
+    print($"{r.id}")
+}
 ```
-Output: `1`, no warning.
+Output:
+```
+1
+```
 
 **After** (per spec, compiler not changed yet)
-`Json {}` and `Json()` are BYN2836. The `struct Regex` declaration draws the warning BYN2835 naming the import, and `regex.Regex` still reaches the imported type. `as` against unit suffixes is held.
+```
+struct Json {
+    static i64 one() { return 1 }
+}
+
+void main() {
+    let j = Json {}
+}
+
+// and, with `import std.regex` and a same-module `struct Regex`:
+```
+Output:
+```
+error BYN2836: `Json` has only static members and is never constructed
+warning BYN2835: `Regex` hides the imported `regex.Regex`
+```
+
+A namespace struct (only static members) is never constructed, so `Json {}` and `Json()` are BYN2836; a same-module type with the name of a bare imported type draws the warning BYN2835 and `regex.Regex` still reaches the import. `as` against unit suffixes is held.
 
 ## L13: prose translation is post-1.0
 Before: §22 had no timing and the roadmap had no row. After: §22 is "(post-1.0)", the roadmap has row 11 and the milestones line says the same.
@@ -187,43 +482,134 @@ Before: §22 had no timing and the roadmap had no row. After: §22 is "(post-1.0
 Before: one example (`charge`). After: a second example, `payAndLog(ref Order.placed o)` against `Order.paid payAndLog(move Order.placed o)`.
 
 ## L20: `provide alloc:` is the one form
+
 **Before**
 ```
-let arena = Arena()
-provide allocator: arena {
-    print("inside")
+void main() {
+    let arena = Arena()
+    provide allocator: arena {
+        print("inside")
+    }
 }
 ```
-Output: `inside`.
+Output:
+```
+inside
+```
 
 **After** (per spec, compiler not changed yet)
-`provide alloc: arena { … }` is the form. `provide allocator:` is an input form, BYN1088, and the fix-it rewrites it.
+```
+void main() {
+    let arena = Arena()
+    provide alloc: arena {
+        print("inside")
+    }
+}
+```
+Output:
+```
+inside
+
+// `provide allocator: arena` is rewritten to `provide alloc: arena` by `bayan format` (BYN1088)
+```
+
+`provide alloc:` is the one form; `provide allocator:` is an input form, BYN1088, that `bayan format` and the fix-it rewrite.
 
 ## L21: a function parameter's `uses E` is declared by the callee
+
 **Before**
 ```
 public void run(by (() -> void uses net) f) {
     f()
 }
+
+void main() {
+    print("iftar")
+}
 ```
-Output: compiles, then runs `iftar`.
+Output:
+```
+iftar
+```
 
 **After** (per spec, compiler not changed yet)
-`run` is BYN6014 until it is written `public void run(by (() -> void uses net) f) uses net`.
+```
+public void run(by (() -> void uses net) f) uses net {
+    f()
+}
+
+void main() {
+    print("iftar")
+}
+```
+Output:
+```
+iftar
+
+// without `uses net` on `run`: error BYN6014
+```
+
+A `public` function with a parameter of function type `uses E` must declare `uses E` itself (BYN6014; Q1318).
 
 ## L22: `public const` and `List.contains`, `List.sort`
+
 **Before**
 ```
-var guests = [3, 1, 2]
-guests.sort()
-print($"{guests.contains(2)}")
+const maxGuests: i64 = 40
+
+void main() {
+    var guests = [3, 1, 2]
+    guests.sort()
+    print($"{guests.contains(2)} {maxGuests}")
+}
 ```
-Output: `error BYN2003: sort is not a member of i32[3]` and the same for `contains`. The constant must also be named `maxGuests`: `MaxGuests` is BYN2009.
+Output:
+```
+warning BYN2311: `guests` is never reassigned; declare it with `let`
+  --> tmp/approvals/L22/main.byn:4:9
+
+  4 │     var guests = [3, 1, 2]
+    │         ^^^^^^
+    │
+  help: declare it with `let` to tell the reader the value never changes
+    │ 4 │     let guests = [3, 1, 2]
+    │   │     +++
+
+error BYN2003: `sort` is not a member of `i32[3]`
+  --> tmp/approvals/L22/main.byn:5:12
+
+  5 │     guests.sort()
+    │            ^^^^
+
+error BYN2003: `contains` is not a member of `i32[3]`
+  --> tmp/approvals/L22/main.byn:6:21
+
+  6 │     print($"{guests.contains(2)} {maxGuests}")
+    │                     ^^^^^^^^
+
+✗ build failed: 2 errors, 1 warning
+  explain: bayan explain BYN2003
+```
 
 **After** (per spec, compiler not changed yet)
-`public const i64 MaxGuests = 40` is a module-level constant, and `List<T>` has `contains(x)` and `sort()` (Q1316).
+```
+public const i64 MaxGuests = 40
+
+void main() {
+    var guests: List<i64> = [3, 1, 2]
+    guests.sort()
+    print($"{guests.contains(2)} {MaxGuests}")
+}
+```
+Output:
+```
+true 40
+```
+
+Module-level `public const i64 MaxGuests = 40` is allowed, and `List<T>` has `contains(x)` and `sort()` (Q1316). The Before constant is named `maxGuests` because today `MaxGuests` is BYN2009.
 
 ## L23: `never f() fails E`
+
 **Before**
 ```
 union error StopError {
@@ -238,28 +624,69 @@ void main() fails StopError {
     try stop()
 }
 ```
-Output: `error: halted`.
+Output:
+```
+error: halted
+```
 
 **After** (per spec, compiler not changed yet)
-Same behaviour. The spec now states that `try stop()` propagates and that the failing path starts from the state before the call (Q1287 (b)).
+```
+union error StopError {
+    halted
+}
+
+never stop() fails StopError {
+    fail .halted
+}
+
+void main() fails StopError {
+    try stop()
+}
+```
+Output:
+```
+error: halted   // same; a local moved before the call is moved in a handler (BYN2781)
+```
+
+`try stop()` propagates the error, and the failing path of a `try` or `catch` on such a call starts from the state before the call (Q1287 (b)).
 
 ## L25: `Arena` is `unique`
+
 **Before**
 ```
-let a = Arena()
-let b = a
-print("two handles")
+void main() {
+    let a = Arena()
+    let b = a
+    print("two handles")
+}
 ```
-Output: `two handles`.
+Output:
+```
+two handles
+```
 
 **After** (per spec, compiler not changed yet)
-`let b = a` is BYN2780 with the fix `let b = move a`, and a later use of `a` is BYN2781 (Q1317).
+```
+void main() {
+    let a = Arena()
+    let b = move a
+    print("one handle")
+}
+```
+Output:
+```
+one handle
+
+// with `let b = a`: error BYN2780, fix `let b = move a`
+```
+
+`Arena` is `unique`, so `let b = a` is BYN2780 with the fix `let b = move a`, and a use of `a` after the move is BYN2781 (Q1317, answered).
 
 ## R5-2: 0025 under 0.4.2
-Before: CHANGELOG lists revision 0025 under `[0.4.3]`, and the 027 plan says 026 is not landed. After: it is listed under `[0.4.2]`, the plan names the part of 026 still partial.
+Before: CHANGELOG lists revision 0025 under `[0.4.3]`, and the 027 plan says 026 is not landed. After: it is listed under `[0.4.2]`, and the plan names the part of 026 still partial.
 
 ## R5-5: version line and Q114
-Before: milestones print `bayan <version> (selfhost)`, and Q114 is open. After: `bayan <version>`, and Q114 is closed in `docs/decisions/2026-12-04-018-q114-closed.md` citing BYN2106.
+Before: milestones print `bayan <version> (selfhost)`, and Q114 is open. After: `bayan <version>`, and Q114 is closed in `docs/bayan-questions.md` and `docs/decisions/2026-12-04-018-q114-closed.md`, citing BYN2106.
 
 ## Handled on other branches
 - N1–N4 (if-let narrowing).
