@@ -443,6 +443,8 @@ public string call(
             return $"byn_sched_sleep({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .fiberCheckCanceled:
             return "byn_fiber_check_canceled()"
+        case .fiberIsCanceled:
+            return "(byn_fiber_check_canceled() != 0)"
         case .strBufNew:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let name = helper(

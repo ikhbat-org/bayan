@@ -38,7 +38,6 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             panic("cannot lower a compilation with errors")
         }
     }
-    t55MayCancel(ref c, through: ref l)
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()

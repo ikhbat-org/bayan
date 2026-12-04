@@ -85,8 +85,10 @@ List<string> t23Capabilities() => ["net", "fs", "process", "env"]
 void t42AnalyzeEffects(ref Ctx c) {
     // In `General`: the arena run only sets its elements, so a run that is undone leaves it valid and the rerun refills it.
     c.allocates = List<bool>()
+    c.usesSuspend = List<bool>()
     for _ in 0..c.functions.length {
         c.allocates.append(false)
+        c.usesSuspend.append(false)
     }
     if c.sink >= 0 {
         analyzeEffects(ref c)
@@ -255,6 +257,16 @@ void analyzeEffects(ref Ctx c) {
             }
             c.allocates[fn] = source == -1 || listContainsString(t23Visible(ref c, by: e, for: source), by: "alloc")
         }
+    }
+    // Likewise `usesSuspend`, for every function: an interface method is in no module's `allFunctions`, and a call
+    // through `dyn ref` reads its `uses`. An instance with no template to read is taken not to suspend.
+    for fn in 0..c.usesSuspend.length {
+        continue if c.functions[fn].kind == .builtin || c.functions[fn].kind == .invoke
+        var source = fn
+        if functionIsInstance(ref c, by: fn) && !(templateOf(ref c, for: fn) is { }) {
+            source = t23LambdaTemplate(ref c, for: fn)
+        }
+        c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
     }
 
     for k in 0..functions.length {
@@ -555,6 +567,29 @@ List<string> t23PassedEffects(ref Ctx c, by in T23Effects e, for i64 call) {
         result.append(x)
     }
     return result
+}
+
+/// Spec 027 L15: whether call `call` may suspend, so a cancel point follows it: its callee uses `suspend` (a builtin's
+/// effects, a function's declared or inferred ones, the function type of an indirect call), or it passes a function or
+/// function value that does (R16). Read after `analyzeEffects`.
+public bool callSuspends(ref Ctx c, for i64 call) uses alloc {
+    let callee = c.bCalls[call].function
+    let receiver = c.bCalls[call].receiver
+    if c.functions[callee].kind == .builtin {
+        return listContainsString(t23Builtin(c.functions[callee].builtin), by: "suspend")
+    }
+    if c.functions[callee].kind == .invoke {
+        if receiver != -1 && kindOf(exprType(in c, for: receiver)) == .function
+                && listContainsString(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects, by: "suspend") {
+            return true
+        }
+    } else if callee < c.usesSuspend.length && c.usesSuspend[callee] {
+        return true
+    }
+    for p in t23Passed(ref c, for: call) {
+        return true if p.function < c.usesSuspend.length && c.usesSuspend[p.function]
+    }
+    return listContainsString(t23PassedValues(ref c, for: call), by: "suspend")
 }
 
 /// A loop over a user iterable calls its `moveNext`/`count` and `current`/`get` witnesses.
@@ -860,7 +895,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["process", "suspend", "alloc"] if f == .childReaderReadLine
     return ["process", "suspend"] if f is .childWait or .childStdinWrite
     return ["suspend", "alloc"] if f == .senderSend
-    return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .taskJoin or .receiverReceive
+    return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
     return ["alloc"] if f is .listNew
         or .ownedNew
