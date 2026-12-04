@@ -337,7 +337,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T91 BYN3217 message and page — files: `src/semantics/codes.byn` (`.borrowCrossesFiber`, line 499),
   `docs/diagnostics/BYN3217.md` — covers: R9, R14 — done when: a channel message; the page's reserved text replaced
   with the live rule; case `diag/channel-borrowed-item` (T90) — lands with: T90
-- [ ] T92 No optional channel item — files: `src/semantics/typeresolve.byn` (`.nestedOptional`),
+- [x] T92 No optional channel item — files: `src/semantics/typeresolve.byn` (`.nestedOptional`),
   `tests/cases/diag/channel-optional-item.{byn,diag}` (new) — covers: R9 — done when: `Channel<T?>` reports BYN2024 —
   after: T31
 
@@ -370,9 +370,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T101 Nested `provide io:` — files: `tests/cases/run/simulated-provide-nested.test.{byn,stdout}` (new, named
   here) — covers: R12b — done when: `provide io: Io.Evented(workers: 1)` nested in a test resumes the outer scheduler
   after its block — after: T98
-- [ ] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
+- [x] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
   covers: R12 — done when: a constant `workers:` other than 1 reports BYN6013; another value traps — after: T42
-- [ ] T103 Register BYN6013 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6013.md` (new) — covers: R12,
+- [x] T103 Register BYN6013 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6013.md` (new) — covers: R12,
   R14 — done when: `// target: 6xxx concurrency`; case `diag/io-evented-workers` (T102) — lands with: T102
 
 ## Stdin (plan T11)
@@ -452,15 +452,15 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   this task says so — after: T124
 
 ## `wasm32` (plan T15)
-- [ ] T126 Target reaches the checker — files: `src/driver/cc.byn` (`targetNames`, line 21), `src/semantics/ctx.byn`
+- [x] T126 Target reaches the checker — files: `src/driver/cc.byn` (`targetNames`, line 21), `src/semantics/ctx.byn`
   (`target`, line 554) — covers: R20 — done when: the checker reads the build target; no existing case changes —
   after: T42
-- [ ] T127 Register BYN6012 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6012.md` (new) — covers: R14 —
+- [x] T127 Register BYN6012 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6012.md` (new) — covers: R14 —
   done when: `// target: 6xxx concurrency`; cases `diag/suspend-on-wasm32`, `diag/suspend-on-wasm32-inferred` (T128,
   T129) — lands with: T128
-- [ ] T128 BYN6012 — files: `src/semantics/effects.byn`, `tests/cases/diag/suspend-on-wasm32.{byn,diag}` (new) —
+- [x] T128 BYN6012 — files: `src/semantics/effects.byn`, `tests/cases/diag/suspend-on-wasm32.{byn,diag}` (new) —
   covers: R20 — done when: a declared `suspend` built for `wasm32` reports BYN6012 — after: T126
-- [ ] T129 Inferred case — files: `tests/cases/diag/suspend-on-wasm32-inferred.{byn,diag}` (new) — covers: R20 — done
+- [x] T129 Inferred case — files: `tests/cases/diag/suspend-on-wasm32-inferred.{byn,diag}` (new) — covers: R20 — done
   when: a private function inferring `suspend` reports BYN6012 — after: T128
 
 ## Bootstrap stays fiber-free (plan T16)
