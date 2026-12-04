@@ -1,6 +1,6 @@
 /* byn_sched_wait_fd / byn_sched_child_register / byn_sched_wait_child (spec 027 T27, POSIX): a fiber parked on a
  * pipe wakes when another fiber writes while a third keeps yielding; closing the write end wakes a reader with a
- * hang-up, and an invalid fd with an error; a fiber parked on a registered child wakes with its exit status, and the
+ * hang-up, and an invalid or negative fd with an error; a fiber parked on a registered child wakes with its exit status, and the
  * SIGCHLD handler appears only at that registration; a child not registered is still there for a blocking waitpid;
  * a timer and a descriptor wait wake in the order of their events; parking on fd 0 and reading leaves its flags as
  * they were; an idle wait after a SIGCHLD does not spin. Prints the traces, then "ok", else one line per failed
@@ -95,7 +95,7 @@ static void yielder(void* p) {
 /* ── (f) hang-up and an invalid fd ── */
 
 static int ph[2];
-static int hup_result, nval_result;
+static int hup_result, nval_result, neg_result;
 
 static void hup_reader(void* p) {
     (void)p;
@@ -111,6 +111,11 @@ static void hup_closer(void* p) {
 static void nval_reader(void* p) {
     (void)p;
     byn_sched_wait_fd(*(int*)p, BYN_WAIT_READ, &nval_result);
+}
+
+static void neg_reader(void* p) {
+    (void)p;
+    byn_sched_wait_fd(-1, BYN_WAIT_READ, &neg_result);
 }
 
 /* ── (b) child wait ── */
@@ -209,9 +214,11 @@ int main(void) {
     byn_sched_spawn(hup_reader, NULL);
     byn_sched_spawn(hup_closer, NULL);
     byn_sched_spawn(nval_reader, &bad);
+    byn_sched_spawn(neg_reader, NULL);
     byn_sched_run();
     close(ph[0]);
-    printf("hang-up %d, invalid fd error %d\n", (hup_result & BYN_WAIT_HUP) != 0, (nval_result & BYN_WAIT_ERR) != 0);
+    printf("hang-up %d, invalid fd error %d, negative fd error %d\n", (hup_result & BYN_WAIT_HUP) != 0,
+           (nval_result & BYN_WAIT_ERR) != 0, (neg_result & BYN_WAIT_ERR) != 0);
 
     struct sigaction old;
     sigaction(SIGCHLD, NULL, &old);

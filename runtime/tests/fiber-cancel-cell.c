@@ -3,8 +3,10 @@
  * after its scope ended does nothing but reads canceled, and attaching it to a new scope cancels that scope before its
  * body's first suspend point; (c) an enclosing scope's cancel pending with the source's continues outward, in either
  * order; (d) one source attached to two live scopes (siblings, and nested) cancels both; (e) with a deadline: a source
- * canceled first ends the scope normally, else the deadline fails it; (f) a body canceling its own source; every exit
- * leaves the cell's list empty. Prints the traces, then "ok", else one line per failed check. */
+ * canceled first ends the scope normally, else the deadline fails it, and a source canceled during the unwind past a
+ * fired deadline or after it does not change the failure; (f) a body canceling its own source; (g) a child that fails
+ * while its source is canceling it does not fail the scope; every exit leaves the cell's list empty. Prints the traces,
+ * then "ok", else one line per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <string.h>
@@ -238,6 +240,27 @@ static void attached_twice(void) {
 
 /* ── (e) with a deadline ── */
 
+/* A child canceled by the scope's deadline at 50 ms: its cancel is delivered and it unwinds, but the owner has not
+ * finished byn_scope_exit yet when a canceler sleeping to the same instant runs, so a cancel arrives while the scope is
+ * still unwinding past its deadline and must not change the deadline's failure. */
+static uint32_t deadline_unwind(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_sched_sleep(1000 * MS); /* canceled by the deadline at 50 */
+    note_at("unwinding");
+    return BYN_STATUS_CANCELED;
+}
+
+static void deadline_unwind_owner(void* p) {
+    byn_cancel_cell* c = p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_attach(&s, c);
+    byn_scope_timeout(&s, 50 * MS, DEADLINE);
+    byn_scope_spawn(&s, deadline_unwind, NULL);
+    note_exit("src", byn_scope_exit(&s, false));
+}
+
 static void with_deadline(void) {
     byn_cancel_cell c;
     byn_cancel_cell_init(&c);
@@ -253,6 +276,53 @@ static void with_deadline(void) {
     start();
     byn_sched_spawn(owner_main, &b);
     finish("deadline-no-cancel");
+
+    byn_cancel_cell_init(&c);
+    cancel_args during = {&c, 50};
+    start();
+    byn_sched_spawn(deadline_unwind_owner, &c);
+    byn_sched_spawn(canceler_main, &during);
+    finish("cancel-during-unwind");
+
+    byn_cancel_cell_init(&c);
+    cancel_args after = {&c, 60};
+    owner_args d = {"src", &c, 1000, 50};
+    start();
+    byn_sched_spawn(owner_main, &d);
+    byn_sched_spawn(canceler_main, &after);
+    finish("deadline-then-cancel");
+}
+
+/* ── (g) a child that fails while its source is canceling it ── */
+
+/* The source cancels the scope at 10 ms, waking this child, which then reports a real failure; a canceled scope is
+ * not failed, so its exit must stay 0 (R6b). */
+static uint32_t fail_during_cancel(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_sched_sleep(100 * MS);
+    note_at("child-fails");
+    return 42;
+}
+
+static void fail_during_cancel_owner(void* p) {
+    byn_cancel_cell* c = p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_attach(&s, c);
+    byn_scope_spawn(&s, fail_during_cancel, NULL);
+    note_exit("src", byn_scope_exit(&s, false));
+}
+
+static void canceled_child_fails(void) {
+    byn_cancel_cell c;
+    byn_cancel_cell_init(&c);
+    cancel_args k = {&c, 10};
+    start();
+    byn_sched_spawn(fail_during_cancel_owner, &c);
+    byn_sched_spawn(canceler_main, &k);
+    finish("canceled-child-fails");
+    if (c.scopes) fail("the canceled scope stayed on its cell's list");
 }
 
 /* ── (f) a body canceling its own source ── */
@@ -284,6 +354,7 @@ int main(void) {
     outer_and_inner(0);
     attached_twice();
     with_deadline();
+    canceled_child_fails();
     start();
     byn_sched_spawn(self_main, NULL);
     finish("self");
