@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1023
+cases	diag	1024
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14611,6 +14611,7 @@ file	7c4d7821ea639afe77f3c1e2578e7ce20156c1ab	tests/cases/diag/narrowing-call-no
 file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
 file	6d03edecbed18b4a0dcbed51e708a00617685079	tests/cases/diag/narrowing-ended-by-lambda.diag
 file	5eacd3e9a51cad2046e965908a65fadfb42e8204	tests/cases/diag/narrowing-ended-by-loop.diag
+file	bc341be6f333bd6065cb25f17a73e88b9e466b5e	tests/cases/diag/narrowing-ended-by-move.diag
 file	7c3c6ed92b6f3a0168f40485ecfb7f463bd1b5a5	tests/cases/diag/narrowing-ended-by-mutating-method.diag
 file	87fe8d4ef3fa8dbe9db6068c8869fd904234c243	tests/cases/diag/narrowing-ended-by-ref.diag
 file	22067d8b1c642026837712e5f7e3422fda6142ec	tests/cases/diag/narrowing-ends-with-block.diag
