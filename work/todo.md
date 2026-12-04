@@ -1767,3 +1767,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T43 (ccc): `defer canceling` binds to a `BErrdefer` marked in `Ctx.cancelErrdefers`, and `lowerstmt.byn` skips it. The emitter task (cancel cleanup) must lower marked errdefers on the cancellation exit.
 - 027 T34: `docs/DIAGNOSTICS.md` rows 402-404 and `docs/diagnostics-allocated.txt` rows for BYN6009-BYN6011 still say `plan`; make them `live` with a link to the new pages.
 - 027 T34: BYN6010 and BYN6011 are in the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` (as BYN3217); T37 and T38 each remove their code from both lists.
+- 027 T70 follow-up (review rv-027-t70 LOW): `byn_scope_expire` (bayan-rt.c ~5906) failure/cancel guard and the early `byn_scope_disarm` in `byn_scope_exit` (~5947) are untested; drive both in `fiber-deadline.c` with a child that ignores cancellation.
+- 027 T81 (review rv-027-t70 LOW): `bayan-rt.h` must state that a `byn_cancel_cell` outlives every scope attached to it (`byn_scope_detach` writes `c->scopes` at scope exit); document before the emitter lowers `CancelSource`.
+- 027 T70 follow-up (review rv-027-t70 LOW): `byn_sched_run` (bayan-rt.c ~5781) keeps looping on an armed far deadline, so all-parked fibers inside `until:` at a far time (or `timeout:` clamped to INT64_MAX) hang instead of ending the loop.
