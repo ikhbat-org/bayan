@@ -218,7 +218,8 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
         break if errors == 0
     }
     var fixes = List<T9PathFix>()
-    let qualify = importsQualifiedOn(dir)
+    // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
+    let qualify = semantics.importsQualifiedNear(dir) != .none
     if (best is { } found) {
         for lint in found.styleLints {
             if lint.hasFix && (qualify || lint.code != "BYN1085") {
@@ -232,21 +233,6 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
         }
     }
     return fixes
-}
-
-/// Whether the `package.byn` nearest at or above `dir` turns `imports.qualified` (BYN1085) on. That lint is opt-in, so its fix
-/// (a bare imported type to its qualified spelling) is applied only where the package asks for the lint (plan 027).
-bool importsQualifiedOn(string dir) uses alloc, fs {
-    var at: string? = dir
-    while let a = at {
-        let candidate = Path.combine(a, "package.byn")
-        if Fs.fileExists(candidate) {
-            let manifest = semantics.manifestRead(candidate) catch return false
-            return manifest.lints["imports.qualified"] != .none
-        }
-        at = Path.directoryName(a)
-    }
-    return false
 }
 
 // FixCommand.cs: ErrorCount
