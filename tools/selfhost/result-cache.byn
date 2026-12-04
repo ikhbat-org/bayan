@@ -2537,7 +2537,15 @@ struct TraceState {
     bool prefixed = false
     // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
     string scratch = ""
+    // the symlinks the trace made and has not removed or replaced yet, each path to its target text: a path through one
+    // is resolved by the target it holds at the call, not by what is on disk at verify (020 T13a follow-up V)
+    Map<string, string> links
+    // `unresolved` names a path whose links the trace made do not resolve in `linkSteps` steps (ELOOP)
+    bool looped = false
 }
+
+/// The most links one path walk follows before it is a loop (Linux `MAXSYMLINKS`); the call is unresolved, never excused.
+const linkSteps: i64 = 40
 
 /// `path` with its `.` and `..` folded: by text, except that a `..` whose folded path lands at or under `scratch` (not
 /// "") is walked the way the OS walks it (`physicalPath`), so `<scratch>/link/../x` with `link` a symlink is not taken
@@ -2551,9 +2559,62 @@ string foldedPath(string path, for string scratch) uses alloc, fs {
     return flat
 }
 
+/// The absolute `raw` walked through the symlinks the trace made (`state.links`) as the kernel walks it at the call:
+/// a link is replaced by the target it holds now, a relative target read against the link's directory, a `..` after it
+/// climbing out of the target; the last segment is followed only when `follow` is set (or a `/` follows it). A walk that
+/// meets no such link is `foldedPath`, so a link the trace did not make keeps its on-disk resolution. More than
+/// `linkSteps` links is a loop: "" with `state.unresolved` set and `state.looped`.
+string linkedPath(string raw, by bool follow, to ref TraceState state) uses alloc, fs {
+    return foldedPath(raw, for: state.scratch) if state.links.length == 0
+    // the segments still to walk, the next one last
+    var segments = List<string>()
+    for segment in raw.parts(by: "/") { segments.append($"{segment}") }
+    var rest = List<string>()
+    var i = segments.length - 1
+    while i >= 0 {
+        rest.append(segments[i])
+        i -= 1
+    }
+    var stack = List<string>()
+    var steps: i64 = 0
+    var hit = false
+    while rest.length > 0 {
+        let segment = rest[rest.length - 1]
+        rest.remove(at: rest.length - 1)
+        continue if segment == "" || segment == "."
+        if segment == ".." {
+            if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            continue
+        }
+        stack.append(segment)
+        continue if !follow && rest.length == 0
+        let target = state.links.tryGet(at: rootedPath(stack)) ?? ""
+        continue if target == ""
+        steps += 1
+        if steps > linkSteps {
+            state.unresolved = kept(normalized(raw))
+            state.looped = true
+            return ""
+        }
+        hit = true
+        stack.remove(at: stack.length - 1)
+        if target.startsWith("/") { stack = List<string>() }
+        var parts = List<string>()
+        for part in target.parts(by: "/") { parts.append($"{part}") }
+        var j = parts.length - 1
+        while j >= 0 {
+            rest.append(parts[j])
+            j -= 1
+        }
+    }
+    return foldedPath(raw, for: state.scratch) unless hit
+    return rootedPath(stack)
+}
+
 /// The absolute path of argument `index` of a call: a quoted path, resolved against the directory fd argument
 /// `dirfdIndex` (a number, kept from the open that made it; an unknown one is unknown, not the working directory) or
-/// the process's working directory, its `.` and `..` folded (`foldedPath`); "" when the argument is no path or its
+/// the process's working directory, its `.` and `..` folded and its directories walked through the trace's links
+/// (`linkedPath`); "" when the argument is no path or its
 /// base is unknown, with `state.unresolved` set to `<fd>/<path>` for an unknown base (`AT_FDCWD/<path>` for an orphan's
 /// working directory).
 string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from string pid, through string top, to ref TraceState state) uses alloc, fs {
@@ -2562,7 +2623,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     return "" if !(raw.length >= 2 && raw.startsWith("\""))
     let path = unquoted(raw)
     return "" if path == ""
-    if path.startsWith("/") { return foldedPath(path, for: state.scratch) }
+    if path.startsWith("/") { return linkedPath(path, by: false, to: ref state) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
         base = state.fds.tryGet(at: $"{tableOf(pid, for: ref state)}:{args[dirfdIndex]}") ?? ""
@@ -2578,7 +2639,7 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
         base = state.cwd.tryGet(at: pid) ?? top
     }
     return "" if base == ""
-    return foldedPath($"{base}/{path}", for: state.scratch)
+    return linkedPath($"{base}/{path}", by: false, to: ref state)
 }
 
 /// The id of the fd table process `pid` uses: the one it shares (`tables`), else its own pid.
@@ -2754,9 +2815,24 @@ void unresolvedCall(ref TraceJudge judge, for string name, at string what) uses 
 bool unresolvedAt(ref TraceJudge judge, for string name, as string error, to ref TraceState state) uses alloc, console {
     return false if state.unresolved == ""
     let what = state.unresolved
+    let looped = state.looped
     state.unresolved = ""
-    unresolvedCall(ref judge, for: name, at: what) if error == "" || error == "ENOENT"
+    state.looped = false
+    return true if error != "" && error != "ENOENT"
+    if looped {
+        loopedCall(ref judge, for: name, at: shownPath(ref judge, for: what))
+    } else {
+        unresolvedCall(ref judge, for: name, at: what)
+    }
     return true
+}
+
+/// A call whose path runs through links the trace made that do not resolve in `linkSteps` steps (`linkedPath`), yet did
+/// not fail with ELOOP: the trace and its links disagree, so what it reads cannot be judged, never excused (R11).
+void loopedCall(ref TraceJudge judge, for string name, at string what) uses alloc, console {
+    print($"unresolved {what}") if judge.echo
+    return unless judge.verify
+    traceFail(ref judge, at: "UNRESOLVED", for: what, as: $"{name} named {what}, through links the trace made that do not resolve in {linkSteps} steps", by: "")
 }
 
 /// The path as a failure line names it and `parse-trace` prints it: relative to the checkout when inside it, as
@@ -2989,6 +3065,22 @@ bool metadataExcused(ref TraceJudge judge, at string path) uses alloc {
     return path == (Path.directoryName(judge.scratch) ?? "")
 }
 
+/// Whether call `name` follows a final symlink in its first path: an open without O_NOFOLLOW (or O_CREAT with
+/// O_EXCL), an exec, a `chdir`, and the stat family and `access` without AT_SYMLINK_NOFOLLOW (`lstat`, `readlink`,
+/// `unlink`, `mkdir`, `rename` and the links act on the link itself).
+bool followsLast(string name, by List<string> args) {
+    if name == "open" || name == "openat" {
+        let flagIndex = name == "openat" ? 2 : 1
+        let flags = flagIndex < args.length ? args[flagIndex] : ""
+        return !(flags.contains("O_NOFOLLOW") || (flags.contains("O_CREAT") && flags.contains("O_EXCL")))
+    }
+    if name == "stat" || name == "newfstatat" || name == "statx" || name == "access" || name == "faccessat" || name == "faccessat2" {
+        for arg in args { return false if arg.contains("AT_SYMLINK_NOFOLLOW") }
+        return true
+    }
+    return name == "execve" || name == "execveat" || name == "chdir"
+}
+
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
 /// failed lookup of its first path and nothing else — no call that failed opens, creates or writes. An `open`/`openat`
 /// keeps its fd for the `getdents64` that lists it and for the `openat` relative to a directory fd; `chdir` moves the
@@ -3016,8 +3108,13 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     judge.nCalls += 1
     var dirfdIndex: i64 = -1
     let index = firstPathIndex(name, to: ref dirfdIndex)
-    let path = tracedPath(args, at: index, by: dirfdIndex, from: pid, through: judge.top, to: ref state)
+    var path = tracedPath(args, at: index, by: dirfdIndex, from: pid, through: judge.top, to: ref state)
     return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
+    if path != "" && followsLast(name, by: args) {
+        // a call that follows a final symlink the trace made reads the target that link holds now
+        path = linkedPath(path, by: true, to: ref state)
+        return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
+    }
     if result.startsWith("-1 ") {
         observed(ref judge, for: "lookup-failed", at: path, by: false) if error == "ENOENT" && path != ""
         return
@@ -3114,6 +3211,21 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                     judge.symlinks[kept($"{moved}{other[path.length..other.length]}")] = true
                 }
             }
+            // and so do their targets (`linkedPath`): each one moved keeps its text, each one replaced ends there
+            var targets = List<string>()
+            var renamed = List<string>()
+            var gone = List<string>()
+            for (other, target) in state.links {
+                if path != "" && (other == path || within(other, at: path)) {
+                    renamed.append(kept($"{moved}{other[path.length..other.length]}"))
+                    targets.append(target)
+                    gone.append(other)
+                } else if other == moved || within(other, at: moved) {
+                    gone.append(other)
+                }
+            }
+            for other in gone { let _ = state.links.remove(other) }
+            for k in 0..renamed.length { state.links[renamed[k]] = targets[k] }
             if own {
                 let _ = judge.foreign.remove(moved)
                 judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
@@ -3137,13 +3249,14 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         forgetForeign(ref judge, at: path) if path != "" && judge.foreign.contains(path)
         if path != "" {
             let _ = judge.symlinks.remove(path)
+            let _ = state.links.remove(path)
         }
         forgetMade(ref judge, at: path)
         observed(ref judge, for: "write", at: path, by: true)
         return
     }
     if name == "symlink" || name == "symlinkat" || name == "link" || name == "linkat" {
-        // the link's own path is created (R3); a symlink's target is text the trace does not resolve
+        // the link's own path is created (R3); a symlink's target is kept as text for the walks through it (`linkedPath`)
         let linkIndex = name == "linkat" ? 3 : (name == "symlinkat" ? 2 : 1)
         let linkDirfd = name == "linkat" ? 2 : (name == "symlinkat" ? 1 : -1)
         let link = tracedPath(args, at: linkIndex, by: linkDirfd, from: pid, through: judge.top, to: ref state)
@@ -3158,8 +3271,16 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             markForeign(ref judge, at: link) if !own
             if hard {
                 let _ = judge.symlinks.remove(link)
+                let _ = state.links.remove(link)
             } else {
                 judge.symlinks[kept(link)] = true
+                // the target text as written (argument 0 of symlink and symlinkat), resolved by each later walk through it
+                let target = args.length > 0 && args[0].startsWith("\"") ? unquoted(args[0]) : ""
+                if target != "" {
+                    state.links[kept(link)] = kept(target)
+                } else {
+                    let _ = state.links.remove(link)
+                }
             }
             observed(ref judge, for: "create", at: link, by: true)
         }
@@ -3361,6 +3482,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         forkers: Map<string, bool>(),
         orphans: Map<string, bool>(),
         scratch: judge.scratch,
+        links: Map<string, string>(),
     }
     // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
     // window k copies them into one after emptying it, while the other still holds window k-1's copies it reads
@@ -6300,7 +6422,8 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     let l = verifyAt(link, at: ".")
     print(l.text)
     assert(l.code == 1)
-    assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/d/secret.md"))
+    // (docs/secret.md, a declared input, since the link's target is read at the call: 020 T13a follow-up V)
+    assert(!l.text.contains("secret.md"))
     // `d/../sub/x.txt` is folded as text to this path, so a directory holding a link excuses nothing below it
     assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/sub/x.txt"))
     // a tree renamed in keeps its old files
@@ -6351,8 +6474,65 @@ test "a read through a symlink the tree made is no read of the tree's own; the r
     print(r.text)
     assert(r.code == 1)
     assert(lines.length == 2)
-    assert(lines[0] == "UNDECLARED: golden tmp/t020-sym/s read")
-    assert(lines[1] == "bar\tgolden\tread tmp/t020-sym/s outside the declared inputs")
+    assert(lines[0] == "UNDECLARED: golden notes/secret.md read")
+    assert(lines[1] == "bar\tgolden\tread notes/secret.md outside the declared inputs")
+}
+
+/// `verify golden <trace> . <scratch>` of a kept trace, with tmp/t020-vlink as the recorder's scratch, made empty first:
+/// the links the trace made in it are gone by verify, as a part's are when it deletes them.
+CliRun verifyLinked(string name) uses alloc, fs, process, env {
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-vlink"))
+    fresh(scratch)
+    return cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.fullPath(keptTrace(name)), ".", scratch])
+}
+
+test "a read through a link the part made and deleted, in the scratch or outside it, is judged by the target it held at the call (020 T13a follow-up V)" {
+    let r = verifyLinked("symlink-deleted")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 4)
+    assert(lines[0] == "UNDECLARED: golden notes/secret.md read")
+    assert(lines[1] == "bar\tgolden\tread notes/secret.md outside the declared inputs")
+    assert(lines[2] == "UNDECLARED: golden notes/outside.md read")
+    assert(lines[3] == "bar\tgolden\tread notes/outside.md outside the declared inputs")
+}
+
+test "a link re-pointed between two reads judges each read by the target the link held at it (020 T13a follow-up V)" {
+    let r = verifyLinked("symlink-repointed")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 4)
+    assert(lines[0] == "UNDECLARED: golden notes/one.md read")
+    assert(lines[2] == "UNDECLARED: golden notes/two.md read")
+}
+
+test "a relative link target is read against the link's directory, and a two-link chain is followed to its end (020 T13a follow-up V)" {
+    let r = verifyLinked("symlink-chain")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 4)
+    assert(lines[0] == "UNDECLARED: golden notes/rel.md read")
+    assert(lines[2] == "UNDECLARED: golden notes/chain.md read")
+}
+
+test "a read through a link loop the trace made is unresolved and bars; a call that failed with ELOOP read nothing (020 T13a follow-up V)" {
+    let r = verifyLinked("symlink-loop")
+    let lines = outLines(r.text)
+    print(r.text)
+    assert(r.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNRESOLVED: golden tmp/t020-vlink/x")
+    assert(lines[1] == "bar\tgolden\tnewfstatat named tmp/t020-vlink/x, through links the trace made that do not resolve in 40 steps")
+}
+
+test "a read through a link the part made to a file it made in the scratch is still its own (020 T13a follow-up V)" {
+    let r = verifyLinked("symlink-own")
+    print(r.text)
+    assert(r.code == 0)
+    assert(outLines(r.text)[0] == "verify golden: 1 reads, 0 exec, 0 lookup-failed, 0 list, 1 writes, 3 creates, 0 network, every read declared")
 }
 
 test "a no-follow open or stat of a hard link or rename target to an older file reads that file; one of a symlink the tree made, moved with its directory, does not (review 2026-12-02)" {
@@ -6402,6 +6582,7 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         tables: Map<string, string>(),
         forkers: Map<string, bool>(),
         orphans: Map<string, bool>(),
+        links: Map<string, string>(),
     }
     for i in 0..2000 {
         traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
@@ -6463,6 +6644,7 @@ test "verify keeps in `made` only the bare O_CREAT paths inside the checkout, no
         tables: Map<string, string>(),
         forkers: Map<string, bool>(),
         orphans: Map<string, bool>(),
+        links: Map<string, string>(),
     }
     judge.toolRoots.append("/tmp")
     traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_WRONLY|O_CREAT, 0644) = 3", to: ref judge, for: ref state)

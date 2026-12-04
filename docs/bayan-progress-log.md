@@ -6,6 +6,10 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — 020 T13a follow-up V: verify judges trace-made symlinks by their call-time target (`worker-p020-symlink`).**
+  - tools/selfhost/result-cache.byn: `TraceState.links` keeps each `symlink`/`symlinkat` target as the trace makes it, moved by `rename`, ended by `unlink`/`rmdir`, a hard link or a new link; `linkedPath` walks every traced path through them as the kernel does (relative targets against the link's directory, chains, `..` after a link), the last segment followed for opens, execs, `chdir` and the stat family without AT_SYMLINK_NOFOLLOW. More than 40 links is UNRESOLVED (a call that failed with ELOOP read nothing). Links the trace did not make keep the on-disk walk.
+  - Five kept traces (symlink-deleted, -repointed, -chain, -loop, -own) and five test blocks; two existing expectations follow the target: symlink-read.trace now prints `notes/secret.md`, and the t13a-link read through `d -> ../../docs` lands in declared `docs`. result-cache.byn tests: 124 passed.
+
 - **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
   - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
   - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
