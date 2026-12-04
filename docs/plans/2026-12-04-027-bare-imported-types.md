@@ -1,7 +1,7 @@
 # Plan 027: bare imported types (`import std.regex` → `Regex.parse(...)`)
 
 Status: approved 2026-12-04 (owner), in progress
-Release: next release after 0.4.3
+Release: 0.4.4
 Sources: owner 2026-12-04 (implicit type import, Neon's five safety rules, docs with a lookup-order diagram);
 `docs/handoffs/2026-12-04-std-api-shape.md`; Neon round 2 (agy gem-think)
 
