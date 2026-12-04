@@ -772,6 +772,14 @@ List<string> t23Builtin(BuiltinFunction f) {
     // EffectAnalysis.cs:267
     return ["random"] if f == .ioRandomU64
     return ["env", "alloc"] if f == .envGet
+    // Spec 027 (plan Data / interfaces).
+    return ["process", "suspend", "alloc"] if f == .ioStart
+    return ["console", "suspend", "alloc"] if f == .ioStdinReadLine
+    return ["process", "suspend", "alloc"] if f == .childReaderReadLine
+    return ["process", "suspend"] if f is .childWait or .childStdinWrite
+    return ["suspend", "alloc"] if f == .senderSend
+    return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .taskJoin or .receiverReceive
+    return ["alloc"] if f is .cancelSourceNew or .channelOpen
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow

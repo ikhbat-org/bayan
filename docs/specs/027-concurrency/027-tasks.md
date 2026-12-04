@@ -131,7 +131,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   for phase 1; `src/driver/runtime.byn` regenerated; `bash scripts/test.sh --only runtime` passes — after: T29
 
 ## Checker: `scope`, `spawn`, `Task` (plan T4)
-- [ ] T31 Built-in types and members — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` (`ioInput`,
+- [x] T31 Built-in types and members — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` (`ioInput`,
   line 92) — covers: R3, R6b, R8, R9, R10, R11, R12, D2, D4, D5, D8 — done when: `Task<T>`, `Fiber`, `CancelSource`,
   `Channel<T>`, `Sender<T>` with `share()`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, `ChildChunk`,
   `ChildStream`, `Io.start`, `Io.stdin.readLine(max:)` and `Io.Evented`/`Io.Blocking`/`Io.Simulated` bind with the
