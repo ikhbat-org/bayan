@@ -60,9 +60,9 @@ template: docs
 </g>
 </svg>
 <ul>
-  <li>A name two plain imports both export is an error only where it is written bare; the error lists each qualified spelling. <code>bayan fix</code> does not choose.</li>
+  <li>A name two plain imports both export is an error (BYN2035) only where it is written bare; the error lists each qualified spelling. <code>bayan fix</code> does not choose.</li>
   <li>A bare use counts as a use of its import.</li>
-  <li>The lint <code>imports.qualified</code> (off by default, set in <code>package.byn</code> <code>style.lints</code>) reports each bare imported type; <code>bayan fix</code> rewrites it to the qualified form.</li>
+  <li>The lint <code>imports.qualified</code> (BYN1085, off by default, set in <code>package.byn</code> <code>style.lints</code>) reports each bare imported type; <code>bayan fix</code> rewrites it to the qualified form.</li>
 </ul>
 
 <h2 id="module-items">What may appear at the top level</h2>
