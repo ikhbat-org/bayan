@@ -127,7 +127,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `byn_scope` with the `limit:` cap, first-failure cancel, wait-for-all, the cancel target (outermost pending wins),
   and a reserved cancel status no `byn_errors[]` row uses; `run/scope-first-failure` (T58) and `run/scope-limit`
   (T63) exercise it — after: T26
-- [ ] T30 Runtime version — files: `runtime/bayan-rt.h` (`BYN_RUNTIME_VERSION`) — covers: R13 — done when: bumped once
+- [x] T30 Runtime version — files: `runtime/bayan-rt.h` (`BYN_RUNTIME_VERSION`) — covers: R13 — done when: bumped once
   for phase 1; `src/driver/runtime.byn` regenerated; `bash scripts/test.sh --only runtime` passes — after: T29
 
 ## Checker: `scope`, `spawn`, `Task` (plan T4)
