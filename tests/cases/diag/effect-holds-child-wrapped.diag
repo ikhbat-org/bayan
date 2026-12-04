@@ -1,0 +1,35 @@
+error BYN6002: `byValue` uses `suspend` but does not declare it
+
+  2 │ public void byValue(move Map<string, Child> m) {
+    │                                             ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 2 │ public void byValue(move Map<string, Child> m) uses suspend {
+    │   │                                               +++++++++++++
+
+error BYN6002: `owned` uses `suspend` but does not declare it
+
+  5 │ public void owned(move Owned<Child> o) {
+    │                                     ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 5 │ public void owned(move Owned<Child> o) uses suspend {
+    │   │                                       +++++++++++++
+
+error BYN6002: `untrusted` uses `suspend` but does not declare it
+
+  8 │ public void untrusted(move Untrusted<Child> u) {
+    │                                             ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 8 │ public void untrusted(move Untrusted<Child> u) uses suspend {
+    │   │                                               +++++++++++++
+
+error BYN6002: `task` uses `suspend` but does not declare it
+
+  11 │ public void task(move Task<Child> t) {
+     │                                   ^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 11 │ public void task(move Task<Child> t) uses suspend {
+     │    │                                     +++++++++++++
