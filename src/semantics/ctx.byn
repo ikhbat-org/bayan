@@ -699,6 +699,9 @@ public struct Ctx {
     /// Whether each function uses `alloc`, declared or inferred, by FuncId: filled by `analyzeEffects` into a list
     /// allocated in `General` before its arena (only bools are written there), read by the regions (0.4.0 audit 05 #3).
     public List<bool>                   allocates       = []
+    /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
+    /// by the emitter's cancel points (`callSuspends`).
+    public List<bool>                   usesSuspend     = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []

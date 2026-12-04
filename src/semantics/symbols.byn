@@ -129,6 +129,7 @@ public enum BuiltinFunction {
     fiberYieldNow
     fiberSleep
     fiberCheckCanceled
+    fiberIsCanceled
     cancelSourceNew
     cancelSourceCancel
     channelOpen
