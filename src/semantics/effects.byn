@@ -136,13 +136,26 @@ void analyzeEffects(ref Ctx c) {
             let fn = functions[k]
             continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1
             // A `move` parameter that holds a `Child` is dropped here unless it is moved on (spec 027 R8b).
+            // A `ref` one may be dropped by an assignment, `clear` or a discarded `pop`; each is charged (conservative).
             for p in copyIds(in c.functions[fn].parameters) {
                 var seen = List<Type>()
-                continue if c.locals[p].modifier != .moveKeyword
+                continue if c.locals[p].modifier != .moveKeyword && c.locals[p].modifier != .refKeyword
                 continue if !t42HoldsChild(ref c, for: c.locals[p].type, through: ref seen)
                 continue if t23UseIndex(e.used[k], by: "suspend") >= 0
                 e.used[k].append(T23Use { effect: "suspend", span: c.locals[p].span, direct: false })
                 changed = true
+            }
+            // `move this` and `ref this` likewise.
+            var thisSpan: TextSpan? = c.functions[fn].moveThis
+            if c.functions[fn].refThis is not null {
+                thisSpan = c.functions[fn].refThis
+            }
+            if (thisSpan is { } r) && c.functions[fn].owner >= 0 && t23UseIndex(e.used[k], by: "suspend") < 0 {
+                var seen = List<Type>()
+                if t42HoldsChild(ref c, for: structTypeOf(c.functions[fn].owner), through: ref seen) {
+                    e.used[k].append(T23Use { effect: "suspend", span: r, direct: false })
+                    changed = true
+                }
             }
             var sinks = List<BNode>()
             let nodes = descendants(in c, for: c.functions[fn].body)
@@ -776,6 +789,16 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
             return t42HoldsChild(ref c, for: c.listTypes[typeIndex(t)], through: ref seen)
         case .array:
             return t42HoldsChild(ref c, for: c.arrayTypes[typeIndex(t)].element, through: ref seen)
+        case .map:
+            return t42HoldsChild(ref c, for: c.mapTypes[typeIndex(t)].key, through: ref seen)
+                || t42HoldsChild(ref c, for: c.mapTypes[typeIndex(t)].value, through: ref seen)
+        case .owned:
+            return t42HoldsChild(ref c, for: c.ownedTypes[typeIndex(t)], through: ref seen)
+        case .untrusted:
+            return t42HoldsChild(ref c, for: c.untrustedTypes[typeIndex(t)], through: ref seen)
+        case .handle:
+            return c.handleTypes[typeIndex(t)].kind == .task
+                && t42HoldsChild(ref c, for: c.handleTypes[typeIndex(t)].item, through: ref seen)
         case .tuple:
             let fields = copyTupleFields(in c.tupleTypes[typeIndex(t)])
             for f in fields {
