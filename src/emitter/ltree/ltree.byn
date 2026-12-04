@@ -61,6 +61,7 @@ public enum LKind {
     mutantIs
     count
     voidValue
+    fiber
 }
 
 /// `WriteSink`.
@@ -265,6 +266,35 @@ public struct LCount {
 }
 
 /// The value of a `void` expression whose effects were already emitted.
+/// What an `LFiber` does (spec 027 T55, T56).
+public enum LFiberOp {
+    /// `byn_scope sN; byn_scope_open(&sN, 0);`
+    scopeOpen
+    /// `status = byn_scope_exit(&sN, early);`, or the status dropped when `status` is -1.
+    scopeExit
+    /// Spawns `call` (a lowered call of a user function) into scope `slot`.
+    spawn
+    /// The `bool` whether the running fiber has a pending cancel.
+    pending
+    /// The `bool` whether `status` is the cancel status.
+    canceled
+    /// The `bool` whether `status` is a failure (not 0, not the cancel status).
+    failed
+    /// The scope `slot`'s first failure, of the error type `type`, from `status` and the scope's payload.
+    scopeError
+}
+
+/// A `scope`/`spawn` operation, statement or expression by `op`.
+public struct LFiber {
+    public TextSpan span
+    public LFiberOp op
+    public i64      slot   = -1
+    public LocalId  status = -1
+    public BExpr    call   = -1
+    public bool     early  = false
+    public Type     type   = -1
+}
+
 public struct LVoid {
     public TextSpan span
 }
@@ -359,6 +389,7 @@ public struct LTree {
     public List<LMutantIs>         mutantIss         = []
     public List<LCount>            counts            = []
     public List<LVoid>             voidValues        = []
+    public List<LFiber>            fibers            = []
 }
 
 // ── Constructors ─────────────────────────────────────────────────────────────
@@ -498,6 +529,11 @@ public LNode addLCount(ref LTree t, from move LCount n) uses alloc {
     return lNode(.count, at: t.counts.length - 1)
 }
 
+public LNode addLFiber(ref LTree t, from move LFiber n) uses alloc {
+    t.fibers.append(move n)
+    return lNode(.fiber, at: t.fibers.length - 1)
+}
+
 public LNode addLVoid(ref LTree t, from move LVoid n) uses alloc {
     t.voidValues.append(move n)
     return lNode(.voidValue, at: t.voidValues.length - 1)
@@ -526,6 +562,7 @@ public Type typeOf(in semantics.Ctx c, through in LTree t, for LNode e) {
         case .mutantIs: return semantics.prim(.bool)
         case .count: return semantics.prim(.void)
         case .voidValue: return semantics.prim(.void)
+        case .fiber: return t.fibers[i].type
         // coverage-exempt: Q766
         default: return semantics.errorType()
     }
@@ -567,5 +604,6 @@ public TextSpan spanOf(in semantics.Ctx c, through in LTree t, for LNode n) {
         case .mutantIs: return t.mutantIss[i].span
         case .count: return t.counts[i].span
         case .voidValue: return t.voidValues[i].span
+        case .fiber: return t.fibers[i].span
     }
 }

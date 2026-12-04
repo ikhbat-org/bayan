@@ -46,6 +46,7 @@ string t10LoweredName(ltree.LKind k) uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ]
     return $"{names[k.ordinal]}"
 }
@@ -220,6 +221,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 return $"byn_mutant_is({t.mutantIss[i].id})"
             case .count:
                 return $"byn_cov[{t.counts[i].id}]++"
+            case .fiber:
+                return t56FiberExpression(ref cc, for: ref f, from: ref c, through: t, at: i)
             default:
                 // coverage-exempt: Q1286 `default: panic`
                 panic($"cannot emit {t10LoweredName(ltree.lKindOf(e))}")

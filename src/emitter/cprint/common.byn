@@ -62,6 +62,10 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             let k = key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
             return named(ref cc, from: ref c, for: t, as: $"byn_dyn_{k}")
         case .range: return cType(ref cc, from: ref c, for: semantics.rangeLayout(ref c, by: t))
+        // Spec 027 T56: a `Task<T>` carries nothing until `join()` is lowered.
+        case .handle:
+            return "void*" if c.handleTypes[i].kind == .task
+            return named(ref cc, from: ref c, for: t, as: null)
         // A unit has no runtime representation: it is its storage type (spec 028 R1).
         case .unitType: return cType(ref cc, from: ref c, for: c.units[i].storage)
         default: return named(ref cc, from: ref c, for: t, as: null)

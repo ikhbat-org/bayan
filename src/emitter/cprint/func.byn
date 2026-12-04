@@ -572,6 +572,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     let claim = ownClaim(ref cc, from: ref c, for: c.locals[l].type)
                     line(ref sb, by: in f, for: $"{claim}(&{f.names[l]}, {loc(in c, by: in f, at: t.claims[i].span)});")
                 }
+            case .fiber:
+                t56FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
             // coverage-exempt: Q800
             default: panic($"cannot emit {t9StmtNames()[t9BoundStmtCount + i64(lk.ordinal)]}")
         }
@@ -957,6 +959,7 @@ List<string> t9StmtNames() uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ] {
         r.append(n)
     }

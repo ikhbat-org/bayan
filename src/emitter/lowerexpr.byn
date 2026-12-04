@@ -212,6 +212,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return t4Keep(ref c, from: e, to: n)
         case .conversion:
             let kind = c.bConversions[i].kind
+            // Spec 027 T56: a kept task spawns its call; until `join()` is lowered the task itself carries nothing.
+            if kind == .identity && t56IsSpawnCall(in c, through: in l, for: c.bConversions[i].operand) {
+                t56LowerSpawn(ref c, through: ref l, for: c.bConversions[i].operand)
+                return semantics.addDefault(ref c, from: BDefault { span: span, type: c.bConversions[i].type })
+            }
             let lvalue = kind is .arrayToSpan or .toDynRef
             var operand = lvalue ? lowerLvalue(
                 ref c,
@@ -1371,7 +1376,14 @@ BExpr lowerCall(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     }
     if semantics.isVoid(c.bCalls[i].type) {
         emit(ref l, for: semantics.addExprStmt(ref c, from: BExprStmt { span: span, expr: lowered }))
+        t55AfterCall(ref c, through: ref l, at: span, by: fn)
         return ltree.addLVoid(ref l.tree, from: T4LVoid { span: span })
+    }
+    // Spec 027 T55: the value is read before the cancel point that follows a call which may cancel.
+    if t55NeedsCheck(in c, through: in l, for: fn) {
+        let value = spill(ref c, through: ref l, for: lowered)
+        t55AfterCall(ref c, through: ref l, at: span, by: fn)
+        return value
     }
     return lowered
 }
@@ -1430,6 +1442,7 @@ public (LocalId error, BExpr result)? lowerFailingCall(ref Ctx c, through ref LC
             from: T4LFailingCall { span: span, error: error, call: lowered, result: result },
         ),
     )
+    t55AfterCall(ref c, through: ref l, at: span, by: fn)
     return (error: error, result: ltree.addLVoid(ref l.tree, from: T4LVoid { span: span })) if result == -1
     return (error: error, result: localExpr(ref c, at: span, for: result))
 }

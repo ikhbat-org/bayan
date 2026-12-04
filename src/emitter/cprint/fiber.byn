@@ -1,0 +1,118 @@
+// Spec 027 T54–T56: the C of `LFiber` (scope, spawn and the cancel status) over the runtime's `byn_scope_*`.
+//
+// A scope is `byn_scope byn_sN` in its function's frame. A spawned call `f(a, b)` becomes `bynh_spawn_<f>(&byn_sN, a, b)`:
+// that helper copies the arguments into a `malloc`ed `bynh_spawn_<f>_args` (a static type) and spawns
+// `bynh_spawn_<f>_run`, which frees it, calls `f` and returns 0, the cancel status when the child ends with a cancel
+// pending, or `f`'s error code with a `malloc`ed copy of the error as the payload `bynh_scope_error` reads back.
+
+import semantics
+import emitter.ltree
+
+/// The statement `LFiber` `i`.
+void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, to ref StrBuf sb, at i64 i)
+        uses alloc {
+    cc.runsFibers = true
+    let n = t.fibers[i]
+    let scope = $"byn_s{n.slot}"
+    switch n.op {
+        case .scopeOpen:
+            line(ref sb, by: in f, for: $"byn_scope {scope};")
+            line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, 0);")
+        case .scopeExit:
+            let early = n.early ? "true" : "false"
+            if n.status == -1 {
+                line(ref sb, by: in f, for: $"(void)byn_scope_exit(&{scope}, {early});")
+            } else {
+                line(ref sb, by: in f, for: $"{f.names[n.status]} = byn_scope_exit(&{scope}, {early});")
+            }
+        case .spawn:
+            let fn = c.bCalls[n.call & 0xFFFFFFFF].function
+            let callee = functionName(ref cc, from: ref c, for: fn)
+            let text = call(ref cc, for: ref f, from: ref c, through: t, at: n.call, to: null)
+            let arguments = text[callee.length + 1..text.length - 1]
+            let launcher = t56SpawnHelpers(ref cc, from: ref c, for: fn)
+            line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{arguments.length > 0 ? ", " : ""}{arguments});")
+        default: panic("cannot emit this LFiber as a statement")
+    }
+}
+
+/// The expression `LFiber` `i`.
+string t56FiberExpression(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at i64 i) uses alloc {
+    let n = t.fibers[i]
+    switch n.op {
+        case .pending: return "(byn_fiber_check_canceled() != 0)"
+        case .canceled: return $"({f.names[n.status]} == BYN_STATUS_CANCELED)"
+        case .failed: return $"({f.names[n.status]} != 0)"
+        case .scopeError:
+            let err = errorCType(ref cc, from: ref c)
+            let name = helper(
+                ref cc,
+                for: "bynh_scope_error",
+                from: $"static {err} bynh_scope_error(byn_scope* s, uint32_t code)",
+                as: $"{{\n    {err} e = {{0}};\n    if (s->payload) {{\n        e = *({err}*)s->payload;\n        free(s->payload);\n        s->payload = NULL;\n    }} else {{\n        e.code = code;\n    }}\n    return e;\n}}\n",
+            )
+            return $"{name}(&byn_s{n.slot}, {f.names[n.status]})"
+        default: panic("cannot emit this LFiber as an expression")
+    }
+}
+
+/// The helpers that spawn a call of the plain function `fn` (see the file comment); the launcher's name.
+string t56SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_spawn_{callee}"
+    let args = $"{name}_args"
+    let run = $"{name}_run"
+    let proto = $"static uint32_t {name}(byn_scope* s{t56Parameters(ref cc, from: ref c, for: fn)})"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var fields = StrBuf()
+    var copies = StrBuf()
+    var passed = List<string>()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        copies.append($"    a->a{k} = a{k};\n")
+        passed.append($"a.a{k}")
+    }
+    if !cc.statics.contains(args) {
+        cc.statics[args] = $"typedef struct {{{fields.finish()} char none; }} {args};\n"
+        cc.staticOrder.append(args)
+    }
+    let hasFails = c.functions[fn].hasFails
+    let returnType = c.functions[fn].returnType
+    let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
+    var body = StrBuf()
+    body.append($"{{\n    {args} a = *({args}*)p;\n    free(p);\n    (void)a;\n")
+    if hasFails {
+        if value {
+            body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
+            passed.append("&r")
+        }
+        let err = errorCType(ref cc, from: ref c)
+        body.append($"    {err} e = {callee}({t10Join(in passed)});\n")
+        body.append("    if (byn_fiber_check_canceled() != 0) return BYN_STATUS_CANCELED;\n")
+        body.append($"    if (e.code == 0) return 0;\n    {err}* q = malloc(sizeof *q);\n")
+        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
+    } else {
+        body.append($"    (void){callee}({t10Join(in passed)});\n    (void)payload;\n")
+        body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
+    }
+    let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
+    var launch = StrBuf()
+    launch.append($"{{\n    {args}* a = malloc(sizeof *a);\n    if (!a) byn_panic(\"out of memory\", NULL, 0);\n")
+    launch.append(copies.finish())
+    launch.append($"    uint32_t st = byn_scope_spawn(s, {run}, a);\n    if (st != 0) free(a);\n    return st;\n}}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
+    return name
+}
+
+/// `, P0 a0, P1* a1, …`: the launcher's parameters after the scope, one per parameter of `fn`.
+string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    var sb = StrBuf()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k}")
+    }
+    return $"{sb.finish()}"
+}

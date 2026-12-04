@@ -31,6 +31,18 @@ public union LCleanup {
     restoreContext(TextSpan span, i64 slot)
     freeArena(TextSpan span, LocalId arena)
     popPanicHandler(TextSpan span, i64 slot)
+    /// Spec 027 T61: leaving `scope` `slot` early (`return`, `break`, `continue`, a failure) cancels its children and
+    /// waits for them.
+    exitScope(TextSpan span, i64 slot)
+}
+
+/// A `scope` being lowered (spec 027 T56): its C slot, the cleanup depth of its body, its status temporary and the
+/// label after its exit, where a cancel inside the body goes once the body's cleanups ran and the scope exited early.
+public struct LFiberScope {
+    public i64     slot
+    public i64     depth
+    public LocalId status
+    public string  done
 }
 
 /// `Scope`.
@@ -93,4 +105,17 @@ public struct LCtx {
     public CoverageProbes             coverage = {}
     /// `_probing`: the conditions whose branch probe is being lowered.
     public Map<semantics.BNode, bool> probing  = []
+
+    // ── spec 027 T55, T56 state
+    /// `mayCancel`: the functions that may return with a cancel pending (they suspend, call `Fiber.checkCanceled()`,
+    /// open a `scope`, or call one that may), set once per program by `t55MayCancel`.
+    public Map<FuncId, bool>  mayCancel    = []
+    /// Whether any function may cancel, so an indirect call may too.
+    public bool               anyMayCancel = false
+    /// The `scope`s being lowered in the current function, innermost last.
+    public List<LFiberScope>  fiberScopes  = []
+    /// The C slots of the current function's `scope`s (`byn_sN`).
+    public i64                scopeSlots   = 0
+    /// Above 0 while a cancel unwind lowers its cleanups, which take no cancel point of their own.
+    public i64                unwinding    = 0
 }
