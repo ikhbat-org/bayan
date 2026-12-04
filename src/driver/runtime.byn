@@ -7008,11 +7008,11 @@ void byn_channel_sender_drop(byn_channel* ch) {
     byn_channel_free_if_unused(ch);
 }
 
-void byn_channel_receiver_drop(byn_channel* ch, void (*drop_item)(void* item)) {
+void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item)) {
     if (ch->receiver_gone) byn_panic("channel receiver dropped twice", NULL, 0);
     ch->receiver_gone = true;
     for (; ch->count > 0; ch->count--) {
-        if (drop_item) drop_item(ch->slots + ch->head * ch->size);
+        if (byn_drop_item) byn_drop_item(ch->slots + ch->head * ch->size);
         ch->head = (ch->head + 1) % ch->capacity;
     }
     while (ch->first) {
