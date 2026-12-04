@@ -6,6 +6,9 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — plan 028 W1: gate round 2 fixes (`worker-iflet-w1`).**
+  - Case `diag/narrowing-guard-statement` (`return if p is null`, `continue if p is null` narrow the rest of the block).
+  - Break tests rerun, one compiler per break against `diag/narrowing*` and `diag/var-not-narrowed`, each failing its case: `ref`/`out` (`narrowing-ended-by-ref`, `-move`), `ref this` (`-mutating-method`), `take()` (`narrowing-take-warning`), N3d inner side (`narrowing-lambda-body`), lambda capture (`narrowing-ended-by-lambda`), `move` (`narrowing-ended-by-move`), loop back edge (`narrowing-ended-by-loop`), assignment (`narrowing-ended-by-assignment`, `-assigned-value`, `-loop`, `var-not-narrowed`), N2c/N3a creation (`narrowing-assigned-value`); the unbroken compiler passes all 23 `diag/narrowing*`, `diag/var-not-narrowed` and `run/narrowing*` cases.
 - **2026-12-04 — plan 028 W1: gate round 1 fixes (`worker-iflet-w1`).**
   - Self-hosted source: `driver/build.byn` `t5Source` and `driver/scaffold.byn` `scaffoldNew` no longer apply `??` to a narrowed field path (BYN2210 under the W1 compiler); both compile under the pinned and the W1 compiler, and the W1 compiler builds `src/driver` with no error.
   - `move` of a prefix ends the narrowing of `p` (`t21BindMove` ends each field path rooted at the moved local, note "moved here"); spec §7.2 lists it among the endings, and "Moving `p` needs no rule" now reads "Moving `p` itself" (a moved narrowed local stays BYN2781, `diag/move-narrowed-use-after`). Case `diag/narrowing-ended-by-move` (`move` of a prefix, `move this`, `out`).
