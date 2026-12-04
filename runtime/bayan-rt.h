@@ -711,17 +711,20 @@ uint32_t byn_sched_sleep(int64_t nanos);
 void byn_sched_run(void);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
  * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
- * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, Sleep on Windows. */
+ * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 
-#ifndef _WIN32
-/* ── Event loop (internal, POSIX poll, spec 027 T27) ─────────────────────── */
+/* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
 
-/* The scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
+/* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
  * sleeper's (none when no fiber sleeps, 0 while fibers are ready). A SIGCHLD handler (SA_RESTART | SA_NOCLDSTOP),
  * installed by the first byn_sched_child_register, writes one byte to the wake pipe; each poll then calls
  * waitpid(pid, WNOHANG) for the registered pids only, so a child it was not given (Io.run's) is never reaped here.
- * Descriptors are only polled: no flag of theirs, fds 0-2 included, is changed. */
+ * Descriptors are only polled: no flag of theirs, fds 0-2 included, is changed.
+ * Windows: the wait is GetQueuedCompletionStatus on one completion port per process, created on first use, with the
+ * same timeouts. A descriptor wait is a zero-byte overlapped ReadFile on the descriptor's handle, which must be a pipe
+ * opened with FILE_FLAG_OVERLAPPED (others return BYN_WAIT_ERR at once); a child wait registers
+ * RegisterWaitForSingleObject on the child, whose callback posts a packet naming it. */
 #define BYN_WAIT_READ 1
 #define BYN_WAIT_WRITE 2
 #define BYN_WAIT_HUP 4
@@ -734,10 +737,17 @@ uint32_t byn_sched_wait_fd(int fd, int events, int* ready);
  * the SIGCHLD handler. */
 void byn_sched_child_register(int pid);
 /* Parks the running fiber until the registered child pid exits, takes it off the live list, stores its raw waitpid
- * status in *status (-1 if it stopped being this process's child) and returns 0. When a cancel is pending it returns
- * BYN_STATUS_CANCELED and leaves the child registered for a later wait. Panics outside a scheduled fiber, for a pid
- * not registered, or when another fiber waits for it. */
+ * status in *status (-1 if it stopped being this process's child) and returns 0. On Windows the status is the exit
+ * code (-1 if GetExitCodeProcess fails). When a cancel is pending it returns BYN_STATUS_CANCELED and leaves the child
+ * registered for a later wait. Panics outside a scheduled fiber, for a pid not registered, or when another fiber
+ * waits for it. */
 uint32_t byn_sched_wait_child(int pid, int* status);
+#ifdef _WIN32
+/* Posts a wake packet, from any thread: the loop's wait returns and the scheduler rereads the clock. A wake with no
+ * wait in progress is dequeued by the next one. */
+void byn_sched_wake(void);
+/* Dequeues and acts on whatever packets the port holds, without waiting; returns how many. For tests. */
+int byn_sched_port_drain(void);
 #endif
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
