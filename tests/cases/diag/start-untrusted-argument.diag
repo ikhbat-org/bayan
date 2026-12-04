@@ -1,0 +1,13 @@
+error BYN2786: `Untrusted<string>` cannot be passed to `Io.start`: it is `Untrusted`
+
+  4 │     let a = try Io.start(program, args: ["status"])
+    │                          ^^^^^^^
+    │
+  help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
+
+error BYN2786: `Untrusted<string>` cannot be passed to `Io.start`: it is `Untrusted`
+
+  5 │     let b = try Io.start("git", args: ["log", name])
+    │                                               ^^^^
+    │
+  help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
