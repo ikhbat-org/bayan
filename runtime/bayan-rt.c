@@ -5922,6 +5922,17 @@ void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code) {
     byn_scope_deadline(s, nanos <= 0 ? now : nanos > INT64_MAX - now ? INT64_MAX : now + nanos, code);
 }
 
+/* Unlinks s from its cancel cell's list, if it is attached. */
+static void byn_scope_detach(byn_scope* s) {
+    byn_cancel_cell* c = s->cell;
+    if (!c) return;
+    if (s->cell_prev) s->cell_prev->cell_next = s->cell_next;
+    else c->scopes = s->cell_next;
+    if (s->cell_next) s->cell_next->cell_prev = s->cell_prev;
+    s->cell = NULL;
+    s->cell_prev = s->cell_next = NULL;
+}
+
 uint32_t byn_scope_exit(byn_scope* s, bool early) {
     byn_fiber* f = byn_fiber_self();
     if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
@@ -5931,6 +5942,7 @@ uint32_t byn_scope_exit(byn_scope* s, bool early) {
     }
     while (s->live > 0) byn_scope_park(s);
     byn_scope_disarm(s);
+    byn_scope_detach(s);
     f->scope = s->outer;
     if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
     f->cancel = NULL;
@@ -5942,4 +5954,32 @@ uint32_t byn_scope_exit(byn_scope* s, bool early) {
 uint32_t byn_fiber_check_canceled(void) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
     return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+/* ── Cancel cells (spec 027 T80) ─────────────────────────────────────────── */
+
+void byn_cancel_cell_init(byn_cancel_cell* c) {
+    *c = (byn_cancel_cell){0};
+}
+
+void byn_cancel_cell_cancel(byn_cancel_cell* c) {
+    if (c->canceled) return;
+    c->canceled = true;
+    /* byn_scope_cancel neither links nor unlinks scopes, so the list holds still while it is walked. */
+    for (byn_scope* s = c->scopes; s; s = s->cell_next) byn_scope_cancel(s);
+}
+
+bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c) {
+    return c->canceled;
+}
+
+void byn_scope_attach(byn_scope* s, byn_cancel_cell* c) {
+    if (s->owner != byn_fiber_self() || s->owner->scope != s) byn_panic("cancel source attached to a scope that is not the running fiber's innermost", NULL, 0);
+    if (s->cell) byn_panic("a scope attaches one cancel source", NULL, 0);
+    s->cell = c;
+    s->cell_prev = NULL;
+    s->cell_next = c->scopes;
+    if (c->scopes) c->scopes->cell_prev = s;
+    c->scopes = s;
+    if (c->canceled) byn_scope_cancel(s);
 }

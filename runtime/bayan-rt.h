@@ -759,6 +759,7 @@ int byn_sched_port_drain(void);
 
 typedef struct byn_scope byn_scope;
 typedef struct byn_scope_child byn_scope_child;
+typedef struct byn_cancel_cell byn_cancel_cell;
 /* An entry of the scheduler's timer heap: a sleeping fiber's wake, or a scope's deadline (spec 027 T70). index is its
  * place in the heap, -1 while it is not there. */
 typedef struct byn_timer {
@@ -786,6 +787,9 @@ struct byn_scope {
     bool waiting; /* the owner is parked until a child ends */
     byn_timer deadline; /* the `timeout:`/`until:` deadline on the timer heap; index -1 when none is armed */
     uint32_t deadline_code; /* the DeadlineError.exceeded code it fails the scope with */
+    byn_cancel_cell* cell; /* the attached CancelSource's cell (T80), or NULL */
+    byn_scope* cell_prev; /* the cell's other attached scopes */
+    byn_scope* cell_next;
 };
 /* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
 void byn_scope_open(byn_scope* s, int64_t limit);
@@ -817,5 +821,24 @@ void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code);
  * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
  * cancel, else 0, without suspending (0 outside a scheduled fiber). */
 uint32_t byn_fiber_check_canceled(void);
+
+/* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
+
+/* A CancelSource's shared state, on storage its creator keeps (context.allocator, plan Decision 8): the canceled flag
+ * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. */
+struct byn_cancel_cell {
+    bool canceled;
+    byn_scope* scopes;
+};
+/* A source not yet canceled and attached to no scope. */
+void byn_cancel_cell_init(byn_cancel_cell* c);
+/* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
+ * calls, and calls after every attached scope ended, change nothing more. */
+void byn_cancel_cell_cancel(byn_cancel_cell* c);
+/* src.isCanceled: whether a cancel was requested. */
+bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);
+/* `scope(cancel: src)`: links s, opened and not exited, into c's list; byn_scope_exit unlinks it. A canceled cell
+ * cancels s at once. A scope attaches at most one cell. */
+void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
 
 #endif
