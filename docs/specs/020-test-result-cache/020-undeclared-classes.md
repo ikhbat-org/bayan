@@ -229,3 +229,18 @@ The result-cache tests passed (19), and the recorder is proven. Two untraced rer
 - The pinned compiler cache (<main checkout>/.cache/bayan). (a) The recorder points scripts/pinned-bayan.sh at a cache in its scratch: sound, but each recorded run builds the pinned compiler, and pinned-bayan.sh needs a variable for it. (b) Excuse it: unsound, since a stale binary hides its build. **Decided 2026-12-03 (owner via Neon): neither.** Every pinned-bayan.sh caller reads `dev` from .git and moves to the uncached part with the .git split; revisit only if a cacheable part calls it.
 - Golden tmp/cli links (the class 4 cascade outside parity): the golden runner's cli case dirs stay under tmp/cli. Moving them into the scratch needs a `src/driver` change. **Decided 2026-12-03 (owner via Neon):** the same scratch-root variable as tmp/golden-programs; meanwhile `golden` closes T13a with a `never` row.
 - Built 2026-12-04 (class 3, golden tmp/cli links, item 4 (a)): `BAYAN_SCRATCH_DIR` (src/driver/golden.byn `goldenScratchRoot`, relative refused with exit 2) roots tmp/cache, tmp/golden-programs, tmp/p and tmp/cli; tools/selfhost/result-record.byn sets it to its scratch; lib/std/fs/fs.test.byn, lib/std/fs/glob.test.byn and tests/tooling/mcp/replay.test.sh make their links under it. The bootstrap regen (at landing) and the removal of the `never` rows bayan and golden (after the confirming wp1 pass) are still to do.
+
+## wp1 re-record with the scratch root (142c9c0628, 2026-12-04)
+
+bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/golden-programs and tmp/p: the scratch root moved them). Four test failures: three 60 s timeouts while the four golden shards ran beside it, and T41b (`goldenprograms.byn` sliced scratch paths by `tmp/`, fixed in dfa2a4dd87). Golden shards: still running when this was written.
+
+| Path (bayan part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/selfhost-bounds/key-*/cache/v1/..., key-builds/p/out/..., key-project-main/x | 59 | deliberate symlink, item 4 (a) | src/driver/bounds.byn `keyTools` links `bin1/cc`, `bin2/cc` in each key-* tree, which poisons every made directory above (class 4). `boundFresh` now roots the trees at `goldenScratchRoot()`, as fs/glob/mcp-replay did on 2026-12-04 |
+| tmp/w/bayan-stage1 read | 1 | harness | the wp1 chain built into tmp/w, not the declared tmp/bootstrap-build; the confirming run uses `OUT=tmp/bootstrap-build` |
+| tmp/sabk-law046/sweep.tsv missing | 1 | declared, absence-keyed | src/sabk/enc/encode.test.byn:315 reads the L046 sweep when present |
+| tmp/l009 missing | 1 | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a driver test's golden run that made none |
+| tmp/بيت missing | 1 | declared, absence-keyed | src/driver/golden-a040.test.byn:10 |
+| C:\w\X/tmp/t9-fix/cs/post, C:\s/main broken missing | 2 | declared, absence-keyed | Windows fixtures that are relative checkout paths off Windows (goldenexport.byn:3277, goldenprograms.byn:2472) |
+| Log missing | 1 | declared, absence-keyed | a checkout-relative probe; the source is not pinned (the trace left with the recorder's scratch) |
+| out/test probed-then-created | 1 | Needs decision (Neon) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json; outside tmp/, so the (b) excuse misses it |
