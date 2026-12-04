@@ -6,6 +6,9 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-04 — spec 020 T31: handoff and changelog (`worker-p020-t31b`).**
+  - `docs/bayan-milestones.md` gains "Test result cache (spec 020 handoff)": how to switch on `BAYAN_RESULT_CACHE`, read the report and `stats`, clear with `clean`, act on a failed night (`SOUNDNESS:` / `UNDECLARED:`, the committed `bar` row, `admit`), and what is deferred (T2, T13b, T16) or last (T13a, T15's first dispatch). `CHANGELOG.md` `[Unreleased]` has the Added entry; T31 ticked in `020-tasks.md`.
+
 - **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
   - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
   - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
