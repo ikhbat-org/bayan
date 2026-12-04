@@ -1,0 +1,62 @@
+error BYN6002: `startsGit` uses `suspend` but does not declare it
+
+  2 │     let child = try Io.start("git", args: ["status"])
+    │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 1 │ public void startsGit() uses alloc, suspend, process fails IoError {
+    │   │                                   ++++++++++++++++++
+
+error BYN6002: `startsGit` uses `process` but does not declare it
+
+  2 │     let child = try Io.start("git", args: ["status"])
+    │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `process`
+    │
+  help: add `process` to the `uses` clause, or remove the call
+    │ 1 │ public void startsGit() uses alloc, suspend, process fails IoError {
+    │   │                                   ++++++++++++++++++
+
+error BYN6002: `dropsChild` uses `suspend` but does not declare it
+
+  6 │ public void dropsChild(move Child child) {
+    │                                   ^^^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 6 │ public void dropsChild(move Child child) uses suspend {
+    │   │                                         +++++++++++++
+
+error BYN6002: `waitsInDefer` uses `suspend` but does not declare it
+
+  11 │         Fiber.yieldNow()
+     │         ^^^^^^^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │  9 │ public void waitsInDefer() uses suspend {
+     │    │                           +++++++++++++
+
+error BYN6002: `callsInferred` uses `suspend` but does not declare it
+
+  24 │     try inferred()
+     │         ^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 23 │ public void callsInferred() uses alloc, suspend, process fails IoError {
+     │    │                            +++++++++++++++++++++++++++++
+
+error BYN6002: `callsInferred` uses `process` but does not declare it
+
+  24 │     try inferred()
+     │         ^^^^^^^^^^ uses `process`
+     │
+  help: add `process` to the `uses` clause, or remove the call
+     │ 23 │ public void callsInferred() uses alloc, suspend, process fails IoError {
+     │    │                            +++++++++++++++++++++++++++++
+
+error BYN6002: `callsInferred` uses `alloc` but does not declare it
+
+  24 │     try inferred()
+     │         ^^^^^^^^^^ uses `alloc`
+     │
+  help: add `alloc` to the `uses` clause, or remove the call
+     │ 23 │ public void callsInferred() uses alloc, suspend, process fails IoError {
+     │    │                            +++++++++++++++++++++++++++++

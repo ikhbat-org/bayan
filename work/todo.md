@@ -1770,3 +1770,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T70 follow-up (review rv-027-t70 LOW): `byn_scope_expire` (bayan-rt.c ~5906) failure/cancel guard and the early `byn_scope_disarm` in `byn_scope_exit` (~5947) are untested; drive both in `fiber-deadline.c` with a child that ignores cancellation.
 - 027 T81 (review rv-027-t70 LOW): `bayan-rt.h` must state that a `byn_cancel_cell` outlives every scope attached to it (`byn_scope_detach` writes `c->scopes` at scope exit); document before the emitter lowers `CancelSource`.
 - 027 T70 follow-up (review rv-027-t70 LOW): `byn_sched_run` (bayan-rt.c ~5781) keeps looping on an armed far deadline, so all-parked fibers inside `until:` at a far time (or `timeout:` clamped to INT64_MAX) hang instead of ending the loop.
+- 027 T41 (ccc): `diag/unique-handle-moved-once` and `diag/unique-handle-use-after-close` fail with BYN2602: `s.send(1)` has no `try` since T32 gave `send` `fails ChannelError`; the T33 inputs need `try` and re-recording.
+- 027 T42 follow-up (review rv-027-t41 LOW): BYN6002 help says "remove the call" at the parameter when the charge comes from a `move` Child parameter; word it for the parameter case.
+- 027 T42 follow-up (review rv-027-t41 LOW): the conservative charge rejects forwarding functions (a `move` Child handed straight to another owner) under BYN6005; narrow it when ownership transfer is tracked.
+- 027 T42 follow-up (review rv-027-t41 LOW): the T41 sink covers every `Io.start` argument, `directory:` and `env:` included; no case tests those two.

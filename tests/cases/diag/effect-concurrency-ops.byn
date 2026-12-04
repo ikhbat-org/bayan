@@ -1,0 +1,25 @@
+// Each function has one source for the effect it reports (spec 027 R8b).
+public i32 waits(move Child child) uses suspend fails IoError {
+    return try child.wait()
+}
+
+public void reads() uses suspend, alloc fails IoError {
+    let _ = try Io.stdin.readLine(max: 80)
+}
+
+public i64 joins(move Task<i64> t) {
+    return t.join()
+}
+
+public void sends(ref Sender<i32> s) uses alloc fails ChannelError {
+    try s.send(1)
+}
+
+public void receives(ref Receiver<i32> r) {
+    let _ = r.receive()
+}
+
+public void sleeps() {
+    let d: Duration = 5ms
+    Fiber.sleep(for: d)
+}

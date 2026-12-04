@@ -1,0 +1,7 @@
+void main() uses process, suspend, alloc fails IoError {
+    let program: Untrusted<string> = Untrusted("git")
+    let name: Untrusted<string> = Untrusted("x")
+    let a = try Io.start(program, args: ["status"])
+    let b = try Io.start("git", args: ["log", name])
+    let d = try Io.start("git", args: ["log", name.trustUnchecked() because "checked against the branch list"])
+}

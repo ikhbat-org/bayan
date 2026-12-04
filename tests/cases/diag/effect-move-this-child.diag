@@ -1,0 +1,17 @@
+error BYN6002: `finish` uses `suspend` but does not declare it
+
+  5 │     public void finish(move this) {
+    │                        ^^^^^^^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 5 │     public void finish(move this) uses suspend {
+    │   │                                  +++++++++++++
+
+error BYN6002: `close` uses `suspend` but does not declare it
+
+  9 │ public void close(move Job job) {
+    │                            ^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 9 │ public void close(move Job job) uses suspend {
+    │   │                                +++++++++++++
