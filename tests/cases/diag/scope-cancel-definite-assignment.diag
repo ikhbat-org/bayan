@@ -1,0 +1,6 @@
+error BYN2102: `cut` is used before it is assigned
+
+  12 │     print($"{cut}")
+     │              ^^^ declared without a value on line 4
+     │
+  help: assign it on every path before this, or give the declaration a value
