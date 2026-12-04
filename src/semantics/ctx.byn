@@ -536,6 +536,9 @@ public struct Ctx {
     /// C# `Compilation.Checks`: each struct's `requires` check; `checksOf` maps a `StructId` to its index.
     public List<StructChecks>       checks              = []
     public Map<StructId, i64>       checksOf            = []
+    /// `defer canceling` (027 T43): the `bErrdefers` indexes bound from one. The passes walk it as `defer failing`; the emitter
+    /// skips it until cancellation lands.
+    public Map<i64, bool>           cancelErrdefers     = []
 
     // ── Shared state (Q714): written by one task, read by another; only the dispatcher adds fields here.
     /// C# `_exitCodes` (T12 fills it in `declareVariants`, T13 `bindAll` binds each).
