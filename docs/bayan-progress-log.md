@@ -813,3 +813,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Breaks: BYN2606 reported by `bindCancelDefer` fails `no-fails`/`unsupported`; old help text fails both BYN2606 cases; no `deferDepth` fails `jump-out` and `try`; old BYN2610 message fails `jump-out`.
 - `diag/defer-` 7 passed; `src/semantics` test blocks 449 passed. `sem/` and `emit-c/` not run here (copies of the re-recorded `.diag` files there are stale; see the handoff's *Questions*).
 - Review fixes: the body is no longer dropped. It is bound as a `BErrdefer` marked in `Ctx.cancelErrdefers`, so flow, ownership and region walk it as a `defer failing` body, and the emitter skips it. `in` is gone from `bindCancelDefer`. `defer-canceling-unsupported` is deleted. New cases `defer-canceling-use-after-move` (BYN2781) and `defer-canceling-unassigned` (BYN2102); `defer-canceling-try` also reports BYN2604. `diag/defer-` 8 passed, semantics blocks 449. Break: empty block again → three `defer-canceling` cases fail.
+
+## 2026-12-04 — 027 T41–T42: `Io.start` sink and effects (ccc)
+
+- T41: `calls.byn` sets `b.sinkArgument = "Io.start"` for `.ioStart`, so an `Untrusted` program or argument is BYN2786 as for `Io.run` (the sink table is in `calls.byn`, not `express.byn`). Case `diag/start-untrusted-argument`. Break: line removed → BYN2202 in place of BYN2786.
+- T42: the effects of the bound 027 builtins were already in `t23Builtin` (T31). New: `t42HoldsChild` in `effects.byn`; a local or `move` parameter that holds a `Child` charges `suspend` (Decision 4), as an indirect use so a suspending call names the span when both apply. A `defer` body's calls already count (its body is a descendant). `Fiber.checkCanceled()` has none. Case `diag/effect-start-undeclared` (BYN6002 on `Io.start`, a dropped `move Child`, a suspending `defer`, an inferred private starter). Break: drop rule removed → the case fails.
+- Not covered (not bound yet): `scope` (T36), `child.read(max:)`, `ChildReader.read(max:)`, `Io.stdin.read(max:)` (T121). See the handoff's *Questions*.
+- `diag/` 1002 of 1004 (2 pre-existing T33 failures, in `work/todo.md`); `src/semantics` test blocks 451 passed.
