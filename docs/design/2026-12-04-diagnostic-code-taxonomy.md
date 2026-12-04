@@ -284,7 +284,7 @@ Groups (tens) used:
 | BYN3204 | BareLiteralForDistinct | live | BYN2341 | moves |  |
 | BYN2207 | BadUnaryOperand | live | BYN2401 | moves |  |
 | BYN2208 | BadBinaryOperands | live | BYN2402 | moves |  |
-| BYN2209 | StringConcatenation | live | BYN2403 | moves | J: a C#-ism with a suggested rewrite; could be 28xx input form |
+| BYN2209 | StringConcatenation | live | BYN2403 | moves | J: a foreign spelling with a suggested rewrite; could be 28xx input form |
 | BYN3219 | UnknownMutationOperator | live | BYN2404 | moves | J: could be 31xx mutability |
 | BYN2212 | NotIndexable | live | BYN2411 | moves |  |
 | BYN2201 | StringIndexer | live | BYN2412 | moves |  |
