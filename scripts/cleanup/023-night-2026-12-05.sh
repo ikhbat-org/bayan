@@ -37,13 +37,17 @@ for t in tmp/audit-029 tmp/020/bounds-scratch tmp/scratch-rv029 tmp/scratch-B.ou
   if git -C "$(dirname "$t")" ls-files --error-unmatch -- "$(basename "$t")" >/dev/null 2>&1; then
     printf 'refuse: %s holds tracked files\n' "$t"; failed=1; continue
   fi
-  if local_busy "$repo/$t"; then printf 'skip:  %s (a process uses it)\n' "$t"; continue; fi
+  # a worktree's session works from the worktree root and writes tmp/ by relative path: check the root
+  scope=$t
+  case "$t" in .worktrees/*) scope=".worktrees/$(printf '%s' "$t" | cut -d/ -f2)" ;; esac
+  if local_busy "$repo/$scope"; then printf 'skip:  %s (a process uses %s)\n' "$t" "$scope"; continue; fi
   if [ $execute -eq 1 ]; then { rm -rf "$t" && printf 'removed: %s\n' "$t"; } || { printf 'failed: %s\n' "$t"; failed=1; }
   else printf 'would: rm -rf %s (%s)\n' "$t" "$(du -sh "$t" | cut -f1)"; fi
 done
 
 # 2. wp1 WSL: t13a clones (checkouts and their tmp/, never the logs). The check and the removal run in one remote
 # script (no window between them); a clone is busy when any process has its cwd or a command-line path inside it.
+# The cwd check sees only the WSL user's own processes (every t13a run is that user's); others count by command line.
 printf '\n== 2. wp1 WSL t13a clones\n'
 clone_script='
 mode=$1; d=$HOME/code/$2
@@ -68,17 +72,14 @@ for c in t13a-53cd51036-g1 t13a-53cd51036-g2 t13a-53cd51036-g3 t13a-53cd51036-g4
     "idle "*) printf 'would: remove wp1:~/code/%s (%s)\n' "$c" "${state#idle }" ;;
     "removed "*) printf 'removed: wp1:~/code/%s (%s)\n' "$c" "${state#removed }" ;;
     rmfailed) printf 'failed: wp1:~/code/%s\n' "$c"; failed=1 ;;
-    *) printf 'skip:  wp1:~/code/%s (no clear answer from wp1: "%s")\n' "$c" "$state" ;;
+    *) printf 'skip:  wp1:~/code/%s (no clear answer from wp1: "%s")\n' "$c" "$state"; [ $execute -eq 0 ] || failed=1 ;;
   esac
 done
 
 # 3. wp1 archived logs and traces (--archived-logs): the dangling-to-be symlinks in ~/code, then their targets on C:
 printf '\n== 3. wp1 archived t13a logs\n'
 archive_script='
-for l in $HOME/code/t13a-logs-*; do
-  [ -L "$l" ] || continue
-  case "$(readlink "$l")" in /mnt/c/home/code/t13a/archive/*) rm -f "$l" ;; esac
-done
+find "$HOME/code" -maxdepth 4 -type l -lname "/mnt/c/home/code/t13a/archive/*" -delete
 rm -rf /mnt/c/home/code/t13a/archive && echo removed || echo rmfailed
 '
 if [ $logs -eq 0 ]; then
