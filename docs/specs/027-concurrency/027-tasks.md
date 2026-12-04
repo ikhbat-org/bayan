@@ -192,21 +192,21 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `defer canceling` body — after: T43
 
 ## Borrows and flow (plan T5)
-- [ ] T47 Register BYN3220 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN3220.md` (new) — covers: R2, R14
+- [x] T47 Register BYN3220 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN3220.md` (new) — covers: R2, R14
   — done when: the code has `// target: 3xxx borrows`; its cases are `diag/spawn-ref-used-by-parent` and
   `diag/spawn-receiver-used-by-parent` (T48, T49) — lands with: T48
-- [ ] T48 Exclusive `ref` spawn borrows — files: `src/semantics/region.byn`,
+- [x] T48 Exclusive `ref` spawn borrows — files: `src/semantics/region.byn`,
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` (new) — covers: R2 — done when: a `ref` argument or the
   receiver of `spawn obj.method()` used by the parent or a sibling before `join()` or scope end reports BYN3220; a
   move reports BYN3006 with the concurrency help line — after: T38
-- [ ] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
+- [x] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
   `tests/cases/diag/spawn-ref-moved.{byn,diag}` (new) — covers: R2 — done when: BYN3220 and BYN3006 with the help
   line — after: T48
 - [ ] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
   `tests/cases/diag/spawn-readonly-borrow-mutated.{byn,diag}` (new) — covers: R2, R3 — done when: BYN3004 and
   BYN3002 carry the concurrency help line; a `Task<T>` stored or returned past its scope reports BYN3002 or BYN3003
   (§9.4 rule 8) — after: T48
-- [ ] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
+- [x] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
   `tests/cases/diag/spawn-borrows-nested-local.{byn,diag}` (new) — covers: R2 — done when: BYN3004 and BYN3002 with
   the help line — after: T50
 - [ ] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
