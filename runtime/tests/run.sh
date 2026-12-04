@@ -356,6 +356,21 @@ real status 7, in bounds 1
 ok
 "
 
+# fiber-cancel-cell.c (spec 027 T80): CancelSource cells: two sources, a cancel after the scope, outer and inner
+# cancels in both orders, one source on two scopes (siblings, nested), a source against a deadline, a self-cancel.
+check fiber-cancel-cell "two-sources cancel@10 one-unwinds@10 one-exit:0@10 two-done@100 two-exit:0@100
+two-sources isCanceled 1 0
+late first-exit:0@10 late-cancel-reads-canceled@10 second-body-canceled@20 second-exit:0@20
+inner-then-outer grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+outer-then-inner grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+twice-siblings cancel@10 right-unwinds@10 left-unwinds@10 right-exit:0@10 left-exit:0@10
+twice-nested cancel@10 inner-child-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+cancel-before-deadline cancel@10 src-unwinds@10 src-exit:0@10
+deadline-no-cancel src-unwinds@50 src-exit:7@50
+self body-canceled@5 child-unwinds@5 self-exit:0@5
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
