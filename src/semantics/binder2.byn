@@ -287,7 +287,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .localDecl(let d):
             return bindLocalDecl(ref b, through: ref c, for: in d.value)
         case .exprStmt(let e):
-            let expr = bindStatementExpression(ref b, through: ref c, for: in e.value.expr)
+            let expr = bindStatementOrSpawn(ref b, through: ref c, for: in e.value.expr)
             learnBecomes(ref b, through: ref c, for: expr)
             return recordNodeSyntax(
                 ref c,
@@ -478,9 +478,12 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             return bound
         case .scopeStmt(let sc):
             // T38: the options bind here, and `limit:` below 1 is BYN6011.
+            let outerCollect = b.collectAll
+            b.collectAll = scopeCollectsAll(ref b, through: ref c, for: in sc.value.options)
             b.scopeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in sc.value.body)
             b.scopeDepth -= 1
+            b.collectAll = outerCollect
             return body
         case .shieldStmt(let sh):
             return bindBody(ref b, through: ref c, for: in sh.value.body)
@@ -1264,4 +1267,56 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
         target: target.id,
         userIteration: user,
     }), as: .forStmt, at: f.span)
+}
+
+/// Whether a `scope`'s options hold `policy: .collectAll`.
+bool scopeCollectsAll(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options) {
+    for o in options {
+        continue if t15Text(in c, from: b.file, at: o.name) != "policy"
+        switch o.value {
+            case .targetMemberExpr(let m):
+                return t15Text(in c, from: b.file, at: m.value.member) == "collectAll"
+            default: {}
+        }
+    }
+    return false
+}
+
+/// A statement expression. A bare `spawn f(…)` is handled in place, as `try` handles its call: its failure belongs to
+/// the scope. Under `.collectAll` the failure would be lost (BYN6010); otherwise the enclosing function must be able
+/// to fail with the child's set, which the scope's error set takes in.
+BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    switch e {
+        case .spawnExpr(let sp):
+            switch sp.value.operand {
+                case .callExpr(let call):
+                    let saved = b.handled
+                    b.handled = call.value.span
+                    let bound = bindStatementExpression(ref b, through: ref c, for: in e)
+                    b.handled = saved
+                    if boundKind(bound) == .call && b.scopeDepth > 0 {
+                        let fn = c.bCalls[boundIndex(bound)].function
+                        if c.functions[fn].hasFails {
+                            if b.collectAll {
+                                report(
+                                    ref b,
+                                    through: ref c,
+                                    for: .spawnFailureLost,
+                                    at: sp.value.span,
+                                    by: (c.functions[fn].name, "", "", "", ""),
+                                    help: "keep the task and `join()` it, or use the default policy",
+                                )
+                            } else {
+                                for set in errorSetsOf(ref c, for: fn) {
+                                    checkCanFailWith(ref b, through: ref c, for: set, at: call.value.span)
+                                }
+                            }
+                        }
+                    }
+                    return bound
+                default: {}
+            }
+        default: {}
+    }
+    return bindStatementExpression(ref b, through: ref c, for: in e)
 }
