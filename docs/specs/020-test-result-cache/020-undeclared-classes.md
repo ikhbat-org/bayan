@@ -257,3 +257,17 @@ bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0. Its rc=1 was no
 | tmp/scaffold missing | 1 (4/8) | declared, absence-keyed | the same cleanup loop (golden.byn:1283; the scaffold cases make tmp/scaffold/new-<layout>, :2418) |
 | out/test read | 1 (4/8) | excused (Neon 2026-12-05: option (a), tightened) | test.byn:660 `mkdir` gets EEXIST and stats the existing directory, because golden 2/8 ran earlier in the same clone and left out/test behind. The verifier now excuses a stat-family call (not access, not readlink) on exactly `<top>/out/test` after a `mkdir` of it failed with EEXIST; a stat without that mkdir, a listing, or anything under out/test stays UNDECLARED. Rejected: an input row (results.json holds elapsed time, so the key would churn on every developer checkout), and calling it a harness artifact (a warm checkout would still bar golden) |
 | .git (commondir missing, config, HEAD, index, info/exclude, objects, refs), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 12 (3/8) | fixed in the driver | the `dist` out case (golden.byn `goldenOut`) runs `bayan dist` in tmp/output/dist-layout/tally, and its `git -C … rev-parse --is-inside-work-tree` walked up to the checkout's .git. OutputTests.cs ran these cases in a fresh temp dir outside any work tree; the out cases now pass `GIT_CEILING_DIRECTORIES=<case dir>` as goldenexport.byn:686 does (2d4460e6b5). Expected output unchanged (tmp/ is ignored, so the source read was null either way) |
+
+## wp1 final pass (74b6244b62, 2026-12-05)
+
+golden 2/8: UNDECLARED 0. bayan part: UNDECLARED 38, all new, because the driver test blocks compiled for the first time (the poolWatchPeak fix):
+
+| Path (bayan part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| .git (HEAD, commondir, config, objects, packs, commit-graph, refs, index, info/exclude), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 32 | fixed in the test | src/driver/test-t29.test.byn:107 ran `test --changed` on tmp/test-t29/project, which was not a repository, so `git rev-parse` and `git diff HEAD` walked up to the checkout and read its .git; found with a logging git shim on the Mac. The block now makes its own repository and commits its sources first (48e27a9264), as the other `--changed` blocks do |
+| tmp/no-such-file.byn, tmp/no-such-dir missing | 2 | declared, absence-keyed | src/driver/parser-t13.test.byn:33, :75 |
+| tmp/byn-unobservable/package.byn missing | 1 | declared, absence-keyed (row on the directory) | src/driver/quality.byn:1222 compiles in memory at that directory |
+| tmp/test-t29-no-such.byn, a.byn missing | 2 | declared, absence-keyed | test.byn:128 stats the path the option parser is given (test-t29.test.byn:81, :206) |
+| tmp/walk-t29-no-such missing | 1 | declared, absence-keyed | src/driver/walk-t29.test.byn:36 |
+
+Failing blocks, separate from the verdicts: "pool: a block no worker reached" fails on Linux on dev as well (sh prints `Killed`, and the pool appends that stderr since dev 9d018f50b8); fixed on dev (fix/pool-unreached-linux, merge e38e4ce2f9). "new, out, emit and quality cases pass over tests/cases" passed its 60 s block timeout under load with a cold zig cache.
