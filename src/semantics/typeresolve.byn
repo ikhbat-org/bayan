@@ -446,10 +446,10 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return interfaceTypeOf(builtin)
         }
         // A `public` type of a plainly imported module, last (plan 027): two such modules make the bare name ambiguous.
-        let imported = bareImportsOf(in c, from: r.file, by: text)
+        let imported = bareImportsOf(c, from: r.file, by: text)
         if imported.length == 1 {
             let m = c.files[r.file].imports[imported[0]]
-            t8LintBareImport(ref c, through: in r, at: name, by: text, from: imported[0])
+            t8LintBareImport(ref c, from: r.file, at: name, by: text, as: imported[0])
             let t = expand(ref c, through: in r, for: lookup(in c, for: m, by: text) ?? errorType())
             return construct(ref c, through: in r, for: in n, by: t, at: name)
         }
@@ -761,37 +761,38 @@ Type? lookup(in Ctx c, for ModId module, by string name) => c.modules[module].ty
 
 /// The plain imports of `file` (plan 027) whose module itself declares a `public` type `name`, as their `imports` keys in
 /// import order. A bare `name` that is no type parameter, own-module or core type resolves through these.
-public List<string> bareImportsOf(in Ctx c, from FileId file, by string name) uses alloc {
+public List<string> bareImportsOf(Ctx c, from FileId file, by string name) uses alloc {
     var found = List<string>()
     for alias in c.files[file].plainImports {
         let t = lookup(in c, for: c.files[file].imports[alias], by: name)
-        if t is not null && t8AccessOf(in c, for: t) == .publicKeyword {
+        if t is not null && t8AccessOf(c, for: t) == .publicKeyword {
             found.append(alias)
         }
     }
     return found
 }
 
-/// The type `name` names through the plain imports of `file` when exactly one of them exports it (plan 027); null for none
-/// or several, which the type resolver reports.
-public Type? bareImportedType(in Ctx c, from FileId file, by string name) uses alloc {
-    let hits = bareImportsOf(in c, from: file, by: name)
+/// The type `text` at `name` names through the plain imports of `file` when exactly one of them exports it (plan 027), with
+/// its BYN1085; null for none or several, which the type resolver reports.
+public Type? bareImportedType(ref Ctx c, from FileId file, at TextSpan name, by string text) uses alloc {
+    let hits = bareImportsOf(c, from: file, by: text)
     return null if hits.length != 1
-    return lookup(in c, for: c.files[file].imports[hits[0]], by: name)
+    t8LintBareImport(ref c, from: file, at: name, by: text, as: hits[0])
+    return lookup(in c, for: c.files[file].imports[hits[0]], by: text)
 }
 
 /// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
 /// std file has none.
-void t8LintBareImport(ref Ctx c, through in TypeResolver r, at TextSpan name, by string text, from string alias) {
-    return if c.quiet || c.modules[c.files[r.file].module].directory.startsWith("<std>/")
+void t8LintBareImport(ref Ctx c, from FileId file, at TextSpan name, by string text, as string alias) {
+    return if c.quiet || c.modules[c.files[file].module].directory.startsWith("<std>/")
     for d in c.styleLints {
-        return if d.code == "BYN1085" && d.file == r.file && d.span.start == name.start
+        return if d.code == "BYN1085" && d.file == file && d.span.start == name.start
     }
     let qualified = $"{alias}.{text}"
-    let module = c.modules[c.files[r.file].imports[alias]].name
+    let module = c.modules[c.files[file].imports[alias]].name
     c.styleLints.append(Diag {
         code: codeText(.importsQualified),
-        file: r.file,
+        file: file,
         span: name,
         message: format(messageFormat(.importsQualified), by: (text, module, qualified, "", "")),
         hasFix: true,
@@ -802,7 +803,7 @@ void t8LintBareImport(ref Ctx c, through in TypeResolver r, at TextSpan name, by
 }
 
 /// The declared access of `t`; a builtin type is `public`.
-Accessibility t8AccessOf(in Ctx c, for Type t) {
+Accessibility t8AccessOf(Ctx c, for Type t) {
     var access: Accessibility = .publicKeyword
     if t8IsAlias(t) {
         access = accessOf(u16(c.aliases[typeIndex(t)].modifiers))
@@ -821,7 +822,7 @@ Accessibility t8AccessOf(in Ctx c, for Type t) {
 }
 
 void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan name) {
-    if t8AccessOf(in c, for: t) != .publicKeyword {
+    if t8AccessOf(c, for: t) != .publicKeyword {
         let text = t8Text(in c, from: r.file, at: name)
         report(
             ref c,

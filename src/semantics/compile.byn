@@ -571,6 +571,7 @@ ModId loadModule(
             module: module,
             isTestFile: path.endsWith(".test.byn"),
             imports: Map<string, ModId>(),
+            plainImports: List<string>(),
         })
         c.modules[module].files.append(fileId)
         broken.append(hasError)
