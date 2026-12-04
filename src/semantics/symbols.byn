@@ -120,6 +120,30 @@ public enum BuiltinFunction {
     rtInternalCreateExclusive
     rtInternalLockFile
     rtInternalTryLockFile
+    // Spec 027 (T31): bound for the checker; the runtime comes with T34/T35.
+    ioStart
+    ioEvented
+    ioBlocking
+    ioSimulated
+    ioStdinReadLine
+    fiberYieldNow
+    fiberSleep
+    fiberCheckCanceled
+    cancelSourceNew
+    cancelSourceCancel
+    channelOpen
+    taskJoin
+    senderSend
+    senderShare
+    senderClose
+    receiverReceive
+    childTakeStdin
+    childTakeStdout
+    childTakeStderr
+    childWait
+    childReaderReadLine
+    childStdinWrite
+    childStdinClose
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

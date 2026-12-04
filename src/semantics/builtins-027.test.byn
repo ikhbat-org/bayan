@@ -1,0 +1,119 @@
+// Spec 027 T31: the `std.fiber` and `std.process` built-ins and the new `Io` members bind with the plan's signatures
+// (027-plan.md, Data / interfaces). The `read(max:)` chunk reads wait for T121; `ChannelError`, `DeadlineError`,
+// `IoError.closed` and `IoError.lineTooLong` for T32.
+
+test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `CancelSource` and `Fiber` bind" {
+    let text = """
+        void main() uses suspend, alloc {
+            let ends = Channel<i32>.open(capacity: 4)
+            let s = ends.sender
+            let r = ends.receiver
+            s.send(1)
+            let copy = s.share()
+            s.close()
+            let got = r.receive()
+            let cs = CancelSource()
+            cs.cancel()
+            let flag = cs.isCanceled
+            Fiber.yieldNow()
+            Fiber.sleep(for: 5ms)
+            Fiber.checkCanceled()
+        }
+
+        i64 finish(move Task<i64> t) uses suspend => t.join()
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let sender = internHandle(ref c, by: .sender, for: prim(.i32))
+    assert typeDisplay(ref c, by: sender) == "Sender<i32>"
+    assert t028LocalType(in c, for: "s") == sender
+    assert t028LocalType(in c, for: "r") == internHandle(ref c, by: .receiver, for: prim(.i32))
+    assert t028LocalType(in c, for: "copy") == sender
+    assert t028LocalType(in c, for: "got") == internOptional(ref c, by: prim(.i32))
+    assert t028LocalType(in c, for: "cs") == builtinType(.cancelSource)
+    assert t028LocalType(in c, for: "flag") == prim(.bool)
+    let ns = t29s1Type(in c, for: "Nanoseconds")
+    assert c.locals[c.functions[t9Function(ref c, for: "Fiber.sleep")].parameters[0]].type == ns
+    let join = t9Member(ref c, for: internHandle(ref c, by: .task, for: prim(.i64)), by: "join")
+    assert c.functions[join].returnType == prim(.i64) && c.functions[join].moveThis is not null
+    let send = t9Member(ref c, for: sender, by: "send")
+    assert c.functions[send].isMutating && c.functions[send].refThis is not null
+    assert c.functions[t9Member(ref c, for: sender, by: "close")].moveThis is not null
+    assert t9IsUnique(ref c, for: sender) && t9IsUnique(ref c, for: internHandle(ref c, by: .task, for: prim(.i64)))
+    assert !t9IsUnique(ref c, for: builtinType(.cancelSource))
+}
+
+test "builtins 027: `Io.start`, `Child`, `ChildReader`, `ChildStdin`, `ChildChunk` and the `Io` values bind" {
+    let text = """
+        void main() uses console, process, suspend, alloc fails IoError {
+            let pChild = try Io.start("ls", args: ["-l"])
+            let pInput = pChild.takeStdin()
+            let pOutput = pChild.takeStdout()
+            let pErrors = pChild.takeStderr()
+            let pCode = try pChild.wait()
+            let pLine = try Io.stdin.readLine(max: 100)
+            let pEvented = Io.Evented(workers: 4)
+            let pBlocking = Io.Blocking
+            let pSimulated = Io.Simulated
+        }
+
+        void more(ref ChildReader r, to ref ChildStdin w, by ChildChunk k) uses process, suspend, alloc fails IoError {
+            let pRead = try r.readLine(max: 10)
+            try w.write("hi".bytes)
+            w.close()
+            let pFrom = k.from
+            let pBytes = k.bytes
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let untrustedLine = internOptional(ref c, by: internUntrusted(ref c, by: prim(.string)))
+    assert t028LocalType(in c, for: "pChild") == builtinType(.child)
+    assert t028LocalType(in c, for: "pInput") == internOptional(ref c, by: builtinType(.childStdin))
+    assert t028LocalType(in c, for: "pOutput") == internOptional(ref c, by: builtinType(.childReader))
+    assert t028LocalType(in c, for: "pErrors") == internOptional(ref c, by: builtinType(.childReader))
+    assert t028LocalType(in c, for: "pCode") == prim(.i32)
+    assert t028LocalType(in c, for: "pLine") == untrustedLine
+    assert t028LocalType(in c, for: "pRead") == untrustedLine
+    assert t028LocalType(in c, for: "pEvented") == builtinType(.io)
+    assert t028LocalType(in c, for: "pBlocking") == builtinType(.io)
+    assert t028LocalType(in c, for: "pSimulated") == builtinType(.io)
+    assert t028LocalType(in c, for: "pFrom") == t29s1Type(in c, for: "ChildStream")
+    assert t028LocalType(in c, for: "pBytes") == internUntrusted(ref c, by: internList(ref c, by: prim(.u8)))
+    assert t9IsUnique(ref c, for: builtinType(.child)) && t9IsUnique(ref c, for: builtinType(.childReader))
+}
+
+test "builtins 027: a wrong argument, `join` on a non-`Task` and an unknown `Fiber` member are refused" {
+    let text = """
+        void main() uses suspend, alloc {
+            let ends = Channel<i32>.open(capacity: 4)
+            ends.sender.send("x")
+            let n: i64 = 3
+            let v = n.join()
+            Fiber.nap()
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN2202 expected `i32`, found `string`")
+    assert diags.contains("BYN2003 `join` is not a member of `i64`")
+    assert diags.contains("BYN2003 `nap` is not a member of `Fiber`")
+}
+
+test "builtins 027: the members fail and use what the plan says" {
+    let text = """
+        void main() uses process, suspend, alloc {
+            let pChild = Io.start("ls", args: ["-l"]) catch return
+            let pCode = pChild.wait()
+            let r: () -> void = () => Fiber.yieldNow()
+            let s: () -> void = () => {
+                let made = CancelSource()
+            }
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN2602 `wait` can fail")
+    assert diags.contains("uses `suspend`, beyond the bound `pure`")
+    assert diags.contains("uses `alloc`, beyond the bound `pure`")
+}

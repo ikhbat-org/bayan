@@ -261,6 +261,20 @@ public struct TupleField {
     public Type    type
 }
 
+/// Which concurrency handle a `handle` type is (spec 027).
+public enum HandleKind {
+    task
+    channel
+    sender
+    receiver
+}
+
+/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>`.
+public struct HandleData {
+    public HandleKind kind
+    public Type       item
+}
+
 /// The parts of a function type `(A, B) -> R uses net fails E`.
 public struct FunctionData {
     public List<Type>       parameters
@@ -391,6 +405,7 @@ public struct Ctx {
     public List<ResultData>       resultTypes     = []
     public List<StateData>        stateTypes      = []
     public List<ErrorUnionData>   errorUnionTypes = []
+    public List<HandleData>       handleTypes     = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
     public Map<string, i64> optionalIntern   = []
@@ -407,6 +422,7 @@ public struct Ctx {
     public Map<string, i64> resultIntern     = []
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
+    public Map<string, i64> handleIntern     = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false

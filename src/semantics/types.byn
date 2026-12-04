@@ -52,6 +52,8 @@ public enum TypeKind {
     alias
     /// A declared `unit` type (spec 028); its index is its `Ctx.units` entry.
     unitType
+    /// A `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>` (spec 027); its index is its `Ctx.handleTypes` entry.
+    handle
 }
 
 /// The C# `PrimitiveKind`; `never` is a keyword, so `Never` is `neverKind`.
@@ -104,6 +106,12 @@ public enum BuiltinKind {
     uptime
     rt
     rtInternal
+    fiber
+    cancelSource
+    child
+    childStdin
+    childReader
+    childChunk
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -139,6 +147,7 @@ public TypeKind kindOf(Type t) {
         case 24: return .errorSet
         case 25: return .alias
         case 26: return .unitType
+        case 27: return .handle
         default: return .alias
     }
 }
@@ -194,6 +203,12 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 16: return .uptime
         case 17: return .rt
         case 18: return .rtInternal
+        case 19: return .fiber
+        case 20: return .cancelSource
+        case 21: return .child
+        case 22: return .childStdin
+        case 23: return .childReader
+        case 24: return .childChunk
         default: return .path
     }
 }
@@ -521,6 +536,27 @@ public Type internUntrusted(ref Ctx c, by Type inner) uses alloc {
     return makeType(.untrusted, at: id)
 }
 
+/// The `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>` of `item` (spec 027).
+public Type internHandle(ref Ctx c, by HandleKind kind, for Type item) uses alloc {
+    let key = $"{kind.ordinal},{item}"
+    let found = c.handleIntern.tryGet(at: key)
+    return makeType(.handle, at: found) if found is not null
+    let id = c.handleTypes.length
+    c.handleTypes.append(HandleData { kind: kind, item: item })
+    c.handleIntern[key] = id
+    return makeType(.handle, at: id)
+}
+
+/// The type name of a handle kind.
+public string handleName(HandleKind k) {
+    switch k {
+        case .task: return "Task"
+        case .channel: return "Channel"
+        case .sender: return "Sender"
+        case .receiver: return "Receiver"
+    }
+}
+
 public Type internArray(ref Ctx c, by Type element, at i64 length) uses alloc {
     let key = $"{element},{length}"
     let found = c.arrayIntern.tryGet(at: key)
@@ -701,6 +737,12 @@ string builtinName(BuiltinKind k) {
         case .uptime: return "Uptime"
         case .rt: return "Rt"
         case .rtInternal: return "Rt.Internal"
+        case .fiber: return "Fiber"
+        case .cancelSource: return "CancelSource"
+        case .child: return "Child"
+        case .childStdin: return "ChildStdin"
+        case .childReader: return "ChildReader"
+        case .childChunk: return "ChildChunk"
         default: return "Path"
     }
 }
@@ -853,6 +895,9 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .errorSet: return errorSetDisplayName(ref c, by: typeIndex(t))
         case .alias: return c.aliases[typeIndex(t)].name
         case .unitType: return c.units[typeIndex(t)].name
+        case .handle:
+            let h = c.handleTypes[typeIndex(t)]
+            return $"{handleName(h.kind)}<{typeDisplay(ref c, by: h.item)}>"
     }
 }
 
@@ -1014,6 +1059,7 @@ bool occurs(ref Ctx c, by Type t) {
             return occurs(ref c, by: c.functionTypes[typeIndex(t)].ret)
         case .interfaceType: return interfaceIsGeneric(ref c, by: typeIndex(t))
         case .dynRef: return interfaceIsGeneric(ref c, by: c.dynRefTypes[typeIndex(t)].iface)
+        case .handle: return occurs(ref c, by: c.handleTypes[typeIndex(t)].item)
         default: return false
     }
 }
