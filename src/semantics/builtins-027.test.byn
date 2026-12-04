@@ -1,6 +1,6 @@
 // Spec 027 T31: the `std.fiber` and `std.process` built-ins and the new `Io` members bind with the plan's signatures
-// (027-plan.md, Data / interfaces). The `read(max:)` chunk reads wait for T121; `ChannelError`, `DeadlineError`,
-// `IoError.closed` and `IoError.lineTooLong` for T32.
+// (027-plan.md, Data / interfaces). The `read(max:)` chunk reads wait for T121. T32 adds `ChannelError`, `DeadlineError`,
+// `IoError.closed` and `IoError.lineTooLong`.
 
 test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `CancelSource` and `Fiber` bind" {
     let text = """
@@ -16,8 +16,8 @@ test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `C
 
         i64 finish(move Task<i64> t) uses suspend => t.join()
 
-        void pump(move Sender<i32> s, from move Receiver<i32> r) uses suspend, alloc {
-            s.send(1)
+        void pump(move Sender<i32> s, from move Receiver<i32> r) uses suspend, alloc fails ChannelError {
+            try s.send(1)
             let copy = s.share()
             s.close()
             let got = r.receive()
@@ -117,4 +117,64 @@ test "builtins 027: the members fail and use what the plan says" {
     assert diags.contains("BYN2602 `wait` can fail")
     assert diags.contains("uses `suspend`, beyond the bound `pure`")
     assert diags.contains("uses `alloc`, beyond the bound `pure`")
+}
+
+test "builtins 027 T32: the built-in error sets take the codes the spec gives them" {
+    let text = """
+        void main() uses console {
+            print("x")
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    assert c.errorVariants[t9Variant(ref c, for: "IoError", by: "closed")].code == 12
+    assert c.errorVariants[t9Variant(ref c, for: "IoError", by: "lineTooLong")].code == 13
+    assert c.errorVariants[t9Variant(ref c, for: "Utf8Error", by: "invalidSequence")].code == 14
+    assert c.errorVariants[t9Variant(ref c, for: "ParseError", by: "overflow")].code == 16
+    assert c.errorVariants[t9Variant(ref c, for: "DeadlineError", by: "exceeded")].code == 17
+    assert c.errorVariants[t9Variant(ref c, for: "ChannelError", by: "closed")].code == 18
+}
+
+test "builtins 027 T32: a `fails` set names the new errors and a `switch` covers them" {
+    let text = """
+        void main() {}
+
+        i32 late() fails DeadlineError {
+            fail .exceeded
+        }
+
+        i32 gone() fails ChannelError {
+            fail .closed
+        }
+
+        i32 shut() fails IoError {
+            fail .closed
+        }
+
+        i32 tooLong() fails IoError {
+            fail .lineTooLong(limit: 8)
+        }
+
+        string describe(IoError e) {
+            switch e {
+                case .closed: return "closed"
+                case .lineTooLong(let limit): return $"{limit}"
+                default: return "other"
+            }
+        }
+
+        string lateName(DeadlineError e) {
+            switch e {
+                case .exceeded: return "late"
+            }
+        }
+
+        string goneName(ChannelError e) {
+            switch e {
+                case .closed: return "gone"
+            }
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
 }
