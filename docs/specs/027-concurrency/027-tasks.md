@@ -158,7 +158,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   plus children; under `.collectAll` the body's alone and a child's set reaches only its `join()` (checked again by
   `run/scope-collectall-error-set`, T59); a bare failing `spawn` under `.collectAll` reports BYN6010 — after: T36
   Also: remove BYN6010 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6010.md`.
-- [ ] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
+- [x] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
   (new) — covers: R4, R5, R6b, R7 — done when: `limit:`, `timeout:`, `until:`, `policy:`, `cancel:` and
   `shield(timeout:)` type-check; `DeadlineError` joins the set with `timeout:`/`until:` and in every explicit
   `shield`; a constant `limit:` or `capacity:` below 1 reports BYN6011 — after: T37
