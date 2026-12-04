@@ -82,3 +82,7 @@ request	-	documentSymbol	error-union-extensible	`union error extensible Fault` i
 request	-	hover	bare-imported-types	hover on a bare type of a plainly imported module shows `// in module money`
 request	-	definition	bare-imported-types	bare `Box` resolves to the plainly imported shapes (sizes is `as`-only); null when two plain imports export it
 request	-	completion	bare-imported-types	bare public types of plainly imported modules are offered once with their module; unimported modules are not
+request	-	completion	bare-comment-public	a comment ending in `public` above a non-public type does not make it bare; hover and definition on it are null, a real `public` type is still offered
+request	-	hover	bare-core-before-import	a bare core type name (`List`, `IoError`) never resolves to an imported type of the same name; hover and definition are null
+request	-	definition	bare-uri-case	definition of an imported bare type still resolves after didOpen of the file under a differently cased URI
+request	-	definition	bare-uri-dotdot	definition of an imported bare type still resolves after didOpen of the file under a `..` URI spelling
