@@ -1,5 +1,7 @@
 // Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.
 
+import std.path
+
 /// Writes `rel` (and its parent directories) under `root`, empty.
 void touch(string root, at string rel) uses fs, alloc {
     var dir = $"{root}"

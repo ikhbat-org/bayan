@@ -1,7 +1,7 @@
 // T2: Bayan.Syntax/Diagnostics/DiagnosticCodes.cs, BYN2xxx-BYN8xxx plus BYN1016/1054/1056 and BYN1072-1080.
 //
 // The semantic message table: every descriptor in the BYN2000-BYN8999 ranges, in `DiagnosticCodes.cs`
-// order, plus the three BYN1xxx codes the checker reports (Q526) and the style lints BYN1072-BYN1080 (spec 022,
+// order, plus the three BYN1xxx codes the checker reports (Q526) and the style lints BYN1072-BYN1080 and BYN1085 (spec 022, plan 027,
 // `Note` in C#; the parser reports them, recover.byn, and `bayan check` gives them their severity, compile.byn). Member names are the C# names with the
 // first letter lowered, so `conversionMember` is BYN5009's second message form and `becomesCallUndeclared`
 // is BYN7003's third, registered once each in C#.
