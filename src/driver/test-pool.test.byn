@@ -160,12 +160,12 @@ test "pool: the progress line names every running block, cut to the terminal wid
     let style = DStyle { width: 40 }
     var p = start(style, by: false, through: false, for: "", after: 0)
     assert(p.off)
-    progressRename(ref p, in: style, to: $"testing {running.joined(by: ", ")}")
+    progressRename(ref p, in style, to: $"testing {running.joined(by: ", ")}")
     assert(p.shown && p.phase == $"testing d, {"w".repeated(23)}…")
-    progressRename(ref p, in: style, to: "testing d")
+    progressRename(ref p, in style, to: "testing d")
     assert(p.phase == "testing d" && p.frame == 2)
     var a = start(DStyle { ascii: true, width: 40 }, by: false, through: false, for: "", after: 0)
-    progressRename(ref a, in: DStyle { ascii: true, width: 40 }, to: "testing a")
-    progressRename(ref a, in: DStyle { ascii: true, width: 40 }, to: "testing b")
+    progressRename(ref a, in DStyle { ascii: true, width: 40 }, to: "testing a")
+    progressRename(ref a, in DStyle { ascii: true, width: 40 }, to: "testing b")
     assert(a.phase == "testing a" && a.frame == 1)
 }
