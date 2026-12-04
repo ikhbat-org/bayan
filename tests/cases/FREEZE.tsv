@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1005
+cases	diag	1006
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15014,6 +15014,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-functions-l
 file	6ddcbb1a8fe450e8644d114c41940fffaa956f1f	tests/cases/diag/style-functions-length-on/main.diag
 file	67294790fb906f8e25e4d6df852d9b5b5a82b1e0	tests/cases/diag/style-guards-postfix.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-default/main.diag
+file	51fd15f8e48d32363a16f13e942723db8e43a31c	tests/cases/diag/style-imports-qualified-module-shadowed/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-imports-qualified-off.diag
 file	1aec57c89d87f9a3e1e94769b14ade7ebafe703a	tests/cases/diag/style-imports-qualified-shadowed/main.diag
 file	2deb4b6a82dcabdcb8e248eab99b4587b04efe8f	tests/cases/diag/style-imports-qualified/main.diag
