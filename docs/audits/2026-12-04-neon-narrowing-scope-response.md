@@ -1,3 +1,8 @@
+# Narrowing scope: Neon's answer (picks option 1)
+Status: received (gemini-web Neon, 2026-12-04); items await the owner's approval
+Release: unscheduled
+Sources: `docs/audits/2026-12-04-neon-narrowing-scope-prompt.md`
+
 ## Pick: Option 1 (with the diagnostic note, without mandatory inline LSP hints)
 
 Keep post-guard narrowing on field paths, and keep the compiler's "ended here" diagnostic note as part of the error message without tying language readability to LSP inline annotations.

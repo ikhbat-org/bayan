@@ -1,3 +1,8 @@
+# Design review 3: open questions and todo (Neon)
+Status: received (gemini-web Neon, 2026-12-04); items await the owner's approval
+Release: unscheduled
+Sources: `docs/bayan-questions.md`, `work/todo.md`
+
 `bayan-questions.md` and `todo.md` surface several live soundness bugs, real memory leaks, and concrete language papercuts that were not visible in the spec alone—plus a major backlog-hygiene bug in `todo.md` itself.
 
 ---
