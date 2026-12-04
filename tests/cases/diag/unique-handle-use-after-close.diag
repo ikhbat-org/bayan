@@ -1,6 +1,9 @@
-error BYN2781: `s` is used after it was moved
+error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
+`fails`
 
-  4 │     s.send(1)
-    │     ^ moved on line 3
+  2 │ void finish(move Sender<i32> s) fails ChannelError uses suspend, alloc {
+    │                                                    ^^^^ out of order
     │
-  help: assign `s` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+  help: move `uses` before `fails`
+    │ 2 │ void finish(move Sender<i32> s) uses suspend, alloc fails ChannelError {
+    │   │                                 ++++++++++++++++++++++++++++++++++++++
