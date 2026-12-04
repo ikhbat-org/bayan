@@ -135,6 +135,15 @@ void analyzeEffects(ref Ctx c) {
         for k in 0..functions.length {
             let fn = functions[k]
             continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1
+            // A `move` parameter that holds a `Child` is dropped here unless it is moved on (spec 027 R8b).
+            for p in copyIds(in c.functions[fn].parameters) {
+                var seen = List<Type>()
+                continue if c.locals[p].modifier != .moveKeyword
+                continue if !t42HoldsChild(ref c, for: c.locals[p].type, through: ref seen)
+                continue if t23UseIndex(e.used[k], by: "suspend") >= 0
+                e.used[k].append(T23Use { effect: "suspend", span: c.locals[p].span, direct: false })
+                changed = true
+            }
             var sinks = List<BNode>()
             let nodes = descendants(in c, for: c.functions[fn].body)
             for node in nodes {
@@ -199,6 +208,13 @@ void analyzeEffects(ref Ctx c) {
                     }
                 } else if kind == .forStmt {
                     sources = t23ForEffects(ref c, by: in e, for: i)
+                } else if kind == .localDecl {
+                    // Dropping a running `Child` parks the fiber for the bounded wait (spec 027 Decision 4, R8b).
+                    // Not direct, so a call that suspends (`Io.start`) names the use instead.
+                    var seen = List<Type>()
+                    if t42HoldsChild(ref c, for: c.locals[c.bLocalDecls[i].local].type, through: ref seen) {
+                        sources.append("suspend")
+                    }
                 }
                 for effect in sources {
                     // A direct use replaces an indirect one, so a capability check sees it; otherwise the first use stays.
@@ -747,6 +763,49 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
         end = decl.requiresEnd
     }
     return T23Fix { has: true, span: TextSpan { start: end, length: 0 }, text: $" uses {list}" }
+}
+
+/// Whether a value of `t` holds a `Child` by value, so dropping it waits for the child (spec 027 Decision 4).
+bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
+    switch kindOf(t) {
+        case .builtin:
+            return builtinKindOf(typeIndex(t)) == .child
+        case .optional:
+            return t42HoldsChild(ref c, for: c.optionalTypes[typeIndex(t)], through: ref seen)
+        case .list:
+            return t42HoldsChild(ref c, for: c.listTypes[typeIndex(t)], through: ref seen)
+        case .array:
+            return t42HoldsChild(ref c, for: c.arrayTypes[typeIndex(t)].element, through: ref seen)
+        case .tuple:
+            let fields = copyTupleFields(in c.tupleTypes[typeIndex(t)])
+            for f in fields {
+                return true if t42HoldsChild(ref c, for: f.type, through: ref seen)
+            }
+            return false
+        case .state:
+            return t42HoldsChild(ref c, for: structTypeOf(c.stateTypes[typeIndex(t)].s), through: ref seen)
+        case .structType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let fields = copyIds(in c.structs[typeIndex(t)].fields)
+            for f in fields {
+                return true if t42HoldsChild(ref c, for: c.fields[f].type, through: ref seen)
+            }
+            return false
+        case .unionType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let variants = copyIds(in c.unions[typeIndex(t)].variants)
+            for v in variants {
+                let fields = copyIds(in c.unionVariants[v].fields)
+                for f in fields {
+                    return true if t42HoldsChild(ref c, for: c.locals[f].type, through: ref seen)
+                }
+            }
+            return false
+        default:
+            return false
+    }
 }
 
 List<string> t23Builtin(BuiltinFunction f) {
