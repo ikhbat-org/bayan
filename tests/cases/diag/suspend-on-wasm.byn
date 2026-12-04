@@ -1,0 +1,16 @@
+// target: wasm32
+// A function that suspends, declared or inferred, is BYN6012 on wasm32 (spec 027 R20); `checkCanceled` does not suspend.
+public void waits() uses suspend {
+    Fiber.yieldNow()
+}
+
+public void declares() uses suspend {
+}
+
+void pause() {
+    Fiber.yieldNow()
+}
+
+void check() {
+    Fiber.checkCanceled()
+}
