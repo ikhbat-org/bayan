@@ -83,12 +83,6 @@ void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
                     } else {
                         calls.append(callee)
                     }
-                } else if kind == .forStmt {
-                    // A loop over a user iterable calls its witnesses (effects.byn `t23ForEffects`).
-                    if (c.bFors[i64(node & 0xFFFFFFFF)].userIteration is { } u) {
-                        calls.append(u.advance) if u.advance != -1
-                        calls.append(u.item) if u.item != -1
-                    }
                 } else if kind == .block && t56IsScopeBody(in c, through: in l, for: node) {
                     direct = true
                 }
