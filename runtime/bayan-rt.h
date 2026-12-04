@@ -670,7 +670,9 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 /* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
  * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
  * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
- * Only the registers move: the per-fiber state of the 027 T24 inventory is not swapped here (T26). */
+ * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
+ * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
+ * handlers, and with its creator's byn_context. */
 typedef struct byn_fiber byn_fiber;
 typedef void byn_fiber_fn(void* arg);
 /* At most this many freed stacks are kept for reuse; byn_fiber_destroy unmaps the rest. */
@@ -690,5 +692,23 @@ void byn_fiber_destroy(byn_fiber* f);
 int byn_fiber_cache_count(void);
 /* The first byte of the guard page below the fiber's stack, for tests; NULL on Windows. */
 void* byn_fiber_guard(const byn_fiber* f);
+
+/* ── Scheduler (internal, spec 027 T26) ──────────────────────────────────── */
+
+/* One scheduler per thread: a FIFO ready queue of fibers and a timer heap of sleeping ones, run by byn_sched_run
+ * from the thread (or a fiber) that calls it. Time is read only through the clock hook. */
+/* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
+ * and the scheduler destroys it. */
+void byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* Puts the running fiber at the back of the ready queue and runs the next one. Panics outside a scheduled fiber. */
+void byn_sched_yield(void);
+/* Parks the running fiber until the clock reads at least now + nanos; equal wake times wake in the order their
+ * sleeps began. Panics outside a scheduled fiber. */
+void byn_sched_sleep(int64_t nanos);
+/* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
+void byn_sched_run(void);
+/* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until.
+ * NULL restores the default, byn_io_monotonic_nanos and an OS sleep (nanosleep, or Sleep on Windows). */
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 
 #endif
