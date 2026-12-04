@@ -60,6 +60,42 @@ and after each task, so a stall is visible from the Mac.
    over ssh; it runs its own `sem/` (16 threads).
 4. **wlt1 coder:** as wp1 once zig is installed there (the owner's call: `winget install zig.zig`).
 
+## Task split (027 and 020), by file ownership
+
+One owner per file set at a time; a task that needs another owner's file waits for that owner's landing.
+
+| Stream | Machine | Tasks | Files it owns | Waits on |
+|---|---|---|---|---|
+| 027-A binder | Mac writers | T34–T40, T47–T53 | `binder2.byn`, `codes.byn` (append), `region*.byn`, `express.byn` `.unusedValue` | — (T36 running) |
+| 027-B defer | ccc #1 | T43–T46 | `binder3.byn`, `calls3.byn`, `codes.byn` (BYN2606/2610 rows only) | — (pilot) |
+| 027-C sinks, effects | ccc #2 | T41, T42 | `express.byn` sink lines 234–238, `effects.byn` | T40 landed (same file) |
+| 027-D runtime | wp1 coder | T70, runtime half of T76 | `runtime/bayan-rt.c`, `runtime/tests/` | hook change, wp1 clone |
+| 027-E lowering | Mac writers | T54–T69, T71–T79 emitter halves | `src/emitter/**` | 027-A (binding), 027-D for T71+ |
+| 020-A calibrate | Mac on wp1 WSL | T13a, then T13b | `result-cache.tsv`, `scripts/test.sh` | WSL ceiling raised (golden strace hit 15 GB) |
+| 020-B prebuild | ccc or wp1 | T2 | `src/driver/goldenprograms.byn` | — |
+| 020-C Windows cache | wlt1 coder | T16 | `scripts/selfhost/wp1-test.sh`, `scripts/test.sh` (after T13b) | T13b |
+| 020-D nightly, docs | Mac | T15, T31 | `.github/workflows/`, milestones, CHANGELOG | T13a, T16 |
+
+**Putting 020 to use:** as soon as T13a's lists are calibrated and T13b lands, every local and wp1 run switches the
+result cache on (`docs/specs/020-test-result-cache/`), so a writer's `sem/`/golden run replays unchanged parts instead
+of rerunning them. 020-A goes first among the 020 streams for that reason.
+
+Shared files every stream touches (`027-tasks.md` ticks, `docs/bayan-progress-log.md`, `work/todo.md`,
+`tests/cases/FREEZE.tsv`): append-only edits; the Mac resolves conflicts at landing, never a remote session.
+
+## Not losing work
+
+- **Two copies, always.** A remote session pushes after every task (ccc to GitHub; wp1/wlt1 to their branch on GitHub
+  too, so one channel covers all). The Mac pushes every work branch to GitHub after each landing (`docs/027-…`, writer
+  branches, `feat/…`), never `dev`/`main`/tags.
+- **No uncommitted work across a pause.** A gate-fix or writer round that leaves changes is committed on its branch at
+  once (split commits), before anything else starts.
+- **Nothing is deleted** until merged into `dev` and `dev` is on GitHub: branches, worktrees, remote clones. Cleanup goes
+  into a script the owner runs.
+- **Every remote task has a handoff file on its branch** (task lines, file ownership, status, questions). A reclaimed
+  ccc VM or a dead ssh session restarts from the handoff and the last push, not from memory.
+- **Landing records:** the progress log entry names the branch, machine and sha landed.
+
 ## Risks
 
 - Subscription limits are shared by every session: each added coder burns the same weekly budget faster. Keep remote
