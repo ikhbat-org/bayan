@@ -4796,13 +4796,17 @@ typedef struct byn_fiber_saved {
     byn_alloc* context;
 } byn_fiber_saved;
 
-/* What the scheduler keeps in each fiber: its per-fiber items, its link in the ready queue, and its wake time and
- * sleep sequence number while it is in the timer heap. */
+/* What the scheduler keeps in each fiber: its per-fiber items, its link in the ready queue, its wake time and
+ * sleep sequence number while it is in the timer heap, where it is parked (BYN_PARK_*), its pending cancel's target
+ * (NULL when none) and its innermost open scope, else the scope it was spawned into. */
 #define BYN_FIBER_SCHED_FIELDS \
     byn_fiber_saved saved; \
     byn_fiber* queued; \
     int64_t wake; \
-    uint64_t seq;
+    uint64_t seq; \
+    int parked; \
+    byn_scope* cancel; \
+    byn_scope* scope;
 
 #if defined(BYN_FIBER_WINDOWS)
 
@@ -5013,6 +5017,9 @@ byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
     f->next = NULL;
     f->saved = (byn_fiber_saved){.context = byn_context};
     f->queued = NULL;
+    f->parked = 0;
+    f->cancel = NULL;
+    f->scope = NULL;
     return f;
 }
 
@@ -5133,6 +5140,13 @@ static _Thread_local int64_t byn_sched_ntimers;
 static _Thread_local int64_t byn_sched_cap;
 static _Thread_local uint64_t byn_sched_seq;
 
+/* Where a fiber is parked, so a cancel can wake it. */
+#define BYN_PARK_NONE 0
+#define BYN_PARK_TIMER 1
+#define BYN_PARK_FD 2
+#define BYN_PARK_CHILD 3
+#define BYN_PARK_SCOPE 4
+
 static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 
 #ifndef _WIN32
@@ -5166,6 +5180,7 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
 }
 
 static void byn_sched_push(byn_fiber* f) {
+    f->parked = BYN_PARK_NONE;
     f->queued = NULL;
     if (byn_sched_tail) byn_sched_tail->queued = f;
     else byn_sched_head = f;
@@ -5191,26 +5206,14 @@ static void byn_sched_heap_swap(int64_t i, int64_t j) {
     byn_sched_timers[j] = t;
 }
 
-static void byn_sched_heap_push(byn_fiber* f) {
-    if (byn_sched_ntimers == byn_sched_cap) {
-        int64_t cap = byn_sched_cap ? byn_sched_cap * 2 : 16;
-        byn_fiber** t = realloc(byn_sched_timers, (size_t)cap * sizeof *t);
-        if (!t) byn_panic("out of memory", NULL, 0);
-        byn_sched_timers = t;
-        byn_sched_cap = cap;
-    }
-    int64_t i = byn_sched_ntimers++;
-    byn_sched_timers[i] = f;
+static void byn_sched_heap_up(int64_t i) {
     while (i > 0 && byn_sched_before(byn_sched_timers[i], byn_sched_timers[(i - 1) / 2])) {
         byn_sched_heap_swap(i, (i - 1) / 2);
         i = (i - 1) / 2;
     }
 }
 
-static byn_fiber* byn_sched_heap_pop(void) {
-    byn_fiber* top = byn_sched_timers[0];
-    byn_sched_timers[0] = byn_sched_timers[--byn_sched_ntimers];
-    int64_t i = 0;
+static void byn_sched_heap_down(int64_t i) {
     for (;;) {
         int64_t l = 2 * i + 1, r = l + 1, m = i;
         if (l < byn_sched_ntimers && byn_sched_before(byn_sched_timers[l], byn_sched_timers[m])) m = l;
@@ -5219,32 +5222,70 @@ static byn_fiber* byn_sched_heap_pop(void) {
         byn_sched_heap_swap(i, m);
         i = m;
     }
-    return top;
+}
+
+static void byn_sched_heap_push(byn_fiber* f) {
+    if (byn_sched_ntimers == byn_sched_cap) {
+        int64_t cap = byn_sched_cap ? byn_sched_cap * 2 : 16;
+        byn_fiber** t = realloc(byn_sched_timers, (size_t)cap * sizeof *t);
+        if (!t) byn_panic("out of memory", NULL, 0);
+        byn_sched_timers = t;
+        byn_sched_cap = cap;
+    }
+    byn_sched_timers[byn_sched_ntimers++] = f;
+    byn_sched_heap_up(byn_sched_ntimers - 1);
+}
+
+/* Takes the entry at i out of the heap. */
+static byn_fiber* byn_sched_heap_take(int64_t i) {
+    byn_fiber* f = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[--byn_sched_ntimers];
+    if (i < byn_sched_ntimers) {
+        byn_sched_heap_up(i);
+        byn_sched_heap_down(i);
+    }
+    return f;
+}
+
+static byn_fiber* byn_sched_heap_pop(void) {
+    return byn_sched_heap_take(0);
 }
 
 static void byn_sched_check(const char* what) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
 }
 
-void byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
-    byn_sched_push(byn_fiber_create(fn, arg));
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    byn_fiber* f = byn_fiber_create(fn, arg);
+    byn_sched_push(f);
+    return f;
 }
 
-void byn_sched_yield(void) {
-    byn_sched_check("yield outside a scheduled fiber");
-    byn_sched_push(byn_fiber_self());
+/* Parks the running fiber at `where` and runs the scheduler until something wakes it; then its cancel status. */
+static uint32_t byn_sched_park(int where) {
+    byn_fiber* f = byn_fiber_self();
+    f->parked = where;
     byn_fiber_switch(byn_sched_home);
+    return f->cancel ? BYN_STATUS_CANCELED : 0;
 }
 
-void byn_sched_sleep(int64_t nanos) {
+uint32_t byn_sched_yield(void) {
+    byn_sched_check("yield outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_sched_push(byn_fiber_self());
+    return byn_sched_park(BYN_PARK_NONE);
+}
+
+uint32_t byn_sched_sleep(int64_t nanos) {
     byn_sched_check("sleep outside a scheduled fiber");
     byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
     int64_t now = byn_sched_now();
     if (nanos < 0) nanos = 0;
     f->wake = nanos > INT64_MAX - now ? INT64_MAX : now + nanos;
     f->seq = byn_sched_seq++;
     byn_sched_heap_push(f);
-    byn_fiber_switch(byn_sched_home);
+    return byn_sched_park(BYN_PARK_TIMER);
 }
 
 /* ── Event loop (POSIX poll, spec 027 T27) ───────────────────────────────── */
@@ -5367,15 +5408,17 @@ static void byn_loop_grow(void) {
     byn_loop_fdcap = cap;
 }
 
-int byn_sched_wait_fd(int fd, int events) {
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
     byn_sched_check("descriptor wait outside a scheduled fiber");
+    *ready = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
     byn_loop_grow();
-    int result = 0;
     short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
     byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fd, .events = ev};
-    byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), &result};
-    byn_fiber_switch(byn_sched_home);
-    return result;
+    byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), ready};
+    uint32_t st = byn_sched_park(BYN_PARK_FD);
+    if (st) *ready = 0;
+    return st;
 }
 
 void byn_sched_child_register(int pid) {
@@ -5407,19 +5450,20 @@ static int64_t byn_loop_find_child(int pid) {
     byn_panic("wait for a child that is not registered", NULL, 0);
 }
 
-int byn_sched_wait_child(int pid) {
+uint32_t byn_sched_wait_child(int pid, int* status) {
     byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
     int64_t i = byn_loop_find_child(pid);
     if (!byn_loop_children[i].exited) {
         if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
         byn_loop_children[i].f = byn_fiber_self();
         byn_loop_child_waiters++;
-        byn_fiber_switch(byn_sched_home);
+        if (byn_sched_park(BYN_PARK_CHILD)) return BYN_STATUS_CANCELED;
         i = byn_loop_find_child(pid);
     }
-    int status = byn_loop_children[i].status;
+    *status = byn_loop_children[i].status;
     byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
-    return status;
+    return 0;
 }
 
 #endif
@@ -5453,4 +5497,136 @@ void byn_sched_run(void) {
     byn_sched_timers = NULL;
     byn_sched_cap = 0;
     byn_sched_home = NULL;
+}
+
+/* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
+
+/* A live child of a scope, linked into its list until the child's body returns. */
+struct byn_scope_child {
+    byn_scope* scope;
+    byn_scope_fn* fn;
+    void* arg;
+    byn_fiber* fiber;
+    byn_scope_child* prev;
+    byn_scope_child* next;
+};
+
+/* Takes a parked fiber out of whatever it waits on and makes it ready, so it sees its cancel. */
+static void byn_sched_unpark(byn_fiber* f) {
+    switch (f->parked) {
+    case BYN_PARK_TIMER:
+        for (int64_t i = 0; i < byn_sched_ntimers; i++)
+            if (byn_sched_timers[i] == f) {
+                byn_sched_heap_take(i);
+                break;
+            }
+        break;
+#ifndef _WIN32
+    case BYN_PARK_FD:
+        for (int64_t i = 0; i < byn_loop_nfds; i++)
+            if (byn_loop_waits[i].f == f) {
+                for (int64_t j = i + 1; j < byn_loop_nfds; j++) {
+                    byn_loop_pfds[j] = byn_loop_pfds[j + 1];
+                    byn_loop_waits[j - 1] = byn_loop_waits[j];
+                }
+                byn_loop_nfds--;
+                break;
+            }
+        break;
+    case BYN_PARK_CHILD:
+        for (int64_t i = 0; i < byn_loop_nchildren; i++)
+            if (byn_loop_children[i].f == f) {
+                byn_loop_children[i].f = NULL;
+                byn_loop_child_waiters--;
+                break;
+            }
+        break;
+#endif
+    case BYN_PARK_SCOPE:
+        for (byn_scope* s = f->scope; s && s->owner == f; s = s->outer) s->waiting = false;
+        break;
+    default:
+        return; /* running or already ready */
+    }
+    byn_sched_push(f);
+}
+
+/* Requests a cancel targeting `target` of f. f keeps the outermost target; a new or outer one wakes f and reaches
+ * the unfinished children of every scope f opened inside the target. */
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
+    if (f->cancel && f->cancel->depth <= target->depth) return;
+    f->cancel = target;
+    byn_sched_unpark(f);
+    for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+}
+
+static void byn_scope_park(byn_scope* s) {
+    s->waiting = true;
+    byn_sched_park(BYN_PARK_SCOPE);
+}
+
+static void byn_scope_child_main(void* p) {
+    byn_scope_child* c = p;
+    byn_scope* s = c->scope;
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    if (c->prev) c->prev->next = c->next;
+    else s->children = c->next;
+    if (c->next) c->next->prev = c->prev;
+    free(c);
+    s->live--;
+    if (st != 0 && st != BYN_STATUS_CANCELED && s->failure == 0) {
+        s->failure = st;
+        s->payload = payload;
+        byn_scope_cancel(s);
+    }
+    if (s->waiting) {
+        s->waiting = false;
+        byn_sched_push(s->owner);
+    }
+}
+
+void byn_scope_open(byn_scope* s, int64_t limit) {
+    byn_sched_check("scope outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    *s = (byn_scope){.owner = f, .outer = f->scope, .depth = (f->scope ? f->scope->depth : 0) + 1, .limit = limit};
+    f->scope = s;
+}
+
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("spawn into a scope that is not the running fiber's innermost", NULL, 0);
+    while (s->limit > 0 && s->live >= s->limit && !f->cancel) byn_scope_park(s);
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_scope_child* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    *c = (byn_scope_child){.scope = s, .fn = fn, .arg = arg, .next = s->children};
+    if (c->next) c->next->prev = c;
+    s->children = c;
+    s->live++;
+    c->fiber = byn_sched_spawn(byn_scope_child_main, c);
+    c->fiber->scope = s;
+    return 0;
+}
+
+void byn_scope_cancel(byn_scope* s) {
+    s->canceled = true;
+    byn_fiber_cancel(s->owner, s);
+}
+
+bool byn_scope_cancel_is_mine(const byn_scope* s) {
+    return byn_fiber_self()->cancel == s;
+}
+
+uint32_t byn_scope_exit(byn_scope* s, bool early) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
+    if (early)
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, s);
+    while (s->live > 0) byn_scope_park(s);
+    f->scope = s->outer;
+    if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
+    f->cancel = NULL;
+    return s->failure;
 }
