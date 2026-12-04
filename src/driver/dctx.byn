@@ -44,6 +44,9 @@ public struct DCtx {
     bool   identityKnown = false
     string identityOf    = ""
     string identity      = ""
+    /// `compilerBuild`'s value once `buildKnown`: the running executable is hashed once per run (cache.byn `compilerBuild`).
+    bool   buildKnown    = false
+    string build         = ""
     // ── T11 state
     // T11 keeps no state: `test` reads its options per call (test.byn `T11Options`), and its coverage directory is named by T9's `uniques` (cache.byn `t9Unique`).
     // ── T12 state

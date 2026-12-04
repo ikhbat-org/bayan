@@ -1,6 +1,6 @@
 # 028 — Tasks
 
-Status: draft
+Status: done
 Release: unscheduled (planned for 0.5.0)
 Sources: `./028-spec.md`
 
@@ -75,6 +75,7 @@ T5 to T5f land in one commit: a union variant cannot land without an arm in each
 - [x] T32 Emitter `Uptime.now` and debug output — files: `src/emitter/cprint/expr.byn` (`.uptimeNow` → `byn_uptime_now()`, `:695`, `:718`), `src/emitter/cprint/func.byn` (`debug` `:844`: `Uptime(<n> ns)` per D-U9; a unit writes its `format` text) — covers: R14, R15 — done when: `src/emitter/cprint/expr-t29.test.byn` shows the `byn_uptime_now()` call and `func-t29.test.byn` the debug form; the runtime goldens are `run/uptime-arithmetic` and `run/uptime-debug` (T32a) — after: T31
 - [x] T32a `Uptime` run cases — files: `tests/cases/run/uptime-arithmetic.byn` (new; R14 `b - a >= 0ns`, the R15 equalities), `tests/cases/run/uptime-debug.byn` (new; matches `Uptime(<digits> ns)`) — covers: R14, R15 — regenerates: their `.stdout` files — done when: both cases pass — after: T32 — note: compound `+=`/`-=` on `Uptime` stays rejected (Q1307); the case has no compound lines
 - [x] T32b `Uptime` overflow case and std test — files: `tests/cases/run/uptime-overflow.byn` (new; `Uptime.now() + Nanoseconds(9_223_372_036_854_775_807)`), `lib/std/time/uptime.test.byn` (T23 created it with one `Duration` test so `std-test-files.test.sh` passes; add the `Uptime` tests to it) — covers: R15 — regenerates: `run/uptime-overflow.exitcode`, `src/semantics/stdsource.byn` — done when: the case exits with the arithmetic trap code and the std test passes — after: T32a
+- [x] T32c `Uptime` compound assignment (Q1307 (b), owner 2026-12-02) — files: `src/semantics/calls4.byn` (`bindAssign`: an `Uptime` arm before the unit arm) — covers: R15 — cases: `run/uptime-compound-assign` (`t += 5s`, `t -= 5s`, `ms`, `ns`, a `Duration` local, and an indexed field target whose index runs once), `diag/uptime-compound-uptime` (`t += start`, `t -= start`, `t *= 2` BYN2208; `t += 1` BYN3203) — regenerates: their expected files, `bootstrap/bayan.c` — done when: both cases pass and fail with the arm disabled — after: T32b
 - [x] T33 Target check BYN4003 — files: `src/semantics/compile.byn` (`hostTargetSplit` `:83`, allowlist `linux`, `macos`, `windows`; null target means the host) — codes: BYN4003 — page: `docs/diagnostics/BYN4003.md` (new) — covers: R16 — cases: `tests/cases/cli/<class>/UptimeOnWasm32/` (new; `args` with `--target wasm32`, `expected.stderr` holding BYN4003, laid out as `tests/cases/cli/SelfhostDefaultT12Tests/ABadTargetIsRefused/`) — regenerates: `docs/DIAGNOSTICS.md`, `src/driver/diagdocs.byn`, the case expected files — done when: the case fails with BYN4003 before any C is written; a program without `Uptime.now()` still reaches the C step for wasm32 (`tests/cases/cli/SelfhostDefaultT12Tests/ATargetIsBuilt-8` unchanged); `scripts/ci/diagnostic-codes.test.sh` passes; no `diag/` case, per the plan (Questions 4) — after: T32b
 - [x] T34 Bootstrap after `Uptime` — files: `bootstrap/bayan-rt.c`, `bootstrap/bayan-rt.h` (copied from `runtime/`) — covers: R14–R16 — regenerates: `bootstrap/bayan.c` — done when: `bash scripts/ci/bootstrap-check.sh` passes — after: T33
 
@@ -114,8 +115,8 @@ T5 to T5f land in one commit: a union variant cannot land without an arm in each
 
 Numbers L051–L058 are the next free after L050 (`docs/laws/README.md`) and are taken at `/laws new`; T52 adds the `| L051–L058 | 028 units, Duration, Uptime | |` row to `docs/laws/README.md`.
 
-- [ ] T52 enact L051 Unit erasure — files: `docs/laws/051-unit-erasure.md` (new), `docs/laws/README.md` — covers: R1, R7, R10 — done when: drafted `proposed` with `/laws new` and the user has set `status: enacted` — after: T2
-- [ ] T53 prove L051 via /prove — files: `docs/laws/051-unit-erasure.md` (`proof`, `check`), `tests/cases/run/l051-unit-erasure.byn` (new) — covers: R1, R7, R10 — depends on T16, T20 — done when: the test compares unit programs with their storage-type rewrites (size, alignment, C type and printed values) over the `run/unit-*` cases, is tagged `Law=L051`, and `laws-check.js --run` holds — after: T52
+- [x] T52 enact L051 Unit erasure — files: `docs/laws/051-unit-erasure.md` (new), `docs/laws/README.md` — covers: R1, R7, R10 — done when: drafted `proposed` with `/laws new` and the user has set `status: enacted` — after: T2
+- [x] T53 prove L051 via /prove — files: `docs/laws/051-unit-erasure.md` (`proof`, `check`), `tests/cases/run/l051-unit-erasure.byn` (new) — covers: R1, R7, R10 — depends on T16, T20 — done when: the test compares unit programs with their storage-type rewrites (size, alignment, C type and printed values) over the `run/unit-*` cases, is tagged `Law=L051`, and `laws-check.js --run` holds — after: T52 — done 2026-12-02 against the revised L051 text: the proof is `src/driver/l051.test.byn` (68 emitted-C programs, one per storage type and operation) instead of a `run/` case, since the revision moved printed values to L053 and L054
 - [x] T54 enact L052 No bare literals for units — files: `docs/laws/052-no-bare-unit-literals.md` (new) — covers: R6, R15 — done when: drafted `proposed` with `/laws new` and the user has set `status: enacted` — after: T2
 - [x] T55 prove L052 via /prove — files: `docs/laws/052-no-bare-unit-literals.md` (`proof`, `check`), `tests/cases/diag/l052-bare-literal-positions.byn` (new) — covers: R6, R15 — depends on T12, T13, T14, T27 — done when: a generated set of bare literals (including `0`) in each position (initialize, assign, return, pass, binary, compound assignment, beside `Uptime`) reports BYN3203 every time, tagged `Law=L052`, and `laws-check.js --run` holds — after: T54
 - [x] T56 enact L053 Finer-then-coarser round-trip — files: `docs/laws/053-unit-round-trip.md` (new) — covers: R7, R8 — done when: drafted `proposed` with `/laws new` and the user has set `status: enacted` — after: T2
@@ -149,7 +150,7 @@ Numbers L051–L058 are the next free after L050 (`docs/laws/README.md`) and are
 | R12 | T8, T22 |
 | R13 | T8, T12, T22, T64, T65 |
 | R14 | T23, T23a, T24, T25, T26, T28, T28a, T31, T32, T32a, T60, T61, T64, T65 |
-| R15 | T27, T31, T32, T32a, T32b, T54, T55, T62, T63, T64, T65 |
+| R15 | T27, T31, T32, T32a, T32b, T32c, T54, T55, T62, T63, T64, T65 |
 | R16 | T29, T29a, T30, T33, T34, T60, T61, T66, T67 |
 | R17 | T35–T51a (with T40a, T42a, T44a, T49a–T49e) (ND2 (a) for the timeout ABI) |
 

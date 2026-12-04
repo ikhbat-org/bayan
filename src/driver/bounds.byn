@@ -378,7 +378,7 @@ test "bound: a build tags the cache data it owns as a cache directory" {
     assert(tagged)
 }
 
-test "run: a script that imports a module of its own runs the edited module and is not remembered" {
+test "run: a script that imports a module of its own runs the edited module and is remembered (plan 026)" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
@@ -398,7 +398,7 @@ test "run: a script that imports a module of its own runs the edited module and 
     assert(first.stdout == "v1\n")
     assert(second.exit == 0)
     assert(second.stdout == "v2\n")
-    assert(pointers.length == 0)
+    assert(pointers.length == 1)
 }
 
 test "run: a script never reads its sibling files, so an edited sibling cannot change it and it is remembered" {
@@ -422,6 +422,281 @@ test "run: a script never reads its sibling files, so an edited sibling cannot c
     assert(second.exit == 0)
     assert(second.stdout == "s1\n")
     assert(pointers.length == 1)
+}
+
+/// Plan 026: `bin1` and `bin2` under `root`, each a link named `cc` to the `cc` on `PATH`, so each names another C compiler, and
+/// `bayan2`, the driver with one byte appended, another compiler binary of the same version.
+void keyTools(string root, at string exe) uses alloc, console, process {
+    boundSh(
+        "for b in bin1 bin2; do mkdir \"$1/$b\" && ln -s \"$(command -v cc)\" \"$1/$b/cc\" || exit 1; done",
+        at: root,
+    )
+    boundSh($"cp '{exe}' \"$1/bayan2\" && printf x >> \"$1/bayan2\"", at: root)
+}
+
+/// Plan 026: `PATH` with `root`'s `bin` first, then the system's, so the C compiler is that link and not a `zig` elsewhere.
+List<string> keyPath(string root, by string bin) uses alloc {
+    var env = List<string>()
+    env.append($"PATH={Path.combine(root, bin)}:/usr/bin:/bin")
+    return env
+}
+
+/// Plan 026: `build --verbose <args> p` in `root` skipped the front end (its `parse` line says `from cache`; a C compile found in the
+/// cache says it only on the `compile` line); a hit exits 0.
+bool keyBuildHit(string exe, at string root, by ReadOnlySpan<string> args, as in List<string> env)
+        uses alloc, console, fs, process {
+    var cmd = boundList([exe, "build", "--verbose"])
+    for a in args {
+        cmd.append(a)
+    }
+    cmd.append("p")
+    let r = boundStart(cmd, at: root, as: in env)
+    var hit = false
+    for line in r.stdout.parts(by: "\n") {
+        hit = hit || (line.contains("parse") && line.contains("from cache"))
+    }
+    print(r.stderr) if hit && r.exit != 0
+    assert(!hit || r.exit == 0)
+    return hit
+}
+
+/// Plan 026: `run <args> s/tool.byn` in `root` printed `want` and came from the cache: every manifest in `scripts/`, aged first,
+/// is still there unwritten and none was added (a miss writes its manifest).
+bool keyRunHit(string exe, at string root, by ReadOnlySpan<string> args, as in List<string> env, for string want)
+        uses alloc, console, fs, process {
+    let scripts = Path.combine(Path.combine(Path.combine(root, "cache"), "v1"), "scripts")
+    let old = Time.fromNanos(1577836800 * 1000000000)
+    let before = boundFiles(scripts)
+    for name in before {
+        Fs.setModified(Path.combine(scripts, name), to: old) catch { panic($"cannot age {name}") }
+    }
+    var cmd = boundList([exe, "run"])
+    for a in args {
+        cmd.append(a)
+    }
+    cmd.append("s/tool.byn")
+    let r = boundStart(cmd, at: root, as: in env)
+    print(r.stderr) if r.exit != 0 || r.stdout != want
+    assert(r.exit == 0 && r.stdout == want)
+    let after = boundFiles(scripts)
+    return false if after.length != before.length
+    for name in after {
+        return false if (Fs.modified(Path.combine(scripts, name)) catch Time.fromNanos(0)).nanos != old.nanos
+    }
+    return true
+}
+
+test "build-key: a project with a module of its own is a hit on the second build and a miss on each change of its inputs" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-project")
+    keyTools(root, at: exe)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/keyed\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "import util\nprint(util.u())\n")
+    goldenWrite(root, for: "p/src/util/u.byn", as: "public string u() {\n    return \"v1\"\n}\n")
+    let env = keyPath(root, by: "bin1")
+    let other = targetHost() == "linux-x64" ? "macos-arm64" : "linux-x64"
+    var got = List<string>()
+    got.append($"first {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"second {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    goldenWrite(root, for: "p/src/util/u.byn", as: "public string u() {\n    return \"v2\"\n}\n")
+    got.append($"edit {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"edited {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    goldenWrite(root, for: "p/src/util/v.byn", as: "public string v() {\n    return \"v\"\n}\n")
+    got.append($"add {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"added {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"mode {keyBuildHit(exe, at: root, by: ["--mode", "fast"], as: in env)}")
+    got.append($"target {keyBuildHit(exe, at: root, by: ["--target", other], as: in env)}")
+    got.append($"cc {keyBuildHit(exe, at: root, by: [], as: in keyPath(root, by: "bin2"))}")
+    got.append($"binary {keyBuildHit(Path.combine(root, "bayan2"), at: root, by: [], as: in env)}")
+    got.append($"same {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"coverage {keyBuildHit(exe, at: root, by: ["--coverage"], as: in env)}")
+    got.append($"coverage {keyBuildHit(exe, at: root, by: ["--coverage"], as: in env)}")
+    goldenWrite(root, for: "p/src/util/u.byn", as: "public string u() {\n    var s = \"w\"\n    return s\n}\n")
+    got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    deleteWorkDir(root)
+    let want = "first false, second true, edit false, edited true, add false, added true, mode false, target false, cc false, binary false, same true, coverage false, coverage false, warning false, warning false"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: a project build or run is remembered in builds/, so `cache stats` counts no script" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-builds")
+    keyTools(root, at: exe)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/keyed\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"b\")\n")
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    got.append($"first {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"second {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    let ran = boundStart(boundList([exe, "run", "p"]), at: root, as: in env)
+    got.append($"run {ran.exit == 0 && ran.stdout == "b\n"}")
+    let stats = boundStart(boundList([exe, "cache", "stats"]), at: root, as: in env)
+    got.append($"stats {stats.exit == 0 && stats.stdout.contains("\nscripts:  0\n")}")
+    let v1 = Path.combine(Path.combine(root, "cache"), "v1")
+    got.append($"builds {boundFiles(Path.combine(v1, "builds")).length}, scripts {boundFiles(Path.combine(v1, "scripts")).length}")
+    deleteWorkDir(root)
+    let want = "first false, second true, run true, stats true, builds 2, scripts 0"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: a script with a module of its own is a hit on the second run and a miss on each change of its inputs" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-script")
+    keyTools(root, at: exe)
+    goldenWrite(root, for: "s/tool.byn", as: "#!/usr/bin/env bayan\nimport helper\nprint(helper.h())\n")
+    goldenWrite(root, for: "s/helper/h.byn", as: "public string h() {\n    return \"v1\"\n}\n")
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    got.append($"first {keyRunHit(exe, at: root, by: [], as: in env, for: "v1\n")}")
+    got.append($"second {keyRunHit(exe, at: root, by: [], as: in env, for: "v1\n")}")
+    goldenWrite(root, for: "s/helper/h.byn", as: "public string h() {\n    return \"v2\"\n}\n")
+    got.append($"edit {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    got.append($"edited {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    goldenWrite(root, for: "s/helper/g.byn", as: "public string g() {\n    return \"g\"\n}\n")
+    got.append($"add {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    got.append($"added {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    got.append($"mode {keyRunHit(exe, at: root, by: ["--mode", "fast"], as: in env, for: "v2\n")}")
+    got.append($"cc {keyRunHit(exe, at: root, by: [], as: in keyPath(root, by: "bin2"), for: "v2\n")}")
+    got.append($"binary {keyRunHit(Path.combine(root, "bayan2"), at: root, by: [], as: in env, for: "v2\n")}")
+    // A script's key leaves the C compiler out, so the `cc` miss replaced the entry with bin2's stamp: bin1 misses once, then hits.
+    got.append($"same {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    got.append($"again {keyRunHit(exe, at: root, by: [], as: in env, for: "v2\n")}")
+    goldenWrite(root, for: "s/helper/h.byn", as: "public string h() {\n    var s = \"w\"\n    return s\n}\n")
+    // A miss with a warning writes no manifest, so the warning on both runs is what shows the second is no hit.
+    var warned = 0
+    for _ in 0..2 {
+        let r = boundStart(boundList([exe, "run", "s/tool.byn"]), at: root, as: in env)
+        warned += r.exit == 0 && r.stdout == "w\n" && r.stderr.contains("BYN2311") ? 1 : 0
+    }
+    got.append($"warned {warned}")
+    deleteWorkDir(root)
+    let want = "first false, second true, edit false, edited true, add false, added true, mode false, cc false, binary false, same false, again true, warned 2"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: a script's beside package.byn is a row: an edited grammar misses and warns, a directory is never remembered" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-script-grammar")
+    keyTools(root, at: exe)
+    goldenWrite(
+        root,
+        for: "s/tool.byn",
+        as: "#!/usr/bin/env bayan\nstruct Catalog {\n    i64 count\n\n    void upsertRow(ref this) {\n        count += 1\n    }\n}\nvar c = Catalog { count: 0 }\nc.upsertRow()\nprint($\"{c.count}\")\n",
+    )
+    let package = "Package {\n    name: \"local/tool\",\n    version: \"0.1.0\",\n    grammar: Grammar {\n        verbs: [\"%\"],\n    },\n}\n"
+    goldenWrite(root, for: "s/package.byn", as: package.replaced("%", by: "upsert"))
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    got.append($"first {keyRunHit(exe, at: root, by: [], as: in env, for: "1\n")}")
+    got.append($"second {keyRunHit(exe, at: root, by: [], as: in env, for: "1\n")}")
+    goldenWrite(root, for: "s/package.byn", as: package.replaced("%", by: "regrind"))
+    let edited = boundStart(boundList([exe, "run", "s/tool.byn"]), at: root, as: in env)
+    got.append($"edited {edited.exit == 0 && edited.stdout == "1\n" && edited.stderr.contains("BYN5014")}")
+    let pkg = Path.combine(Path.combine(root, "s"), "package.byn")
+    Io.remove(pkg) catch { panic($"cannot remove {pkg}") }
+    Io.createDirectory(pkg) catch { panic($"cannot create {pkg}") }
+    goldenWrite(root, for: "s/tool.byn", as: "#!/usr/bin/env bayan\nprint(\"d\")\n")
+    // A miss that is not remembered writes no manifest, so the count of manifests shows it.
+    let scripts = Path.combine(Path.combine(Path.combine(root, "cache"), "v1"), "scripts")
+    let before = boundFiles(scripts).length
+    var ran = 0
+    for _ in 0..2 {
+        let r = boundStart(boundList([exe, "run", "s/tool.byn"]), at: root, as: in env)
+        ran += r.exit == 0 && r.stdout == "d\n" ? 1 : 0
+    }
+    got.append($"dir ran {ran}, remembered {boundFiles(scripts).length - before}")
+    deleteWorkDir(root)
+    let want = "first false, second true, edited true, dir ran 2, remembered 0"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+/// Plan 026: the text of `p/out/safe/<host>/c/main.c` under `root`, "" when there is none.
+string keyMainC(string root) uses alloc, fs {
+    let c = Path.combine(Path.combine(Path.combine(Path.combine(root, "p/out"), "safe"), t5HostTarget()), "c")
+    return Io.readText(Path.combine(c, "main.c")) catch ""
+}
+
+test "build-key: a project hit holds only beside the c/main.c its build emitted, after -o and after a revert; -o alone hits" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-project-main")
+    keyTools(root, at: exe)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/keyed\",\n    version: \"0.1.0\",\n}\n")
+    let a = "print(\"aaaa\")\n"
+    let b = "print(\"bbbb\")\n"
+    let c = "print(\"cccc\")\n"
+    goldenWrite(root, for: "p/src/app/main.byn", as: a)
+    let env = keyPath(root, by: "bin1")
+    let x = Path.combine(root, "x")
+    var got = List<string>()
+    // Build A, build B, revert to A, build: A's entry holds only beside A's C.
+    got.append($"a {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    let mainA = keyMainC(root)
+    goldenWrite(root, for: "p/src/app/main.byn", as: b)
+    got.append($"b {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    goldenWrite(root, for: "p/src/app/main.byn", as: a)
+    got.append($"revert {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    got.append($"revert-is-a {mainA.contains("aaaa") && keyMainC(root) == mainA}")
+    got.append($"again {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    // Edit to C, build -o x, build: the -o build wrote no c/main.c, so the build without -o misses and writes C's.
+    goldenWrite(root, for: "p/src/app/main.byn", as: c)
+    got.append($"c-o {keyBuildHit(exe, at: root, by: ["-o", x], as: in env)}")
+    got.append($"c {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    let mainC = keyMainC(root)
+    got.append($"c-is-c {mainC.contains("cccc")}")
+    got.append($"c {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    // A fresh cache and tree built only with -o: the second -o build is a hit; one without -o misses, as -o wrote no out/.
+    deleteWorkDir(Path.combine(root, "cache"))
+    deleteWorkDir(Path.combine(root, "p/out"))
+    got.append($"fresh-o {keyBuildHit(exe, at: root, by: ["-o", x], as: in env)}")
+    got.append($"fresh-o {keyBuildHit(exe, at: root, by: ["-o", x], as: in env)}")
+    let ran = boundStart(boundList([x]), at: root, as: List<string>())
+    got.append($"fresh-o-runs {ran.exit == 0 && ran.stdout == "cccc\n"}")
+    got.append($"fresh {keyBuildHit(exe, at: root, by: [], as: in env)}")
+    deleteWorkDir(root)
+    let want = "a false, b false, revert false, revert-is-a true, again true, c-o false, c false, c-is-c true, c true, fresh-o false, fresh-o true, fresh-o-runs true, fresh false"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: a script remembered with a C compiler on PATH runs from the cache with none on PATH and BAYAN_CC unset" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-script-nocc")
+    keyTools(root, at: exe)
+    Io.createDirectory(Path.combine(root, "empty")) catch { panic("cannot create empty") }
+    goldenWrite(root, for: "s/tool.byn", as: "#!/usr/bin/env bayan\nprint(\"hi\")\n")
+    let first = keyRunHit(exe, at: root, by: [], as: in keyPath(root, by: "bin1"), for: "hi\n")
+    let bare = boundList([$"PATH={Path.combine(root, "empty")}"])
+    let second = keyRunHit(exe, at: root, by: [], as: in bare, for: "hi\n")
+    deleteWorkDir(root)
+    assert(!first && second)
 }
 
 // ── M6, F13 ──────────────────────────────────────────────────────────────────
@@ -565,13 +840,17 @@ test "bound: a coverage work directory another process swept does not change the
 // macOS 520 (2026-11-20): the bound follows the size of src/driver, as the check reads the whole package. Plan 014's 396 MB was for
 // selfhost/driver at 780,342 bytes of .byn; src/driver is now 1,745,700 bytes and peaked at 481 MB on the hosted macos-15 runner and
 // 290-486 MB in five runs on macOS arm64, so the peak per source byte fell; 486 MB plus 5%, rounded up to the next 10 (docs/memory-leaks.md).
+// Linux 590 (2026-12-02): src/driver at 1,969,254 bytes peaked at 561 MB in three runs on Debian WSL (wp1, e83fc2634) and at
+// 561 MB on the hosted ubuntu runner (ci 46829388485); 561 MB plus 5%, rounded up to the next 10.
+// macOS 560 (2026-12-03, plan 026): src/driver at 2,023,612 bytes peaked at 522, 521 and 528 MB in three runs on macOS arm64;
+// 528 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 520 : Target.os == "linux" ? 560 : 1700
+    let bound: i64 = Target.os == "macos" ? 560 : Target.os == "linux" ? 590 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)

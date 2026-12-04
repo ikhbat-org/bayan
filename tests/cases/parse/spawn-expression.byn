@@ -1,0 +1,19 @@
+// `spawn` before a name on the same line starts a spawn expression (spec 027 R3, D6).
+void run(Service s) {
+    scope {
+        spawn fetch(1)
+        let task = spawn fetch(2)
+        let other = spawn s.load(id: 3)
+        let generic = spawn parse<i32>("4")
+        let both = (spawn fetch(5), spawn fetch(6))
+        print(task.join() + other.join())
+        let joined = (spawn fetch(7)).join()
+        spawn Worker.run()
+    }
+}
+
+i64 named() {
+    let spawn = 1
+    return spawn
+    fetch(2)
+}

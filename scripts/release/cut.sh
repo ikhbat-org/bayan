@@ -8,7 +8,9 @@
 # Refuses, before anything is changed, when a tracked file still contains the previous -dev version,
 # except history (docs/bayan-progress-log.md, the answered questions, docs/plans, specs, revisions, handoffs, CHANGELOG.md, scripts/cleanup,
 # work/) and bootstrap/bayan.c; and when docs/bayan-roadmap.md's `State of `dev` at <sha>, <YYYY-MM-DD>.` line is dated
-# before the previous release tag (docs/RELEASING.md step 1).
+# before the previous release tag (docs/RELEASING.md step 1); and when site/content/install.page does not name X.Y.Z as the current
+# release or site/content/whats-new.page is not titled for X.Y.Z, or either is missing while site/content exists (the site
+# deploys from main).
 # Prints each file it changed and the new CHANGELOG section.
 set -euo pipefail
 # R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
@@ -48,6 +50,22 @@ if [ -n "$prev" ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ] && [ -f "$root/do
   if [ -n "$prevdate" ] && [[ "$rdate" < "$prevdate" ]]; then
     die "docs/bayan-roadmap.md is dated $rdate, before $prev ($prevdate); update the roadmap (docs/RELEASING.md step 1)"
   fi
+fi
+
+# The site deploys from main on every push (.github/workflows/pages.yml), so the release commit must carry its pages for X.Y.Z
+# (docs/RELEASING.md step 1): Pages showed 0.4.1 after the 0.4.3 tag because the release commit did not.
+site="$root/site/content"
+# A moved or renamed page must not turn its check off: with site/content present, both pages must be there.
+if [ -d "$site" ]; then
+  for page in install.page whats-new.page; do
+    [ -f "$site/$page" ] || die "site/content/$page is missing; update the site pages (docs/RELEASING.md step 1)"
+  done
+fi
+if [ -f "$site/install.page" ] && ! grep -qF "The current release is Bayan $v," "$site/install.page"; then
+  die "site/content/install.page does not say 'The current release is Bayan $v,'; update the site pages (docs/RELEASING.md step 1)"
+fi
+if [ -f "$site/whats-new.page" ] && ! head -n 1 "$site/whats-new.page" | grep -qxF "title: What's new in $v"; then
+  die "site/content/whats-new.page is not titled 'What's new in $v'; update the site pages (docs/RELEASING.md step 1)"
 fi
 
 # Nothing but VERSION and the files set-version.sh rewrites may still say the previous -dev version. Checked before the

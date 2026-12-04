@@ -621,6 +621,56 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Uptime.now",
     )
+    // `Rt.Internal.*`: the compiler's own builtins, callable only from the package `bayan` (spec 029 N1).
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "executablePath",
+        as: .rtInternalExecutablePath,
+        to: internOptional(ref c, by: prim(.string)),
+        from: List<BuiltinParameter>(),
+        at: "Rt.Internal.executablePath",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "cpuCount",
+        as: .rtInternalCpuCount,
+        to: prim(.i64),
+        from: List<BuiltinParameter>(),
+        at: "Rt.Internal.cpuCount",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "createExclusive",
+        as: .rtInternalCreateExclusive,
+        to: prim(.bool),
+        from: t9One("path", as: prim(.string)),
+        at: "Rt.Internal.createExclusive",
+    )
+    // `lockFile` (blocks) and `tryLockFile`: true when this process now holds the lock (until it exits), false when any other
+    // holder has it, including an earlier `lockFile`/`tryLockFile` of the same path in this process (`tryLockFile` only),
+    // null when the lock does not hold (Windows, or a file system such as WSL drvfs). A second `lockFile` of a path this
+    // process holds blocks forever, so callers take each lock once.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "lockFile",
+        as: .rtInternalLockFile,
+        to: internOptional(ref c, by: prim(.bool)),
+        from: t9One("path", as: prim(.string)),
+        at: "Rt.Internal.lockFile",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "tryLockFile",
+        as: .rtInternalTryLockFile,
+        to: internOptional(ref c, by: prim(.bool)),
+        from: t9One("path", as: prim(.string)),
+        at: "Rt.Internal.tryLockFile",
+    )
 
     // The iteration interfaces are declared from source too; the declare pass declares their members like a user interface's.
     let iteration = t9Parse(ref c, for: iterationSource, by: m)
@@ -915,6 +965,22 @@ FuncId findUptime(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Uptime.now") if name == "now"
     return -1
 }
+
+/// A static member of `Rt.Internal`, or -1.
+FuncId findRtInternal(ref Ctx c, for string name) {
+    switch name {
+        case "executablePath": return t9Function(ref c, for: "Rt.Internal.executablePath")
+        case "cpuCount": return t9Function(ref c, for: "Rt.Internal.cpuCount")
+        case "createExclusive": return t9Function(ref c, for: "Rt.Internal.createExclusive")
+        case "lockFile": return t9Function(ref c, for: "Rt.Internal.lockFile")
+        case "tryLockFile": return t9Function(ref c, for: "Rt.Internal.tryLockFile")
+    }
+    return -1
+}
+
+/// Whether `packageName` is the compiler's own, `bayan` or `local/bayan` as `src/package.byn` names it: only it may call `Rt.Internal.*`
+/// (spec 029 N1). Exact match: a `bayan` in another namespace is not the compiler.
+bool isCompilerPackage(string packageName) => packageName == "bayan" || packageName == "local/bayan"
 
 /// A static member of `string`, or -1.
 FuncId findString(ref Ctx c, for string name) {

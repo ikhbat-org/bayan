@@ -2,8 +2,25 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-02
+
+### Added
+- Units of measure (spec 028). `unit Grams(g): i64` declares a base unit with a literal suffix, `unit Kilograms(kg) = 1000 g` a scaled one; `250ms`-style literals, implicit conversion to a finer unit, explicit `floor<U>()`/`ceiling<U>()`/`rounded<U>()` to a coarser one, `U(raw)` and `S(u)` to wrap and unwrap, same-family arithmetic and comparison, and formatting with the symbol. A bare literal for a unit type is BYN3203; compound units (`Meters / Seconds`) are refused.
+- The six time units (`ns`, `us`, `ms`, `s`, `min`, `h`) and `Duration` (= `Nanoseconds`) in `core`, with no `import`.
+- `std.time.Uptime`: `Uptime.now()` reads a monotonic clock that counts suspend time (`CLOCK_BOOTTIME`, `mach_continuous_time`, `QueryInterruptTimePrecise`) under `uses clock`; `Uptime ± Duration` and `Uptime - Uptime` are typed, `Uptime + Uptime` is refused.
+- `t += d` and `t -= d` on an `Uptime` place, with `d` a `Duration` or a coarser time unit (spec 028 R15, Q1307); the place is evaluated once. `t += start` stays BYN2208.
+- Law L051 (unit erasure) is enacted and proven.
+
 ### Changed
 - `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
+
+### Revisions
+- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`)
+- 0026 — Units, `Duration` and `Uptime` (`docs/revisions/0026-units-duration-uptime.md`)
+
+### Status changes
+- units (Features): spec-only → built
+- `extensible` (Keywords not built): spec-only → partial (spec 026 in progress)
 
 ## [0.4.2] - 2026-11-28
 

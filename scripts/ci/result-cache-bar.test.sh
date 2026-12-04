@@ -8,6 +8,7 @@
 # commits nothing; a push refused once is retried after a rebase and lands; refused twice it prints the rows for a human,
 # exit 1; a usage error exits 2.
 set -euo pipefail
+unset GITHUB_RUN_ID  # CI exports it; cases that want a run id set it per call
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/result-cache-bar-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/selfhost" "$t/repo/scripts/ci"; cd "$t/repo"
@@ -26,7 +27,7 @@ git remote add origin "$t/origin.git"; git push -q origin dev
 bar=scripts/ci/result-cache-bar.sh
 tip() { git ls-remote origin refs/heads/dev | cut -f1; }
 
-printf 'verify golden: ...\nUNDECLARED: golden docs/notes.md\nbar\tgolden\tread docs/notes.md outside the declared inputs\nSOUNDNESS: bayan 1f2e: the cache would have reused it and the run ended fail\nbar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail\nbar\tgolden\tread docs/notes.md outside the declared inputs\n' > "$t/log"
+printf 'verify golden: ...\nUNDECLARED: golden docs/notes.md read\nbar\tgolden\tread docs/notes.md outside the declared inputs\nSOUNDNESS: bayan 1f2e: the cache would have reused it and the run ended fail\nbar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail\nbar\tgolden\tread docs/notes.md outside the declared inputs\n' > "$t/log"
 echo changed > other.txt
 base=$(tip)
 out="$(bash $bar "$t/log")" || fail "a log with bar rows exited non-zero: $out"

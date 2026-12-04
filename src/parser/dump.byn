@@ -264,10 +264,11 @@ string likelihoodText(Likelihood likelihood) => likelihood switch {
     .none         => "",
 }
 
-/// The word after `defer`: ` failing`, ` panicking`, or nothing.
+/// The word after `defer`: ` failing`, ` panicking`, ` canceling`, or nothing.
 string deferKindText(DeferKind kind) => kind switch {
     .failing   => " failing",
     .panicking => " panicking",
+    .canceling => " canceling",
     .always    => "",
 }
 
@@ -789,6 +790,12 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             }
             line($"Provide {values.joined(by: ", ")}", at: depth, to: ref sb)
             stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
+        case .scopeStmt(let s):
+            line($"Scope{optionsText(in s.value.options, from: ref p)}", at: depth, to: ref sb)
+            stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
+        case .shieldStmt(let s):
+            line($"Shield{optionsText(in s.value.options, from: ref p)}", at: depth, to: ref sb)
+            stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
         case .emptyStmt(_):
             line("Empty", at: depth, to: ref sb)
         case .errorStmt(_):
@@ -796,6 +803,16 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .none:
             return
     }
+}
+
+/// The options of `scope( … )` and `shield( … )` after a space, as `Provide` writes its values; nothing without any.
+string optionsText(in List<NamedArg> options, from ref Parser p) uses alloc {
+    return "" if options.isEmpty
+    var values = List<string>()
+    for v in options {
+        values.append($"{nameText(ref p, at: v.name)}: {exprText(in v.value, from: ref p)}")
+    }
+    return $" {values.joined(by: ", ")}"
 }
 
 /// The `Attribute` lines of a statement's attributes, which `AstDump.Stmt` writes before its head.
@@ -844,6 +861,10 @@ void stmtAttributes(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf
         case .assertStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .contextStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .scopeStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .shieldStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .emptyStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)

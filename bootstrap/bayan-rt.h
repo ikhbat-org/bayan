@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 5
+#define BYN_RUNTIME_VERSION 6
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -639,5 +639,30 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
+
+/* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
+   builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
+bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
+
+/* `Rt.Internal.cpuCount`: the online processors (all processor groups on Windows), never below 1. */
+int64_t byn_rt_cpu_count(void);
+
+/* `Rt.Internal.createExclusive`: creates `path` only if nothing is there (O_CREAT|O_EXCL; Windows CREATE_NEW). False when it
+   exists or cannot be created. */
+bool byn_rt_create_exclusive(byn_str path);
+
+/* `Rt.Internal.lockFile` (`wait`) / `tryLockFile`: an exclusive `flock` on `path`, created if missing, held for the rest of
+   the process (no unlock). BYN_LOCK_HELD when taken; BYN_LOCK_REFUSED when any other holder has it (only without `wait`),
+   including an earlier `lockFile`/`tryLockFile` of the same path in this process: each call opens a new file description.
+   With `wait`, a second `lockFile` of a path this process holds blocks forever, so callers take each lock once.
+   BYN_LOCK_NOT_HOLDING on Windows, when the file cannot be opened or locked, or on Linux when the file system's `statfs`
+   type is not one `byn_rt_flock_holds_on` knows (WSL drvfs, 9p: flock does not hold across processes there). */
+#define BYN_LOCK_HELD 1
+#define BYN_LOCK_REFUSED 0
+#define BYN_LOCK_NOT_HOLDING (-1)
+int byn_rt_lock_file(byn_str path, bool wait);
+
+/* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
+bool byn_rt_flock_holds_on(int64_t f_type);
 
 #endif
