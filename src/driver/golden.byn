@@ -2384,7 +2384,15 @@ List<string> goldenFiles(string root) uses alloc, fs {
 }
 
 /// `exe args` in the repo root with `goldenEnv`; its exit code must be `code`, else `failure` says so with both streams.
-GoldenOutcome goldenCli(string exe, by in List<string> args, as i32 code, through ref string failure, i64 deadline = 0)
+GoldenOutcome goldenCli(
+    string exe,
+    by in List<string> args,
+    as i32 code,
+    through ref string failure,
+    i64 deadline = 0,
+    Map<string,
+    string?>? env = null
+)
         uses alloc, clock, env, fs, process {
     let none = List<u8>()
     let o = goldenChild(
@@ -2394,6 +2402,7 @@ GoldenOutcome goldenCli(string exe, by in List<string> args, as i32 code, throug
         from: in none,
         through: ref failure,
         deadline: deadline,
+        env: env,
     )
     if failure == "" && o.exitCode != code {
         var shown = ""
@@ -2507,14 +2516,16 @@ void goldenOutStep(
     at string project,
     as i32 code,
     through ref string failure,
-    i64 deadline = 0
+    i64 deadline = 0,
+    Map<string,
+    string?>? env = null
 )
         uses alloc, clock, env, fs, process {
     return if failure != ""
     var args = List<string>()
     args.append(command)
     args.append(project)
-    let _ = goldenCli(exe, by: in args, as: code, through: ref failure, deadline: deadline)
+    let _ = goldenCli(exe, by: in args, as: code, through: ref failure, deadline: deadline, env: env)
 }
 
 /// OutputTests.cs through the driver `exe`, in a new app `tally` under an empty tmp/output/<test>: `out` is :63
@@ -2532,18 +2543,22 @@ string? goldenOut(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc, 
     args.append("--vcs")
     args.append("none")
     var failure = ""
-    let _ = goldenCli(exe, by: in args, as: exitOk, through: ref failure, deadline: deadline)
+    // OutputTests.cs ran each case in a fresh temp dir outside any git work tree; tmp/output sits inside the checkout, so
+    // git (dist reads the source through it) must stop at the case dir rather than walk up to the checkout .git (020 T13a)
+    var env = goldenEnv()
+    env["GIT_CEILING_DIRECTORIES"] = dir
+    let _ = goldenCli(exe, by: in args, as: exitOk, through: ref failure, deadline: deadline, env: env)
     var actual = ""
     switch c.name {
         case "out":
-            goldenOutStep(exe, for: "build", at: p, as: exitOk, through: ref failure, deadline: deadline)
-            goldenOutStep(exe, for: "run", at: p, as: exitOk, through: ref failure, deadline: deadline)
-            goldenOutStep(exe, for: "test", at: p, as: exitOk, through: ref failure, deadline: deadline)
+            goldenOutStep(exe, for: "build", at: p, as: exitOk, through: ref failure, deadline: deadline, env: env)
+            goldenOutStep(exe, for: "run", at: p, as: exitOk, through: ref failure, deadline: deadline, env: env)
+            goldenOutStep(exe, for: "test", at: p, as: exitOk, through: ref failure, deadline: deadline, env: env)
             actual = goldenOutTree(Path.combine(p, "out"), by: true)
         case "results-fail":
             let broken = "test \"wrong\" {\n    assert(1 == 2)\n}\n\ntest \"boom\" {\n    panic(\"boom\")\n}\n"
             goldenWrite(p, for: "tests/broken.test.byn", as: broken)
-            goldenOutStep(exe, for: "test", at: p, as: exitTestFailure, through: ref failure, deadline: deadline)
+            goldenOutStep(exe, for: "test", at: p, as: exitTestFailure, through: ref failure, deadline: deadline, env: env)
             actual = goldenOutMask(Io.readText(Path.combine(p, "out/test/results.json")) catch "", by: true)
         default:
             let manifest = Path.combine(p, "package.byn")
@@ -2553,7 +2568,7 @@ string? goldenOut(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc, 
                 for: "package.byn",
                 as: text.replaced("[.host]", by: "[.linuxX64, .macosArm64, .windowsX64]"),
             )
-            goldenOutStep(exe, for: "dist", at: p, as: exitOk, through: ref failure, deadline: deadline)
+            goldenOutStep(exe, for: "dist", at: p, as: exitOk, through: ref failure, deadline: deadline, env: env)
             actual = goldenOutTree(Path.combine(p, "dist"), by: false)
     }
     return $"{c.input}\n{failure}" if failure != ""
