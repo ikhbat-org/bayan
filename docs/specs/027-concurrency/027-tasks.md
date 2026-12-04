@@ -315,7 +315,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   holds with `until:` — after: T71, T81
 
 ## Channels (plan T9)
-- [ ] T85 Runtime channels — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R9, D5 — done when:
+- [x] T85 Runtime channels — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R9, D5 — done when:
   `byn_channel` on the runtime heap with slot buffers, a sender count, parking on full and empty, close;
   `run/channel-three-senders` (T87) exercises it — after: T29
 - [ ] T86 Lower channels — files: `src/emitter/lowerexpr.byn`, `src/emitter/cprint/expr.byn` — covers: R9, D8 — done
