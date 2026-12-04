@@ -1760,3 +1760,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `docs/bayan-spec.md:2763` and `:2861` are stale: the scaffold no longer writes `#:io threaded`, and BYN1082/1083 are live.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `site/content/book-01-start.page:110` and `docs/bayan-milestones.md:184` still say the scaffold writes `#:io threaded`.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): stray "  built" line at `docs/specs/027-concurrency/027-tasks.md:195`.
+- LOW (029 T7): at `--jobs 8` the driver suite (`bayan test --package src src/driver`) had 49 failures on Linux against 4 at `--jobs 1`; likely tests sharing fixed `tmp/` paths (spec 029 R7/R9, later tasks); not analysed.
+- LOW (029 T7): `d.stderrTty` is true only when `BAYAN_TERMINAL=<width>` is set (`src/driver/main.byn:330-341`), so the pool's progress line needs it in a pty run.
