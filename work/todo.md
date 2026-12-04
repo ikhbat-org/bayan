@@ -1760,3 +1760,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `docs/bayan-spec.md:2763` and `:2861` are stale: the scaffold no longer writes `#:io threaded`, and BYN1082/1083 are live.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): `site/content/book-01-start.page:110` and `docs/bayan-milestones.md:184` still say the scaffold writes `#:io threaded`.
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): stray "  built" line at `docs/specs/027-concurrency/027-tasks.md:195`.
+- Plan 027 follow-up (spec §19.3): the dependency update command, when it lands, rewrites a bare type use that the update makes ambiguous to the module it resolved to before; no update command or lockfile exists in 0.4.
+- Plan 027 follow-up: the language server has no code actions; add one that applies a diagnostic fix (the bare-type collision fix, `imports.qualified`).

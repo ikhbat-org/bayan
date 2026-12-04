@@ -2539,7 +2539,34 @@ public c_int settleC(…) { … }
 ## 19. Packages, editions and builds
 
 ### 19.1 Modules
-A directory is a module (`src/orders/` → `app.orders`). `import app.orders` / `import app.users as u`. No circular imports.
+A directory is a module (`src/orders/` → `app.orders`). `import app.orders` / `import app.users as u`. No circular imports. An import names a module, never a single declaration.
+
+**Bare imported types.** A plain `import <mod>` makes every `public` type declared in `<mod>` itself usable by its bare name in the importing file; functions and constants keep the prefix, and `<mod>.T` is always legal.
+
+```bayan
+import std.regex
+import std.encoding
+
+let date = Regex.parse("(\\d{4})-(\\d{2})-(\\d{2})") catch return
+let s = Base64.encode("Salam".bytes)
+let r = regex.Regex.parse(p) catch return      // the qualified form, always allowed
+```
+
+- **Lookup order** for a bare type name; the first step that finds it wins:
+
+  ```
+  1. type parameters in scope      (T in List<T>)
+  2. the file's own module         (every file in its directory)
+  3. core                          (List, Duration, Utf8, Hex, …)
+  4. types of plain imports        (import std.regex → Regex)
+  ```
+
+  So an import, or a dependency update, never changes what a name from steps 1–3 means.
+- **Collision.** A bare name that two plain imports both export is an error only where it is used; the message lists each qualified spelling (`regex.Regex`, `text.Regex`) and the fix is to write one. An unused clash is not an error. Neither the compiler nor `bayan format` chooses between them.
+- **`as` opts out.** `import std.http as h` makes nothing bare: its types are written `h.Request`.
+- **Own types only.** A type the imported module itself imports from elsewhere does not come in; a type that is not `public` does not either.
+- A bare use counts as a use of its import.
+- The lint `imports.qualified` (off by default, §19.2 `lints`) reports a bare imported type with a fix to the qualified spelling, for projects that want every name's module visible without an editor; `bayan fix` applies it.
 
 ### 19.2 Manifest
 `package.byn` is **data only** (no calls, no `comptime`), type-checked against `Package`:
@@ -2589,6 +2616,7 @@ The registry publishes JSON metadata, and `bayan pkg export --json` exists, so o
 
 ### 19.3 Dependencies and supply chain
 - Minimal version selection (Go). Lockfile with content hashes.
+- An update that adds a public type can make a bare type name ambiguous (§19.1). The update command rewrites each such use to the module it resolved to before the update, so unchanged code keeps building and the rewrite shows in the diff.
 - Verified namespaces (domain or handle). Private registries scoped by namespace.
 - **Isnād:** each version carries a signed provenance chain (author → source commit → reproducible build → registry), graded by strength.
 - **No install scripts.** `build.byn` is sandboxed: declared tools and paths only, no network.
