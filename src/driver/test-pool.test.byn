@@ -78,6 +78,7 @@ test "pool: without --jobs the blocks run one at a time in this process, --jobs 
 }
 
 test "pool: a run nested in a pool's worker stays serial whatever the default, keeps an explicit --jobs, and workers get BAYAN_TEST_WORKER" {
+    assert(testNestedOf("0") && testNestedOf("") && !testNestedOf(null))
     var o = T11Options { path: "." }
     assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == 0)
     o.jobs = 2

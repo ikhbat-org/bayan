@@ -1086,7 +1086,10 @@ i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false, bool cpuDe
 }
 
 /// Whether this `bayan test` runs inside a worker of a pool (`BAYAN_TEST_WORKER`, set by `testPoolScript`).
-bool testNested() uses alloc, env => Env.get("BAYAN_TEST_WORKER") is not null
+bool testNested() uses alloc, env => testNestedOf(Env.get("BAYAN_TEST_WORKER"))
+
+/// Whether a run whose `BAYAN_TEST_WORKER` is `worker` is nested in a pool's worker: the variable is set.
+bool testNestedOf(string? worker) => worker is not null
 
 /// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers> <watch>`: in one background subshell, one
 /// `--test-worker` per worker (with `BAYAN_TEST_WORKER` set to `k`), each writing its exit status to `done-<k>` whatever way it ends, then
