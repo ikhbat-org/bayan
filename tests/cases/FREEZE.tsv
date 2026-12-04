@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1002
+cases	diag	1003
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14928,6 +14928,7 @@ file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	20f7f31daf87a1e4c56a5a7fc01a61bda8f8ff5f	tests/cases/diag/spread-not-sequence.diag
 file	5b8b27f2ca3ef4b6c8028449a196ce02bb38ce6f	tests/cases/diag/spread-run-time-length.diag
 file	607d1c1ab5e5a68847edfbbf9cc6c710789e3e15	tests/cases/diag/stacked-case.diag
+file	8fa70e5e04c5b497f5cf2ffd416972f124150d5e	tests/cases/diag/start-untrusted-argument.diag
 file	77a14f44fc985337ab02fdd3ef164d28d49d5953	tests/cases/diag/state-line-input.diag
 file	7e6a106b53751f03e2f0414c4636c13c635ab69b	tests/cases/diag/state-literal-needs-state.diag
 file	66e1cc75607fc90f5333f559805aeb586f8733d6	tests/cases/diag/state-literal-violated.diag
