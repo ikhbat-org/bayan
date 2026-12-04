@@ -7,6 +7,7 @@
 import semantics
 import emitter.ltree
 
+type LFiber           = ltree.LFiber
 type LFreeArena       = ltree.LFreeArena
 type LPopPanicHandler = ltree.LPopPanicHandler
 type LReturn          = ltree.LReturn
@@ -37,6 +38,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             panic("cannot lower a compilation with errors")
         }
     }
+    t55MayCancel(ref c, through: ref l)
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
@@ -89,6 +91,9 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     l.ran = Map<BExpr, LocalId>()
     l.plain = Map<semantics.BNode, bool>()
     l.probing = Map<semantics.BNode, bool>()
+    l.fiberScopes = List<LFiberScope>()
+    l.scopeSlots = 0
+    l.unwinding = 0
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
@@ -835,6 +840,11 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLFreeArena(ref l.tree, from: LFreeArena { span: span, arena: value }))
         case .popPanicHandler(let span, let slot):
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
+        case .exitScope(let span, let slot):
+            emit(
+                ref l,
+                for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, early: true }),
+            )
     }
 }
 
