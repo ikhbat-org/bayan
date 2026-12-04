@@ -772,6 +772,14 @@ public List<string> bareImportsOf(in Ctx c, from FileId file, by string name) us
     return found
 }
 
+/// The type `name` names through the plain imports of `file` when exactly one of them exports it (plan 027); null for none
+/// or several, which the type resolver reports.
+public Type? bareImportedType(in Ctx c, from FileId file, by string name) uses alloc {
+    let hits = bareImportsOf(in c, from: file, by: name)
+    return null if hits.length != 1
+    return lookup(in c, for: c.files[file].imports[hits[0]], by: name)
+}
+
 /// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
 /// std file has none.
 void t8LintBareImport(ref Ctx c, through in TypeResolver r, at TextSpan name, by string text, from string alias) {

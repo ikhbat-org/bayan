@@ -1,6 +1,6 @@
-// Plan 027: a core type wins over an imported type of the same name, so `Duration` is the core time span here.
+// Plan 027: a core type wins over an imported type of the same name, so bare `List` is the core list, not `lists.List`.
 import lists
 
-let d: Duration = 2s
-i64 count(lists.Duration d) => d.n
-i64 wrong(Duration d) => d.n
+let xs = List<i64>()
+i64 count(lists.List l) => l.n
+i64 wrong(List l) => l.n
