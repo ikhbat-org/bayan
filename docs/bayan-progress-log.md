@@ -6,9 +6,27 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
-- **2026-12-04 — plan 028 W1: gate round 2 fixes (`worker-iflet-w1`).**
+- **2026-12-04 — plan 028 W1: gate rounds 2 and 3 fixes (`worker-iflet-w1`).**
   - Case `diag/narrowing-guard-statement` (`return if p is null`, `continue if p is null` narrow the rest of the block).
-  - Break tests rerun, one compiler per break against `diag/narrowing*` and `diag/var-not-narrowed`, each failing its case: `ref`/`out` (`narrowing-ended-by-ref`, `-move`), `ref this` (`-mutating-method`), `take()` (`narrowing-take-warning`), N3d inner side (`narrowing-lambda-body`), lambda capture (`narrowing-ended-by-lambda`), `move` (`narrowing-ended-by-move`), loop back edge (`narrowing-ended-by-loop`), assignment (`narrowing-ended-by-assignment`, `-assigned-value`, `-loop`, `var-not-narrowed`), N2c/N3a creation (`narrowing-assigned-value`); the unbroken compiler passes all 23 `diag/narrowing*`, `diag/var-not-narrowed` and `run/narrowing*` cases.
+  - Break tests, by rule: the mutation (one compiler each), then the `diag/` cases that fail under it. The unbroken compiler passes all 23 `diag/narrowing*`, `diag/var-not-narrowed` and `run/narrowing*` cases.
+    - Ending by `ref`/`out` argument: `endNarrowing` call in `calls.byn` `ref`/`out` argument removed; `narrowing-ended-by-ref`, `narrowing-ended-by-move` (its `out` call).
+    - Ending by `ref this` (N3b user method): `endNarrowing` for a `ref this` receiver in `calls.byn` removed; `narrowing-ended-by-mutating-method`.
+    - Ending by `move this`: the same call for a `move this` receiver removed (round 1); `narrowing-ended-by-move`.
+    - Ending by `move` of a prefix: `ended = true` in `calls2.byn` `t21BindMove` removed; `narrowing-ended-by-move`.
+    - Ending by assignment: `endNarrowing(..., "assigned here")` in `binder2.byn` `endAssigned` removed; `narrowing-ended-by-assignment`, `narrowing-assigned-value`, `narrowing-ended-by-loop`, `var-not-narrowed`.
+    - N2c/N3a, a `T` store creates the narrowing: `endAssigned` returns before creating it; `narrowing-assigned-value`.
+    - N3c `take()` ending: `endNarrowing(..., "empties it here")` in `express2.byn` removed; `narrowing-take-warning`.
+    - Lambda capture ending (N3d, enclosing function): `endPath(..., "captured by a lambda here")` in `express4.byn` `bindLambda` removed; `narrowing-ended-by-lambda`.
+    - N3d inner side: `holdChangingNarrowings(..., fieldPaths: false)` in `bindLambda`; `narrowing-lambda-body`.
+    - Loop back edge: the back-edge check in `binder2.byn` skips every path; `narrowing-ended-by-loop`.
+    - N3b built-in keep: a built-in method call ends the narrowing (round 1); `narrowing-builtin-method-keeps`.
+    - N2d `&&` right side: the left side's narrowings dropped before the right (round 1); `narrowing-and-or`.
+    - N2d `||` exit: `nonNullCollect` collects through `&&` only (`bin.op == .logicalAnd && when`); `narrowing-and-or`.
+    - N2e `continue` exit: `.continueStmt` dropped from `exits`; `narrowing-exits`, `narrowing-guard-statement`.
+    - N2e `panic`/`never` call exit: `exits` returns false for an expression statement; `narrowing-exits`.
+    - N2a longer-path write keeps: `endPath` drops the `fields.length < prefix.length` skip and compares only the shared prefix, so a write to a longer path ends it; `narrowing-longer-path-write`.
+    - N2f index not narrowed: `pathOf` follows an index to its target; `narrowing-index-not-narrowed`.
+    - N2f call not narrowed: `pathOf` follows a call to its first argument; `narrowing-call-not-narrowed`.
 - **2026-12-04 — plan 028 W1: gate round 1 fixes (`worker-iflet-w1`).**
   - Self-hosted source: `driver/build.byn` `t5Source` and `driver/scaffold.byn` `scaffoldNew` no longer apply `??` to a narrowed field path (BYN2210 under the W1 compiler); both compile under the pinned and the W1 compiler, and the W1 compiler builds `src/driver` with no error.
   - `move` of a prefix ends the narrowing of `p` (`t21BindMove` ends each field path rooted at the moved local, note "moved here"); spec §7.2 lists it among the endings, and "Moving `p` needs no rule" now reads "Moving `p` itself" (a moved narrowed local stays BYN2781, `diag/move-narrowed-use-after`). Case `diag/narrowing-ended-by-move` (`move` of a prefix, `move this`, `out`).
@@ -18,7 +36,7 @@ One entry per working session, added at the end of the session. Entries are kept
   - Binder: `livePaths`, `holdsPath` and `joinPaths` replace `exitNarrowsFieldPaths` and `narrowPathsAfterExit`; `endAssigned` creates the narrowing on a `T` or `??=` store; `pathOf` accepts a `for` variable root.
   - BYN2247 (warning): `take` (or another method) on a narrowed optional path whose payload type also defines it calls the optional's; `calls.byn`/`calls2.byn` rewritten so the compiler's own source raises none.
   - N3d (implementation choice, not a spec rule, by the owner's ruling): a lambda capture ends the narrowing in the enclosing function, and inside a lambda body no field-path narrowing of the enclosing function holds (`holdChangingNarrowings(..., fieldPaths: true)` in `bindLambda`). Local narrowings still hold in the body, by dispatcher ruling: captures are copies and a `var` cannot be captured (BYN2821), so `run/lambda-captures` keeps narrowing its immutable parameter.
-  - Cases: `diag/narrowing-{is-null-else,assigned-value,and-or,exits,builtin-method-keeps,take-warning,lambda-body}`, `run/narrowing-rules`. Each ending and each new rule break-tested (14 breaks, each fails its case), except N3b's built-in keep and N2d's `&&` right side, which predate this round.
+  - Cases: `diag/narrowing-{is-null-else,assigned-value,and-or,exits,builtin-method-keeps,take-warning,lambda-body}`, `run/narrowing-rules`. Each ending and each new rule break-tested; the breaks are listed by rule in the gate rounds 2 and 3 entry.
 - **2026-12-04 — plan 028 W1: field-path narrowing (`worker-iflet-w1`).**
   - Spec §7.2: narrowing targets (`let`/`var` locals, parameters, field paths rooted at them; never index or call results), the endings of a narrowing, and the `if let` bullet replacing "`if let` is deferred"; `if let` out of Appendix B and `docs/bayan-not-planned.md`.
   - Binder: `NonNullPath` facts in `Binder.nonNullPaths` replace `nonNullLocals`; reads of a narrowed path become narrow conversions, written in place by `op=`, `++` and `--` and as the declared type by `=`, `??=` and `ref`/`out`. Endings: assignment to the path or a prefix, `ref`/`out` argument, `ref this`/`move this` receiver, `take()`, lambda capture, loop back edge (reads under a narrowing that ends in the body, reported after it). Each later type error carries a note naming the ending. Early-exit narrowing of field paths sits in `narrowPathsAfterExit` (`exitNarrowsFieldPaths`), for the open owner question.
