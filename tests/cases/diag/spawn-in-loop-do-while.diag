@@ -1,0 +1,13 @@
+error BYN3220: `total` is used while the task `bump` holds `ref` to it
+
+  9 │             spawn bump(ref total)
+    │                            ^^^^^ the task of an earlier iteration holds `ref` to it
+    │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `total` is used while the task `bump` holds `ref` to it
+
+  10 │         } while total < 3
+     │                 ^^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

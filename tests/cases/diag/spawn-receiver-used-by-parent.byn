@@ -1,0 +1,15 @@
+struct Counter {
+    i64 total = 0
+
+    void add(ref this, i64 amount) {
+        total += amount
+    }
+}
+
+void main() {
+    var counter = Counter {}
+    scope {
+        spawn counter.add(1)
+        print($"{counter.total}")
+    }
+}

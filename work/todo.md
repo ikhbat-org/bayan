@@ -1786,3 +1786,10 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-deadline.c:159 (f) early-exit disarm path is untested.
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-cancel-cell.c:232 (d) twice-nested leaves a second attach after a nested exit untested.
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-channel.c has no case for a send/receive entered with a pending cancel.
+- 027 T37/T50/T52 (wlt1): `spawn` is untyped as `Task<T>` and `join()` cannot end a borrow until `express.byn` binds it; then replace the scope-end approximation in `checkSpawnBorrows` (region2.byn) and add `diag/task-returned-from-scope`; regenerate `src/driver/diagdocs.byn` (BYN3220, BYN6010, BYN6011 pages).
+- 027 wlt1 review: `checkSpawnBorrows` (region2.byn) counts an enclosing loop as "spawns again" even when control leaves after the spawn (`for i in 0..3 { spawn bump(ref total); break }` gets BYN3220); fixing it needs flow analysis.
+- 027 wlt1 review: `checkSpawnBorrows` reports one BYN3220 per occurrence of the borrowed local in a statement, not one per statement.
+- 027 wlt1 review: `checkSpawnBorrows` counts scalar arguments as read-only borrows of their local (a copy is taken at the spawn).
+- 027 wlt1 review: any `cancel:` value on `scope` triggers the join in flow.byn, and a duplicated scope option is not reported.
+- 027 wlt1 review: `policy:` accepts only `.collectAll` written as a target-member expression; other spellings of the value are not recognised.
+- 027 wlt1 review: `Ctx.cancelScopes`, `Ctx.spawnCalls` and `Ctx.scopeBodies` are never cleared between compilations of one Ctx.
