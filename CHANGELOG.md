@@ -18,7 +18,6 @@
 - `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
 
 ### Revisions
-- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`)
 - 0026 — Units, `Duration` and `Uptime` (`docs/revisions/0026-units-duration-uptime.md`)
 
 ### Status changes
@@ -58,7 +57,7 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - Audit LOWs in the lexer, parser, driver, std glob and regex, language server and release archives (audit 03 #1, #2, #4, #5; 04 #4–#6; 10 #5, #9, #10; 13 #5, #7, #9; 14 #3–#5, #7, #8; 15 #1, #2, #5).
 
 ### Revisions
-- none
+- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`): `IoError` is extensible (BYN2412); the user-declared `extensible` marker is still partial (spec 026)
 
 ### Status changes
 - BYN2106 (cannot modify this value) (Features): new, built

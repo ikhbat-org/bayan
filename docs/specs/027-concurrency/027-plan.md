@@ -161,8 +161,8 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
   `Fiber.sleep(for:)`.
 - Spec 023 #9 (units) lands first, through spec 028. Spec 023 #17 (`extern c`) is needed only by phase 3.
 - Spec 026 lands before T1: T1 writes §8's built-in numbers after 026's numbering is in (Data / interfaces), and once
-  `IoError` is `extensible`, adding `closed` and `lineTooLong` in T4 does not break switches. 026 is approved and not
-  landed (no `extensible` under `src/semantics/` today).
+  `IoError` is `extensible`, adding `closed` and `lineTooLong` in T4 does not break switches. `IoError` extensible
+  (rev 0025, BYN2412) shipped in 0.4.2; the user-declared `extensible` marker is still partial (CHANGELOG 0.4.3: spec 026 in progress).
 - Spec 023 #16a (`provide` handlers and `Io.Simulated`) is not a prerequisite. T10 builds the minimal
   `Io.Simulated` that R12b needs, and #16a extends it.
 
@@ -330,12 +330,12 @@ Signatures in Bayān form; effects as R8b gives them. `Duration` and `Uptime` ar
 ```cs
 // std.fiber
 public struct unique Task<T> { public T join(move this) uses suspend fails … }   // the child's own error set
-public struct CancelSource { public void cancel(this); public bool isCanceled }
+public struct CancelSource { public void cancel(); public bool isCanceled }
 CancelSource CancelSource() uses alloc
 public union error DeadlineError { exceeded }
 public union error ChannelError { closed }
 (Sender<T> sender, Receiver<T> receiver) Channel<T>.open(capacity: i64 n) uses alloc
-public struct unique Sender<T> { void send(ref this, T value) uses suspend, alloc fails ChannelError; Sender<T> share(this); void close(move this) }
+public struct unique Sender<T> { void send(ref this, T value) uses suspend, alloc fails ChannelError; Sender<T> share(); void close(move this) }
 public struct unique Receiver<T> { T? receive(ref this) uses suspend }
 void Fiber.yieldNow() uses suspend
 void Fiber.sleep(for: Duration d) uses suspend
