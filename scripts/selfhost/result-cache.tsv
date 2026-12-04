@@ -86,6 +86,12 @@ input	tmp/style-cache	src/driver/golden.byn:1283 clears the style cache scratch 
 input	tmp/scaffold	src/driver/golden.byn:1283 clears the scaffold scratch at the end of a golden run (golden part); a leftover tree there is what the lookup sees; absence-keyed (020 T13a, wp1 run e810b53ab1, shard 4/8)
 input	tmp/بيت	src/driver/golden-a040.test.byn:10 scans T9 step names under tmp/ (bayan part); absence-keyed (020 T13a, wp1 run 142c9c0628)
 input	Log	a checkout-relative probe in the bayan part, source not pinned (the trace left with the recorder scratch); absence-keyed (020 T13a, wp1 run 142c9c0628)
+input	tmp/no-such-file.byn	src/driver/parser-t13.test.byn:33 parses a file that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/no-such-dir	src/driver/parser-t13.test.byn:75 parses a directory that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/byn-unobservable	src/driver/quality.byn:1222 compiles in memory at this directory, and the compiler looks for its package.byn (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/test-t29-no-such.byn	src/driver/test-t29.test.byn:81 parses test options naming a missing file, which test.byn:128 stats (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/walk-t29-no-such	src/driver/walk-t29.test.byn:36 walks a directory that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	a.byn	src/driver/test-t29.test.byn:206 parses test options naming a checkout-relative a.byn, which test.byn:128 stats (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
 volatile	/usr/bin/awk	scripts/test.sh:104 counts the parity part's cases with awk (020 T13a, wp1 run 86ddf3bb2)
 volatile	/usr/bin/tail	scripts/test.sh:109 reads the runtime part's total with tail; scripts/parity/run.sh:130 reads a case's last stderr line with it (020 T13a, wp1 run 86ddf3bb2)
 never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
