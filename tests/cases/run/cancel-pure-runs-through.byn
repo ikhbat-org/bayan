@@ -1,0 +1,42 @@
+// Spec 027 L15: only a call that uses `suspend` takes a cancel point. With a cancel pending (the passed step's sleep
+// returned early, and the parameter's type does not suspend), the pure `sum` runs to its end and its result is used;
+// the cancel lands at the next suspending call, `Fiber.yieldNow()`.
+union error StopError { stop }
+
+i64 sum(i64 n) {
+    var total: i64 = 0
+    for k in 0..n {
+        total += k
+    }
+    return total
+}
+
+void apply((i64 -> void) step) {
+    step(2000)
+    let n = sum(100)
+    print($"sum {n}")
+    Fiber.yieldNow()
+    print("apply not reached")
+}
+
+void child() {
+    defer { print("child unwound") }
+    apply(ms => Fiber.sleep(for: Nanoseconds(ms * 1000000)))
+    print("child not reached")
+}
+
+void failing() fails StopError {
+    Fiber.sleep(for: 1ms)
+    fail StopError.stop
+}
+
+void run() fails StopError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

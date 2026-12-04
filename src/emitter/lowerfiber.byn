@@ -2,8 +2,8 @@
 //
 // The bound tree has no scope or spawn node: a `scope` is the block whose span start `Ctx.scopeBodies` holds, a
 // spawned call the call whose span start `Ctx.spawnCalls` holds (both keyed by file and offset), and a kept task the
-// call under an `.identity` conversion to `Task<T>`. The cancel status is not an error value: a function that may
-// cancel returns as usual with the cancel still pending on its fiber, and the caller checks for it after the call
+// call under an `.identity` conversion to `Task<T>`. The cancel status is not an error value: a function that suspends
+// returns as usual with the cancel still pending on its fiber, and the caller checks for it after the call
 // (`t55CancelPoint`), so no `catch` ever sees it. A cancel point unwinds to the innermost `scope` of the function, which
 // exits early and either ends the unwind (the cancel targeted it) or passes it outward, or returns from the function.
 
@@ -12,21 +12,6 @@ import emitter.ltree
 
 type T55LFiber  = ltree.LFiber
 type T55BDefault = semantics.BDefault
-
-/// Whether a call of builtin `b` may return with a cancel pending: the suspending `Fiber` statics and handles, and
-/// `Fiber.checkCanceled()`.
-bool t55Suspends(semantics.BuiltinFunction b) =>
-    b is .fiberYieldNow
-        or .fiberSleep
-        or .fiberCheckCanceled
-        or .taskJoin
-        or .receiverReceive
-        or .senderSend
-        or .ioStart
-        or .ioStdinReadLine
-        or .childWait
-        or .childStdinWrite
-        or .childReaderReadLine
 
 /// The key of `Ctx.scopeBodies`/`Ctx.spawnCalls` for `offset` in `file` (semantics' `declKey`).
 i64 t56Key(semantics.FileId file, at i64 offset) => (file << 32) | offset
@@ -43,89 +28,12 @@ bool t56IsScopeBody(in Ctx c, through in LCtx l, for BStmt s) {
     return c.scopeBodies.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: s).start))
 }
 
-/// T55 `mayCancel`: the closure over calls of the functions that suspend, call `Fiber.checkCanceled()` or open a
-/// `scope`. Nothing is computed for a program with no such call and no `scope`, so its C is unchanged.
-void t55MayCancel(ref Ctx c, through ref LCtx l) uses alloc {
-    var any = c.scopeBodies.length > 0
-    for k in 0..c.bCalls.length {
-        any = any || t55Suspends(c.functions[c.bCalls[k].function].builtin)
-    }
-    return if !any
-    var functions = List<FuncId>()
-    var callees = List<List<FuncId>>()
-    var invokes = List<bool>()
-    // The interface methods called through `dyn ref`: the vtable may reach any conformer (cprint/expr.byn `call`).
-    var dyns = List<FuncId>()
-    for m in 0..c.modules.length {
-        for fn in c.modules[m].allFunctions {
-            continue if c.functions[fn].body == -1
-            functions.append(fn)
-            var calls = List<FuncId>()
-            var direct = false
-            var invoke = false
-            let saved = l.fn
-            l.fn = fn
-            // `descendants` also walks a `.builtinCall`'s receiver and arguments; no builtin member calls user code.
-            for node in semantics.descendants(in c, for: c.functions[fn].body) {
-                let kind = semantics.boundKind(node)
-                if kind == .call {
-                    let i = i64(node & 0xFFFFFFFF)
-                    let callee = c.bCalls[i].function
-                    let receiver = c.bCalls[i].receiver
-                    if t55Suspends(c.functions[callee].builtin) {
-                        direct = true
-                    } else if c.functions[callee].kind == .invoke {
-                        invoke = true
-                    } else if receiver != -1
-                            && semantics.kindOf(semantics.exprType(in c, for: receiver)) == .dynRef {
-                        calls.append(callee)
-                        dyns.append(callee)
-                    } else {
-                        calls.append(callee)
-                    }
-                } else if kind == .block && t56IsScopeBody(in c, through: in l, for: node) {
-                    direct = true
-                }
-            }
-            l.fn = saved
-            l.mayCancel[fn] = true if direct
-            callees.append(move calls)
-            invokes.append(invoke)
-        }
-    }
-    // An indirect call may reach any function that may cancel.
-    if l.mayCancel.length > 0 {
-        for k in 0..functions.length {
-            l.mayCancel[functions[k]] = true if invokes[k]
-        }
-        for fn in dyns {
-            l.mayCancel[fn] = true
-        }
-    }
-    var changed = true
-    while changed {
-        changed = false
-        for k in 0..functions.length {
-            continue if l.mayCancel.contains(functions[k])
-            var found = false
-            for callee in callees[k] {
-                found = found || l.mayCancel.contains(callee)
-            }
-            if found {
-                l.mayCancel[functions[k]] = true
-                changed = true
-            }
-        }
-    }
-    l.anyMayCancel = l.mayCancel.length > 0
-}
-
-/// Whether a call of `fn` may return with a cancel pending, so a cancel point follows it.
-bool t55NeedsCheck(in Ctx c, through in LCtx l, for FuncId fn) {
+/// Whether call `call` may return with a cancel pending, so a cancel point follows it: only a call whose callee uses
+/// `suspend` (spec 027 L15). A pure call takes none, so a pure callee runs to its end and the cancel lands at the next
+/// suspending call.
+bool t55NeedsCheck(ref Ctx c, through in LCtx l, for i64 call) uses alloc {
     return false if l.unwinding > 0
-    return true if t55Suspends(c.functions[fn].builtin)
-    return l.anyMayCancel if c.functions[fn].kind == .invoke
-    return l.mayCancel.contains(fn)
+    return semantics.callSuspends(ref c, for: call)
 }
 
 /// An `LFiber` expression of type `bool`.
@@ -166,9 +74,9 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
     t3Label(ref l, at: span, for: skip)
 }
 
-/// The cancel point after a call of `fn` that may cancel; nothing after one that cannot.
-void t55AfterCall(ref Ctx c, through ref LCtx l, at TextSpan span, by FuncId fn) uses alloc {
-    return if !t55NeedsCheck(in c, through: in l, for: fn)
+/// The cancel point after call `call` when it may suspend; nothing after one that cannot.
+void t55AfterCall(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 call) uses alloc {
+    return if !t55NeedsCheck(ref c, through: in l, for: call)
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
 }
 
