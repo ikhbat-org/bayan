@@ -157,10 +157,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `tests/cases/diag/spawn-collectall-lost-failure.{byn,diag}` (new) — covers: R3 — done when: the scope's set is body
   plus children; under `.collectAll` the body's alone and a child's set reaches only its `join()` (checked again by
   `run/scope-collectall-error-set`, T59); a bare failing `spawn` under `.collectAll` reports BYN6010 — after: T36
+  Also: remove BYN6010 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6010.md`.
 - [ ] T38 Scope options, BYN6011 — files: `src/semantics/binder2.byn`, `tests/cases/diag/scope-limit-zero.{byn,diag}`
   (new) — covers: R4, R5, R6b, R7 — done when: `limit:`, `timeout:`, `until:`, `policy:`, `cancel:` and
   `shield(timeout:)` type-check; `DeadlineError` joins the set with `timeout:`/`until:` and in every explicit
   `shield`; a constant `limit:` or `capacity:` below 1 reports BYN6011 — after: T37
+  Also: remove BYN6011 from the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` and the "Not reported yet" paragraph of `docs/diagnostics/BYN6011.md`.
 - [ ] T39 BYN6011 on `capacity:` — files: `tests/cases/diag/channel-capacity-zero.{byn,diag}` (new) — covers: R9 —
   done when: `Channel<i32>.open(capacity: 0)` reports BYN6011 — after: T38
 - [ ] T40 Bare `spawn` exempt from BYN3201 — files: `src/semantics/express.byn` (`.unusedValue`, line 110) — covers:

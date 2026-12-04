@@ -1763,3 +1763,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 5eb7902be..0305fc173; fixing task: 027 follow-up): stray "  built" line at `docs/specs/027-concurrency/027-tasks.md:195`.
 - 027: `Channel<T>.open` returns a tuple of unique ends; `let s = ends.sender` is BYN2780 and `move ends.sender` is BYN2782, and `let (s, r) = ...` does not parse, so the ends cannot be taken out yet (found in T33).
 - 027 T34: `docs/DIAGNOSTICS.md` rows 402-404 and `docs/diagnostics-allocated.txt` rows for BYN6009-BYN6011 still say `plan`; make them `live` with a link to the new pages.
+- 027 T34: BYN6010 and BYN6011 are in the `uncompilable` and `structural` lists of `scripts/ci/diagnostic-codes.test.sh` (as BYN3217); T37 and T38 each remove their code from both lists.
