@@ -241,6 +241,16 @@ bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/go
 | tmp/sabk-law046/sweep.tsv missing | 1 | declared, absence-keyed | src/sabk/enc/encode.test.byn:315 reads the L046 sweep when present |
 | tmp/l009 missing | 1 | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a driver test's golden run that made none |
 | tmp/بيت missing | 1 | declared, absence-keyed | src/driver/golden-a040.test.byn:10 |
-| C:\w\X/tmp/t9-fix/cs/post, C:\s/main broken missing | 2 | declared, absence-keyed | Windows fixtures that are relative checkout paths off Windows (goldenexport.byn:3277, goldenprograms.byn:2472) |
+| C:\w\X/tmp/t9-fix/cs/post, C:\s/main broken missing | 2 | excused (2026-12-05) | Windows fixtures that are relative checkout paths off Windows (goldenexport.byn:3277, goldenprograms.byn:2472). An `input` row cannot hold them (`inCheckout` refuses `\` and `:`, which leave the checkout on Windows; the two rows first added refused the lists file and left the key unavailable), so the verifier's `windowsShaped` excuses a failed lookup whose first segment holds `\` or `:` when the run never makes it; one it makes or reads stays UNDECLARED |
 | Log missing | 1 | declared, absence-keyed | a checkout-relative probe; the source is not pinned (the trace left with the recorder's scratch) |
 | out/test probed-then-created | 1 | excused (Neon 2026-12-05: option b scoped to `out/test`) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json, never read back; the verifier's `scratchExcusable` now covers `out/test` as it does `tmp/`; a read under it, or any other `out/` path, stays UNDECLARED |
+
+## wp1 confirming pass (e810b53ab1, 2026-12-05)
+
+bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0; rc=1 only from VOLATILE bars, accepted per the policy above. Golden shards 1/8 and 2/8:
+
+| Path (golden part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/w/bayan-stage1 read | 1 per shard | harness | as in the 142c9c0628 table: the chain built into tmp/w |
+| tmp/output missing | 1 per shard | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a golden run |
+| tmp/style-cache missing | 1 (2/8) | declared, absence-keyed | the same cleanup loop |
