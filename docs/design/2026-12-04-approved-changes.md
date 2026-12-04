@@ -9,35 +9,68 @@ For the owner's review. Each section is one approved id of this branch (revision
 ## L3: `if let` leaves the deferred list
 Before: Appendix B lists `if let` as deferred. After: Appendix B no longer lists it, with the note "`if let` left this list: approved 2026-11-15."
 
+```
+string? findGuest(string seat) {
+    return "Aisha" if seat == "A1"
+    return null
+}
+
+void main() {
+    if let name = findGuest("A1") {
+        print($"Salam, {name}")
+    } else {
+        print("seat is free")
+    }
+    if let name = findGuest("B2") {
+        print($"Salam, {name}")
+    } else {
+        print("seat is free")
+    }
+}
+```
+Before (today's compiler): BYN1002 "expected an expression, found keyword `let`" at each `if let`, and BYN1001 at each `else`. After (if-let branch, plan 028 W2): prints `Salam, Aisha` then `seat is free`; inside the block `name` is `string`, not `string?`.
+
 ## L4: a required parameter after the object takes a particle or its own name
 
 **Before**
 ```
-i64 readLine(i64 max) { return max }
+struct Ledger {
+    i64 total
+
+    void record(ref this, i64 amount, i64 fee) {
+        total += amount - fee
+    }
+}
 
 void main() {
-    let n = readLine(max: 4096)
-    print($"{n}")
+    var l = Ledger { total: 0 }
+    l.record(7, fee: 2)
+    print($"{l.total}")
 }
 ```
 Output:
 ```
-4096
+error BYN5004: `record` has 2 unlabeled parameters; give each but one a particle
+  --> tmp/approvals/ask/l4/main.byn:4:10
+
+  4 │     void record(ref this, i64 amount, i64 fee) {
+    │          ^^^^^^ 2 unlabeled parameters
+    │
+  help: keep one unlabeled parameter, the object
+
+error BYN5006: `fee` is a required parameter besides the object and needs a particle
+  --> tmp/approvals/ask/l4/main.byn:4:43
+
+  4 │     void record(ref this, i64 amount, i64 fee) {
+    │                                           ^^^ needs a particle
+    │
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+
+✗ build failed: 2 errors, 0 warnings
+  explain: bayan explain BYN5004
 ```
 
-**After** (per spec, compiler not changed yet)
-```
-i64 readLine(i64 max) { return max }
-
-void main() {
-    let n = readLine(max: 4096)
-    print($"{n}")
-}
-```
-Output:
-```
-4096
-```
+**After** (per spec, compiler not changed yet): the same program builds; `fee` has no particle that fits, so its label is its own name, and the call `l.record(7, fee: 2)` prints `5`.
 
 The label is a particle when one fits the parameter's role, otherwise the parameter's own name, fixed at the declaration; BYN5006 no longer reports a missing particle (Q1312).
 
@@ -362,59 +395,42 @@ Output:
 
 **Before**
 ```
-struct Token {
-    i64 id
-}
+struct Queue {
+    List<i64> items
 
-public List<Token> sorted(this) {
-    return []
+    void sorted(ref this) {
+        items.append(0)
+    }
 }
 
 void main() {
+    var q = Queue { items: [] }
+    q.sorted()
     print("ok")
 }
 ```
 Output:
 ```
-error BYN1061: `this` without a state is the default receiver
-  --> tmp/approvals/L9/main.byn:5:27
+error BYN5001: `sorted` changes `this`; name it `sort`
+  --> tmp/approvals/ask/l9/main.byn:4:10
 
-  5 │ public List<Token> sorted(this) {
-    │                           ^^^^ the default receiver
+  4 │     void sorted(ref this) {
+    │          ^^^^^^
     │
-  help: remove `this`, or add a state: `this is .s`
-    │ 5 │ public List<Token> sorted(this) {
-    │   │                           ----
+  help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1061
+  explain: bayan explain BYN5001
 ```
 
-**After** (per spec, compiler not changed yet)
-```
-struct Token {
-    i64 id
-}
+**After** (per spec, compiler not changed yet): the same program builds and prints `ok`, because `sorted` is not public package API. A `public` member of a library package named this way gets BYN5001 as a lint warning instead of an error (Q1319).
 
-public List<Token> sorted() {
-    return []
-}
-
-void main() {
-    print("ok")
-}
-```
-Output:
-```
-ok
-```
-
-The `-ed` rule BYN5001 is a lint on public package API only (Q1319), and the example is written with a valid receiver.
+Why it was an error before: round 3 (O15) listed BYN5001 among the pattern rules that derived forms depend on, so they hold everywhere (§9 rationale); an `-ed` name was a promise that the member leaves `this` unchanged. The rule judges English words, so it moves to a style lint on public API.
 
 ## L11: shadow warning and namespace structs
 
 **Before** (1)
-```
+```c#
 struct Json {
     static i64 one() { return 1 }
 }
