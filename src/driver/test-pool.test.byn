@@ -10,8 +10,8 @@ string poolTestDir(string name) uses alloc, fs {
 }
 
 /// `text` with the seconds of its summary line (the last word of the line that starts with the dot) dropped.
-string poolMasked(string text) uses alloc {
-    var out = StrBuf()
+string poolMasked(string report) uses alloc {
+    var text = StrBuf()
     for line in text.parts(by: "\n") {
         var kept = line
         if line.contains(" passed ") {
@@ -21,10 +21,10 @@ string poolMasked(string text) uses alloc {
             }
             kept = line[0..cut]
         }
-        out.append(kept)
-        out.append("\n")
+        text.append(kept)
+        text.append("\n")
     }
-    return out.finish()
+    return text.finish()
 }
 
 /// A package of seven blocks that pass, fail, are pending and time out (the limit is 1 s), `bayan test` of it with `--jobs jobs`.
