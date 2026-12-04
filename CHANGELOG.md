@@ -15,9 +15,11 @@
 - Law L051 (unit erasure) is enacted and proven.
 
 ### Changed
+- `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
 - `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
 
 ### Revisions
+- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`): `IoError` is extensible (BYN2412); the user-declared `extensible` marker is still partial (spec 026)
 - 0026 — Units, `Duration` and `Uptime` (`docs/revisions/0026-units-duration-uptime.md`)
 
 ### Status changes
@@ -38,7 +40,6 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - Laws L031 (no exit code on a failed wait) and L038 (format is idempotent and meaning-preserving) are enacted.
 
 ### Changed
-- `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
 - A writable `Span` argument must be a writable place (Q1289, breaking). A function result or a map value passed as `Span<T>` is BYN2106 (`fill(make())`, `fill(m["a"])`); before, a temporary was accepted.
 - A slice of a value that is not a writable place (a `let`, a parameter, a readonly field, a temporary, a map value) is a `ReadOnlySpan`: writing through it is BYN2106, passing it as `Span<T>` is BYN2202 (audit 07 #3). A slice of a `var` stays writable.
 - A `let` list or array passed as `Span<T>` is BYN2104, as a direct element write is (audit 07 #3).
@@ -57,7 +58,7 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - Audit LOWs in the lexer, parser, driver, std glob and regex, language server and release archives (audit 03 #1, #2, #4, #5; 04 #4–#6; 10 #5, #9, #10; 13 #5, #7, #9; 14 #3–#5, #7, #8; 15 #1, #2, #5).
 
 ### Revisions
-- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`): `IoError` is extensible (BYN2412); the user-declared `extensible` marker is still partial (spec 026)
+- none
 
 ### Status changes
 - BYN2106 (cannot modify this value) (Features): new, built
