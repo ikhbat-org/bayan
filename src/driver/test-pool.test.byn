@@ -131,9 +131,9 @@ test "pool: a block no worker reached fails and says so" {
 
 test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
     var o = T11Options { path: "." }
-    assert(testJobsWarning(in o) == null)
+    assert(testJobsWarning(in o) is null)
     o.jobs = 1
-    assert(testJobsWarning(in o) == null)
+    assert(testJobsWarning(in o) is null)
     o.jobs = 2
     o.mutate = true
     assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: `--mutate` runs one test at a time\n")
@@ -141,7 +141,7 @@ test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and t
     if Target.os == "windows" {
         assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: tests run one at a time on Windows\n")
     } else {
-        assert(testJobsWarning(in o) == null)
+        assert(testJobsWarning(in o) is null)
     }
 }
 
