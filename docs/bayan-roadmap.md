@@ -118,6 +118,7 @@ The order below follows the sources where they give one and the dependencies whe
 | 8 | Concurrency, `scope` and `spawn` | Design confirmed, removed from §13 by revision 0023 (placeholder). Spec 027 written (draft, with plan and tasks); runtime not written; `async` and `await` stay reserved in the lexer | `docs/bayan-concurrency.md`, `docs/specs/027-concurrency/`, `docs/misc/2026-11-04-design-inputs-review.md`, `work/todo.md` (A12) |
 | 9 | Std items the spec tags as after v0.1 | `std.regex` (task T14 of spec 015), `std.text` members (`words`, `graphemes`, `normalized`, `Base64`), `matches(re)` and `replaced(re, by:)` | `docs/bayan-spec.md` §15.4 and the lines "After v0.1", `docs/revisions/0011-regex-after-v0-1-and-validation-error-instantiations.md` |
 | 10 | Release plans v0.2a, v0.2b, v0.3, v0.4 | Written 2026-11-05, gated on round 4 (v0.2a, v0.2b) and on toolchain phase 2 (v0.4). Their version labels predate the 0.2.0 and 0.3.0 numbering | `docs/plans/2026-11-05-001-v0.2a-loop.md` to `-004-v0.4-interop.md` |
+| 11 | Prose translation (spec §22: `bayan format --prose`, `--from-prose`, `bayan-prose`) | Post-1.0; not scheduled before the 1.0 release | `docs/bayan-spec.md` §22, owner decision 2026-12-04 (L13) |
 
 ### Open follow-ups
 
