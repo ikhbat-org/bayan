@@ -799,6 +799,7 @@ string goldenManifest(string input) uses alloc, fs {
             unit: move unit,
             imports: Map<string,
             i64>(),
+            plainImports: List<string>(),
         },
     )
     var shown = List<GoldenDiag>()

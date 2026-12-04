@@ -209,6 +209,10 @@ In `package.byn`, a dependency gets `uses:` grants; a consumer's grant must cove
 - assertion verbs (`contains`, `startsWith`, …) are a closed group of queries;
 - codecs are static `encode`/`decode` (`Utf8`, `Hex`, `Base64`).
 
+A plain `import std.regex` makes the module's public types bare (spec §19.1), so these shapes read the same in `std` as in
+`core`: `Regex.parse(p)`, `Base64.encode(b)`, `Json.parse(text)`; `regex.Regex.parse(p)` stays legal. Functions and
+constants keep the module prefix (`fs.glob(pattern)`).
+
 **Allocation contract.** Each function either takes an allocator (directly or through `uses alloc` and the provided allocator) or allocates nothing, and docs and the formatter surface which. Zero-allocation paths are the default for hot APIs (`std.json`, markup writers, `log`).
 
 **Safe defaults.** Network calls require a timeout or deadline. Algorithms are named explicitly (no `Uuid.new()`, no default hash); a default may change only per edition. All time types are immutable. Decoders never construct arbitrary types and never fetch external entities.

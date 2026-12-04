@@ -1,0 +1,16 @@
+// BYN1085 is withheld where a value named like the import's alias is in scope: `path.Glob` would read the value, so the qualified
+// spelling is not writable. The unshadowed use is reported.
+import std.path
+
+bool check(string path) => Glob.matches("src/*.byn", for: path)
+
+bool local() {
+    let path = "src/a.byn"
+    return Glob.matches("src/*.byn", for: path)
+}
+
+bool free() => Glob.matches("src/*.byn", for: "src/a.byn")
+
+void main() {
+    print($"{check("a")} {local()} {free()}")
+}

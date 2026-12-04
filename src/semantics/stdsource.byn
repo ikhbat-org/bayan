@@ -334,8 +334,6 @@ const stdSource3: string = """// std.fs glob (spec 015 S5, T13): the files under
 
 import std.path
 
-type Glob = path.Glob
-
 /// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).
 const maxDepth: i64 = 64
 
@@ -487,6 +485,8 @@ void walk(
 """
 
 const stdSource4: string = """// Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.
+
+import std.path
 
 /// Writes `rel` (and its parent directories) under `root`, empty.
 void touch(string root, at string rel) uses fs, alloc {
@@ -2788,7 +2788,8 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
 """
 
 const stdSource12: string = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
-// (028 D-U1), resolved only in a file that has `import std.time`, so this file declares nothing.
+// (028 D-U1) that the compiler declares in this module, so this file declares nothing and a plain `import std.time`
+// brings it in bare (plan 027).
 
 /// `Uptime` is a monotonic reading that includes system suspend time: an opaque copyable value, 8 bytes, signed
 /// 64-bit nanoseconds. `Uptime.now()` returns the current reading, needs the `clock` effect and never allocates; within

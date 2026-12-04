@@ -3,7 +3,7 @@ import std.encoding
 import std.path
 
 void main() uses alloc {
-    let date = regex.Regex.parse("(\\d{4})-(\\d{2})-(\\d{2})") catch {
+    let date = Regex.parse("(\\d{4})-(\\d{2})-(\\d{2})") catch {
         print("bad pattern")
         return
     }
@@ -12,9 +12,9 @@ void main() uses alloc {
     }
     print(date.replaced("from 2026-11-24 to 2026-11-27", by: "<date>"))
 
-    let encoded = encoding.Base64.encode("Salam".bytes)
+    let encoded = Base64.encode("Salam".bytes)
     print(encoded)
 
-    print($"{path.Glob.matches("src/**/*.byn", for: "src/driver/main.byn")}")
-    print($"{path.Glob.matches("src/*.byn", for: "src/driver/main.byn")}")
+    print($"{Glob.matches("src/**/*.byn", for: "src/driver/main.byn")}")
+    print($"{Glob.matches("src/*.byn", for: "src/driver/main.byn")}")
 }

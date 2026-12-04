@@ -1,0 +1,7 @@
+// Plan 027: two plain imports that both export `Box` are fine while the bare name `Box` is not used.
+import shapes
+import sizes
+
+i64 side(shapes.Box b) => b.side
+i64 width(sizes.Box b) => b.width
+print("ok")
