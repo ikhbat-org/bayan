@@ -287,7 +287,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .localDecl(let d):
             return bindLocalDecl(ref b, through: ref c, for: in d.value)
         case .exprStmt(let e):
-            let expr = bindStatementExpression(ref b, through: ref c, for: in e.value.expr)
+            let expr = bindStatementOrSpawn(ref b, through: ref c, for: in e.value.expr)
             learnBecomes(ref b, through: ref c, for: expr)
             return recordNodeSyntax(
                 ref c,
@@ -477,12 +477,21 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.stateFacts = move saved
             return bound
         case .scopeStmt(let sc):
-            // T38: the options bind here, and `limit:` below 1 is BYN6011.
+            bindScopeOptions(ref b, through: ref c, for: in sc.value.options, at: sc.value.span, shield: false)
+            let outerCollect = b.collectAll
+            let outerScopeFn = b.scopeFn
+            b.scopeFn = b.fn
+            b.collectAll = scopeCollectsAll(ref b, through: ref c, for: in sc.value.options)
             b.scopeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in sc.value.body)
+            c.cancelScopes[declKey(b.file, at: nodeSpan(in c, for: body).start)] = 1 if scopeHasOption(ref b, through: ref c, for: in sc.value.options, by: "cancel")
+            c.scopeBodies[declKey(b.file, at: nodeSpan(in c, for: body).start)] = nodeSpan(in c, for: body).end
             b.scopeDepth -= 1
+            b.collectAll = outerCollect
+            b.scopeFn = outerScopeFn
             return body
         case .shieldStmt(let sh):
+            bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
             return bindBody(ref b, through: ref c, for: in sh.value.body)
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
@@ -897,6 +906,14 @@ BStmt bindLabeled(ref Binder b, through ref Ctx c, for in parser.LabeledStmt l) 
 }
 
 BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) {
+    switch d.init {
+        case .spawnExpr(let sp):
+            switch sp.value.operand {
+                case .callExpr(let call): c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
+                default: {}
+            }
+        default: {}
+    }
     var declared: Type = -1
     switch d.type {
         case .none:
@@ -1264,4 +1281,127 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
         target: target.id,
         userIteration: user,
     }), as: .forStmt, at: f.span)
+}
+
+/// Whether a `scope`'s options hold `policy: .collectAll`.
+bool scopeCollectsAll(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options) {
+    for o in options {
+        return true if t15Text(in c, from: b.file, at: o.name) == "policy" && isCollectAll(ref b, through: ref c, for: in o.value)
+    }
+    return false
+}
+
+/// Whether `e` is `.collectAll`.
+bool isCollectAll(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    switch e {
+        case .targetMemberExpr(let m): return t15Text(in c, from: b.file, at: m.value.member) == "collectAll"
+        default: return false
+    }
+}
+
+/// A statement expression. A bare `spawn f(…)` is handled in place, as `try` handles its call: its failure belongs to
+/// the scope. Under `.collectAll` the failure would be lost (BYN6010); otherwise the enclosing function must be able
+/// to fail with the child's set, which the scope's error set takes in.
+BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    switch e {
+        case .spawnExpr(let sp):
+            switch sp.value.operand {
+                case .callExpr(let call):
+                    c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
+                    let saved = b.handled
+                    b.handled = call.value.span
+                    let bound = bindStatementExpression(ref b, through: ref c, for: in e)
+                    b.handled = saved
+                    if boundKind(bound) == .call && b.scopeDepth > 0 {
+                        let fn = c.bCalls[boundIndex(bound)].function
+                        if c.functions[fn].hasFails {
+                            if b.collectAll && b.fn == b.scopeFn {
+                                report(
+                                    ref b,
+                                    through: ref c,
+                                    for: .spawnFailureLost,
+                                    at: sp.value.span,
+                                    by: (c.functions[fn].name, "", "", "", ""),
+                                    help: "keep the task and `join()` it, or use the default policy",
+                                )
+                            } else {
+                                for set in errorSetsOf(ref c, for: fn) {
+                                    checkCanFailWith(ref b, through: ref c, for: set, at: call.value.span)
+                                }
+                            }
+                        }
+                    }
+                    return bound
+                default: {}
+            }
+        default: {}
+    }
+    return bindStatementExpression(ref b, through: ref c, for: in e)
+}
+
+/// Binds the options of a `scope` (`limit:`, `timeout:`, `until:`, `policy:`, `cancel:`) or a `shield` (`timeout:`)
+/// against their types. A constant `limit:` below 1 is BYN6011. `DeadlineError` joins the error set with `timeout:` or
+/// `until:`, and in every explicit `shield`, so the enclosing function must be able to fail with it.
+void bindScopeOptions(
+    ref Binder b,
+    through ref Ctx c,
+    for in List<parser.NamedArg> options,
+    at TextSpan span,
+    bool shield
+) {
+    var deadline = shield
+    for o in options {
+        let name = t15Text(in c, from: b.file, at: o.name)
+        let owner = shield ? "shield" : "scope"
+        var expected: Type = -1
+        var known = true
+        if shield {
+            known = name == "timeout"
+        }
+        if known {
+            switch name {
+                case "limit": expected = prim(.i64)
+                case "timeout":
+                    expected = t9Type(ref c, for: "Nanoseconds")
+                    deadline = true
+                case "until":
+                    expected = builtinType(.uptime)
+                    deadline = true
+                case "cancel": expected = builtinType(.cancelSource)
+                case "policy":
+                    if !isCollectAll(ref b, through: ref c, for: in o.value) {
+                        report(
+                            ref b,
+                            through: ref c,
+                            for: .typeMismatch,
+                            at: parser.exprSpan(in o.value),
+                            by: (t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)), ".collectAll", "", "", ""),
+                        )
+                    }
+                    continue
+                default: known = false
+            }
+        }
+        if !known {
+            report(ref b, through: ref c, for: .unknownParameter, at: o.name, by: (owner, name, "", "", ""))
+            continue
+        }
+        let valueSpan = parser.exprSpan(in o.value)
+        let value = bindExpr(ref b, through: ref c, for: in o.value, to: expected)
+        let _ = convert(ref b, through: ref c, for: value, to: expected, at: valueSpan)
+        if name == "limit" && (exprConstant(in c, for: value) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+            report(ref b, through: ref c, for: .countBelowOne, at: valueSpan, by: ("limit", "", "", "", ""))
+        }
+    }
+    if deadline {
+        checkCanFailWith(ref b, through: ref c, for: typeIndex(t9Type(ref c, for: "DeadlineError")), at: span)
+    }
+}
+
+/// Whether a `scope`'s options name `option`.
+bool scopeHasOption(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options, by string option) {
+    for o in options {
+        return true if t15Text(in c, from: b.file, at: o.name) == option
+    }
+    return false
 }

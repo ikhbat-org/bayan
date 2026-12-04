@@ -4,7 +4,8 @@
  * goes, while the buffered items are handed to drop_item; (c) a parked send and a parked receive unwind on cancel with
  * nothing sent or taken; (d) close() of one sender of two leaves the receiver waiting for the other; (e) parked
  * senders are served in the order they parked; (f) a sender whose item a receive took just before a cancel reports it
- * sent; (g) a full channel parks the sender until a receive. Prints the traces, then "ok", else one line per failed
+ * sent; (g) a full channel parks the sender until a receive; (h) a buffered item's destructor drops the last sender,
+ * and the channel survives its own drop loop. Prints the traces, then "ok", else one line per failed
  * check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -323,6 +324,24 @@ static void race(void) {
     flush("handoff-then-cancel");
 }
 
+/* ── (h) a buffered item's destructor drops the last sender ── */
+
+static int last_sender_drops;
+
+static void drop_last_sender(void* item) {
+    (void)item;
+    last_sender_drops++;
+    byn_channel_sender_drop(ch); /* the last sender: the channel must outlive its own drop loop */
+}
+
+static void destructor_drops_last_sender(void) {
+    ch = byn_channel_open(1, sizeof(int64_t), __FILE__, __LINE__);
+    int64_t v = 8;
+    byn_channel_send(ch, &v, CLOSED);
+    byn_channel_receiver_drop(ch, drop_last_sender);
+    notef("destructor-dropped:%lld", last_sender_drops);
+}
+
 int main(void) {
     byn_sched_set_clock(fake_clock, fake_wait);
     three_senders();
@@ -331,6 +350,8 @@ int main(void) {
     close_one();
     fifo();
     race();
+    destructor_drops_last_sender();
+    flush("destructor-drops-last-sender");
     if (!failed) printf("ok\n");
     return failed;
 }

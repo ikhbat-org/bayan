@@ -177,6 +177,12 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
     switch boundKind(s) {
         case .block:
             let statements = copyIds(in c.bBlocks[i].statements)
+            // `scope(cancel:)` can end its block early without failing: what the body assigns is not assigned after it.
+            if c.cancelScopes.contains(declKey(f.file, at: c.bBlocks[i].span.start)) {
+                let before = t23Clone(in state)
+                let inside = t23Block(ref f, through: ref c, for: in statements, by: move state)
+                return t23Join(in before, by: in inside)
+            }
             return t23Block(ref f, through: ref c, for: in statements, by: move state)
         case .localDecl:
             let local = c.bLocalDecls[i].local
@@ -456,6 +462,18 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
             }
             for l in outs {
                 t23Assign(ref state, by: l)
+            }
+            // `Channel<T>.open(capacity: n)` with a constant `n` below 1 (spec 027 R9).
+            if c.functions[function].builtin == .channelOpen && arguments.length > 0 {
+                if (exprConstant(in c, for: arguments[0]) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+                    report(
+                        ref c,
+                        for: .countBelowOne,
+                        from: f.file,
+                        at: nodeSpan(in c, for: arguments[0]),
+                        by: ("capacity", "", "", "", ""),
+                    )
+                }
             }
             // A `becomes` call on `this` counts as `become` (BYN7003's third form makes the caller declare it; revision 0010).
             if receiver != -1 && boundKind(receiver) == .thisRef && c.functions[function].becomes is not null {

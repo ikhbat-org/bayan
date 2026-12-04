@@ -1,0 +1,13 @@
+void bump(ref i64 total) {
+    total += 1
+}
+
+void main() {
+    var total: i64 = 0
+    scope {
+        while total < 3 {
+            total += 1
+            spawn bump(ref total)
+        }
+    }
+}
