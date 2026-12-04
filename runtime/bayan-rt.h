@@ -112,7 +112,8 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
-/* Ends a handler: runs the next one, then `Panic.onPanic`, then prints the trace and aborts. */
+/* Ends a handler: runs the next one of the running fiber's chain, then `Panic.onPanic`, then prints the trace, kills
+ * every live streamed child's tree (byn_kill_all_children) and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */

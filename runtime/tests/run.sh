@@ -420,6 +420,17 @@ ok
 "
 fi
 
+# child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
+# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first.
+if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
+else
+    check child-abort "panic aborted:yes trees-gone:yes out:B-handler hook panic: boom|
+handler-panic aborted:yes trees-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
+oom aborted:yes trees-gone:yes out:B-handler hook panic: out of memory|
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

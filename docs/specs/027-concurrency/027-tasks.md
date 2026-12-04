@@ -443,7 +443,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   pipes on the port, `TerminateJobObject` on drop; `windows-latest` passes every `child-*` case — after: T28, T116
 
 ## Abort path (plan T14)
-- [ ] T124 Kill children on abort — files: `runtime/bayan-rt.c` (lines 70, 95, 112, 127) — covers: R10, R12c — done
+- [x] T124 Kill children on abort — files: `runtime/bayan-rt.c` (lines 70, 95, 112, 127) — covers: R10, R12c — done
   when: `defer panicking` and `Panic.handler` are per fiber; an allocation-free `byn_kill_all_children()` runs before
   both `abort()` sites; T125 passes — after: T116
 - [ ] T125 Abort cases — files: `tests/cases/run/panic-kills-children.{byn,stdout,stderr,exitcode}` (new),
