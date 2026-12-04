@@ -1775,3 +1775,14 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 T42 follow-up (review rv-027-t41 LOW): the conservative charge rejects forwarding functions (a `move` Child handed straight to another owner) under BYN6005; narrow it when ownership transfer is tracked.
 - 027 T42 follow-up (review rv-027-t41 LOW): the T41 sink covers every `Io.start` argument, `directory:` and `env:` included; no case tests those two.
 - 027 (found landing T41, 2026-12-04): `run/string-from-invalid` and `run/utf8-decode` panic "no switch arm matched" (exit 134) on docs/027-t24-fiber-inventory before the T41 merge too; likely the T32 error-detail change (see the `detailVariants` line above). Trace and fix before 027 lands on dev.
+- LOW (027 runtime (Neon review 2026-12-04)): Windows cached fiber reuse (bayan-rt.c ~5004-5024) does not zero `timer`/`chan`/`chan_wait`, so a reused fiber can carry a stale timer index, channel pointer or parked-sender link into its next run.
+- LOW (027 runtime (Neon review 2026-12-04), phase 2): the fiber cache and the `_Thread_local` loop arrays (pfds, waits, children) are never freed on thread exit.
+- LOW (027 runtime (Neon review 2026-12-04)): `byn_sched_child_register` has no unregister path (bayan-rt.c ~5426; T110 stream), so a reaped child keeps its slot until the last child is waited out.
+- LOW (027 runtime (Neon review 2026-12-04)): `byn_channel_open` leaks `ch` when the `slots` allocation fails (bayan-rt.c ~6024); the panic path frees neither.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-switch.c:110 checks the rounding mode only after the up/down switch; a restore check on the return path is missing.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-sched.c:88 sets a panic handler in fiber B but never checks it is cleared when that fiber ends.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-iocp.c:295 bounds the stack cache only over 20 one-shot fibers, not across the cache's full cap.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-scope.c:327 waitpid after byn_sched_child_register; the loop may already have reaped the child, and the result is unchecked.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-deadline.c:159 (f) early-exit disarm path is untested.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-cancel-cell.c:232 (d) twice-nested leaves a second attach after a nested exit untested.
+- LOW (027 runtime (Neon review 2026-12-04)): fiber-channel.c has no case for a send/receive entered with a pending cancel.

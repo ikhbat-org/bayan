@@ -5414,6 +5414,10 @@ uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
     byn_sched_check("descriptor wait outside a scheduled fiber");
     *ready = 0;
     if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (fd < 0) { /* poll(2) ignores negative descriptors, so waiting would park forever */
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
     byn_loop_grow();
     short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
     byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fd, .events = ev};
@@ -5654,6 +5658,18 @@ static bool byn_loop_associate(HANDLE h) {
     return GetLastError() == ERROR_INVALID_PARAMETER;
 }
 
+/* The CRT's invalid-parameter handler aborts by default, and _get_osfhandle hands a rejected descriptor — in UCRT a
+ * closed in-range one included — to it. A no-op handler installed around the call turns such a call into an
+ * INVALID_HANDLE_VALUE return, which byn_sched_wait_fd reports as BYN_WAIT_ERR. */
+static void byn_rt_noop_invalid_parameter(const wchar_t* expression, const wchar_t* function, const wchar_t* file,
+                                          unsigned int line, uintptr_t reserved) {
+    (void)expression;
+    (void)function;
+    (void)file;
+    (void)line;
+    (void)reserved;
+}
+
 /* fd is a C runtime descriptor; its handle is waited on with a zero-byte overlapped ReadFile, whose packet comes when
  * data is there (BYN_WAIT_READ), at end of stream (BYN_WAIT_HUP) or on an error (BYN_WAIT_ERR). A pipe has no such
  * scheme for writing: a wait without BYN_WAIT_READ, or on a handle that cannot be associated, returns BYN_WAIT_ERR
@@ -5662,7 +5678,13 @@ uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
     byn_sched_check("descriptor wait outside a scheduled fiber");
     *ready = 0;
     if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (fd < 0 || fd >= _getmaxstdio()) { /* out-of-range descriptors are rejected up front; closed in-range ones are caught below */
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
+    _invalid_parameter_handler prev = _set_invalid_parameter_handler(byn_rt_noop_invalid_parameter);
     HANDLE h = (HANDLE)_get_osfhandle(fd);
+    _set_invalid_parameter_handler(prev);
     if (!(events & BYN_WAIT_READ) || h == INVALID_HANDLE_VALUE || !byn_loop_associate(h)) {
         *ready = BYN_WAIT_ERR;
         return 0;
@@ -5853,7 +5875,7 @@ static void byn_scope_child_main(void* p) {
     if (c->next) c->next->prev = c->prev;
     free(c);
     s->live--;
-    if (st != 0 && st != BYN_STATUS_CANCELED && s->failure == 0) {
+    if (st != 0 && st != BYN_STATUS_CANCELED && !s->canceled && s->failure == 0) {
         s->failure = st;
         s->payload = payload;
         byn_scope_cancel(s);
@@ -6134,6 +6156,7 @@ void byn_channel_sender_drop(byn_channel* ch) {
 void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item)) {
     if (ch->receiver_gone) byn_panic("channel receiver dropped twice", NULL, 0);
     ch->receiver_gone = true;
+    ch->senders++; /* hold the channel alive: an item's destructor may drop the last sender and free ch */
     for (; ch->count > 0; ch->count--) {
         if (byn_drop_item) byn_drop_item(ch->slots + ch->head * ch->size);
         ch->head = (ch->head + 1) % ch->capacity;
@@ -6145,6 +6168,7 @@ void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item
         w->f->chan_wait = NULL;
         byn_sched_push(w->f);
     }
+    ch->senders--;
     byn_channel_free_if_unused(ch);
 }
 
