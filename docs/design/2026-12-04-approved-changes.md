@@ -25,10 +25,31 @@ let n = readLine(max: 4096)     // label fixed at the declaration
 The label is a particle when one fits the parameter's role, otherwise the parameter's own name, and BYN5006 no longer reports a missing particle (Q1312).
 
 ## L5a: `const` in the §11 table
-Before: `const N: i32` in the table, and the compiler says `BYN1043: i32 N is an input form; write const N: i32` for `const i32 N = 3`. After (per spec, compiler not changed yet): `const i32 N` is the form, as in every other declaration.
+**Before**
+```
+const i32 N = 3
+```
+Output: `error BYN1043: i32 N is an input form; write const N: i32`. The §11 table wrote `const N: i32`.
+
+**After** (per spec, compiler not changed yet)
+```
+const i32 N = 3
+```
+The §11 table writes `const i32 N`, type first like every other declaration.
 
 ## L5b: module-scope `private`
-Before: §4.1 did not say what `private` means at module scope. After: it is "file-private".
+**Before**
+```
+private i64 iftarCount() { return 3 }
+
+void main() {
+    print($"{iftarCount()}")
+}
+```
+Output: `3`. §4.1 did not say what `private` means at module scope.
+
+**After** (per spec, compiler not changed yet)
+Same program, same output. §4.1 calls module-scope `private` "file-private": another file of the module cannot use `iftarCount`.
 
 ## L5c: your module wins over `core`
 **Before**
@@ -45,10 +66,42 @@ Output: `error BYN2114: Symbol is not a struct` (the compiler uses `core`'s `Sym
 The program compiles with its own `Symbol` and the warning BYN2834 at the declaration. String literals still make `core.Symbol`, and diagnostics print `core.Symbol`.
 
 ## L5d: `void cancel(this)`
-Before: `public void cancel(this);` and `Sender<T> share(this)` in the 027 plan. After: `void cancel()` and `Sender<T> share()`. The spec never had the example.
+**Before**
+```
+struct Task {
+    i64 id
+
+    void cancel(this) {
+        print("cancelled")
+    }
+}
+```
+Output: `error BYN1061: this without a state is the default receiver`. The 027 plan wrote `public void cancel(this);` and `Sender<T> share(this)`.
+
+**After** (per spec, compiler not changed yet)
+```
+struct Task {
+    i64 id
+
+    void cancel() {
+        print("cancelled")
+    }
+}
+```
+The plan writes `void cancel()` and `Sender<T> share()`. The spec itself never had the example.
 
 ## L5e: the §1 line about C#
-Before: "A zero-allocation subset of C# is valid Bayan." After: the line is gone.
+**Before**
+```
+§1: A zero-allocation subset of C# is valid Bayan.
+```
+Not a program, so no compiler output.
+
+**After** (per spec, compiler not changed yet)
+```
+§1: (line deleted)
+```
+Bayān is described by its own rules only.
 
 ## L6: lambda parameters are names only
 **Before**
@@ -102,14 +155,30 @@ Output: `error BYN1061: this without a state is the default receiver`.
 The example is written `public List<Token> sorted()`. BYN5001 (`-ed`) is a lint for public package API only (Q1319).
 
 ## L11: shadow warning and namespace structs
-**Before**
+**Before** (namespace struct)
 ```
-let j = Utf8 {}
+struct Json {
+    static i64 one() { return 1 }
+}
+
+let j = Json {}
 ```
-Output: `error BYN2002: unknown type Utf8` (the compiler has no construction check for namespace structs).
+Output: builds and runs (`built`; plus an unrelated BYN5014 warning on `one`).
+
+**Before** (shadow)
+```
+import std.regex
+
+struct Regex {
+    i64 id
+}
+
+let r = Regex { id: 1 }
+```
+Output: `1`, no warning.
 
 **After** (per spec, compiler not changed yet)
-`Json {}` and `Json()` are BYN2836. A same-module type with the name of a bare imported type draws the warning BYN2835. `as` against unit suffixes is held.
+`Json {}` and `Json()` are BYN2836. The `struct Regex` declaration draws the warning BYN2835 naming the import, and `regex.Regex` still reaches the imported type. `as` against unit suffixes is held.
 
 ## L13: prose translation is post-1.0
 Before: §22 had no timing and the roadmap had no row. After: §22 is "(post-1.0)", the roadmap has row 11 and the milestones line says the same.
