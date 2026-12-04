@@ -1957,17 +1957,18 @@ struct SpawnBorrow {
     TextSpan at
 }
 
-/// The end of the innermost `scope` body around `at`, or -1.
-i64 spawnScopeEnd(in Ctx c, at i64 position) {
-    var end: i64 = -1
+/// The start of the innermost `scope` body of `file` around `position`, or -1; its end is `c.scopeBodies[declKey(file, at: start)]`.
+i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
+    var found: i64 = -1
     var size: i64 = -1
-    for (start, stop) in c.scopeBodies {
-        if start <= position && position < stop && (size == -1 || stop - start < size) {
-            end = stop
+    for (key, stop) in c.scopeBodies {
+        let start = key & 4294967295
+        if key >> 32 == file && start <= position && position < stop && (size == -1 || stop - start < size) {
+            found = start
             size = stop - start
         }
     }
-    return end
+    return found
 }
 
 const spawnBorrowHelp: string = "finish with the task first by ending its `scope`, or give the task its own copy"
@@ -1986,11 +1987,12 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     var moveAt: Map<i64, LocalId> = []
     var declared: Map<LocalId, i64> = []
     var blocks = List<TextSpan>()
+    var loops = List<TextSpan>()
     for node in nodes {
         let k = boundKind(node)
         let i = boundIndex(node)
         if k == .call {
-            if c.spawnCalls.contains(nodeSpan(in c, for: node).start) {
+            if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start)) {
                 spawns.append(node)
                 spans.append(nodeSpan(in c, for: node))
             }
@@ -2023,6 +2025,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
             blocks.append(nodeSpan(in c, for: node))
+        } else if k == .whileStmt || k == .forStmt {
+            loops.append(nodeSpan(in c, for: node))
         }
     }
     // What the body modifies or moves structurally (`items.append(1)`, a write through a `ref` argument).
@@ -2036,8 +2040,18 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     for si in 0..spawns.length {
         let call = spawns[si]
         let span = spans[si]
-        let end = spawnScopeEnd(in c, at: span.start)
-        continue if end == -1
+        let scopeStart = spawnScopeStart(in c, for: r.source, at: span.start)
+        continue if scopeStart == -1
+        let end = c.scopeBodies[declKey(r.source, at: scopeStart)]
+        // The outermost loop of the scope body around the spawn: each iteration spawns another sibling (R2).
+        var loopStart: i64 = -1
+        var loopEnd: i64 = -1
+        for lp in loops {
+            if lp.start >= scopeStart && lp.start <= span.start && span.end <= lp.end && (loopStart == -1 || lp.start < loopStart) {
+                loopStart = lp.start
+                loopEnd = lp.end
+            }
+        }
         let i = boundIndex(call)
         let fn = c.bCalls[i].function
         var borrows = List<SpawnBorrow>()
@@ -2084,10 +2098,26 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     )
                 }
             }
+            let inLoop = loopStart != -1 && !(declared.contains(borrow.local) && loopStart <= declared[borrow.local] && declared[borrow.local] < loopEnd)
+            if inLoop && borrow.exclusive {
+                // The next iteration's task borrows the same local while this one still holds it.
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: .usedWhileFiberBorrows,
+                    at: borrow.at,
+                    by: (name, c.functions[fn].name, "", "", ""),
+                    label: "the task of an earlier iteration holds `ref` to it",
+                    help: spawnBorrowHelp,
+                )
+            }
             for node in nodes {
                 continue if boundKind(node) != .local || c.bLocals[boundIndex(node)].local != borrow.local
                 let at = nodeSpan(in c, for: node)
-                continue if at.start < span.end || at.start >= end
+                let after = at.start >= span.end && at.start < end
+                let inOwnCall = span.start <= at.start && at.start < span.end
+                let sameLoop = inLoop && !inOwnCall && loopStart <= at.start && at.start < loopEnd
+                continue if !after && !sameLoop
                 // Inside another spawned call: a sibling.
                 var sibling = false
                 for sj in 0..spans.length {
