@@ -1,0 +1,15 @@
+error BYN3217: `Span<i64>` holds a borrowed reference and cannot be a channel item
+
+  2 │     let a = Channel<Span<i64>>.open(capacity: 1)
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this channel's items may hold a borrowed
+    │                                                  reference
+    │
+  help: send an owned value: copy the data into an owned type first
+
+error BYN3217: `ReadOnlySpan<u8>` holds a borrowed reference and cannot be a channel item
+
+  3 │     let b = Channel<ReadOnlySpan<u8>>.open(capacity: 1)
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this channel's items may hold a
+    │                                                         borrowed reference
+    │
+  help: send an owned value: copy the data into an owned type first
