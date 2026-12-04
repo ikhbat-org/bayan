@@ -211,7 +211,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   the help line — after: T50
 - [ ] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
   done when: BYN3002 or BYN3003 — after: T50
-- [ ] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
+- [x] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
   `tests/cases/diag/scope-cancel-definite-assignment.{byn,diag}` (new) — covers: R2, R6b — done when: assignment
   flows out of `scope { }`, not out of `scope(cancel:) { }` — after: T38
 
