@@ -284,7 +284,14 @@ semantics.Ctx t5Compile(
     semantics.t26Report(in o26, by: in symbols, for: ref c, to: ref reported)
     ok = !t5HasErrors(in c)
     if styleLints && ok {
-        ok = semantics.t26StyleLints(o26, by: symbols, for: c, to: ref reported)
+        let full = Path.fullPath(o.path)
+        ok = semantics.t26StyleLints(
+            o26,
+            by: symbols,
+            for: c,
+            to: ref reported,
+            qualifiedDir: t5DirectoryExists(full) ? full : Path.directoryName(full),
+        )
     }
     return c
 }

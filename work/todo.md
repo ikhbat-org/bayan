@@ -1765,3 +1765,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - Plan 027 follow-up (pre-existing parser gap): the 3-segment qualified pattern `case regex.RegexError.syntax(...)` does not parse; the bare `case RegexError.syntax(...)` works since plan 027.
 - Plan 027 follow-up: bayan-lsp does not index std, so bare std types (`Regex`, `Json`) get no hover/definition/completion
 - Plan 027 follow-up (LSP review LOW): `modulePath` in `editors/language-server/src/workspace/workspace.byn` takes the last `/src/` in the absolute path, while the compiler counts from the package root's `src` (`src/driver/build.byn`); a nested `src/a/src/b` or a workspace under `~/src/proj/` gets the wrong module name.
+- Plan 027 follow-up: single-file `bayan check <file>` reads only `imports.qualified` from the nearest `package.byn`; its other manifest lints (e.g. BYN1072, shown as `note`) still use the defaults (pre-existing).

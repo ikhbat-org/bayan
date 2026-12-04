@@ -1,6 +1,8 @@
 // Plan 027: BYN1085 (`imports.qualified`) is opt-in, so `typedFixes` qualifies a bare imported type only where the
 // package's `lints` turns the lint on.
 
+import semantics
+
 test "plan 027: typedFixes qualifies a bare imported type only when the package turns imports.qualified on" {
     let root = Path.combine(Path.combine(Path.fullPath("tmp"), "p027-fix"), "pkg")
     deleteWorkDir(root)
@@ -15,5 +17,40 @@ test "plan 027: typedFixes qualifies a bare imported type only when the package 
     let fixes = typedFixes(dir) catch List<T9PathFix>()
     assert fixes.length == 1
     assert fixes[0].fix.replacement == "shapes.Box"
+    deleteWorkDir(root)
+}
+
+test "plan 027: check on a single file reports BYN1085 as `fix` on it would apply it" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "p027-check"), "pkg")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "src/app/main.byn", as: "import std.path\n\nvoid main() {\n    let ok = Glob.matches(\"a\", for: \"b\")\n    print(ok ? \"y\" : \"n\")\n}\n")
+    let file = Path.combine(Path.combine(Path.combine(root, "src"), "app"), "main.byn")
+    let symbols = t19Symbols(in DStyle {})
+    for on in [false, true] {
+        let lints = on ? "\n    style: Style {\n        lints: [\"imports.qualified\": .warning],\n    },\n" : ""
+        goldenWrite(root, for: "package.byn", as: $"Package {{\n    name: \"local/p\",\n    version: \"0.1.0\",\n{lints}}}\n")
+        var reported = List<semantics.T26Reported>()
+        var ok = false
+        let _ = t5Compile(in T5Options { path: file }, by: in symbols, to: ref reported, through: ref ok, styleLints: true)
+        var found = false
+        for r in reported {
+            if r.code == "BYN1085" {
+                found = r.isWarning
+            }
+        }
+        assert found == on
+    }
+    deleteWorkDir(root)
+}
+
+test "plan 027: typedFixes leaves a bare imported type alone where a value named like its alias is in scope" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "p027-shadow"), "pkg")
+    deleteWorkDir(root)
+    let on = "Package {\n    name: \"local/p\",\n    version: \"0.1.0\",\n\n    style: Style {\n        lints: [\"imports.qualified\": .warning],\n    },\n}\n"
+    goldenWrite(root, for: "package.byn", as: on)
+    let main = "import std.path\n\nbool check(string path) => Glob.matches(\"a\", for: path)\nvoid main() {\n    let ok = Glob.matches(\"a\", for: \"b\")\n    print(ok ? \"y\" : \"n\")\n}\n"
+    goldenWrite(root, for: "src/app/main.byn", as: main)
+    let fixes = typedFixes(Path.combine(Path.combine(root, "src"), "app")) catch List<T9PathFix>()
+    assert fixes.length == 1
     deleteWorkDir(root)
 }

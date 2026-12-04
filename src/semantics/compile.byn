@@ -420,13 +420,15 @@ string styleLintName(string code) => code switch {
 
 /// Compilation.cs: StyleLintsAt, the style lints at the severity of `manifest`'s `lints` (the defaults without one): `.none`
 /// drops a lint, `.suggestion` is a note.
-public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest) uses alloc {
+public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? qualified = null) uses alloc {
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
         var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
+        } else if name == "imports.qualified" && (qualified is { } set) {
+            severity = set
         }
         var copy = t10CopyDiag(in d)
         switch severity {

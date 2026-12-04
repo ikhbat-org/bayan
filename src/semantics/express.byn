@@ -1596,6 +1596,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
     if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()
         path.append(n.name)
+        c.bareLintOff = bareAliasShadowed(ref b, through: ref c, by: name)
         let t = resolveType(
             ref b,
             through: ref c,
@@ -1603,6 +1604,9 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 Owned(NamedType { span: n.span, path: move path, args: List<parser.TypeSyntax>() }),
             ),
         )
+        c.bareLintOff = false
+        // An ambiguous name was reported by the resolver; no member error follows on the unresolved type.
+        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax) if isError(t)
         return recordSyntaxNode(
             ref c,
             for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: t }),

@@ -774,17 +774,28 @@ public List<string> bareImportsOf(Ctx c, from FileId file, by string name) uses 
 
 /// The type `text` at `name` names through the plain imports of `file` when exactly one of them exports it (plan 027), with
 /// its BYN1085; null for none or several, which the type resolver reports.
-public Type? bareImportedType(ref Ctx c, from FileId file, at TextSpan name, by string text) uses alloc {
-    let hits = bareImportsOf(c, from: file, by: text)
+public Type? bareImportedType(ref Binder b, through ref Ctx c, at TextSpan name, by string text) uses alloc {
+    let hits = bareImportsOf(c, from: b.file, by: text)
     return null if hits.length != 1
-    t8LintBareImport(ref c, from: file, at: name, by: text, as: hits[0])
-    return lookup(in c, for: c.files[file].imports[hits[0]], by: text)
+    if !bareAliasShadowed(ref b, through: ref c, by: text) {
+        t8LintBareImport(ref c, from: b.file, at: name, by: text, as: hits[0])
+    }
+    return lookup(in c, for: c.files[b.file].imports[hits[0]], by: text)
+}
+
+/// Whether the single plain import exporting `text` has an alias that a local, parameter or member of `this` also names at
+/// the binder's position; `alias.T` then reads the value, so the qualified spelling is not writable and BYN1085 is withheld.
+public bool bareAliasShadowed(ref Binder b, through ref Ctx c, by string text) uses alloc {
+    let hits = bareImportsOf(c, from: b.file, by: text)
+    return false if hits.length != 1
+    return true if t15Lookup(ref b, for: hits[0]) != -1
+    return b.thisType != -1 && lookupMember(ref c, for: b.thisType, by: hits[0]).kind != .none
 }
 
 /// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
 /// std file has none.
 void t8LintBareImport(ref Ctx c, from FileId file, at TextSpan name, by string text, as string alias) {
-    return if c.quiet || c.modules[c.files[file].module].directory.startsWith("<std>/")
+    return if c.quiet || c.bareLintOff || c.modules[c.files[file].module].directory.startsWith("<std>/")
     for d in c.styleLints {
         return if d.code == "BYN1085" && d.file == file && d.span.start == name.start
     }

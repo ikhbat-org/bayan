@@ -349,6 +349,8 @@ public struct Ctx {
     public i64                 sink         = -1
     /// Whether diagnostics are dropped rather than kept (the C# `_quiet`).
     public bool                quiet        = false
+    /// Whether BYN1085 is withheld because a value named like the import's alias is in scope at the use.
+    public bool                bareLintOff  = false
     /// A library has no `main`, so none is required.
     public bool                library      = false
     /// The package's `capabilities`, the upper bound on its effects (§13); null for no bound.
