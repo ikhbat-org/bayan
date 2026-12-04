@@ -15,16 +15,6 @@ struct TypeResolver {
     Map<string, Type> typeArgs = []
 }
 
-/// Whether `file` sees `Uptime` (spec 028 D-U1): it imports `std.time`, or it is one of `std.time`'s own files.
-public bool importsStdTime(ref Ctx c, from FileId file) {
-    let own = c.files[file].module
-    return true if own != -1 && c.modules[own].directory == "<std>/time"
-    for (_, m) in c.files[file].imports {
-        return true if c.modules[m].directory == "<std>/time"
-    }
-    return false
-}
-
 // ── Aliases as types (Q555) ──────────────────────────────────────────────────
 
 const t8AliasKind: i64 = 25
@@ -421,10 +411,6 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.time)
         }
-        if text == "Uptime" && importsStdTime(ref c, from: r.file) {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.uptime)
-        }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
         if text == "ValidationError" {
@@ -458,6 +444,33 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
         if builtin >= 0 {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return interfaceTypeOf(builtin)
+        }
+        // A `public` type of a plainly imported module, last (plan 027): two such modules make the bare name ambiguous.
+        let imported = bareImportsOf(in c, from: r.file, by: text)
+        if imported.length == 1 {
+            let m = c.files[r.file].imports[imported[0]]
+            t8LintBareImport(ref c, through: in r, at: name, by: text, from: imported[0])
+            let t = expand(ref c, through: in r, for: lookup(in c, for: m, by: text) ?? errorType())
+            return construct(ref c, through: in r, for: in n, by: t, at: name)
+        }
+        if imported.length > 1 {
+            var modules = StrBuf()
+            var spellings = StrBuf()
+            for i in 0..imported.length {
+                let joiner = i == 0 ? "" : i == imported.length - 1 ? " and " : ", "
+                let spellingJoiner = i == 0 ? "" : i == imported.length - 1 ? " or " : ", "
+                modules.append($"{joiner}`{c.modules[c.files[r.file].imports[imported[i]]].name}`")
+                spellings.append($"{spellingJoiner}`{imported[i]}.{text}`")
+            }
+            report(
+                ref c,
+                for: .ambiguousImportedType,
+                from: r.file,
+                at: name,
+                by: (text, $"{modules.finish()}", "", "", ""),
+                help: $"write {spellings.finish()}",
+            )
+            return errorType()
         }
         let suggestion = suggestType(ref c, through: in r, for: text)
         var help = ""
@@ -746,7 +759,42 @@ Type resolveAssociated(ref Ctx c, through in TypeResolver r, for in parser.Named
 
 Type? lookup(in Ctx c, for ModId module, by string name) => c.modules[module].types.tryGet(at: name)
 
-void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan name) {
+/// The plain imports of `file` (plan 027) whose module itself declares a `public` type `name`, as their `imports` keys in
+/// import order. A bare `name` that is no type parameter, own-module or core type resolves through these.
+public List<string> bareImportsOf(in Ctx c, from FileId file, by string name) uses alloc {
+    var found = List<string>()
+    for alias in c.files[file].plainImports {
+        let t = lookup(in c, for: c.files[file].imports[alias], by: name)
+        if t is not null && t8AccessOf(in c, for: t) == .publicKeyword {
+            found.append(alias)
+        }
+    }
+    return found
+}
+
+/// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
+/// std file has none.
+void t8LintBareImport(ref Ctx c, through in TypeResolver r, at TextSpan name, by string text, from string alias) {
+    return if c.quiet || c.modules[c.files[r.file].module].directory.startsWith("<std>/")
+    for d in c.styleLints {
+        return if d.code == "BYN1085" && d.file == r.file && d.span.start == name.start
+    }
+    let qualified = $"{alias}.{text}"
+    let module = c.modules[c.files[r.file].imports[alias]].name
+    c.styleLints.append(Diag {
+        code: codeText(.importsQualified),
+        file: r.file,
+        span: name,
+        message: format(messageFormat(.importsQualified), by: (text, module, qualified, "", "")),
+        hasFix: true,
+        fixSpan: name,
+        fixReplacement: qualified,
+        related: List<Related>(),
+    })
+}
+
+/// The declared access of `t`; a builtin type is `public`.
+Accessibility t8AccessOf(in Ctx c, for Type t) {
     var access: Accessibility = .publicKeyword
     if t8IsAlias(t) {
         access = accessOf(u16(c.aliases[typeIndex(t)].modifiers))
@@ -761,7 +809,11 @@ void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan 
             default: access = .publicKeyword
         }
     }
-    if access != .publicKeyword {
+    return access
+}
+
+void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan name) {
+    if t8AccessOf(in c, for: t) != .publicKeyword {
         let text = t8Text(in c, from: r.file, at: name)
         report(
             ref c,

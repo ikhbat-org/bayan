@@ -1,0 +1,7 @@
+struct Secret {
+    i64 n
+}
+
+public struct Open {
+    public i64 n
+}
