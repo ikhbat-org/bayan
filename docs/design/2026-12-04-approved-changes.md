@@ -430,7 +430,7 @@ Why it was an error before: round 3 (O15) listed BYN5001 among the pattern rules
 ## L11: shadow warning and namespace structs
 
 **Before** (1)
-```c#
+```
 struct Json {
     static i64 one() { return 1 }
 }
@@ -707,3 +707,10 @@ Before: milestones print `bayan <version> (selfhost)`, and Q114 is open. After: 
 ## Handled on other branches
 - N1–N4 (if-let narrowing).
 - L15–L19, R5-1, R5-4 and Q1311 (027, concurrency).
+
+## Owner answers, 2026-12-04 evening
+
+- **L11:** BYN2835 names the import the hidden type came from: "`Regex` hides `regex.Regex` (from `import std.regex`)". The source spelling stays `regex.Regex`; `std.regex.Regex` is not used, since it is not what the user types. Compiler change on its own branch, with a `diag/` case.
+- **L20:** option (a). The effect names stay short and are a documented exemption to "No abbreviations" (spec §5.2).
+- **Doc nits:** the `c#` fence label in L11 Before and the spec §3.10 "C# mapping" table are removed.
+- **L22 binding order:** open. The owner leans to type first for locals (`var List<i64> guests = [3, 1, 2]`, `for Item item in items`), with `let`/`var`/`const` as modifiers; Neon raised the split in `docs/audits/neon-response-2.md` #5. A before/after sheet comes first; the earliest slot is after 0.4.4 (3204 typed `let`/`var` and 79 typed `for` in 908 `.byn` files on dev).
