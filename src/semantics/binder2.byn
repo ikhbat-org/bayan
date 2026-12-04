@@ -479,7 +479,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.stateFacts = move saved
             return bound
         case .scopeStmt(let sc):
-            // T37: the options bind here, and `limit:` below 1 is BYN6011.
+            // T38: the options bind here, and `limit:` below 1 is BYN6011.
             b.scopeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in sc.value.body)
             b.scopeDepth -= 1
