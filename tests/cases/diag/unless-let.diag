@@ -1,0 +1,6 @@
+error BYN1087: `unless let` is not Bayān; bind with `if let` or `?? return`
+
+  3 │ unless let guest = findGuest("Bilal") {
+    │ ^^^^^^^^^^
+    │
+  help: write `if let x = … { … } else { … }`, or `let x = … ?? return` when a miss leaves

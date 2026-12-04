@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1009
+cases	diag	1012
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14452,9 +14452,11 @@ file	daced51d2039b987d55a3780882e215f84f81886	tests/cases/diag/grammar-dictionar
 file	bf7d630f8323d7664ecb64f9f69bab07f84bed92	tests/cases/diag/grammar-forms-class/main.diag
 file	a7d9dfc466c54699610b2dcbc37d38fa792210f8	tests/cases/diag/hashmap-not-supported.diag
 file	4ea1f271f6fc412caac20644c780bc84eabc745f	tests/cases/diag/hashmap-type-argument-count.diag
+file	8e7209f13b72ea243578bc4d6f5784296d129fbe	tests/cases/diag/if-let-and-or.diag
 file	9c209f031a974627ecb552bcb13592477767aba7	tests/cases/diag/if-let-name-after.diag
 file	db468d6e25c88734abdaa6e131aafbc35c7cda79	tests/cases/diag/if-let-name-in-else.diag
 file	39383a7d1a59be04162b8cf688e8f93bfbc9a70f	tests/cases/diag/if-let-not-optional.diag
+file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
 file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
@@ -15156,6 +15158,7 @@ file	8814def08f115286df8b0dcc334aba58d8a323d8	tests/cases/diag/unknown-union-var
 file	23263920316b86dd74fb055d840b166bfff325e0	tests/cases/diag/unknown-variant.diag
 file	11049d07bffcce8da4e348a867f17393cea3c9c7	tests/cases/diag/unknown-word.diag
 file	3bad01ffe063c9a46e2e3bcba0edc733fff3c657	tests/cases/diag/unless-else.diag
+file	b2506d21cd6687a13448c36ad6106615c8a2b151	tests/cases/diag/unless-let.diag
 file	d387fea929fb59b0b6f20ebf2b5556a16c4ca73c	tests/cases/diag/unless-negated.diag
 file	635696b4fd8e11e540b72bd7b56f1f0235176a46	tests/cases/diag/unless-not-else-braceless-fix.diag
 file	035543cc9d906ea03576a779d58f4df617b31919	tests/cases/diag/unless-parenthesized.diag
