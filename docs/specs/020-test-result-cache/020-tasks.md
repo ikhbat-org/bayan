@@ -42,4 +42,4 @@ T1 is a go/no-go gate: nothing from T2 on starts until its numbers are reported 
 - [x] T28 prove L070 via /prove — after: T4, T27 — done when: `laws-check.js --run` holds.
 - [x] T29 enact L071 environment allow-list — after: T18 — done when: the user sets `status: enacted`.
 - [x] T30 prove L071 via /prove — after: T9, T13, T29 — done when: `laws-check.js --run` holds.
-- [ ] T31 Handoff and changelog — files: docs/bayan-milestones.md, CHANGELOG.md — covers: R23, R25 (how to switch on, read, clear, act on a failed night) — after: T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30 — done when: handoff section and `[Unreleased]` entry written.
+- [x] T31 Handoff and changelog — files: docs/bayan-milestones.md, CHANGELOG.md — covers: R23, R25 (how to switch on, read, clear, act on a failed night) — after: T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30 — done when: handoff section and `[Unreleased]` entry written.
