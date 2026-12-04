@@ -5,7 +5,8 @@
 // Programs. Each is built from this checkout's src/ with `$BAYAN_EXE build --mode fast --package <src>` (`BAYAN_CACHE` tmp/cache) once and
 // kept in tmp/golden-programs/<key>, `key` the SHA-256 of the driver's bytes, the package sources it reads and the program's own changes, so
 // every case of a run (and the next run, until the driver or a source changes) reuses it; a build first removes the staging directories
-// older than a day and the entries unused for more than 3 days (`goldenProgramsSweep`). A build that fails is kept as a `failed` file and
+// older than a day and the entries unused for more than 3 days (`goldenProgramsSweep`). tmp/cache, tmp/golden-programs and tmp/p are under
+// `goldenScratchRoot` (`$BAYAN_SCRATCH_DIR` when set, spec 020 T13a). A build that fails is kept as a `failed` file and
 // reported by each case that needs it. The generated `main` sources the C# held as string constants are in tests/cases/programs (the cases
 // directory's `programs/` first); a row whose program file is missing fails naming it.
 //
@@ -187,7 +188,7 @@ string goldenProgram(
             key.append($"{f}\0")
         }
     }
-    let root = Path.combine(Path.fullPath("tmp"), "golden-programs")
+    let root = Path.combine(goldenScratchRoot(), "golden-programs")
     let final = Path.combine(root, t9Hash(key.finish()))
     // `prog.exe` on Windows (Targets.cs:30 `ExecutableName`): CreateProcess adds `.exe` to a name without one (T17e)
     let name = targetExecutableName("prog", for: host ?? t5HostTarget())
@@ -1898,9 +1899,9 @@ void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through 
 /// The scratch directory of the case `<cls>/<name>` (spec 019 T41b): tmp/p/ and the first 8 hex digits of the SHA-256 of `<cls>_<name>`,
 /// short so that `<repo>` read as it keeps a case's Windows command line under 32,767 characters (the test "every exported case's command
 /// line ...").
-string goldenProgramScratch(string cls, for string name) uses alloc, fs {
+string goldenProgramScratch(string cls, for string name) uses alloc, env, fs {
     let hash = t9Hash($"{cls}_{name}")
-    return Path.combine(Path.combine(Path.fullPath("tmp"), "p"), $"{hash[0..8]}")
+    return Path.combine(Path.combine(goldenScratchRoot(), "p"), $"{hash[0..8]}")
 }
 
 /// `scratch` claimed for the case `key` through the file `<scratch>.case` holding its name: empty when it is the case's, else the other
@@ -2840,6 +2841,36 @@ test "a program built for windows-x64 is built, kept and found again as prog.exe
     assert(builds.length == 1 && Path.fileName(builds[0]) == "prog.exe")
 }
 
+test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and the program runs in it with its BAYAN_CACHE there (020 T13a)" {
+    let root = goldenPrebuildRoot("scratch")
+    let tokens = "1:1 Identifier `a`\n"
+    goldenWrite(root, for: "tokens", as: tokens)
+    let exe = goldenPrebuildFake(
+        root,
+        as: $"printf '%s\\n%s\\n' \"$BAYAN_CACHE\" \"$PWD\" > '{root}/seen'\ncat '{Path.combine(root, "tokens")}'",
+        for: "0",
+    )
+    goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
+    let scratch = Path.combine(root, "scratch")
+    var env = goldenEnv()
+    env["BAYAN_SCRATCH_DIR"] = scratch
+    var failure = ""
+    let o = goldenChild(
+        exe,
+        by: in ["test", Path.combine(root, "cases")],
+        at: Path.fullPath("."),
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
+    let builds = goldenPrebuildBuilds(root)
+    let seen = goldenLf(Io.readText(Path.combine(root, "seen")) catch "-")
+    goldenPrebuildClean(root)
+    assert(o.exitCode == 0)
+    assert(builds.length == 1 && Path.directoryName(builds[0]) == Path.combine(scratch, "golden-programs"))
+    assert(seen.startsWith($"{Path.combine(scratch, "cache")}\n{Path.combine(scratch, "p")}/"))
+}
+
 test "an exported case whose program prints 1 MiB compares every byte: it passes, and fails naming the line when one byte past 64 KiB differs" {
     let root = goldenPrebuildRoot("big")
     var text = StrBuf()
@@ -3067,7 +3098,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
     let _ = Io.run("chmod", mode.span) catch { panic($"cannot make {copy} executable") }
     goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
     let dir = Path.combine(root, "cases/lex/SelfhostLexerTests/LexGolden-1")
-    let programs = Path.combine(Path.fullPath("tmp"), "golden-programs")
+    let programs = Path.combine(goldenScratchRoot(), "golden-programs")
     let old = Path.combine(programs, $"{Path.fileName(root)}.1")
     let young = Path.combine(programs, $"{Path.fileName(root)}.2")
     for stage in [old, young] {
@@ -3103,7 +3134,7 @@ test "a build removes the program entries unused for more than 3 days: one reuse
     let first = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
     let built = goldenPrebuildBuilds(root)
     let used = built.length == 1 ? built[0] : ""
-    let programs = Path.combine(Path.fullPath("tmp"), "golden-programs")
+    let programs = Path.combine(goldenScratchRoot(), "golden-programs")
     let fresh = Path.combine(programs, $"{Path.fileName(root)}-fresh")
     let aged = Path.combine(programs, $"{Path.fileName(root)}-aged")
     let stage = Path.combine(programs, $"{Path.fileName(root)}.1")
