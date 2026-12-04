@@ -317,7 +317,7 @@ Status: the plan as written for v0.1, kept for orientation. The current plan is 
 
 v0.2: DIR + interpreter (comptime, scripts), generics, interfaces, unions, enums with data, units, `Map`, iterators, `Io.Blocking`/`Threaded`, JSON/CSV, property and fuzz tests, borrowed struct fields with full region inference.
 v0.3: fibers and `Io.Evented`, networking, HTTP, TLS through a C wrapper, WASM.
-Formatter, LSP, prose tool and packages land across v0.2–v0.4.
+Formatter, LSP and packages land across v0.2–v0.4; the prose tool is post-1.0 (owner, 2026-12-04).
 Laws, contracts and parallel iterators (`docs/design/laws-contracts-and-parallel-iterators.md`, formerly addendum 002): opt-in `law` declarations and `bayan laws` (v0.2), `requires`/`ensures` contracts (runtime v0.2+, `bayan verify` v1.x), `.par()` parallel iterators (v0.3). Design only; its §1 (reserve `law requires ensures`) is done.
 
 ### Design inputs (filed 2026-11-04)
@@ -424,7 +424,7 @@ Phase 1 tool: `tools/lex-diff/` (M15). Phase 2: `src/lexer/` checked against the
 cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm
 ```
 
-The result is `a.out`, and `./a.out version` prints `bayan <version> (selfhost)`. `bootstrap/README.md` gives the regeneration steps (no .NET, spec 019 R26), and `scripts/selfhost/land.sh` does it when a change under `src/` or `runtime/` lands (Q1045). Byte identity is claimed per host only; L027 leaves cross-host identity as a future strengthening (Q975 made `Target.os` and `Target.arch` preprocessor constants so the file is host-neutral).
+The result is `a.out`, and `./a.out version` prints `bayan <version>`. `bootstrap/README.md` gives the regeneration steps (no .NET, spec 019 R26), and `scripts/selfhost/land.sh` does it when a change under `src/` or `runtime/` lands (Q1045). Byte identity is claimed per host only; L027 leaves cross-host identity as a future strengthening (Q975 made `Target.os` and `Target.arch` preprocessor constants so the file is host-neutral).
 
 **Friction found porting the driver (012).** The port needed compiler and runtime additions that earlier ports did not; what it needed and did not get:
 - Host state with no builtin (Q919, Q970, Q975, Q978, Q1007): the driver could not read the terminal, the environment or the host, so the user decided on `Target.os`/`Target.arch`, `Env.get` and `Fs.fileExists` (a named exception to the no-new-builtin rule), emitted host-neutral as preprocessor constants; the selfhost bound tree had to mirror the new `BoundHostTarget` record, and `Target.os` is not a constant expression without `--target`.
