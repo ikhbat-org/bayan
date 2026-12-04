@@ -1,0 +1,21 @@
+// Spec 027 R2, R3: a `return` from a scope whose child has already failed keeps its meaning (Question 8); the early
+// exit frees the failure's payload (checked with `leaks --atExit`, Question 9).
+union error FetchError { bad }
+
+void failing() fails FetchError {
+    fail FetchError.bad
+}
+
+i32 first() fails FetchError {
+    scope {
+        spawn failing()
+        // The defer is a shield: its suspend lets the child fail, and no cancel point follows it.
+        defer { Fiber.yieldNow() }
+        return 7
+    }
+}
+
+void main() {
+    let n = first() catch -1
+    print($"returned {n}")
+}
