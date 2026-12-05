@@ -114,6 +114,16 @@ test "driver t29: testCommand runs a project's selected tests with coverage, the
     )
     t29Same(t29TestRun(["--coverage", "-v", "--only", "t29", dir]), as: "3")
     assert Fs.fileExists(Path.combine(dir, "out/test/results.json"))
+    // a repository of its own, every source committed: git must not walk up to the checkout's .git (020 T13a)
+    let steps: List<List<string>> = [["init", "-q"], ["add", "src", "package.byn"], ["-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"]]
+    for step in steps {
+        var git: List<string> = ["-C", dir]
+        for a in step {
+            git.append(a)
+        }
+        let r = Io.run("git", git.span) catch { panic("cannot run git") }
+        assert r.exitCode == 0
+    }
     t29Same(t29TestRun(["--changed", "--json", dir]), as: "0")
     deleteWorkDir(dir)
 }
