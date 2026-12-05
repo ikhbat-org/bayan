@@ -1,0 +1,106 @@
+// spec 029 T12a (R7): `Test.tempDir()` and the hidden `BAYAN_TEST_RUN_ID`, through a built test executable run as `--test <i>` with
+// the variable set by hand (the driver sets it from T12b on), so the runtime is tested apart from the runner.
+
+const tempDirSource: string = """
+    test "zero" {
+        print(Test.tempDir())
+    }
+
+    test "one" {
+        let d = Test.tempDir()
+        assert(Test.tempDir() == d)
+        print(d)
+    }
+
+    test "env" {
+        print(Env.get("BAYAN_TEST_RUN_ID") ?? "absent")
+        print(Env.get("bayan_test_run_id") ?? "absent")
+        print(Env.get("BAYAN_TEST_RUN_IDX") ?? "absent")
+    }
+
+    """
+
+/// The package `local/tempdir` with `tempDirSource` in `dir`, built by `bayan test`; its test executable.
+string tempDirExe(string dir, through ref string failure) uses alloc, clock, env, fs, process {
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/tempdir\", version: \"0.1.0\" }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: tempDirSource)
+    let exe = goldenExe(through: ref failure)
+    let args: List<string> = ["test"]
+    let _ = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let host = t5HostTarget()
+    return Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir-test", for: host))
+}
+
+/// Block `index` of the test executable `exe`, run in `dir` with `$BAYAN_TEST_RUN_ID` set to `runId` (removed when null) and, with
+/// `more`, `$BAYAN_TEST_RUN_IDX` and, but on Windows, `$bayan_test_run_id`.
+GoldenOutcome tempDirRun(string exe, at i64 index, by string dir, for string? runId, through ref string failure, bool more = false)
+        uses alloc, clock, env, fs, process {
+    var env = goldenEnv()
+    env["BAYAN_TEST_RUN_ID"] = runId
+    if more {
+        env["BAYAN_TEST_RUN_IDX"] = "9"
+        if Target.os != "windows" {
+            env["bayan_test_run_id"] = "7"
+        }
+    }
+    let args: List<string> = ["--test", $"{index}"]
+    return goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+}
+
+test "Test.tempDir: tmp/test-<runid>-<n>/ of the run id and the block's index, created empty on the first call, the same on the next" {
+    let dir = poolTestDir("tempdir-path")
+    var failure = ""
+    let exe = tempDirExe(dir, through: ref failure)
+    let made = Path.combine(Path.combine(dir, "tmp"), "test-123-1")
+    let before = Fs.fileExists(made) || (Io.listDir(made) catch List<string>()).length > 0
+    let one = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure)
+    let left = Io.listDir(made) catch ["missing"]
+    let zero = tempDirRun(exe, at: 0, by: dir, for: "4".repeated(32), through: ref failure)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(!before)
+    assert(one.exitCode == 0 && one.stdout == "tmp/test-123-1/\n")
+    assert(left.length == 0)
+    assert(zero.exitCode == 0 && zero.stdout == $"tmp/test-{"4".repeated(32)}-0/\n")
+}
+
+test "Test.tempDir: panics when the run id is missing, empty, not decimal or longer than 32 digits, and outside a test block" {
+    let dir = poolTestDir("tempdir-panic")
+    var failure = ""
+    let exe = tempDirExe(dir, through: ref failure)
+    var outcomes = List<GoldenOutcome>()
+    let ids: List<string?> = [null, "", "12a", "-1", "1".repeated(33)]
+    for id in ids {
+        outcomes.append(tempDirRun(exe, at: 0, by: dir, for: id, through: ref failure))
+    }
+    // outside a test block, with a good run id
+    goldenWrite(dir, for: "src/app/main.byn", as: "void main() {\n    print(Test.tempDir())\n}\n")
+    let args: List<string> = ["build"]
+    let _ = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let host = t5HostTarget()
+    let app = Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir", for: host))
+    var env = goldenEnv()
+    env["BAYAN_TEST_RUN_ID"] = "123"
+    let none: List<string> = []
+    outcomes.append(goldenChild(app, by: in none, at: dir, from: in List<u8>(), through: ref failure, env: env))
+    let made = Fs.fileExists(Path.combine(dir, "tmp")) || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
+    deleteWorkDir(dir)
+    assert(failure == "")
+    for o in outcomes {
+        assert(o.exitCode != 0 && o.stdout == "")
+        assert(goldenOffset(o.stderr, for: "Test.tempDir() runs only in a test block of a `bayan test` run") >= 0)
+    }
+    assert(!made)
+}
+
+test "Env.get: BAYAN_TEST_RUN_ID is never found (in any ASCII case on Windows); a longer name is" {
+    let dir = poolTestDir("tempdir-env")
+    var failure = ""
+    let exe = tempDirExe(dir, through: ref failure)
+    let o = tempDirRun(exe, at: 2, by: dir, for: "123", through: ref failure, more: true)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(o.exitCode == 0)
+    // on Windows the lower-case name reads the one variable, which stays hidden
+    assert(o.stdout == $"absent\n{Target.os == "windows" ? "absent" : "7"}\n9\n")
+}

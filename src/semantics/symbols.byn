@@ -120,6 +120,8 @@ public enum BuiltinFunction {
     rtInternalCreateExclusive
     rtInternalLockFile
     rtInternalTryLockFile
+    rtInternalProcessId
+    testTempDir
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
