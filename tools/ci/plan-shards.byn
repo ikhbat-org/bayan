@@ -1,11 +1,13 @@
 #!/usr/bin/env bayan
 // Plans the golden shards of one OS from a run's timings (plan 024 step 2, The split): writes the map `$BAYAN_TEST_SHARD_MAP`
-// names (src/driver/golden.byn `goldenShardMapRead`), a `shards\t<n>` header and one `<group>\t<shard>` line per timed group, shard from 1.
+// names (src/driver/golden.byn `goldenShardMapRead`), a `shards\t<n>` header and one `<group>\t<shard>` line per timed group (one with
+// `case` lines or a `build` line in the timings), shard from 1.
 // Usage: bayan run tools/ci/plan-shards.byn -- <timings> <listing> <n> <map>
 //   <timings>: the joined `$BAYAN_TEST_TIMINGS` files of a run, `case\t<kind>/<case>\t<ms>` and `build\t<group>\t<ms>` lines;
 //   <listing>: `bayan test --list-cases tests/cases`, one `<kind>/<case>` line per case, in case order.
-// Untimed groups are placed first, at their hash slot (where the runner puts a group the map does not name), each weighed at the median
-// group time of the `case` lines, plus the median prebuild time of the `build` lines for a group that is prebuilt; then the timed groups, longest first, each on the least-loaded shard, ties by name. A group of more than 500 cases is split
+// A timed group weighs its `case` lines plus its `build` line. Untimed groups are placed first, at their hash slot (where the runner puts a
+// group the map does not name), each weighed at the median group time of the `case` lines, plus the median prebuild time of the `build`
+// lines for a group that is prebuilt; then the timed groups, longest first, each on the least-loaded shard, ties by name. A group of more than 500 cases is split
 // by case as the runner splits it, and the map names it not. Prints each shard's predicted seconds.
 
 /// golden.byn `goldenShardSplit`: a group of more cases is split by case.
