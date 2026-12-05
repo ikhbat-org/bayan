@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1016
+cases	diag	1017
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14545,6 +14545,7 @@ file	fa2e7f5734098224561b307f17a3af8cab8664a4	tests/cases/diag/l072-ref-handle.d
 file	c79af00b9135abc1e02c6adfb549089136541f7e	tests/cases/diag/l072-ref-overlap.diag
 file	02fcac2276cd94d86a8e9b4b1272f9fbe3830097	tests/cases/diag/l072-ref-payload.diag
 file	f97244d3c4d9f01e30821f95b5c848ba7068a339	tests/cases/diag/l072-ref-span-element.diag
+file	41026730a8bf5a823c5feddd56191212001dd51a	tests/cases/diag/l072-ref-span-field.diag
 file	8659290c1be8854492901f7e859e3d4a007f6e2f	tests/cases/diag/l072-value-builtin.diag
 file	4bfc0b8575d101c69c6e08e87d40d041e49ac002	tests/cases/diag/l072-value-move-this.diag
 file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix.diag
