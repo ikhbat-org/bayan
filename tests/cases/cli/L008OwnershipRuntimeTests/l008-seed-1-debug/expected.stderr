@@ -88,6 +88,12 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
       │ 131 │         let v7: List<i64>? = move v0
       │     │         +++
 
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-1-debug/main.byn:139:26
+
+  139 │             let v10 = v0.take()
+      │                          ^^^^
+
 warning BYN2311: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:149:13
 
@@ -147,6 +153,18 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 209 │             let v4: List<i64>? = fresh(1)
       │     │             +++
+
+warning BYN2248: `v7` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-1-debug/main.byn:219:22
+
+  218 │             v7 = fresh(1)
+      │             ------------- holds a value from here
+      │
+  219 │             print($"{v7 is null}")
+      │                      ^^
+      │
+  help: `v7` is never set to null; declare it `var v7: List<i64>` (or `let v7: List<i64>`) and drop
+        the check
 
 warning BYN2311: `v8` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:221:17
@@ -477,6 +495,12 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 661 │     let v6 = Slot.full(fresh(9))
       │     │     +++
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-1-debug/main.byn:668:17
+
+  668 │     let v8 = v2.take()
+      │                 ^^^^
 
 warning BYN2311: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:684:13
@@ -917,6 +941,30 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1102 │             let v18: List<i64>? = fresh(4)
        │      │             +++
+
+warning BYN2248: `v19` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-1-debug/main.byn:1110:14
+
+  1109 │     v19 = fresh(4)
+       │     -------------- holds a value from here
+       │
+  1110 │     print($"{v19 is null}")
+       │              ^^^
+       │
+  help: `v19` is never set to null; declare it `var v19: List<i64>` (or `let v19: List<i64>`) and
+        drop the check
+
+warning BYN2248: `v19` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-1-debug/main.byn:1111:14
+
+  1109 │     v19 = fresh(4)
+       │     -------------- holds a value from here
+       │
+  1111 │     print($"{v19 is null}")
+       │              ^^^
+       │
+  help: `v19` is never set to null; declare it `var v19: List<i64>` (or `let v19: List<i64>`) and
+        drop the check
 
 warning BYN2311: `v24` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:1119:9

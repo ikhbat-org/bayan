@@ -1337,3 +1337,9 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1446 │             let v8 = move v7
        │      │             +++
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-10-debug/main.byn:1464:18
+
+  1464 │     let v15 = v2.take()
+       │                  ^^^^

@@ -138,6 +138,24 @@ warning BYN2311: `v34` is never reassigned; declare it with `let`
       │ 331 │         let v34 = Slot.full(fresh(1))
       │     │         +++
 
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:351:14
+
+  350 │     v0 = fresh(6)
+      │     ------------- holds a value from here
+      │
+  351 │     print($"{v0 is null}")
+      │              ^^
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:352:14
+
+  350 │     v0 = fresh(6)
+      │     ------------- holds a value from here
+      │
+  352 │     print($"{v0 is null}")
+      │              ^^
+
 warning BYN2311: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-6-debug/main.byn:354:13
 
@@ -147,6 +165,15 @@ warning BYN2311: `v1` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 354 │         let v1: List<i64>? = move v0
       │     │         +++
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:356:18
+
+  350 │     v0 = fresh(6)
+      │     ------------- holds a value from here
+      │
+  356 │         print($"{v0 is null}")
+      │                  ^^
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-6-debug/main.byn:359:17
@@ -177,6 +204,30 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 370 │         let v7: List<i64>? = fresh(5)
       │     │         +++
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:373:18
+
+  372 │         v0 = fresh(4)
+      │         ------------- holds a value from here
+      │
+  373 │         print($"{v0 is null}")
+      │                  ^^
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:374:18
+
+  372 │         v0 = fresh(4)
+      │         ------------- holds a value from here
+      │
+  374 │         print($"{v0 is null}")
+      │                  ^^
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:379:17
+
+  379 │     let v9 = v0.take()
+      │                 ^^^^
 
 warning BYN2311: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-6-debug/main.byn:398:13
@@ -388,6 +439,24 @@ warning BYN2311: `v29` is never reassigned; declare it with `let`
       │ 578 │             let v29 = Slot.full(fresh(2))
       │     │             +++
 
+warning BYN2248: `v24` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:590:22
+
+  587 │     v24 = fresh(4)
+      │     -------------- holds a value from here
+      │
+  590 │             print($"{v24 is null}")
+      │                      ^^^
+
+warning BYN2248: `v24` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:592:22
+
+  587 │     v24 = fresh(4)
+      │     -------------- holds a value from here
+      │
+  592 │             print($"{v24 is null}")
+      │                      ^^^
+
 warning BYN2311: `v34` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-6-debug/main.byn:600:9
 
@@ -547,6 +616,15 @@ warning BYN2311: `v25` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 725 │         let v25 = fresh(6)
       │     │         +++
+
+warning BYN2248: `v10` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:728:14
+
+  727 │     v10 = fresh(4)
+      │     -------------- holds a value from here
+      │
+  728 │     print($"{v10 is null}")
+      │              ^^^
 
 warning BYN2311: `v26` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-6-debug/main.byn:729:9
@@ -1117,3 +1195,30 @@ warning BYN2311: `v24` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1330 │         let v24: List<i64>? = fresh(4)
        │      │         +++
+
+warning BYN2248: `v25` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1341:14
+
+  1340 │     v25 = fresh(9)
+       │     -------------- holds a value from here
+       │
+  1341 │     print($"{v25 is null}")
+       │              ^^^
+
+warning BYN2248: `v25` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1342:14
+
+  1340 │     v25 = fresh(9)
+       │     -------------- holds a value from here
+       │
+  1342 │     print($"{v25 is null}")
+       │              ^^^
+
+warning BYN2248: `v25` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1344:14
+
+  1340 │     v25 = fresh(9)
+       │     -------------- holds a value from here
+       │
+  1344 │     print($"{v25 is null}")
+       │              ^^^
