@@ -1,0 +1,10 @@
+405800 symlink("../../notes/secret.md", "tmp/t020-vlink/s") = 0
+405800 openat(AT_FDCWD, "tmp/t020-vlink/s", O_RDONLY) = 3
+405800 close(3) = 0
+405800 unlink("tmp/t020-vlink/s") = 0
+405800 mkdir("tmp/t020-vout", 0777) = 0
+405800 symlink("../../notes/outside.md", "tmp/t020-vout/s") = 0
+405800 openat(AT_FDCWD, "tmp/t020-vout/s", O_RDONLY) = 3
+405800 close(3) = 0
+405800 unlink("tmp/t020-vout/s") = 0
+405800 +++ exited with 0 +++

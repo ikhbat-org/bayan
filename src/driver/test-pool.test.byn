@@ -138,7 +138,7 @@ test "pool: the progress watcher ends when the pool's shell is gone without writ
 }
 
 /// The peak resident set in KB of `--test-watch` over 400 running blocks with long names while a pool's shell stand-in lives `seconds`.
-i64 poolWatchPeak(string driver, for i64 seconds) uses alloc, fs, process {
+i64 poolWatchPeak(string driver, for i64 seconds) uses alloc, env, fs, process {
     let dir = boundFresh($"test-watch-{seconds}")
     var cases = StrBuf()
     for i in 0..400 {

@@ -1,5 +1,5 @@
 // The memory and disk bounds of CliMemoryBoundsTests as SelfhostDefaultBoundsTests ran them through the driver (spec 019 T28, R9, R15), with
-// the C# bounds. Each block runs `$BAYAN_EXE` in its own tree under tmp/selfhost-bounds/ with `BAYAN_CACHE` there and `BAYAN_CC` unset
+// the C# bounds. Each block runs `$BAYAN_EXE` in its own tree under <scratch root>/selfhost-bounds/ (tmp/ unless `$BAYAN_SCRATCH_DIR` is set) with `BAYAN_CACHE` there and `BAYAN_CC` unset
 // (`SelfhostDefaultBoundsTests.Start`); a peak resident set is sampled by scripts/release/peak-rss.sh as `PeakSampler` sampled it. The C#
 // rows also compared each argv with the C# `bayan`; with no .NET only the driver's side and its bound remain. The release memory gate runs
 // every block whose title starts `bound: ` (docs/memory-leaks.md, *Release gate*). Blocks need `sh` and `ps`, so they are pending on Windows.
@@ -25,9 +25,9 @@ List<string> boundList(ReadOnlySpan<string> xs) uses alloc {
     return list
 }
 
-/// `SelfhostDefaultBoundsTests.Fresh`: tmp/selfhost-bounds/<name>, emptied and created.
-string boundFresh(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "selfhost-bounds"), name)
+/// `SelfhostDefaultBoundsTests.Fresh`: <scratch root>/selfhost-bounds/<name> (`goldenScratchRoot`: `$BAYAN_SCRATCH_DIR`, else tmp/), emptied and created; keyTools links a `cc` there, so the recorder needs it in its scratch (020 T13a).
+string boundFresh(string name) uses alloc, env, fs {
+    let dir = Path.combine(Path.combine(goldenScratchRoot(), "selfhost-bounds"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir
@@ -229,7 +229,7 @@ void boundNames(string dir, as string prefix, to ref List<string> names) uses al
 }
 
 /// tests/cases/bounds/evict/`name` (exported from the C# `Toolchain.Evict` by SelfhostDefaultT9Tests at dc7b22142, spec 019 T28; the
-/// format is that test's `EvictCase` and `EvictStep`): the `.in` tree built under tmp/selfhost-bounds/, each `age` line setting an
+/// format is that test's `EvictCase` and `EvictStep`): the `.in` tree built under <scratch root>/selfhost-bounds/, each `age` line setting an
 /// entry's write time that many minutes back, each `evict <keep> <maxBytes> <maxEntries> <seconds>` line run through `t9Evict` on
 /// its `cache/v1`, then the names left as one `== <step>` block. "" when the blocks are the `.expected`, else the case and both.
 string boundEvictCase(string name) uses alloc, clock, console, env, fs, process, random {

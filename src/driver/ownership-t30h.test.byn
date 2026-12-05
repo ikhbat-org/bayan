@@ -36,7 +36,7 @@ string t30hOwnExe(string name) uses alloc, fs =>
     Path.combine(t30hOwnDir(name), targetExecutableName("prog", for: t5HostTarget()))
 
 /// `exe` run with no arguments in tmp/: its outcome, its failure asserted empty.
-GoldenOutcome t30hOwnRun(string exe) uses alloc, clock, console, fs, process {
+GoldenOutcome t30hOwnRun(string exe) uses alloc, clock, console, env, fs, process {
     var failure = ""
     let o = goldenChild(exe, by: in List<string>(), at: Path.fullPath("tmp"), from: in List<u8>(), through: ref failure)
     print(failure) if failure != ""
