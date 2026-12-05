@@ -1,0 +1,8 @@
+running 2 tests in 1 module
+  ◆ run_test-temp-dir.test: first
+      {tmp}/
+      {tmp}/a.txt
+  ◆ run_test-temp-dir.test: second
+      {tmp}/
+
+◆ 2 passed · Ts
