@@ -11,14 +11,22 @@ fail() { echo "FAIL $1"; exit 1; }
 while IFS= read -r f; do [ -f "$root/$f" ] || fail "script-tests.sh lists a missing file: $f"; done < <(bash "$s" list)
 ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
-grep -q "TEST_ARGS: \${{ matrix.part == 'other' && '--skip golden' || " "$ci" || fail "ci.yml's other-parts job does not run the parts but golden"
+job() { awk -v j="  $1:" '$0==j{r=1; next} r&&/^  [^ #]/{exit} r' "$ci"; }  # one job's block of ci.yml
+grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other)" || fail "ci.yml's other-parts job does not run the parts but golden"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
 grep -q 'scripts/ci/script-tests.sh \$groups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
 grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
-grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.part == 'slow' && 'slow' || matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" "$ci" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
-grep -q "matrix.part == 'slow' && '--skip golden --skip bayan --skip parity --skip runtime' || " "$ci" || fail "ci.yml's slow job does not run the scripts and repo parts alone"
-grep -qx '        part: \[other, slow, .*' "$ci" || fail "ci.yml has no slow part"
+grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" <<<"$(job other)" &&
+  grep -qx '          SCRIPT_TESTS_GROUPS: slow' <<<"$(job slow)" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
+grep -qx '          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime' <<<"$(job slow)" || fail "ci.yml's slow job does not run the scripts and repo parts alone"
+# Plan 024 step 1: stage 1 is built once per OS, and each OS's golden shards wait for that OS's build alone.
+for r in linux-x64 osx-arm64 win-x64; do
+  grep -qx "          name: compiler-$r" <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job does not upload compiler-$r"
+  grep -qx "    needs: compiler-$r" <<<"$(job golden-$r)" || fail "ci.yml's golden-$r job does not need compiler-$r alone"
+  grep -qx '      fail-fast: false' <<<"$(job golden-$r)" || fail "ci.yml's golden-$r matrix lacks fail-fast: false"
+done
+grep -qxE '    needs: \[.*\bgolden-win-x64\b.*\]' <<<"$(job windows-known-failures)" || fail "ci.yml's windows-known-failures job does not need golden-win-x64"
 ! grep -nE '^\s+(bash scripts/.*\.test\.sh|for f in scripts/docs)' "$ci" || fail "ci.yml runs a script test outside script-tests.sh"
 rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown group exited $rc, not 2"
 

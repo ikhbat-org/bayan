@@ -14,42 +14,289 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # One job per OS and part (spec 019 T30, R17: no CI job passes 45 minutes): `part` is golden shard i of `shards`
-  # (scripts/test.sh --only golden --shard i/N), `other`, every other part and the checks that need no shard, or `slow`, the
-  # script tests' slow group. N from the
+  # One job per OS and part (spec 019 T30, R17: no CI job passes 45 minutes): golden-<rid> runs golden shard i of `shards`
+  # (scripts/test.sh --only golden --shard i/N), `other` every other part and the checks that need no shard, `slow` the
+  # script tests' slow group. compiler-<rid> builds stage 1 once per OS (plan 024 step 1); the golden shards and `slow` of that
+  # OS download it, `other` builds its own (its bootstrap check is about that build). N from the
   # slowest shard of the split as it is (src/driver/golden.byn goldenShardCases: whole classes, a class over 500 cases split by
   # case): each kind's cases per shard x its mb1 seconds per case (T30), x 13,375 / 5,136 on ubuntu-latest and 9,702 / 5,136 on
   # windows-latest (macos-latest unmeasured, as Linux), plus a driver build of about 5 minutes: N = 12, 481 s x 2.60 + 300 s
   # = 26 min; N = 9, 601 s x 1.89 + 360 s = 25 min by that estimate, but hosted run 44638732821 (2026-11-20) took 46 min for
-  # win-x64 shard 2/9 and 38-40 for three more, so Windows runs 12 as well (46 x 9 / 12 = 35 min). The 12 is also in the
-  # windows-known-failures job below.
-  build:
-    name: ${{ matrix.rid }} ${{ matrix.part == 'other' && 'other parts' || matrix.part == 'slow' && 'slow script tests' || format('golden {0}/{1}', matrix.part, matrix.shards) }}
+  # win-x64 shard 2/9 and 38-40 for three more, so Windows runs 12 as well (46 x 9 / 12 = 35 min). Those figures include the
+  # driver build, which compiler-<rid> now does once, so a shard runs about that much less. The 12 is in each golden-<rid>
+  # matrix and in the windows-known-failures job below.
+  #
+  # Stage 0 from bootstrap/bayan.c, stage 1 from src/ (spec 019 R24), once per OS; plain jobs, not a matrix, so each golden
+  # job needs its own OS's alone. Artifacts drop the mode bit, so stage 1 travels as a tar. The build took about 1 min 45 s on
+  # Linux and 5 min 15 s on Windows (plan 024), macOS unmeasured.
+  compiler-linux-x64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Replaces actions/checkout (spec 015 handoff, T4): the exact commit and its parent (depth 2, for the bootstrap check).
+      # The repo is public, so no token.
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      # Windows has no cc, so zig builds stage 0.
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiler-linux-x64
+          path: compiler.tar
+          if-no-files-found: error
+
+  compiler-osx-arm64:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiler-osx-arm64
+          path: compiler.tar
+          if-no-files-found: error
+
+  compiler-win-x64:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiler-win-x64
+          path: compiler.tar
+          if-no-files-found: error
+
+  # Golden shard i of `shards` on the OS's compiler-<rid> binary. fail-fast: false, so one failing shard does not cancel its
+  # siblings and windows-known-failures still sees every report. About twice the estimate: a golden shard 25-26 min with the
+  # driver build, about 5 less without it.
+  golden-linux-x64:
+    name: linux-x64 golden ${{ matrix.part }}/${{ matrix.shards }}
+    needs: compiler-linux-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shards: [12]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
+    env:
+      PINNED_BAYAN_REF: HEAD
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-linux-x64
+      # Stage 1 at the path scripts/bootstrap-build.sh gives it; the later steps run it as $BAYAN_EXE.
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      # The self-hosted runner limits each golden case and test block to 60 s by default; this step sets 300 s (BAYAN_TEST_TIMEOUT_MS). The C# ran
+      # them in-process with none.
+      - name: Test
+        shell: bash
+        env:
+          BAYAN_CC_TIMEOUT_S: 1800
+          BAYAN_TEST_TIMEOUT_MS: 300000
+          TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
+          SCRIPT_TESTS_GROUPS: fast docs
+        run: bash scripts/test.sh $TEST_ARGS
+      # scripts/test.sh keeps tmp/test.*/ (one log per part) only when a part fails.
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-linux-x64-${{ matrix.part }}
+          path: |
+            tmp/test.*/
+            test-report-*.txt
+          if-no-files-found: ignore
+      - name: Smoke test stage 1 binary
+        shell: bash
+        run: '"$BAYAN_EXE" --version'
+
+  golden-osx-arm64:
+    name: osx-arm64 golden ${{ matrix.part }}/${{ matrix.shards }}
+    needs: compiler-osx-arm64
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shards: [12]
+    runs-on: macos-latest
+    timeout-minutes: 55
+    env:
+      PINNED_BAYAN_REF: HEAD
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-osx-arm64
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      # macos-latest hit the same 600 s zig cc timeout on src/semantics as Windows (ci run 43583631792,
+      # 2026-11-14: 118 SelfhostSemanticsT17 tests failed on the one timed-out build).
+      - name: Test
+        shell: bash
+        env:
+          BAYAN_CC_TIMEOUT_S: 1800
+          BAYAN_TEST_TIMEOUT_MS: 300000
+          TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
+          SCRIPT_TESTS_GROUPS: fast
+        run: bash scripts/test.sh $TEST_ARGS
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-osx-arm64-${{ matrix.part }}
+          path: |
+            tmp/test.*/
+            test-report-*.txt
+          if-no-files-found: ignore
+      - name: Smoke test stage 1 binary
+        shell: bash
+        run: '"$BAYAN_EXE" --version'
+
+  golden-win-x64:
+    name: win-x64 golden ${{ matrix.part }}/${{ matrix.shards }}
+    needs: compiler-win-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shards: [12]
+    runs-on: windows-latest
+    timeout-minutes: 55
+    env:
+      PINNED_BAYAN_REF: HEAD
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-win-x64
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1.exe" >> "$GITHUB_ENV"
+      # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
+      # decides over every Windows job's report.
+      - name: Test (Windows)
+        continue-on-error: true
+        shell: bash
+        env:
+          # zig cc of src/semantics took over the 600 s default on windows-latest (ci run 42602448089, 2026-11-09:
+          # 118 SelfhostSemanticsT17 tests failed on the one timed-out build).
+          BAYAN_CC_TIMEOUT_S: 1800
+          # out/dist timed out at the 60 s default on windows-latest (ci run 44266558766) after passing in 44263151004. The
+          # zig cache is shared by scripts/test.sh; per-case caches put the style test over 300 s (ci run 44276585184).
+          BAYAN_TEST_TIMEOUT_MS: 300000
+          # One `<site> <Win32 code> <pid>` line per error the runtime reports as "An input or output operation failed"
+          # (019 T41b); uploaded by the test-report-*.txt glob below, and not one of the reports known-failures reads.
+          BAYAN_IO_TRACE: ${{ github.workspace }}/test-report-${{ matrix.part }}-iotrace.txt
+          TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
+        run: bash scripts/test.sh $TEST_ARGS | tee test-report-${{ matrix.part }}.txt
+      # The artifact holds the report, which the windows-known-failures job reads with the logs it names (tmp/test.*/<part>.log
+      # under the artifact root).
+      - name: Upload test logs
+        if: failure() || runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-win-x64-${{ matrix.part }}
+          path: |
+            tmp/test.*/
+            test-report-*.txt
+          if-no-files-found: ignore
+      - name: Smoke test stage 1 binary
+        shell: bash
+        run: '"$BAYAN_EXE" --version'
+
+  # Every part but golden, and the checks that need no shard; it builds stage 1 itself, since its bootstrap check (spec 019
+  # R24, R26, R36) is about that build. About twice the estimate: the other parts 27 min on Linux (bayan 464 s, parity 122 s,
+  # scripts 366 s, runtime 7 s, the build and the bootstrap check), about 15 on Windows (bayan only).
+  other:
+    name: ${{ matrix.rid }} other parts
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        part: [other, slow, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-        # slow: the script tests' slow group (llm-eval, llm-sandbox, sabk), out of the other parts since those
-        # passed 55 min (ci run 45407079983, 2026-11-24: Linux scripts 1679 s, osx-arm64 timed out). Windows skips the script tests.
-        exclude:
-          - os: windows-latest
-            part: slow
         include:
           - os: ubuntu-latest
             rid: linux-x64
-            shards: 12
           - os: macos-latest
             rid: osx-arm64
-            shards: 12
           - os: windows-latest
             rid: win-x64
-            shards: 12
     runs-on: ${{ matrix.os }}
-    # About twice the estimate: a golden shard 25-26 min, the other parts 27 min on Linux (bayan 464 s, parity 122 s, scripts
-    # 366 s, runtime 7 s, the build and the bootstrap check), about 15 on Windows (bayan only); the slow script tests about
-    # 22 min on Linux (1679 - 366 s in run 45407079983), macOS unmeasured.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.part == 'other' && 30 || 55 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 55 }}
     # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
     env:
       PINNED_BAYAN_REF: HEAD
@@ -65,13 +312,13 @@ jobs:
       # The freeze manifest matches the tree (spec 019 R13, T20). The checkout has no tags, so the tag row is a note. The
       # golden-commit check (R14) needs the pushed range, deeper than this depth-2 fetch; it runs from scripts/ci/pre-push.sh.
       - name: Freeze check
-        if: runner.os == 'Linux' && matrix.part == 'other'
+        if: runner.os == 'Linux'
         shell: bash
         run: bash scripts/ci/freeze-check.sh HEAD
       # The API indexes and the printer boundary hold in src/, and runtime/libc-uses.txt lists what the runtime calls
       # (spec 019 T30d, the C# scan tests as scripts).
       - name: Source and doc scans
-        if: runner.os == 'Linux' && matrix.part == 'other'
+        if: runner.os == 'Linux'
         shell: bash
         run: bash scripts/ci/api-index-check.sh && bash scripts/ci/printer-boundary-check.sh && bash scripts/ci/libc-inventory-check.sh && bash scripts/ci/inventory-check.sh
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it. Windows has no cc, so zig builds stage 0.
@@ -87,7 +334,7 @@ jobs:
       # bootstrap/ is fresh and the previous commit's bootstrap still builds src/driver (spec 019 R26, R36). Windows has no
       # cc for pinned-bayan.sh (T41b).
       - name: Bootstrap check
-        if: runner.os != 'Windows' && matrix.part == 'other'
+        if: runner.os != 'Windows'
         shell: bash
         run: bash scripts/ci/bootstrap-check.sh
       # The 12 dev tasks of evals/llm/smoke.txt and every task the push changed must score all four results on the commit under
@@ -97,7 +344,7 @@ jobs:
       # script re-checks the whole set. Before Test so a broken reference turns this step red instead of being skipped
       # behind a failed earlier step.
       - name: LLM eval re-check
-        if: runner.os == 'Linux' && matrix.part == 'other'
+        if: runner.os == 'Linux'
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
@@ -121,8 +368,8 @@ jobs:
         env:
           BAYAN_CC_TIMEOUT_S: 1800
           BAYAN_TEST_TIMEOUT_MS: 300000
-          TEST_ARGS: ${{ matrix.part == 'other' && '--skip golden' || matrix.part == 'slow' && '--skip golden --skip bayan --skip parity --skip runtime' || format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
-          SCRIPT_TESTS_GROUPS: ${{ matrix.part == 'slow' && 'slow' || matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}
+          TEST_ARGS: --skip golden
+          SCRIPT_TESTS_GROUPS: ${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}
         run: bash scripts/test.sh $TEST_ARGS
       # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
       # decides over every Windows job's report.
@@ -139,16 +386,16 @@ jobs:
           BAYAN_TEST_TIMEOUT_MS: 300000
           # One `<site> <Win32 code> <pid>` line per error the runtime reports as "An input or output operation failed"
           # (019 T41b); uploaded by the test-report-*.txt glob below, and not one of the reports known-failures reads.
-          BAYAN_IO_TRACE: ${{ github.workspace }}/test-report-${{ matrix.part }}-iotrace.txt
-          TEST_ARGS: ${{ matrix.part == 'other' && '--skip golden' || format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
-        run: bash scripts/test.sh $TEST_ARGS | tee test-report-${{ matrix.part }}.txt
+          BAYAN_IO_TRACE: ${{ github.workspace }}/test-report-other-iotrace.txt
+          TEST_ARGS: --skip golden
+        run: bash scripts/test.sh $TEST_ARGS | tee test-report-other.txt
       # scripts/test.sh keeps tmp/test.*/ (one log per part) only when a part fails. On Windows the artifact also holds the
       # report, which the windows-known-failures job reads with the logs it names (tmp/test.*/<part>.log under the artifact root).
       - name: Upload test logs
         if: failure() || runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
-          name: test-logs-${{ matrix.rid }}-${{ matrix.part }}
+          name: test-logs-${{ matrix.rid }}-other
           path: |
             tmp/test.*/
             test-report-*.txt
@@ -157,7 +404,70 @@ jobs:
         shell: bash
         run: '"$BAYAN_EXE" --version'
 
-  # The checks that need the pull request's whole range, deeper than the build job's depth-2 checkout: every golden-update
+  # The script tests' slow group (llm-eval, llm-sandbox, sabk), out of the other parts since those passed 55 min (ci run
+  # 45407079983, 2026-11-24: Linux scripts 1679 s, osx-arm64 timed out). Windows skips the script tests. About twice the
+  # estimate: about 22 min on Linux (1679 - 366 s in run 45407079983), macOS unmeasured.
+  # A matrix job cannot need one job per entry, so each entry waits for both compiler jobs and downloads its own OS's binary.
+  slow:
+    name: ${{ matrix.rid }} slow script tests
+    needs: [compiler-linux-x64, compiler-osx-arm64]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
+    env:
+      PINNED_BAYAN_REF: HEAD
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-${{ matrix.rid }}
+      # Stage 1 at the path scripts/bootstrap-build.sh gives it; the later steps run it as $BAYAN_EXE.
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Test
+        shell: bash
+        env:
+          BAYAN_CC_TIMEOUT_S: 1800
+          BAYAN_TEST_TIMEOUT_MS: 300000
+          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime
+          SCRIPT_TESTS_GROUPS: slow
+        run: bash scripts/test.sh $TEST_ARGS
+      # scripts/test.sh keeps tmp/test.*/ (one log per part) only when a part fails.
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-${{ matrix.rid }}-slow
+          path: |
+            tmp/test.*/
+            test-report-*.txt
+          if-no-files-found: ignore
+      - name: Smoke test stage 1 binary
+        shell: bash
+        run: '"$BAYAN_EXE" --version'
+
+  # The checks that need the pull request's whole range, deeper than the other jobs' depth-2 checkout: every golden-update
   # commit stands alone and names its cause (spec 019 R14), and bootstrap/ is regenerated after the last compiler change.
   # scripts/ci/pre-merge.sh runs them at each dev merge and pre-push.sh before the batch is sent; this is the backstop.
   # A treeless fetch: both scripts read commits and trees, and the two script blobs.
@@ -183,9 +493,10 @@ jobs:
 
   # tests/windows-known-failures.txt against the reports of every Windows job at once (spec 019 T30), so "new failure" and "now
   # passes" mean what they meant for the one job's report before the shards. A Windows job with no report fails this job, named.
-  # `needs: build` waits for the whole matrix: a job cannot need part of one.
+  # A job cannot need part of a matrix, so this waits for `other` on every OS. A skipped or cancelled compiler-win-x64 or
+  # golden-win-x64 fails this job, named: its shards left no reports to judge.
   windows-known-failures:
-    needs: build
+    needs: [compiler-win-x64, other, golden-win-x64]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 15
@@ -205,13 +516,18 @@ jobs:
           merge-multiple: true
       - name: Check known failures (Windows)
         shell: bash
-        # The hosted Windows image names its Python `python`; `python3` is not guaranteed there. The parts are the build
-        # matrix's for windows-latest: other and golden shards 1 to 12.
+        env:
+          COMPILER_RESULT: ${{ needs.compiler-win-x64.result }}
+          GOLDEN_RESULT: ${{ needs.golden-win-x64.result }}
+        # The hosted Windows image names its Python `python`; `python3` is not guaranteed there. The parts are the Windows
+        # jobs': other and golden-win-x64's shards 1 to 12.
         run: |
           missing=""; reports=""
           for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do
             if [ -f "test-report-$p.txt" ]; then reports="$reports test-report-$p.txt"; else missing="$missing $p"; fi
           done
           rc=0; python -I scripts/ci/known-failures.py tests/windows-known-failures.txt $reports || rc=$?
+          case "$COMPILER_RESULT" in (skipped|cancelled) echo "known-failures: compiler-win-x64 $COMPILER_RESULT"; rc=1 ;; esac
+          case "$GOLDEN_RESULT" in (skipped|cancelled) echo "known-failures: golden-win-x64 $GOLDEN_RESULT"; rc=1 ;; esac
           if [ -n "$missing" ]; then echo "known-failures: no report from the win-x64 job(s):$missing"; exit 1; fi
           exit $rc
