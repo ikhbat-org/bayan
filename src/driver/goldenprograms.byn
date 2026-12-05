@@ -2011,12 +2011,14 @@ string? goldenProgramsCase(
 /// The programs the exported cases of `cases` need, built through `exe` within `buildMs` before any case clock starts (T17b2c): a case never
 /// waits on a build. Under `--jobs N` (020 T2) the builds are not this one process but N `--golden-prebuild` ones, each over its own slice of
 /// the cases, grouped by the programs each case names (`goldenWritePrebuildSlices`, golden.byn, which says why no program lands in two slices).
-/// What fails is each case's to report.
-void goldenPrebuild(ref List<GoldenCase> cases, by string exe, i64 buildMs = goldenBuildLimitMs)
+/// What fails is each case's to report. Each exported case's build time is added to `times` as a `build` line (`goldenTiming`, golden.byn).
+void goldenPrebuild(ref List<GoldenCase> cases, by string exe, to ref StrBuf times, i64 buildMs = goldenBuildLimitMs)
         uses alloc, clock, env, fs, process {
     for c in cases {
         if goldenExported(c.kind, at: c.input) {
+            let start = Io.monotonicNanos()
             let _ = goldenProgramsCase(c.kind, at: c.input, by: exe, prebuild: true, buildMs: buildMs)
+            times.append(goldenTiming("build", for: goldenShardGroup(c.kind, for: c.name), from: start))
         }
     }
 }
