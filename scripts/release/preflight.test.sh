@@ -21,7 +21,7 @@ done
 out="$("$BASH" "$p" --host local --dry-run)" || fail "--host local --dry-run failed"
 [ "$(echo "$out" | cut -d: -f1 | tr '\n' ' ')" = "memory-gate " ] || fail "the steps are not memory-gate alone: $out"
 grep -qx '        run: bash scripts/release/memory-gate.sh' "$root/.github/workflows/release.yml" || fail "release.yml's memory-gate step no longer runs memory-gate.sh"
-echo "$out" | grep -q '^memory-gate: .*bash scripts/release/memory-gate.sh$' || fail "memory-gate does not run memory-gate.sh: $out"
+grep -q '^memory-gate: .*bash scripts/release/memory-gate.sh$' <<<"$out" || fail "memory-gate does not run memory-gate.sh: $out"
 
 # --host local in a scratch tree: the stub logs its env, then fails when FAIL_GATE is set.
 f="$tmp/fake"; mkdir -p "$f/scripts/release" "$f/scripts/ci"
@@ -30,12 +30,12 @@ printf '#!/bin/bash\necho "gate timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${B
 export LOG="$tmp/log"; : > "$LOG"
 out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || fail "a passing gate failed: $out"
 [ "$(echo "$out" | wc -l | tr -d ' ')" = 1 ] || fail "not one line: $out"
-echo "$out" | grep -qE '^preflight: memory-gate PASS [0-9]+s$' || fail "no memory-gate PASS line: $out"
+grep -qE '^preflight: memory-gate PASS [0-9]+s$' <<<"$out" || fail "no memory-gate PASS line: $out"
 z="$f/tmp/zig-global"
 grep -qxF "gate timeout=unset scale=unset zig=$z" "$LOG" || fail "memory-gate.sh got the caller's timeout or scale, or not env.sh's cache: $(cat "$LOG")"
 rc=0; out="$(FAIL_GATE=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
 [ $rc = 1 ] || fail "a failing gate exited $rc, not 1: $out"
-echo "$out" | grep -qE '^preflight: memory-gate FAIL [0-9]+s \(exit 1; tmp/release-preflight/memory-gate.log\)$' || fail "no memory-gate FAIL line: $out"
+grep -qE '^preflight: memory-gate FAIL [0-9]+s \(exit 1; tmp/release-preflight/memory-gate.log\)$' <<<"$out" || fail "no memory-gate FAIL line: $out"
 
 # --host wp1 with a stub runner on a git branch in the scratch tree.
 (cd "$f" && git init -q -b rel && git config user.email t@t && git config user.name t && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")
@@ -48,12 +48,12 @@ out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.
 rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh)" || rc=$?
 [ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "the default host did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
 [ "$(echo "$out" | sed -n 1p)" = "$(printf 'preflight: memory-gate FAIL 4s')" ] || fail "the remote step lines were not printed: $out"
-echo "$out" | sed -n 2p | grep -qE '^preflight: wp1 PASS [0-9]+s$' || fail "no wp1 PASS line: $out"
+sed -n 2p <<<"$out" | grep -E '^preflight: wp1 PASS [0-9]+s$' >/dev/null || fail "no wp1 PASS line: $out"
 printf '#!/bin/bash\nmkdir -p tmp/wp1; printf "cached: c\\nsha: x\\npreflight: memory-gate PASS 3s\\nexit 0\\n" > "tmp/wp1/%s.script.out"\n' "$sha" > "$tmp/cached"; chmod +x "$tmp/cached"
 out="$(cd "$f" && PREFLIGHT_WP1="$tmp/cached" "$BASH" scripts/release/preflight.sh)" || fail "a cached pass failed: $out"
-echo "$out" | grep -qE '^preflight: wp1 PASS [0-9]+s \(cached: ' || fail "a cached pass was not marked cached: $out"
+grep -qE '^preflight: wp1 PASS [0-9]+s \(cached: ' <<<"$out" || fail "a cached pass was not marked cached: $out"
 rc=0; out="$(cd "$f" && RC=1 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
-[ $rc = 1 ] && echo "$out" | grep -qE '^preflight: wp1 FAIL [0-9]+s \(exit 1; ' || fail "a failing runner did not exit 1 with a FAIL line (exit $rc): $out"
+[ $rc = 1 ] && grep -qE '^preflight: wp1 FAIL [0-9]+s \(exit 1; ' <<<"$out" || fail "a failing runner did not exit 1 with a FAIL line (exit $rc): $out"
 git -C "$f" checkout -q --detach
 rc=0; (cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh > /dev/null 2>&1) || rc=$?
 [ $rc = 2 ] || fail "a detached HEAD exited $rc, not 2"
