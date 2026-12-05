@@ -808,7 +808,7 @@ BExpr narrowRead(ref Binder b, through ref Ctx c, for BExpr e, at i64 syntax) {
     return e if root == -1
     let at = narrowedIndex(in b, for: root, by: in fields, ended: false)
     if at == -1 {
-        keepNarrowingEnd(ref b, through: in c, for: e, by: root, along: in fields)
+        keepNarrowingEnd(ref b, through: in c, for: e, by: root, at: in fields)
         return e
     }
     let read = recordSyntaxNode(
@@ -1062,7 +1062,7 @@ void helpAlwaysHolds(ref Ctx c) {
         continue if local == -1 || c.locals[local].emptied || kindOf(c.locals[local].type) != .optional
         let name = c.locals[local].name
         let t = typeDisplay(ref c, by: c.optionalTypes[typeIndex(c.locals[local].type)])
-        c.diagnostics[i].help = $"`{name}` is never set to null; declare it `var {t} {name}` (or `let {t} {name}`) and drop the check"
+        c.diagnostics[i].help = $"`{name}` is never set to null; declare it `var {name}: {t}` (or `let {name}: {t}`) and drop the check"
     }
 }
 
@@ -1358,11 +1358,11 @@ bool alwaysTrue(in Ctx c, for BExpr cond) {
 void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit, bool ends, for i64 target, from i64 breaks) {
     var exits = List<List<NonNullPath>>()
     if ends {
-        exits.append(exit.copy())
+        exits.append(copyPaths(in exit))
     }
     for k in breaks..b.breakPaths.length {
         if b.breakPaths[k].item1 == target {
-            exits.append(b.breakPaths[k].item2.copy())
+            exits.append(copyPaths(in b.breakPaths[k].item2))
         }
     }
     return if exits.length == 0
@@ -1466,6 +1466,15 @@ List<NonNullPath> livePaths(in Binder b, for i64 body) {
         }
     }
     return live
+}
+
+/// A copy of `paths`, each path's fields copied.
+List<NonNullPath> copyPaths(in List<NonNullPath> paths) {
+    var copied = List<NonNullPath>()
+    for p in paths {
+        copied.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
+    }
+    return copied
 }
 
 /// Whether `paths` holds the path `local` then `fields`.

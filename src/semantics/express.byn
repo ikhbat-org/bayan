@@ -1405,7 +1405,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 for: addLocal(ref c, from: BLocal { span: n.span, local: local, type: locType }),
                 at: syntax,
             )
-            keepNarrowingEnd(ref b, through: in c, for: read, by: local, at:in List<FieldId>())
+            keepNarrowingEnd(ref b, through: in c, for: read, by: local, at: in List<FieldId>())
         }
         let readType = exprType(in c, for: read)
         return capture(
