@@ -42,7 +42,7 @@ inwt="$(git worktree list --porcelain | sed -n 's|^branch refs/heads/||p')"
 # shows no recent commit time on origin.
 local_busy() {
   git rev-parse -q --verify "refs/heads/$1" >/dev/null || return 1
-  printf '%s\n' "$inwt" | grep -qxF -- "$1" || [ "$(moved "refs/heads/$1")" -gt "$recent" ]
+  grep -qxF -- "$1" <<<"$inwt" || [ "$(moved "refs/heads/$1")" -gt "$recent" ]
 }
 
 printf '== remote branches on origin\n'
@@ -59,7 +59,7 @@ done < <(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin)
 printf '== local branches\n'
 while read -r b; do
   case "$b" in dev|main|'') continue ;; esac
-  if printf '%s\n' "$inwt" | grep -qxF -- "$b"; then printf 'keep:  %s (checked out in a worktree)\n' "$b"; continue; fi
+  if grep -qxF -- "$b" <<<"$inwt"; then printf 'keep:  %s (checked out in a worktree)\n' "$b"; continue; fi
   if ! git merge-base --is-ancestor "refs/heads/$b" refs/heads/dev; then printf 'keep:  %s (not in dev)\n' "$b"; continue; fi
   if [ "$(moved "refs/heads/$b")" -gt "$recent" ]; then printf 'keep:  %s (moved in the last %sh)\n' "$b" "${CLEANUP_RECENT_HOURS:-1}"; continue; fi
   if [ $execute -eq 1 ]; then

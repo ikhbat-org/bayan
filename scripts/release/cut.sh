@@ -21,7 +21,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 die() { echo "cut: $*" >&2; exit 1; }
 
 v="${1:?usage: cut.sh <X.Y.Z>}"
-echo "$v" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || die "'$v' is not X.Y.Z"
+grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$v" || die "'$v' is not X.Y.Z"
 cur="$(bayan_version "$root")"
 case "$cur" in "$v"|"$v"-*) ;; *) die "VERSION is $cur, not $v or $v-…; set it with next-dev.sh or set-version.sh first" ;; esac
 cl="$root/CHANGELOG.md"
