@@ -1592,6 +1592,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
         at: syntax,
     ) if name == "Rt"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.testing) }),
+        at: syntax,
+    ) if name == "Test"
     // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
     if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()

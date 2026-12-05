@@ -709,6 +709,17 @@ public string call(
             return $"{name}()"
         case .rtInternalCpuCount:
             return "byn_rt_cpu_count()"
+        case .rtInternalProcessId:
+            return "byn_rt_process_id()"
+        case .testTempDir:
+            cc.testTempDir = true
+            let name = helper(
+                ref cc,
+                for: "bynh_test_temp_dir",
+                from: "static byn_str bynh_test_temp_dir(void)",
+                as: "{\n    byn_str r;\n    byn_test_temp_dir(&r, byn_context);\n    return r;\n}\n",
+            )
+            return $"{name}()"
         case .rtInternalCreateExclusive:
             return $"byn_rt_create_exclusive({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .rtInternalLockFile or .rtInternalTryLockFile:
