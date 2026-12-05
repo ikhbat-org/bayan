@@ -44,6 +44,7 @@ GitHub does not reroute a job whose self-hosted label has no online runner; it w
 - **Public-repo code execution** on the owner's machines: the fork guard, a dedicated user and ephemeral registration limit it; it is not zero, which is why this needs the owner's approval.
 - **Host availability** (sleep, reboot, WSL shutdown, owner's own full runs on wp1): the variable switch and timeouts; owner full-suite runs and CI runs on the same host compete for CPU.
 - **Result drift** between hosted and self-hosted images (zig, libc): shards use the downloaded compiler and the repo's pinned zig; the first runs compare result sets with hosted.
+- **Existing runner on wp1:** the owner's `Debian` WSL distro already runs an Actions runner service (`/home/sy/actions-runner`, agent `jaunty-wsl-debian`, registered to another repository; seen 2026-12-05). Bayān's runner stays out of that distro (`Debian-runner`), and both compete for wp1's CPU when jobs overlap.
 
 ## Questions (owner)
 - Approve installing runners on wp1 and wlt1 under the rules above?
