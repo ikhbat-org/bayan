@@ -24,12 +24,18 @@ elif [ -n "${NONE:-}" ]; then echo "◆ 0 passed · 0.00s"
 else echo "◆ 22 passed · 0 failed · 0 pending · 1s"; fi
 exit 0
 STUB
-# python3 runs record.sh's session driver: -I -c <driver> <session> <scratch> <out> <server>; the stub copies the recorded output.
+# python3 runs record.sh's session driver: -I -c <driver> <session> <scratch> <out> <server>; the stub copies the recorded output
+# record.sh compares with on this host: out.<os>.jsonl when the session has one, else out.jsonl (bare-uri-case has out.linux.jsonl).
 cat > "$tmp/bin/python3" <<'STUB'
 #!/bin/bash
 echo "python3 server=$7" >> "$LOG"
 [ "${FAIL_ON:-}" = python3 ] && exit 1
-cp "$4/out.jsonl" "$6"
+case "$(uname -s)" in
+  Linux) host=linux ;; Darwin) host=macos ;; MINGW*|MSYS*|CYGWIN*) host=windows ;; *) host=other ;;
+esac
+expected="$4/out.jsonl"
+[ -f "$4/out.$host.jsonl" ] && expected="$4/out.$host.jsonl"
+cp "$expected" "$6"
 STUB
 printf '#!/bin/bash\necho "npm $*" >> "$LOG"\n[ "${FAIL_ON:-}" = npm ] && exit 1\nexit 0\n' > "$tmp/bin/npm"
 # npx writes a .vsix of VSIX_BYTES bytes to the -o path.
