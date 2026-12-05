@@ -52,6 +52,20 @@ struct Mutation {
     LocalId  through = -1
 }
 
+/// A change of a place, whatever its type, by its `argPath` (L072).
+struct ArgChange {
+    List<i64> path
+    TextSpan  span
+}
+
+/// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
+/// an optional or union payload, `this` as a root, and the base of a tuple or union field's index (`argPathTuple - index`).
+const argPathElement: i64 = -1
+const argPathFixed: i64 = -2
+const argPathPayload: i64 = -3
+const argPathThis: i64 = -4
+const argPathTuple: i64 = -1000
+
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
 struct WholeStore {
     LocalId  holder
@@ -77,6 +91,8 @@ struct Regions {
     Map<LocalId, i64>      declaredAt        = []
     List<Loan>             loans             = []
     List<Mutation>         mutations         = []
+    /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
+    List<ArgChange>        changes           = []
     Map<LocalId, bool>     referentMayBorrow = []
     List<Borrow>           contexts          = []
     List<(i64, i64)>       reported          = []
