@@ -2121,8 +2121,8 @@ Map<string, string?> goldenEnv() uses alloc, env, fs {
     return env
 }
 
-/// The directory tmp/cache, tmp/golden-programs, tmp/p and tmp/cli are kept in (spec 020 T13a): `$BAYAN_SCRATCH_DIR` when it is set and
-/// not empty (the recorder points it at its scratch), else the checkout's tmp. `bayan test` refuses a relative value first
+/// The directory tmp/cache, tmp/golden-programs, tmp/p and tmp/cli are kept in (spec 020 T13a): `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it
+/// is set and not empty (the recorder points it at its scratch; the subdirectory keeps deletions off a user's own folders), else the checkout's tmp. `bayan test` refuses a relative value first
 /// (`goldenScratchRefusal`).
 string goldenScratchRoot() uses alloc, env, fs {
     return goldenScratchRootOf(Env.get("BAYAN_SCRATCH_DIR"))
@@ -2131,7 +2131,7 @@ string goldenScratchRoot() uses alloc, env, fs {
 /// `goldenScratchRoot` for the value `value` of `$BAYAN_SCRATCH_DIR`.
 string goldenScratchRootOf(string? value) uses alloc, fs {
     let dir = value ?? ""
-    return dir == "" ? Path.fullPath("tmp") : dir
+    return dir == "" ? Path.fullPath("tmp") : Path.combine(dir, "bayan-scratch")
 }
 
 /// The refusal text of a `$BAYAN_SCRATCH_DIR` (`value`) that is not an absolute path, else null: it is never joined to the working directory.
@@ -2144,7 +2144,7 @@ string? goldenScratchRefusal(string? value) uses alloc {
 test "BAYAN_SCRATCH_DIR unset or empty keeps the golden runner's dirs in the checkout's tmp; set, in it (020 T13a)" {
     assert(goldenScratchRootOf(null) == Path.fullPath("tmp"))
     assert(goldenScratchRootOf("") == Path.fullPath("tmp"))
-    assert(goldenScratchRootOf("/s/result-record/bayan.1") == "/s/result-record/bayan.1")
+    assert(goldenScratchRootOf("/s/result-record/bayan.1") == "/s/result-record/bayan.1/bayan-scratch")
     assert(goldenScratchRefusal(null) is null && goldenScratchRefusal("") is null)
     assert(goldenScratchRefusal("/s/result-record/bayan.1") is null)
     assert(goldenScratchRefusal("tmp/s") == "bayan: BAYAN_SCRATCH_DIR=tmp/s is not an absolute path\n")

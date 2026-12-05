@@ -1,0 +1,72 @@
+on:
+  push:
+    branches:
+      - dev
+      - main
+      - 'verify/**'
+  pull_request:
+    branches:
+      - dev
+      - main
+
+concurrency:
+  # Immutable verify/<topic>-<sha> refs never cancel sibling worktrees.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/verify/') }}
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      code_changed: ${{ steps.diff.outputs.code_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        run: |
+          # Always run full suites on dev, main, and PRs to main.
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/dev" ] || [ "${{ github.base_ref }}" = "main" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Compare verify/* branch against origin/dev (fall back to HEAD~1).
+          BASE="$(git merge-base origin/dev HEAD 2>/dev/null || git rev-parse HEAD~1)"
+          if git diff --name-only "$BASE..HEAD" | grep -Evq '^(docs/|site/|README\.md$|CHANGELOG\.md$|TODO)'; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Lightweight checks (authors, trailers, doc/site lint) always run.
+  meta_and_docs:
+    needs: scope
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ... existing authors / site / link checks ...
+
+  # Heavy cross-platform golden shards only run when non-doc files changed.
+  goldens:
+    needs: scope
+    if: needs.scope.outputs.code_changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # ... existing OS + shard matrix ...
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore 020 test-result cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .bayan-result-cache
+          key: bayan-020-${{ runner.os }}-${{ matrix.shard }}-${{ hashFiles('bootstrap/bayan.c', 'tools/selfhost/**') }}-${{ github.sha }}
+          restore-keys: |
+            bayan-020-${{ runner.os }}-${{ matrix.shard }}-${{ hashFiles('bootstrap/bayan.c', 'tools/selfhost/**') }}-
+            bayan-020-${{ runner.os }}-${{ matrix.shard }}-
+
+      # ... existing build + sharded test runner ...

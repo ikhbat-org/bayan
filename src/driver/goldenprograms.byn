@@ -6,7 +6,7 @@
 // kept in tmp/golden-programs/<key>, `key` the SHA-256 of the driver's bytes, the package sources it reads and the program's own changes, so
 // every case of a run (and the next run, until the driver or a source changes) reuses it; a build first removes the staging directories
 // older than a day and the entries unused for more than 3 days (`goldenProgramsSweep`). tmp/cache, tmp/golden-programs and tmp/p are under
-// `goldenScratchRoot` (`$BAYAN_SCRATCH_DIR` when set, spec 020 T13a). A build that fails is kept as a `failed` file and
+// `goldenScratchRoot` (`$BAYAN_SCRATCH_DIR/bayan-scratch` when set, spec 020 T13a). A build that fails is kept as a `failed` file and
 // reported by each case that needs it. The generated `main` sources the C# held as string constants are in tests/cases/programs (the cases
 // directory's `programs/` first); a row whose program file is missing fails naming it.
 //
@@ -2635,7 +2635,7 @@ test "every exported case's Windows command line, `<repo>` read as its scratch d
     }
     let root = repo.finish()
     let prog = $"{root}\\tmp\\golden-programs\\{t9Hash("")}\\prog.exe"
-    // the scratch root `goldenProgramScratch` is below, `$BAYAN_SCRATCH_DIR` when set; read as `<root>\tmp`
+    // the scratch root `goldenProgramScratch` is below, `$BAYAN_SCRATCH_DIR/bayan-scratch` when set; read as `<root>\tmp`
     let tmp = goldenScratchRoot()
     let cases = Path.fullPath("tests/cases")
     var over = StrBuf()
@@ -2852,9 +2852,10 @@ test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and th
         for: "0",
     )
     goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
-    let scratch = Path.combine(root, "scratch")
+    let given = Path.combine(root, "scratch")
+    let scratch = Path.combine(given, "bayan-scratch")
     var env = goldenEnv()
-    env["BAYAN_SCRATCH_DIR"] = scratch
+    env["BAYAN_SCRATCH_DIR"] = given
     var failure = ""
     let o = goldenChild(
         exe,
