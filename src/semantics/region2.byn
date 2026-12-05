@@ -98,6 +98,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if recv != -1 && mutating {
         mutateBorrow(ref r, through: ref c, for: recv, at: span)
     }
+    // A `move this` method takes its receiver away: a change of it for an enclosing call's earlier arguments (L072).
+    if recv != -1 && c.functions[fn].moveThis is not null {
+        argChange(ref r, through: ref c, for: recv, at: span)
+    }
     // Through a writable `dyn ref` it modifies every owner the `dyn ref` borrows.
     if recv != -1 && t37WritableDynRef(in c, for: exprType(in c, for: recv)) && mutating {
         mutateOwners(ref r, through: ref c, for: recv, by: in receiver, at: span)
