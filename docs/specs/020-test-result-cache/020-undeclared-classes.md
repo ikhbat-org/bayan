@@ -284,5 +284,5 @@ Rerun of golden 6/8 at 75778d00e4 (the tmp/run rows, chain cJ, 2026-12-05 01:46â
 **Final state, T13a done (2026-12-05):** bayan part at 243f607e0f (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
 5/8, 7/8 and 8/8 at 74b6244b62 UNDECLARED 0, each with its pass line; golden 6/8 at 75778d00e4 UNDECLARED 0. The commits
 after 74b6244b62 touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
-Every chain's rc is 1 by design (the recorder exits 1 when it ran a traced pass); the verdict is the `undeclared=` count and the
+Every chain ended rc=1, as every traced pass this spec ran did; the verdict is the `undeclared=` count and the
 pass line.
