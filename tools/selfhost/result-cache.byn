@@ -163,8 +163,13 @@ const walkFiles: i64 = 500000
 const walkDirs: i64 = 200000
 const walkBytes: i64 = 68719476736
 const walkDepth: i64 = 64
-/// Files per sha256sum call: 100 lines of digest and path stay inside the 64 KiB head `Io.run` keeps with `timeout:`.
+/// Files per git call in `trackedWrites`: 100 paths.
 const hashBatch: i64 = 100
+/// Bytes of argv one sha256sum call takes (each path and its separator), under Windows' 32,767-character command line.
+const hashArgvBudget: i64 = 24000
+/// Bytes of output one sha256sum call may print (a 64-character digest, two characters, each path and a newline), under
+/// the 64 KiB head `Io.run` keeps with `timeout:`.
+const hashOutBudget: i64 = 60000
 /// One trace window in bytes (T11): a trace is read a window at a time through one `dd` call, under the 64 KiB an
 /// `Io.run` `timeout:` keeps, so no call holds more than a window and a line of it (docs/memory-leaks.md rule 4).
 const traceWindow: i64 = 61440
@@ -478,12 +483,38 @@ struct WalkDir {
     i64 depth = 0
 }
 
-/// The `<rel>\t<sha256>` line of each of `files` (paths relative to `dir`), hashed by `sha256sum` in `hashBatch` files a
-/// call, so no file's content is held here; `why` set when a digest is missing.
-void digestFiles(string dir, for List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+/// The digests made in one key run, by path relative to the one checkout; their text lives in `keep`, which outlives
+/// the arena of the group that made them.
+struct DigestMemo {
+    Map<string, string> known = Map<string, string>()
+    Arena keep = Arena()
+}
+
+/// The end of the sha256sum batch of `files` that starts at `start`: as many files as fit in `hashArgvBudget` bytes of
+/// argv and `hashOutBudget` bytes of output, and at least one (a path over the budget is hashed alone).
+i64 batchEnd(List<string> files, from i64 start) {
+    var argv: i64 = 0
+    var printed: i64 = 0
+    var end = start
+    while end < files.length {
+        let n = files[end].length
+        break if end > start && (argv + n + 1 > hashArgvBudget || printed + n + 67 > hashOutBudget)
+        argv += n + 1
+        printed += n + 67
+        end += 1
+    }
+    return end
+}
+
+/// The `<rel>\t<sha256>` line of each of `files` (paths relative to `dir`), hashed by `sha256sum` in batches of `batchEnd`
+/// so no file's content is held here; a path already in `memo` is not hashed again, and each digest made
+/// is kept in it; `why` set when a digest is missing.
+void digestFiles(string dir, for List<string> files, to ref List<string> lines, by ref string why, through ref DigestMemo memo) uses alloc, process {
+    var todo = List<string>()
+    for f in files { todo.append(f) unless memo.known.contains(f) }
     var start: i64 = 0
-    while start < files.length {
-        let end = start + hashBatch < files.length ? start + hashBatch : files.length
+    while start < todo.length {
+        let end = batchEnd(todo, from: start)
         var digests = StrBuf()
         var problem = StrBuf()
         var ok = true
@@ -492,7 +523,7 @@ void digestFiles(string dir, for List<string> files, to ref List<string> lines, 
             using let arena = Arena()
             provide allocator: arena {
                 var args: List<string> = ["--"]
-                for i in start..end { args.append(files[i]) }
+                for i in start..end { args.append(todo[i]) }
                 var failed = ""
                 let printed = output("sha256sum", by: args, at: dir, from: "", to: ref failed)
                 ok = failed == ""
@@ -523,11 +554,12 @@ void digestFiles(string dir, for List<string> files, to ref List<string> lines, 
         var i = start
         for hex in digests.finish().parts(by: "\n") {
             continue if hex == ""
-            lines.append($"{files[i]}\t{hex}")
+            provide allocator: memo.keep { memo.known[$"{todo[i]}"] = $"{hex}" }
             i += 1
         }
         start = end
     }
+    for f in files { lines.append($"{f}\t{memo.known[f]}") }
 }
 
 /// The digest of the toolchain root `dir` (R5): SHA-256 over its sorted `<relative path>\t<sha256 of content>` lines, one
@@ -591,7 +623,8 @@ string rootDigest(string dir, by ref string why) uses alloc, fs, process {
         }
     }
     files.sort()
-    digestFiles(top, for: files, to: ref lines, by: ref why)
+    var memo = DigestMemo {}
+    digestFiles(top, for: files, to: ref lines, by: ref why, through: ref memo)
     if why != "" { return "" }
     lines.sort()
     var text = StrBuf()
@@ -868,9 +901,9 @@ List<string> pointed(string top, for List<string> pointers) uses alloc, fs {
 }
 
 /// SHA-256 over the sorted `<path>\t<sha256>` lines of `files` (relative to `top`) and the `lines` already made.
-string linesDigest(string top, for ref List<string> files, to ref List<string> lines, by ref string why) uses alloc, process {
+string linesDigest(string top, for ref List<string> files, to ref List<string> lines, by ref string why, through ref DigestMemo memo) uses alloc, process {
     files.sort()
-    digestFiles(top, for: files, to: ref lines, by: ref why)
+    digestFiles(top, for: files, to: ref lines, by: ref why, through: ref memo)
     return "" if why != ""
     lines.sort()
     var text = StrBuf()
@@ -883,7 +916,7 @@ string linesDigest(string top, for ref List<string> files, to ref List<string> l
 /// pointers name (one not in the store is `<path>\tmissing`); `total` counts the inputs. Each group is walked and hashed in
 /// an arena freed before the next, so only these lines outlive it (docs/memory-leaks.md rule 6), and no file's content is
 /// held (sha256sum reads it); `why` set when the key cannot be computed.
-void groupLines(string top, for string rel, as bool store, to ref StrBuf result, at ref i64 total, by ref string why) uses alloc, fs, process {
+void groupLines(string top, for string rel, as bool store, to ref StrBuf result, at ref i64 total, by ref string why, through ref DigestMemo memo) uses alloc, fs, process {
     var problem = StrBuf()
     var count: i64 = 0
     {
@@ -901,7 +934,7 @@ void groupLines(string top, for string rel, as bool store, to ref StrBuf result,
             }
             let own = files.length + lines.length
             count += own
-            let hex = failed == "" ? linesDigest(top, for: ref files, to: ref lines, by: ref failed) : ""
+            let hex = failed == "" ? linesDigest(top, for: ref files, to: ref lines, by: ref failed, through: ref memo) : ""
             result.append($"group {rel}: {own} inputs sha256 {hex}\n") if failed == ""
             if failed == "" && !store {
                 var stored = List<string>()
@@ -912,7 +945,7 @@ void groupLines(string top, for string rel, as bool store, to ref StrBuf result,
                 }
                 count += stored.length + missing.length
                 let n = stored.length + missing.length
-                let storeHex = linesDigest(top, for: ref stored, to: ref missing, by: ref failed)
+                let storeHex = linesDigest(top, for: ref stored, to: ref missing, by: ref failed, through: ref memo)
                 result.append($"group {rel}/inputs pointed to: {n} inputs sha256 {storeHex}\n") if failed == ""
             }
             problem.append(failed)
@@ -1036,16 +1069,18 @@ KeyState keyState(string root, by string exe, as Toolchains tools) uses alloc, e
         text.append($"{line}\n")
     }
     state.env = Json.encode(JsonValue.object(members: move env), 0) catch { panic("std.json: encoding texts cannot fail") }
+    // a path the groups share (`tests` holds `tests/cases`) is hashed once
+    var memo = DigestMemo {}
     var groups = StrBuf()
     for rel in keyGroups {
-        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref state.total, by: ref why)
+        groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref state.total, by: ref why, through: ref memo)
         if why != "" {
             state.reason = why
             return state
         }
     }
     for row in rowsOf("input", from: lists) {
-        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref state.total, by: ref why)
+        groupLines(top, for: stripped(columns(row)[1]), as: true, to: ref groups, at: ref state.total, by: ref why, through: ref memo)
         if why != "" {
             state.reason = why
             return state
@@ -3983,6 +4018,81 @@ test "a root digest follows content and paths, not modification times" {
     assert(why == "")
 }
 
+/// `c` repeated `n` times.
+string filler(string c, by i64 n) uses alloc {
+    var text = StrBuf()
+    for _ in 0..n { text.append(c) }
+    return text.finish()
+}
+
+test "sha256sum batches split by argv bytes: every file once, in order, and one over-budget path alone" {
+    let big = filler("x", by: 10000)
+    var files = List<string>()
+    files.append($"a{big}")
+    files.append($"b{big}")
+    files.append($"c{big}")
+    assert(batchEnd(files, from: 0) == 2)
+    assert(batchEnd(files, from: 2) == 3)
+    var small = List<string>()
+    for i in 0..500 { small.append($"f{i}") }
+    var at: i64 = 0
+    var batches: i64 = 0
+    while at < small.length {
+        let end = batchEnd(small, from: at)
+        assert(end > at)
+        at = end
+        batches += 1
+    }
+    assert(at == 500 && batches == 1)
+    var huge = List<string>()
+    huge.append("a")
+    huge.append(filler("y", by: 30000))
+    huge.append("b")
+    assert(batchEnd(huge, from: 0) == 1)
+    assert(batchEnd(huge, from: 1) == 2)
+    assert(batchEnd(huge, from: 2) == 3)
+}
+
+test "digestFiles gives each file's own content digest across several sha256sum calls" {
+    let dir = fixture("t5-batches")
+    var files = List<string>()
+    let pad = filler("p", by: 150)
+    for i in 0..200 {
+        let rel = $"{pad}{i}"
+        write(dir, for: rel, as: $"content {i}\n")
+        files.append(rel)
+    }
+    assert(batchEnd(files, from: 0) < files.length)
+    var lines = List<string>()
+    var why = ""
+    var memo = DigestMemo {}
+    digestFiles(Fs.realPath(dir) catch "", for: files, to: ref lines, by: ref why, through: ref memo)
+    assert(why == "" && lines.length == 200)
+    for i in 0..200 {
+        var one = ""
+        assert(lines[i] == $"{files[i]}\t{fileDigest(Path.combine(dir, files[i]), by: ref one)}")
+    }
+}
+
+test "a path in two groups of one key run is hashed once" {
+    let dir = fixture("t5-memo")
+    write(dir, for: "m.txt", as: "one\n")
+    let top = Fs.realPath(dir) catch ""
+    let files: List<string> = ["m.txt"]
+    var memo = DigestMemo {}
+    var first = List<string>()
+    var why = ""
+    digestFiles(top, for: files, to: ref first, by: ref why, through: ref memo)
+    write(dir, for: "m.txt", as: "two\n")
+    var second = List<string>()
+    digestFiles(top, for: files, to: ref second, by: ref why, through: ref memo)
+    assert(why == "" && first.length == 1 && second[0] == first[0])
+    var fresh = List<string>()
+    var other = DigestMemo {}
+    digestFiles(top, for: files, to: ref fresh, by: ref why, through: ref other)
+    assert(fresh[0] != first[0])
+}
+
 test "a link to nothing under a root is listed, not hashed" {
     let dir = fixture("t5-dangling")
     write(dir, for: "r/a.h", as: "int a;\n")
@@ -6434,7 +6544,8 @@ test "an input group that does not exist keys as absent, and one that exists is 
     walkGroup(top, for: "-lc", as: false, to: ref present, by: ref presentLines, through: ref why)
     assert(why == "" && presentLines.length == 0 && present.length == 1 && present[0] == "-lc")
     var digests = List<string>()
-    digestFiles(top, for: present, to: ref digests, by: ref why)
+    var memo = DigestMemo {}
+    digestFiles(top, for: present, to: ref digests, by: ref why, through: ref memo)
     assert(why == "" && digests.length == 1 && digests[0] == "-lc\t60f97c7b5bf55c5f186c5d1c79c8e3b6929c83bf2766434df9f1e1b9069db73a")
 }
 
