@@ -85,13 +85,11 @@ land in separate commits.
   `runtime/bayan-rt.c`, the C emitter — covers: R7 (runtime half) — done when: `Test.tempDir()` gives
   `tmp/test-<runid>-<n>/`, created on the first call, and panics outside a test block or on a bad run id.
   Built: `Test.tempDir()` (`byn_test_temp_dir`) reads `BAYAN_TEST_RUN_ID` (1–32 digits) and `byn_test_index`, set by the emitted `--test` dispatch only when a program calls it, else panics; `Rt.Internal.processId()` is `byn_rt_process_id`; `byn_env_get` never finds `BAYAN_TEST_RUN_ID` (any ASCII case on Windows). Tests: `src/driver/test-tempdir.test.byn`, `builtins t29`, `program t29`, run/test-temp-dir-outside-test.
-- [ ] T12b the driver half of R7 (needs the regenerated bootstrap for `Rt.Internal.processId`) — files:
+- [x] T12b the driver half of R7 (needs the regenerated bootstrap for `Rt.Internal.processId`) — files:
   `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, the language server — covers: R7 — done
   when: two blocks writing `a.txt` never collide, a failed block's dir survives until the next run, and a concurrent
-  run's dirs stay. Left: the run id (pid + start ms, overwriting a caller's value, passed to every child); the run lock
-  and next-run sweep with `lockFile`/`tryLockFile` (a null result keeps dirs); keep-on-fail; golden `{tmp}`
-  normalization; the `--mutate` children (`src/driver/mutate.byn:796`) that get no run id; language-server entries
-  for `Test`.
+  run's dirs stay.
+  Built: `testRunId()` is `<processId><start ms>`, set as `BAYAN_TEST_RUN_ID` on every child over a caller's value (the pool passes it in its config file); `testRunStart` creates `tmp/` in the working directory (always, for `bayan test` and `--mutate`), takes `lockFile` on `tmp/test-<id>.lock`, then removes the `tmp/test-<id>-<n>` dirs and lock of each other run whose lock `tryLockFile` takes (null or false keeps them; a null own lock skips the sweep); symlinks are unlinked, not followed. A passed or pending block's dir goes at once, a failed one's stays with the run's lock; `testRunEnd` removes the lock otherwise. Lock-only files (a run killed before it made a dir) are never swept: a fresh run's lock looks the same. `--mutate` (`mutateTests`, `t13Exec`) gets a run id the same way and removes the block's dir after every run, so it keeps no failed dir. Golden `.test.byn` stdout reads `tmp/test-<id>-<n>` as `{tmp}` (`goldenTempDirs`). The language server completes `Test.tempDir` (`keywords.testMembers`). Tests: `src/driver/test-tempdir.test.byn` (overwrite and `--jobs 4`, keep-on-fail/sweep/overlapping runs, `--mutate`), run/test-temp-dir.test, session test-temp-dir-completion. For T13: on Windows and WSL drvfs locks are null, so other runs' dirs are never swept there. For T24: the law rests on the run id (pid + ms) and the block index; two runs in one process millisecond with the same pid cannot happen, but the id is not otherwise checked for uniqueness.
 - [ ] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
   done when: the std suite passes under the default `--jobs` three times in a row on wp1.
   R9 note (rv-029-wp1): landing this flips the `test` default worker count to `min(cpuCount, 8)` (`src/driver/test.byn` `testWorkers`, `cpuDefault`; 1 until then).
