@@ -841,6 +841,9 @@ BExpr bindFunctionCall(
         }
     }
     // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
+    if recv != -1 && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null) {
+        markEmptied(ref c, for: recv)
+    }
     if recv != -1 && c.functions[target].refThis is not null {
         endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `ref this` here")
     } else if recv != -1 && c.functions[target].moveThis is not null {
@@ -1689,6 +1692,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             at: arg.span,
             by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
         )
+        markEmptied(ref c, for: place)
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {

@@ -343,6 +343,9 @@ public struct Ctx {
     public List<Diag>          styleLints   = []
     /// The C# `_typedLints` and `_lintOperands`: the style lints that wait on how their operand binds, each with the operand's bindings.
     public List<TypedLintSite> typedLints   = []
+    /// Each BYN2248 reported: its file and span, and the `let` or `var` local it tests (-1 for any other path); the help
+    /// line waits on the whole function (`helpAlwaysHolds`).
+    public List<(FileId, TextSpan, LocalId)> alwaysHolds = []
     /// Nested sinks; empty for the outermost.
     public List<DiagBag>       bags
     /// The bag index new diagnostics go to, or -1 for `diagnostics`.
@@ -739,6 +742,7 @@ public struct CoveredCall {
 
 /// A path a null check narrowed (spec §7.2): `local` then `fields`, holding while scope `scope` is open. `ended` is set by
 /// the first statement that could have changed it, `end` and `endedBy` say where and how (an empty `endedBy` gives no note).
+/// `from` is the check or assignment that narrowed it; `atLoop` says a loop ended it at its top (spec §7.2).
 public struct NonNullPath {
     public i64           scope
     public LocalId       local
@@ -746,6 +750,8 @@ public struct NonNullPath {
     public bool          ended   = false
     public TextSpan      end     = TextSpan { start: 0, length: 0 }
     public string        endedBy = ""
+    public TextSpan      from    = TextSpan { start: 0, length: 0 }
+    public bool          atLoop  = false
 }
 
 /// The C# `Binder`'s per-body state: the file and function being bound, the scopes, the jump targets
@@ -783,6 +789,10 @@ public struct Binder {
     public List<(BExpr, i64)>          narrowedReads  = []
     /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
     public Map<BExpr, Related>         narrowingEnds  = []
+    /// A read of a path a loop's top ended (`atLoop`), and the help its type error gives.
+    public Map<BExpr, string>          narrowingHelp  = []
+    /// Each `break` bound so far: its target's id and the paths that held there, for the join after the loop.
+    public List<(i64, List<NonNullPath>)> breakPaths  = []
     public List<(i64, LocalId, Type)>  stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>     errorNarrowed

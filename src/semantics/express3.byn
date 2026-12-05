@@ -851,12 +851,13 @@ BExpr t19BadOperands(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e
 }
 
 BExpr bindCoalesce(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to Type expected) {
-    let left = bindExpr(
+    let bound = bindExpr(
         ref b,
         through: ref c,
         for: in e.left,
         to: expected == -1 ? -1 : internOptional(ref c, by: expected),
     )
+    let left = testedRead(ref b, through: ref c, for: bound, by: "the `??` fallback is never used")
     let lt = exprType(in c, for: left)
     if isError(lt) {
         let _ = bindExpr(ref b, through: ref c, for: in e.right)
