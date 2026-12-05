@@ -82,6 +82,12 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    It fails, before touching the CHANGELOG, if a tracked file still contains the previous `-dev` version (such as `1.2.0-dev`); prints each changed file and the new section; never commits, tags or pushes.
 2. **Regenerate `bootstrap/bayan.c`** with `scripts/selfhost/land.sh`, so the bootstrap compiler reports the new version.
 3. **Review.** Edit the CHANGELOG section (a summary, known limits). Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
+   **Fil-C gate.** Every release goes through Fil-C first (owner, 2026-12-05; decision 020): on a Linux x86_64 host with
+   Fil-C (wp1's Debian WSL; `bash scripts/hardening/install-filc.sh` installs the version pinned in
+   `scripts/hardening/versions.env`), build the candidate commit and run
+   `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it reports 0 findings. A
+   finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
+   133 with `filc user error: abort() called`, where it expects 134, is not a finding.
 4. **Commit** the release as one commit and merge it to `main`.
 5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts.
 6. **Tag** that commit `vX.Y.Z` and push the tag.
