@@ -2,11 +2,26 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-05
+
 ### Added
 - Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off, and a nightly job verifies the declared inputs under `strace`. `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
+- `bayan test --jobs N` runs up to N test blocks at once on hosts with `sh` (spec 029): a progress line names every running block, and the report matches a serial run of the same blocks. Windows and `--mutate` stay serial; `--mutate` says so.
+- Concurrency syntax from revision 0027 is parsed: `scope`, `shield`, `spawn` and `defer canceling`. `async` and `await` get BYN1081 pointing to `scope`/`spawn`. The `#:io` file directive is read: `#:io threaded` is BYN1082 (not built yet), an unknown choice is BYN1083, and `#:io` outside the entry file is BYN1084. `bayan new --script` writes no `#:io` line.
+- Build-cache keys use the compiler's identity, its version plus the running executable's sha256, so a rebuilt compiler of the same version does not reuse stale outputs (plan 026, Q1148).
 
 ### Changed
 - A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
+
+### Known limits
+- Revision 0027 concurrency is spec text and parsing only: a program that uses `scope`, `shield` or `spawn` parses but does not build yet.
+
+### Revisions
+- 0027 — Concurrency: `scope`, `spawn`, cancellation, streamed child processes (`docs/revisions/0027-concurrency.md`)
+- 0028 — Owner approvals of 2026-12-04 (language and library part) (`docs/revisions/0028-approvals-2026-12-04.md`)
+
+### Status changes
+- none
 
 ## [0.4.3] - 2026-12-02
 
