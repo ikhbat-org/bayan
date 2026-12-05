@@ -28,12 +28,12 @@ printf '#!/bin/sh\nexit 0\n' >"$tmp/cc"; chmod +x "$tmp/cc"
 
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert- 2>&1); rc=$?
 [ $rc = 0 ]; check "filc.sh exits 0 when it ran" $?
-printf '%s\n' "$out" | grep -qx '  finding run/assert-plain'; check "a failing program with the marker on stderr is a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-pass'; [ $? != 0 ]; check "the marker with the expected exit is not a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-side-effect'; [ $? != 0 ]; check "a failing program without the marker is not a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-and-right'; [ $? != 0 ]; check "Fil-C's abort() (exit 133) where 134 is expected is not a finding" $?
-printf '%s\n' "$out" | grep -qx '  finding run/assert-nested'; check "exit 133 after a Fil-C safety error is a finding" $?
-printf '%s\n' "$out" | grep -q 'findings 2$'; check "the findings are counted" $?
+grep -qx '  finding run/assert-plain' <<<"$out"; check "a failing program with the marker on stderr is a finding" $?
+grep -q 'finding run/assert-pass' <<<"$out"; [ $? != 0 ]; check "the marker with the expected exit is not a finding" $?
+grep -q 'finding run/assert-side-effect' <<<"$out"; [ $? != 0 ]; check "a failing program without the marker is not a finding" $?
+grep -q 'finding run/assert-and-right' <<<"$out"; [ $? != 0 ]; check "Fil-C's abort() (exit 133) where 134 is expected is not a finding" $?
+grep -qx '  finding run/assert-nested' <<<"$out"; check "exit 133 after a Fil-C safety error is a finding" $?
+grep -q 'findings 2$' <<<"$out"; check "the findings are counted" $?
 
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]

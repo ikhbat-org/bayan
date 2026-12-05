@@ -27,7 +27,7 @@ good="$(sha "$tmp/site/0.17.0/$name.tar.xz")"
 
 # The pinned sum does not match the fake archive: refused, archive removed, nothing unpacked.
 if out="$(ZIG_BASE_URL="file://$tmp/site" "$script" "$tmp/bad" 2>&1)"; then fail "a mismatched archive was installed"; fi
-echo "$out" | grep -q "sha256 mismatch for $name.tar.xz" || fail "no mismatch message: $out"
+grep -q "sha256 mismatch for $name.tar.xz" <<<"$out" || fail "no mismatch message: $out"
 [ ! -e "$tmp/bad/$name.tar.xz" ] && [ ! -e "$tmp/bad/$name" ] || fail "a mismatched archive was left or unpacked"
 
 # The matching sum: unpacked, its zig runs, stdout is the bin directory only.
@@ -43,7 +43,7 @@ ZIG_BASE_URL="file://$tmp/site" ZIG_SHA256="$good" "$script" "$tmp/back\\slash" 
 # A host with no pinned build is refused by name.
 mkdir -p "$tmp/shim"; printf '#!/bin/sh\ncase "$1" in -s) echo Plan9;; -m) echo mips;; esac\n' > "$tmp/shim/uname"; chmod +x "$tmp/shim/uname"
 if out="$(PATH="$tmp/shim:$PATH" "$script" "$tmp/none" 2>&1)"; then fail "an unknown host was accepted"; fi
-echo "$out" | grep -q "no pinned zig 0.17.0 for Plan9-mips" || fail "no unknown-host message: $out"
+grep -q "no pinned zig 0.17.0 for Plan9-mips" <<<"$out" || fail "no unknown-host message: $out"
 
 # Every pinned platform, through a fake uname: the archive name asked for and the unpacked directory. RUNNER_ARCH wins over uname -m.
 host_row() { # os machine runner_arch target ext
@@ -71,7 +71,7 @@ host_row Darwin arm64 X64 x86_64-macos tar.xz
 # A .zig-version the sums are not for is refused before anything is downloaded.
 mkdir -p "$tmp/repo/scripts/ci"; cp "$script" "$tmp/repo/scripts/ci/"; echo 0.18.0 > "$tmp/repo/.zig-version"
 if out="$(ZIG_BASE_URL="file://$tmp/site" "$tmp/repo/scripts/ci/install-zig.sh" "$tmp/other" 2>&1)"; then fail "a .zig-version without sums was installed"; fi
-echo "$out" | grep -q ".zig-version is 0.18.0 but the sums here are for 0.17.0" || fail "no version-mismatch message: $out"
+grep -q ".zig-version is 0.18.0 but the sums here are for 0.17.0" <<<"$out" || fail "no version-mismatch message: $out"
 [ ! -e "$tmp/other" ] || fail "something was downloaded for an unpinned version"
 
 # Wiring: no workflow uses a Node 20 action; every workflow gets zig only through install-zig.sh (the pinned version).

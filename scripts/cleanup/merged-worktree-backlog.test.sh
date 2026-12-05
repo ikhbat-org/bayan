@@ -29,17 +29,17 @@ echo x > .worktrees/dirty/new.txt
 fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 
 out="$(bash "$script")"
-for w in merged build detached; do echo "$out" | grep -q "^would: git worktree remove .worktrees/$w$" || fail "$w not listed"; done
-echo "$out" | grep -q "^would: git branch -d merged$" || fail "merged branch not listed"
-echo "$out" | grep -q "^would: git worktree remove .worktrees/with space$" || fail "a path with spaces not listed"
-echo "$out" | grep -q "^keep:  .worktrees/nohead (HEAD unreadable)$" || fail "a detached worktree with an unreadable HEAD not kept"
-echo "$out" | grep -q "^keep:  .worktrees/unmerged (unmerged not in dev)$" || fail "unmerged not kept"
-echo "$out" | grep -q "^keep:  .worktrees/recent (recent moved in the last 24h)$" || fail "recent not kept"
-echo "$out" | grep -q "^keep:  .worktrees/dirty (modified or untracked files)$" || fail "dirty not kept"
-echo "$out" | grep -q "^hold:  .worktrees/scratch (ignored files beyond build output: tmp/ ;" || fail "scratch not held"
-echo "$out" | grep -q "^keep:  .worktrees/locked (locked)$" || fail "locked not kept"
-echo "$out" | grep -q "^keep:  .worktrees/readded (readded moved in the last 24h)$" || fail "a fresh worktree of an old branch not kept"
-echo "$out" | grep -q "^keep:  .worktrees/broken (when it last moved is unreadable)$" || fail "a worktree with unreadable times not kept"
+for w in merged build detached; do grep -q "^would: git worktree remove .worktrees/$w$" <<<"$out" || fail "$w not listed"; done
+grep -q "^would: git branch -d merged$" <<<"$out" || fail "merged branch not listed"
+grep -q "^would: git worktree remove .worktrees/with space$" <<<"$out" || fail "a path with spaces not listed"
+grep -q "^keep:  .worktrees/nohead (HEAD unreadable)$" <<<"$out" || fail "a detached worktree with an unreadable HEAD not kept"
+grep -q "^keep:  .worktrees/unmerged (unmerged not in dev)$" <<<"$out" || fail "unmerged not kept"
+grep -q "^keep:  .worktrees/recent (recent moved in the last 24h)$" <<<"$out" || fail "recent not kept"
+grep -q "^keep:  .worktrees/dirty (modified or untracked files)$" <<<"$out" || fail "dirty not kept"
+grep -q "^hold:  .worktrees/scratch (ignored files beyond build output: tmp/ ;" <<<"$out" || fail "scratch not held"
+grep -q "^keep:  .worktrees/locked (locked)$" <<<"$out" || fail "locked not kept"
+grep -q "^keep:  .worktrees/readded (readded moved in the last 24h)$" <<<"$out" || fail "a fresh worktree of an old branch not kept"
+grep -q "^keep:  .worktrees/broken (when it last moved is unreadable)$" <<<"$out" || fail "a worktree with unreadable times not kept"
 [ "$(git worktree list | wc -l | tr -d ' ')" = 13 ] || fail "dry run changed something"
 
 out="$(bash "$script" -e)"
@@ -57,5 +57,5 @@ out="$(bash "$script" -e)" || fail "a run with nothing left to do failed (a lock
 g switch -q -c side && g worktree add -q .worktrees/devwt dev
 out="$(cd .worktrees/devwt && bash "$script" -e)" || fail "run from a linked dev worktree failed"
 [ -d .worktrees/devwt ] && git rev-parse -q --verify dev >/dev/null || fail "the worktree it ran from, or dev, was removed"
-if echo "$out" | grep -q "devwt"; then fail "the worktree it ran from was considered"; fi
+if grep -q "devwt" <<<"$out"; then fail "the worktree it ran from was considered"; fi
 cd "$root"; echo ok
