@@ -25,7 +25,7 @@ List<string> boundList(ReadOnlySpan<string> xs) uses alloc {
     return list
 }
 
-/// `SelfhostDefaultBoundsTests.Fresh`: <scratch root>/selfhost-bounds/<name> (`goldenScratchRoot`: `$BAYAN_SCRATCH_DIR`, else tmp/), emptied and created; keyTools links a `cc` there, so the recorder needs it in its scratch (020 T13a).
+/// `SelfhostDefaultBoundsTests.Fresh`: <scratch root>/selfhost-bounds/<name> (`goldenScratchRoot`: `$BAYAN_SCRATCH_DIR/bayan-scratch`, else tmp/), emptied and created; keyTools links a `cc` there, so the recorder needs it in its scratch (020 T13a).
 string boundFresh(string name) uses alloc, env, fs {
     let dir = Path.combine(Path.combine(goldenScratchRoot(), "selfhost-bounds"), name)
     deleteWorkDir(dir)
