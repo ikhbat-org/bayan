@@ -965,9 +965,30 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     let member = c.bBuiltinCalls[i].member
     let span = c.bBuiltinCalls[i].span
     let receiver = exprRegions(ref r, through: ref c, for: receiverExpr)
+    // Where each argument's changes start in `r.changes` (L072).
+    var changeStarts = List<i64>()
     var args = List<Borrow>()
     for a in argExprs {
+        changeStarts.append(r.changes.length)
         args.append(exprRegions(ref r, through: ref c, for: a))
+    }
+    changeStarts.append(r.changes.length)
+    // L072, as in `callBorrow`: the receiver of a member that changes it is lent by `ref`, the rest by value.
+    if r.reporting {
+        let writes = member is .listReplace or .listAdd or .mapIndexSet or .mapSlot or .listTake or .mapTake
+            or .strBufTake or .optionalTake or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
+            or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
+            or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
+        let callee = $"{getText(c.files[r.source].text.span, at: span)}"
+        for k in -1..argExprs.length {
+            let holder = k == -1 ? receiverExpr : argExprs[k]
+            continue if holder == -1
+            let byRef = k == -1 && writes
+            continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
+            var path = List<i64>()
+            continue if !argPath(ref c, for: holder, to: ref path)
+            argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[argExprs.length], as: (byRef, callee))
+        }
     }
     let stored = t41BuiltinStore(member)
     // coverage-exempt: Q746
