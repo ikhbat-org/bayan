@@ -95,7 +95,8 @@ test "pool: a run nested in a pool's worker stays serial whatever the default, k
     t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
     let selected: List<i64> = [0]
     let titles: List<string> = ["a"]
-    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false]
+    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, at: serial, to: 1)
     let only = testPoolOutcome(run, at: 0, as: 1)
     deleteWorkDir(dir)
     assert(setup == "")
@@ -186,7 +187,8 @@ test "pool: a worker killed mid-block still writes done-<k>, and its claimed blo
     let standIn = poolStandIn(dir)
     let selected: List<i64> = [0, 1, 2]
     let titles: List<string> = ["a", "b", "c"]
-    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, to: 2)
+    let serial: List<bool> = [false, false, false]
+    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, at: serial, to: 2)
     let first = testPoolOutcome(run, at: 0, as: 2)
     let second = testPoolOutcome(run, at: 1, as: 2)
     let third = testPoolOutcome(run, at: 2, as: 2)
@@ -215,13 +217,49 @@ test "pool: a block no worker reached fails and says so" {
     // one worker: block 1 kills it, so block 2 is never claimed
     let selected: List<i64> = [0, 1, 2]
     let titles: List<string> = ["a", "b", "c"]
-    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false, false, false]
+    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, at: serial, to: 1)
     let last = testPoolOutcome(run, at: 2, as: 1)
     deleteWorkDir(dir)
     assert(setup == "" && last.exitCode == 1)
     // where the shell reports the SIGKILL (Linux `sh` prints "Killed"), the worker's stderr follows the first line
     let head = "test: no worker reached this block (1 workers started)"
     assert(last.stdout == head || last.stdout.startsWith($"{head}\nworker 0 exited with status 137:\n"))
+}
+
+// spec 029 T11 (R8): each block logs its start and end; the `@serial` blocks start only after every pooled block ended, one at a time
+test "pool: @serial blocks run alone after the pool, one at a time in source order" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("serial")
+    let run = Path.combine(dir, "run")
+    let log = Path.combine(dir, "log")
+    goldenWrite(dir, for: "stand-in.sh", as: $"#!/bin/sh\necho start $2 >>'{log}'\nsleep 0.2\necho end $2 >>'{log}'\necho ran $2\n")
+    t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
+    let selected: List<i64> = [0, 1, 2, 3, 4]
+    let titles: List<string> = ["a", "b", "c", "d", "e"]
+    let serial: List<bool> = [false, true, false, true, false]
+    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, at: serial, to: 3)
+    let second = testPoolOutcome(run, at: 1, as: 3)
+    let fourth = testPoolOutcome(run, at: 3, as: 3)
+    let lines = (Io.readText(log) catch "").trimmed(from: .end)
+    let owner = (Io.readText(Path.combine(run, "claim-3")) catch "").trimmed(from: .end)
+    deleteWorkDir(dir)
+    assert(setup == "" && owner == "serial")
+    assert(second.exitCode == 0 && second.stdout == "ran 1\n" && fourth.exitCode == 0 && fourth.stdout == "ran 3\n")
+    var all = List<string>()
+    for line in lines.parts(by: "\n") {
+        all.append(line)
+    }
+    assert(all.length == 10)
+    for line in all[0..6] {
+        assert(line.endsWith(" 0") || line.endsWith(" 2") || line.endsWith(" 4"))
+    }
+    assert(all[6..10].joined(by: "\n") == "start 1\nend 1\nstart 3\nend 3")
 }
 
 test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
@@ -336,7 +374,8 @@ test "pool: a driver that cannot start fails every block with the worker's stder
     let run = Path.combine(dir, "run")
     let selected: List<i64> = [0, 1]
     let titles: List<string> = ["a", "b"]
-    let setup = testPoolRun(run, by: "", for: "unused", through: null, as: selected, from: titles, to: 2)
+    let serial: List<bool> = [false, false]
+    let setup = testPoolRun(run, by: "", for: "unused", through: null, as: selected, from: titles, at: serial, to: 2)
     let first = testPoolOutcome(run, at: 0, as: 2)
     let second = testPoolOutcome(run, at: 1, as: 2)
     deleteWorkDir(dir)
@@ -368,7 +407,8 @@ test "pool: a pool that cannot be set up reports its cause" {
     goldenWrite(dir, for: "blocked", as: "a file, not a directory")
     let selected: List<i64> = [0]
     let titles: List<string> = ["a"]
-    let setup = testPoolRun(Path.combine(Path.combine(dir, "blocked"), "run"), by: "x", for: "y", through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false]
+    let setup = testPoolRun(Path.combine(Path.combine(dir, "blocked"), "run"), by: "x", for: "y", through: null, as: selected, from: titles, at: serial, to: 1)
     deleteWorkDir(dir)
     assert(setup.startsWith("test: cannot write ") && setup.contains("cases"))
 }
