@@ -300,7 +300,8 @@ struct FixView {
 FixView applyFix(TextSpan fix, by string replacement, from ref SourceText source, to ref List<string> lines) {
     let firstLine = source.getLineIndex(fix.start)
     let lastLine = source.getLineIndex(fix.end)
-    let before = source.getText(TextSpan.fromBounds(source.getLineSpan(firstLine).start, until: fix.start))
+    let firstStart = source.getLineSpan(firstLine).start
+    let before = source.getText(TextSpan.fromBounds(firstStart, until: fix.start))
     let lastEnd = source.getLineSpan(lastLine).end
     let after = source.getText(TextSpan.fromBounds(fix.end < lastEnd ? fix.end : lastEnd, until: lastEnd))
     let original = source.getText(fix)
