@@ -429,6 +429,8 @@ public struct Ctx {
     public Map<i64, i64> states              = []
     public Map<i64, i64> distinct            = []
     public Map<i64, i64> positional          = []
+    /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
+    public Map<i64, i64> serial              = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
