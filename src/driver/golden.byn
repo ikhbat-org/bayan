@@ -3369,7 +3369,8 @@ void goldenJobsFixture(string root) uses alloc, fs {
     }
 }
 
-/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE`, its stdout with the seconds masked (`goldenTestSeconds`).
+/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE`, its stdout with the seconds masked (`goldenTestSeconds`). The child runs in the
+/// test block's `Test.tempDir()`, so its tmp/run and tmp/run-build (`goldenRunOutcome`) are not another block's over the same case names.
 GoldenOutcome goldenJobsRun(string root, as string jobs) uses alloc, clock, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -3377,7 +3378,7 @@ GoldenOutcome goldenJobsRun(string root, as string jobs) uses alloc, clock, env,
     for a in ["test", root, "--jobs", jobs] {
         args.append(a)
     }
-    var o = goldenChild(exe, by: in args, at: Path.fullPath("."), from: in List<u8>(), through: ref failure)
+    var o = goldenChild(exe, by: in args, at: Path.fullPath(Test.tempDir()), from: in List<u8>(), through: ref failure)
     o.stdout = goldenTestSeconds(goldenLf(o.stdout))
     return o
 }
@@ -3407,7 +3408,7 @@ test "--jobs 1 and --jobs 4 print the same report in case order, times masked, a
 }
 
 /// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null): its exit code, its stdout
-/// with the seconds masked (`goldenTestSeconds`) and its stderr.
+/// with the seconds masked (`goldenTestSeconds`) and its stderr. The child runs in the test block's `Test.tempDir()`, as `goldenJobsRun`'s.
 GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses alloc, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -3417,7 +3418,10 @@ GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses
     }
     var env = goldenEnv()
     env["BAYAN_TEST_SHARD"] = shard
-    let r = Io.run(exe, args.span, env: env) catch return GoldenOutcome { stdout: failure, exitCode: -1 }
+    let r = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return GoldenOutcome {
+        stdout: failure,
+        exitCode: -1,
+    }
     return GoldenOutcome { stdout: goldenTestSeconds(goldenLf(r.stdout)), stderr: r.stderr, exitCode: r.exitCode }
 }
 
