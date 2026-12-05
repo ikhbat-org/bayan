@@ -1,5 +1,0 @@
-warning BYN2247: `take` here is `List<string>?.take`, which empties the optional, not
-`List<string>.take`
-
-  7 │         let _ = guests.take()
-    │                        ^^^^

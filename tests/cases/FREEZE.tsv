@@ -14637,7 +14637,7 @@ file	81c193361e9dbd4da119379d6f033bd86f7f90c2	tests/cases/diag/narrowing-is-null
 file	6ef2ff4e2b216af790bdbb12442d7347f6661b5d	tests/cases/diag/narrowing-is-null-narrowed-var.diag
 file	baa4bd3af76ad98ba9d250634ebf9cacfe90f2dc	tests/cases/diag/narrowing-lambda-body.diag
 file	c0e924a1b80227994b443184d67262eec2f31718	tests/cases/diag/narrowing-longer-path-write.diag
-file	42819905b27a1faaeec5927723e995761dd1bec0	tests/cases/diag/narrowing-loop-take-checks-again.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/narrowing-loop-take-checks-again.diag
 file	4b7e4dc5f2b107e1fd60a9f98ec41bd0270c5f00	tests/cases/diag/narrowing-ref-parameter-in-defer.diag
 file	d7a172e92346889b9596a4fdc2a93a8a7a8171b8	tests/cases/diag/narrowing-root-written-in-loop.diag
 file	cad7af65dc4966f1dc121245999148c6e647ebcf	tests/cases/diag/narrowing-take-warning.diag
