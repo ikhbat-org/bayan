@@ -363,12 +363,14 @@ List<string> callerNames(to ref string why) uses alloc, process {
     return result
 }
 
-/// The variables the `env` rows of the lists `text` allow (R4).
+/// The variables the `env`, `env-file` and `env-out` rows of the lists `text` allow (R4; the last two plan 024 step 2).
 List<string> allowedNames(string text) uses alloc {
     var result = List<string>()
-    for row in rowsOf("env", from: text) {
-        let name = stripped(columns(row)[1])
-        result.append(name) if name != ""
+    for kind in ["env", "env-file", "env-out"] {
+        for row in rowsOf(kind, from: text) {
+            let name = stripped(columns(row)[1])
+            result.append(name) if name != ""
+        }
     }
     return result
 }

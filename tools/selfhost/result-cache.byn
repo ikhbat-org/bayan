@@ -119,7 +119,7 @@ const partNames: string[6] = ["golden", "bayan", "parity", "scripts", "repo", "r
 const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
 /// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
 const cacheDirTag: string = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
-const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
+const rowKinds: string[8] = ["env", "env-file", "env-out", "input", "root", "volatile", "never", "bar"]
 /// The lists rows that bar a part on lookup and store (R11).
 const barKinds: string[2] = ["never", "bar"]
 /// Passes with one key before a part is admitted (R10).
@@ -390,7 +390,7 @@ List<string> refusals(string file, for string text) uses alloc {
         var known = false
         for k in rowKinds { known = known || cols[0] == k }
         if !known {
-            failures.append($"{file}:{n}: unknown kind `{cols[0]}` (env, input, root, volatile, never, bar)")
+            failures.append($"{file}:{n}: unknown kind `{cols[0]}` (env, env-file, env-out, input, root, volatile, never, bar)")
         } else if stripped(cols[2]) == "" {
             failures.append($"{file}:{n}: `{cols[0]}` row without a reason; every row needs one")
         } else if cols[0] == "root" && words(cols[1]).length != 3 {
@@ -453,6 +453,29 @@ string fileDigest(string path, by ref string why) uses alloc, process {
     let hex = digestOf(output("sha256sum", by: args, at: ".", from: "", to: ref why))
     why = $"cannot hash {path}" if why == "" && hex == ""
     return hex
+}
+
+/// The key lines of the `env-file` rows of the lists `text` with the variables' values `values` (plan 024 step 2): `env-file <name> unset`
+/// when unset or empty, else `env-file <name> sha256 <hex>` of the file the value names, so a changed file misses and the same content
+/// at another path hits. An `env-out` row gives no line: the path a run writes to is delivered, not hashed. `why` is set when a named
+/// file cannot be hashed.
+string envFileLines(string text, from Map<string, string?> values, by ref string why) uses alloc, process {
+    var sb = StrBuf()
+    for row in rowsOf("env-file", from: text) {
+        let name = stripped(columns(row)[1])
+        var value = ""
+        if values.contains(name) {
+            value = values[name] ?? ""
+        }
+        if value == "" {
+            sb.append($"env-file {name} unset\n")
+            continue
+        }
+        let hex = fileDigest(value, by: ref why)
+        return "" if why != ""
+        sb.append($"env-file {name} sha256 {hex}\n")
+    }
+    return sb.finish()
 }
 
 /// SHA-256 of `text`.
@@ -1036,6 +1059,16 @@ KeyState keyState(string root, by string exe, as Toolchains tools) uses alloc, e
         text.append($"{line}\n")
     }
     state.env = Json.encode(JsonValue.object(members: move env), 0) catch { panic("std.json: encoding texts cannot fail") }
+    var values: Map<string, string?> = []
+    for row in rowsOf("env-file", from: lists) {
+        let name = stripped(columns(row)[1])
+        values[name] = Env.get(name)
+    }
+    text.append(envFileLines(lists, from: values, by: ref why))
+    if why != "" {
+        state.reason = why
+        return state
+    }
     var groups = StrBuf()
     for rel in keyGroups {
         groupLines(top, for: rel, as: rel != "tests/cases", to: ref groups, at: ref state.total, by: ref why)
@@ -3768,6 +3801,35 @@ test "an assignment to on in a workflow fails" {
     assert(has(failures, for: ".github/workflows/ci.yml:6: BAYAN_RESULT_CACHE=on"))
 }
 
+test "a changed BAYAN_TEST_SHARD_MAP file misses and a changed BAYAN_TEST_TIMINGS path hits (plan 024 step 2)" {
+    let dir = fixture("env-file")
+    write(dir, for: "a.tsv", as: "shards\t12\nlex/A\t1\n")
+    write(dir, for: "same.tsv", as: "shards\t12\nlex/A\t1\n")
+    write(dir, for: "b.tsv", as: "shards\t12\nlex/A\t2\n")
+    let lists = read(listsFile)
+    var why = ""
+    var lines = List<string>()
+    let maps: string[4] = ["a.tsv", "same.tsv", "b.tsv", "a.tsv"]
+    let timings: string[4] = ["t1", "t1", "t1", "t2"]
+    for i in 0..4 {
+        var values: Map<string, string?> = []
+        values["BAYAN_TEST_SHARD_MAP"] = Path.combine(dir, maps[i])
+        values["BAYAN_TEST_TIMINGS"] = Path.combine(dir, timings[i])
+        lines.append(envFileLines(lists, from: values, by: ref why))
+    }
+    let unset: Map<string, string?> = []
+    let none = envFileLines(lists, from: unset, by: ref why)
+    assert(why == "")
+    assert(lines[0].contains("env-file BAYAN_TEST_SHARD_MAP sha256 ") && !lines[0].contains("TIMINGS"))
+    // the same content at another path, and another timings path, are the same key; another content is not
+    assert(lines[1] == lines[0] && lines[3] == lines[0] && lines[2] != lines[0])
+    assert(none == "env-file BAYAN_TEST_SHARD_MAP unset\n")
+    var gone: Map<string, string?> = []
+    gone["BAYAN_TEST_SHARD_MAP"] = Path.combine(dir, "gone.tsv")
+    let _ = envFileLines(lists, from: gone, by: ref why)
+    assert(why != "")
+}
+
 test "an assignment to on in a release script fails" {
     let dir = fixture("release-on")
     write(dir, for: "scripts/release/package.sh", as: "set -euo pipefail\nexport BAYAN_RESULT_CACHE=on\n")
@@ -4259,6 +4321,38 @@ test "key: a missing BAYAN_EXE gives the unavailable line and exit 2" {
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(stripped(r.stdout) == $"{unavailablePrefix}BAYAN_EXE is not set")
+}
+
+test "key: a changed BAYAN_TEST_SHARD_MAP file misses, the same content at another path and a changed BAYAN_TEST_TIMINGS path hit (plan 024 step 2)" {
+    // `key` run as a process, so the variables reach `keyState` through the environment as in a run
+    let shared = keyShared("t6-shared-env-file")
+    let dir = Path.fullPath(keyFixture("t6-env-file", at: shared))
+    var lists = StrBuf()
+    lists.append(read(Path.combine(dir, listsFile)))
+    lists.append("env-file\tBAYAN_TEST_SHARD_MAP\tthe fixture's shard map\n")
+    lists.append("env-out\tBAYAN_TEST_TIMINGS\tthe fixture's timings\n")
+    write(dir, for: listsFile, as: lists.finish())
+    write(dir, for: "maps/a.tsv", as: "shards\t12\nlex/A\t1\n")
+    write(dir, for: "maps/same.tsv", as: "shards\t12\nlex/A\t1\n")
+    write(dir, for: "maps/b.tsv", as: "shards\t12\nlex/A\t2\n")
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let maps: string[5] = ["a.tsv", "same.tsv", "b.tsv", "a.tsv", ""]
+    let timings: string[5] = ["t1", "t1", "t1", "t2", "t1"]
+    var keys = List<string>()
+    for i in 0..5 {
+        var env: Map<string, string?> = []
+        env["BAYAN_TEST_SHARD_MAP"] = maps[i] == "" ? null : Path.combine(dir, Path.combine("maps", maps[i]))
+        env["BAYAN_TEST_TIMINGS"] = Path.combine(dir, timings[i])
+        let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "key", dir]
+        let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+        print(r.stdout) unless r.exitCode == 0
+        assert(r.exitCode == 0 && stripped(r.stdout).startsWith("key: "))
+        keys.append(stripped(r.stdout))
+    }
+    assert(keys[1] == keys[0] && keys[3] == keys[0])
+    assert(keys[2] != keys[0] && keys[4] != keys[0] && keys[4] != keys[2])
 }
 
 /// A T7 fixture: a repo `keyFixture` makes over `shared`'s roots with a units.tsv beside it, the shared stand-in

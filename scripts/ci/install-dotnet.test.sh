@@ -60,7 +60,7 @@ if out="$(DOTNET_BASE_URL="file://$tmp/site" "$tmp/repo/scripts/ci/install-dotne
 grep -q "global.json asks for 11.0.x but the sums here are for 10.0.404" <<<"$out" || fail "no version-mismatch message: $out"
 [ ! -e "$tmp/other" ] || fail "something was downloaded for an unpinned release line"
 
-# Wiring: checkout and the SDK are shell steps; only the artifact actions remain.
+# Wiring: checkout and the SDK are shell steps; only the artifact actions and ci.yml's golden-timings cache (plan 024 step 2) remain.
 # Every release target has a pinned 128-hex sum.
 for r in linux-x64 linux-arm64 osx-arm64 osx-x64 win-x64 win-arm64; do
   grep -qE "^  $r\) +ext=[a-z.]+; +sum=[0-9a-f]{128} ;;" "$script" || fail "no pinned sum for $r"
@@ -69,7 +69,7 @@ done
 for wf in "$root/.github/workflows/ci.yml" "$root/.github/workflows/mutation.yml" "$root/.github/workflows/release.yml"; do
   ! grep -qE "uses: actions/(checkout|setup-dotnet)@" "$wf" || fail "$wf still uses actions/checkout or actions/setup-dotnet"
   grep -q 'git fetch .*"\$GITHUB_SHA"' "$wf" || fail "$wf does not fetch GITHUB_SHA"
-  ! grep -E "uses: " "$wf" | grep -vE "uses: (actions/(upload|download)-artifact@|\./\.github/workflows/)" >/dev/null || fail "$wf uses an action other than the artifact ones and the repo's own workflows"
+  ! grep -E "uses: " "$wf" | grep -vE "uses: (actions/(upload|download)-artifact@|actions/cache/(restore|save)@|\./\.github/workflows/)" >/dev/null || fail "$wf uses an action other than the artifact ones, the cache ones and the repo's own workflows"
 done
 ! grep -q "dotnet" "$root/.github/workflows/ci.yml" || fail "ci.yml still installs or runs .NET (spec 019 T41)"
 ! grep -qi "dotnet" "$root/.github/workflows/mutation.yml" || fail "mutation.yml still installs or runs .NET (spec 019 T44b)"

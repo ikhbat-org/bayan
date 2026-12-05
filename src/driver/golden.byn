@@ -290,7 +290,7 @@ List<GoldenCase> goldenDiscover(string root, through ref i32 exit) uses alloc, c
 }
 
 /// The cases of `goldenDiscover(root)` that `only` matches (every case when it is empty) and that shard `index` of `count` keeps
-/// (`goldenShardCases` with `split`), added to `kept` as `<kind>\t<case>\t<input>` lines in case order; whether `only` matched a case. Each kind,
+/// (`goldenShardOf` with `split` and `map`), added to `kept` as `<kind>\t<case>\t<input>` lines in case order; whether `only` matched a case. Each kind,
 /// and each class of the exported kinds, is listed in an arena of its own, and a class's case names in a nested one, so only one class's names
 /// are held at a time (2026-11-20: 45 MB to list the 41,125 cases at once, 21 MB for lex/SelfhostLexerTests).
 bool goldenListed(
@@ -300,7 +300,8 @@ bool goldenListed(
     by i64 count,
     until i64 split,
     to ref StrBuf kept,
-    through ref i32 exit
+    through ref i32 exit,
+    from ref GoldenShardMap map
 )
         uses alloc, console, fs {
     var matched = false
@@ -324,9 +325,7 @@ bool goldenListed(
                     }
                 }
                 matched = matched || listed.length > 0
-                // a shard of `count` that is `index` places on from the first of these groups
-                let at = ((index - groups) % count + count) % count
-                for c in goldenShardCases(listed, at: at, by: count, through: split) {
+                for c in goldenShardCases(listed, at: index, by: count, through: split, from: ref map, first: groups) {
                     kept.append($"{c.kind}\t{c.name}\t{c.input}\n")
                 }
                 var last = ""
@@ -370,10 +369,10 @@ bool goldenListed(
                         hits.append(name)
                     }
                 }
-                // one group (`goldenShardCases`): in shard group mod `count`, or case j in shard (group + j) mod `count` when over `split`
+                // one group, its shard decided as `goldenShardCases` decides it
+                let group = $"{kind}/{cls}"
                 for j in 0..hits.length {
-                    let shard = hits.length > split ? (groups + j) % count : groups % count
-                    if shard == index {
+                    if goldenShardOf(group, at: groups, for: j, by: count, from: ref map, spread: hits.length > split) == index {
                         let path = Path.combine(at, hits[j])
                         let args = Path.combine(path, "args")
                         let input = kind == "cli" && Fs.fileExists(args) ? args : path
@@ -1188,6 +1187,14 @@ i32 goldenTest(
     var index: i64 = 0
     var count: i64 = 1
     let refused = goldenShard(shard, to: ref index, by: ref count)
+    // a map is read only for a sharded run: every shard of the run reads the same file, or fails when it cannot
+    var map = GoldenShardMap {}
+    if refused is null && shard != "" {
+        if (goldenShardMapRead(Env.get("BAYAN_TEST_SHARD_MAP") ?? "", for: count, to: ref map) is { } text) {
+            Io.stderr.write(text)
+            return exitUsage
+        }
+    }
     // the listing is freed class by class (`goldenListed`); the cases this run keeps leave it as `<kind>\t<case>\t<input>` lines
     var kept = StrBuf()
     let matched = goldenListed(
@@ -1198,6 +1205,7 @@ i32 goldenTest(
         until: goldenShardSplit,
         to: ref kept,
         through: ref exit,
+        from: ref map,
     )
     if only.length > 0 && !matched {
         var quoted = List<string>()
@@ -1268,16 +1276,20 @@ i32 goldenTest(
             }
         }
     } else {
+        var times = StrBuf()
         if driver != "" {
-            goldenPrebuild(ref cases, by: driver, buildMs: buildMs)
+            goldenPrebuild(ref cases, by: driver, to: ref times, buildMs: buildMs)
         }
         for c in cases {
+            let start = Io.monotonicNanos()
             let r = goldenResult(c, for: limitMs, by: driverPath)
+            times.append(goldenTiming("case", for: $"{c.kind}/{c.name}", from: start))
             unless quiet {
                 goldenPrint(in r)
             }
             results.append(move r)
         }
+        goldenTimingsSave(times.finish())
     }
     // each case clears its work directory when it starts (docs/memory-leaks.md rule 7); the run removes them all when it ends
     for sub in ["run", "run-build", "style", "style-cache", "scaffold", "output", "l009"] {
@@ -1323,12 +1335,99 @@ string goldenShardGroup(string kind, for string name) uses alloc {
     return slash < 0 ? $"{kind}/{name}" : $"{kind}/{name[0..slash]}"
 }
 
-/// The cases of `cases` (in case order, after `--only`) in shard `index` of `count`. Groups (`goldenShardGroup`) are numbered in case order
-/// (Decision 2026-11-20, Fable for the owner); a group of at most `split` cases is in shard group mod `count`, so a class's cases, and the
-/// programs they share, are in one shard and a shard prebuilds only its own classes' programs; a larger group's case j (in case order within
-/// the group) is in shard (group + j) mod `count`. The listing (`goldenDiscover`) gives a class's cases one after another, so a group starts
-/// where the previous case's group differs.
-List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 count, through i64 split) uses alloc {
+/// A shard map (`$BAYAN_TEST_SHARD_MAP`, plan 024 step 2, written by tools/ci/plan-shards.byn): the shard (from 0) of each group it names;
+/// `set` when a map was read and accepted.
+struct GoldenShardMap {
+    Map<string, i64> shards = []
+    bool set = false
+}
+
+/// The shard (from 0) of case `j` (in case order within its group) of `group` (`goldenShardGroup`), the group numbered `ordinal` in case order,
+/// in a run of `count` shards: the one place both listings (`goldenShardCases`, `goldenListed`) decide membership. A group to `spread` (more
+/// cases than the split threshold) is split by case, case j in shard (ordinal + j) mod `count`, whatever the map says; else the map's shard
+/// when a map is `set` and names the group, its hash slot (`goldenShardSlot`) when it is set and does not, and ordinal mod `count` with no map.
+i64 goldenShardOf(string group, at i64 ordinal, for i64 j, by i64 count, from ref GoldenShardMap map, bool spread = false) {
+    return (ordinal + j) % count if spread
+    return ordinal % count unless map.set
+    return map.shards[group] if map.shards.contains(group)
+    return goldenShardSlot(group, by: count)
+}
+
+/// The hash slot of `group` among `count` shards: FNV-1a (32 bits) of its bytes mod `count`, so a group no map names lands in one shard
+/// whatever other groups there are. tools/ci/plan-shards.byn `slot` computes the same.
+i64 goldenShardSlot(string group, by i64 count) {
+    var h: i64 = 2166136261
+    for i in 0..group.length {
+        h = ((h ^ i64(group.bytes[i])) * 16777619) & 0xffffffff
+    }
+    return h % count
+}
+
+/// The map `$BAYAN_TEST_SHARD_MAP` names for a run of `count` shards (`path`, empty when it is unset): a `shards\t<n>` header, then one
+/// `<group>\t<shard>` line per group, shard from 1 to n; `\r` before a line end and empty lines are ignored. A map whose n is not `count`,
+/// whose shard is outside 1..n, that names a group twice, or that has no header or a line of another form is refused: a line on stderr, and
+/// `map` is left unset (the split with no map). Null when the map was read or refused; the failure text when `path` cannot be read, which
+/// fails the run, so no shard falls back while its siblings read the map.
+string? goldenShardMapRead(string path, for i64 count, to ref GoldenShardMap map) uses alloc, console, fs {
+    return null if path == ""
+    let text = Io.readText(path) catch return $"bayan: BAYAN_TEST_SHARD_MAP: cannot read {path}\n"
+    var shards = Map<string, i64>()
+    var header = false
+    var n: i64 = 0
+    var why = ""
+    for raw in text.parts(by: "\n") {
+        let line = raw.endsWith("\r") ? raw[0..raw.length - 1] : raw
+        continue if line == ""
+        n += 1
+        let tab = goldenOffset(line, for: "\t")
+        let key = tab < 0 ? line : line[0..tab]
+        let value = tab < 0 ? "" : line[tab + 1..line.length]
+        let number = goldenOffset(value, for: "\t") < 0 ? (t9Digits(value, until: 64) ?? 0) : 0
+        if !header {
+            if key != "shards" || number < 1 {
+                why = $"line {n} is not the header `shards\\t<n>`"
+                break
+            }
+            if number != count {
+                why = $"it is a map of {number} shards, the run has {count}"
+                break
+            }
+            header = true
+        } else if tab <= 0 || number < 1 || number > count {
+            why = $"line {n} is not `<group>\\t<shard>` with 1 <= shard <= {count}"
+            break
+        } else if shards.contains(key) {
+            why = $"line {n} names {key} again"
+            break
+        } else {
+            shards[$"{key}"] = number - 1
+        }
+    }
+    if why == "" && !header {
+        why = "it has no header `shards\\t<n>`"
+    }
+    if why != "" {
+        Io.stderr.write($"bayan: BAYAN_TEST_SHARD_MAP {path} is refused: {why}; the shards are split as with no map\n")
+        return null
+    }
+    map.shards = move shards
+    map.set = true
+    return null
+}
+
+/// The cases of `cases` (in case order, after `--only`) in shard `index` of `count` (`goldenShardOf`, with `map`). Groups (`goldenShardGroup`)
+/// are numbered in case order from `first` (Decision 2026-11-20, Fable for the owner); a group of at most `split` cases is in one shard, so a
+/// class's cases, and the programs they share, are in one shard and a shard prebuilds only its own classes' programs; a larger group is split
+/// by case. The listing (`goldenDiscover`) gives a class's cases one after another, so a group starts where the previous case's group differs.
+List<GoldenCase> goldenShardCases(
+    List<GoldenCase> cases,
+    at i64 index,
+    by i64 count,
+    through i64 split,
+    from ref GoldenShardMap map,
+    i64 first = 0
+)
+        uses alloc {
     var sizes = List<i64>()
     var size: i64 = 0
     var last = ""
@@ -1353,7 +1452,7 @@ List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 c
             j = 0
             last = key
         }
-        let shard = sizes[group] > split ? (group + j) % count : group % count
+        let shard = goldenShardOf(key, at: first + group, for: j, by: count, from: ref map, spread: sizes[group] > split)
         j += 1
         if shard == index {
             kept.append(GoldenCase { kind: c.kind, name: c.name, input: c.input })
@@ -1550,6 +1649,7 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
 /// the lines whose index is k modulo the number of workers, so a worker holds its share alone. More than one worker, and the builds run as
 /// that many prebuild processes at once (020 T2), each reading its own `dir`/prebuild-<k> (`goldenWritePrebuildSlices`), all finished before
 /// any worker starts; one worker keeps the serial `goldenPrebuildWorker` over `dir`/cases. A case whose worker wrote no result (it could not start or stopped) fails with that worker's stderr, or naming the case it stopped on.
+/// The timing lines the workers wrote are joined into `$BAYAN_TEST_TIMINGS` (`goldenTimingsSave`).
 void goldenJobs(
     in List<GoldenCase> cases,
     by string exe,
@@ -1559,7 +1659,7 @@ void goldenJobs(
     i64 buildMs = goldenBuildLimitMs,
     string? listed = null
 )
-        uses alloc, clock, env, fs, process {
+        uses alloc, clock, console, env, fs, process {
     let dir = Path.combine(Path.fullPath("tmp"), $"golden-jobs-{Io.monotonicNanos()}")
     deleteWorkDir(dir)
     var list = StrBuf()
@@ -1615,7 +1715,72 @@ void goldenJobs(
         }
         results.append(GoldenResult { name: name, status: text[0..at], detail: text[at + 1..text.length] })
     }
+    goldenTimingsSave(goldenTimingsJoined(dir))
     deleteWorkDir(dir)
+}
+
+/// A timing line (plan 024 step 2): `<what>\t<name>\t<ms>`, the milliseconds since `start` (`Io.monotonicNanos`). `case` lines name a case
+/// (`<kind>/<case>`), `build` lines the shard group (`goldenShardGroup`) of one exported case whose programs were built.
+string goldenTiming(string what, for string name, from i64 start) uses alloc, clock {
+    return $"{what}\t{name}\t{(Io.monotonicNanos() - start) / 1000000}\n"
+}
+
+/// The timing lines of `dir`'s `timings-*` files, one per worker or prebuild generation (`goldenWorker`, `goldenPrebuildWorker`), in name
+/// order. Each generation writes a file of its own, so a restarted worker never rewrites an earlier one's lines.
+string goldenTimingsJoined(string dir) uses alloc, fs {
+    var names = List<string>()
+    for name in Io.listDir(dir) catch List<string>() {
+        names.append($"{name}") if name.startsWith("timings-")
+    }
+    names.sort()
+    var joined = StrBuf()
+    for name in names {
+        // each file is freed once copied out, so the parent holds only the joined lines
+        using let arena = Arena()
+        provide allocator: arena {
+            joined.append(Io.readText(Path.combine(dir, name)) catch "")
+        }
+    }
+    return joined.finish()
+}
+
+/// Writes the timing lines `text` to `$BAYAN_TEST_TIMINGS` when it is set (plan 024 step 2: tools/ci/plan-shards.byn reads them); a failed
+/// write is said on stderr and fails nothing.
+void goldenTimingsSave(string text) uses alloc, console, env, fs {
+    let path = Env.get("BAYAN_TEST_TIMINGS") ?? ""
+    return if path == ""
+    unless goldenWrote(path, as: goldenTimingsBuilds(text)) {
+        Io.stderr.write($"bayan: BAYAN_TEST_TIMINGS: cannot write {path}\n")
+    }
+}
+
+/// The timing lines `text` with its `build` lines summed into one per shard group, after the other lines, in the order each group first
+/// comes: one prebuild times each exported case, and a group's cases can be built across slices and worker generations.
+string goldenTimingsBuilds(string text) uses alloc {
+    var kept = StrBuf()
+    var groups = List<string>()
+    var ms: Map<string, i64> = []
+    for line in goldenLines(text) {
+        continue if line == ""
+        let rest = line.startsWith("build\t") ? line[6..line.length] : ""
+        let at = goldenOffset(rest, for: "\t")
+        let took = at < 0 ? null : t9Digits(rest[at + 1..rest.length], until: 9223372036854775807)
+        if (took is { } t) {
+            let group = $"{rest[0..at]}"
+            if ms.contains(group) {
+                ms[group] = ms[group] + t
+            } else {
+                groups.append(group)
+                ms[group] = t
+            }
+        } else {
+            kept.append($"{line}\n")
+        }
+    }
+    for g in groups {
+        kept.append($"build\t{g}\t{ms[g]}\n")
+    }
+    return kept.finish()
 }
 
 /// Writes `text` to `path`, creating its directory; whether it was written.
@@ -1677,13 +1842,19 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
     }
     let next = Path.combine(dir, $"next-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? index
+    // this generation's timing lines (`goldenTiming`), in a file of its own named for the index it started at (`goldenTimingsJoined`)
+    var times = StrBuf()
+    let timings = Path.combine(dir, $"timings-{index}-{from}")
     var ran: i64 = 0
     for j in (from > index ? (from - index) / count : 0)..lines.length {
         let i = index + j * count
         if ran == goldenWorkerBatch {
+            let _ = goldenWrote(timings, as: times.finish())
             return goldenWrote(next, as: $"{i}\n") ? goldenWorkerMore : exitFailure
         }
         ran += 1
+        let start = Io.monotonicNanos()
+        var timed = false
         // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
         using let arena = Arena()
         provide allocator: arena {
@@ -1694,9 +1865,17 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
             if fields.length == 3 {
                 let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
                 let _ = goldenWrote(Path.combine(dir, $"{i}"), as: $"{r.status}\n{r.detail}")
+                timed = true
             }
         }
+        if timed {
+            let line = lines[j]
+            let kind = goldenOffset(line, for: "\t")
+            let rest = line[kind + 1..line.length]
+            times.append(goldenTiming("case", for: $"{line[0..kind]}/{rest[0..goldenOffset(rest, for: "\t")]}", from: start))
+        }
     }
+    let _ = goldenWrote(timings, as: times.finish())
     return exitOk
 }
 
@@ -1714,6 +1893,9 @@ i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string 
     let text = Io.readText(Path.combine(dir, count == 1 ? "cases" : $"prebuild-{index}")) catch return exitFailure
     let next = Path.combine(dir, count == 1 ? "next-prebuild" : $"next-prebuild-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
+    // one file per generation, as in `goldenWorker`
+    var times = StrBuf()
+    let timings = Path.combine(dir, $"timings-prebuild-{index}-{from}")
     var i: i64 = 0
     var ran: i64 = 0
     for line in text.parts(by: "\n") {
@@ -1725,11 +1907,15 @@ i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string 
         }
         continue if fields.length != 3 || !goldenExported(fields[0], at: fields[2])
         if ran == goldenWorkerBatch {
+            let _ = goldenWrote(timings, as: times.finish())
             return goldenWrote(next, as: $"{i - 1}\n") ? goldenWorkerMore : exitFailure
         }
         ran += 1
+        let start = Io.monotonicNanos()
         let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
+        times.append(goldenTiming("build", for: goldenShardGroup(fields[0], for: fields[1]), from: start))
     }
+    let _ = goldenWrote(timings, as: times.finish())
     return exitOk
 }
 
@@ -2118,6 +2304,9 @@ GoldenOutcome goldenChild(
 Map<string, string?> goldenEnv() uses alloc, env, fs {
     var env: Map<string, string?> = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
+    // a case's own `bayan test` would overwrite the run's timings, or shard by the run's map (plan 024 step 2)
+    env["BAYAN_TEST_TIMINGS"] = null
+    env["BAYAN_TEST_SHARD_MAP"] = null
     return env
 }
 
@@ -3372,9 +3561,11 @@ test "--jobs 1 and --jobs 4 print the same report in case order, times masked, a
     assert(results[3].status == "failed" && results[4].status == "passed")
 }
 
-/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null): its exit code, its stdout
-/// with the seconds masked (`goldenTestSeconds`) and its stderr.
-GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses alloc, env, fs, process {
+/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null), and
+/// `$BAYAN_TEST_SHARD_MAP` and `$BAYAN_TEST_TIMINGS` to `map` and `timings`: its exit code, its stdout with the seconds masked
+/// (`goldenTestSeconds`) and its stderr.
+GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard, string? map = null, string? timings = null)
+        uses alloc, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
     var args = List<string>()
@@ -3383,6 +3574,8 @@ GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses
     }
     var env = goldenEnv()
     env["BAYAN_TEST_SHARD"] = shard
+    env["BAYAN_TEST_SHARD_MAP"] = map
+    env["BAYAN_TEST_TIMINGS"] = timings
     let r = Io.run(exe, args.span, env: env) catch return GoldenOutcome { stdout: failure, exitCode: -1 }
     return GoldenOutcome { stdout: goldenTestSeconds(goldenLf(r.stdout)), stderr: r.stderr, exitCode: r.exitCode }
 }
@@ -3442,11 +3635,12 @@ test "BAYAN_TEST_SHARD puts all cases of one class in one shard, a flat case bei
         let slash = goldenOffset(name, for: "/")
         cases.append(GoldenCase { kind: name[0..slash], name: name[slash + 1..name.length], input: name })
     }
+    var map = GoldenShardMap {}
     var shards = List<string>()
     var total = 0
     for i in 0..3 {
         var sb = StrBuf()
-        for c in goldenShardCases(cases, at: i, by: 3, through: goldenShardSplit) {
+        for c in goldenShardCases(cases, at: i, by: 3, through: goldenShardSplit, from: ref map) {
             sb.append($"{c.input} ")
             total += 1
         }
@@ -3468,11 +3662,12 @@ test "BAYAN_TEST_SHARD spreads a group over the split threshold over the shards 
         let slash = goldenOffset(name, for: "/")
         cases.append(GoldenCase { kind: name[0..slash], name: name[slash + 1..name.length], input: name })
     }
+    var map = GoldenShardMap {}
     var shards = List<string>()
     var total = 0
     for i in 0..3 {
         var sb = StrBuf()
-        for c in goldenShardCases(cases, at: i, by: 3, through: 2) {
+        for c in goldenShardCases(cases, at: i, by: 3, through: 2, from: ref map) {
             sb.append($"{c.input} ")
             total += 1
         }
@@ -3509,6 +3704,7 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
     var exit = 0
     let all = goldenDiscover(root, through: ref exit)
     var total = 0
+    var map = GoldenShardMap {}
     for pass in 0..2 {
         var only = List<string>()
         if pass == 1 {
@@ -3522,12 +3718,12 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
         }
         for i in 0..3 {
             var expected = StrBuf()
-            for c in goldenShardCases(listed, at: i, by: 3, through: 2) {
+            for c in goldenShardCases(listed, at: i, by: 3, through: 2, from: ref map) {
                 expected.append($"{c.kind}\t{c.name}\t{c.input}\n")
                 total += 1
             }
             var kept = StrBuf()
-            assert(goldenListed(root, for: only, at: i, by: 3, until: 2, to: ref kept, through: ref exit))
+            assert(goldenListed(root, for: only, at: i, by: 3, until: 2, to: ref kept, through: ref exit, from: ref map))
             assert(kept.finish() == expected.finish())
         }
     }
@@ -3562,6 +3758,193 @@ test "--jobs 1 and --jobs 4 print the same report under BAYAN_TEST_SHARD 1/3" {
     assert(lines.length == 2 && lines[0] == "passed lex/bad-chars" && lines[1] == "failed run/b-fails")
 }
 
+// plan 024 step 2: the timed shard map
+test "a shard map puts a group in the shard it names and one it does not name in its hash slot; a group over the split threshold ignores it" {
+    var cases = List<GoldenCase>()
+    for name in [
+        "lex/Big/a", "lex/Big/b", "lex/Big/c", "lex/Big/d", "lex/flat", "lex/Two/p", "lex/Two/q", "sem/Big/x",
+        "sem/Big/y", "sem/Big/z",
+    ] {
+        let slash = goldenOffset(name, for: "/")
+        cases.append(GoldenCase { kind: name[0..slash], name: name[slash + 1..name.length], input: name })
+    }
+    var map = GoldenShardMap { set: true }
+    map.shards["lex/Two"] = 2
+    map.shards["lex/Big"] = 2
+    var shardOf: Map<string, i64> = []
+    var total = 0
+    for i in 0..3 {
+        for c in goldenShardCases(cases, at: i, by: 3, through: 2, from: ref map) {
+            assert(!shardOf.contains(c.input))
+            shardOf[c.input] = i
+            total += 1
+        }
+    }
+    assert(total == cases.length)
+    assert(shardOf["lex/Two/p"] == 2 && shardOf["lex/Two/q"] == 2)
+    assert(shardOf["lex/flat"] == goldenShardSlot("lex/flat", by: 3))
+    // lex/Big (4 cases) is split from its ordinal 0 whatever the map says, sem/Big (3) from its ordinal 3
+    assert(shardOf["lex/Big/a"] == 0 && shardOf["lex/Big/b"] == 1 && shardOf["lex/Big/c"] == 2 && shardOf["lex/Big/d"] == 0)
+    assert(shardOf["sem/Big/x"] == 0 && shardOf["sem/Big/y"] == 1 && shardOf["sem/Big/z"] == 2)
+    // tools/ci/plan-shards.byn pins the same slots
+    assert(goldenShardSlot("lex/flat", by: 12) == 8 && goldenShardSlot("", by: 12) == 2166136261 % 12)
+}
+
+test "BAYAN_TEST_SHARD_MAP is read with CR LF line ends, is not read when unset, fails when it cannot be read, and is refused when malformed" {
+    let dir = Path.combine(Path.fullPath("tmp"), "golden-shard-map")
+    deleteWorkDir(dir)
+    var unset = GoldenShardMap {}
+    let none = goldenShardMapRead("", for: 3, to: ref unset)
+    var missing = GoldenShardMap {}
+    let gone = goldenShardMapRead(Path.combine(dir, "gone"), for: 3, to: ref missing)
+    goldenWrite(dir, for: "crlf", as: "shards\t3\r\nlex/One\t1\r\n\r\nrun/r\t3\r\n")
+    var crlf = GoldenShardMap {}
+    let read = goldenShardMapRead(Path.combine(dir, "crlf"), for: 3, to: ref crlf)
+    var refused = List<bool>()
+    for text in [
+        "shards\t4\nlex/One\t1\n", "shards\t3\nlex/One\t4\n", "shards\t3\nlex/One\t0\n", "shards\t3\nlex/One\t1\nlex/One\t2\n",
+        "shard\t3\nlex/One\t1\n", "lex/One\t1\n", "", "shards\t3\nlex/One\n", "shards\t3\nlex/One\t1\t2\n", "shards\t3\nlex/One\tx\n",
+        "shards\t3\n\t1\n",
+    ] {
+        goldenWrite(dir, for: "bad", as: text)
+        var map = GoldenShardMap {}
+        let r = goldenShardMapRead(Path.combine(dir, "bad"), for: 3, to: ref map)
+        refused.append(r is null && !map.set)
+    }
+    deleteWorkDir(dir)
+    assert(none is null && !unset.set)
+    assert(!missing.set && (gone ?? "").contains("BAYAN_TEST_SHARD_MAP: cannot read "))
+    assert(read is null && crlf.set && crlf.shards["lex/One"] == 0 && crlf.shards["run/r"] == 2 && !crlf.shards.contains(""))
+    assert(refused.length == 11)
+    for r in refused {
+        assert(r)
+    }
+}
+
+/// The names of `names` that a line of `report` (`goldenCaseLines`) reports, space-joined in `names` order.
+string goldenReported(string report, for List<string> names) uses alloc {
+    var sb = StrBuf()
+    let lines = goldenCaseLines(report)
+    for name in names {
+        for line in lines {
+            if line.endsWith($" {name}") {
+                sb.append($"{name} ")
+            }
+        }
+    }
+    return sb.finish()
+}
+
+test "a run under BAYAN_TEST_SHARD_MAP keeps the shard the map gives, writes BAYAN_TEST_TIMINGS, fails on a missing map and ignores a refused one" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-shard-mapped")
+    goldenJobsFixture(root)
+    let mapped = Path.combine(root, "map.tsv")
+    let bad = Path.combine(root, "bad.tsv")
+    goldenWrite(root, for: "map.tsv", as: "shards\t3\r\nrun/c-passes\t1\r\nlex/bad-chars\t2\r\n")
+    goldenWrite(root, for: "bad.tsv", as: "shards\t4\nrun/c-passes\t1\n")
+    var times = List<string>()
+    var runs = List<GoldenOutcome>()
+    for jobs in ["1", "4"] {
+        let timings = Path.combine(root, $"timings-{jobs}")
+        runs.append(goldenShardRun(root, as: jobs, by: "1/3", map: mapped, timings: timings))
+        times.append(Io.readText(timings) catch "-")
+    }
+    let plain = goldenShardRun(root, as: "1", by: "1/3")
+    let refused = goldenShardRun(root, as: "1", by: "1/3", map: bad)
+    let missing = goldenShardRun(root, as: "1", by: "1/3", map: Path.combine(root, "gone.tsv"))
+    deleteWorkDir(root)
+    var names = List<string>()
+    var expected = StrBuf()
+    var timed = List<string>()
+    for name in ["lex/bad-chars", "lex/bad-interpolation", "run/a-passes", "run/b-fails", "run/c-passes"] {
+        names.append(name)
+        let shard = name == "run/c-passes" ? 0 : name == "lex/bad-chars" ? 1 : goldenShardSlot(name, by: 3)
+        if shard == 0 {
+            expected.append($"{name} ")
+            timed.append($"case\t{name}\t")
+        }
+    }
+    let want = expected.finish()
+    assert(want.contains("run/c-passes ") && !want.contains("lex/bad-chars "))
+    for i in 0..2 {
+        assert(runs[i].stdout.contains(" (shard 1/3)\n") && goldenReported(runs[i].stdout, for: names) == want)
+        assert(goldenTimedCount(times[i]) == timed.length)
+        for t in timed {
+            assert(times[i].contains(t))
+        }
+    }
+    assert(runs[1].stdout == runs[0].stdout)
+    assert(refused.stdout == plain.stdout && refused.exitCode == plain.exitCode && plain.stdout.contains("lex/bad-chars"))
+    assert(refused.stderr.contains($"BAYAN_TEST_SHARD_MAP {bad} is refused: it is a map of 4 shards, the run has 3;"))
+    assert(missing.exitCode == exitUsage && !missing.stdout.contains("running "))
+    assert(missing.stderr.contains("BAYAN_TEST_SHARD_MAP: cannot read "))
+}
+
+test "BAYAN_TEST_TIMINGS holds one build line per shard group prebuilt, its ms the sum of the group's cases, serial and parallel" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-build-timings")
+    deleteWorkDir(root)
+    let stem = "lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput"
+    for name in [stem, $"{stem}-10", $"{stem}-100"] {
+        goldenCopy(root, for: $"{name}/expected.json")
+        goldenCopy(root, for: $"{name}/input.byn.ref")
+    }
+    let other = "lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower"
+    goldenCopy(root, for: $"{other}/expected.stdout")
+    goldenCopy(root, for: $"{other}/input.byn.ref")
+    var times = List<string>()
+    for jobs in ["1", "4"] {
+        let timings = Path.combine(root, $"timings-{jobs}")
+        let _ = goldenShardRun(root, as: jobs, by: null, timings: timings)
+        times.append(Io.readText(timings) catch "-")
+    }
+    deleteWorkDir(root)
+    for t in times {
+        var builds = List<string>()
+        for line in goldenLines(t) {
+            builds.append(line) if line.startsWith("build\t")
+        }
+        assert(goldenTimedCount(t) == 4 && builds.length == 2)
+        assert(builds[0].startsWith("build\tlex/SelfhostLexerCaseTests\t") && builds[1].startsWith("build\tlex/SelfhostLexerTests\t"))
+    }
+    let summed = goldenTimingsBuilds("build\tlex/A\t2\ncase\tlex/A/x\t5\nbuild\tlex/B\t1\nbuild\tlex/A\t3\n")
+    assert(summed == "case\tlex/A/x\t5\nbuild\tlex/A\t5\nbuild\tlex/B\t1\n")
+}
+
+test "goldenShardCases and goldenListed keep the same cases of tests/cases, with a shard map and without" {
+    let root = Path.fullPath("tests/cases")
+    var exit = 0
+    let all = goldenDiscover(root, through: ref exit)
+    var total: i64 = 0
+    for pass in 0..2 {
+        var map = GoldenShardMap { set: pass == 1 }
+        if pass == 1 {
+            // every third group named, the rest left to their hash slot
+            var last = ""
+            var groups: i64 = 0
+            for c in all {
+                let key = goldenShardGroup(c.kind, for: c.name)
+                continue if key == last
+                last = key
+                if groups % 3 == 0 {
+                    map.shards[key] = groups % 4
+                }
+                groups += 1
+            }
+        }
+        for i in 0..4 {
+            var expected = StrBuf()
+            for c in goldenShardCases(all, at: i, by: 4, through: goldenShardSplit, from: ref map) {
+                expected.append($"{c.kind}\t{c.name}\t{c.input}\n")
+                total += 1
+            }
+            var kept = StrBuf()
+            assert(goldenListed(root, for: List<string>(), at: i, by: 4, until: goldenShardSplit, to: ref kept, through: ref exit, from: ref map))
+            assert(kept.finish() == expected.finish())
+        }
+    }
+    assert(exit == 0 && all.length > 1000 && total == 2 * all.length)
+}
+
 test "a worker resumes at its next-<k> index and stops after a batch with more of its cases left" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-batch")
     deleteWorkDir(dir)
@@ -3579,10 +3962,30 @@ test "a worker resumes at its next-<k> index and stops after a batch with more o
     let next = Io.readText(Path.combine(dir, "next-0")) catch "-"
     let second = goldenWorker(dir, at: "0", for: "1", by: "60000")
     let rest = Io.readText(Path.combine(dir, $"{goldenWorkerBatch + 2}")) catch "-"
+    // each generation's timing lines are in a file of their own, so the second keeps the first's (plan 024 step 2)
+    let firstTimes = Io.readText(Path.combine(dir, "timings-0-2")) catch "-"
+    let secondTimes = Io.readText(Path.combine(dir, $"timings-0-{goldenWorkerBatch + 2}")) catch "-"
+    let times = goldenTimingsJoined(dir)
     deleteWorkDir(dir)
     assert(first == goldenWorkerMore && skipped == "-" && last.startsWith("passed\n") && unrun == "-")
     assert(next == $"{goldenWorkerBatch + 2}\n")
     assert(second == exitOk && rest.startsWith("passed\n"))
+    assert(goldenTimedCount(firstTimes) == goldenWorkerBatch && goldenTimedCount(secondTimes) == 1)
+    assert(goldenTimedCount(times) == goldenWorkerBatch + 1)
+    for t in goldenLines(times) {
+        assert(t == "" || t.startsWith("case\tlex/bad-chars\t"))
+    }
+}
+
+/// The lines of `text` that are `case` timing lines (`goldenTiming`).
+i64 goldenTimedCount(string text) uses alloc {
+    var n: i64 = 0
+    for line in goldenLines(text) {
+        if line.startsWith("case\t") {
+            n += 1
+        }
+    }
+    return n
 }
 
 test "a worker reads only its cases-<k>, its line j the run's case k + j * n, not the run's whole list" {

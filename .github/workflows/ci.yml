@@ -24,7 +24,7 @@ jobs:
   # = 26 min; N = 9, 601 s x 1.89 + 360 s = 25 min by that estimate, but hosted run 44638732821 (2026-11-20) took 46 min for
   # win-x64 shard 2/9 and 38-40 for three more, so Windows runs 12 as well (46 x 9 / 12 = 35 min). Those figures include the
   # driver build, which compiler-<rid> now does once, so a shard runs about that much less. The 12 is in each golden-<rid>
-  # matrix and in the windows-known-failures job below.
+  # matrix, the windows-known-failures job, each compiler-<rid> plan-shards line and each timings-<rid> job below.
   #
   # Stage 0 from bootstrap/bayan.c, stage 1 from src/ (spec 019 R24), once per OS; plain jobs, not a matrix, so each golden
   # job needs its own OS's alone. Artifacts drop the mode bit, so stage 1 travels as a tar. The build took about 1 min 45 s on
@@ -45,11 +45,29 @@ jobs:
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      # The newest timings a main run of this OS saved (timings-linux-x64), if any (plan 024 step 2).
+      - name: Restore golden timings
+        uses: actions/cache/restore@v4
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-linux-x64-${{ github.run_id }}
+          restore-keys: golden-timings-linux-x64-
+      # With timings, the shard map tools/ci/plan-shards.byn plans from them travels beside stage 1; without, the shards split
+      # as with no map. A planning failure is a warning, not a failed build.
       - name: Build from the bootstrap
         shell: bash
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          files=("$(basename "$s1")")
+          if [ -s tmp/golden-timings.txt ]; then
+            if "$s1" test --list-cases tests/cases > tmp/golden-listing.txt \
+              && "$s1" run tools/ci/plan-shards.byn -- tmp/golden-timings.txt tmp/golden-listing.txt 12 tmp/bootstrap-build/shard-map.tsv; then
+              files+=(shard-map.tsv)
+            else
+              echo "::warning::plan-shards failed; the golden shards split as with no map"
+            fi
+          fi
+          tar -cf compiler.tar -C tmp/bootstrap-build "${files[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-linux-x64
@@ -70,11 +88,29 @@ jobs:
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      # The newest timings a main run of this OS saved (timings-osx-arm64), if any (plan 024 step 2).
+      - name: Restore golden timings
+        uses: actions/cache/restore@v4
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-osx-arm64-${{ github.run_id }}
+          restore-keys: golden-timings-osx-arm64-
+      # With timings, the shard map tools/ci/plan-shards.byn plans from them travels beside stage 1; without, the shards split
+      # as with no map. A planning failure is a warning, not a failed build.
       - name: Build from the bootstrap
         shell: bash
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          files=("$(basename "$s1")")
+          if [ -s tmp/golden-timings.txt ]; then
+            if "$s1" test --list-cases tests/cases > tmp/golden-listing.txt \
+              && "$s1" run tools/ci/plan-shards.byn -- tmp/golden-timings.txt tmp/golden-listing.txt 12 tmp/bootstrap-build/shard-map.tsv; then
+              files+=(shard-map.tsv)
+            else
+              echo "::warning::plan-shards failed; the golden shards split as with no map"
+            fi
+          fi
+          tar -cf compiler.tar -C tmp/bootstrap-build "${files[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-osx-arm64
@@ -95,11 +131,29 @@ jobs:
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      # The newest timings a main run of this OS saved (timings-win-x64), if any (plan 024 step 2).
+      - name: Restore golden timings
+        uses: actions/cache/restore@v4
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-win-x64-${{ github.run_id }}
+          restore-keys: golden-timings-win-x64-
+      # With timings, the shard map tools/ci/plan-shards.byn plans from them travels beside stage 1; without, the shards split
+      # as with no map. A planning failure is a warning, not a failed build.
       - name: Build from the bootstrap
         shell: bash
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          files=("$(basename "$s1")")
+          if [ -s tmp/golden-timings.txt ]; then
+            if "$s1" test --list-cases tests/cases > tmp/golden-listing.txt \
+              && "$s1" run tools/ci/plan-shards.byn -- tmp/golden-timings.txt tmp/golden-listing.txt 12 tmp/bootstrap-build/shard-map.tsv; then
+              files+=(shard-map.tsv)
+            else
+              echo "::warning::plan-shards failed; the golden shards split as with no map"
+            fi
+          fi
+          tar -cf compiler.tar -C tmp/bootstrap-build "${files[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-win-x64
@@ -143,6 +197,10 @@ jobs:
         run: |
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+          # The shard map, when compiler-<rid> planned one, and this shard's timings file, always (plan 024 step 2).
+          mkdir -p tmp/golden-timings
+          [ ! -f tmp/bootstrap-build/shard-map.tsv ] || echo "BAYAN_TEST_SHARD_MAP=$PWD/tmp/bootstrap-build/shard-map.tsv" >> "$GITHUB_ENV"
+          echo "BAYAN_TEST_TIMINGS=$PWD/tmp/golden-timings/golden-timings-${{ matrix.part }}.txt" >> "$GITHUB_ENV"
       # The self-hosted runner limits each golden case and test block to 60 s by default; this step sets 300 s (BAYAN_TEST_TIMEOUT_MS). The C# ran
       # them in-process with none.
       - name: Test
@@ -152,7 +210,20 @@ jobs:
           BAYAN_TEST_TIMEOUT_MS: 300000
           TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
           SCRIPT_TESTS_GROUPS: fast docs
-        run: bash scripts/test.sh $TEST_ARGS
+        run: |
+          start=$SECONDS; rc=0
+          bash scripts/test.sh $TEST_ARGS || rc=$?
+          echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
+          exit $rc
+      # This shard's timing lines and wall time, which timings-linux-x64 joins on a main push; a failed Test step skips this upload,
+      # so a failed run's are not kept.
+      - name: Upload golden timings
+        uses: actions/upload-artifact@v7
+        with:
+          name: timings-linux-x64-${{ matrix.part }}
+          path: tmp/golden-timings/
+          if-no-files-found: ignore
+          retention-days: 1
       # scripts/test.sh keeps tmp/test.*/ (one log per part) only when a part fails.
       - name: Upload test logs
         if: failure()
@@ -197,6 +268,10 @@ jobs:
         run: |
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+          # The shard map, when compiler-<rid> planned one, and this shard's timings file, always (plan 024 step 2).
+          mkdir -p tmp/golden-timings
+          [ ! -f tmp/bootstrap-build/shard-map.tsv ] || echo "BAYAN_TEST_SHARD_MAP=$PWD/tmp/bootstrap-build/shard-map.tsv" >> "$GITHUB_ENV"
+          echo "BAYAN_TEST_TIMINGS=$PWD/tmp/golden-timings/golden-timings-${{ matrix.part }}.txt" >> "$GITHUB_ENV"
       # macos-latest hit the same 600 s zig cc timeout on src/semantics as Windows (ci run 43583631792,
       # 2026-11-14: 118 SelfhostSemanticsT17 tests failed on the one timed-out build).
       - name: Test
@@ -206,7 +281,20 @@ jobs:
           BAYAN_TEST_TIMEOUT_MS: 300000
           TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
           SCRIPT_TESTS_GROUPS: fast
-        run: bash scripts/test.sh $TEST_ARGS
+        run: |
+          start=$SECONDS; rc=0
+          bash scripts/test.sh $TEST_ARGS || rc=$?
+          echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
+          exit $rc
+      # This shard's timing lines and wall time, which timings-osx-arm64 joins on a main push; a failed Test step skips this upload,
+      # so a failed run's are not kept.
+      - name: Upload golden timings
+        uses: actions/upload-artifact@v7
+        with:
+          name: timings-osx-arm64-${{ matrix.part }}
+          path: tmp/golden-timings/
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Upload test logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -250,6 +338,10 @@ jobs:
         run: |
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1.exe" >> "$GITHUB_ENV"
+          # The shard map, when compiler-<rid> planned one, and this shard's timings file, always (plan 024 step 2).
+          mkdir -p tmp/golden-timings
+          [ ! -f tmp/bootstrap-build/shard-map.tsv ] || echo "BAYAN_TEST_SHARD_MAP=$PWD/tmp/bootstrap-build/shard-map.tsv" >> "$GITHUB_ENV"
+          echo "BAYAN_TEST_TIMINGS=$PWD/tmp/golden-timings/golden-timings-${{ matrix.part }}.txt" >> "$GITHUB_ENV"
       # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
       # decides over every Windows job's report.
       - name: Test (Windows)
@@ -266,7 +358,20 @@ jobs:
           # (019 T41b); uploaded by the test-report-*.txt glob below, and not one of the reports known-failures reads.
           BAYAN_IO_TRACE: ${{ github.workspace }}/test-report-${{ matrix.part }}-iotrace.txt
           TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
-        run: bash scripts/test.sh $TEST_ARGS | tee test-report-${{ matrix.part }}.txt
+        run: |
+          start=$SECONDS; rc=0
+          bash scripts/test.sh $TEST_ARGS | tee test-report-${{ matrix.part }}.txt || rc=$?
+          echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
+          exit $rc
+      # This shard's timing lines and wall time, which timings-win-x64 joins on a main push. Test (Windows) continues on error, so
+      # this upload runs and a run with failing cases keeps its timings too.
+      - name: Upload golden timings
+        uses: actions/upload-artifact@v7
+        with:
+          name: timings-win-x64-${{ matrix.part }}
+          path: tmp/golden-timings/
+          if-no-files-found: ignore
+          retention-days: 1
       # The artifact holds the report, which the windows-known-failures job reads with the logs it names (tmp/test.*/<part>.log
       # under the artifact root).
       - name: Upload test logs
@@ -281,6 +386,96 @@ jobs:
       - name: Smoke test stage 1 binary
         shell: bash
         run: '"$BAYAN_EXE" --version'
+
+  # plan 024 step 2: on a main push whose golden-<rid> jobs all succeeded (no if: always(), so a failed or cancelled run saves
+  # nothing), the 12 shards' timing files joined into the cache the next compiler-<rid> plans its shard map from, newest by key.
+  # Each runs on its own OS: a cache saved on one OS is not restored on another. The spread is the shards' wall times.
+  # A shard whose golden part the result cache answers (BAYAN_RESULT_CACHE=on; this workflow leaves it off) runs no case and
+  # writes no timings file, so the join finds fewer than 12, saves nothing, and the next compiler-<rid> restores the previous cache.
+
+  timings-linux-x64:
+    needs: golden-linux-x64
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: timings-linux-x64-*
+          path: timings
+      - name: Join the shard timings
+        id: join
+        shell: bash
+        run: |
+          n=12
+          found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$found" != "$n" ]; then echo "timings-linux-x64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
+          mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
+          walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
+          fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)
+          echo "shard spread linux-x64: slowest $slow s, fastest $fast s, +$(( fast > 0 ? (slow - fast) * 100 / fast : 0 ))%"
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: steps.join.outputs.complete == 'true'
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-linux-x64-${{ github.run_id }}-${{ github.run_attempt }}
+
+  timings-osx-arm64:
+    needs: golden-osx-arm64
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: timings-osx-arm64-*
+          path: timings
+      - name: Join the shard timings
+        id: join
+        shell: bash
+        run: |
+          n=12
+          found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$found" != "$n" ]; then echo "timings-osx-arm64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
+          mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
+          walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
+          fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)
+          echo "shard spread osx-arm64: slowest $slow s, fastest $fast s, +$(( fast > 0 ? (slow - fast) * 100 / fast : 0 ))%"
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: steps.join.outputs.complete == 'true'
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-osx-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+
+  timings-win-x64:
+    needs: golden-win-x64
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: timings-win-x64-*
+          path: timings
+      - name: Join the shard timings
+        id: join
+        shell: bash
+        run: |
+          n=12
+          found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$found" != "$n" ]; then echo "timings-win-x64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
+          mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
+          walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
+          fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)
+          echo "shard spread win-x64: slowest $slow s, fastest $fast s, +$(( fast > 0 ? (slow - fast) * 100 / fast : 0 ))%"
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: steps.join.outputs.complete == 'true'
+        with:
+          path: tmp/golden-timings.txt
+          key: golden-timings-win-x64-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Every part but golden, and the checks that need no shard; it builds stage 1 itself, since its bootstrap check (spec 019
   # R24, R26, R36) is about that build. About twice the estimate: the other parts 27 min on Linux (bayan 464 s, parity 122 s,

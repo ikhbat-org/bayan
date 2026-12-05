@@ -27,8 +27,8 @@
 # BAYAN_RESULT_CACHE=off|on|record (spec 020 T9, R25; default off, anything else is a usage error): off prints `result cache: off`
 # and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
 # $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
-# as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
-# scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
+# as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env`, `env-file` and
+# `env-out` rows of scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
 # directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
 # reported from its entry and not started, except the sample (R16: max(1, ceil 5%) of the hits, ordered by sha256 of HEAD's commit + part), which reruns, and fails the run with a
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
@@ -294,7 +294,7 @@ if [ $rcache != off ]; then
     kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)
     echo "${kline:-result cache: key unavailable: key exited $krc: $(printf '%s\n' "$kout" | head -n 1)}"
   else
-    allow=" $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
+    allow=" $(awk -F '\t' '$1 == "env" || $1 == "env-file" || $1 == "env-out" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
     mkdir -p "$logs/bayan-cache"
   fi
 fi

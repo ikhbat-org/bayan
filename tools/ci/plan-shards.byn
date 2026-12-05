@@ -1,0 +1,340 @@
+#!/usr/bin/env bayan
+// Plans the golden shards of one OS from a run's timings (plan 024 step 2, The split): writes the map `$BAYAN_TEST_SHARD_MAP`
+// names (src/driver/golden.byn `goldenShardMapRead`), a `shards\t<n>` header and one `<group>\t<shard>` line per timed group (one with
+// `case` lines or a `build` line in the timings), shard from 1.
+// Usage: bayan run tools/ci/plan-shards.byn -- <timings> <listing> <n> <map>
+//   <timings>: the joined `$BAYAN_TEST_TIMINGS` files of a run, `case\t<kind>/<case>\t<ms>` and `build\t<group>\t<ms>` lines;
+//   <listing>: `bayan test --list-cases tests/cases`, one `<kind>/<case>` line per case, in case order.
+// A timed group weighs its `case` lines plus its `build` line. Untimed groups are placed first, at their hash slot (where the runner puts a
+// group the map does not name), each weighed at the median group time of the `case` lines, plus the median prebuild time of the `build`
+// lines for a group that is prebuilt; then the timed groups, longest first, each on the least-loaded shard, ties by name. A group of more than 500 cases is split
+// by case as the runner splits it, and the map names it not. Prints each shard's predicted seconds.
+
+/// golden.byn `goldenShardSplit`: a group of more cases is split by case.
+const split: i64 = 500
+
+/// The shard group of a listed case `<kind>/<case>` (golden.byn `goldenShardGroup`): `<kind>/<Class>` for a nested case, the case itself
+/// for a flat one.
+string groupOf(string id) uses alloc {
+    let kind = id.position("/") ?? return id
+    let rest = id[kind + 1..id.length]
+    let cls = rest.position("/") ?? return id
+    return $"{id[0..kind + 1]}{rest[0..cls]}"
+}
+
+/// golden.byn `goldenShardSlot`: FNV-1a (32 bits) of the group's bytes mod `count`.
+i64 slot(string group, by i64 count) {
+    var h: i64 = 2166136261
+    for i in 0..group.length {
+        h = ((h ^ i64(group.bytes[i])) * 16777619) & 0xffffffff
+    }
+    return h % count
+}
+
+/// golden.byn `goldenShardOf`: the shard (from 0) of case `j` of `group`, numbered `ordinal` in case order, under the map `shards`.
+i64 shardOf(string group, at i64 ordinal, for i64 j, by i64 count, from ref Map<string, i64> shards, bool spread = false) {
+    return (ordinal + j) % count if spread
+    return shards[group] if shards.contains(group)
+    return slot(group, by: count)
+}
+
+/// The groups of a listing in case order, with each group's case ids. `prebuilt` holds the groups whose programs the runner builds before
+/// their cases (golden `goldenExported`): every `emit-c` and `sem` group, and a `lex` or `parse` one of nested cases (a case directory).
+struct Listing {
+    List<string> groups = []
+    Map<string, i64> sizes = []
+    List<string> cases = []
+    Map<string, i64> prebuilt = []
+}
+
+/// The lines of `text`, `\r` before a line end dropped, empty lines skipped.
+List<string> linesOf(string text) uses alloc {
+    var lines = List<string>()
+    for raw in text.parts(by: "\n") {
+        let line = raw.endsWith("\r") ? raw[0..raw.length - 1] : raw
+        lines.append($"{line}") if line != ""
+    }
+    return lines
+}
+
+/// The listing `text` (`--list-cases`) as groups in case order.
+Listing listingOf(string text) uses alloc {
+    var l = Listing {}
+    var last = ""
+    for id in linesOf(text) {
+        let group = groupOf(id)
+        if group != last && !l.sizes.contains(group) {
+            l.groups.append(group)
+            l.sizes[group] = 0
+        }
+        last = group
+        l.sizes[group] = l.sizes[group] + 1
+        if group.startsWith("emit-c/") || group.startsWith("sem/") || group != id {
+            l.prebuilt[group] = 1
+        }
+        l.cases.append(id)
+    }
+    return l
+}
+
+/// The milliseconds of a run's timing lines, summed by group, the two kinds apart: `cases` from the `case` lines by the group of their case,
+/// `builds` from the `build` lines (one group's prebuild).
+struct Times {
+    Map<string, i64> cases = []
+    Map<string, i64> builds = []
+}
+
+/// The timing lines in `text` as `Times`; another line is skipped.
+Times timesOf(string text) uses alloc {
+    var times = Times {}
+    for line in linesOf(text) {
+        var fields = List<string>()
+        for f in line.parts(by: "\t") {
+            fields.append(f)
+        }
+        continue if fields.length != 3 || (fields[0] != "case" && fields[0] != "build")
+        let ms = i64.tryParse(fields[2]) ?? continue
+        if fields[0] == "case" {
+            let group = groupOf(fields[1])
+            times.cases[group] = (times.cases.contains(group) ? times.cases[group] : 0) + ms
+        } else {
+            times.builds[fields[1]] = (times.builds.contains(fields[1]) ? times.builds[fields[1]] : 0) + ms
+        }
+    }
+    return times
+}
+
+/// `v` as 15 digits, leading zeros, so the keys `plan` sorts by sort as numbers.
+string padded(i64 v) uses alloc {
+    var s = $"{v}"
+    while s.length < 15 {
+        s = $"0{s}"
+    }
+    return s
+}
+
+/// The plan: the shard (from 0) of each group the map names, the milliseconds it was weighed at, and each shard's predicted milliseconds.
+struct Plan {
+    Map<string, i64> shards = []
+    Map<string, i64> weights = []
+    List<string> named = []
+    List<i64> loads = []
+}
+
+/// The median of the times `times` holds for the groups of `listing` the runner does not split, 0 when it holds none.
+i64 median(ref Listing listing, from ref Map<string, i64> times) uses alloc {
+    var timed = List<i64>()
+    for g in listing.groups {
+        timed.append(times[g]) if times.contains(g) && listing.sizes[g] <= split
+    }
+    timed.sort()
+    return timed.length == 0 ? 0 : timed[timed.length / 2]
+}
+
+/// The plan of `listing` over `count` shards with the group milliseconds `times` (`timesOf`).
+Plan plan(ref Listing listing, from ref Times times, by i64 count) uses alloc {
+    var p = Plan {}
+    for _ in 0..count {
+        p.loads.append(0)
+    }
+    let caseMedian = median(ref listing, from: ref times.cases)
+    let buildMedian = median(ref listing, from: ref times.builds)
+    // a group past the split goes case by case from its ordinal, as the runner places it; its time is spread with it
+    var keys = List<string>()
+    var ordinal: i64 = 0
+    for g in listing.groups {
+        let size = listing.sizes[g]
+        let timed = times.cases.contains(g) || times.builds.contains(g)
+        var ms = times.cases.contains(g) ? times.cases[g] : caseMedian
+        if times.builds.contains(g) {
+            ms += times.builds[g]
+        } else if !timed && listing.prebuilt.contains(g) {
+            ms += buildMedian
+        }
+        if size > split {
+            for j in 0..size {
+                p.loads[(ordinal + j) % count] += ms / size
+            }
+        } else if !timed {
+            p.loads[slot(g, by: count)] += ms
+        } else {
+            keys.append($"{padded(999999999999999 - ms)}\t{g}")
+            p.weights[g] = ms
+        }
+        ordinal += 1
+    }
+    // longest first, ties by name: the key sorts by inverted time, then by group
+    keys.sort()
+    for k in keys {
+        let g = k[16..k.length]
+        var least: i64 = 0
+        for i in 1..count {
+            least = i if p.loads[i] < p.loads[least]
+        }
+        p.shards[g] = least
+        p.named.append(g)
+        p.loads[least] += p.weights[g]
+    }
+    return p
+}
+
+/// The map text of `p` for `count` shards: the header, then the named groups in name order, shard from 1.
+string mapText(ref Plan p, by i64 count) uses alloc {
+    var groups = List<string>()
+    for g in p.named {
+        groups.append(g)
+    }
+    groups.sort()
+    var sb = StrBuf()
+    sb.append($"shards\t{count}\n")
+    for g in groups {
+        sb.append($"{g}\t{p.shards[g] + 1}\n")
+    }
+    return sb.finish()
+}
+
+i32 main(ReadOnlySpan<string> argv) uses alloc, console, fs {
+    let usage = "usage: bayan run tools/ci/plan-shards.byn -- <timings> <listing> <n> <map>"
+    if argv.length != 4 {
+        print(usage, to: .stderr)
+        return 2
+    }
+    let count = i64.tryParse(argv[2]) ?? 0
+    if count < 1 || count > 64 {
+        print($"plan-shards: n must be a whole number from 1 to 64, got `{argv[2]}`", to: .stderr)
+        return 2
+    }
+    let timings = Io.readText(argv[0]) catch {
+        print($"plan-shards: cannot read {argv[0]}", to: .stderr)
+        return 1
+    }
+    let listed = Io.readText(argv[1]) catch {
+        print($"plan-shards: cannot read {argv[1]}", to: .stderr)
+        return 1
+    }
+    var listing = listingOf(listed)
+    var times = timesOf(timings)
+    var p = plan(ref listing, from: ref times, by: count)
+    Io.writeFile(argv[3], mapText(ref p, by: count).bytes) catch {
+        print($"plan-shards: cannot write {argv[3]}", to: .stderr)
+        return 1
+    }
+    for i in 0..count {
+        print($"plan-shards: shard {i + 1}/{count}: {p.loads[i] / 1000} s predicted")
+    }
+    return 0
+}
+
+/// The listing of `ids` (`<kind>/<case>` each) as `--list-cases` prints it.
+string listed(ReadOnlySpan<string> ids) uses alloc {
+    var sb = StrBuf()
+    for id in ids {
+        sb.append($"{id}\n")
+    }
+    return sb.finish()
+}
+
+test "timed groups go longest first onto the least-loaded shard, ties by name" {
+    var l = listingOf(listed(["run/e", "run/d", "lex/A/x", "lex/A/y", "run/b", "run/c"]))
+    var times = timesOf("case\tlex/A/x\t4\ncase\tlex/A/y\t3\ncase\trun/b\t5\nbuild\tlex/A\t0\ncase\trun/c\t4\ncase\trun/d\t3\r\ncase\trun/e\t3\n")
+    var p = plan(ref l, from: ref times, by: 2)
+    // 7 lex/A -> 0; 5 run/b -> 1; 4 run/c -> 1 (5 < 7); 3 run/d -> 0 (7 < 9); 3 run/e -> 1 (9 < 10)
+    assert(p.shards["lex/A"] == 0 && p.shards["run/b"] == 1 && p.shards["run/c"] == 1)
+    assert(p.shards["run/d"] == 0 && p.shards["run/e"] == 1)
+    assert(p.loads[0] == 10 && p.loads[1] == 12)
+    assert(mapText(ref p, by: 2) == "shards\t2\nlex/A\t1\nrun/b\t2\nrun/c\t2\nrun/d\t1\nrun/e\t2\n")
+}
+
+test "two groups of the same time are placed in name order" {
+    var l = listingOf(listed(["run/z", "run/a"]))
+    var times = timesOf("case\trun/z\t10\ncase\trun/a\t10\n")
+    let p = plan(ref l, from: ref times, by: 2)
+    assert(p.shards["run/a"] == 0 && p.shards["run/z"] == 1)
+}
+
+test "untimed groups sit at their hash slot, weighed at the median, so ten new groups do not land on one shard" {
+    var ids = List<string>()
+    ids.append("run/t1")
+    for i in 0..10 {
+        ids.append($"run/new{i}")
+    }
+    var l = listingOf(listed(ids.span))
+    var times = timesOf("case\trun/t1\t20\n")
+    let p = plan(ref l, from: ref times, by: 4)
+    // each new group weighs the median, 20, at its slot (a `run` group is not prebuilt); then run/t1 goes to the least-loaded shard
+    var counts = List<i64>()
+    for _ in 0..4 {
+        counts.append(0)
+    }
+    for i in 0..10 {
+        assert(!p.shards.contains($"run/new{i}"))
+        counts[slot($"run/new{i}", by: 4)] += 1
+    }
+    var least: i64 = 0
+    var used = 0
+    for s in 0..4 {
+        least = s if counts[s] < counts[least]
+        used += 1 if counts[s] > 0
+    }
+    assert(used > 1 && p.shards["run/t1"] == least)
+    for s in 0..4 {
+        assert(p.loads[s] == 20 * counts[s] + (s == least ? 20 : 0))
+    }
+    // the runner's slot (golden.byn `goldenShardSlot`) for the same names
+    assert(slot("lex/flat", by: 12) == 8 && slot("run/c-passes", by: 3) == 2)
+}
+
+test "a group over 500 cases is split by case and left out of the map, and the shards hold each listed case once" {
+    var ids = List<string>()
+    var timings = StrBuf()
+    ids.append("run/first")
+    for i in 0..501 {
+        ids.append($"lex/Big/c{i}")
+        timings.append($"case\tlex/Big/c{i}\t2\n")
+    }
+    for i in 0..20 {
+        ids.append($"sem/C{i % 7}/k{i}")
+        timings.append($"case\tsem/C{i % 7}/k{i}\t{i}\n")
+    }
+    ids.append("run/last")
+    var l = listingOf(listed(ids.span))
+    var times = timesOf(timings.finish())
+    var p = plan(ref l, from: ref times, by: 3)
+    assert(!p.shards.contains("lex/Big") && p.shards.contains("sem/C0") && !p.shards.contains("run/last"))
+    // lex/Big's 501 cases from ordinal 1: 167 to each shard, 2 ms each
+    assert(p.loads[0] >= 334 && p.loads[1] >= 334 && p.loads[2] >= 334)
+    var seen: Map<string, i64> = []
+    var ordinal: i64 = -1
+    var j: i64 = 0
+    var last = ""
+    for id in l.cases {
+        let g = groupOf(id)
+        if g != last {
+            ordinal += 1
+            j = 0
+            last = g
+        }
+        let s = shardOf(g, at: ordinal, for: j, by: 3, from: ref p.shards, spread: l.sizes[g] > split)
+        j += 1
+        assert(s >= 0 && s < 3 && !seen.contains(id))
+        seen[id] = s
+    }
+    assert(seen.length == ids.length && l.cases.length == ids.length && l.groups.length == 2 + 1 + 7)
+}
+
+test "an untimed group is weighed at the median case time, plus the median build time when it is prebuilt, the two medians kept apart" {
+    let timings = "case\trun/a\t10\ncase\trun/b\t30\ncase\temit-c/X/k\t20\nbuild\temit-c/X\t100\ncase\tsem/Y/k\t40\nbuild\tsem/Y\t300\n"
+    var times = timesOf(timings)
+    assert(times.cases["emit-c/X"] == 20 && times.builds["emit-c/X"] == 100 && !times.builds.contains("run/a"))
+    var ids = List<string>()
+    for id in ["run/a", "run/b", "emit-c/X/k", "sem/Y/k", "emit-c/New/k", "run/new", "lex/flat", "lex/Nested/k"] {
+        ids.append(id)
+    }
+    var l = listingOf(listed(ids.span))
+    assert(l.prebuilt.contains("emit-c/New") && l.prebuilt.contains("lex/Nested") && !l.prebuilt.contains("lex/flat"))
+    let p = plan(ref l, from: ref times, by: 1)
+    // timed: 10 + 30 + 120 + 340; the case median is 30 (of 10, 20, 30, 40), the build median 300 (of 100, 300): emit-c/New and
+    // lex/Nested weigh 330, run/new and lex/flat 30. Folded into one total the median would be 120 for each.
+    assert(p.weights["emit-c/X"] == 120 && p.weights["sem/Y"] == 340)
+    assert(p.loads[0] == 500 + 330 + 30 + 30 + 330)
+}
