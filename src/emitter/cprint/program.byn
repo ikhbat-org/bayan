@@ -246,7 +246,11 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         sb.append("    byn_sym_init(byn_symtab, (uint32_t)(sizeof byn_symtab / sizeof byn_symtab[0]));\n")
     }
     if program.tests.length > 0 {
-        sb.append("    if (argc == 3 && strcmp(argv[1], \"--test\") == 0) {\n        switch (atoi(argv[2])) {\n")
+        sb.append("    if (argc == 3 && strcmp(argv[1], \"--test\") == 0) {\n")
+        if cc.testTempDir {
+            sb.append("        byn_test_index = atoi(argv[2]);\n")
+        }
+        sb.append("        switch (atoi(argv[2])) {\n")
         for i in 0..program.tests.length {
             let fn = program.testFunctions[i].symbol
             // coverage-exempt: Q787
