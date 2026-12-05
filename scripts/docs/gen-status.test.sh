@@ -34,5 +34,5 @@ has 'Revisions applied: 0001–0003'
 
 grep -v '^<!-- end generated: stdlib -->$' "$d" > "$t/s" && cat "$t/s" > "$d"
 out="$(bash "$s" 2>&1)" && fail "missing marker accepted"
-echo "$out" | grep -q "needs one '<!-- generated: stdlib -->'" || fail "no marker message: $out"
+grep -q "needs one '<!-- generated: stdlib -->'" <<<"$out" || fail "no marker message: $out"
 echo PASS

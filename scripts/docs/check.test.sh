@@ -20,7 +20,7 @@ reset() { rm -rf "$t/repo" && cp -R "$t/clean" "$t/repo"; }
 expect() {
   local out
   out="$(bash "$s" 2>&1)" && fail "$1: check passed"
-  echo "$out" | grep -qF "$2" || fail "$1: no '$2' in: $out"
+  grep -qF "$2" <<<"$out" || fail "$1: no '$2' in: $out"
   reset
 }
 
