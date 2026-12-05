@@ -64,7 +64,7 @@ test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
     assert(scratchOf(null, for: "x") == "tmp/x")
     assert(scratchOf("", for: "x") == "tmp/x")
     assert(scratchOf("rel/dir", for: "x") == "tmp/x")
-    assert(scratchOf("/home/u", for: "x") == "/home/u/bayan-scratch/x")
+    assert(scratchOf("/home/u", for: "x") == Path.combine(Path.combine("/home/u", "bayan-scratch"), "x"))
 }
 
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
