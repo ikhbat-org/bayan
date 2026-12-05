@@ -39,17 +39,80 @@ public struct Money {
     public i32 total() =&gt; cents
 }</code></pre>
 <p>The file name does not matter to the compiler, only the directory; naming the file after the module helps you find it.</p>
-<p>Use it from <code>src/app/main.byn</code>. An <code>import</code> goes at the top of a file; the module's name then qualifies what you take from it.</p>
+<p>Use it from <code>src/app/main.byn</code>. An <code>import</code> goes at the top of a file and brings in the module's public types: you write <code>Money</code> as if it were declared here.</p>
 <pre><code class="byn">import money
 
-let price = money.Money.dollars(3).adding(money.Money.dollars(4))
+let price = Money.dollars(3).adding(Money.dollars(4))
 print($"{price.total()}")</code></pre>
-<p><code>money.Money</code> is the type; <code>money.Money.dollars(3)</code> its static method. An import applies to the file that writes it, so a second file wanting <code>money</code> needs its own <code>import money</code>.</p>
-<p>Rename a module with <code>as</code> when its name is long or two would clash.</p>
+<p><code>Money</code> is the type; <code>Money.dollars(3)</code> its static method. An import applies to the file that writes it, so a second file wanting <code>money</code> needs its own <code>import money</code>.</p>
+<p>Only types come in bare. A module's public functions and constants keep the module's name in front, <code>money.round(1)</code>, so a call always says where it goes. The qualified spelling of a type, <code>money.Money</code>, is always allowed too.</p>
+<p>You import a whole module, never a single name: <code>import money.Money</code> is read as a module path and fails with BYN2004, <code>no module `money.Money`</code>. Write <code>import money</code>, then <code>Money</code>.</p>
+
+<h3 id="lookup">How a bare type name is found</h3>
+<p>The compiler looks a bare type name up in four places, in order, and the first one that has it wins. Your own module's types and core's come before anything imported, so an import never takes over the name of one of your own types or a core one.</p>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="lookup-t" style="width:100%;height:auto;max-width:640px" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title id="lookup-t">How the compiler finds a bare type name such as Regex: first type parameters in scope, then the file's own module, then core, then the public types of plain imports. The first step that finds the name wins. Two plain imports exporting the name is an error where it is used; an import written with as adds no bare names.</title>
+<text x="20" y="26" fill="#1F3A5F" font-weight="bold">A bare type name: Regex</text>
+<g stroke="#46586F">
+<rect x="20" y="40" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="106" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="172" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="238" width="370" height="46" fill="#F3E3B5" stroke="#8A5F12"/>
+</g>
+<g fill="#1F3A5F">
+<text x="32" y="60" font-weight="bold">1  Type parameters in scope</text><text x="52" y="77">T in List&lt;T&gt;</text>
+<text x="32" y="126" font-weight="bold">2  The file's own module</text><text x="52" y="143">every file in its directory</text>
+<text x="32" y="192" font-weight="bold">3  Core</text><text x="52" y="209">List, Duration, Utf8, Hex, …</text>
+<text x="32" y="258" font-weight="bold">4  Types of plain imports</text><text x="52" y="275">import std.regex → Regex</text>
+</g>
+<g stroke="#8A5F12" stroke-width="1.5" fill="none">
+<path d="M205 86 L205 104"/><path d="M205 104 l-4 -8 m4 8 l4 -8"/>
+<path d="M205 152 L205 170"/><path d="M205 170 l-4 -8 m4 8 l4 -8"/>
+<path d="M205 218 L205 236"/><path d="M205 236 l-4 -8 m4 8 l4 -8"/>
+</g>
+<g fill="#46586F" font-size="11">
+<text x="214" y="99">not found</text><text x="214" y="165">not found</text><text x="214" y="231">not found</text>
+</g>
+<text x="20" y="330" fill="#1F3A5F">The first step that finds the name wins; none finds it → unknown type.</text>
+<g stroke="#1F3A5F">
+<rect x="420" y="172" width="210" height="58" fill="#EDE5D3"/>
+<rect x="420" y="246" width="210" height="58" fill="#EDE5D3"/>
+</g>
+<g fill="#1F3A5F" font-size="12">
+<text x="430" y="191" font-weight="bold">Two imports export it</text>
+<text x="430" y="207">error at the use; write</text>
+<text x="430" y="222">regex.Regex or text.Regex</text>
+<text x="430" y="265" font-weight="bold">import std.http as h</text>
+<text x="430" y="281">nothing bare: write</text>
+<text x="430" y="296">h.Request</text>
+</g>
+<g stroke="#8A5F12" stroke-width="1.5" fill="none">
+<path d="M390 255 L405 255 L405 201 L418 201"/>
+<path d="M390 270 L418 270"/>
+</g>
+</svg>
+<p>Two imports can both have a type of the same name. That is not an error until you write the bare name: then the compiler stops and lists the qualified spellings, and you pick one. It never picks for you, and neither does <code>bayan fix</code>. Here <code>shapes</code> and <code>sizes</code> both declare a <code>public</code> type <code>Box</code>:</p>
+<pre><code class="byn">// main.byn
+import shapes
+import sizes
+
+i64 area(Box b) =&gt; 0                  // which Box?
+i64 side(shapes.Box b) =&gt; b.side      // fine: qualified</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2035:</span> `Box` is exported by `shapes` and `sizes`
+  --&gt; main.byn:5:10
+
+  5 │ i64 area(Box b) =&gt; 0
+    │          ^^^
+    │
+  help: write `shapes.Box` or `sizes.Box`</pre>
+<figcaption>Real output from the compiler, from the test <code>tests/cases/diag/imported-type-collision</code>.</figcaption>
+</figure>
+<p>Rename a module with <code>as</code> when its name is long or two would clash. An import written with <code>as</code> brings in nothing bare: every name from it goes through the new name.</p>
 <pre><code class="byn">import money as m
 
 let price: m.Money = m.Money.dollars(5)</code></pre>
-<p>You import a whole module, never a single name: <code>import money.Money</code> is read as a module path and fails with BYN2004, <code>no module `money.Money`</code>. Write <code>import money</code>, then <code>money.Money</code>.</p>
+<p>A team that wants every type's module visible without an editor can turn on the lint <code>imports.qualified</code> in <code>package.byn</code> (<code>style: Style { lints: ["imports.qualified": .error] }</code>); <code>bayan fix</code> then rewrites each bare imported type to its qualified form. In an editor, hovering a type shows the module it came from.</p>
 
 <h2 id="visibility">Choose what a module shows</h2>
 <p>Every declaration is one of three visibilities.</p>

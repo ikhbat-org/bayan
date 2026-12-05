@@ -1494,7 +1494,7 @@ int main(int argc, char **argv) {
 /// unchanged) by the C compiler of Toolchain.cs:112-120 `FindCompiler` (`t5FindCompiler`: `$BAYAN_CC`, else `ccFindCompiler`): its path, or ""
 /// with `failure` set.
 string goldenCliFakeExe(through ref string failure) uses alloc, env, fs, process {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "cli"), "t3-fake")
+    let dir = Path.combine(Path.combine(goldenScratchRoot(), "cli"), "t3-fake")
     let source = Path.combine(dir, "fake.c")
     let exe = Path.combine(dir, "fake.exe")
     return exe if Fs.fileExists(exe) && (Io.readText(source) catch "") == goldenCliFakeSource
@@ -1612,12 +1612,12 @@ string goldenCliT3Windows(string argv, for string target, at string host) uses a
     return sb.finish()
 }
 
-/// The scratch directory `goldenCli` runs the `cli` case whose `args` is `input` in: tmp/cli/<Class>_<case>, its `bin` directory beside it with
-/// `-bin` added.
-string goldenCliScratch(string input) uses alloc, fs {
+/// The scratch directory `goldenCli` runs the `cli` case whose `args` is `input` in: tmp/cli/<Class>_<case> (under `goldenScratchRoot`), its
+/// `bin` directory beside it with `-bin` added.
+string goldenCliScratch(string input) uses alloc, env, fs {
     let dir = Path.directoryName(input) ?? ""
     let cls = Path.fileName(Path.directoryName(dir) ?? "")
-    return Path.combine(Path.combine(Path.fullPath("tmp"), "cli"), $"{cls}_{Path.fileName(dir)}")
+    return Path.combine(Path.combine(goldenScratchRoot(), "cli"), $"{cls}_{Path.fileName(dir)}")
 }
 
 /// The `cli` case whose `args` is `input` through the driver `exe` (spec 019 T17b): null when it passes, else the failures, each naming its
@@ -2597,7 +2597,7 @@ List<string> goldenCliPair(string name, as string spec, from string a, to string
     results.append(goldenCliFixtureRun(root, for: name, by: exe))
     results.append(goldenCliFixtureRun(root, for: $"{name}-changed", by: exe))
     deleteWorkDir(root)
-    let scratch = Path.combine(Path.fullPath("tmp"), "cli")
+    let scratch = Path.combine(goldenScratchRoot(), "cli")
     let cls = Path.directoryName(name) ?? ""
     deleteWorkDir(Path.combine(scratch, $"{cls}_{Path.fileName(name)}"))
     deleteWorkDir(Path.combine(scratch, $"{cls}_{Path.fileName(name)}-changed"))
@@ -2764,7 +2764,7 @@ test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp
         "RejectedCAsCliApp",
     ] {
         assert(goldenCli(Path.combine(Path.combine(root, name), "args"), by: exe) is null)
-        deleteWorkDir(Path.combine(Path.fullPath("tmp/cli"), $"SelfhostDriverT5Tests_{name}"))
+        deleteWorkDir(Path.combine(Path.combine(goldenScratchRoot(), "cli"), $"SelfhostDriverT5Tests_{name}"))
     }
 }
 
@@ -3200,7 +3200,7 @@ test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDAT
     let written = Fs.fileExists(Path.combine(dir, "input.byn"))
     deleteWorkDir(root)
     deleteWorkDir(
-        Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
+        Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
     )
     assert(failure == "")
     assert(staged == text)
@@ -3222,7 +3222,7 @@ test "an `input.byn.ref` pointer with no file below inputs/files fails the case 
     let failure = goldenCliFixtureRun(root, for: name)
     deleteWorkDir(root)
     deleteWorkDir(
-        Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
+        Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT1Tests_AScriptRunsAndAGlobalOptionBeforeItIsTaken"),
     )
     assert(
         failure.contains($"missing input file {Path.combine(Path.combine(Path.combine(root, "inputs"), "files"), sha)}")

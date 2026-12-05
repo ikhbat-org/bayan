@@ -1,7 +1,7 @@
 // T2: Bayan.Syntax/Diagnostics/DiagnosticCodes.cs, BYN2xxx-BYN8xxx plus BYN1016/1054/1056 and BYN1072-1080.
 //
 // The semantic message table: every descriptor in the BYN2000-BYN8999 ranges, in `DiagnosticCodes.cs`
-// order, plus the three BYN1xxx codes the checker reports (Q526) and the style lints BYN1072-BYN1080 (spec 022,
+// order, plus the three BYN1xxx codes the checker reports (Q526) and the style lints BYN1072-BYN1080 and BYN1085 (spec 022, plan 027,
 // `Note` in C#; the parser reports them, recover.byn, and `bayan check` gives them their severity, compile.byn). Member names are the C# names with the
 // first letter lowered, so `conversionMember` is BYN5009's second message form and `becomesCallUndeclared`
 // is BYN7003's third, registered once each in C#.
@@ -43,6 +43,7 @@ enum SemaCode {
     unknownStdModule
     stdImportsPackage
     circularFieldDefault
+    ambiguousImportedType
     missingInitializer
     useBeforeAssign
     outNotAssigned
@@ -213,6 +214,8 @@ enum SemaCode {
     hashMapNotSupported
     keyPartNotHashable
     stringNotSymbol
+    /// Bayan only (spec 029 N1): no `DiagnosticCodes.cs` descriptor.
+    internalBuiltin
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -268,6 +271,7 @@ enum SemaCode {
     conditionsPatterns
     literalsEmpty
     optionalsBind
+    importsQualified
     numberAgreement
     numberAgreementOne
     countName
@@ -335,6 +339,7 @@ string codeText(SemaCode code) => code switch {
     .unknownStdModule            => "BYN2032",
     .stdImportsPackage           => "BYN2033",
     .circularFieldDefault        => "BYN2034",
+    .ambiguousImportedType       => "BYN2035",
     .missingInitializer          => "BYN2101",
     .useBeforeAssign             => "BYN2102",
     .outNotAssigned              => "BYN2103",
@@ -504,6 +509,7 @@ string codeText(SemaCode code) => code switch {
     .hashMapNotSupported         => "BYN2830",
     .keyPartNotHashable          => "BYN2831",
     .stringNotSymbol             => "BYN2832",
+    .internalBuiltin             => "BYN2833",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -559,6 +565,7 @@ string codeText(SemaCode code) => code switch {
     .conditionsPatterns          => "BYN1078",
     .literalsEmpty               => "BYN1079",
     .optionalsBind               => "BYN1080",
+    .importsQualified            => "BYN1085",
     .numberAgreement             => "BYN5104",
     .numberAgreementOne          => "BYN5104",
     .countName                   => "BYN5105",
@@ -626,6 +633,7 @@ string messageFormat(SemaCode code) => code switch {
     .unknownStdModule => "no std module `{0}`",
     .stdImportsPackage => "std module `{0}` imports `{1}`, which is not a std module",
     .circularFieldDefault => "the default of field `{0}` depends on itself",
+    .ambiguousImportedType => "`{0}` is exported by {1}",
     .missingInitializer => "`{0} {1}` needs a value",
     .useBeforeAssign => "`{0}` is used before it is assigned",
     .outNotAssigned => "`out` parameter `{0}` is not assigned on every path",
@@ -795,6 +803,7 @@ string messageFormat(SemaCode code) => code switch {
     .hashMapNotSupported => "`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order",
     .keyPartNotHashable => "`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`",
     .stringNotSymbol => "a `string` value is not a `Symbol`; only a string literal converts",
+    .internalBuiltin => "`{0}` is internal to the compiler; only the package `bayan` can call it",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -850,6 +859,7 @@ string messageFormat(SemaCode code) => code switch {
     .conditionsPatterns => "`{0}` is tested against constants {1} times; write one pattern",
     .literalsEmpty => "the type is known from the target; write `{0}`",
     .optionalsBind => "`{0} is {{ }} {1}` binds an optional with a pattern; {2}",
+    .importsQualified => "`{0}` is a type of `{1}`; write `{2}`",
     .numberAgreement => "`{0}` holds a collection; name it with a plural, `{1}`",
     .numberAgreementOne => "`{0}` holds one `{1}`; name it with a singular noun",
     .countName => "`{0}` counts items; name it `{1}`",

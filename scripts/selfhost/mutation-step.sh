@@ -2,7 +2,7 @@
 # mutation-step.sh — the mutation step shared by guard.sh (check 6) and mutate-batch.sh (spec 013 T28); source it, do not run it.
 #   mutation_step <log dir (absolute, under $PWD)> <filter> <file.byn>[,…] <1 = survivors are FAIL items | 0 = they are not> [<jobs>]
 # <filter> is `<kind>/<Class>/` selectors joined by `|` or spaces (mutate-plan's, guard.sh's --filter words); a scripts/test.sh
-# part word (golden|bayan|parity|scripts|runtime) records nothing and is skipped. The selected golden cases are recorded once
+# part word (golden|bayan|parity|scripts|repo|runtime) records nothing and is skipped. The selected golden cases are recorded once
 # (`$BAYAN_EXE test tests/cases --only <selector>…` under BAYAN_SNAPSHOT, spec 019 T48c; no dotnet) against schemata builds whose
 # sites lie only in the files, then `bayan mutate --binary` runs every site of each build, replaying the recording per mutant
 # (replay.py); sites under `@unobservable because "…"` come back marked, not survived. The reports are copied to
@@ -24,7 +24,7 @@ mutation_step() {
     note "mutation: no pinned bayan — $(tail -1 "$LOG/pinned-bayan.txt")"
   else
     rm -f "$SNAP/manifest.json" "$SNAP/runs.jsonl"
-    ONLY=(); for w in ${FILTER//|/ }; do case $w in golden|bayan|parity|scripts|runtime) ;; *) ONLY+=(--only "$w");; esac; done
+    ONLY=(); for w in ${FILTER//|/ }; do case $w in golden|bayan|parity|scripts|repo|runtime) ;; *) ONLY+=(--only "$w");; esac; done
     if [ -z "${BAYAN_EXE:-}" ] || [ ! -x "$BAYAN_EXE" ]; then
       note "mutation: BAYAN_EXE='${BAYAN_EXE:-}' is not an executable bayan driver to record with"
     elif [ ${#ONLY[@]} = 0 ]; then

@@ -14,6 +14,7 @@ FindClose
 FindFirstFileW
 FindNextFileW
 FreeEnvironmentStringsW
+GetActiveProcessorCount
 GetCommandLineW
 GetCurrentProcessId
 GetEnvironmentStringsW
@@ -27,6 +28,7 @@ GetFinalPathNameByHandleW
 GetFullPathNameW
 GetLastError
 GetLongPathNameW
+GetModuleFileNameW
 GetProcAddress
 GetStdHandle
 GetSystemDirectoryW
@@ -51,9 +53,11 @@ TerminateProcess
 WaitForSingleObject
 WideCharToMultiByte
 WriteFile
+_NSGetExecutablePath
 _create_locale
 _exit
 _fileno
+_msize
 _read
 _setmode
 _strtod_l
@@ -63,6 +67,7 @@ _wfopen
 abort
 access
 arc4random_buf
+atexit
 atoi
 calloc
 chdir
@@ -79,6 +84,7 @@ fcntl
 ferror
 fflush
 fileno
+flock
 fopen
 fork
 fprintf
@@ -88,6 +94,7 @@ fread
 free
 fseek
 fstat
+fstatfs
 ftell
 ftruncate
 fwrite
@@ -100,6 +107,8 @@ lstat
 mach_continuous_time
 mach_timebase_info
 malloc
+malloc_size
+malloc_usable_size
 memchr
 memcmp
 memcpy
@@ -121,6 +130,7 @@ posix_spawnp
 qsort
 read
 readdir
+readlink
 realloc
 realpath
 rename
@@ -137,6 +147,7 @@ strlen
 strtod
 strtod_l
 strtof_l
+sysconf
 unlink
 utimensat
 waitpid

@@ -34,7 +34,65 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
             let _ = p.advance()
         }
     }
-    return CompilationUnit { span: TextSpan { start: 0, length: p.lexed.source.length }, members: move members }
+    var io = List<TextSpan>()
+    let mode = ioModeOf(ref p, to: ref io)
+    return CompilationUnit {
+        span: TextSpan { start: 0, length: p.lexed.source.length },
+        members: move members,
+        ioMode: mode,
+        ioDirectives: move io,
+    }
+}
+
+/// The mode of the first `#:io` directive: `evented`, `blocking`, or `evented` for the input form `threaded` (§13.1, BYN1082);
+/// null without one, or for another word or none, which reports BYN1083. `spans` gets every `#:io` directive's span; a
+/// second one, or one outside the entry file, is BYN1084, reported by the loader (`ioDirectiveMisplaced`).
+IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
+    var word = ""
+    for d in p.lexed.directives {
+        let text = d.text.bytes
+        continue if text.length < 2 || text[0] != 'i' || text[1] != 'o'
+        continue if text.length > 2 && text[2] != ' ' && text[2] != '\t'
+        spans.append(d.span)
+        continue if spans.length > 1
+        var a: i64 = 2
+        while a < text.length && (text[a] == ' ' || text[a] == '\t') {
+            a += 1
+        }
+        var b = text.length
+        while b > a && (text[b - 1] == ' ' || text[b - 1] == '\t') {
+            b -= 1
+        }
+        word = p.lexed.source.getText(TextSpan.fromBounds(d.span.start + 2 + a, until: d.span.start + 2 + b))
+    }
+    return null if spans.length == 0
+    return .evented if word == "evented"
+    return .blocking if word == "blocking"
+    if word == "threaded" {
+        let _ = p.report(.ioThreadedInput, at: spans[0], label: "the input form", help: "write `#:io evented`")
+        return .evented
+    }
+    let _ = p.report(
+        .unknownIoDirective,
+        at: spans[0],
+        arg0: word,
+        label: "not an `Io` choice",
+        help: "write `#:io evented` or `#:io blocking`",
+    )
+    return null
+}
+
+/// BYN1084 at the `#:io` directive `span`: a second one in the entry file (`inEntry`), or one in another file. The loader
+/// reports it, since only it knows which file is the entry file.
+public Diagnostic ioDirectiveMisplaced(TextSpan span, bool inEntry) uses alloc => Diagnostic {
+    code: codeText(.ioDirectiveMisplaced),
+    span: span,
+    message: messageFormat(.ioDirectiveMisplaced),
+    label: inEntry ? "a second `#:io`" : "not in the entry file",
+    help: "keep one `#:io` line, in the file that holds `main` or the top-level statements",
+    hasFix: false,
+    fixSpan: span,
+    fixReplacement: "",
 }
 
 string? docOf(ref Parser p, for Token token) {

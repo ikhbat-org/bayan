@@ -61,6 +61,12 @@ void spans(in Stmt s, to ref StrBuf sb) {
         case .contextStmt(let n):
             sb.append($"ContextStmt {n.value.span.start} {n.value.span.end}\n")
             spans(in n.value.body, to: ref sb)
+        case .scopeStmt(let n):
+            sb.append($"ScopeStmt {n.value.span.start} {n.value.span.end}\n")
+            spans(in n.value.body, to: ref sb)
+        case .shieldStmt(let n):
+            sb.append($"ShieldStmt {n.value.span.start} {n.value.span.end}\n")
+            spans(in n.value.body, to: ref sb)
         case .emptyStmt(let n):
             sb.append($"EmptyStmt {n.value.span.start} {n.value.span.end}\n")
         case .errorStmt(let n):

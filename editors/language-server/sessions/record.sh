@@ -17,6 +17,8 @@
 #               replaced by @WS@ again. Normalized: a workspace/symbol result array is sorted, and each run of
 #               consecutive publishDiagnostics is stably sorted by uri; both follow the order the folder walk
 #               enumerated the disk in, which differs between file systems.
+#   out.<os>.jsonl  (optional; os is linux, macos or windows) used instead of out.jsonl on that host, for a session
+#               whose answers depend on the host file system (bare-uri-case: Linux paths are case-sensitive).
 # Every session runs twice; two different outputs are a failure ("nondeterministic"). With --check the output is
 # compared with out.jsonl instead of written, and a difference is a failure. Exit 0 on success, 1 on a failure,
 # 2 on a usage or build error.
@@ -191,9 +193,15 @@ with open(out_path, "w", encoding="utf-8", newline="\n") as out:
 PY
 )"
 
+case "$(uname -s)" in
+  Linux) host=linux ;; Darwin) host=macos ;; MINGW*|MSYS*|CYGWIN*) host=windows ;; *) host=other ;;
+esac
 failed=0
 for s in "${sessions[@]}"; do
   name="$(basename "$s")"
+  expected="$s/out.jsonl"
+  [ -f "$s/out.$host.jsonl" ] && expected="$s/out.$host.jsonl"
+  ename="$(basename "$expected")"
   for run in 1 2; do
     mkdir -p "$scratch/$name.$run"
     python3 -I -c "$driver" "$s" "$scratch/$name.$run" "$scratch/$name.$run.out" "$server" || exit 2
@@ -204,15 +212,15 @@ for s in "${sessions[@]}"; do
     failed=1; continue
   fi
   if [ $check = 1 ]; then
-    if cmp -s "$scratch/$name.1.out" "$s/out.jsonl"; then echo "record: $name: same" >&2
+    if cmp -s "$scratch/$name.1.out" "$expected"; then echo "record: $name: same" >&2
     else
-      echo "record: $name: differs from out.jsonl:" >&2
-      diff "$s/out.jsonl" "$scratch/$name.1.out" | cut -c1-300 | head -n 10 >&2
+      echo "record: $name: differs from $ename:" >&2
+      diff "$expected" "$scratch/$name.1.out" | cut -c1-300 | head -n 10 >&2
       failed=1
     fi
   else
-    cp "$scratch/$name.1.out" "$s/out.jsonl"
-    echo "record: $name: $(wc -l < "$s/out.jsonl" | tr -d ' ') messages" >&2
+    cp "$scratch/$name.1.out" "$expected"
+    echo "record: $name: $(wc -l < "$expected" | tr -d ' ') messages ($ename)" >&2
   fi
 done
 exit $failed

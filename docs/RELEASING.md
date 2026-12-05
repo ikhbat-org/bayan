@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.4.3 (matches `bayan --version`)
+Version: 0.4.4 (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
@@ -73,7 +73,7 @@ So a new revision, a new diagnostic or a version change lands with its headers a
 
 From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
 
-1. **Cut.** Update `docs/bayan-roadmap.md` first (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Then `bash scripts/release/cut.sh X.Y.Z`, which:
+1. **Cut.** Update `docs/bayan-roadmap.md` first (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Then `bash scripts/release/cut.sh X.Y.Z`, which:
    - sets `VERSION`, mirrors and headers to `X.Y.Z`, `Revisions applied` at the highest;
    - regenerates the generated docs;
    - turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - <today>`, leaving `[Unreleased]` empty;
@@ -82,6 +82,12 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    It fails, before touching the CHANGELOG, if a tracked file still contains the previous `-dev` version (such as `1.2.0-dev`); prints each changed file and the new section; never commits, tags or pushes.
 2. **Regenerate `bootstrap/bayan.c`** with `scripts/selfhost/land.sh`, so the bootstrap compiler reports the new version.
 3. **Review.** Edit the CHANGELOG section (a summary, known limits). Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
+   **Fil-C gate.** Every release goes through Fil-C first (owner, 2026-12-05; decision 020): on a Linux x86_64 host with
+   Fil-C (wp1's Debian WSL; `bash scripts/hardening/install-filc.sh` installs the version pinned in
+   `scripts/hardening/versions.env`), build the candidate commit and run
+   `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it reports 0 findings. A
+   finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
+   133 with `filc user error: abort() called`, where it expects 134, is not a finding.
 4. **Commit** the release as one commit and merge it to `main`.
 5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts.
 6. **Tag** that commit `vX.Y.Z` and push the tag.

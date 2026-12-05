@@ -224,6 +224,21 @@ public struct Parser {
         unless isInputForm(code) {
             syntaxErrors += 1
         }
+        // SPEC 027 D6: `async` and `await` stay reserved with a teaching error, so any report at one is BYN1081.
+        let token = current()
+        if (token.kind is .asyncKeyword or .awaitKeyword) && token.start == span.start {
+            lexed.diagnostics.append(Diagnostic {
+                code: codeText(.asyncAwaitInput),
+                span: spanOf(token),
+                message: format(messageFormat(.asyncAwaitInput), by: (a0: textOf(token), a1: "", a2: "")),
+                label: "the input form",
+                help: "start the work with `spawn` inside a `scope { … }` block and wait for it with `join()`",
+                hasFix: false,
+                fixSpan: spanOf(token),
+                fixReplacement: "",
+            })
+            return lexed.diagnostics.length - 1
+        }
         lexed.diagnostics.append(Diagnostic {
             code: codeText(code),
             span: span,

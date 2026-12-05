@@ -1,0 +1,3 @@
+public struct Money {
+    public i64 cents
+}

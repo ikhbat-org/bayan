@@ -549,6 +549,9 @@ i64 syntaxNode(ref Ctx c, from in parser.Expr e) uses alloc {
             return syntaxLeaf(ref c, as: .tryExpr, at: x.value.span)
         case .moveExpr(let x):
             return syntaxLeaf(ref c, as: .moveExpr, at: x.value.span)
+        case .spawnExpr(let x):
+            // No parser builds it until 027 T12, and no `ExprSyntaxKind` names it yet.
+            return syntaxLeaf(ref c, as: .errorExpr, at: x.value.span)
         case .catchExpr(let x):
             return syntaxLeaf(ref c, as: .catchExpr, at: x.value.span)
         case .caughtErrorExpr(let x):
@@ -834,6 +837,9 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordNodeSyntax(ref c, for: n, as: .assertStmt, at: span)
         case .contextStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .contextStmt, at: span)
+        case .scopeStmt(_) or .shieldStmt(_):
+            // No parser builds them until 027 T10, and no syntax kind names them yet.
+            return recordNodeSyntax(ref c, for: n, as: .errorStmt, at: span)
         case .emptyStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .emptyStmt, at: span)
         case .errorStmt(_):

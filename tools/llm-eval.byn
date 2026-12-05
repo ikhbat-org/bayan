@@ -50,10 +50,6 @@
 
 import std.json
 
-type JsonValue  = json.JsonValue
-type JsonMember = json.JsonMember
-type Json       = json.Json
-
 const usage: string = "usage: llm-eval score <task-dir> <candidate-file> [--out <dir>]\n       llm-eval recheck <tasks-dir> [--only <task>] [--out <dir>]\n       llm-eval run <tasks-dir> --model '<command>' (--machine <text> | --remote <provider>) [--samples <k>] [--context <file>]\n            [--label <text>] [--settings <text>] [--only <task>] [--out <dir>] [--retry-diagnostics]"
 const buildMs: i64 = 120000
 const runMs: i64 = 10000

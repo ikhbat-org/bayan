@@ -20,88 +20,89 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 "(new, named here)" marks a path the plan asks for without naming it (Questions 3).
 
 ## Gate
-- [ ] T1 Prerequisites — files: `docs/bayan-progress-log.md` — covers: D1 — done when: spec 026 has landed
+- [x] T1 Prerequisites — files: `docs/bayan-progress-log.md` — covers: D1 — done when: spec 026 has landed
   (`extensible` on `IoError` in `src/semantics/builtins.byn`) and spec 028 has landed (`Duration`, `Uptime`, unit
   literals bound); BYN1081–BYN1084, BYN6009–BYN6013 and BYN3220 are free in `docs/DIAGNOSTICS.md`; L059–L065 (028 takes L051–L058) are
   free in `docs/laws/README.md`; the result is logged; if a check fails, work stops
 
 ## Spec and documents (plan T1)
-- [ ] T2 Reserve codes and law numbers — files: `docs/diagnostics-allocated.txt`, `docs/laws/README.md` — covers: R14
+- [x] T2 Reserve codes and law numbers — files: `docs/diagnostics-allocated.txt`, `docs/laws/README.md` — covers: R14
   — done when: `plan` rows for the ten codes with the plan's names and draft messages; a reserved row
   `L059–L065 | 027 concurrency`; `bash scripts/docs/check.sh` passes — after: T1
-- [ ] T3 Spec revision — files: `docs/revisions/<next>-concurrency.md` (new; next free number after spec 026's 0025)
+- [x] T3 Spec revision — files: `docs/revisions/<next>-concurrency.md` (new; next free number after spec 026's 0025)
   — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8, R8b, R9, R10, R11, R12, R12b, R12c, R13, R14, R20, D1, D2, D3, D4,
   D5, D6, D7, D8 — done when: the sections of `docs/revisions/README.md` (Problem, Decision, Sections, Codes, Sūq
   files, Effect on work already done, Diff); Sections lists §1, §2.4, §5.2, §7.6, §7.7, §8, §9.2, §9.4, §13, §14,
   §15.1, §16.5, §20, §21.4, §23, Appendix A and design §12; Codes lists the ten codes, BYN3217 live and the changed
   messages of BYN6007, BYN2606, BYN2610 — after: T2
-- [ ] T4 §13 rewrite — files: `docs/bayan-spec.md` (§13, line 1706) — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8,
+- [x] T4 §13 rewrite — files: `docs/bayan-spec.md` (§13, line 1706) — covers: R1, R2, R3, R4, R5, R6, R6b, R7, R8,
   R8b, R9, R10, R11, R12, R12b, R12c, R20, D2, D3, D5 — done when: §13 states `scope`/`spawn`/`join`, the options and
   their precedence, cancellation, `CancelSource`, `shield` and the implicit `defer` shield, `Fiber.*`, channels, the
   three `Io` implementations with the Blocking panic text, the abort rule and the `wasm32` rule; no placeholder text
   remains — after: T3
-- [ ] T5 Companion edits — files: `docs/bayan-spec.md` (§1, §2.4, §5.2, §7.6, §7.7, §8 line 1395, §9.2, §9.4, §14,
+- [x] T5 Companion edits — files: `docs/bayan-spec.md` (§1, §2.4, §5.2, §7.6, §7.7, §8 line 1395, §9.2, §9.4, §14,
   §15.1 line 1801, §16.5, §20, §21.4, §23, Appendix A) — covers: R5, R8, R8b, R9, R10, R11, R12, R14, D4, D6, D8 —
   done when: §2.4 lists `scope`, `spawn`, `shield`, `canceling` as contextual; §5.2 has `share()` beside `copy()`;
   §8 gives `DeadlineError.exceeded`, `ChannelError.closed`, `IoError.closed`, `IoError.lineTooLong` the next built-in
   numbers after spec 026's and moves the user-variant start; §15.1 has `Io.start`, the child handles and the new
   stdin reads with `Untrusted` results; §16.5 says `Fiber.sleep(for:)`; `bash scripts/docs/check.sh` passes — after: T4
-- [ ] T6 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§12 and its `bayan new --script` row),
+- [x] T6 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§12 and its `bayan new --script` row),
   `docs/bayan-library-tiers.md` (lines 101, 106) — covers: R8, R9, R10, R12, D7 — done when: §12's Blocking panic
   names the blocked fiber and its operation; the `--script` row writes no `#:io`; the tiers rows list Decision 9's
   members — after: T5
 
 ## Lexer and parser (plan T2)
-- [ ] T7 Record `#:` directives — files: `src/lexer/lexer.byn` (line 418) — covers: R12 — done when: `#:` lines stay
+- [x] T7 Record `#:` directives — files: `src/lexer/lexer.byn` (line 418) — covers: R12 — done when: `#:` lines stay
   trivia; each directive's span and text reach the parser; no `lex/` expected file changes; `diag/io-threaded-input`
   (T19) reads them — after: T6
-- [ ] T8 New nodes — files: `src/parser/nodes.byn` — covers: R2, R3, R6, R7 — done when: `ScopeStmt` with its
+- [x] T8 New nodes — files: `src/parser/nodes.byn` — covers: R2, R3, R6, R7 — done when: `ScopeStmt` with its
   options, `ShieldStmt`, `SpawnExpr`, `DeferKind.canceling` (line 781) and an `#:io` mode field on `CompilationUnit`
   (line 164) exist; no `parse/` expected file changes — after: T7
-- [ ] T9 Dump the new nodes — files: `src/parser/dump.byn`, `src/parser/dump2.byn` — covers: R2, R3, R6, R7 — done
+- [x] T9 Dump the new nodes — files: `src/parser/dump.byn`, `src/parser/dump2.byn` — covers: R2, R3, R6, R7 — done
   when: each new node prints in the parse dump; existing `parse/` files unchanged — after: T8
-- [ ] T10 `scope` and `shield` statements — files: `src/parser/stmts.byn` (`parseStatement`, line 57;
+- [x] T10 `scope` and `shield` statements — files: `src/parser/stmts.byn` (`parseStatement`, line 57;
   `matchingClose`, line 638), `tests/cases/parse/scope-forms.{byn,ast}` (new) — covers: R2, R4, R5, R6b, R7, D6 —
   done when: both keywords parse before `{` and `( … ) {`; `scope(x)` and `shield(x)` stay call statements — after: T9
-- [ ] T11 `shield` case — files: `tests/cases/parse/shield-forms.{byn,ast}` (new) — covers: R7 — done when: recorded
+- [x] T11 `shield` case — files: `tests/cases/parse/shield-forms.{byn,ast}` (new) — covers: R7 — done when: recorded
   and read against R7 — after: T10
-- [ ] T12 `spawn` expression — files: `src/parser/exprs.byn` (`parsePrefixed`, line 310),
+- [x] T12 `spawn` expression — files: `src/parser/exprs.byn` (`parsePrefixed`, line 310),
   `tests/cases/parse/spawn-expression.{byn,ast}` (new) — covers: R3, D6 — done when: `spawn` before a name on the same
   line (`breaksLine`, `src/parser/recover.byn:79`) is a spawn; `return spawn` then a newline returns an identifier —
   after: T9
-- [ ] T13 Contextual names case — files: `tests/cases/parse/contextual-scope-spawn-shield-names.{byn,ast}` (new) —
+- [x] T13 Contextual names case — files: `tests/cases/parse/contextual-scope-spawn-shield-names.{byn,ast}` (new) —
   covers: D6 — done when: identifiers named `scope`, `spawn`, `shield`, `return spawn` before a newline and the calls
   `scope(x)`, `shield(x)` parse as before; `parse/contextual-keywords.ast` unchanged — after: T10, T12
-- [ ] T14 `defer canceling` — files: `src/parser/stmts2.byn` (`parseDefer`, lines 143, 157),
+- [x] T14 `defer canceling` — files: `src/parser/stmts2.byn` (`parseDefer`, lines 143, 157),
   `tests/cases/parse/defer-canceling.{byn,ast}` (new) — covers: R6, D3 — done when: `canceling` after `defer` is
   contextual; `parse/defer-family.ast` unchanged — after: T9
-- [ ] T15 Register BYN1081 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1081.md` (new) — covers: R14, D6 —
+- [x] T15 Register BYN1081 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1081.md` (new) — covers: R14, D6 —
   done when: the code has `// target: 19xx input form`; the page has a before and after example; its case is
   `diag/async-await-input` (T16) — lands with: T16
-- [ ] T16 BYN1081 for `async`/`await` — files: `src/parser/recover.byn` (`reservedKeyword`, line 515),
+- [x] T16 BYN1081 for `async`/`await` — files: `src/parser/recover.byn` (`reservedKeyword`, line 515),
   `tests/cases/diag/async-await-input.{byn,diag}` (new) — covers: D6 — done when: `async` and `await` report BYN1081;
   other reserved words keep BYN0012 — after: T9
-- [ ] T17 Register BYN1082–BYN1084 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1082.md` (new) — covers:
+- [x] T17 Register BYN1082–BYN1084 — files: `src/parser/codes.byn`, `docs/diagnostics/BYN1082.md` (new) — covers:
   R12, R14 — done when: BYN1082 (`// target: 19xx input form`), BYN1083 and BYN1084 (`// target: 0xxx project`)
   exist; their cases are `diag/io-threaded-input`, `diag/io-directive-unknown`, `diag/io-directive-duplicate`,
   `diag/io-directive-in-library` (T19–T22) — lands with: T19, T21
-- [ ] T18 Explain pages BYN1083, BYN1084 — files: `docs/diagnostics/BYN1083.md` (new), `docs/diagnostics/BYN1084.md`
+- [x] T18 Explain pages BYN1083, BYN1084 — files: `docs/diagnostics/BYN1083.md` (new), `docs/diagnostics/BYN1084.md`
   (new) — covers: R14 — done when: `bayan explain` prints both with a before and after example — lands with: T20, T21
-- [ ] T19 `#:io` reader, BYN1082 — files: `src/parser/decls.byn` (`parseCompilationUnit`, line 12),
+- [x] T19 `#:io` reader, BYN1082 — files: `src/parser/decls.byn` (`parseCompilationUnit`, line 12),
   `tests/cases/diag/io-threaded-input.{byn,diag}` (new) — covers: R12 — done when: `#:io evented` and
   `#:io blocking` are read into the compilation unit; `#:io threaded` reports BYN1082 and reads as `evented`; another
   word reports BYN1083 — after: T7, T17
-- [ ] T20 BYN1083 case — files: `tests/cases/diag/io-directive-unknown.{byn,diag}` (new) — covers: R12 — done when:
+- [x] T20 BYN1083 case — files: `tests/cases/diag/io-directive-unknown.{byn,diag}` (new) — covers: R12 — done when:
   `#:io threads` reports BYN1083 — after: T19
-- [ ] T21 BYN1084 in the driver — files: `src/driver/build.byn` (`isEntry`, line 596),
+- [x] T21 BYN1084 in the driver — files: `src/driver/build.byn` (`isEntry`, line 596),
   `tests/cases/diag/io-directive-duplicate.{byn,diag}` (new) — covers: R12 — done when: a second `#:io` in the entry
   file, or one in another file, reports BYN1084 — after: T19
-- [ ] T22 BYN1084 library case — files: `tests/cases/diag/io-directive-in-library/` (new; a directory case, as
+- [x] T22 BYN1084 library case — files: `tests/cases/diag/io-directive-in-library/` (new; a directory case, as
   `diag/std-imports-package/` is) — covers: R12 — done when: a directive in a non-entry file reports BYN1084 — after:
   T21
-- [ ] T23 `bayan new --script` writes no `#:io` — files: `src/driver/scaffold.byn` (`scaffoldScript`, line 32),
+- [x] T23 `bayan new --script` writes no `#:io` — files: `src/driver/scaffold.byn` (`scaffoldScript`, line 32),
   `tests/cases/new/script.tree` — covers: R12 — done when: `script.tree` loses its `#:io threaded` line and nothing
   else — after: T19
+  built
 
 ## Runtime core (plan T3)
 - [ ] T24 Per-fiber state inventory — files: `docs/bayan-progress-log.md` — covers: R2, R12c — done when: every

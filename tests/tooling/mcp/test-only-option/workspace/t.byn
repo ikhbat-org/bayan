@@ -1,0 +1,9 @@
+i64 twice(i64 n) => n * 2
+
+test "doubles" {
+    assert(twice(2) == 4)
+}
+
+test "fails" {
+    assert(twice(2) == 5)
+}

@@ -1,0 +1,4 @@
+error BYN2022: `defer canceling` is not supported in v0.1
+
+  3 │     defer canceling print("canceling ran")
+    │     ^^^^^^^^^^^^^^^

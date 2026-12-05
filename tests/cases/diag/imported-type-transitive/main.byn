@@ -1,0 +1,5 @@
+// Plan 027: only types `outer` declares come in bare; `Regex`, which `outer` imports from `std.regex`, does not.
+import outer
+
+let w = Wrapper { n: 1 }
+bool whole(Regex pattern) => true

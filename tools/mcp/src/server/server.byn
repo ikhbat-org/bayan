@@ -1,0 +1,828 @@
+// The MCP server (specification revision 2026-07-28, stateless: no `initialize`, each request carries its protocol version and client
+// capabilities in `params._meta`). Its tools run the `bayan` CLI on paths inside one root.
+
+import transport
+
+/// The protocol revision this server speaks.
+const protocolVersion: string = "2026-07-28"
+
+/// The `version` of tools/mcp/package.byn (a test block checks the two agree).
+const serverVersion: string = "0.0.1"
+
+const versionKey: string = "io.modelcontextprotocol/protocolVersion"
+const capabilitiesKey: string = "io.modelcontextprotocol/clientCapabilities"
+
+/// The JSON-RPC and MCP error codes the server answers with.
+const parseError: i64 = -32700
+const invalidRequest: i64 = -32600
+const methodNotFound: i64 = -32601
+const invalidParams: i64 = -32602
+const unsupportedVersion: i64 = -32022
+
+/// How long a child may run: `test` gets 600 s, the other tools 120 s.
+const childSeconds: i64 = 120
+const testSeconds: i64 = 600
+
+/// A tool: its argument names (all strings; the first `required` of them are required) and the exit codes that are not an error.
+struct Tool {
+    string       name
+    string       title
+    string       description
+    bool         writes
+    List<string> args
+    List<string> argDocs
+    i64          mandatory
+    List<i32>    exitsOk
+}
+
+/// Every tool, read-only ones first.
+List<Tool> allTools() uses alloc {
+    var all = List<Tool>()
+    all.append(tool(
+        "check",
+        for: "Check Bayān code",
+        as: "Runs `bayan check --diagnostics json <path>`. Returns the exit code (0 clean, 1 diagnostics) and the diagnostics, each the JSON object the CLI prints.",
+        by: false,
+        from: ["path"],
+        at: ["A file or directory inside the server's root; a relative path is taken against the root."],
+        through: [0, 1],
+    ))
+    all.append(tool(
+        "explain",
+        for: "Explain a diagnostic code",
+        as: "Runs `bayan explain <code>`. Returns the exit code and the explanation text.",
+        by: false,
+        from: ["code"],
+        at: ["A diagnostic code: BYN and four digits, such as BYN2001."],
+        through: [0],
+    ))
+    all.append(tool(
+        "test",
+        for: "Run Bayān tests",
+        as: "Runs `bayan test <path> [--only <only>]`. Returns the exit code (0 passed, 3 a test failed) and the output.",
+        by: false,
+        from: ["path", "only"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Run only the tests whose name contains this text.",
+        ],
+        through: [0, 3],
+    ))
+    all.append(tool(
+        "format_check",
+        for: "Check formatting",
+        as: "Runs `bayan format --check <path>`. Returns the exit code (0 formatted, 1 a file would change) and the output.",
+        by: false,
+        from: ["path"],
+        at: ["A file or directory inside the server's root; a relative path is taken against the root."],
+        through: [0, 1],
+    ))
+    all.append(tool(
+        "format",
+        for: "Format Bayān code",
+        as: "Runs `bayan format <path>`, rewriting the files. Returns the exit code and the output.",
+        by: true,
+        from: ["path"],
+        at: ["A file or directory inside the server's root; a relative path is taken against the root."],
+        through: [0],
+    ))
+    all.append(tool(
+        "fix",
+        for: "Apply fixes",
+        as: "Runs `bayan fix <path>`, rewriting the files with the compiler's fixes. Returns the exit code and the output.",
+        by: true,
+        from: ["path"],
+        at: ["A file or directory inside the server's root; a relative path is taken against the root."],
+        through: [0],
+    ))
+    return all
+}
+
+Tool tool(
+    string name,
+    for string title,
+    as string description,
+    by bool writes,
+    from ReadOnlySpan<string> args,
+    at ReadOnlySpan<string> docs,
+    through ReadOnlySpan<i32> exitsOk
+) uses alloc {
+    var names = List<string>()
+    for a in args {
+        names.append(a.copy())
+    }
+    var argDocs = List<string>()
+    for d in docs {
+        argDocs.append(d.copy())
+    }
+    var ok = List<i32>()
+    for c in exitsOk {
+        ok.append(c)
+    }
+    return Tool {
+        name: name,
+        title: title,
+        description: description,
+        writes: writes,
+        args: move names,
+        argDocs: move argDocs,
+        mandatory: 1,
+        exitsOk: move ok,
+    }
+}
+
+/// Why a request's `params._meta` is refused: its error code and message, and for an unsupported version the version sent.
+public struct MetaError {
+    public i64    code
+    public string message
+    public string requested = ""
+}
+
+/// Checks `params._meta` of a request: both keys present (`-32602` otherwise), the version a string and the capabilities an object
+/// (`-32602`), and the version the one this server speaks (`-32022`). Null when the request may be served.
+public MetaError? checkMeta(transport.JsonDocument msg, at transport.JsonElement params) uses alloc {
+    let missingMeta = MetaError { code: invalidParams, message: "Invalid params: missing params._meta" }
+    return missingMeta if !(msg.kind(params) is .object)
+    let metaFound = msg.find("_meta", at: params) catch { return missingMeta }
+    let meta = metaFound ?? return missingMeta
+    return missingMeta if !(msg.kind(meta) is .object)
+    let versionFound = msg.find(versionKey, at: meta) catch { return missingMeta }
+    let version = versionFound ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{versionKey}\"" }
+    let capsFound = msg.find(capabilitiesKey, at: meta) catch { return missingMeta }
+    let caps = capsFound ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{capabilitiesKey}\"" }
+    let notText = MetaError { code: invalidParams, message: $"Invalid params: _meta \"{versionKey}\" is not a string" }
+    return notText if !(msg.kind(version) is .text)
+    let sentFound = msg.text(version) catch { return notText }
+    let sent = sentFound ?? return notText
+    if !(msg.kind(caps) is .object) {
+        return MetaError { code: invalidParams, message: $"Invalid params: _meta \"{capabilitiesKey}\" is not an object" }
+    }
+    return MetaError { code: unsupportedVersion, message: "Unsupported protocol version", requested: sent } if sent != protocolVersion
+    return null
+}
+
+/// Why a `path` argument is refused.
+public union error PathError {
+    empty
+    nul
+    notFound
+    outside
+    unresolved(string reason)
+}
+
+/// The real path of `path` (taken against `root` when relative), which must lie inside `root` (already a real path).
+public string resolve(string path, at string root) uses alloc, fs fails PathError {
+    fail .empty if path.length == 0
+    fail .nul if path.contains("\0")
+    let full = Path.isRooted(path) ? path : Path.combine(root, path)
+    let real = Fs.realPath(full) catch switch {
+        .notFound => fail .notFound,
+        IoError e => fail .unresolved(reason: $"{e}"),
+    }
+    fail .outside if !inside(real, at: root)
+    return real
+}
+
+/// Whether the real path `real` is `root` or under it: it starts with `root` and a separator (a root ending in one, such as `/`, needs
+/// no other). Case-insensitive on Windows.
+public bool inside(string real, at string root) uses alloc {
+    let windows = Target.os == "windows"
+    let r = windows ? root.lowercased() : root
+    let p = windows ? real.lowercased() : real
+    return true if p == r
+    let sep = windows ? "\\" : "/"
+    let prefix = r.endsWith(sep) ? r : $"{r}{sep}"
+    return p.startsWith(prefix)
+}
+
+/// What a tool call gives: the structured content as JSON text, or (`failed`) the text of the error.
+struct Outcome {
+    bool   failed
+    string text
+}
+
+Outcome failure(string text) => Outcome { failed: true, text: text }
+
+/// The server: its root (a real path), whether the writing tools are on, and the `bayan` it runs.
+public struct Server {
+    string     root
+    bool       allowWrite
+    string     exe
+
+    public static Server create(string root, by bool allowWrite, as string exe) uses alloc => Server {
+        root: root,
+        allowWrite: allowWrite,
+        exe: exe,
+    }
+
+    /// Answers lines until the end of input; returns the exit code.
+    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, process {
+        while true {
+            // Each line is read, answered and dropped inside its own arena.
+            using let arena = Arena()
+            var more = false
+            provide allocator: arena {
+                more = step(ref rpc)
+            }
+            return 0 if !more
+        }
+    }
+
+    /// Reads and answers one line; false at the end of input.
+    bool step(ref this, ref transport.Transport rpc) uses alloc, console, fs, process {
+        var line = rpc.read() ?? return false
+        if line.tooLong {
+            Io.stderr.write($"bayan-mcp: a line over 1 MiB dropped\n")
+            fault("null", as: parseError, for: "Parse error: a line over 1 MiB")
+            return true
+        }
+        let msg = transport.JsonDocument.parse(line.bytes.take()) catch switch {
+            .syntax(let message, let offset) => {
+                Io.stderr.write($"bayan-mcp: bad JSON: {message} at byte {offset}\n")
+                fault("null", as: parseError, for: "Parse error")
+                return true
+            },
+        }
+        handle(msg)
+        return true
+    }
+
+    /// Answers one JSON message: a request gets one reply, a notification none.
+    void handle(ref this, transport.JsonDocument msg) uses alloc, console, fs, process {
+        let root = msg.root
+        if !(msg.kind(root) is .object) {
+            fault("null", as: invalidRequest, for: "Invalid Request")
+            return
+        }
+        let idFound = msg.find("id", at: root) catch { return }
+        var id = "null"
+        var badId = false
+        if idFound is not null {
+            if msg.kind(idFound) is .number or .text {
+                var w = transport.JsonWriter.create()
+                msg.write(idFound, to: ref w) catch { badId = true }
+                id = w.text ?? "null"
+            } else {
+                badId = true
+            }
+        }
+        let version = msg.find("jsonrpc", at: root) catch { return }
+        let methodFound = msg.find("method", at: root) catch { return }
+        var method = ""
+        var valid = !badId && version is not null && methodFound is not null
+        if valid {
+            let v = version ?? root
+            let m = methodFound ?? root
+            let versionText = msg.kind(v) is .text ? (msg.text(v) catch null) : null
+            let methodText = msg.kind(m) is .text ? (msg.text(m) catch null) : null
+            valid = versionText == "2.0" && methodText is not null
+            method = methodText ?? ""
+        }
+        if !valid {
+            // A message with no `id` that is not a notification is still answered, as there is no request to leave unanswered.
+            fault(badId ? "null" : id, as: invalidRequest, for: "Invalid Request")
+            return
+        }
+        // A notification (including notifications/cancelled): never answered.
+        return if idFound is null
+        let paramsFound = msg.find("params", at: root) catch { return }
+        let params = paramsFound ?? transport.JsonElement.missing()
+        if method == "initialize" {
+            initialize(msg, at: params, for: id)
+            return
+        }
+        let refused = checkMeta(msg, at: params)
+        if refused is not null {
+            if refused.code == unsupportedVersion {
+                var data = supported()
+                data.writeString(refused.requested, for: "requested")
+                fault(id, as: refused.code, for: refused.message, by: transport.finish(ref data))
+            } else {
+                fault(id, as: refused.code, for: refused.message)
+            }
+            return
+        }
+        if method == "server/discover" {
+            var r = result()
+            r.writeStartArray(for: "supportedVersions")
+            r.writeStringValue(protocolVersion)
+            r.writeEndArray()
+            r.writeStartObject(for: "capabilities")
+            r.writeStartObject(for: "tools")
+            r.writeEndObject()
+            r.writeEndObject()
+            reply(ref r, to: id)
+        } else if method == "tools/list" {
+            list(id)
+        } else if method == "tools/call" {
+            call(msg, at: params, for: id)
+        } else {
+            fault(id, as: methodNotFound, for: $"Method not found: {method}")
+        }
+    }
+
+    /// Legacy `initialize`: refused, naming the version this server speaks and the one the client asked for.
+    void initialize(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id) uses alloc, console {
+        var data = supported()
+        if msg.kind(params) is .object {
+            let asked = msg.find("protocolVersion", at: params) catch null
+            if asked is not null {
+                data.writePropertyName("requested")
+                msg.write(asked, to: ref data) catch {}
+            }
+        }
+        fault(id, as: unsupportedVersion, for: "Unsupported protocol version", by: transport.finish(ref data))
+    }
+
+    /// `tools/list`: every tool, the writing ones only with `--allow-write`; one page.
+    void list(ref this, string id) uses alloc, console {
+        var r = result()
+        r.writeStartArray(for: "tools")
+        for t in allTools() {
+            continue if t.writes && !allowWrite
+            r.writeStartObject()
+            r.writeString(t.name, for: "name")
+            r.writeString(t.title, for: "title")
+            r.writeString(t.description, for: "description")
+            r.writeStartObject(for: "inputSchema")
+            r.writeString("object", for: "type")
+            r.writeStartObject(for: "properties")
+            for i in 0..t.args.length {
+                r.writeStartObject(for: t.args[i])
+                r.writeString("string", for: "type")
+                r.writeString(t.argDocs[i], for: "description")
+                r.writeEndObject()
+            }
+            r.writeEndObject()
+            r.writeStartArray(for: "required")
+            for i in 0..t.mandatory {
+                r.writeStringValue(t.args[i])
+            }
+            r.writeEndArray()
+            r.writeBoolean(value: false, for: "additionalProperties")
+            r.writeEndObject()
+            r.writeEndObject()
+        }
+        r.writeEndArray()
+        reply(ref r, to: id)
+    }
+
+    /// `tools/call`: an unknown tool (or a writing one without `--allow-write`) is a protocol error; bad arguments and a failed child are
+    /// a result with `isError`.
+    void call(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id) uses alloc, console, fs, process {
+        let nameFound = msg.find("name", at: params) catch null
+        var name: string? = null
+        if nameFound is not null && msg.kind(nameFound) is .text {
+            name = msg.text(nameFound) catch null
+        }
+        if name is null {
+            fault(id, as: invalidParams, for: "Invalid params: name must be a string")
+            return
+        }
+        let toolName = name ?? ""
+        let tools = allTools()
+        var at: i64 = -1
+        for i in 0..tools.length {
+            if tools[i].name == toolName && (!tools[i].writes || allowWrite) {
+                at = i
+            }
+        }
+        if at < 0 {
+            fault(id, as: invalidParams, for: $"Unknown tool: {toolName}")
+            return
+        }
+        answer(apply(tools[at], from: msg, at: params), to: id)
+    }
+
+    /// Checks the `arguments` of a call to tool `t` against its schema (strings only, the required ones present, no other) and runs it.
+    Outcome apply(ref this, Tool t, from transport.JsonDocument msg, at transport.JsonElement params) uses alloc, fs, process {
+        let argsFound = msg.find("arguments", at: params) catch null
+        var values = List<string>()
+        var given = List<bool>()
+        for _ in t.args {
+            values.append("")
+            given.append(false)
+        }
+        if argsFound is not null {
+            if !(msg.kind(argsFound) is .object) {
+                return failure("Invalid arguments: arguments must be an object")
+            }
+            let keys = msg.keys(argsFound) catch List<transport.JsonElement>()
+            for key in keys {
+                let keyText = (msg.text(key) catch null) ?? "\u{FFFD}"
+                var slot: i64 = -1
+                for i in 0..t.args.length {
+                    if t.args[i] == keyText {
+                        slot = i
+                    }
+                }
+                if slot < 0 {
+                    return failure($"Invalid arguments: unknown argument `{keyText}`")
+                }
+                let value = msg.valueOf(key)
+                let text = msg.kind(value) is .text ? (msg.text(value) catch null) : null
+                if text is null {
+                    return failure($"Invalid arguments: argument `{keyText}` must be a string")
+                }
+                values[slot] = text
+                given[slot] = true
+            }
+        }
+        for i in 0..t.mandatory {
+            if !given[i] {
+                return failure($"Invalid arguments: missing argument `{t.args[i]}`")
+            }
+        }
+        return invoke(t, by: values, from: given)
+    }
+
+    /// Runs tool `t` with its argument `values`, `given` saying which were given (an optional one not given is empty there).
+    Outcome invoke(ref this, Tool t, by in List<string> values, from in List<bool> given) uses alloc, fs, process {
+        var args = List<string>()
+        if t.name == "explain" {
+            let code = values[0]
+            return failure($"Invalid arguments: argument `code` must be BYN and four digits, not `{code}`") if !isCode(code)
+            args.append("explain")
+            args.append(code)
+            return text(t, by: args)
+        }
+        // An `only` such as `--help` would be read by `bayan test` as an option.
+        if t.name == "test" && given[1] && values[1].startsWith("-") {
+            return failure($"Invalid arguments: argument `only` must not start with `-`, not `{values[1]}`")
+        }
+        let path = resolve(values[0], at: root) catch switch {
+            .empty => return failure("Invalid arguments: argument `path` is empty"),
+            .nul => return failure("Invalid arguments: argument `path` holds a NUL character"),
+            .notFound => return failure($"Path not found: {values[0]}"),
+            .outside => return failure($"Path outside the root: {values[0]}"),
+            .unresolved(let reason) => return failure($"Path cannot be resolved: {values[0]}: {reason}"),
+        }
+        if t.name == "check" {
+            args.append("check")
+            args.append("--diagnostics")
+            args.append("json")
+            args.append(path)
+            return check(t, by: args)
+        }
+        return output(t, by: childArgs(t, by: path, from: values, at: given), at: t.name == "test" ? testSeconds : childSeconds)
+    }
+
+    /// `check`: the diagnostics, one JSON object per line of the child's stderr (spec: `--diagnostics json`), kept as the child wrote
+    /// them; anything on its stdout as `stdout`. See `writeDiagnostics`.
+    Outcome check(ref this, Tool t, by in List<string> args) uses alloc, process {
+        var printed = ""
+        var errors = ""
+        var code: i32 = 0
+        let ran = spawn(t, by: args, at: childSeconds, for: ref printed, to: ref errors, as: ref code)
+        return ran if ran.failed
+        var w = transport.JsonWriter.create()
+        w.writeStartObject()
+        w.writeNumber(i64(code), for: "exitCode")
+        writeDiagnostics(ref w, from: errors)
+        if printed.length > 0 {
+            w.writeString(printed, for: "stdout")
+        }
+        return Outcome { failed: false, text: transport.finish(ref w) }
+    }
+
+    /// `explain`: the child's stdout as `text`.
+    Outcome text(ref this, Tool t, by in List<string> args) uses alloc, process {
+        var printed = ""
+        var errors = ""
+        var code: i32 = 0
+        let ran = spawn(t, by: args, at: childSeconds, for: ref printed, to: ref errors, as: ref code)
+        return ran if ran.failed
+        var w = transport.JsonWriter.create()
+        w.writeStartObject()
+        w.writeNumber(i64(code), for: "exitCode")
+        w.writeString(printed, for: "text")
+        if errors.length > 0 {
+            w.writeString(errors, for: "stderr")
+        }
+        return Outcome { failed: false, text: transport.finish(ref w) }
+    }
+
+    /// `test`, `format_check`, `format`, `fix`: the child's stdout then its stderr as `output`.
+    Outcome output(ref this, Tool t, by in List<string> args, at i64 seconds) uses alloc, process {
+        var printed = ""
+        var errors = ""
+        var code: i32 = 0
+        let ran = spawn(t, by: args, at: seconds, for: ref printed, to: ref errors, as: ref code)
+        return ran if ran.failed
+        var w = transport.JsonWriter.create()
+        w.writeStartObject()
+        w.writeNumber(i64(code), for: "exitCode")
+        w.writeString($"{printed}{errors}", for: "output")
+        return Outcome { failed: false, text: transport.finish(ref w) }
+    }
+
+    /// Runs `bayan` with `args` under a timeout, keeping each stream's first and last 64 KiB. An exit code `t` does not take, a spawn
+    /// failure, a timeout or a signal is a failed outcome naming it, with what the child wrote.
+    Outcome spawn(
+        ref this,
+        Tool t,
+        by in List<string> args,
+        at i64 seconds,
+        for ref string printed,
+        to ref string errors,
+        as ref i32 code
+    ) uses alloc, process {
+        let shown = $"bayan {args[0]}"
+        let r = Io.run(exe, args.span, timeout: Milliseconds(seconds * 1000)) catch switch {
+            .timeout(_, let o, let e) => return failure($"timeout: `{shown}` ran past {seconds} s and was stopped\n{o}{e}"),
+            .signaled(let s, let o, let e) => return failure($"signaled: `{shown}` was ended by signal {s}\n{o}{e}"),
+            IoError e => return failure($"cannot run `{exe}`: {e}"),
+        }
+        printed = r.stdout
+        errors = r.stderr
+        code = r.exitCode
+        for ok in t.exitsOk {
+            return Outcome { failed: false, text: "" } if ok == code
+        }
+        return failure($"`{shown}` exited with code {code}\n{printed}{errors}")
+    }
+}
+
+/// Writes `diagnostics`, each line of `errors` that is a JSON object; a line that is not one is skipped. `truncated: true` follows when
+/// `errors` holds the `… N bytes omitted …` line: `Io.run` keeps each stream's first and last 64 KiB around it, so the line on either
+/// side of it is cut.
+void writeDiagnostics(ref transport.JsonWriter w, from string errors) uses alloc {
+    w.writeStartArray(for: "diagnostics")
+    var truncated = false
+    for part in errors.parts(by: "\n") {
+        let line = $"{part}"
+        if isDiagnostic(line) {
+            w.writeRawValue(line.bytes)
+        } else if isOmitted(line) {
+            truncated = true
+        }
+    }
+    w.writeEndArray()
+    if truncated {
+        w.writeBoolean(value: true, for: "truncated")
+    }
+}
+
+/// Whether `line` is the `… N bytes omitted …` line `Io.run` puts where it cut a stream (runtime/bayan-rt.c `byn_capture_take`).
+bool isOmitted(string line) {
+    return false if !line.startsWith("… ") || !line.endsWith(" bytes omitted …")
+    let b = line.bytes
+    return false if b.length < 23
+    for d in b[4..b.length - 18] {
+        return false if d < '0' || d > '9'
+    }
+    return true
+}
+
+/// Whether `line` is a JSON object, as each diagnostic line of `check --diagnostics json` is.
+bool isDiagnostic(string line) uses alloc {
+    let doc = transport.JsonDocument.parse(transport.bytesOf(line)) catch { return false }
+    return doc.kind(doc.root) is .object
+}
+
+/// Whether `code` is `BYN` and four ASCII digits.
+public bool isCode(string code) {
+    return false if code.length != 7 || !code.startsWith("BYN")
+    for b in code.bytes[3..7] {
+        return false if b < '0' || b > '9'
+    }
+    return true
+}
+
+/// A result object, started: `resultType` written.
+transport.JsonWriter result() uses alloc {
+    var w = transport.JsonWriter.create()
+    w.writeStartObject()
+    w.writeString("complete", for: "resultType")
+    return w
+}
+
+/// An error's `data`, started: `supported` written.
+transport.JsonWriter supported() uses alloc {
+    var w = transport.JsonWriter.create()
+    w.writeStartObject()
+    w.writeStartArray(for: "supported")
+    w.writeStringValue(protocolVersion)
+    w.writeEndArray()
+    return w
+}
+
+/// Ends the result `r` with the server's `_meta` and writes the reply to request `id`.
+void reply(ref transport.JsonWriter r, to string id) uses alloc, console {
+    r.writeStartObject(for: "_meta")
+    r.writeStartObject(for: "io.modelcontextprotocol/serverInfo")
+    r.writeString("bayan-mcp", for: "name")
+    r.writeString(serverVersion, for: "version")
+    r.writeEndObject()
+    r.writeEndObject()
+    var w = transport.begin(id)
+    w.writePropertyName("result")
+    w.writeRawValue(transport.finish(ref r).bytes)
+    transport.send(ref w)
+}
+
+/// The result of a tool call: its structured content and the same JSON as text, or its error text with `isError`.
+void answer(Outcome o, to string id) uses alloc, console {
+    var r = result()
+    r.writeStartArray(for: "content")
+    r.writeStartObject()
+    r.writeString("text", for: "type")
+    r.writeString(o.text, for: "text")
+    r.writeEndObject()
+    r.writeEndArray()
+    if !o.failed {
+        r.writePropertyName("structuredContent")
+        r.writeRawValue(o.text.bytes)
+    }
+    r.writeBoolean(value: o.failed, for: "isError")
+    reply(ref r, to: id)
+}
+
+/// An error reply to request `id` (JSON text, `null` when it is not known), with `data` (JSON text) when given.
+void fault(string id, as i64 code, for string message, by string data = "") uses alloc, console {
+    var w = transport.begin(id)
+    w.writeStartObject(for: "error")
+    w.writeNumber(code, for: "code")
+    w.writeString(message, for: "message")
+    if data.length > 0 {
+        w.writePropertyName("data")
+        w.writeRawValue(data.bytes)
+    }
+    w.writeEndObject()
+    transport.send(ref w)
+}
+
+/// The `bayan` arguments of tool `t` (not `check` or `explain`) on the resolved `path`; `test` adds `--only` when `only` was given.
+List<string> childArgs(Tool t, by string path, from in List<string> values, at in List<bool> given) uses alloc {
+    var args = List<string>()
+    if t.name == "format_check" {
+        args.append("format")
+        args.append("--check")
+    } else {
+        args.append(t.name)
+    }
+    args.append(path)
+    if t.name == "test" && given[1] {
+        args.append("--only")
+        args.append(values[1])
+    }
+    return args
+}
+
+/// The document of `text`.
+transport.JsonDocument parsed(string text) uses alloc =>
+    transport.JsonDocument.parse(transport.bytesOf(text)) catch { panic($"not JSON: {text}") }
+
+/// What `checkMeta` says of the `params` in `text`: `ok`, or the code and message (and the version for -32022).
+string metaOf(string text) uses alloc {
+    let doc = parsed(text)
+    let refused = checkMeta(doc, at: doc.root) ?? return "ok"
+    return refused.code == unsupportedVersion ? $"{refused.code} {refused.message} ({refused.requested})" : $"{refused.code} {refused.message}"
+}
+
+test "params._meta needs both keys, a string version, an object of capabilities and the version 2026-07-28" {
+    let v = $"\"{versionKey}\""
+    let c = $"\"{capabilitiesKey}\""
+    assert(metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\",{c}:{{}}}}}}") == "ok")
+    assert(metaOf($"{{\"_meta\":{{{c}:{{\"x\":1}},{v}:\"2026-07-28\"}},\"name\":\"check\"}}") == "ok")
+    assert(metaOf("{}") == "-32602 Invalid params: missing params._meta")
+    assert(metaOf("[]") == "-32602 Invalid params: missing params._meta")
+    assert(metaOf("{\"_meta\":[]}") == "-32602 Invalid params: missing params._meta")
+    assert(metaOf($"{{\"_meta\":{{{c}:{{}}}}}}") == $"-32602 Invalid params: missing _meta {v}")
+    assert(metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\"}}}}") == $"-32602 Invalid params: missing _meta {c}")
+    assert(metaOf($"{{\"_meta\":{{{v}:20260728,{c}:{{}}}}}}") == $"-32602 Invalid params: _meta {v} is not a string")
+    assert(metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\",{c}:true}}}}") == $"-32602 Invalid params: _meta {c} is not an object")
+    assert(metaOf($"{{\"_meta\":{{{v}:\"2025-11-25\",{c}:{{}}}}}}") == "-32022 Unsupported protocol version (2025-11-25)")
+    // Both keys must be present before the version is compared.
+    assert(metaOf($"{{\"_meta\":{{{v}:\"2025-11-25\"}}}}") == $"-32602 Invalid params: missing _meta {c}")
+}
+
+test "a real path is inside the root when it is the root or under root and a separator; a root ending in one is handled" {
+    if Target.os == "windows" {
+        todo("the paths below are POSIX paths")
+    }
+    assert(inside("/a/b", at: "/a/b"))
+    assert(inside("/a/b/c", at: "/a/b"))
+    assert(inside("/a/b/c/d.byn", at: "/a/b"))
+    assert(!inside("/a/bc", at: "/a/b"))
+    assert(!inside("/a", at: "/a/b"))
+    assert(!inside("/A/b/c", at: "/a/b"))
+    assert(inside("/x", at: "/"))
+    assert(inside("/", at: "/"))
+    assert(inside("/a/b/c", at: "/a/b/"))
+}
+
+/// What `resolve` says of `path` under `root`: the real path relative to the root (`.` for the root), or the error.
+string resolved(string path, at string root) uses alloc, fs {
+    let real = resolve(path, at: root) catch switch {
+        .empty => return "empty",
+        .nul => return "nul",
+        .notFound => return "notFound",
+        .outside => return "outside",
+        .unresolved(let reason) => return $"unresolved: {reason}",
+    }
+    return real == root ? "." : real[root.length + 1..real.length]
+}
+
+test "a path argument: empty, NUL, missing, `..` out of the root and a link out of it are refused; relative and absolute inside resolve" {
+    if Target.os == "windows" {
+        todo("`ln -s` makes the link; Windows has none")
+    }
+    let base = Path.combine(Path.fullPath("tmp"), $"mcp-paths-{Io.randomU64()}")
+    Io.createDirectory(Path.fullPath("tmp")) catch {}
+    Io.createDirectory(base) catch {}
+    let rootDir = Path.combine(base, "root")
+    Io.createDirectory(rootDir) catch {}
+    Io.createDirectory(Path.combine(rootDir, "src")) catch {}
+    Io.writeFile(Path.combine(rootDir, "src/a.byn"), "f() {}\n".bytes) catch { panic("cannot write a.byn") }
+    Io.writeFile(Path.combine(base, "secret.byn"), "g() {}\n".bytes) catch { panic("cannot write secret.byn") }
+    let link = Path.combine(rootDir, "out.byn")
+    Io.remove(link) catch {}
+    var args = List<string>()
+    args.append("-s")
+    args.append(Path.combine(base, "secret.byn"))
+    args.append(link)
+    let _ = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    let root = Fs.realPath(rootDir) catch { panic($"cannot resolve {rootDir}") }
+    assert(resolved("", at: root) == "empty")
+    assert(resolved("src/\0a.byn", at: root) == "nul")
+    assert(resolved("src/none.byn", at: root) == "notFound")
+    assert(resolved("../secret.byn", at: root) == "outside")
+    assert(resolved("src/../../secret.byn", at: root) == "outside")
+    assert(resolved("out.byn", at: root) == "outside")
+    assert(resolved(Path.combine(base, "secret.byn"), at: root) == "outside")
+    assert(resolved("src/a.byn", at: root) == "src/a.byn")
+    assert(resolved("src/../src/a.byn", at: root) == "src/a.byn")
+    assert(resolved(Path.combine(root, "src/a.byn"), at: root) == "src/a.byn")
+    assert(resolved(".", at: root) == ".")
+    // Io.removeDirectory takes an empty directory only.
+    Io.remove(link) catch {}
+    Io.remove(Path.combine(rootDir, "src/a.byn")) catch {}
+    Io.removeDirectory(Path.combine(rootDir, "src")) catch {}
+    Io.removeDirectory(rootDir) catch {}
+    Io.remove(Path.combine(base, "secret.byn")) catch {}
+    Io.removeDirectory(base) catch {}
+}
+
+test "an argument given as the text \"\\0\" is given: `path` reaches the path check and `only` is passed to the child" {
+    var s = Server.create("/nonexistent-root", by: false, as: "bayan")
+    let doc = parsed("{\"arguments\":{\"path\":\"\\u0000\"}}")
+    let got = s.apply(allTools()[0], from: doc, at: doc.root)
+    assert(got.failed && got.text == "Invalid arguments: argument `path` holds a NUL character")
+    var values = List<string>()
+    values.append("t.byn")
+    values.append("\0")
+    var given = List<bool>()
+    given.append(true)
+    given.append(true)
+    let only = childArgs(allTools()[2], by: "/r/t.byn", from: values, at: given)
+    assert(only.length == 4 && only[0] == "test" && only[1] == "/r/t.byn" && only[2] == "--only" && only[3] == "\0")
+    given[1] = false
+    values[1] = ""
+    let all = childArgs(allTools()[2], by: "/r/t.byn", from: values, at: given)
+    assert(all.length == 2 && all[0] == "test" && all[1] == "/r/t.byn")
+}
+
+test "a diagnostic line is a JSON object: the capture's omitted-bytes line and a line cut at either edge are not" {
+    assert(isDiagnostic("{\"code\":\"BYN2001\",\"severity\":\"error\"}"))
+    assert(!isDiagnostic("… 1234 bytes omitted …"))
+    assert(!isDiagnostic("{\"code\":\"BYN2001\",\"sever"))
+    assert(!isDiagnostic("ity\":\"error\"}"))
+    assert(!isDiagnostic("12") && !isDiagnostic("[]"))
+}
+
+test "diagnostics are truncated only when the capture was cut: a line that is not JSON on an uncut capture is skipped alone" {
+    let d = "{\"code\":\"BYN2001\"}"
+    var w = transport.JsonWriter.create()
+    w.writeStartObject()
+    writeDiagnostics(ref w, from: $"{d}\nwarning: not JSON\n\n{d}\n")
+    assert(transport.finish(ref w) == $"{{\"diagnostics\":[{d},{d}]}}")
+    var cut = transport.JsonWriter.create()
+    cut.writeStartObject()
+    writeDiagnostics(ref cut, from: $"{d}\n{{\"code\":\"BY\n… 1234 bytes omitted …\nN2001\"}}\n{d}\n")
+    assert(transport.finish(ref cut) == $"{{\"diagnostics\":[{d},{d}],\"truncated\":true}}")
+    assert(isOmitted("… 1234 bytes omitted …") && isOmitted("… 0 bytes omitted …"))
+    assert(!isOmitted("… bytes omitted …") && !isOmitted("… 12a bytes omitted …") && !isOmitted("x … 1 bytes omitted …"))
+}
+
+test "a tool code is BYN and four ASCII digits" {
+    assert(isCode("BYN2001") && isCode("BYN0000"))
+    assert(!isCode("BYN201") && !isCode("BYN20011") && !isCode("byn2001") && !isCode("BYN20a1") && !isCode("") && !isCode("XYZ2001"))
+}
+
+test "serverVersion is the version in tools/mcp/package.byn" {
+    let text = Io.readText("tools/mcp/package.byn") catch { panic("run from the repository root: tools/mcp/package.byn not found") }
+    assert(text.contains($"    version: \"{serverVersion}\",\n"))
+}
+
+test "tools/list lists four read-only tools, and format and fix only with --allow-write" {
+    var names = List<string>()
+    for t in allTools() {
+        if !t.writes {
+            names.append(t.name)
+        }
+    }
+    assert(names.length == 4 && names[0] == "check" && names[1] == "explain" && names[2] == "test" && names[3] == "format_check")
+    let all = allTools()
+    assert(all.length == 6 && all[4].name == "format" && all[4].writes && all[5].name == "fix" && all[5].writes)
+}

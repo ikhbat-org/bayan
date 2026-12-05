@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Audited push wrapper for disposable CI verification branches.
+# Compatible with macOS Bash 3.2. Never force-pushes, never deletes,
+# and never writes outside refs/heads/verify/*.
+
+REMOTE="${VERIFY_REMOTE:-origin}"
+BASE_BRANCH="${VERIFY_BASE:-dev}"
+WORKFLOW_FILE="${VERIFY_WORKFLOW:-ci.yml}"
+MAX_INFLIGHT="${VERIFY_MAX_INFLIGHT:-2}"
+
+WATCH=0
+ALLOW_STALE=0
+TOPIC=""
+
+usage() {
+  cat <<'EOF'
+Usage: tools/verify-push.sh [--topic <slug>] [--watch] [--allow-stale]
+  --topic <slug>   Short label for verify/<slug>-<sha> (defaults to current branch)
+  --watch          Wait for ci.yml to finish and exit with its status
+  --allow-stale    Skip check requiring local dev to be an ancestor of HEAD
+EOF
+  exit 2
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --topic)
+      [ "$#" -ge 2 ] || usage
+      TOPIC="$2"
+      shift 2
+      ;;
+    --watch)
+      WATCH=1
+      shift
+      ;;
+    --allow-stale)
+      ALLOW_STALE=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      ;;
+    *)
+      echo "error: unknown argument: $1" >&2
+      usage
+      ;;
+  esac
+done
+
+# 1. Require a clean worktree and index.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "error: working tree is not clean; commit or stash before pushing verify/*" >&2
+  exit 1
+fi
+
+FULL_SHA="$(git rev-parse HEAD)"
+SHORT_SHA="$(git rev-parse --short=8 HEAD)"
+
+# 2. Prevent verifying branches that have fallen behind local dev.
+if [ "$ALLOW_STALE" -eq 0 ] && git show-ref --verify --quiet "refs/heads/${BASE_BRANCH}"; then
+  if ! git merge-base --is-ancestor "${BASE_BRANCH}" HEAD; then
+    echo "error: HEAD is behind local '${BASE_BRANCH}'; rebase or merge before verifying" >&2
+    exit 1
+  fi
+fi
+
+# 3. Derive and sanitize topic slug (Bash 3.2 safe).
+if [ -z "$TOPIC" ]; then
+  RAW_BRANCH="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo "detached")"
+  TOPIC="$RAW_BRANCH"
+fi
+
+TOPIC="$(printf '%s' "$TOPIC" \
+  | tr '[:upper:]' '[:lower:]' \
+  | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//' \
+  | cut -c1-40)"
+
+if [ -z "$TOPIC" ]; then
+  echo "error: topic slug is empty after sanitization" >&2
+  exit 1
+fi
+
+case "$TOPIC" in
+  dev|main|master|release|release-*|v[0-9]*)
+    TOPIC="check-${TOPIC}"
+    ;;
+esac
+
+TARGET_BRANCH="verify/${TOPIC}-${SHORT_SHA}"
+TARGET_REF="refs/heads/${TARGET_BRANCH}"
+
+# 4. Hard allowlist check on the exact refspec destination.
+if ! printf '%s\n' "$TARGET_REF" | grep -Eq '^refs/heads/verify/[a-z0-9][a-z0-9._-]{0,60}$'; then
+  echo "error: refusing invalid target ref: ${TARGET_REF}" >&2
+  exit 1
+fi
+
+# 5. Refuse if this immutable ref already exists on the remote.
+if git ls-remote --exit-code --heads "$REMOTE" "$TARGET_BRANCH" >/dev/null 2>&1; then
+  echo "info: ${TARGET_BRANCH} already exists on ${REMOTE}; refusing overwrite" >&2
+  if command -v gh >/dev/null 2>&1; then
+    gh run list --workflow "$WORKFLOW_FILE" --branch "$TARGET_BRANCH" --limit 1
+  fi
+  exit 0
+fi
+
+# 6. Cap concurrent in-flight verify/* runs so writer worktrees do not pile up queues.
+if command -v gh >/dev/null 2>&1; then
+  INFLIGHT="$(gh run list \
+    --workflow "$WORKFLOW_FILE" \
+    --limit 20 \
+    --json status,headBranch \
+    --jq '[.[] | select((.status == "in_progress" or .status == "queued") and (.headBranch | startswith("verify/")))] | length' 2>/dev/null || echo 0)"
+  if [ "$INFLIGHT" -ge "$MAX_INFLIGHT" ]; then
+    echo "error: ${INFLIGHT} verify/* CI runs already active (cap=${MAX_INFLIGHT}); wait before pushing" >&2
+    exit 1
+  fi
+fi
+
+# 7. Push strictly to refs/heads/verify/* (never --force, never --tags, never --delete).
+echo "pushing ${SHORT_SHA} -> ${REMOTE} ${TARGET_BRANCH}"
+git push "$REMOTE" "${FULL_SHA}:${TARGET_REF}"
+
+if [ "$WATCH" -eq 0 ]; then
+  echo "pushed: ${TARGET_BRANCH} (${FULL_SHA})"
+  exit 0
+fi
+
+# 8. Poll until GitHub Actions registers the run, then watch to completion.
+command -v gh >/dev/null 2>&1 || { echo "error: --watch requires gh CLI" >&2; exit 1; }
+
+RUN_ID=""
+ATTEMPT=0
+while [ "$ATTEMPT" -lt 24 ]; do
+  RUN_ID="$(gh run list \
+    --workflow "$WORKFLOW_FILE" \
+    --branch "$TARGET_BRANCH" \
+    --commit "$FULL_SHA" \
+    --limit 1 \
+    --json databaseId \
+    --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+  [ -n "$RUN_ID" ] && break
+  ATTEMPT=$((ATTEMPT + 1))
+  sleep 5
+done
+
+if [ -z "$RUN_ID" ]; then
+  echo "error: timed out waiting for ${WORKFLOW_FILE} run on ${TARGET_BRANCH}" >&2
+  exit 1
+fi
+
+RUN_URL="$(gh run view "$RUN_ID" --json url --jq '.url')"
+echo "watching run ${RUN_ID}: ${RUN_URL}"
+gh run watch "$RUN_ID" --exit-status
+echo "Verified-CI: ${RUN_URL}"

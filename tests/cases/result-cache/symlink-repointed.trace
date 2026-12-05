@@ -1,0 +1,7 @@
+405801 symlink("../../notes/one.md", "tmp/t020-vlink/s") = 0
+405801 openat(AT_FDCWD, "tmp/t020-vlink/s", O_RDONLY) = 3
+405801 close(3) = 0
+405801 symlink("../../notes/two.md", "tmp/t020-vlink/s.new") = 0
+405801 rename("tmp/t020-vlink/s.new", "tmp/t020-vlink/s") = 0
+405801 newfstatat(AT_FDCWD, "tmp/t020-vlink/s", {st_mode=S_IFREG|0644, st_size=4, ...}, 0) = 0
+405801 +++ exited with 0 +++

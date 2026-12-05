@@ -42,6 +42,7 @@ printf 'preflight: memory-gate PASS 1s\n' > "$aux/ssh-out"; scr=$(w feat/x scrip
 [ "$(cat "tmp/wp1/$sha.out")" = "$tout0" ] && grep -qx 'preflight: memory-gate PASS 1s' "tmp/wp1/$sha.script.out" && sown=1 || sown=0
 badsp=$(w feat/x script:scripts/../x.sh); badsa=$(w feat/x script:scripts/a.sh "a'b"); argpart=$(w feat/x "$F" --host)
 printf 'test: all passed\n' > "$aux/ssh-out"
+rp=$(w feat/x repo); rpa=$(cat "$aux/ssh-args")
 # wlt1 runs under its Performance plan and goes back to Balanced after; wp1 and an empty WIN_PERF_SCHEME never switch; a live holder
 # keeps the plan (no switch back); a scheme with a quote is refused
 rm -f "$aux/ssh-power"; WIN_HOST=wlt1 w feat/x scripts > /dev/null; pwl=$(cat "$aux/ssh-power" 2>/dev/null || true)
@@ -105,7 +106,8 @@ has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote f
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
 has "$usage" "usage: wp1-test.sh <branch> <part>" && has "$usage" "rc=2" || fail "one argument did not print the usage" "$usage"
 has "$nobr" "wp1-test: no branch feat/none" && has "$nobr" "rc=2" || fail "an unknown branch did not fail" "$nobr"
-has "$quote" "wp1-test: bad part A'B (golden, bayan, parity, scripts, runtime)" && has "$quote" "rc=2" || fail "a bad part was not refused" "$quote"
+has "$quote" "wp1-test: bad part A'B (golden, bayan, parity, scripts, repo, runtime)" && has "$quote" "rc=2" || fail "a bad part was not refused" "$quote"
+has "$rp" "rc=0" && [[ $rpa == *"scripts/test.sh --only repo"* ]] || fail "the repo part was refused or not passed on as --only repo ('$rpa')" "$rp"
 [[ $wla == "wlt1 \$env:PATH = 'C:\\home\\lang\\zig\\zig-x86_64-windows-0.17.0;' + \$env:PATH; Set-Location '$R';"* ]] \
   || fail "wlt1 did not get zig on PATH first ('$wla')" "$wl"
 [[ $wla == *"bash scripts/test.sh --only $F --jobs 2'; exit"* ]] || fail "WIN_THREADS not in '$wla'" "$wl"

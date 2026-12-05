@@ -1,6 +1,6 @@
 # 0024 — Numeric conversions and `dec`
 
-Status: done (accepted: user decisions 2026-11-12 on Q1, Q1274, Q2–Q4, Q6; text written 2026-11-17)
+Status: done (accepted: user decisions 2026-11-12 on Q1, Q1274, Q2–Q4, Q6; text written 2026-11-17; item 8 (float→int) amended by revision 0028 item 6: `I(x)` traps and `I.saturatingFrom(x)` saturates)
 Release: unscheduled
 Sources: user, 2026-11-11 (numeric conversions and .NET 11 drop); user decisions 2026-11-12 (`docs/decisions/2026-11-14-004-answered-questions.md` "Rev 0024: Q2–Q4 and Q6 accepted", Q1274); revisions 0013, 0015, 0020, 0023
 

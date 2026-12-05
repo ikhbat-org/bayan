@@ -1274,7 +1274,8 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .pathCombineSpan
             or .pathFullPath
             or .envGet
-            or .fsRealPath:
+            or .fsRealPath
+            or .rtInternalExecutablePath:
             return true
         default:
             return false

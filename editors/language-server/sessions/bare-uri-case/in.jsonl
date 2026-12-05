@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":"file://@WS@","capabilities":{}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/app/main.byn"},"position":{"line":3,"character":12}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://@WS@/Shapes/box.byn","languageId":"bayan","version":1,"text":"public struct Box {\n    public i64 a\n}\n"}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/app/main.byn"},"position":{"line":3,"character":12}}}
+{"jsonrpc":"2.0","id":4,"method":"workspace/symbol","params":{"query":"Box"}}

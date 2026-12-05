@@ -1,0 +1,5 @@
+#:io blocking
+
+public i64 answer() {
+    return 42
+}

@@ -1,7 +1,7 @@
 import std.regex
 
 void main() uses alloc {
-    let word = regex.Regex.parse("\\b[a-z]+\\d+\\b") catch {
+    let word = Regex.parse("\\b[a-z]+\\d+\\b") catch {
         print("bad pattern")
         return
     }
@@ -11,5 +11,5 @@ void main() uses alloc {
         print(m.group(0) ?? "")
     }
     print(word.replaced(line, by: "#"))
-    print(regex.Regex.escaped("1+1=2?"))
+    print(Regex.escaped("1+1=2?"))
 }

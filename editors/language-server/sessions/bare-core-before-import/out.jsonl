@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":2},"completionProvider":{"resolveProvider":true,"triggerCharacters":[".","@"]},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"workspaceSymbolProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]}},"serverInfo":{"name":"bayan-lsp","version":"0.0.1"}}}
+{"jsonrpc":"2.0","id":2,"result":null}
+{"jsonrpc":"2.0","id":3,"result":null}
+{"jsonrpc":"2.0","id":4,"result":null}
+{"jsonrpc":"2.0","id":5,"result":null}
+{"jsonrpc":"2.0","id":6,"result":null}
+{"jsonrpc":"2.0","id":7,"result":null}

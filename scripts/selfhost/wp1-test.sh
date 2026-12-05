@@ -34,12 +34,12 @@ case $H in ''|*[!A-Za-z0-9_-]*) echo "wp1-test: bad WIN_HOST $H"; exit 2;; esac
 case ${WIN_THREADS-1} in ''|*[!0-9]*|0) echo "wp1-test: bad WIN_THREADS ${WIN_THREADS-} (a positive integer)"; exit 2;; esac
 RUN=""
 case $FILT in
-  golden|bayan|parity|scripts|runtime) [ $# = 0 ] || { echo "wp1-test: arguments follow only a script:<path> part"; exit 2; } ;;
+  golden|bayan|parity|scripts|repo|runtime) [ $# = 0 ] || { echo "wp1-test: arguments follow only a script:<path> part"; exit 2; } ;;
   script:scripts/*.sh) RUN=${FILT#script:}
     case $RUN in *[!A-Za-z0-9._/-]*|*..*) echo "wp1-test: bad script path $RUN (a .sh under scripts/)"; exit 2;; esac
     for a in "$@"; do case $a in ''|*[!A-Za-z0-9._/=:-]*) echo "wp1-test: bad script argument '$a' (letters, digits and ._/=:- only)"; exit 2;; esac; done
     [ $# = 0 ] || { FILT="$FILT $*"; RUN="$RUN $*"; } ;;
-  *) echo "wp1-test: bad part $FILT (golden, bayan, parity, scripts, runtime)"; exit 2;;
+  *) echo "wp1-test: bad part $FILT (golden, bayan, parity, scripts, repo, runtime)"; exit 2;;
 esac
 TMO=${BAYAN_TEST_TIMEOUT_MS:-300000}
 case $TMO in *[!0-9]*) echo "wp1-test: bad BAYAN_TEST_TIMEOUT_MS $TMO (milliseconds)"; exit 2;; esac

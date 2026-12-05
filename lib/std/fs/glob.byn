@@ -2,8 +2,6 @@
 
 import std.path
 
-type Glob = path.Glob
-
 /// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).
 const maxDepth: i64 = 64
 

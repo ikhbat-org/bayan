@@ -87,6 +87,8 @@
 //   AssertStmt             AssertStmt, Stmt.assertStmt
 //   NamedArg               NamedArg
 //   ContextStmt            ContextStmt, Stmt.contextStmt
+//   ScopeStmt              ScopeStmt, Stmt.scopeStmt
+//   ShieldStmt             ShieldStmt, Stmt.shieldStmt
 //   EmptyStmt              EmptyStmt, Stmt.emptyStmt
 //   ErrorStmt              ErrorStmt, Stmt.errorStmt
 //   Expr                   union Expr
@@ -114,6 +116,7 @@
 //   SwitchExpr             SwitchExpr, Expr.switchExpr
 //   TryExpr                TryExpr, Expr.tryExpr
 //   MoveExpr               MoveExpr, Expr.moveExpr
+//   SpawnExpr              SpawnExpr, Expr.spawnExpr
 //   CatchExpr              CatchExpr, Expr.catchExpr
 //   CaughtErrorExpr        CaughtErrorExpr, Expr.caughtErrorExpr
 //   JumpExpr               JumpExpr, Expr.jumpExpr
@@ -165,6 +168,16 @@ const modifierUnsafe: u16   = 256
 public struct CompilationUnit {
     public TextSpan   span
     public List<Decl> members
+    /// The `#:io` directive's choice, null without one (§13.1).
+    public IoMode?    ioMode = null
+    /// The span of every `#:io` directive, in source order (BYN1084).
+    public List<TextSpan> ioDirectives = []
+}
+
+/// What a `#:io` directive chooses: `Io.Evented(workers: 1)` or `Io.Blocking`.
+public enum IoMode {
+    evented
+    blocking
 }
 
 /// An attribute: `@name` or `@name(args)` before a declaration or an error variant.
@@ -606,6 +619,8 @@ public union Stmt {
     deferStmt(Owned<DeferStmt> node)
     assertStmt(Owned<AssertStmt> node)
     contextStmt(Owned<ContextStmt> node)
+    scopeStmt(Owned<ScopeStmt> node)
+    shieldStmt(Owned<ShieldStmt> node)
     emptyStmt(Owned<EmptyStmt> node)
     errorStmt(Owned<ErrorStmt> node)
     none
@@ -803,9 +818,10 @@ public enum DeferKind {
     always
     failing
     panicking
+    canceling
 }
 
-/// `defer stmt;`, `defer failing [(e)] stmt` or `defer panicking [(p)] stmt`.
+/// `defer stmt;`, `defer failing [(e)] stmt`, `defer panicking [(p)] stmt` or `defer canceling stmt`.
 public struct DeferStmt {
     public TextSpan  span
     public DeferKind kind
@@ -832,6 +848,22 @@ public struct NamedArg {
 public struct ContextStmt {
     public TextSpan              span
     public List<NamedArg>        values
+    public Stmt                  body
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `scope { … }` or `scope(limit: n, timeout: d, until: t, policy: .collectAll, cancel: src) { … }`.
+public struct ScopeStmt {
+    public TextSpan              span
+    public List<NamedArg>        options
+    public Stmt                  body
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `shield { … }` or `shield(timeout: d) { … }`.
+public struct ShieldStmt {
+    public TextSpan              span
+    public List<NamedArg>        options
     public Stmt                  body
     public List<AttributeSyntax> attributes = []
 }
@@ -869,6 +901,7 @@ public union Expr {
     switchExpr(Owned<SwitchExpr> node)
     tryExpr(Owned<TryExpr> node)
     moveExpr(Owned<MoveExpr> node)
+    spawnExpr(Owned<SpawnExpr> node)
     catchExpr(Owned<CatchExpr> node)
     caughtErrorExpr(Owned<CaughtErrorExpr> node)
     jumpExpr(Owned<JumpExpr> node)
@@ -1094,6 +1127,12 @@ public struct TryExpr {
 
 /// `move x`.
 public struct MoveExpr {
+    public TextSpan span
+    public Expr     operand
+}
+
+/// `spawn f(…)`.
+public struct SpawnExpr {
     public TextSpan span
     public Expr     operand
 }

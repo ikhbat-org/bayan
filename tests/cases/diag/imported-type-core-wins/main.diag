@@ -1,0 +1,5 @@
+error BYN2023: `List` takes 1 type argument(s), not 0
+  --> main.byn:6:11
+
+  6 │ i64 wrong(List l) => l.n
+    │           ^^^^

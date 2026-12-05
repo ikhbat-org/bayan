@@ -253,9 +253,35 @@ else bad cov-flush.c "build failed: $(cat "$work/cov-flush.build")"; fi
 check runtime-properties "ok
 "
 
+# executable-path.c: byn_rt_executable_path names the driver itself, as an absolute path.
+check executable-path "ok
+"
+
+# rt-internal.c: the cpu count, the exclusive create, a lock a child holds refusing the parent, an unknown statfs type.
+check rt-internal "ok
+"
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
+
+# alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
+# else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
+# is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
+stats='6	2097622	peak-ok	3	96'
+peak() { awk -F'\t' -v OFS='\t' 'NF == 5 { $3 = ($3 >= 1048576 && $3 < 1114112) ? "peak-ok" : "peak=" $3 } 1'; }
+if build alloc-stats && mv "$work/alloc-stats.exe" "$work/alloc-stats-off.exe" &&
+    "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -DBYN_ALLOC_STATS -I "$rt" "$here/alloc-stats.c" \
+        "$rt/bayan-rt.c" -o "$work/alloc-stats.exe" $lib >"$work/alloc-stats.build" 2>&1; then
+    printf 'earlier\n' >"$work/alloc-stats.tsv"
+    BYN_ALLOC_STATS_OUT="$work/alloc-stats.tsv" "$work/alloc-stats.exe" 2>"$work/as-file.err"; rc1=$?
+    (unset BYN_ALLOC_STATS_OUT; "$work/alloc-stats.exe" 2>"$work/as-stderr.err"); rc2=$?
+    (unset BYN_ALLOC_STATS_OUT; "$work/alloc-stats-off.exe" 2>"$work/as-off.err"); rc3=$?
+    got="$rc1 $rc2 $rc3|$(tr -d '\r' <"$work/alloc-stats.tsv" | peak)|$(tr -d '\r' <"$work/as-file.err")|$(tr -d '\r' <"$work/as-stderr.err" | peak)|$(cat "$work/as-off.err")"
+    want="0 0 0|earlier
+$stats||$stats|"
+    [ "$got" = "$want" ] && ok alloc-stats.c || bad alloc-stats.c "unexpected: $got"
+else bad alloc-stats.c "build failed: $(cat "$work/alloc-stats.build")"; fi
 
 # run-terminate-fails.c: Windows only, against a runtime whose TerminateJobObject call always fails.
 if [ $windows = 0 ]; then skip run-terminate-fails.c "Windows only"

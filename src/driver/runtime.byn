@@ -9,7 +9,7 @@ const runtimeHeader: string = """/* Bayan runtime: the C support every compiled 
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 5
+#define BYN_RUNTIME_VERSION 6
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -642,6 +642,31 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
 
+/* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
+   builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
+bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
+
+/* `Rt.Internal.cpuCount`: the online processors (all processor groups on Windows), never below 1. */
+int64_t byn_rt_cpu_count(void);
+
+/* `Rt.Internal.createExclusive`: creates `path` only if nothing is there (O_CREAT|O_EXCL; Windows CREATE_NEW). False when it
+   exists or cannot be created. */
+bool byn_rt_create_exclusive(byn_str path);
+
+/* `Rt.Internal.lockFile` (`wait`) / `tryLockFile`: an exclusive `flock` on `path`, created if missing, held for the rest of
+   the process (no unlock). BYN_LOCK_HELD when taken; BYN_LOCK_REFUSED when any other holder has it (only without `wait`),
+   including an earlier `lockFile`/`tryLockFile` of the same path in this process: each call opens a new file description.
+   With `wait`, a second `lockFile` of a path this process holds blocks forever, so callers take each lock once.
+   BYN_LOCK_NOT_HOLDING on Windows, when the file cannot be opened or locked, or on Linux when the file system's `statfs`
+   type is not one `byn_rt_flock_holds_on` knows (WSL drvfs, 9p: flock does not hold across processes there). */
+#define BYN_LOCK_HELD 1
+#define BYN_LOCK_REFUSED 0
+#define BYN_LOCK_NOT_HOLDING (-1)
+int byn_rt_lock_file(byn_str path, bool wait);
+
+/* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
+bool byn_rt_flock_holds_on(int64_t f_type);
+
 #endif
 """
 
@@ -666,6 +691,7 @@ const runtimeSource: string = """/* Bayan runtime implementation. See bayan-rt.h
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
+#include <mach-o/dyld.h>
 #include <mach/mach_time.h>
 #include <xlocale.h>
 #endif
@@ -681,15 +707,26 @@ const runtimeSource: string = """/* Bayan runtime implementation. See bayan-rt.h
 #include <poll.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
 #include <sys/random.h>
+#include <sys/vfs.h>
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
+/* In <sys/fcntl.h> and <unistd.h>, hidden by _POSIX_C_SOURCE on macOS; the values are the macOS headers'. */
+int flock(int fd, int op);
+#ifndef LOCK_EX
+#define LOCK_EX 0x02
+#define LOCK_NB 0x04
+#endif
+#ifndef _SC_NPROCESSORS_ONLN
+#define _SC_NPROCESSORS_ONLN 58
+#endif
 #endif
 extern char** environ;
 #endif
@@ -2057,11 +2094,56 @@ void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, c
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */
 
+#ifdef BYN_ALLOC_STATS
+/* Plan 025 pass 2 counters, compiled in only with -DBYN_ALLOC_STATS. alloc_* count General's resize calls: calls, the
+ * bytes asked for (new_size, summed) and the peak of the live bytes. Live bytes are the allocator's usable block sizes
+ * (malloc_size, malloc_usable_size, _msize: at least the bytes asked for): a resize adds the new block's and subtracts
+ * the old one's, byn_release subtracts the block it frees. arena_* count arena bump calls and their bytes (rounded to
+ * 16). At exit one line is appended to the file named by $BYN_ALLOC_STATS_OUT, else written to stderr, with the fields
+ * alloc_calls\talloc_bytes\talloc_peak_bytes\tarena_calls\tarena_bytes (no header line). */
+#if defined(__APPLE__)
+size_t malloc_size(const void* p); /* <malloc/malloc.h>, which does not build under this file's feature macros */
+#define byn_stats_block_size(p) ((int64_t)malloc_size(p))
+#elif defined(_WIN32)
+#include <malloc.h>
+#define byn_stats_block_size(p) ((int64_t)_msize(p))
+#else
+size_t malloc_usable_size(void* p); /* <malloc.h> (glibc, musl) */
+#define byn_stats_block_size(p) ((int64_t)malloc_usable_size(p))
+#endif
+static int64_t byn_stats_alloc_calls, byn_stats_alloc_bytes, byn_stats_live, byn_stats_peak, byn_stats_arena_calls, byn_stats_arena_bytes;
+static bool byn_stats_hooked;
+
+static void byn_stats_write(void) {
+    const char* path = getenv("BYN_ALLOC_STATS_OUT");
+    FILE* f = path && *path ? fopen(path, "a") : NULL;
+    fprintf(f ? f : stderr, "%lld\t%lld\t%lld\t%lld\t%lld\n", (long long)byn_stats_alloc_calls, (long long)byn_stats_alloc_bytes,
+            (long long)byn_stats_peak, (long long)byn_stats_arena_calls, (long long)byn_stats_arena_bytes);
+    if (f) fclose(f);
+}
+
+static void byn_stats_hook(void) {
+    if (byn_stats_hooked) return;
+    byn_stats_hooked = true;
+    atexit(byn_stats_write);
+}
+#endif
+
 static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, int64_t new_size) {
     (void)self;
     (void)old_size;
+#ifdef BYN_ALLOC_STATS
+    byn_stats_hook();
+    byn_stats_alloc_calls++;
+    byn_stats_alloc_bytes += new_size;
+    if (old) byn_stats_live -= byn_stats_block_size(old);
+#endif
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
+#ifdef BYN_ALLOC_STATS
+    byn_stats_live += byn_stats_block_size(p);
+    if (byn_stats_live > byn_stats_peak) byn_stats_peak = byn_stats_live;
+#endif
     return p;
 }
 
@@ -2069,7 +2151,11 @@ byn_alloc byn_general = {byn_general_resize};
 byn_alloc* byn_context = &byn_general;
 
 void byn_release(byn_alloc* from, void* p) {
-    if (from == &byn_general) free(p);
+    if (from != &byn_general) return;
+#ifdef BYN_ALLOC_STATS
+    if (p) byn_stats_live -= byn_stats_block_size(p);
+#endif
+    free(p);
 }
 
 typedef struct byn_chunk {
@@ -2088,6 +2174,11 @@ static void* byn_arena_take(byn_arena* a, int64_t n) {
     /* Checked before rounding: n near INT64_MAX would round to a negative size and pass the room check. */
     if (n < 0 || n > INT64_MAX - 15 - (int64_t)sizeof(byn_chunk)) byn_panic("arena allocation is too large", NULL, 0);
     n = (n + 15) & ~(int64_t)15;
+#ifdef BYN_ALLOC_STATS
+    byn_stats_hook();
+    byn_stats_arena_calls++;
+    byn_stats_arena_bytes += n;
+#endif
     byn_chunk* c = a->chunks;
     if (!c || n > c->size - c->used) {
         int64_t size = n > 4096 ? n : 4096;
@@ -4210,6 +4301,142 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc) {
     if (out) *out = byn_str_copy((byn_str){(const uint8_t*)resolved, (int64_t)strlen(resolved)}, alloc);
     free(resolved);
     return 0;
+#endif
+}
+
+bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
+#ifdef _WIN32
+    /* GetModuleFileNameW fills the whole buffer when the path is cut short, so grow until it does not. */
+    DWORD n = 260;
+    wchar_t* w = NULL;
+    DWORD got = 0;
+    for (;;) {
+        w = (wchar_t*)malloc(sizeof(wchar_t) * (size_t)n);
+        if (!w) byn_panic("out of memory", NULL, 0);
+        got = GetModuleFileNameW(NULL, w, n);
+        if (got == 0) {
+            free(w);
+            return false;
+        }
+        if (got < n) break;
+        free(w);
+        if (n >= 32768) return false;
+        n *= 2;
+    }
+    int un = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, (int)got, NULL, 0, NULL, NULL);
+    char* u = un > 0 ? (char*)malloc((size_t)un) : NULL;
+    if (un > 0 && !u) byn_panic("out of memory", NULL, 0);
+    bool ok = un > 0 && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, (int)got, u, un, NULL, NULL) == un;
+    free(w);
+    if (ok && out) *out = byn_str_copy((byn_str){(const uint8_t*)u, un}, alloc);
+    free(u);
+    return ok;
+#else
+    char* resolved = NULL;
+#ifdef __APPLE__
+    uint32_t n = 0;
+    _NSGetExecutablePath(NULL, &n);
+    char* raw = (char*)malloc((size_t)n + 1);
+    if (!raw) byn_panic("out of memory", NULL, 0);
+    if (_NSGetExecutablePath(raw, &n) == 0) resolved = realpath(raw, NULL);
+    free(raw);
+#else
+    size_t n = 256;
+    for (;;) {
+        char* raw = (char*)malloc(n);
+        if (!raw) byn_panic("out of memory", NULL, 0);
+        ssize_t got = readlink("/proc/self/exe", raw, n);
+        if (got < 0) {
+            free(raw);
+            return false;
+        }
+        if ((size_t)got < n) {
+            raw[got] = 0;
+            resolved = raw;
+            break;
+        }
+        free(raw);
+        n *= 2;
+    }
+#endif
+    if (!resolved) return false;
+    int64_t len = (int64_t)strlen(resolved);
+    bool ok = len > 0 && resolved[0] == '/' && byn_utf8_valid((const uint8_t*)resolved, len);
+    if (ok && out) *out = byn_str_copy((byn_str){(const uint8_t*)resolved, len}, alloc);
+    free(resolved);
+    return ok;
+#endif
+}
+
+int64_t byn_rt_cpu_count(void) {
+#ifdef _WIN32
+    int64_t n = (int64_t)GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+#else
+    int64_t n = (int64_t)sysconf(_SC_NPROCESSORS_ONLN);
+#endif
+    return n < 1 ? 1 : n;
+}
+
+bool byn_rt_create_exclusive(byn_str path) {
+    if (byn_has_nul(path)) return false;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    HANDLE h = CreateFileW(w, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(h);
+    return true;
+#else
+    char* c = byn_cstr(path);
+    int fd = open(c, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    free(c);
+    if (fd < 0) return false;
+    close(fd);
+    return true;
+#endif
+}
+
+bool byn_rt_flock_holds_on(int64_t f_type) {
+    switch (f_type) {
+        case 0xEF53:     /* ext2, ext3, ext4 */
+        case 0x01021994: /* tmpfs */
+        case 0x858458F6: /* ramfs */
+        case 0x9123683E: /* btrfs */
+        case 0x58465342: /* xfs */
+        case 0xF2F52010: /* f2fs */
+        case 0x2FC12FC1: /* zfs */
+        case 0x794C7630: /* overlayfs */
+            return true;
+        default:
+            return false;
+    }
+}
+
+int byn_rt_lock_file(byn_str path, bool wait) {
+#ifdef _WIN32
+    (void)path;
+    (void)wait;
+    return BYN_LOCK_NOT_HOLDING;
+#else
+    if (byn_has_nul(path)) return BYN_LOCK_NOT_HOLDING;
+    char* c = byn_cstr(path);
+    int fd = open(c, O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+    free(c);
+    if (fd < 0) return BYN_LOCK_NOT_HOLDING;
+#ifdef __linux__
+    struct statfs fs;
+    if (fstatfs(fd, &fs) != 0 || !byn_rt_flock_holds_on((int64_t)(uint32_t)fs.f_type)) { /* magics are 32-bit; f_type may be a signed long */
+        close(fd);
+        return BYN_LOCK_NOT_HOLDING;
+    }
+#endif
+    int rc;
+    do rc = flock(fd, wait ? LOCK_EX : LOCK_EX | LOCK_NB);
+    while (rc != 0 && errno == EINTR);
+    if (rc == 0) return BYN_LOCK_HELD; /* `fd` stays open: the lock lasts as long as the process */
+    int e = errno;
+    close(fd);
+    return !wait && e == EWOULDBLOCK ? BYN_LOCK_REFUSED : BYN_LOCK_NOT_HOLDING;
 #endif
 }
 

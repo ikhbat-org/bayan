@@ -8,6 +8,9 @@ rm -rf "$t" && mkdir -p "$t"
 trap 'rm -rf "$t"' EXIT
 . "$root/scripts/docs/test-fixture.sh"
 docs_fixture "$t/repo"
+sed -i.bak 's|^    gamma$|    gamma // target: 0xxx project|' "$t/repo/src/semantics/codes.byn" && rm "$t/repo/src/semantics/codes.byn.bak"
+grep -q 'gamma // target' "$t/repo/src/semantics/codes.byn" || { echo "FAIL: fixture: gamma has no trailing comment" >&2; exit 1; }
+bash "$t/repo/scripts/docs/gen-diagnostics.sh" --write
 s="$t/repo/scripts/docs/gen-diagnostics.sh"; d="$t/repo/docs/DIAGNOSTICS.md"; h="$t/repo/docs/diagnostics-allocated.txt"
 fail() { echo "FAIL: $1" >&2; exit 1; }
 has() { grep -qxF "$1" "$d" || fail "DIAGNOSTICS.md lacks: $1"; }

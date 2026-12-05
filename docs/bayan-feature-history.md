@@ -1,7 +1,7 @@
 # Bayān feature history
 
-Version: 0.4.3 (matches `bayan --version`)
-Revisions applied: 0001–0026
+Version: 0.4.4 (matches `bayan --version`)
+Revisions applied: 0001–0028
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -196,6 +196,8 @@ Design sources:
 - Changes:
   - `0025-extensible-error-sets.md`: `IoError` is extensible, `ParseError` is 13 and 14, user variants are numbered from 15, and what is and is not promised about error code numbers.
     Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 11b3ca88).
+  - `0028-approvals-2026-12-04.md`: `try` is a prefix operator over its postfix chain (each failing operand needs its own `try`; BYN1054 narrows), `never f() fails E` (Q1287 (b)), and the float-to-integer conversion traps (`saturatingFrom` saturates, §6.2); also §3.3 and §19.1 (your module wins over `core`), §10 (particle or the parameter's own name as label), §14 (`uses E` on a function parameter), §9.2 (`Arena` is `unique`).
+    Why: the owner approved these on 2026-12-04; two Appendix A settlements (particles, `try` scope) were reopened.
 
 ### §9. Memory
 
@@ -260,7 +262,7 @@ Design sources:
   - `0024-numeric-conversions-and-dec.md`: §12.4, comptime numeric results equal the compiled program's bit for bit, except under `@fastMath` (§17).
     Why: "deterministic" did not tie comptime numeric evaluation to compiled code.
 
-### §13. Concurrency (not in 0.x)
+### §13. Concurrency (not in 0.4)
 
 - From: first spec (async/await, fibers); round 2 §14; round 3 §13.
 - Built: not built. 0.x programs are single-threaded. The planned design is `docs/bayan-concurrency.md`.
@@ -272,6 +274,8 @@ Design sources:
     Why: no `async`/`await` binding exists.
   - `0023-syntax-freeze-provisional-sections.md`: §13.1–13.5 removed; the section is a placeholder.
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
+  - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
+    Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
 
 ### §14. Effects and capabilities
 

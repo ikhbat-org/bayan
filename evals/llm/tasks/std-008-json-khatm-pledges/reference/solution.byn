@@ -1,7 +1,7 @@
 import std.json
 
 /// `n` as a JSON number.
-json.JsonValue numberValue(i64 n) {
+JsonValue numberValue(i64 n) {
     return .number(value: f64(n), text: $"{n}")
 }
 
@@ -11,8 +11,8 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var readers = List<json.JsonValue>()
-    var skipped = List<json.JsonValue>()
+    var readers = List<JsonValue>()
+    var skipped = List<JsonValue>()
     var total: i64 = 0
     var number = 0
     for line in read.value.lines {
@@ -29,17 +29,17 @@ void main() {
             continue
         }
         total += juz
-        var members = List<json.JsonMember>()
+        var members = List<JsonMember>()
         members.append({ key: "name", value: .text(fields[0]) })
         members.append({ key: "juz", value: numberValue(juz) })
         readers.append(.object(move members))
     }
-    var report = List<json.JsonMember>()
+    var report = List<JsonMember>()
     report.append({ key: "total", value: numberValue(total) })
     report.append({ key: "complete", value: .flag(total >= 30) })
     report.append({ key: "readers", value: .list(move readers) })
     report.append({ key: "skipped", value: .list(move skipped) })
-    let text = json.Json.encode(.object(move report), indent: 2) catch {
+    let text = Json.encode(.object(move report), indent: 2) catch {
         print("cannot write the report", to: .stderr)
         return
     }

@@ -27,7 +27,7 @@ string l025Many(
     as string mode,
     through ref List<string> firsts
 )
-        uses alloc, clock, console, fs, process {
+        uses alloc, clock, console, env, fs, process {
     var failure = ""
     var args = List<string>()
     for a in ["--mode", mode, "--many", dir] {

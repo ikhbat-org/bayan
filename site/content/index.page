@@ -30,5 +30,5 @@ template: landing
       <li>Memory safety is not a build mode: bounds and region checks apply in every build.</li>
       <li>One spelling per construct: <code>bayan format</code> rewrites any second spelling.</li>
     </ul>
-    <p><a href="tutorial.html">Start the tutorial</a>, see <a href="whats-new.html">what is new in 0.4.3</a>, read <a href="parameters.html">parameters and arguments</a> or the <a href="manifesto.html">manifesto</a> for the ideas; source and issues: <a href="https://github.com/ikhbat-org/bayan">github.com/ikhbat-org/bayan</a>.</p>
+    <p><a href="tutorial.html">Start the tutorial</a>, see <a href="whats-new.html">what is new in 0.4.4</a>, read <a href="parameters.html">parameters and arguments</a> or the <a href="manifesto.html">manifesto</a> for the ideas; source and issues: <a href="https://github.com/ikhbat-org/bayan">github.com/ikhbat-org/bayan</a>.</p>
   </section>

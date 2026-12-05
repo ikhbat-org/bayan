@@ -1,0 +1,7 @@
+// BYN2035: `shapes` and `sizes` both export a `public` type `Box`, so the bare name is ambiguous where it is used.
+import shapes
+import sizes
+
+i64 area(Box b) => 0
+let b = Box { side: 1 }
+i64 side(shapes.Box b) => b.side

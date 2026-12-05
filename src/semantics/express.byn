@@ -1587,12 +1587,32 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.time) }),
         at: syntax,
     ) if name == "Time"
-    // `Uptime` is a receiver only in a file that imports `std.time` (spec 028 D-U1).
     return recordSyntaxNode(
         ref c,
-        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.uptime) }),
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
         at: syntax,
-    ) if name == "Uptime" && importsStdTime(ref c, from: b.file)
+    ) if name == "Rt"
+    // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
+    if bareImportsOf(c, from: b.file, by: name).length > 0 {
+        var path = List<TextSpan>()
+        path.append(n.name)
+        c.bareLintOff = bareAliasShadowed(ref b, through: ref c, by: name)
+        let t = resolveType(
+            ref b,
+            through: ref c,
+            for: parser.TypeSyntax.namedType(
+                Owned(NamedType { span: n.span, path: move path, args: List<parser.TypeSyntax>() }),
+            ),
+        )
+        c.bareLintOff = false
+        // An ambiguous name was reported by the resolver; no member error follows on the unresolved type.
+        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax) if isError(t)
+        return recordSyntaxNode(
+            ref c,
+            for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: t }),
+            at: syntax,
+        )
+    }
 
     t17ReportUndefined(ref b, through: ref c, for: n.name)
     return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax)

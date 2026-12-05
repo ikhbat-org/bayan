@@ -1,6 +1,6 @@
 # Revisions
 
-Version: 0.4.3 (matches `bayan --version`)
+Version: 0.4.4 (matches `bayan --version`)
 
 After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-grammar.md` and `docs/bayan-style.md` change only through a numbered revision here (HANDOFF round 3 §32).
 
@@ -19,3 +19,4 @@ After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-gr
 | Revision | Title | Status |
 |---|---|---|
 | [0026](0026-units-duration-uptime.md) | Units, `Duration` and `Uptime` | draft |
+| [0027](0027-concurrency.md) | Concurrency: `scope`, `spawn`, cancellation, streamed child processes | draft |

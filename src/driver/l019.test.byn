@@ -6,7 +6,7 @@
 /// The outcome of `exe --test index` in a fresh `work`, with `$BAYAN_COVERAGE` and `$BAYAN_MUTANT` set to `coverage` and `mutant`
 /// (unset when null), as InstrumentedRunLawTests.cs:84 `Run`.
 GoldenOutcome l019Run(string exe, at i64 index, from string work, by string? coverage, for string? mutant, through ref string failure)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     deleteWorkDir(work)
     Io.createDirectory(work) catch { failure = $"cannot create {work}" }
     var env = goldenEnv()

@@ -1,0 +1,6 @@
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+
+  2 │ #:io blocking
+    │ ^^^^^^^^^^^^^ a second `#:io`
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements

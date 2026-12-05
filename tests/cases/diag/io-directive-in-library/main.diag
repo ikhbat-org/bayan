@@ -1,0 +1,7 @@
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+  --> net/net.byn:1:1
+
+  1 │ #:io blocking
+    │ ^^^^^^^^^^^^^ not in the entry file
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements

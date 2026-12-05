@@ -1,0 +1,226 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - 'verify/**'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BAYAN_RESULT_CACHE: on
+
+jobs:
+  # Fast path-filter using shell git (matches spec 015 no-actions/checkout rule).
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      code_changed: ${{ steps.diff.outputs.code_changed }}
+    steps:
+      - name: Decide test scope
+        id: diff
+        shell: bash
+        run: |
+          # Always run full suite on main, manual dispatch, and PRs targeting main.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+             || [ "${{ github.ref }}" = "refs/heads/main" ] \
+             || [ "${{ github.base_ref }}" = "main" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git fetch -q --depth=50 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main:refs/remotes/origin/main
+          BASE="$(git merge-base origin/main FETCH_HEAD 2>/dev/null || echo '')"
+          if [ -z "$BASE" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git diff --name-only "$BASE..FETCH_HEAD" \
+             | grep -Evq '^(docs/|site/|README\.md$|CHANGELOG\.md$|TODO)'; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Stage 1: build the compiler once per OS instead of 41 times.
+  compile:
+    needs: scope
+    if: needs.scope.outputs.code_changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: macos-latest,  rid: osx-arm64 }
+          - { os: windows-latest, rid: win-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+
+      - name: Cache toolchains
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/dotnet
+            ${{ runner.temp }}/zig
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'scripts/ci/install-zig.sh') }}
+
+      - name: Install .NET SDK & zig
+        shell: bash
+        run: |
+          if [ ! -x "$RUNNER_TEMP/dotnet/dotnet" ] && [ ! -x "$RUNNER_TEMP/dotnet/dotnet.exe" ]; then
+            bash scripts/ci/install-dotnet.sh "$RUNNER_TEMP/dotnet" >/dev/null
+          fi
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          if [ ! -x "$RUNNER_TEMP/zig/zig" ] && [ ! -x "$RUNNER_TEMP/zig/zig.exe" ]; then
+            bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >/dev/null
+          fi
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+
+      - name: Build compiler
+        shell: bash
+        run: |
+          # Replace with your exact dev build step (bootstrap/selfhost or dotnet build).
+          bash scripts/ci/build-compiler.sh "${{ matrix.rid }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiler-${{ matrix.rid }}
+          path: |
+            out/
+          retention-days: 1
+
+  # Stage 2: sharded tests with 020 result cache.
+  # macOS uses 4 golden shards (6 jobs total -> ~1 wave instead of 3).
+  # Linux uses 6 golden shards (8 jobs total).
+  # Windows keeps 12 golden shards (13 jobs total, no slow).
+  build:
+    needs: [scope, compile]
+    if: needs.scope.outputs.code_changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux (linux-x64): other, slow, 1..6
+          - { os: ubuntu-latest, rid: linux-x64, part: other, shards: 0 }
+          - { os: ubuntu-latest, rid: linux-x64, part: slow,  shards: 0 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '1',   shards: 6 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '2',   shards: 6 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '3',   shards: 6 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '4',   shards: 6 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '5',   shards: 6 }
+          - { os: ubuntu-latest, rid: linux-x64, part: '6',   shards: 6 }
+          # macOS (osx-arm64): other, slow, 1..4 (fits in 1-2 waves instead of 3)
+          - { os: macos-latest,  rid: osx-arm64, part: other, shards: 0 }
+          - { os: macos-latest,  rid: osx-arm64, part: slow,  shards: 0 }
+          - { os: macos-latest,  rid: osx-arm64, part: '1',   shards: 4 }
+          - { os: macos-latest,  rid: osx-arm64, part: '2',   shards: 4 }
+          - { os: macos-latest,  rid: osx-arm64, part: '3',   shards: 4 }
+          - { os: macos-latest,  rid: osx-arm64, part: '4',   shards: 4 }
+          # Windows (win-x64): other, 1..12 (slow excluded)
+          - { os: windows-latest, rid: win-x64, part: other, shards: 0 }
+          - { os: windows-latest, rid: win-x64, part: '1',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '2',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '3',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '4',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '5',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '6',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '7',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '8',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '9',   shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '10',  shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '11',  shards: 12 }
+          - { os: windows-latest, rid: win-x64, part: '12',  shards: 12 }
+    runs-on: ${{ matrix.os }}
+    env:
+      BAYAN_RESULT_CACHE_DIR: ${{ runner.temp }}/bayan-results
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-${{ matrix.rid }}
+          path: out/
+
+      - name: Restore toolchains
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/dotnet
+            ${{ runner.temp }}/zig
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'scripts/ci/install-zig.sh') }}
+
+      - name: Ensure toolchains on PATH
+        shell: bash
+        run: |
+          if [ ! -x "$RUNNER_TEMP/dotnet/dotnet" ] && [ ! -x "$RUNNER_TEMP/dotnet/dotnet.exe" ]; then
+            bash scripts/ci/install-dotnet.sh "$RUNNER_TEMP/dotnet" >/dev/null
+          fi
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          if [ ! -x "$RUNNER_TEMP/zig/zig" ] && [ ! -x "$RUNNER_TEMP/zig/zig.exe" ]; then
+            bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >/dev/null
+          fi
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+
+      - name: Restore 020 result cache (read-only on verify/* and PRs)
+        id: cache020
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/bayan-results
+          key: bayan-020-${{ matrix.rid }}-${{ matrix.part }}of${{ matrix.shards }}-${{ github.sha }}
+          restore-keys: |
+            bayan-020-${{ matrix.rid }}-${{ matrix.part }}of${{ matrix.shards }}-
+
+      - name: Run test part
+        shell: bash
+        run: |
+          case "${{ matrix.part }}" in
+            other) bash scripts/test.sh --skip golden ;;
+            slow)  bash scripts/test.sh --only slow ;; # match your existing slow args
+            *)     bash scripts/test.sh --only golden --shard "${{ matrix.part }}/${{ matrix.shards }}" ;;
+          esac
+
+      # Save cache only on main so verify/* pushes never thrash the 10 GB repo limit.
+      - name: Save 020 result cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.cache020.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/bayan-results
+          key: bayan-020-${{ matrix.rid }}-${{ matrix.part }}of${{ matrix.shards }}-${{ github.sha }}
+
+  range-checks:
+    needs: scope
+    if: needs.scope.outputs.code_changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # ... existing range-checks steps ...
+
+  windows-known-failures:
+    needs: [scope, build]
+    if: needs.scope.outputs.code_changed == 'true'
+    runs-on: windows-latest
+    steps:
+      # ... existing windows-known-failures steps ...

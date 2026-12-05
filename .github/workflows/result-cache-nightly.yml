@@ -9,7 +9,7 @@
 # bench-nightly does), contents: read except the bar-commit job, the store through actions/cache, artifacts kept 14 days.
 # Timing, from ci.yml's hosted ubuntu-latest numbers: a golden shard of 12 is 481 s x 2.60 = 1,251 s of tests (26 min with its
 # 5-minute build), so the golden part is 12 x 1,251 s = 250 min untraced on one runner; the other parts are bayan 464 s +
-# parity 122 s + scripts 1,679 s (fast 366 s and slow 1,313 s) + runtime 7 s = 2,272 s = 38 min. result-record.byn traces with
+# parity 122 s + scripts 1,679 s (fast 366 s and slow 1,313 s; since 020 T13c the repo= group, all of slow and part of fast, runs in the uncached repo part, so this is an upper bound) + runtime 7 s = 2,272 s = 38 min. result-record.byn traces with
 # `strace -f` and no filter, so the overhead used is +29% (T1, bayan-test01: +8.5% only with --seccomp-bpf, which it does not use).
 # Setup per job (checkout, strace, freeing disk, zig, the build, the canaries) is taken as 10 min.
 # - verify-golden: N = 4 shards (scripts/test.sh --shard i/4): 250 / 4 x 1.29 = 81 min traced, well under result-record's

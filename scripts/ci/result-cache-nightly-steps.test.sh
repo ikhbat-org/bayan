@@ -23,7 +23,7 @@ cat > "$fake" <<'EOF'
 printf '%s\n' "$*" >> "$FAKE_LOG"; printf 'shard=%s\n' "${BAYAN_TEST_SHARD-unset}" >> "$FAKE_LOG"
 case "$*" in (*" shadow "*) cp "${@: -2:1}" "$FAKE_LOG.units" ;; esac
 if [ "$FAKE_MODE" = bar ]; then
-  echo "UNDECLARED: golden docs/notes.md"; echo "SOUNDNESS: golden 1f2e: the cache would have reused it and the run ended fail"
+  echo "UNDECLARED: golden docs/notes.md read"; echo "SOUNDNESS: golden 1f2e: the cache would have reused it and the run ended fail"
   printf 'bar\tgolden\tread docs/notes.md outside the declared inputs\n'; exit 1
 fi
 echo "verify: every read declared"

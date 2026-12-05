@@ -542,6 +542,7 @@ List<string> t10LintNames() => [
     "conditions.patterns",
     "literals.empty",
     "optionals.bind",
+    "imports.qualified",
 ]
 
 /// Manifest.cs:50 `LintNames` defaults, the C# `_lints` initializer (Manifest.cs:117).
@@ -555,6 +556,7 @@ Map<string, LintSeverity> t10DefaultLints() => [
     "conditions.patterns": .suggestion,
     "literals.empty": .suggestion,
     "optionals.bind": .suggestion,
+    "imports.qualified": .none,
 ]
 
 List<string> t10GrammarFields() => ["verbs", "nouns", "adjectives", "collectives", "forms"]
@@ -1313,7 +1315,7 @@ test "manifest: style knobs default when absent" {
     let m = manifestParseStyle("booleans: .words")
     assert(m.diagnostics.length == 0)
     assert(m.indent == 4 && m.width == 120 && m.align == .runs && m.trailingCommas == .multiline)
-    assert(m.lints.length == 9 && m.lints["functions.length"] == .none)
+    assert(m.lints.length == 10 && m.lints["functions.length"] == .none && m.lints["imports.qualified"] == .none)
     for name in [
         "guards.postfix",
         "lambdas.it",
@@ -1355,7 +1357,7 @@ test "manifest: style knobs parse" {
     ("align: .left", "`style.align` must be `.runs` or `.none`"),
     (
         "lints: [\"guards.prefix\": .warning]",
-        "`style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`, `nesting.depth`, `functions.length`, `conditions.named`, `sections.banner`, `conditions.patterns`, `literals.empty`, `optionals.bind`"
+        "`style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`, `nesting.depth`, `functions.length`, `conditions.named`, `sections.banner`, `conditions.patterns`, `literals.empty`, `optionals.bind`, `imports.qualified`"
     ),
     (
         "lints: [\"lambdas.it\": .loud]",

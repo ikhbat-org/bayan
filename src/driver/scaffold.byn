@@ -29,7 +29,6 @@ struct ScaffoldNames {
 
 const scaffoldScript: string = """
     #!/usr/bin/env bayan
-    #:io threaded
 
     print("Salam, world!")
 
@@ -155,6 +154,11 @@ i32 scaffoldNew(ReadOnlySpan<string> args) uses alloc, console, env, fs, process
     let full = scaffoldTrimEnd(Path.fullPath(target))
     let dirName = Path.fileName(full)
     let names = scaffoldNames(dirName, for: o.layout) ?? return exitUsage
+    // The package name `bayan` is the compiler's, and unlocks `Rt.Internal.*` (spec 029 N1).
+    if o.layout != .script && names.kebab == "bayan" {
+        Io.stderr.write("bayan: `bayan` is the compiler's own package name; choose another name\n")
+        return exitUsage
+    }
     if o.layout == .script {
         let file = Path.combine(Path.directoryName(full) ?? "", $"{names.kebab}.byn")
         let shown = Path.isRooted(target) ? file : Path.relative(Path.fullPath("."), to: file)
@@ -394,6 +398,19 @@ Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses a
         files[".github/workflows/bayan.yml"] = scaffoldCi.replaced("{command}", by: lib ? "check" : "build")
     }
     return files
+}
+
+// Spec 029 N1: `new bayan` (app or library) is refused before anything is written; the name is the compiler's own package.
+test "scaffold: new refuses the package name bayan" {
+    let dir = Path.combine(Path.fullPath("tmp"), "scaffold/reserved")
+    assert(goldenFresh(dir))
+    let target = Path.combine(dir, "bayan")
+    let app: List<string> = [target]
+    assert(scaffoldNew(app.span) == exitUsage)
+    let lib: List<string> = [target, "--lib"]
+    assert(scaffoldNew(lib.span) == exitUsage)
+    assert(!Fs.fileExists(Path.combine(target, "package.byn")))
+    deleteWorkDir(dir)
 }
 
 // SelfhostDefaultT4Tests.cs:146 `ScriptWithAnEmptyPathPanicsAtChmod`: `new tally --script` with `PATH` empty fails with "cannot make",

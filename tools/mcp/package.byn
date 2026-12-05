@@ -1,0 +1,8 @@
+Package {
+    name: "local/bayan-mcp",
+    version: "0.0.1",
+    edition: 2027,
+    kind: .app,
+    capabilities: [.fs, .process, .env],
+    deps: [],
+}

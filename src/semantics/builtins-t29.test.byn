@@ -151,3 +151,12 @@ test "builtins t29: `Io.run` takes `timeout: Duration?` and `IoError.timeout` ca
     assert c.locals[c.errorVariants[timeout].fields[0]].type == ns
     assert t028LocalType(in c, for: "after") == ns
 }
+
+// Review of the 029 merge (5f5175b88d2c..28e54dd92): only the compiler's own package may call `Rt.Internal.*`, not a `bayan` in another namespace.
+test "029 N1: only `bayan` and `local/bayan` are the compiler's package" {
+    assert isCompilerPackage("bayan")
+    assert isCompilerPackage("local/bayan")
+    assert !isCompilerPackage("acme/bayan")
+    assert !isCompilerPackage("local/bayanx")
+    assert !isCompilerPackage("")
+}

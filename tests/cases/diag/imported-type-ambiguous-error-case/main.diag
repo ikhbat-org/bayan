@@ -1,0 +1,23 @@
+error BYN2410: `switch` does not handle every `Fault`
+  --> main.byn:6:12
+
+  6 │     switch e {
+    │            ^ not covered: .bad
+    │
+  help: add the missing cases or a `default:` section
+
+error BYN2035: `Fault` is exported by `one` and `two`
+  --> main.byn:7:14
+
+  7 │         case Fault.bad: return 1
+    │              ^^^^^
+    │
+  help: write `one.Fault` or `two.Fault`
+
+error BYN2401: `code` must return `i64` on every path
+  --> main.byn:9:1
+
+  9 │ }
+    │ ^
+    │
+  help: add a `return` (or `panic(…)`) on the paths that reach the end

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bayān — today's build and development process (2026-12-05)</title>
+<style>
+  body{margin:0;background:#f6f1e4;color:#14213d;font:15px/1.5 Georgia,"Iowan Old Style",serif}
+  main{max-width:1100px;margin:0 auto;padding:28px 24px 60px}
+  h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:34px 0 8px;border-bottom:1px solid #c9b57a;padding-bottom:4px}
+  p.lede{margin:0 0 18px;color:#3d4a66}
+  svg{width:100%;height:auto;display:block;background:#fffdf7;border:1px solid #e3d7b3;border-radius:6px}
+  table{border-collapse:collapse;width:100%;font-size:14px} td,th{border-bottom:1px solid #e3d7b3;padding:5px 8px;text-align:left;vertical-align:top}
+  th{color:#5b4a14} .num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{font-size:13px;color:#3d4a66}
+</style></head><body><main>
+<h1>Today's build and development process</h1>
+<p class="lede">Bayān, 2026-12-05. Local <code>dev</code> is 139 commits (26 merges since 12-04 08:42) ahead of <code>origin/dev</code>. Nothing is pushed; you push.</p>
+
+<h2>1. How a change reaches a release</h2>
+<svg viewBox="0 0 1060 430" font-family="Georgia,serif" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14213d"/></marker></defs>
+  <!-- lane labels -->
+  <text x="14" y="40" font-weight="bold" fill="#5b4a14">Mac (me)</text>
+  <text x="14" y="160" font-weight="bold" fill="#5b4a14">Test hosts</text>
+  <text x="14" y="280" font-weight="bold" fill="#5b4a14">GitHub (you)</text>
+  <text x="14" y="390" font-weight="bold" fill="#5b4a14">Release</text>
+  <line x1="10" y1="100" x2="1050" y2="100" stroke="#e3d7b3"/><line x1="10" y1="220" x2="1050" y2="220" stroke="#e3d7b3"/><line x1="10" y1="335" x2="1050" y2="335" stroke="#e3d7b3"/>
+  <g stroke="#14213d" fill="#fffdf7">
+    <rect x="110" y="20" width="130" height="54" rx="6"/><rect x="270" y="20" width="140" height="54" rx="6"/>
+    <rect x="440" y="20" width="140" height="54" rx="6"/><rect x="610" y="20" width="150" height="54" rx="6"/>
+    <rect x="270" y="130" width="160" height="60" rx="6"/><rect x="450" y="130" width="170" height="60" rx="6"/>
+    <rect x="610" y="245" width="170" height="60" rx="6" fill="#fdf3d6"/><rect x="810" y="245" width="150" height="60" rx="6" fill="#fdf3d6"/>
+    <rect x="610" y="355" width="150" height="54" rx="6"/><rect x="780" y="355" width="120" height="54" rx="6"/><rect x="920" y="355" width="120" height="54" rx="6" fill="#fdf3d6"/>
+  </g>
+  <g text-anchor="middle" fill="#14213d">
+    <text x="175" y="43">branch off dev</text><text x="175" y="60" font-size="11">feat/ fix/ docs/ chore/</text>
+    <text x="340" y="43">writer / inline edit</text><text x="340" y="60" font-size="11">touched tests only</text>
+    <text x="510" y="43">gate + review</text><text x="510" y="60" font-size="11">0 HIGH / 0 MEDIUM</text>
+    <text x="685" y="43">merge --no-ff dev</text><text x="685" y="60" font-size="11">bootstrap regen, laws</text>
+    <text x="350" y="155">wp1 (WSL Linux)</text><text x="350" y="173" font-size="11">full suite ~40–60 min</text>
+    <text x="535" y="155">wlt1 (Windows)</text><text x="535" y="173" font-size="11">goldens, 1 laptop ~4.5 h</text>
+    <text x="695" y="268">open-dev-pr.sh → PR</text><text x="695" y="286" font-size="11">ci.yml, sharded: ~80 min</text>
+    <text x="885" y="268">you merge PR</text><text x="885" y="286" font-size="11">merge commit</text>
+    <text x="685" y="378">release branch</text><text x="685" y="395" font-size="11">cut.sh, site, goldens</text>
+    <text x="840" y="378">Fil-C + memory</text><text x="840" y="395" font-size="11">gate on release sha</text>
+    <text x="980" y="378">PR to main</text><text x="980" y="395" font-size="11">you: merge, tag</text>
+  </g>
+  <g stroke="#14213d" fill="none" marker-end="url(#a)">
+    <path d="M240,47H268"/><path d="M410,47H438"/><path d="M580,47H608"/>
+    <path d="M340,74V128"/><path d="M430,160H448"/><path d="M535,130V80" stroke-dasharray="4 3"/>
+    <path d="M685,74V243"/><path d="M780,275H808"/><path d="M885,305V330H700V353"/>
+    <path d="M760,382H778"/><path d="M900,382H918"/>
+  </g>
+  <text x="560" y="210" font-size="12" fill="#9a2a2a">today's wait: Windows proof on wlt1 before merging to dev</text>
+  <text x="800" y="230" font-size="12" fill="#9a2a2a">CI gives the same proof in ~80 min</text>
+</svg>
+<p class="note">Highlighted boxes are your steps. Measured: last three PR CI runs took 81, 81 and 106 min end to end (12-03, 12-04).</p>
+
+<h2>2. What landed on dev since 12-04 08:42 (26 merges)</h2>
+<svg viewBox="0 0 1060 250" font-family="Georgia,serif" font-size="12">
+  <line x1="40" y1="200" x2="1030" y2="200" stroke="#14213d"/>
+  <!-- scale: 12-04 08:00 = x40, 12-05 11:00 = x1030 (27 h → 36.7 px/h) -->
+  <g fill="#3d4a66" text-anchor="middle">
+    <text x="40" y="220">12-04 08:00</text><text x="260" y="220">14:00</text><text x="480" y="220">20:00</text>
+    <text x="700" y="220">12-05 02:00</text><text x="920" y="220">08:00</text>
+  </g>
+  <g>
+    <!-- feature merges (gold) -->
+    <circle cx="324" cy="120" r="9" fill="#c9a227"/><text x="324" y="100" text-anchor="middle">bare imported types</text>
+    <circle cx="812" cy="120" r="9" fill="#c9a227"/><text x="812" y="100" text-anchor="middle">029 test worker pool</text>
+    <!-- fixes (red) -->
+    <g fill="#9a2a2a"><circle cx="288" cy="160" r="6"/><circle cx="580" cy="160" r="6"/><circle cx="877" cy="160" r="6"/><circle cx="880" cy="172" r="6"/><circle cx="954" cy="160" r="6"/><circle cx="1035" cy="160" r="6"/><circle cx="1038" cy="172" r="6"/></g>
+    <!-- docs (navy) -->
+    <g fill="#14213d"><circle cx="65" cy="185" r="5"/><circle cx="358" cy="185" r="5"/><circle cx="374" cy="185" r="5"/><circle cx="436" cy="185" r="5"/><circle cx="569" cy="185" r="5"/><circle cx="578" cy="182" r="5"/><circle cx="583" cy="188" r="5"/>
+    <circle cx="1052" cy="185" r="5"/><circle cx="1060" cy="185" r="5"/></g>
+    <!-- chores (grey) -->
+    <g fill="#8a8f99"><circle cx="287" cy="140" r="6"/><circle cx="874" cy="140" r="6"/><circle cx="1032" cy="140" r="6"/></g>
+  </g>
+  <g font-size="12"><circle cx="60" cy="30" r="7" fill="#c9a227"/><text x="72" y="34">feature (2; 020 is the 3rd, merging now)</text>
+  <circle cx="340" cy="30" r="6" fill="#9a2a2a"/><text x="352" y="34">fix / review fix (7)</text>
+  <circle cx="520" cy="30" r="5" fill="#14213d"/><text x="532" y="34">docs (13)</text>
+  <circle cx="630" cy="30" r="6" fill="#8a8f99"/><text x="642" y="34">chore / cleanup (4)</text></g>
+  <text x="60" y="60" fill="#3d4a66">12-05 morning (08:00–10:47, off the right edge): 9 docs/todo merges, Fil-C release gate docs, dotnet SDK, DDC divergences, golden-bound fix.</text>
+</svg>
+
+<h2>3. Where today's hours went</h2>
+<table>
+<tr><th>Work</th><th>Where</th><th class="num">Wall time</th><th>Status</th></tr>
+<tr><td>020 Linux full suite</td><td>wp1</td><td class="num">~1 h</td><td>passed</td></tr>
+<tr><td>020 Windows goldens, 1st run (12af2c49)</td><td>wlt1</td><td class="num">3.5 h</td><td>stopped by me in error (it was healthy)</td></tr>
+<tr><td>020 Windows goldens, rerun (3d7fe1c3)</td><td>wlt1</td><td class="num">~4.5 h</td><td>running, ETA ~15:30</td></tr>
+<tr><td>Golden-bound fix check</td><td>wp1</td><td class="num">~1.5 h</td><td>passed (bound held)</td></tr>
+<tr><td>Neon (gw-think) diagnosis</td><td>Mac</td><td class="num">~1 h</td><td>cause found; handoff written</td></tr>
+<tr><td>0.4.4 site pages</td><td>Mac</td><td class="num">~20 min</td><td>done on docs/release-0.4.4-draft</td></tr>
+</table>
+
+<h2>4. Next, in order</h2>
+<svg viewBox="0 0 1060 90" font-family="Georgia,serif" font-size="13">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14213d"/></marker></defs>
+  <g stroke="#14213d" fill="#fffdf7"><rect x="10" y="20" width="180" height="50" rx="6"/><rect x="220" y="20" width="180" height="50" rx="6" fill="#fdf3d6"/><rect x="430" y="20" width="190" height="50" rx="6"/><rect x="650" y="20" width="180" height="50" rx="6"/><rect x="860" y="20" width="190" height="50" rx="6" fill="#fdf3d6"/></g>
+  <g text-anchor="middle"><text x="100" y="42">020 merged into dev</text><text x="100" y="60" font-size="11">running now</text>
+  <text x="310" y="42">you: open-dev-pr.sh</text><text x="310" y="60" font-size="11">CI ~80 min, incl. Windows</text>
+  <text x="525" y="42">0.4.4 release branch</text><text x="525" y="60" font-size="11">cut.sh, goldens, memory gate</text>
+  <text x="740" y="42">Fil-C on release sha</text><text x="740" y="60" font-size="11">wp1</text>
+  <text x="955" y="42">you: PR to main, tag</text><text x="955" y="60" font-size="11">release.yml</text></g>
+  <g stroke="#14213d" marker-end="url(#b)"><path d="M190,45H218"/><path d="M400,45H428"/><path d="M620,45H648"/><path d="M830,45H858"/></g>
+</svg>
+</main></body></html>

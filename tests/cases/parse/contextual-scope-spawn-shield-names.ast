@@ -1,0 +1,31 @@
+CompilationUnit
+  Struct Names
+    Field i64 scope
+    Field i64 spawn
+    Field i64 shield
+  Function scope(i64 x) -> i64 => x
+  Function shield(i64 x) -> i64 => x
+  Function spawn(i64 x) -> i64 => x
+  Function names(i64 x) -> i64
+    Block
+      Let scope = 1
+      Var spawn = 2
+      Let shield = 3
+      Assign spawn = (+ scope shield)
+      Assign spawn += 1
+      Expr (call scope x)
+      Expr (call shield x)
+      Expr (call print (call spawn x))
+      Let n = (struct Names (scope 1) (spawn 2) (shield 3))
+      Expr (call print (+ (+ (. n scope) (. n spawn)) (. n shield)))
+      Expr (call (. scope toString))
+      Return spawn
+  Function spawnName() -> i64
+    Block
+      Let spawn = 4
+      Return spawn
+  Function spawnBeforeLine() -> void
+    Block
+      Let spawn = 6
+      Return spawn
+      Expr (call fetch 1)

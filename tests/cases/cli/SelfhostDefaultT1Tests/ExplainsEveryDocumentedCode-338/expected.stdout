@@ -26,3 +26,17 @@ void charge(ref Order.draft order) {
 ```
 
 **Fix.** Consume the value and return the new state, with the transition in the signature (`Order.paid charge(move Order.draft order)`), or make the transition a `becomes` method of `Order` and call it on the caller's value.
+
+**Second example.** A helper that pays an order and logs it takes the order by `ref`, so a caller holding an `Order.placed` would find it paid after the call without the signature saying so:
+
+```
+void payAndLog(ref Order.placed o) {
+    o.pay()
+}
+```
+
+Write the helper so its signature says the state changes, by consuming the placed order and returning the paid one:
+
+```
+Order.paid payAndLog(move Order.placed o) { … }
+```

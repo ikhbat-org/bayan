@@ -27,3 +27,8 @@ created-first case:
   the run never made into another made directory, whose later lookup stays UNDECLARED (R3)
 - symlink-read.trace — a `symlink` the run made to a file that predates it: the `readlink` of the link is the run's own,
   the read through it is UNDECLARED (R3)
+- symlink-deleted.trace, symlink-repointed.trace, symlink-chain.trace, symlink-loop.trace, symlink-own.trace — links
+  the run made under `tmp/t020-vlink` (the test passes it as the scratch, empty at verify) and read through: deleted
+  after the read (and one outside the scratch), re-pointed by a `rename` between two reads, a relative directory
+  target and a two-link chain, a loop, and a link to a file the run made in the scratch. Each read is judged by the
+  target its link held at the call (020 T13a follow-up V)

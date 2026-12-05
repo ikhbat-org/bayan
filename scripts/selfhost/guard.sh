@@ -1,7 +1,7 @@
 #!/bin/bash
 # guard.sh — run in a writer worktree before finishing. Prints GUARD PASS or GUARD FAIL + the items to fix.
 #   bash guard.sh --base <branch> --allow '<glob>[,<glob>…]' --filter '<word>[ <word>…]' [--task T<n>] [--mutate <file.byn>[,…]] [--spec <nnn>] [--scope-only]
-# --filter words are each a scripts/test.sh part (golden|bayan|parity|scripts|runtime), run as `scripts/test.sh --only <part>`, or a
+# --filter words are each a scripts/test.sh part (golden|bayan|parity|scripts|repo|runtime), run as `scripts/test.sh --only <part>`, or a
 # `<kind>/<Class>/` selector, run as `bayan test tests/cases --only <selector>` (BAYAN_EXE, else the stage-1 binary scripts/bootstrap-build.sh prints).
 # --spec picks the row of specs.tsv (default 010): its shared-state files are allowed in scope; --task names the task for the content checks;
 # --scope-only stops after check 1 and 2 (land.sh --check-scope).
@@ -68,7 +68,7 @@ fi
 if [ "$E" = 0 ]; then
   TX=0; CENV=(); [ -z "$COVER" ] || CENV=(BAYAN_COVERAGE="$COV" BAYAN_COVERAGE_FILES="$COVER"); : > "$LOG/test.txt"
   for w in $TFILTER; do
-    case $w in golden|bayan|parity|scripts|runtime) cmd=(bash "$PWD/scripts/test.sh" --only "$w");; *) cmd=("$BEXE" test tests/cases --only "$w");; esac
+    case $w in golden|bayan|parity|scripts|repo|runtime) cmd=(bash "$PWD/scripts/test.sh" --only "$w");; *) cmd=("$BEXE" test tests/cases --only "$w");; esac
     # the coverage report is written by the run itself (T29)
     env BAYAN_EXE="$BEXE" ${CENV[@]+"${CENV[@]}"} "${cmd[@]}" > "$LOG/test-word.txt" 2>&1; rc=$?
     { echo "== $w (exit $rc)"; cat "$LOG/test-word.txt"; } >> "$LOG/test.txt"

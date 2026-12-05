@@ -1,0 +1,15 @@
+error BYN2035: `Box` is exported by `shapes` and `sizes`
+  --> main.byn:5:10
+
+  5 │ i64 area(Box b) => 0
+    │          ^^^
+    │
+  help: write `shapes.Box` or `sizes.Box`
+
+error BYN2035: `Box` is exported by `shapes` and `sizes`
+  --> main.byn:6:9
+
+  6 │ let b = Box { side: 1 }
+    │         ^^^
+    │
+  help: write `shapes.Box` or `sizes.Box`

@@ -13,8 +13,6 @@
 
 import std.regex
 
-type Regex = regex.Regex
-
 union error BriefError {
     /// The message after `wave-brief: `.
     failed(string message)

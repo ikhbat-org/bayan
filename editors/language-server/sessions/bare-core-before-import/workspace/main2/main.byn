@@ -1,0 +1,5 @@
+import faults
+
+void run() {
+    let e: IoError
+}

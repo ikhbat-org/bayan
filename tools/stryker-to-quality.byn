@@ -4,11 +4,6 @@
 
 import std.json
 
-type JsonValue = json.JsonValue
-type JsonMember = json.JsonMember
-type JsonError = json.JsonError
-type Json = json.Json
-
 const filteredReason: string = "Removed by mutate filter"
 
 struct Counts {

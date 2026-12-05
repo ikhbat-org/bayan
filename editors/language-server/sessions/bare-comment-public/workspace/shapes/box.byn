@@ -1,0 +1,4 @@
+/// kept public
+struct Box {
+    i64 side
+}

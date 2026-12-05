@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Tests tests/tooling/mcp/replay.sh against a stub server, so no compiler is built: BAYAN_UPDATE=1 writes out.jsonl from the server's
+# stdout with the workspace path (as copied and as resolved) replaced by <root> and the duration that ends a `bayan test` summary,
+# and no other, by Ts; the server runs in a fresh copy of workspace/ (a link kept) with the flags in args and the stdin in.jsonl
+# gives, @long N and @crlf TEXT expanded; a replay then passes; an edited out.jsonl fails naming the session and its first differing
+# line; a server exiting non-zero fails; an unknown session exits 2.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+replay="$root/tests/tooling/mcp/replay.sh"
+# under $BAYAN_SCRATCH_DIR/bayan-scratch when set and absolute (the 020 recorder's scratch, so its link poisons no checkout directory; spec 020 T13a)
+case "${BAYAN_SCRATCH_DIR:-}" in /*) base="$BAYAN_SCRATCH_DIR/bayan-scratch" ;; *) base="$root/tmp" ;; esac
+mkdir -p "$base"; tmp="$(mktemp -d "$base/mcp-replay-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $1" >&2; exit 1; }
+case "${BAYAN_SCRATCH_DIR:-}" in /*) case "$tmp" in "$BAYAN_SCRATCH_DIR/bayan-scratch/"*) ;; *) fail "work dir $tmp is not under \$BAYAN_SCRATCH_DIR/bayan-scratch" ;; esac ;; *) case "$tmp" in "$root/tmp/"*) ;; *) fail "work dir $tmp is not under the checkout's tmp" ;; esac ;; esac
+
+# The stub prints its working directory and flags, then each line (its length when it is long), and ` cr` after it when it ended in
+# CR; a line `exit N` makes it exit N.
+cat > "$tmp/stub" <<'EOF'
+#!/usr/bin/env bash
+printf '{"cwd":"%s","real":"%s","args":"%s","link":"%s"}\n' "$PWD" "$(pwd -P)" "$*" "$(cat link 2>/dev/null)"
+while IFS= read -r l; do
+  case "$l" in (exit\ *) exit "${l#exit }" ;; esac
+  cr=; case "$l" in (*$'\r') cr=cr; l="${l%$'\r'}" ;; esac
+  if [ ${#l} -gt 100 ]; then printf "%s%s\n" "${#l}" "${cr:+ $cr}"; else printf "%s%s\n" "$l" "${cr:+ $cr}"; fi
+done
+EOF
+chmod +x "$tmp/stub"
+export BAYAN_MCP="$tmp/stub" BAYAN_EXE=/bin/false
+
+s="$tmp/sessions/one"
+mkdir -p "$s/workspace" "$tmp/outside"
+echo linked > "$tmp/outside/f"; ln -s "$tmp/outside/f" "$s/workspace/link"
+printf -- '--allow-write\n--root\n.\n' > "$s/args"
+# Then `bayan test` summaries as the text item (`\\n`) and structuredContent (`\n`) hold them, whose duration becomes Ts, and
+# durations elsewhere, which stay.
+printf '%s\n' '{"a":1}' '@long 2000' '@crlf {"b":2}' '"a\\n◆ 1 passed · 0.41s\\n"' '"◆ 0 passed · ✗ 1 failed · 0 pending · 12.07s\n"' \
+  '"took 1.25s\n◆ 1 passed"' '"x · 2.50s\n"' > "$s/in.jsonl"
+
+BAYAN_UPDATE=1 bash "$replay" "$s" 2> "$tmp/log" || fail "BAYAN_UPDATE=1 failed: $(cat "$tmp/log")"
+want='{"cwd":"<root>","real":"<root>","args":"--allow-write --root .","link":"linked"}
+{"a":1}
+2000
+{"b":2} cr
+"a\\n◆ 1 passed · Ts\\n"
+"◆ 0 passed · ✗ 1 failed · 0 pending · Ts\n"
+"took 1.25s\n◆ 1 passed"
+"x · 2.50s\n"'
+[ "$(cat "$s/out.jsonl")" = "$want" ] || fail "out.jsonl is not as expected: $(cat "$s/out.jsonl")"
+bash "$replay" "$s" 2> "$tmp/log" || fail "a replay of the written session failed: $(cat "$tmp/log")"
+grep -q 'sessions passed' "$tmp/log" || fail "a passing replay did not say so: $(cat "$tmp/log")"
+[ "$(cat "$s/workspace/link")" = linked ] && [ -L "$s/workspace/link" ] || fail "the session's own workspace was changed"
+
+sed -i.bak '3s/2000/1999/' "$s/out.jsonl"
+if bash "$replay" "$s" 2> "$tmp/log"; then fail "an edited out.jsonl passed"; fi
+grep -q 'one: differs at line 3' "$tmp/log" || fail "the mismatch did not name the session and line 3: $(cat "$tmp/log")"
+grep -q 'expected: 1999' "$tmp/log" && grep -q 'got:      2000' "$tmp/log" || fail "the mismatch did not show both lines: $(cat "$tmp/log")"
+
+printf '%s\n' '{}' 'exit 3' > "$s/in.jsonl"
+if bash "$replay" "$s" 2> "$tmp/log"; then fail "a server exiting 3 passed"; fi
+grep -q 'one: the server exited 3' "$tmp/log" || fail "a server exiting 3 was not reported: $(cat "$tmp/log")"
+
+set +e; bash "$replay" "$tmp/sessions/none" 2> /dev/null; code=$?; set -e
+[ $code = 2 ] || fail "an unknown session exited $code, not 2"
+echo "replay.test.sh: ok"

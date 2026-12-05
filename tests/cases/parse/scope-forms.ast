@@ -1,0 +1,34 @@
+CompilationUnit
+  Function work(CancelSource src, Duration d, Uptime t) -> void
+    Block
+      Scope
+        Block
+          Expr (spawn (call fetch 1))
+      Scope
+        Block
+          Expr (call step)
+      Scope limit: 4
+        Block
+          Let a = (spawn (call fetch 1))
+          Let b = (spawn (call fetch 2))
+          Expr (call print (+ (call (. a join)) (call (. b join))))
+      Scope limit: 2, timeout: d, until: t, policy: .collectAll, cancel: src
+        Block
+          For Let i in (.. 0 3)
+            Block
+              Expr (spawn (call fetch i))
+      Shield
+        Block
+          Expr (call flush)
+      Shield timeout: d
+        Block
+          Expr (call flush)
+      Scope
+        Block
+          Shield timeout: d
+            Block
+              Scope cancel: src
+                Block
+                  Return
+      Expr (call scope x)
+      Expr (call shield x)

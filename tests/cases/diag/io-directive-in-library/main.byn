@@ -1,0 +1,4 @@
+// A `#:io` in a file that is not the entry file reports BYN1084.
+import net
+
+print(net.answer())

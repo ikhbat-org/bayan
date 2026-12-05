@@ -1139,7 +1139,7 @@ List<L023Input> l023FlatGoldens() uses alloc, fs {
 /// One `bayan-check --many` over `dir`, whose `*.byn` inputs are `names` (sorted): empty when it exits 0 or 1 with no `panic:`, a header per
 /// input in order, no `span out of range` line and only `exit 1` lines; else the counterexample.
 string l023Many(string check, at string dir, by List<string> names, for string corpus)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     var failure = ""
     var args = List<string>()
     args.append("--many")
@@ -1191,7 +1191,7 @@ string l023Many(string check, at string dir, by List<string> names, for string c
 
 /// Writes `inputs` to the fresh directory `dir` and runs `l023Many` over it.
 string l023Corpus(string check, at string dir, by List<L023Input> inputs, for string corpus)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch return $"cannot create {dir}"
     var names = List<string>()

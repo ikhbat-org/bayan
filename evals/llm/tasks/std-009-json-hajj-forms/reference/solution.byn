@@ -2,7 +2,7 @@ import std.json
 
 /// The summary of the JSON document `doc`, or null when it is not one valid document.
 string? summary(string doc) {
-    var reader = json.JsonReader.over(doc)
+    var reader = JsonReader.over(doc)
     var depth = 0
     var deepest = 0
     var keys = 0

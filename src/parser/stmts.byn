@@ -29,7 +29,7 @@ Stmt parseBlock(ref Parser p, bool rejectPostfix = false) {
     var statements = List<Stmt>()
     while p.kind() != .closeBrace && !p.atEnd() {
         // Functions do not nest: a function header on a new line means this block was never closed.
-        break if p.current().hasNewlineBefore && isFunctionStart(ref p)
+        break if p.current().hasNewlineBefore && isFunctionStart(ref p) && !atSpawn(ref p)
         let before = p.pos
         let errors = p.syntaxErrors
         statements.append(parseStatement(ref p))
@@ -188,6 +188,7 @@ Stmt parseStatement(ref Parser p) {
                 attributes: takeStatementAttributes(ref p, at: start),
             }))
         case .identifier:
+            return parseScope(ref p, at: start) if isScopeStart(ref p)
             if p.peek(1) == .colon {
                 let label = nameOf(p.advance())
                 let _ = p.advance()
@@ -254,7 +255,7 @@ Stmt parseEmbedded(ref Parser p) => parseStatement(ref p)
 
 /// C#-style `T name = …` or `T name` at the end of its line.
 bool isLocalDeclarationStart(ref Parser p) {
-    return false if !isTypeNameToken(p.kind()) && p.kind() != .openParen
+    return false if !isTypeNameToken(p.kind()) && p.kind() != .openParen || atSpawn(ref p)
     let after = scanType(ref p, at: p.pos)
     return after > 0 && isName(p.kindAt(after)) && !p.lexed.tokens[after].hasNewlineBefore
         && (p.kindAt(after + 1) == .equals || endsBefore(ref p, at: after + 1))
@@ -649,6 +650,51 @@ i64 matchingClose(ref Parser p, at i64 open) {
         }
     }
     return p.count - 1
+}
+
+/// Whether `scope` or `shield` (contextual words, D6) starts a block here: a `{` on the same line, or a `( … )`
+/// whose `{` follows on the same line. `scope(x)` and a `scope` name stay what they were.
+bool isScopeStart(ref Parser p) {
+    return false if !atContextual(ref p, as: "scope") && !atContextual(ref p, as: "shield")
+    let next = p.peekToken(1)
+    return false if next.hasNewlineBefore
+    return true if next.kind == .openBrace
+    return false if next.kind != .openParen
+    let after = matchingClose(ref p, at: p.pos + 1) + 1
+    return after < p.count && p.kindAt(after) == .openBrace && !p.lexed.tokens[after].hasNewlineBefore
+}
+
+/// `scope { … }`, `scope(limit: n, …) { … }`, `shield { … }` or `shield(timeout: d) { … }`.
+Stmt parseScope(ref Parser p, at i64 start) {
+    let shield = p.textOf(p.advance()) == "shield"
+    var options = List<NamedArg>()
+    if p.accept(.openParen) {
+        while p.kind() != .closeParen && !p.atEnd() {
+            let argStart = p.current().start
+            let what = shield ? "a shield option such as `timeout`" : "a scope option such as `limit`"
+            let name = expectName(ref p, what: what)
+            let _ = p.expect(.colon)
+            let value = parseExpression(ref p)
+            options.append(NamedArg { span: p.spanFrom(argStart), name: name, value: move value })
+            break if !p.accept(.comma)
+        }
+        let _ = p.expect(.closeParen)
+    }
+    let body = parseBlock(ref p)
+    if shield {
+        return Stmt.shieldStmt(Owned(ShieldStmt {
+            span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
+            options: move options,
+            body: move body,
+            attributes: takeStatementAttributes(ref p, at: start),
+        }))
+    }
+    return Stmt.scopeStmt(Owned(ScopeStmt {
+        span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
+        options: move options,
+        body: move body,
+        attributes: takeStatementAttributes(ref p, at: start),
+    }))
 }
 
 /// A condition without parentheses: a `{` at its top level opens the body, not a struct literal (spec §7.2).
@@ -1098,6 +1144,8 @@ public TextSpan stmtSpan(in Stmt s) => s switch {
     .deferStmt(let n)    => n.value.span,
     .assertStmt(let n)   => n.value.span,
     .contextStmt(let n)  => n.value.span,
+    .scopeStmt(let n)    => n.value.span,
+    .shieldStmt(let n)   => n.value.span,
     .emptyStmt(let n)    => n.value.span,
     .errorStmt(let n)    => n.value.span,
     .none                => TextSpan { start: 0, length: 0 },

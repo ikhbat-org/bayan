@@ -549,6 +549,10 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
             sb.append("(move ")
             dumpExpr(in n.value.operand, from: ref p, to: ref sb)
             sb.append(")")
+        case .spawnExpr(let n):
+            sb.append("(spawn ")
+            dumpExpr(in n.value.operand, from: ref p, to: ref sb)
+            sb.append(")")
         case .catchExpr(let n):
             sb.append("(catch ")
             dumpExpr(in n.value.operand, from: ref p, to: ref sb)

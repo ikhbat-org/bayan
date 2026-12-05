@@ -3,6 +3,8 @@ obj/
 tmp/
 # `bayan test <cases dir>` writes out/test/results.json under the current directory (spec 019 T8)
 /out/
+# `bayan test tools/mcp` writes the same under the package (plan 021 T4)
+/tools/mcp/out/
 .worktrees/
 *.user
 .vs/

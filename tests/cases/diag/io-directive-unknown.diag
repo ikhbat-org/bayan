@@ -1,0 +1,6 @@
+error BYN1083: `#:io threads` is not an `Io` choice; write `evented` or `blocking`
+
+  1 │ #:io threads
+    │ ^^^^^^^^^^^^ not an `Io` choice
+    │
+  help: write `#:io evented` or `#:io blocking`

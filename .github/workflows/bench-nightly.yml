@@ -5,6 +5,9 @@
 # it and only a dispatch with rebaseline=true replaces it (a per-run baseline would let small regressions add up). The
 # schedule fires only from the default branch (main), so the nightly starts once this file is on main; dispatch from main
 # too, since cache entries saved on dev are not visible to runs on main. A baseline unused for 7 days expires.
+# The second job (plan 025) runs bench/baseline.sh on Linux and gates its TSV with `bench/baseline.sh --diff` against the
+# stored one (fails on alloc_calls, alloc_bytes or text_bytes more than 5% higher, strace_io_syscalls more than 10%), with
+# the same fixed-baseline, rebaseline and skip rules in its own cache entry.
 name: bench-nightly
 
 on:
@@ -110,5 +113,64 @@ jobs:
             tmp/bench-out/
             tmp/bench-table.txt
             tmp/bench-ratios.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
+  baseline:
+    name: baseline ubuntu-latest
+    runs-on: ubuntu-latest
+    # Bootstrap build, self-hosted build and rebuild, then the release, counter and counted compiler builds.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout dev
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" dev
+          git checkout -q --detach FETCH_HEAD
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      # The last good run's state (baseline.tsv and sha.txt), as the bench job keeps its ratios.
+      - name: Restore the last state
+        uses: actions/cache@v4
+        with:
+          path: tmp/baseline-state
+          key: bench-baseline-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bench-baseline-${{ runner.os }}-
+      - name: Skip when dev has not moved
+        shell: bash
+        run: |
+          if [ -f tmp/baseline-state/sha.txt ] && [ "$(cat tmp/baseline-state/sha.txt)" = "$SHA" ]; then
+            echo "no new commits: dev is still at $SHA"
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      # cc comes from the runner image; strace is used when the image has it, else its columns are NA.
+      - name: Baseline
+        if: env.SKIP != '1'
+        shell: bash
+        run: |
+          command -v strace >/dev/null 2>&1 || echo "no strace on this runner: strace columns NA"
+          bash bench/baseline.sh
+      - name: Gate on the baseline
+        if: env.SKIP != '1'
+        shell: bash
+        run: |
+          new="bench/results/$COMMIT-baseline.tsv"
+          mkdir -p tmp/baseline-state
+          if [ -f tmp/baseline-state/baseline.tsv ] && [ "${{ inputs.rebaseline }}" != "true" ]; then
+            bash bench/baseline.sh --diff tmp/baseline-state/baseline.tsv "$new"
+          else
+            echo "first run on this OS or rebaseline: nothing to compare, storing"
+            cp "$new" tmp/baseline-state/baseline.tsv
+          fi
+          echo "$SHA" > tmp/baseline-state/sha.txt
+      - name: Upload the results
+        if: always() && env.SKIP != '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-${{ runner.os }}-${{ github.run_id }}
+          path: |
+            bench/results/${{ env.COMMIT }}-baseline.tsv
+            bench/results/${{ env.COMMIT }}-baseline.txt
           retention-days: 14
           if-no-files-found: ignore

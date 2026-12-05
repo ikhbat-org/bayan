@@ -1,0 +1,93 @@
+// 027 T10, T12, T13, T14: `scope`, `shield`, `spawn` and `defer canceling` parse as words only where D6 lets them,
+// and stay names or calls everywhere else.
+
+import lexer
+
+/// The kind of expression `e` is, by name.
+string t027pExprKind(Expr e) {
+    switch e {
+        case .spawnExpr(_):
+            return "spawn"
+        case .callExpr(_):
+            return "call"
+        case .nameExpr(_):
+            return "name"
+        case .memberExpr(_):
+            return "member"
+        default:
+            return "other"
+    }
+}
+
+/// The first statement of `text`, by kind; an expression statement or `return` adds its expression's kind and a
+/// `defer` its `DeferKind`.
+string t027pStmt(string text) uses alloc {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: move bytes), by: Keywords.build()))
+    let s = parseStatement(ref p)
+    switch s {
+        case .scopeStmt(let n):
+            return $"scope {n.value.options.length}"
+        case .shieldStmt(let n):
+            return $"shield {n.value.options.length}"
+        case .exprStmt(let n):
+            return $"expr {t027pExprKind(n.value.expr)}"
+        case .returnStmt(let n):
+            return $"return {t027pExprKind(n.value.value)}"
+        case .deferStmt(let n):
+            return $"defer {n.value.kind}"
+        case .localDecl(_):
+            return "local"
+        case .assignStmt(_):
+            return "assign"
+        default:
+            return "other"
+    }
+}
+
+test "parser 027: `scope` and `shield` start a block before `{` and `( … ) {`" {
+    assert t027pStmt("scope { step() }") == "scope 0"
+    assert t027pStmt("scope() { step() }") == "scope 0"
+    assert t027pStmt("scope(limit: 4) { step() }") == "scope 1"
+    assert t027pStmt("scope(limit: 2, timeout: d, cancel: src) {\n    step()\n}") == "scope 3"
+    assert t027pStmt("shield { flush() }") == "shield 0"
+    assert t027pStmt("shield(timeout: d) { flush() }") == "shield 1"
+}
+
+test "parser 027: `scope(x)` and `shield(x)` stay call statements" {
+    assert t027pStmt("scope(x)") == "expr call"
+    assert t027pStmt("shield(x)") == "expr call"
+    assert t027pStmt("scope(x)\n{ step() }") == "expr call"
+    assert t027pStmt("scope\n{ step() }") == "expr name"
+}
+
+test "parser 027: `spawn` before a name on the same line is a spawn expression" {
+    assert t027pStmt("spawn fetch(1)") == "expr spawn"
+    assert t027pStmt("spawn s.load(id: 3)") == "expr spawn"
+    assert t027pStmt("return spawn fetch(2)") == "return spawn"
+}
+
+test "parser 027: `return spawn` then a newline returns an identifier" {
+    assert t027pStmt("return spawn\nfetch(2)") == "return name"
+}
+
+test "parser 027: names `scope`, `spawn` and `shield` parse as before" {
+    assert t027pStmt("let spawn = 1") == "local"
+    assert t027pStmt("scope = 1") == "assign"
+    assert t027pStmt("shield.flush()") == "expr call"
+    assert t027pStmt("spawn(1)") == "expr call"
+    assert t027pStmt("spawn.run()") == "expr call"
+    assert t027pStmt("return spawn(1)") == "return call"
+    assert t027pStmt("return spawn - 1") == "return other"
+}
+
+test "parser 027: `canceling` after `defer` is a word only when a statement follows" {
+    assert t027pStmt("defer canceling rollback()") == "defer canceling"
+    assert t027pStmt("defer canceling { log(\"x\") }") == "defer canceling"
+    assert t027pStmt("defer failing cleanup()") == "defer failing"
+    assert t027pStmt("defer canceling()") == "defer always"
+    assert t027pStmt("defer canceling.flush()") == "defer always"
+}

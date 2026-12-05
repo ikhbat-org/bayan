@@ -1,0 +1,6 @@
+// Plan 027: a type that is not `public` does not come in bare, so `Secret` is unknown here rather than not visible.
+import vault
+
+let o = Open { n: 1 }
+i64 read(Secret s) => 0
+let s = Secret { n: 1 }

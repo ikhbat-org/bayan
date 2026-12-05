@@ -305,7 +305,14 @@ string t8RenderAllBy(
         bags: List<semantics.DiagBag>(),
     }
     c.files.append(
-        T8SourceFile { path: file, displayPath: file, text: move text, unit: move unit, imports: Map<string, i64>() },
+        T8SourceFile {
+            path: file,
+            displayPath: file,
+            text: move text,
+            unit: move unit,
+            imports: Map<string, i64>(),
+            plainImports: List<string>(),
+        },
     )
     var diags = List<T8Diag>()
     for d in diagnostics {
@@ -350,6 +357,7 @@ string t8RenderManifest(string path, from in List<T8Diag> diagnostics) uses allo
             unit: move unit,
             imports: Map<string,
             i64>(),
+            plainImports: List<string>(),
         },
     )
     var diags = List<T8Diag>()

@@ -11,8 +11,6 @@
 import std.fs
 import std.path
 
-type Glob = path.Glob
-
 union error PlanError {
     failed(string message)
 }

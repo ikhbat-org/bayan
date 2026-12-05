@@ -1,0 +1,5 @@
+405803 symlink("y", "tmp/t020-vlink/x") = 0
+405803 symlink("x", "tmp/t020-vlink/y") = 0
+405803 openat(AT_FDCWD, "tmp/t020-vlink/y/f", O_RDONLY) = -1 ELOOP (Too many levels of symbolic links)
+405803 newfstatat(AT_FDCWD, "tmp/t020-vlink/x", {st_mode=S_IFREG|0644, st_size=4, ...}, 0) = 0
+405803 +++ exited with 0 +++

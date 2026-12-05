@@ -1,0 +1,24 @@
+// Plan 027: a bare imported error set builds its cases and matches them in patterns, and a bare imported generic union
+// names its cases without type arguments, as a type of the file's own module does.
+import options
+import std.regex
+
+RegexError make(i64 at) => RegexError.tooLarge(offset: at)
+
+string describe(RegexError e) {
+    switch e {
+        case RegexError.syntax(let m, let o): return $"syntax {o}"
+        case RegexError.unsupported(let m, let o): return $"unsupported {o}"
+        case RegexError.tooLarge(let o): return $"tooLarge {o}"
+    }
+}
+
+string show(Option2<i64> o) {
+    switch o {
+        case Option2.some(let v): return $"some {v}"
+        default: return "none"
+    }
+}
+
+print(describe(make(3)))
+print(show(Option2<i64>.some(4)))

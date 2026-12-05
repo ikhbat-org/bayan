@@ -6,7 +6,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    let time = regex.Regex.parse("\\b[0-9]{2}:[0-9]{2}\\b") catch {
+    let time = Regex.parse("\\b[0-9]{2}:[0-9]{2}\\b") catch {
         print("bad pattern", to: .stderr)
         return
     }

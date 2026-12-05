@@ -4,11 +4,6 @@
 
 import std.json
 
-type JsonValue = json.JsonValue
-type JsonMember = json.JsonMember
-type JsonError = json.JsonError
-type Json = json.Json
-
 /// The string value of the last member named `key` in `members`, or null.
 string? textMember(ReadOnlySpan<JsonMember> members, for string key) {
     var i = members.length - 1

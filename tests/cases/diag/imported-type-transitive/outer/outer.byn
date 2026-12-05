@@ -1,0 +1,5 @@
+import std.regex
+
+public struct Wrapper {
+    public i64 n
+}

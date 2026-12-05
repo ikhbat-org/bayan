@@ -1,0 +1,5 @@
+error BYN2833: `Rt.Internal.executablePath` is internal to the compiler; only the package `bayan`
+can call it
+
+  2 │     let path = Rt.Internal.executablePath()
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^

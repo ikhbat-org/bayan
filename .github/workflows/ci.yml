@@ -121,7 +121,7 @@ jobs:
         env:
           BAYAN_CC_TIMEOUT_S: 1800
           BAYAN_TEST_TIMEOUT_MS: 300000
-          TEST_ARGS: ${{ matrix.part == 'other' && '--skip golden' || matrix.part == 'slow' && '--only scripts' || format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
+          TEST_ARGS: ${{ matrix.part == 'other' && '--skip golden' || matrix.part == 'slow' && '--skip golden --skip bayan --skip parity --skip runtime' || format('--only golden --shard {0}/{1}', matrix.part, matrix.shards) }}
           SCRIPT_TESTS_GROUPS: ${{ matrix.part == 'slow' && 'slow' || matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}
         run: bash scripts/test.sh $TEST_ARGS
       # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job

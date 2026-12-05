@@ -10,7 +10,7 @@
 #   questions  every Question number the branch adds is new to docs/bayan-questions.md (the branch's and the base's) and inside the task's
 #              range (its task line, else $BAYAN_QRANGES or <main checkout>/tmp/q-ranges.tsv, written by wave-brief)
 #   tests      the words of test-map.tsv (the smoke set always, a row when the branch changes a file its glob matches) pass, each running at least
-#              one test: a word is a scripts/test.sh part (golden|bayan|parity|scripts|runtime), run as `scripts/test.sh --only <part>`, or a
+#              one test: a word is a scripts/test.sh part (golden|bayan|parity|scripts|repo|runtime), run as `scripts/test.sh --only <part>`, or a
 #              `<kind>/<Class>/` selector, run as `bayan test tests/cases --only <word>` (BAYAN_EXE, else the stage-1 binary scripts/bootstrap-build.sh
 #              prints); plan-strings-check passes (scripts/bayan-tool.sh), skipped when the tree has no csharp/ (retired by spec 019b)
 #   wp1        tmp/wp1/<sha>.out (wp1-test.sh) exists for the branch's HEAD, ends in `exit 0`, holds `test: all passed`, and the part of every word above
@@ -166,8 +166,8 @@ while IFS=$'\t' read -r glob cls; do
 done < "$HERE/test-map.tsv"
 CLASSES=($(printf '%s\n' "${CLASSES[@]}" | awk '!seen[$0]++'))
 # a word's scripts/test.sh part: itself, or golden for a selector; the parts wp1 must have run (parity and scripts are skipped on Windows)
-part_of() { case $1 in golden|bayan|parity|scripts|runtime) echo "$1";; *) echo golden;; esac; }
-NEED=(); for c in "${CLASSES[@]}"; do p=$(part_of "$c"); case $p in parity|scripts) ;; *) NEED+=("$p");; esac; done
+part_of() { case $1 in golden|bayan|parity|scripts|repo|runtime) echo "$1";; *) echo golden;; esac; }
+NEED=(); for c in "${CLASSES[@]}"; do p=$(part_of "$c"); case $p in parity|scripts|repo) ;; *) NEED+=("$p");; esac; done
 NEED=($(printf '%s\n' "${NEED[@]+"${NEED[@]}"}" | awk 'NF && !seen[$0]++'))
 # the wp1 command: wp1-test.sh takes one part, so one run per needed part, in sequence (bayan when none is needed: any run records)
 RUN=""; for p in "${NEED[@]+"${NEED[@]}"}"; do RUN="${RUN:+$RUN && }bash scripts/selfhost/wp1-test.sh $BR $p"; done

@@ -1,0 +1,11 @@
+405802 symlink("../../notes", "tmp/t020-vlink/d") = 0
+405802 openat(AT_FDCWD, "tmp/t020-vlink/d/rel.md", O_RDONLY) = 3
+405802 close(3) = 0
+405802 symlink("b", "tmp/t020-vlink/a") = 0
+405802 symlink("../../notes/chain.md", "tmp/t020-vlink/b") = 0
+405802 openat(AT_FDCWD, "tmp/t020-vlink/a", O_RDONLY) = 3
+405802 close(3) = 0
+405802 unlink("tmp/t020-vlink/a") = 0
+405802 unlink("tmp/t020-vlink/b") = 0
+405802 unlink("tmp/t020-vlink/d") = 0
+405802 +++ exited with 0 +++

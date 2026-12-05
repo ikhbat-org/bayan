@@ -116,3 +116,16 @@ test "parser t3: recovery and line structure" {
             """
     assert sb.finish() == expected
 }
+
+// Spec 027 D6: a report at `async` or `await` is BYN1081; another reserved word keeps the lexer's BYN0012.
+test "parser: async and await report BYN1081" {
+    var a = t3ParserOf("let async = 1")
+    let _ = parseStatement(ref a)
+    var b = t3ParserOf("await f()")
+    let _ = parseStatement(ref b)
+    var c = t3ParserOf("let actor = 1")
+    let _ = parseStatement(ref c)
+    assert t3Diags(ref a) == " [BYN1081 4+5 `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    assert t3Diags(ref b) == " [BYN1081 0+5 `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    assert t3Diags(ref c) == " [BYN0012 4+5 `actor` is reserved and cannot be used as an identifier]"
+}

@@ -11,8 +11,8 @@ struct T9PathFix {
     T8Fix  fix
 }
 
-/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`; overlapping fixes wait for the next
-/// pass, up to `d.maxPasses`. It does not run the formatter.
+/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`, and of BYN1085 where it is on;
+/// overlapping fixes wait for the next pass, up to `d.maxPasses`. It does not run the formatter.
 // FixCommand.cs: Run
 i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, fs, random {
     let args = t2Rest(in kept)
@@ -218,9 +218,11 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
         break if errors == 0
     }
     var fixes = List<T9PathFix>()
+    // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
+    let qualify = semantics.importsQualifiedNear(dir) != .none
     if (best is { } found) {
         for lint in found.styleLints {
-            if lint.hasFix {
+            if lint.hasFix && (qualify || lint.code != "BYN1085") {
                 fixes.append(
                     T9PathFix {
                         path: found.files[lint.file].path,

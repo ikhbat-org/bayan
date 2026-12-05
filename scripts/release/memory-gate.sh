@@ -4,6 +4,9 @@
 # .github/workflows/editor-gate.yml on every push to dev and by release.yml before a release: no manual step.
 # Every command in the doc's *Release gate* block runs here; memory-gate.test.sh fails when the two drift apart.
 # Exit 0 only when all of them pass; every failing command is named.
+# Steps: the bayan-lsp bound blocks; the driver's `bound: ` blocks; the T12 inputs-hash cases; the pinned-bayan cache test; the
+# result-store (R22) blocks; the bayan-mcp bound (tests/tooling/mcp/bound.sh, the server built and run with BAYAN_EXE: 2,000
+# requests under its peak RSS bound); the golden runner bound.
 # BAYAN_EXE  the self-hosted driver the golden runner bound runs; unset, the gate builds src/driver with the pinned bayan
 #            (PINNED_BAYAN_REF, default HEAD: the commit being released) into tmp/memory-gate/.
 # The golden runner bound samples shard 1/12 of tests/cases (BAYAN_GOLDEN_BOUND_SHARD) with a 30 minute BAYAN_TEST_TIMEOUT_MS:
@@ -60,6 +63,8 @@ run bash scripts/pinned-bayan.test.sh
 run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
 # The four result-store bound blocks of spec 020 run on every host: fewer than four passing means one did not run.
 grep -qE '(^|[^0-9])4 passed' "$log" || failed+=("the result-store (R22) blocks did not all pass")
+# The bayan-mcp bound builds the server with BAYAN_EXE and runs it; a non-zero exit is named by run (failed+=).
+run bash tests/tooling/mcp/bound.sh
 run env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 # The block is pending only on Windows (no sh or ps); anywhere else pending, or a title that selects nothing, means it did
 # not run, which must not pass. A block that ran and failed is named once, by run.

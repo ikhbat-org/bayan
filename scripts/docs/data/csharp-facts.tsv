@@ -10,6 +10,7 @@ severity	BYN1077	Note
 severity	BYN1078	Note
 severity	BYN1079	Note
 severity	BYN1080	Note
+severity	BYN1085	Note
 retired	BYN1030	(design round 3 §28): the C# primitive names are accepted in type positions and `bayan format` respells them per `style.primitives`. Never reuse it.
 retired	BYN1032	(design round 3 §5): `if !x {}` and `if not x {}` are both accepted and nothing rewrites them. Never reuse it.
 retired	BYN1049	before it was raised: a round-3 draft gave `unless not` this code, which BYN1007 covers (and an earlier draft used it for a return-type order check, now covered by BYN1043 `TypeNameOrder`). Never reuse it.
