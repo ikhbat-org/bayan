@@ -1,5 +1,7 @@
 # How Bayān moves from idea to release
 
+Snapshot: 2026-12-05; updated when the process changes. Current text: this file
+
 The process as it runs on 2026-12-05. Rules behind each step are in `docs/bayan-contributing.md` and `docs/RELEASING.md`;
 this page shows how they fit together. Proposed changes: `docs/design/2026-12-05-dev-process-review.md`.
 
