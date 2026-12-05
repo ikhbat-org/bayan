@@ -925,7 +925,12 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
             }
+            let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)
+            // The handler never completes normally (§8, BYN2611): no enclosing call runs after its changes (L072).
+            while r.changes.length > mark {
+                let _ = r.changes.removeLast()
+            }
             return unionBorrow(in operand, by: in handled)
         case .lambda:
             // A lambda borrows what its captures borrow, and its captures live in this frame,
