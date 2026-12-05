@@ -63,26 +63,27 @@ test "pool: the report of --jobs 4 equals that of --jobs 1, over pass, fail, pen
     assert(four.stderr == one.stderr)
 }
 
-// 029 R2: default stays 1 until R7-R9 land
-test "pool: without --jobs the blocks run one at a time in this process, --jobs N still pools, and the CPU default is capped at 8" {
+test "pool: without --jobs the blocks pool at min(cpuCount, 8), --jobs N still pools, and the CPU default is capped at 8" {
+    assert(cpuWorkers(32) == 8 && cpuWorkers(9) == 8 && cpuWorkers(8) == 8 && cpuWorkers(4) == 4 && cpuWorkers(1) == 1)
     var o = T11Options { path: "." }
-    assert(testWorkers(in o, for: 100) == 0)
-    let cpus = testWorkers(in o, for: 100, cpuDefault: true)
-    assert(cpus == (Target.os == "windows" ? 0 : cpus) && cpus <= 8 && (Target.os == "windows" || cpus >= 1))
+    let cpus = testWorkers(in o, for: 100)
+    assert(cpus == (Target.os == "windows" ? 0 : cpuWorkers(i64(Rt.Internal.cpuCount()))))
+    assert(Target.os == "windows" || (cpus >= 1 && cpus <= 8))
+    assert(testWorkers(in o, for: 2) <= 2)
     o.jobs = 3
     assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 3))
     assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
     assert(testWorkers(in o, for: 0) == 0)
     let help = commandHelp("test") ?? ""
-    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: 1 (one at a time)\n                       for test blocks, 4"))
+    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: the CPU count (at most 8)\n                       for test blocks, 4"))
 }
 
 test "pool: a run nested in a pool's worker stays serial whatever the default, keeps an explicit --jobs, and workers get BAYAN_TEST_WORKER" {
     assert(testNestedOf("0") && testNestedOf("") && !testNestedOf(null))
     var o = T11Options { path: "." }
-    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == 0)
+    assert(testWorkers(in o, for: 100, nested: true) == 0)
     o.jobs = 2
-    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == (Target.os == "windows" ? 0 : 2))
+    assert(testWorkers(in o, for: 100, nested: true) == (Target.os == "windows" ? 0 : 2))
     if Target.os == "windows" {
         todo("the pool runs through `sh`")
     }
