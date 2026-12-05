@@ -262,6 +262,41 @@ test "pool: @serial blocks run alone after the pool, one at a time in source ord
     assert(all[6..10].joined(by: "\n") == "start 1\nend 1\nstart 3\nend 3")
 }
 
+// spec 029 T11 (R8): the `@serial` mark of a real block reaches the pool: `bayan test --jobs 3` runs the marked blocks last, one at a time
+test "pool: bayan test --jobs runs the @serial blocks after the others, one at a time in source order" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    let dir = poolTestDir("serial-run")
+    let log = Path.combine(dir, "log")
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/serial\", version: \"0.1.0\" }\n")
+    var source = StrBuf()
+    source.append($"const logPath: string = \"{log}\"\n")
+    source.append("void span(string name) uses alloc, process {\n    let _ = Io.run(\"sh\", [\"-c\", $\"echo start {name} >>'{logPath}'; sleep 0.2; echo end {name} >>'{logPath}'\"]) catch panic(\"sh\")\n}\n")
+    source.append("test \"p1\" { span(\"p1\") }\n@serial because \"shared\"\ntest \"s1\" { span(\"s1\") }\ntest \"p2\" { span(\"p2\") }\n")
+    source.append("@serial\ntest \"s2\" { span(\"s2\") }\ntest \"p3\" { span(\"p3\") }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: source.finish())
+    var args = List<string>()
+    for a in ["test", "--jobs", "3"] {
+        args.append(a)
+    }
+    let outcome = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let lines = (Io.readText(log) catch "").trimmed(from: .end)
+    deleteWorkDir(dir)
+    assert(failure == "" && outcome.exitCode == 0)
+    var all = List<string>()
+    for line in lines.parts(by: "\n") {
+        all.append(line)
+    }
+    assert(all.length == 10)
+    for line in all[0..6] {
+        assert(line.endsWith(" p1") || line.endsWith(" p2") || line.endsWith(" p3"))
+    }
+    assert(all[6..10].joined(by: "\n") == "start s1\nend s1\nstart s2\nend s2")
+}
+
 test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
     var o = T11Options { path: "." }
     assert(testJobsWarning(in o) is null)
