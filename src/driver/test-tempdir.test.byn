@@ -104,3 +104,155 @@ test "Env.get: BAYAN_TEST_RUN_ID is never found (in any ASCII case on Windows); 
     // on Windows the lower-case name reads the one variable, which stays hidden
     assert(o.stdout == $"absent\n{Target.os == "windows" ? "absent" : "7"}\n9\n")
 }
+
+// spec 029 T12b (R7): the driver half, through `bayan test` and `bayan test --mutate` of a package.
+
+/// Writes the package `local/tempdir` with `source` in `dir`.
+void tempDirPackage(string dir, as string source) uses alloc, fs {
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/tempdir\", version: \"0.1.0\" }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: source)
+}
+
+/// The entries of `dir`/tmp, sorted, each `test-<run id>` read as `test-N`.
+string tempDirEntries(string dir) uses alloc, fs {
+    var names = Io.listDir(Path.combine(dir, "tmp")) catch List<string>()
+    names.sort()
+    var shown = List<string>()
+    for name in names {
+        if (testRunOfEntry(name) is { } id) {
+            shown.append(name.replaced($"test-{id}-", by: "test-N-"))
+        } else if name.startsWith("test-") && name.endsWith(".lock") && testAllDigits(name[5..name.length - 5]) {
+            shown.append("test-N.lock")
+        } else {
+            shown.append(name)
+        }
+    }
+    return shown.joined(by: " ")
+}
+
+const tempDirTwoBlocks: string = """
+    test "first" {
+        let p = Path.combine(Test.tempDir(), "a.txt")
+        assert(!Fs.fileExists(p))
+        Io.writeFile(p, "first".bytes) catch { panic("cannot write") }
+        assert((Io.readText(p) catch "") == "first")
+        print(Test.tempDir())
+    }
+
+    test "second" {
+        let p = Path.combine(Test.tempDir(), "a.txt")
+        assert(!Fs.fileExists(p))
+        Io.writeFile(p, "second".bytes) catch { panic("cannot write") }
+        assert((Io.readText(p) catch "") == "second")
+        print(Test.tempDir())
+    }
+
+    """
+
+test "bayan test: each block gets the run's own id over the caller's, and two blocks writing a.txt in one --jobs 4 run never collide" {
+    let dir = poolTestDir("tempdir-driver")
+    tempDirPackage(dir, as: tempDirTwoBlocks)
+    var failure = ""
+    var env = goldenEnv()
+    env["BAYAN_TEST_RUN_ID"] = "999"
+    let args: List<string> = ["test", "-v", "--jobs", "4"]
+    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let left = tempDirEntries(dir)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(o.exitCode == 0)
+    var paths = List<string>()
+    for line in goldenLf(o.stdout).parts(by: "\n") {
+        let at = goldenOffset(line, for: "tmp/test-")
+        if at >= 0 {
+            paths.append(line[at..line.length])
+        }
+    }
+    assert(paths.length == 2)
+    // `tmp/test-<pid><ms>-<n>/`: the driver's id, at least a digit of process id and 13 of milliseconds, not the caller's 999
+    let id = testRunOfEntry(paths[0][4..paths[0].length - 1]) ?? ""
+    assert(id.length >= 14 && id != "999")
+    assert(paths[0] == $"tmp/test-{id}-0/" && paths[1] == $"tmp/test-{id}-1/")
+    // both passed: their directories and the run's lock are gone
+    assert(left == "")
+}
+
+const tempDirRunsSource: string = """
+    test "fails" {
+        Io.writeFile(Path.combine(Test.tempDir(), "a.txt"), "kept".bytes) catch { panic("cannot write") }
+        assert(false)
+    }
+
+    test "waits" {
+        Io.writeFile(Path.combine(Test.tempDir(), "a.txt"), "live".bytes) catch { panic("cannot write") }
+        let _ = Io.run("sh", ["-c", "i=0; while [ ! -e go ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done"]) catch { panic("cannot run sh") }
+        assert(Fs.fileExists("go"))
+    }
+
+    test "quick" {
+        assert(true)
+    }
+
+    """
+
+/// Four runs of `tempDirRunsSource` by `$1`, the driver: a failing run, a run waiting on `go` in the background, a run while it waits,
+/// then `go`. Each `list<n>` line is `tmp/`'s entries after a step, each `test-<run id>` (two digits or more) read as `test-N`, then
+/// sorted bytewise, so the order does not depend on the run id (block 0 fails, 1 waits).
+const tempDirRunsScript: string = "list() { printf '%s:' \"$1\"; for e in $(ls tmp | sed -E 's/^test-[0-9][0-9]+([-.])/test-N\\1/' | LC_ALL=C sort); do printf ' %s' \"$e\"; done; echo; }; \"$1\" test --only fails >out1 2>&1; list list1; (\"$1\" test --only waits >out2 2>&1; : >done2) & i=0; while ! ls tmp | grep -q -- '-1$' && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list2; \"$1\" test --only quick >out3 2>&1; list list3; : >go; i=0; while [ ! -e done2 ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list4"
+
+test "bayan test: a failed block's directory stays until the next run, which removes a dead run's directories and keeps a live run's" {
+    if Target.os == "windows" {
+        todo("no `sh` to overlap two runs, and no lock holds on Windows: nothing of another run's is removed there")
+    }
+    let dir = poolTestDir("tempdir-runs")
+    tempDirPackage(dir, as: tempDirRunsSource)
+    // a dead run's directory with no lock file beside it, and a lone lock file, which stays (its run may be about to lock it)
+    goldenWrite(dir, for: "tmp/test-5-0/x", as: "x")
+    goldenWrite(dir, for: "tmp/test-6.lock", as: "")
+    if Rt.Internal.tryLockFile(Path.combine(dir, "probe.lock")) is null {
+        deleteWorkDir(dir)
+        todo("file locks do not hold on this file system: nothing of another run's is removed")
+    }
+    var failure = ""
+    let args: List<string> = ["-c", tempDirRunsScript, "sh", goldenExe(through: ref failure)]
+    let o = goldenChild("sh", by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let kept = Io.readText(Path.combine(dir, "out1")) catch ""
+    deleteWorkDir(dir)
+    assert(failure == "" && o.exitCode == 0)
+    assert(kept.contains("1 failed"))
+    // run 1 failed: its block 0 directory and lock stay; the dead test-5 directory is gone
+    // run 2, waiting: run 1's directory went when it started
+    // run 3: run 2 is live, so its directory and lock stay; run 3's own lock is gone
+    // run 2 passed: nothing is left but the lone lock
+    assert(goldenLf(o.stdout) == "list1: test-6.lock test-N-0 test-N.lock\nlist2: test-6.lock test-N-1 test-N.lock\nlist3: test-6.lock test-N-1 test-N.lock\nlist4: test-6.lock\n")
+}
+
+const tempDirMutateSource: string = """
+    i64 twice(i64 n) => n + n
+
+    test "twice" {
+        let p = Path.combine(Test.tempDir(), "a.txt")
+        assert(!Fs.fileExists(p))
+        Io.writeFile(p, "x".bytes) catch { panic("cannot write") }
+        assert(twice(2) == 4)
+    }
+
+    """
+
+test "bayan test --mutate: each run of a block gets the run id and a fresh Test.tempDir()" {
+    let dir = poolTestDir("tempdir-mutate")
+    tempDirPackage(dir, as: tempDirMutateSource)
+    var failure = ""
+    var env = goldenEnv()
+    env["BAYAN_TEST_RUN_ID"] = "999"
+    let args: List<string> = ["test", "--mutate"]
+    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let left = tempDirEntries(dir)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(o.exitCode == 0)
+    // the unmutated run passed (no `does not pass unmutated`) and a mutant run started from an empty directory, so it was killed by the sum
+    assert(o.stderr == "")
+    assert(goldenLf(o.stdout).contains("\n1 killed, 0 survived, 0 timeout, 0 not reached, 0 marked, 0 not emitted\n"))
+    assert(left == "")
+}

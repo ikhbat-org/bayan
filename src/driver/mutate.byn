@@ -119,7 +119,11 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     for i in 0..program.tests.length {
         tests.append(i)
     }
-    let result = mutationRun(executable, by: in schema, for: in tests, through: work, as: testTimeout())
+    // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
+    let runId = testRunId()
+    testRunStart(runId)
+    let result = mutationRun(executable, by: in schema, for: in tests, through: work, as: testTimeout(), runId: runId)
+    testRunEnd(runId)
     for t in result.excluded {
         Io.stderr.write($"test {compiled.tests[program.tests[t]].title} does not pass unmutated; left out\n")
     }
@@ -509,13 +513,14 @@ string shellQuote(string text) uses alloc {
 }
 
 /// MutationRunner.cs:31 `Run`: each test once unmutated (mutant 0) with its reach file, then every site against the tests that
-/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout.
+/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout. A `runId` goes to every run (`t13Exec`).
 MutationResult mutationRun(
     string executable,
     by in emitter.Schema schema,
     for in List<i64> tests,
     through string workDir,
-    as i64 baselineMs
+    as i64 baselineMs,
+    string? runId = null
 ) uses alloc, clock, console, fs, process {
     var processes: i64 = 0
     var time: Map<i64, i64> = []
@@ -524,7 +529,7 @@ MutationResult mutationRun(
     for t in tests {
         let path = Path.combine(workDir, $"reach.{t}")
         t9DeleteFile(path)
-        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs)
+        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs, runId: runId)
         processes += 1
         // A pending test (exit 4) is left out without a warning; it is not meant to pass yet.
         // A timed-out run's exit code is -1 (`t13Run`), so `!timedOut` never fails after exit 4 and exit 0 is never timed out.
@@ -556,7 +561,7 @@ MutationResult mutationRun(
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
         Fs.setModified(workDir, to: Time.now()) catch {}
-        let result = t13Mutant(executable, by: in site, for: in ran, through: in reach, as: in time, to: ref processes)
+        let result = t13Mutant(executable, by: in site, for: in ran, through: in reach, as: in time, to: ref processes, runId: runId)
         print(mutantLine(in result))
         results.append(result)
     }
@@ -573,8 +578,9 @@ MutantResult t13Mutant(
     bool>> reach,
     as in Map<i64,
     i64> time,
-    to ref i64 processes
-) uses alloc, clock, process {
+    to ref i64 processes,
+    string? runId = null
+) uses alloc, clock, fs, process {
     let s = externalSiteFrom(in site)
     unless site.emitted {
         return MutantResult { site: s, status: .notEmitted }
@@ -585,7 +591,7 @@ MutantResult t13Mutant(
             continue
         }
         let limit = t13Limit(time[t])
-        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit)
+        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId)
         runs += 1
         processes += 1
         return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t } if outcome.timedOut
@@ -774,18 +780,26 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
     return t13Run(command[0], by: in args, for: in env, as: limitMs)
 }
 
-/// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed.
-T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs)
-        uses alloc, clock, process {
+/// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
+/// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
+T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs, string? runId = null)
+        uses alloc, clock, fs, process {
     var args = List<string>()
     args.append("--test")
     args.append($"{index}")
     var env: Map<string, string?> = []
     env["BAYAN_MUTANT"] = $"{mutant}"
     env["BAYAN_SITE_REACH"] = reachPath
+    if runId is not null {
+        env["BAYAN_TEST_RUN_ID"] = runId
+    }
     // `Process.Start` of the just-built executable throws, uncaught, when it cannot start.
     // coverage-exempt: Q1258 through `panic` the executable just built cannot start
-    return t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")
+    let outcome = t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")
+    if (runId is { } id) {
+        testRemoveEntry(testTempDirOf(id, at: index))
+    }
+    return outcome
 }
 
 /// MutationRunner.cs `Exec(psi, limit)`: the output is discarded; a signal-killed run is exit 128 + the signal, as
