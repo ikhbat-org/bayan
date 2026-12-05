@@ -485,6 +485,19 @@ void argLaterChanges(ref Regions r, through ref Ctx c, for BExpr holder, by List
             help: $"store the argument that changes `{name}` in a local before the call",
         )
     }
+    // An element through a span local also lives in the storage of what the span borrows: re-root it there.
+    return if lent.length < 2 || lent[1] != argPathHandle || lent[0] < 0 || !r.locals.contains(lent[0])
+    let owners = copyIds(r.locals[lent[0]].owners)
+    for o in owners {
+        continue if o < 0
+        var path = List<i64>()
+        path.append(o)
+        path.append(kindOf(c.locals[o].type) == .list ? argPathElement : argPathFixed)
+        for i in 2..lent.length {
+            path.append(lent[i])
+        }
+        argLaterChanges(ref r, through: ref c, for: holder, by: path, from: start, to: end, as: how)
+    }
 }
 
 /// Whether changing the place at `changed` breaks an argument lending the place at `lent` (see `argLaterChanges`).
