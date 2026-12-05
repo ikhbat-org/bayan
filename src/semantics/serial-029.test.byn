@@ -11,7 +11,7 @@ Ctx serialCompile(string text) uses alloc, clock, fs {
 }
 
 /// `title serial|pooled` per test, in declaration order.
-string serialFlags(in Ctx c) uses alloc {
+string serialFlags(Ctx c) uses alloc {
     var sb = StrBuf()
     for t in c.tests {
         sb.append($"{t.title} {t.serial ? "serial" : "pooled"}\n")
@@ -45,7 +45,7 @@ test "serial 029: @serial, with or without a reason, marks its test and no other
         """
     let c = serialCompile(text)
     assert t29s1Diags(in c) == ""
-    assert serialFlags(in c) == "plain pooled\nwith a reason serial\nwithout a reason serial\ncased (n: 1) serial\ncased (n: 2) serial\n"
+    assert serialFlags(c) == "plain pooled\nwith a reason serial\nwithout a reason serial\ncased (n: 1) serial\ncased (n: 2) serial\n"
 }
 
 test "serial 029: @serial off a test block or with arguments is BYN2837, and marks nothing" {
@@ -75,5 +75,5 @@ test "serial 029: @serial off a test block or with arguments is BYN2837, and mar
 
         """
     assert t29s1Diags(in c) == expected
-    assert serialFlags(in c) == "with an argument pooled\n"
+    assert serialFlags(c) == "with an argument pooled\n"
 }
