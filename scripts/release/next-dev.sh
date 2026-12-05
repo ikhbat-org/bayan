@@ -9,7 +9,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 die() { echo "next-dev: $*" >&2; exit 1; }
 
 v="${1:?usage: next-dev.sh <X.Y.Z>}"
-echo "$v" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || die "'$v' is not X.Y.Z"
+grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$v" || die "'$v' is not X.Y.Z"
 t="$(mktemp)"; trap 'rm -f "$t"' EXIT
 
 bash "$root/scripts/release/set-version.sh" "$v-dev"

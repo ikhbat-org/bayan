@@ -25,7 +25,7 @@ git commit -qm "feat: source" > /dev/null 2> "$t/err" || fail "a source commit w
 
 echo t > tests/cases/lex/a.tokens; git add -A
 git commit -qm "test: expected of T1" > /dev/null 2> "$t/err" || fail "a golden commit was refused: $(cat "$t/err")"
-git show --name-only --format= HEAD | grep -qx tests/cases/FREEZE.tsv || fail "FREEZE.tsv is not in the golden commit"
+git show --name-only --format= HEAD | grep -x tests/cases/FREEZE.tsv >/dev/null || fail "FREEZE.tsv is not in the golden commit"
 git show HEAD:tests/cases/FREEZE.tsv | grep -q '^row a.tokens' || fail "the committed FREEZE.tsv lacks the new row"
 git diff --quiet HEAD -- tests/cases/FREEZE.tsv || fail "FREEZE.tsv differs from the commit after it"
 
