@@ -3990,10 +3990,11 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     // share of the cases in itself, so it is sampled on its own. The drivers a worker starts to build or run a case are not counted.
     // `cache` is the program cache `goldenEnv` names (CACHEDIR.TAG, kept between runs as the C# classes keep it), not scratch: a fresh
     // clone has no tmp/cache before the first run. `golden-programs` is the exported cases' program cache (`goldenProgram`, its `<key>`
-    // entries kept between runs), not scratch either.
+    // entries kept between runs), not scratch either. `zig-global` is the zig cache a T9 case gets when ZIG_GLOBAL_CACHE_DIR is unset
+    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs.
     var left = List<string>()
     for name in after {
-        continue if name is "cache" or "golden-programs"
+        continue if name is "cache" or "golden-programs" or "zig-global"
         var old = false
         for b in before {
             old = old || b == name
