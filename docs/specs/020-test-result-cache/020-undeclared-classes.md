@@ -277,3 +277,12 @@ golden 1/8, 4/8: UNDECLARED 0. golden 6/8 (run again after the 23:22Z chain rest
 | Path (golden part) | Lines | Verdict | Source and treatment |
 | --- | --- | --- | --- |
 | tmp/run, tmp/run-build, and under them the work and build dirs of 10 run cases (run_assert-plain, run_enums, run_errors-main-fails, run_generics-types, run_interface-default-method, run_lambda-capture-no-alloc, run_list-sort, run_overflow-fast, run_path-file-name, run_slice-inclusive-max) read | 32 | declared, absence-keyed (rows on tmp/run and tmp/run-build) | the killed 22:47Z attempt left these trees; each case clears its own dir when it starts (golden.byn:2289 `deleteWorkDir`), which lists the leftover. The same class as tmp/output, tmp/style-cache and tmp/scaffold (the golden.byn:1283 cleanup loop); no failed cases |
+
+Rerun of golden 6/8 at 75778d00e4 (the tmp/run rows, chain cJ, 2026-12-05 01:46–02:25Z, a fresh clone): UNDECLARED 0,
+`result golden shard 6/8: pass (the traced run)`.
+
+**Final state, T13a done (2026-12-05):** bayan part at 243f607e0f (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
+5/8, 7/8 and 8/8 at 74b6244b62 UNDECLARED 0, each with its pass line; golden 6/8 at 75778d00e4 UNDECLARED 0. The commits
+after 74b6244b62 touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
+Every chain's rc is 1 by design (the recorder exits 1 when it ran a traced pass); the verdict is the `undeclared=` count and the
+pass line.
