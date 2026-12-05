@@ -215,7 +215,8 @@ jobs:
           bash scripts/test.sh $TEST_ARGS || rc=$?
           echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
           exit $rc
-      # This shard's timing lines and wall time, which timings-linux-x64 joins on a main push; a failed run's are not kept.
+      # This shard's timing lines and wall time, which timings-linux-x64 joins on a main push; a failed Test step skips this upload,
+      # so a failed run's are not kept.
       - name: Upload golden timings
         uses: actions/upload-artifact@v7
         with:
@@ -285,7 +286,8 @@ jobs:
           bash scripts/test.sh $TEST_ARGS || rc=$?
           echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
           exit $rc
-      # This shard's timing lines and wall time, which timings-osx-arm64 joins on a main push; a failed run's are not kept.
+      # This shard's timing lines and wall time, which timings-osx-arm64 joins on a main push; a failed Test step skips this upload,
+      # so a failed run's are not kept.
       - name: Upload golden timings
         uses: actions/upload-artifact@v7
         with:
@@ -361,7 +363,8 @@ jobs:
           bash scripts/test.sh $TEST_ARGS | tee test-report-${{ matrix.part }}.txt || rc=$?
           echo "golden ${{ matrix.part }}/${{ matrix.shards }} wall time: $((SECONDS - start)) s" | tee tmp/golden-timings/wall-${{ matrix.part }}.txt
           exit $rc
-      # This shard's timing lines and wall time, which timings-win-x64 joins on a main push; a failed run's are not kept.
+      # This shard's timing lines and wall time, which timings-win-x64 joins on a main push. Test (Windows) continues on error, so
+      # this upload runs and a run with failing cases keeps its timings too.
       - name: Upload golden timings
         uses: actions/upload-artifact@v7
         with:
@@ -387,6 +390,8 @@ jobs:
   # plan 024 step 2: on a main push whose golden-<rid> jobs all succeeded (no if: always(), so a failed or cancelled run saves
   # nothing), the 12 shards' timing files joined into the cache the next compiler-<rid> plans its shard map from, newest by key.
   # Each runs on its own OS: a cache saved on one OS is not restored on another. The spread is the shards' wall times.
+  # A shard whose golden part the result cache answers (BAYAN_RESULT_CACHE=on; this workflow leaves it off) runs no case and
+  # writes no timings file, so the join finds fewer than 12, saves nothing, and the next compiler-<rid> restores the previous cache.
 
   timings-linux-x64:
     needs: golden-linux-x64
@@ -404,7 +409,7 @@ jobs:
         run: |
           n=12
           found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
-          if [ "$found" != "$n" ]; then echo "timings-linux-x64: $found of $n shard timing files; no cache saved"; exit 0; fi
+          if [ "$found" != "$n" ]; then echo "timings-linux-x64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
           mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
           walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
           fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)
@@ -432,7 +437,7 @@ jobs:
         run: |
           n=12
           found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
-          if [ "$found" != "$n" ]; then echo "timings-osx-arm64: $found of $n shard timing files; no cache saved"; exit 0; fi
+          if [ "$found" != "$n" ]; then echo "timings-osx-arm64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
           mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
           walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
           fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)
@@ -460,7 +465,7 @@ jobs:
         run: |
           n=12
           found=$(ls timings/*/golden-timings-*.txt 2>/dev/null | wc -l | tr -d ' ')
-          if [ "$found" != "$n" ]; then echo "timings-win-x64: $found of $n shard timing files; no cache saved"; exit 0; fi
+          if [ "$found" != "$n" ]; then echo "timings-win-x64: $found of $n shard timing files; no cache saved, the previous one stays"; exit 0; fi
           mkdir -p tmp && cat timings/*/golden-timings-*.txt > tmp/golden-timings.txt
           walls=$(cat timings/*/wall-*.txt | sed -n 's/.* wall time: \([0-9]*\) s$/\1/p' | sort -n)
           fast=$(printf '%s\n' "$walls" | head -n 1); slow=$(printf '%s\n' "$walls" | tail -n 1)

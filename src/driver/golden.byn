@@ -1749,9 +1749,38 @@ string goldenTimingsJoined(string dir) uses alloc, fs {
 void goldenTimingsSave(string text) uses alloc, console, env, fs {
     let path = Env.get("BAYAN_TEST_TIMINGS") ?? ""
     return if path == ""
-    unless goldenWrote(path, as: text) {
+    unless goldenWrote(path, as: goldenTimingsBuilds(text)) {
         Io.stderr.write($"bayan: BAYAN_TEST_TIMINGS: cannot write {path}\n")
     }
+}
+
+/// The timing lines `text` with its `build` lines summed into one per shard group, after the other lines, in the order each group first
+/// comes: one prebuild times each exported case, and a group's cases can be built across slices and worker generations.
+string goldenTimingsBuilds(string text) uses alloc {
+    var kept = StrBuf()
+    var groups = List<string>()
+    var ms: Map<string, i64> = []
+    for line in goldenLines(text) {
+        continue if line == ""
+        let rest = line.startsWith("build\t") ? line[6..line.length] : ""
+        let at = goldenOffset(rest, for: "\t")
+        let took = at < 0 ? null : t9Digits(rest[at + 1..rest.length], until: 9223372036854775807)
+        if (took is { } t) {
+            let group = $"{rest[0..at]}"
+            if ms.contains(group) {
+                ms[group] = ms[group] + t
+            } else {
+                groups.append(group)
+                ms[group] = t
+            }
+        } else {
+            kept.append($"{line}\n")
+        }
+    }
+    for g in groups {
+        kept.append($"build\t{g}\t{ms[g]}\n")
+    }
+    return kept.finish()
 }
 
 /// Writes `text` to `path`, creating its directory; whether it was written.
@@ -3849,6 +3878,36 @@ test "a run under BAYAN_TEST_SHARD_MAP keeps the shard the map gives, writes BAY
     assert(refused.stderr.contains($"BAYAN_TEST_SHARD_MAP {bad} is refused: it is a map of 4 shards, the run has 3;"))
     assert(missing.exitCode == exitUsage && !missing.stdout.contains("running "))
     assert(missing.stderr.contains("BAYAN_TEST_SHARD_MAP: cannot read "))
+}
+
+test "BAYAN_TEST_TIMINGS holds one build line per shard group prebuilt, its ms the sum of the group's cases, serial and parallel" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-build-timings")
+    deleteWorkDir(root)
+    let stem = "lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput"
+    for name in [stem, $"{stem}-10", $"{stem}-100"] {
+        goldenCopy(root, for: $"{name}/expected.json")
+        goldenCopy(root, for: $"{name}/input.byn.ref")
+    }
+    let other = "lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower"
+    goldenCopy(root, for: $"{other}/expected.stdout")
+    goldenCopy(root, for: $"{other}/input.byn.ref")
+    var times = List<string>()
+    for jobs in ["1", "4"] {
+        let timings = Path.combine(root, $"timings-{jobs}")
+        let _ = goldenShardRun(root, as: jobs, by: null, timings: timings)
+        times.append(Io.readText(timings) catch "-")
+    }
+    deleteWorkDir(root)
+    for t in times {
+        var builds = List<string>()
+        for line in goldenLines(t) {
+            builds.append(line) if line.startsWith("build\t")
+        }
+        assert(goldenTimedCount(t) == 4 && builds.length == 2)
+        assert(builds[0].startsWith("build\tlex/SelfhostLexerCaseTests\t") && builds[1].startsWith("build\tlex/SelfhostLexerTests\t"))
+    }
+    let summed = goldenTimingsBuilds("build\tlex/A\t2\ncase\tlex/A/x\t5\nbuild\tlex/B\t1\nbuild\tlex/A\t3\n")
+    assert(summed == "case\tlex/A/x\t5\nbuild\tlex/A\t5\nbuild\tlex/B\t1\n")
 }
 
 test "goldenShardCases and goldenListed keep the same cases of tests/cases, with a shard map and without" {

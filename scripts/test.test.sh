@@ -336,7 +336,7 @@ for sh in 2/5 ""; do
 done
 
 # With on and record a part sees a new empty BAYAN_CACHE in the run's log directory, never the caller's and another per run
-# (R6), and of the caller's variables only the env rows of the lists, each with the caller's value (R4); off leaves the
+# (R6), and of the caller's variables only the env, env-file and env-out rows of the lists, each with the caller's value (R4); off leaves the
 # environment as it was. L071: one row per clause, the part's `env` dumped to $tmp/l071.env.<n> (n counts the runs). The caller
 # sets every env row (its own value, or l071-<name> when unset) but BAYAN_TEST_SHARD, which test.sh drops before any part unless
 # --shard sets it for golden only, and LEAK, which no row names. A copy of test.sh beside a copy of the lists without the HOME
@@ -345,7 +345,9 @@ mkdir -p "$tmp/seeded"; touch "$tmp/seeded/prog"
 printf '#!/bin/sh\nn=$(ls "%s"/l071.env.* 2>/dev/null | wc -l | tr -d " ")\nenv > "%s/l071.env.$((n + 1))"\nls -A "$BAYAN_CACHE" | wc -l | tr -d " " > "%s/l071.n.$((n + 1))"\n' \
   "$tmp" "$tmp" "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
 [ -n "${HOME:-}" ] || fail "L071: HOME is not set in the caller, so its row cannot be shown"
-rows_env="$(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' "$root/scripts/selfhost/result-cache.tsv")"
+rows_env="$(awk -F '\t' '$1 == "env" || $1 == "env-file" || $1 == "env-out" { printf "%s ", $2 }' "$root/scripts/selfhost/result-cache.tsv")"
+case " $rows_env" in (*" BAYAN_TEST_SHARD_MAP "*) ;; (*) false ;; esac && case " $rows_env" in (*" BAYAN_TEST_TIMINGS "*) ;; (*) false ;; esac \
+  || fail "L071: BAYAN_TEST_SHARD_MAP and BAYAN_TEST_TIMINGS are not env-file and env-out rows of scripts/selfhost/result-cache.tsv"
 case " $rows_env" in (*" HOME "*) ;; (*) false ;; esac || fail "L071: HOME is not an env row of scripts/selfhost/result-cache.tsv"
 set_env=(LEAK=1); for v in $rows_env; do
   [ "$v" != BAYAN_TEST_SHARD ] || continue
