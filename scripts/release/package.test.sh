@@ -26,13 +26,13 @@ printf '# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-11-02\n\n### Added\n
 
 [ "$(bash "$s" check-tag v1.2.3)" = 1.2.3 ] || fail "matching tag refused"
 out="$(bash "$s" check-tag v1.2.4 2>&1)" && fail "wrong tag accepted"
-echo "$out" | grep -q "does not match VERSION 1.2.3" || fail "no mismatch message: $out"
+grep -q "does not match VERSION 1.2.3" <<<"$out" || fail "no mismatch message: $out"
 setv 1.3.0-dev
 out="$(bash "$s" check-tag v1.3.0-dev 2>&1)" && fail "prerelease version accepted"
-echo "$out" | grep -q "is a prerelease" || fail "no prerelease message: $out"
+grep -q "is a prerelease" <<<"$out" || fail "no prerelease message: $out"
 setv x
 out="$(bash "$s" check-tag v1.2.3 2>&1)" && fail "malformed VERSION accepted"
-echo "$out" | grep -q "VERSION holds 'x'" || fail "no malformed-VERSION message: $out"
+grep -q "VERSION holds 'x'" <<<"$out" || fail "no malformed-VERSION message: $out"
 setv 1.2.3
 [ "$(bash "$s" release-flags 0.3.0)" = --prerelease ] || fail "0.x release not marked prerelease"
 [ -z "$(bash "$s" release-flags 1.2.3)" ] || fail "1.x release marked prerelease"
@@ -42,7 +42,7 @@ setv 1.2.3-dev
 [ "$(bash "$s" check-dry-run-tag v1.2.3-rc.12)" = 1.2.3 ] || fail "dry-run tag refused for VERSION 1.2.3-dev"
 for bad in v1.2.4-rc.1 v1.2.3 v1.2.3-dev v1.2.3-rc v1.2.3-rc. v1.2.3-rc.x v1.2.3-rc.1x v1.2.3-rc.1.2 1.2.3-rc.1 v1.2.30-rc.1 v1x2y3-rc.1; do
   out="$(bash "$s" check-dry-run-tag "$bad" 2>&1)" && fail "dry-run tag $bad accepted"
-  echo "$out" | grep -q "is not v1.2.3-rc.N" || fail "no dry-run message for $bad: $out"
+  grep -q "is not v1.2.3-rc.N" <<<"$out" || fail "no dry-run message for $bad: $out"
 done
 setv 1.3.0-beta
 bash "$s" check-dry-run-tag v1.3.0-rc.1 2>/dev/null && fail "dry-run tag accepted for a non-dev suffix"
@@ -100,22 +100,22 @@ for f in bayan-1.2.3-macos-arm64.tar.gz bayan-1.2.3-docs.tar.gz; do
 done
 mv "$t/repo/docs/STATUS.md" "$t/STATUS.md"
 out="$(bash "$s" docs "$t/out2" 2>&1)" && fail "missing doc accepted"
-echo "$out" | grep -q "docs/STATUS.md not found" || fail "no missing-doc message: $out"
+grep -q "docs/STATUS.md not found" <<<"$out" || fail "no missing-doc message: $out"
 mv "$t/STATUS.md" "$t/repo/docs/STATUS.md"
 mv "$t/repo/docs/laws/README.md" "$t/laws-README.md"
 out="$(bash "$s" docs "$t/out2" 2>&1)" && fail "missing release doc accepted"
-echo "$out" | grep -q "docs/laws/README.md not found" || fail "no missing-release-doc message: $out"
+grep -q "docs/laws/README.md not found" <<<"$out" || fail "no missing-release-doc message: $out"
 bash "$s" pack linux-x64 "$t/pub/linux" "$t/out3" >/dev/null 2>&1 || fail "pack needs a release doc outside the six"
 mv "$t/laws-README.md" "$t/repo/docs/laws/README.md"
 out="$(bash "$s" pack win-x64 "$t/pub/unix" "$t/out" 2>&1)" && fail "missing exe accepted"
-echo "$out" | grep -q "bayan.exe not found" || fail "no missing-exe message: $out"
+grep -q "bayan.exe not found" <<<"$out" || fail "no missing-exe message: $out"
 # R37: every archive holds bayan-lsp beside bayan, of the same machine.
 mkdir -p "$t/nolsp"; cp "$t/pub/linux/bayan" "$t/nolsp/"
 out="$(bash "$s" pack linux-x64 "$t/nolsp" "$t/out4" 2>&1)" && fail "missing bayan-lsp accepted"
-echo "$out" | grep -q "bayan-lsp not found" || fail "no missing-bayan-lsp message: $out"
+grep -q "bayan-lsp not found" <<<"$out" || fail "no missing-bayan-lsp message: $out"
 mkexe elf 00b7 "$t/nolsp/bayan-lsp"
 out="$(bash "$s" pack linux-x64 "$t/nolsp" "$t/out4" 2>&1)" && fail "a wrong-arch bayan-lsp accepted"
-echo "$out" | grep -q "bayan-lsp is elf:00b7 but linux-x64 needs" || fail "no bayan-lsp machine message: $out"
+grep -q "bayan-lsp is elf:00b7 but linux-x64 needs" <<<"$out" || fail "no bayan-lsp machine message: $out"
 # The machine guard: each format matching and mismatching, and an unknown format.
 for row in "elf 003e linux-x64 linux-arm64" "elf 00b7 linux-arm64 linux-x64" "macho 01000007 osx-x64 osx-arm64" "macho 0100000c osx-arm64 osx-x64" \
   "pe 8664 win-x64 win-arm64" "pe aa64 win-arm64 win-x64"; do
@@ -123,11 +123,11 @@ for row in "elf 003e linux-x64 linux-arm64" "elf 00b7 linux-arm64 linux-x64" "ma
   mkexe "$fmt" "$mach" "$t/g-$good/$exe"; mkexe "$fmt" "$mach" "$t/g-$good/bayan-lsp${exe#bayan}"
   bash "$s" pack "$good" "$t/g-$good" "$t/gout" >/dev/null 2>&1 || fail "$good header refused for $good"
   out="$(bash "$s" pack "$bad" "$t/g-$good" "$t/gout" 2>&1)" && fail "$good header accepted for $bad"
-  echo "$out" | grep -q "needs" || fail "no machine message for $good header as $bad: $out"
+  grep -q "needs" <<<"$out" || fail "no machine message for $good header as $bad: $out"
 done
 mkexe junk x "$t/g-junk/bayan"; mkexe junk x "$t/g-junk/bayan-lsp"
 out="$(bash "$s" pack linux-x64 "$t/g-junk" "$t/gout" 2>&1)" && fail "an unknown executable format accepted"
-echo "$out" | grep -q "is not an ELF, 64-bit Mach-O or PE executable" || fail "no unknown-format message: $out"
+grep -q "is not an ELF, 64-bit Mach-O or PE executable" <<<"$out" || fail "no unknown-format message: $out"
 out="$(bash "$s" pack freebsd-x64 "$t/pub/unix" "$t/out" 2>&1)" && fail "unknown rid accepted"
 
 bash "$s" sums "$t/out" >/dev/null

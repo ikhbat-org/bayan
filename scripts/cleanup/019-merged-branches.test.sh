@@ -30,14 +30,14 @@ fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 remote_has() { git ls-remote --heads origin "$1" | grep -q .; }
 
 out="$(bash "$script")"
-echo "$out" | grep -q "^would: git push origin --delete merged " || fail "remote merged not listed"
-echo "$out" | grep -q "^keep:  origin/unmerged (not in dev)$" || fail "remote unmerged not kept"
-echo "$out" | grep -q "^would: git branch -d ahead$" || fail "local ahead not listed"
-echo "$out" | grep -q "^keep:  recent (moved in the last 1h)$" || fail "recent not kept"
-echo "$out" | grep -q "^keep:  wt (checked out in a worktree)$" || fail "worktree branch not kept"
-echo "$out" | grep -q "^keep:  origin/wt (its local branch is checked out" || fail "remote copy of a worktree branch not kept"
-echo "$out" | grep -q "^keep:  origin/recent (its local branch is checked out or moved" || fail "remote copy of a recent branch not kept"
-echo "$out" | grep -q "^would: git branch -d tagged$" || fail "a branch sharing a tag's name not listed"
+grep -q "^would: git push origin --delete merged " <<<"$out" || fail "remote merged not listed"
+grep -q "^keep:  origin/unmerged (not in dev)$" <<<"$out" || fail "remote unmerged not kept"
+grep -q "^would: git branch -d ahead$" <<<"$out" || fail "local ahead not listed"
+grep -q "^keep:  recent (moved in the last 1h)$" <<<"$out" || fail "recent not kept"
+grep -q "^keep:  wt (checked out in a worktree)$" <<<"$out" || fail "worktree branch not kept"
+grep -q "^keep:  origin/wt (its local branch is checked out" <<<"$out" || fail "remote copy of a worktree branch not kept"
+grep -q "^keep:  origin/recent (its local branch is checked out or moved" <<<"$out" || fail "remote copy of a recent branch not kept"
+grep -q "^would: git branch -d tagged$" <<<"$out" || fail "a branch sharing a tag's name not listed"
 remote_has merged && git rev-parse -q --verify merged >/dev/null || fail "dry run deleted something"
 
 out="$(bash "$script" -e)" && fail "-e alone deleted a branch ahead of its remote copy"
@@ -53,5 +53,5 @@ for b in unmerged recent wt dev main; do git rev-parse -q --verify "$b" >/dev/nu
 
 g commit -q --allow-empty -m local-only
 out="$(bash "$script")" && fail "ran with dev ahead of origin/dev"
-echo "$out" | grep -q "^refuse: dev and origin/dev differ" || fail "dev drift not refused"
+grep -q "^refuse: dev and origin/dev differ" <<<"$out" || fail "dev drift not refused"
 cd "$root"; echo ok
