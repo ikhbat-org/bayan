@@ -7,11 +7,12 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 replay="$root/tests/tooling/mcp/replay.sh"
-# under $BAYAN_SCRATCH_DIR when set (the 020 recorder's scratch, so its link poisons no checkout directory; spec 020 T13a)
-base="${BAYAN_SCRATCH_DIR:-$root/tmp}"
+# under $BAYAN_SCRATCH_DIR/bayan-scratch when set and absolute (the 020 recorder's scratch, so its link poisons no checkout directory; spec 020 T13a)
+case "${BAYAN_SCRATCH_DIR:-}" in /*) base="$BAYAN_SCRATCH_DIR/bayan-scratch" ;; *) base="$root/tmp" ;; esac
 mkdir -p "$base"; tmp="$(mktemp -d "$base/mcp-replay-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; exit 1; }
+case "${BAYAN_SCRATCH_DIR:-}" in /*) case "$tmp" in "$BAYAN_SCRATCH_DIR/bayan-scratch/"*) ;; *) fail "work dir $tmp is not under \$BAYAN_SCRATCH_DIR/bayan-scratch" ;; esac ;; *) case "$tmp" in "$root/tmp/"*) ;; *) fail "work dir $tmp is not under the checkout's tmp" ;; esac ;; esac
 
 # The stub prints its working directory and flags, then each line (its length when it is long), and ` cr` after it when it ended in
 # CR; a line `exit N` makes it exit N.
