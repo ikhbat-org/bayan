@@ -615,7 +615,7 @@ void l018Random(i64 size, to ref List<u8> pool, at ref List<i64> starts, until r
 /// `panic:`, prints every `== <name>` header of `names` (sorted) in order, and no `span out of range:` line without ` outside `. Empty when
 /// it holds, else why; `outside` is the number of inputs with a ` outside ` (child outside its parent) line.
 string l018Check(string kind, by string prog, at string dir, for List<string> names, to ref i64 outside)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     var failure = ""
     var args = List<string>()
     args.append("--many")
