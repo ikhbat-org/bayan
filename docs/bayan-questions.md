@@ -60,7 +60,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1315 | Approvals 2026-12-04 L11: which structs are namespace structs | see the entry | at least one member, all static; empty structs are ordinary | the user (designer) |
 | Q1316 | Approvals 2026-12-04 L22: `List.sort()` ordering and stability, module-level `const` with `let` | see the entry | `sort()` unstable-by-contract; needs `<`; `public const` only | the user (designer) |
 | Q1317 | Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move? | answered (a) | `Arena` follows §3.11: `let b = a` is BYN2780 | the user (designer) |
-| Q1318 | Approvals 2026-12-04 L21: where the callee-declares-`uses` rule applies | see the entry | public function declarations only | the user (designer) |
 | Q1319 | Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints | see the entry | only BYN5001 becomes a public-API lint | the user (designer) |
 
 ### Q60
@@ -266,10 +265,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q1317
 
 1317. **Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move?.** The owner approved making `Arena` `unique`; the work item read "`let b = a` on an Arena is a move, a second use is BYN2780-family". Spec §3.11 says an implicit copy of a `unique` value is BYN2780 with the fix `move x`; a bare `let b = a` is never a silent move for any other `unique` type. *Conservative option:* `Arena` follows §3.11: `let b = a` is BYN2780 (fix `let b = move a`) and a use after the move is BYN2781. *Options:* (a) that; (b) a bare `let b = a` on an `Arena` moves it silently, which makes `Arena` the one `unique` type with an implicit move. *Answered 2026-12-04 (dispatcher ruling 15):* option (a); spec §9.2 says it. Status: answered; the entry moves to `docs/decisions/` with the compiler change.
-
-### Q1318
-
-1318. **Approvals 2026-12-04 L21: where the callee-declares-`uses` rule applies.** *Open:* The rule says a parameter whose function type has `uses E` requires the callee to declare `uses E` (BYN6014, draft allocation). Open: whether it also applies to a private function (which infers its effects, §14), to interface methods and to function types themselves (`(i64 -> i64 uses console) -> void`). *Conservative option:* it applies only to function declarations that are `public`; a private function infers the effect and a function type is unchanged. *Options:* (a) that; (b) also private functions, which would report what inference already finds. Status: open.
 
 ### Q1319
 
