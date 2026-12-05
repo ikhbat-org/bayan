@@ -786,6 +786,16 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: List<BuiltinParameter>(),
         at: "Fiber.checkCanceled",
     )
+    // Spec 027 L15: pure; whether a cancel is pending for the running fiber, without unwinding.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "isCanceled",
+        as: .fiberIsCanceled,
+        to: prim(.bool),
+        from: List<BuiltinParameter>(),
+        at: "Fiber.isCanceled",
+    )
     let _ = t9Make(
         ref c,
         by: m,
@@ -918,6 +928,62 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
         default: return null
     }
     return null
+}
+
+/// The `spawn`ed call behind the task `e` (`spawn f(…)`, a local initialized with one, or a `move` of either), or -1.
+FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+    var at = e
+    for _ in 0..64 {
+        switch boundKind(at) {
+            case .conversion:
+                let n = c.bConversions[boundIndex(at)]
+                return -1 if n.kind != .identity || boundKind(n.operand) != .call
+                return c.bCalls[boundIndex(n.operand)].function
+            case .moveExpr: at = c.bMoves[boundIndex(at)].operand
+            case .local:
+                let id = c.bLocals[boundIndex(at)].local
+                // A `var` may be reassigned anywhere in the function, also after this use is bound (a `var` that never
+                // is gets a warning), so its initializer does not say which spawn it holds.
+                return -1 if c.locals[id].kind != .letKeyword
+                var found: BExpr = -1
+                var i = c.bLocalDecls.length - 1
+                while i >= 0 && found == -1 {
+                    found = c.bLocalDecls[i].initializer if c.bLocalDecls[i].local == id
+                    i -= 1
+                }
+                return -1 if found == -1
+                at = found
+            default: return -1
+        }
+    }
+    return -1
+}
+
+/// `task.join()` (spec 027 R3): `join` of the receiver's type, failing with the error sets of the function the task
+/// was spawned from, made once per type and function. -1 when `receiver` is not a `Task<T>`.
+FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
+    let t = exprType(in c, for: receiver)
+    let base = t9Member(ref c, for: t, by: "join")
+    return base if base < 0
+    let fn = t9SpawnedFunction(in c, for: receiver)
+    return base if fn < 0 || !c.functions[fn].hasFails
+    let key = $"join@{t}@{fn}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let f = t9Make(
+        ref c,
+        by: t9Module(ref c),
+        for: "join",
+        as: .taskJoin,
+        to: c.functions[base].returnType,
+        from: List<BuiltinParameter>(),
+        at: key,
+    )
+    c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    for set in errorSetsOf(ref c, for: fn) {
+        t9Fails(ref c, for: f, by: set)
+    }
+    return f
 }
 
 /// The builtin function of the spec 027 member `name` of `receiver`, made once per receiver type, or -1.
@@ -1234,7 +1300,7 @@ FuncId findTime(ref Ctx c, for string name) {
 /// A static member of `Fiber`, or -1.
 FuncId findFiber(ref Ctx c, for string name) {
     switch name {
-        case "yieldNow" or "sleep" or "checkCanceled": return t9Function(ref c, for: $"Fiber.{name}")
+        case "yieldNow" or "sleep" or "checkCanceled" or "isCanceled": return t9Function(ref c, for: $"Fiber.{name}")
     }
     return -1
 }

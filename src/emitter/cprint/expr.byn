@@ -46,6 +46,7 @@ string t10LoweredName(ltree.LKind k) uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ]
     return $"{names[k.ordinal]}"
 }
@@ -220,6 +221,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 return $"byn_mutant_is({t.mutantIss[i].id})"
             case .count:
                 return $"byn_cov[{t.counts[i].id}]++"
+            case .fiber:
+                return t56FiberExpression(ref cc, for: ref f, from: ref c, through: t, at: i)
             default:
                 // coverage-exempt: Q1286 `default: panic`
                 panic($"cannot emit {t10LoweredName(ltree.lKindOf(e))}")
@@ -431,6 +434,17 @@ public string call(
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .arenaNew:
             return "byn_arena_new()"
+        // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
+        case .fiberYieldNow:
+            cc.runsFibers = true
+            return "byn_sched_yield()"
+        case .fiberSleep:
+            cc.runsFibers = true
+            return $"byn_sched_sleep({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fiberCheckCanceled:
+            return "byn_fiber_check_canceled()"
+        case .fiberIsCanceled:
+            return "(byn_fiber_check_canceled() != 0)"
         case .strBufNew:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let name = helper(

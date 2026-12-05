@@ -1,0 +1,33 @@
+// Spec 027 R3 (T60): a task that is never joined still runs to the scope's end, and its failure fails the scope.
+union error FetchError { bad }
+
+i32 fetch(i32 id) fails FetchError {
+    Fiber.sleep(for: 2ms)
+    print($"fetch {id} ran")
+    fail FetchError.bad if id < 0
+    return id
+}
+
+void run() fails FetchError {
+    scope {
+        let t = spawn fetch(-1)
+        print("body ended")
+    }
+    print("not reached")
+}
+
+i32 count(i32 n) {
+    Fiber.sleep(for: 1ms)
+    print($"count {n} ran")
+    return n
+}
+
+void main() {
+    scope {
+        let kept = spawn count(2)
+    }
+    print("first scope ended")
+    run() catch switch {
+        FetchError e => print($"scope failed: {e}"),
+    }
+}

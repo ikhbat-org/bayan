@@ -8,7 +8,6 @@ plan BYN2233 UnlikelyOnErrorReturn Warning: `unlikely` on an error return is red
 plan BYN3210 IndexTypeMismatch Error: `{0}` indexes `{1}`, which uses `{2}`. Plan round 3 §9; docs/bayan-spec.md; docs/bayan-style.md; revision 0005.
 plan BYN3211 RowNotFlat Error: `Row` needs flat fields; `{0}` is a `{1}`. Plan round 3; docs/bayan-spec.md.
 plan BYN3212 ExceptOnNonSequence Error: `except` needs a sequence, set or error set; `{0}` is neither. Plan round 3; docs/bayan-design-round-4-draft.md.
-plan BYN3220 UsedWhileFiberBorrows Error: `{0}` is used while the task `{1}` holds `ref` to it. Plan docs/specs/027-concurrency/027-plan.md (Data / interfaces); spec 027 R2.
 plan BYN5010 EventOnPrefix Error: a stored function field or event named with `on` (message not quoted). docs/bayan-design-round-3-addendum-1.md; docs/bayan-spec.md.
 plan BYN6008 ExpectsNotPure Error: an `expects` clause calls a function with effects (message not quoted). docs/revisions/0022-contract-hardening-doc-consistency.md Part C; docs/bayan-spec.md §7.9.
 plan BYN8002 SecretInDerivation Error: `{0}` derives `{1}`, which would read the secret field `{2}`. Plan round 3; docs/bayan-spec.md; revision 0005.

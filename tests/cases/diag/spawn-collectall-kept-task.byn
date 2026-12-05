@@ -1,0 +1,14 @@
+union error FetchError { bad }
+
+i32 fetch(i32 id) fails FetchError {
+    fail FetchError.bad if id < 0
+    return id
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let t = spawn fetch(1)
+        let n = t.join() catch 0
+        print($"{n}")
+    }
+}

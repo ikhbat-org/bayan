@@ -8,6 +8,10 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-04 review rv-027-t40-ccc LOW `src/emitter/cprint/fiber.byn` `t56FiberStatement`: the spawn launcher's arguments are cut out of `call()`'s text by position, so `.env`/`.data`/`&this`/result arguments, `out`-slot comma expressions and the parent-side `claimAfterCall` would be mis-sliced once method or lambda spawns exist; each argument is shallow-copied into the child. Fixing task: 027 T56 (Question 6).
+- 2026-12-04 review rv-027-t40-ccc LOW `src/emitter/cprint/program.byn` (~l.240-256): `CCtx.runsFibers` is set only by `yieldNow`, `sleep` and `scope`, not by the other `t55Suspends` builtins (`receiverReceive`, `senderSend`, `ioStart`, `childWait`, …), so a program using only those would run `main` outside the scheduler and `byn_sched_wait_fd` panics. Fixing task: 027 T56 (Question 6).
+- 2026-12-04 review rv-027-t40-ccc LOW `src/emitter/cprint/cctx.byn:10`: the comment says `join` sets `runsFibers`; it does not. Fixing task: 027 T56 (Question 6).
+- 2026-12-04 review rv-027-t40-ccc LOW `src/emitter/cprint/fiber.byn` (`.handle` is `void*`, common.byn) and `lowerexpr.byn` (~l.215-219): a kept task lowers to `addDefault`, a null `void*`, so code reading the task compiles against a null pointer instead of failing at lowering time. Fixing task: 027 T56 (Question 4).
 - 2026-12-04 027 T31: the spec 027 builtin members (`t9Member`) have no owner, so `functionHasThis` is false and a `ref this`/`move this` call on a `let` (`let s = ends.sender; s.send(1)`) is not refused; `bindFunctionCall` adds no `MutationCheck` for them. Fixing task: 027 T33.
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.
@@ -1788,3 +1792,10 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 runtime (Neon review 2026-12-04)): fiber-channel.c has no case for a send/receive entered with a pending cancel.
 - LOW (027 effects): BYN6012 is reported for every function in a wasm32 call chain (effects.byn t128SuspendOnWasm), not once per program or at the origin; the BYN2024 explain page (docs/diagnostics/BYN2024.md) does not mention channel items (Channel/Sender/Receiver<T?>).
 - MEDIUM (027 effects): T102's run-time half is open: a non-constant `workers:` other than 1 in `Io.Evented(workers:)` must trap; it waits for the emitter (BYN6013 covers the constant case).
+- 027 T37/T50/T52 (wlt1): `spawn` is untyped as `Task<T>` and `join()` cannot end a borrow until `express.byn` binds it; then replace the scope-end approximation in `checkSpawnBorrows` (region2.byn) and add `diag/task-returned-from-scope`; regenerate `src/driver/diagdocs.byn` (BYN3220, BYN6010, BYN6011 pages).
+- 027 wlt1 review: `checkSpawnBorrows` (region2.byn) counts an enclosing loop as "spawns again" even when control leaves after the spawn (`for i in 0..3 { spawn bump(ref total); break }` gets BYN3220); fixing it needs flow analysis.
+- 027 wlt1 review: `checkSpawnBorrows` reports one BYN3220 per occurrence of the borrowed local in a statement, not one per statement.
+- 027 wlt1 review: `checkSpawnBorrows` counts scalar arguments as read-only borrows of their local (a copy is taken at the spawn).
+- 027 wlt1 review: any `cancel:` value on `scope` triggers the join in flow.byn, and a duplicated scope option is not reported.
+- 027 wlt1 review: `policy:` accepts only `.collectAll` written as a target-member expression; other spellings of the value are not recognised.
+- 027 wlt1 review: `Ctx.cancelScopes`, `Ctx.spawnCalls` and `Ctx.scopeBodies` are never cleared between compilations of one Ctx.
