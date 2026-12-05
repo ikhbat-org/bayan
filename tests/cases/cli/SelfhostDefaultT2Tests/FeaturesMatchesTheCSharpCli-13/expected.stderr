@@ -342,6 +342,15 @@ warning BYN5014: `colon` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["colon"]`, `verbs: ["colon"]` or
         `nouns: ["colon"]`
 
+warning BYN2248: `o.target` always holds a value here, so the `??` fallback is never used
+  --> <repo>/src/driver/scaffold.byn:154:18
+
+  150 │     if o.target is null {
+      │        ---------------- holds a value from here
+      │
+  154 │     let target = o.target ?? ""
+      │                  ^^^^^^^^
+
 warning BYN2311: `missing` is never reassigned; declare it with `let`
   --> emitter/lowerexpr.byn:939:9
 
@@ -397,6 +406,15 @@ warning BYN2311: `field` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 236 │     let field = FieldDecl {
       │     │     +++
+
+warning BYN2248: `binding` always holds a value here, so the `??` fallback is never used
+  --> parser/exprs.byn:267:24
+
+  266 │         if binding is not null {
+      │            ------------------- holds a value from here
+      │
+  267 │             let name = binding ?? TextSpan { start: 0, length: 0 }
+      │                        ^^^^^^^
 
 warning BYN2311: `unit` is never reassigned; declare it with `let`
   --> parser/main.byn:48:9
@@ -463,6 +481,20 @@ warning BYN5014: `condition` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["condition"]`, `nouns: ["condition"]` or
         `adjectives: ["condition"]`
 
+warning BYN2247: `take` here is `List<CoveredCall>?.take`, which empties the optional, not
+`List<CoveredCall>.take`
+  --> semantics/calls.byn:666:33
+
+  666 │         var covered = b.covered.take() ?? List<CoveredCall>()
+      │                                 ^^^^
+
+warning BYN2247: `take` here is `List<CoveredCall>?.take`, which empties the optional, not
+`List<CoveredCall>.take`
+  --> semantics/calls2.byn:1182:37
+
+  1182 │             var covered = b.covered.take() ?? List<CoveredCall>()
+       │                                     ^^^^
+
 warning BYN2311: `read` is never reassigned; declare it with `let`
   --> semantics/cli.byn:241:13
 
@@ -482,6 +514,15 @@ warning BYN2311: `constraints` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1170 │             let constraints = copyIds(in c.typeParams[tp].constraints)
        │      │             +++
+
+warning BYN2248: `renamed` always holds a value here, so the `??` fallback is never used
+  --> semantics/express2.byn:1451:15
+
+  1449 │     return false if renamed is null
+       │                     --------------- holds a value from here
+       │
+  1451 │     let ren = renamed ?? ""
+       │               ^^^^^^^
 
 warning BYN2311: `lexed` is never reassigned; declare it with `let`
   --> semantics/manifest.byn:141:9

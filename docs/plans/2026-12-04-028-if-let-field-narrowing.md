@@ -1,5 +1,10 @@
 # `if let` and field-path narrowing
 
+Status: approved 2026-12-04 (owner), in progress (W1 merged d3305b853)
+Release: unscheduled
+Sources: owner decision 2026-12-04 (field-path narrowing and `if let`); `docs/bayan-spec.md` §7.2, Appendix B;
+`docs/bayan-not-planned.md`; `tmp/iflet/scan.sh` on the 027 branch
+
 ## Context
 Owner decision 2026-12-04: `if (guest.plusOne is { } friend) { … }` is not the language's shape. Spec line 326 already
 binds a call's non-null result with `?? return`, but the compiler source (ported before that ruling) still holds 531

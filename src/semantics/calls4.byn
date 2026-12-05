@@ -422,8 +422,12 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     if boundKind(target) == .conversion
             && c.bConversions[boundIndex(target)].kind == .narrow
             && (a.op is .assign or .coalesce) {
-        dropNarrowedRead(ref b, for: target)
-        target = c.bConversions[boundIndex(target)].operand
+        if a.op is .coalesce {
+            target = testedRead(ref b, through: ref c, for: target, by: "the `??` fallback is never used")
+        } else {
+            dropNarrowedRead(ref b, for: target)
+            target = c.bConversions[boundIndex(target)].operand
+        }
     }
     // A local whose state is known is written as its declared type; the value's state is what it is known to be after.
     if boundKind(target) == .local && knownState(ref b, for: c.bLocals[boundIndex(target)].local) != -1 {

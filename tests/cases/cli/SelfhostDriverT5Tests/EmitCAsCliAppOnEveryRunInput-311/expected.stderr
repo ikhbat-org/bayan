@@ -1,0 +1,5 @@
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/t5/emit/run_take/take.byn:49:34
+
+  49 │     let pending = ledger.pending.take()
+     │                                  ^^^^

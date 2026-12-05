@@ -1,0 +1,8 @@
+void main() {
+    var guest: string? = "Aisha"
+    return if guest is null
+    for i in 0..3 {
+        print(guest)
+        guest = null
+    }
+}

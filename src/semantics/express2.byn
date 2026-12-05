@@ -1005,6 +1005,9 @@ BExpr t21BindValueMember(
     from i64 syntax
 ) {
     let name = t18Text(in c, from: b.file, at: member)
+    if name == "take" {
+        markEmptied(ref c, for: target)
+    }
     // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent.
     if boundKind(target) == .conversion
             && c.bConversions[boundIndex(target)].kind == .narrow

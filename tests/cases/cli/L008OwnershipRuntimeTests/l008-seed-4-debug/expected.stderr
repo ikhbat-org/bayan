@@ -558,6 +558,12 @@ warning BYN2311: `v24` is never reassigned; declare it with `let`
       │ 629 │     let v24: List<i64>? = move v21
       │     │     +++
 
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-4-debug/main.byn:639:19
+
+  639 │     let v29 = v21.take()
+      │                   ^^^^
+
 warning BYN2311: `t` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-4-debug/main.byn:645:9
 
@@ -898,6 +904,33 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
        │ 1140 │             let v4: List<i64>? = fresh(9)
        │      │             +++
 
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-4-debug/main.byn:1146:22
+
+  1145 │             v0 = fresh(8)
+       │             ------------- holds a value from here
+       │
+  1146 │             print($"{v0 is null}")
+       │                      ^^
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-4-debug/main.byn:1156:22
+
+  1155 │             v0 = fresh(9)
+       │             ------------- holds a value from here
+       │
+  1156 │             print($"{v0 is null}")
+       │                      ^^
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-4-debug/main.byn:1157:22
+
+  1155 │             v0 = fresh(9)
+       │             ------------- holds a value from here
+       │
+  1157 │             print($"{v0 is null}")
+       │                      ^^
+
 warning BYN2311: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-4-debug/main.byn:1185:13
 
@@ -1017,6 +1050,12 @@ warning BYN2311: `v34` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1231 │         let v34: List<i64>? = fresh(8)
        │      │         +++
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-4-debug/main.byn:1235:22
+
+  1235 │         let v35 = v0.take()
+       │                      ^^^^
 
 warning BYN2311: `v38` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-4-debug/main.byn:1243:13

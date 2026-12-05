@@ -252,6 +252,7 @@ void bindAll(ref Ctx c) {
             }
         }
     }
+    helpAlwaysHolds(ref c)
     // coverage-exempt: Q746
     if !t13HasErrors(in c) && c.instantiationErrors.length > 0 {
         // coverage-exempt: Q746

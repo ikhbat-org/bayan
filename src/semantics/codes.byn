@@ -105,6 +105,7 @@ enum SemaCode {
     unitFamilyMismatch
     ifLetNotOptional
     optionalMethodWins
+    alwaysHoldsValue
     builtinTypeArguments
     missingArgument
     tooManyArguments
@@ -403,6 +404,7 @@ string codeText(SemaCode code) => code switch {
     .unitFamilyMismatch          => "BYN2244",
     .ifLetNotOptional            => "BYN2246",
     .optionalMethodWins          => "BYN2247",
+    .alwaysHoldsValue            => "BYN2248",
     .builtinTypeArguments        => "BYN2742",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
@@ -699,6 +701,7 @@ string messageFormat(SemaCode code) => code switch {
     .unitFamilyMismatch => "`{0}` is not a coarser unit in the family of `{1}`",
     .ifLetNotOptional => "`if let` needs a `T?` value, got `{0}`",
     .optionalMethodWins => "`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`",
+    .alwaysHoldsValue => "`{0}` always holds a value here, so {1}",
     .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
@@ -907,7 +910,7 @@ bool isWarning(SemaCode code) => code switch {
         or .numberAgreementOne
         or .countName
         or
-        .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins => true,
+        .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins or .alwaysHoldsValue => true,
     _ => false,
 }
 

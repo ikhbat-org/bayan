@@ -108,6 +108,30 @@ warning BYN2311: `v26` is never reassigned; declare it with `let`
       │ 151 │         let v26: List<i64>? = move v25
       │     │         +++
 
+warning BYN2248: `v11` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:175:18
+
+  172 │     v11 = fresh(1)
+      │     -------------- holds a value from here
+      │
+  175 │         print($"{v11 is null}")
+      │                  ^^^
+
+warning BYN2248: `v11` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:178:22
+
+  172 │     v11 = fresh(1)
+      │     -------------- holds a value from here
+      │
+  178 │             print($"{v11 is null}")
+      │                      ^^^
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:179:27
+
+  179 │             let v29 = v11.take()
+      │                           ^^^^
+
 warning BYN2311: `v32` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-24-debug/main.byn:189:17
 
@@ -137,6 +161,12 @@ warning BYN2311: `v2` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 202 │         let v2 = fresh(3)
       │     │         +++
+
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:215:25
+
+  215 │             let v8 = v3.take()
+      │                         ^^^^
 
 warning BYN2311: `v10` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-24-debug/main.byn:220:9
@@ -976,5 +1006,11 @@ warning BYN2311: `v19` is never reassigned; declare it with `let`
        │ 1267 │         let v19 = Slot.full(fresh(0))
        │      │         +++
 
-✗ build failed: 1 error, 97 warnings
+warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:1272:18
+
+  1272 │     let v22 = v8.take()
+       │                  ^^^^
+
+✗ build failed: 1 error, 102 warnings
   explain: bayan explain BYN2781

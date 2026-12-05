@@ -698,7 +698,7 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         hasFix = true
         fixReplacement = $"{targetDisp}({text})"
     } else if kindOf(vt) == .optional && c.optionalTypes[typeIndex(vt)] == target {
-        help = "unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent"
+        help = b.narrowingHelp.tryGet(at: value) ?? "unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent"
     } else if kindOf(vt) == .list && kindOf(target) == .span {
         help = "use `.span` here; a `List` becomes a `Span` implicitly only as a call argument"
     }
@@ -785,7 +785,12 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
         case .castExpr(let cast):
             return bindCast(ref b, through: ref c, for: in cast.value, from: e)
         case .isExpr(let isE):
-            let val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            var val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            let nullKind = nullTest(in isE.value.pattern)
+            if nullKind != -1 {
+                let outcome = nullKind == 0 ? "`is null` is always false" : "`is not null` is always true"
+                val = testedRead(ref b, through: ref c, for: val, by: outcome)
+            }
             if c.typedLints.length > 0 {
                 noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in isE.value.value), by: val)
             }
@@ -1400,7 +1405,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 for: addLocal(ref c, from: BLocal { span: n.span, local: local, type: locType }),
                 at: syntax,
             )
-            keepNarrowingEnd(ref b, for: read, by: local, through: in List<FieldId>())
+            keepNarrowingEnd(ref b, through: in c, for: read, by: local, at: in List<FieldId>())
         }
         let readType = exprType(in c, for: read)
         return capture(

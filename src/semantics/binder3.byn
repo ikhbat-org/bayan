@@ -926,6 +926,7 @@ BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
         if b.switchDepth > 0 {
             b.broken.append(t.id)
         }
+        b.breakPaths.append((t.id, livePaths(in b, for: -1)))
         return recordNodeSyntax(
             ref c,
             for: addBreak(ref c, from: BBreak { span: s.span, target: t.id }),
