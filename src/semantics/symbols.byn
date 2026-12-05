@@ -115,6 +115,11 @@ public enum BuiltinFunction {
     timeNow
     timeFromNanos
     uptimeNow
+    rtInternalExecutablePath
+    rtInternalCpuCount
+    rtInternalCreateExclusive
+    rtInternalLockFile
+    rtInternalTryLockFile
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

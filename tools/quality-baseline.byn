@@ -15,11 +15,6 @@
 
 import std.json
 
-type JsonValue = json.JsonValue
-type JsonMember = json.JsonMember
-type JsonError = json.JsonError
-type Json = json.Json
-
 union error BaselineError {
     failed(string message)
 }

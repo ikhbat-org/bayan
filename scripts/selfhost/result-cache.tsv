@@ -17,11 +17,12 @@
 # `bar` rows are R11's known-flaky list as well as its never-cache list.
 env	BAYAN_EXE	scripts/test.sh runs every part with this driver and src/driver/golden.byn starts its workers and case programs with it; the binary's content is keyed by R2, its path here
 env	CC	scripts/test.sh decides whether the runtime part runs or is skipped from it (no $CC, cc or zig)
-env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts part runs with it
+env	SCRIPT_TESTS_GROUPS	scripts/test.sh replaces the script-test groups the scripts and repo parts run with it
 env	TEST_SH_GOLDEN	scripts/test.sh replaces the golden part's command with it (tests only)
 env	TEST_SH_BAYAN	scripts/test.sh replaces the bayan part's command with it (tests only)
 env	TEST_SH_PARITY	scripts/test.sh replaces the parity part's command with it (tests only)
 env	TEST_SH_SCRIPTS	scripts/test.sh replaces the scripts part's command with it (tests only)
+env	TEST_SH_REPO	scripts/test.sh replaces the repo part's command with it (tests only)
 env	TEST_SH_RUNTIME	scripts/test.sh replaces the runtime part's command with it (tests only)
 env	BAYAN_TEST_SHARD	src/driver/golden.byn runs only shard i/n of the cases with it; scripts/test.sh sets it from --shard for the golden part
 env	BAYAN_UPDATE	src/driver/golden.byn rewrites expected files instead of comparing when it is set
@@ -41,7 +42,7 @@ input	evals/llm	scripts/evals/llm-eval.test.sh and scripts/evals/llm-sandbox.tes
 input	editors	scripts/release/editor-gate.test.sh, memory-gate.test.sh and scripts/dist.test.sh (scripts part) read editors/language-server; scripts/docs/prose-check.sh reads editors/README.md
 input	site	scripts/docs/prose-check.sh (scripts part) reads site/content/*.page; scripts/ci/bash32-parse.test.sh parses site/*.sh
 input	work	scripts/evals/llm-eval.test.sh (scripts part) runs `git status --porcelain --ignored --untracked-files=all` in the checkout (line 517), which reads every tracked file, work/ included (wp1 trace pid 574154)
-input	.github/workflows	scripts/ci/install-dotnet.test.sh, scripts/selfhost/mutate-batch.test.sh and scripts/ci/inventory-check.sh (scripts part) read the workflows
+input	.github	scripts/ci/install-dotnet.test.sh, scripts/selfhost/mutate-batch.test.sh and scripts/ci/inventory-check.sh (scripts part) read the workflows; scripts/dotnet-env.test.sh:25-26 tests `-d .github` and walks it (020 T13a, wp1 run 86ddf3bb2)
 input	examples/hello	tests/parity/cli-cli build cases (parity part) build examples/hello/main.byn
 input	examples/tally-lite	tests/parity/cli-cli tally-lite cases (parity part) build and test it; the bayan part reads examples/tally-lite/money
 input	bench	scripts/ci/bash32-parse.test.sh (scripts part) parses every tracked bench/*.sh
@@ -61,3 +62,42 @@ root	cc macos /Library/Developer/CommandLineTools	the Command Line Tools toolcha
 root	cc macos -	dyld shared cache: the macOS system libraries a linked test program loads live in it, not as files, so no file is hashed; covered by osVersion (product and build version) in the fingerprint and backed by R13 (R5)
 root	cc linux /usr/lib/gcc	gcc's own files (cc1, collect2, crt objects, libgcc, its internal headers) the system cc runs and links with
 root	cc linux /usr/include	the system C headers the runtime and every test program include
+input	-lm	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed: a file named so would be linked; owner 2026-12-03)
+input	-lc	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	-lgcc	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	-lgcc_s	the linker probes each library name as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	libgcc_s.so.1	the linker probes it as a file in its cwd, the checkout (020 T13a, absence-keyed)
+input	tests/tooling	scripts/ci/script-tests.sh:15 runs tests/tooling/mcp/replay.test.sh (scripts part), which runs tests/tooling/mcp/replay.sh (020 T13a, wp1 run 86ddf3bb2)
+input	lib	scripts/docs/check.sh:109 tests `-d lib` and greps it (scripts part); lib/std is keyed already (020 T13a, wp1 run 86ddf3bb2)
+input	tests	tests/tooling/mcp/replay.test.sh:8 (scripts part) and a cli-cli audit case of the parity part stat the directory; every file under it is checkout content no part writes (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/bootstrap-build	scripts/bootstrap-build.sh:13,31-37 writes it before the run (bayan-stage0, bayan-stage1, the stage logs); bayan-stage1 is the BAYAN_EXE the recorded parts run (scripts/test.sh:119; scripts/ci/std-test-files.test.sh:20), and std-naming-lints.test.sh:167 or selfhost-path-dirname-root-panic.test.sh:44 read the directory; keyed by content (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/.gitattributes	scripts/selfhost/reexport-check.sh:114 (run by reexport-check.test.sh, scripts part) gives `git hash-object --stdin-paths` absolute paths under tmp/, and git reads .gitattributes in each directory down from / to them; a file there would change the blob ids; absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	build.zig	zig looks for build.zig in each directory up from its cwd, the checkout among them (scripts part; parity cases via scripts/parity/run.sh:99); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/build.zig	zig's upward build.zig lookup from a cwd under tmp/ (parity cases in the recorder's scratch, scripts/parity/run.sh:99); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/result-record/build.zig	zig's upward build.zig lookup from a parity case's work dir in the recorder's scratch (scripts/parity/run.sh:99); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	package.byn	the driver looks for package.byn in each directory up from a parity case's work dir (scripts/parity/run.sh:99), the checkout among them; absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/package.byn	the driver's upward package.byn lookup from a parity case's work dir (scripts/parity/run.sh:99); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/result-record/package.byn	the driver's upward package.byn lookup from a parity case's work dir in the recorder's scratch (scripts/parity/run.sh:99); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	csharp	scripts/docs/check.sh:109 tests `-d csharp` (scripts part, docs group); absence-keyed (020 T13a, wp1 run 86ddf3bb2)
+input	tmp/sabk-law046/sweep.tsv	src/sabk/enc/encode.test.byn:315 reads the L046 sweep table when one is there (bayan part); its rows are checked like encodings.tsv, so present or absent it is an input (020 T13a, wp1 run 142c9c0628)
+input	tmp/l009	src/driver/golden.byn:1283 clears the L009 scratch at the end of a golden run that a driver test starts (bayan part); a leftover tree there is what the lookup sees; absence-keyed (020 T13a, wp1 run 142c9c0628)
+input	tmp/output	src/driver/golden.byn:1283 clears the output scratch at the end of a golden run (golden part); a leftover tree there is what the lookup sees; absence-keyed (020 T13a, wp1 run e810b53ab1, shards 1/8 and 2/8)
+input	tmp/style-cache	src/driver/golden.byn:1283 clears the style cache scratch at the end of a golden run (golden part); a leftover tree there is what the lookup sees; absence-keyed (020 T13a, wp1 run e810b53ab1, shard 2/8)
+input	tmp/scaffold	src/driver/golden.byn:1283 clears the scaffold scratch at the end of a golden run (golden part); a leftover tree there is what the lookup sees; absence-keyed (020 T13a, wp1 run e810b53ab1, shard 4/8)
+input	tmp/run	src/driver/golden.byn:1283 clears the run cases' work scratch at the end of a golden run, and each case clears its own when it starts; a leftover tree there (a killed run) is what the lookup sees; absence-keyed (020 T13a, wp1 run 74b6244b62, shard 6/8 after the 23:22Z restart)
+input	tmp/run-build	src/driver/golden.byn:1283 clears the run cases' build scratch at the end of a golden run, and each case clears its own when it starts (golden.byn:2289); a leftover tree there (a killed run) is what the lookup sees; absence-keyed (020 T13a, wp1 run 74b6244b62, shard 6/8 after the 23:22Z restart)
+input	tmp/بيت	src/driver/golden-a040.test.byn:10 scans T9 step names under tmp/ (bayan part); absence-keyed (020 T13a, wp1 run 142c9c0628)
+input	Log	a checkout-relative probe in the bayan part, source not pinned (the trace left with the recorder scratch); absence-keyed (020 T13a, wp1 run 142c9c0628)
+input	tmp/no-such-file.byn	src/driver/parser-t13.test.byn:33 parses a file that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/no-such-dir	src/driver/parser-t13.test.byn:75 parses a directory that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/byn-unobservable	src/driver/quality.byn:1222 compiles in memory at this directory, and the compiler looks for its package.byn (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/test-t29-no-such.byn	src/driver/test-t29.test.byn:81 parses test options naming a missing file, which test.byn:128 stats (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	tmp/walk-t29-no-such	src/driver/walk-t29.test.byn:36 walks a directory that must not exist (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+input	a.byn	src/driver/test-t29.test.byn:206 parses test options naming a checkout-relative a.byn, which test.byn:128 stats (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
+volatile	/usr/bin/awk	scripts/test.sh:104 counts the parity part's cases with awk (020 T13a, wp1 run 86ddf3bb2)
+volatile	/usr/bin/tail	scripts/test.sh:109 reads the runtime part's total with tail; scripts/parity/run.sh:130 reads a case's last stderr line with it (020 T13a, wp1 run 86ddf3bb2)
+never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
+never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
+never	golden	its cli cases link under tmp/cli outside the scratch and the traced run passes the strace timeout; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
+bar	bayan	read the volatile system path /usr/bin/bash, not on a volatile row (and 6093 more; nightly run 46914928465)
+bar	golden	read the volatile system path /usr/bin/bash, not on a volatile row (and 820 more; nightly run 46914928465)

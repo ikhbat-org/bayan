@@ -3,13 +3,15 @@
 // hands its trace to the T11 verifier. `<part> [root]` runs `bash scripts/test.sh --only <part>` in the checkout
 // `root` under `strace -f -o <trace>` — the format T12's canaries prove: every line prefixed with its pid, no `-ff`
 // and no `-e` filter, since `getdents64` is a `desc` call, not a `file` one, and a `trace=file` filter hides every
-// listing (T12, the wp1 Debian run). The part is one of the five `partNames`; any other name is a usage error.
+// listing (T12, the wp1 Debian run). The part is one of the six `partNames`; any other name is a usage error.
 // The part sees only the `env` rows of scripts/selfhost/result-cache.tsv with this process's values (a row whose
 // variable this process lacks stays absent), `BAYAN_CACHE` set to a new empty directory under the run's scratch
 // `<root>/tmp/result-record/<part>.<nanos>` (R6: no test program comes from an earlier build, so the trace
 // holds every compiler, linker and header read even when the user's program cache already holds the part's
 // programs), `ZIG_GLOBAL_CACHE_DIR` a new empty `zig-global` there too (zig's cache, likewise), `BAYAN_PARITY_DIR`
-// its `parity` (the parity part's work directories, whose links verify then follows on disk), and
+// its `parity` (the parity part's work directories, whose links verify then follows on disk), `BAYAN_SCRATCH_DIR` the
+// scratch itself (the golden runner's tmp/cache, tmp/golden-programs, tmp/p and tmp/cli, and the deliberate-symlink
+// tests' links), and
 // `BAYAN_RESULT_CACHE=off`. `Io.run`'s `env:` overrides the inherited environment, so every other
 // variable this process has (its names read from `env`, since the builtins list none) is passed as null, which
 // removes it (R4). A traced run that did not finish (timed out or could not start) or whose trace holds no exit of its
@@ -46,7 +48,7 @@
 
 const listsFile: string = "scripts/selfhost/result-cache.tsv"
 /// The parts scripts/test.sh runs (result-cache.byn's `partNames`).
-const partNames: string[5] = ["golden", "bayan", "parity", "scripts", "runtime"]
+const partNames: string[6] = ["golden", "bayan", "parity", "scripts", "repo", "runtime"]
 /// The marker's name under `<store>/v1` (result-canary.byn's `provenName`).
 const provenName: string = "recorder-proven"
 /// How long one run of a part may take (3 h), and verify of its trace; the bound also keeps at most 64 KiB of each end
@@ -246,7 +248,7 @@ string storeRefusal(string root, at string store) uses fs, alloc {
     return ""
 }
 
-/// Whether `part` is one of the five parts scripts/test.sh runs.
+/// Whether `part` is one of the six parts scripts/test.sh runs.
 bool partKnown(string part) {
     for name in partNames {
         return true if part == name
@@ -256,7 +258,7 @@ bool partKnown(string part) {
 
 /// The one line printed for a usage error.
 string usageLine() uses alloc {
-    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, runtime; i/n: 1 <= i <= n <= 64)"
+    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, repo, runtime; i/n: 1 <= i <= n <= 64)"
 }
 
 /// Whether `s` is a nonempty run of ASCII digits (copied verbatim from result-cache.byn, where it is file-local).
@@ -524,6 +526,9 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     // the parity part's work directories go in the scratch, where verify follows their links on disk (R3): under
     // tmp/parity a fixture's `..` link folds to a path that predates the run
     env["BAYAN_PARITY_DIR"] = Path.combine(logs, "parity")
+    // the golden runner's tmp/cache, tmp/golden-programs, tmp/p and tmp/cli and the deliberate-symlink tests' links go in
+    // the scratch itself (020 T13a): in the checkout's tmp they predate the run, and links there poison the dirs above them
+    env["BAYAN_SCRATCH_DIR"] = logs
     let label = partLabel(part, at: shard)
     let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part, at: shard), at: top, as: env, until: limit)
     lines.append($"traced {label}: exit {traced.code} (trace {trace})")
@@ -704,7 +709,7 @@ test "the recorder argv is -f -o <trace> bash scripts/test.sh --only <part>, wit
     gone(storeOf(root))
 }
 
-test "a part not among the five is a usage error, exit 2, before anything runs (T13)" {
+test "a part not among the six is a usage error, exit 2, before anything runs (T13)" {
     var lines = List<string>()
     let code = recordRun(Asked { part: "goldens" }, at: ".", by: "/nonexistent/strace", as: "/nonexistent/store", through: "/nonexistent/bayan", from: List<string>(), for: "", until: partLimit, to: ref lines)
     assert(code == 2)
@@ -747,7 +752,7 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
     let names = dumpNames(first)
     let without = dumpNames(read(Path.combine(bare, "env.1.log")))
     // what the shell adds itself, the rows and the two the tool sets
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR"]
+    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR", "BAYAN_SCRATCH_DIR"]
     var why = ""
     let caller = callerNames(to: ref why)
     var unlisted = ""
@@ -770,6 +775,7 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
         Clause { name: "BAYAN_CACHE is a fresh per-run directory", holds: cache.startsWith($"{top}/tmp/result-record/golden.") && cache.endsWith("/bayan-cache") && again.startsWith($"{top}/tmp/result-record/golden.") && again != cache && trace.contains($"{top}/runtime/fake.h") },
         Clause { name: "ZIG_GLOBAL_CACHE_DIR is a fresh directory in the run's scratch, never tmp/zig-global (020 wp1 undeclared)", holds: dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR").startsWith($"{top}/tmp/result-record/golden.") && dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR").endsWith("/zig-global") && dumpValue(first, for: "ZIG_GLOBAL_CACHE_DIR") != dumpValue(second, for: "ZIG_GLOBAL_CACHE_DIR") },
         Clause { name: "BAYAN_PARITY_DIR is in the run's scratch (020 wp1 undeclared)", holds: dumpValue(first, for: "BAYAN_PARITY_DIR").startsWith($"{top}/tmp/result-record/golden.") && dumpValue(first, for: "BAYAN_PARITY_DIR").endsWith("/parity") },
+        Clause { name: "BAYAN_SCRATCH_DIR is the run's scratch, a new one per run (020 T13a)", holds: dumpValue(first, for: "BAYAN_SCRATCH_DIR") == (Path.directoryName(cache) ?? "-") && dumpValue(second, for: "BAYAN_SCRATCH_DIR") == (Path.directoryName(again) ?? "-") && dumpValue(first, for: "BAYAN_SCRATCH_DIR") != dumpValue(second, for: "BAYAN_SCRATCH_DIR") },
         Clause { name: "BAYAN_RESULT_CACHE=off", holds: first.contains("BAYAN_RESULT_CACHE=off\n") && second.contains("BAYAN_RESULT_CACHE=off\n") },
         Clause { name: "HOME arrives only through its env row", holds: holds(names, at: "HOME") && !holds(without, at: "HOME") },
     ]

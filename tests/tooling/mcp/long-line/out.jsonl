@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error: a line over 1 MiB"}}
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],"capabilities":{"tools":{}},"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bayan-mcp","version":"0.0.1"}}}}

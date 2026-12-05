@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Unknown tool: format"}}
+{"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","content":[{"type":"text","text":"{\"exitCode\":1,\"output\":\"would format <root>/f.byn\\n\"}"}],"structuredContent":{"exitCode":1,"output":"would format <root>/f.byn\n"},"isError":false,"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bayan-mcp","version":"0.0.1"}}}}

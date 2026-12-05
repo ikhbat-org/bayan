@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: missing params._meta"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"Invalid params: missing params._meta"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"Invalid params: missing _meta \"io.modelcontextprotocol/protocolVersion\""}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"Invalid params: missing _meta \"io.modelcontextprotocol/clientCapabilities\""}}

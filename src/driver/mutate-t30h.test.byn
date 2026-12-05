@@ -36,7 +36,7 @@ string t30hExe(string root, for string name) uses alloc {
 }
 
 /// MutantSchemataTests.cs:49 `Run`: the stdout of `exe` with `$BAYAN_MUTANT` set to `mutant`, or unset when it is null.
-string t30hRun(string exe, by string? mutant) uses alloc, clock, console, fs, process {
+string t30hRun(string exe, by string? mutant) uses alloc, clock, console, env, fs, process {
     var failure = ""
     var env = goldenEnv()
     env["BAYAN_MUTANT"] = mutant

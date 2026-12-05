@@ -1,0 +1,28 @@
+# .github/workflows/prune-verify.yml
+name: Prune old verify branches
+on:
+  schedule:
+    - cron: '0 3 * * *' # daily at 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - shell: bash
+        run: |
+          CUTOFF=$(( $(date +%s) - 7*86400 ))
+          git for-each-ref --format='%(refname:short) %(committerdate:unix) %(objectname)' refs/remotes/origin/verify/ \
+            | while read -r ref ts sha; do
+                branch="${ref#origin/}"
+                if git merge-base --is-ancestor "$sha" origin/dev 2>/dev/null || [ "$ts" -lt "$CUTOFF" ]; then
+                  echo "pruning ${branch}"
+                  git push origin ":refs/heads/${branch}" || true
+                fi
+              done

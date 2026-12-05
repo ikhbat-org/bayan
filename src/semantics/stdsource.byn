@@ -239,6 +239,25 @@ string resolved(string path) uses fs, alloc {
     return r
 }
 
+/// `name` under `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it is set, absolute and not empty (the 020 recorder's scratch, so the links the tests make poison no
+/// directory of the checkout, spec 020 T13a), else under tmp/.
+string scratch(string name) uses alloc, env {
+    return scratchOf(Env.get("BAYAN_SCRATCH_DIR"), for: name)
+}
+
+/// `scratch` for the value `value` of `$BAYAN_SCRATCH_DIR`.
+string scratchOf(string? value, for string name) uses alloc {
+    let dir = value ?? ""
+    return dir == "" || !Path.isRooted(dir) ? $"tmp/{name}" : Path.combine(Path.combine(dir, "bayan-scratch"), name)
+}
+
+test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
+    assert(scratchOf(null, for: "x") == "tmp/x")
+    assert(scratchOf("", for: "x") == "tmp/x")
+    assert(scratchOf("rel/dir", for: "x") == "tmp/x")
+    assert(scratchOf("/home/u", for: "x") == Path.combine(Path.combine("/home/u", "bayan-scratch"), "x"))
+}
+
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
 bool link(string link, to string target) uses fs, alloc, process {
     return false if Target.os == "windows"
@@ -248,17 +267,17 @@ bool link(string link, to string target) uses fs, alloc, process {
 }
 
 test "copy-onto-itself-fails-invalid-input" {
-    let work = "tmp/fs-copy-self"
+    let work = scratch("fs-copy-self")
     fresh(work)
-    Io.createDirectory("tmp/fs-copy-self/dir") catch { assert false }
-    let file = "tmp/fs-copy-self/dir/f.txt"
+    Io.createDirectory($"{work}/dir") catch { assert false }
+    let file = $"{work}/dir/f.txt"
     Io.writeFile(file, "kept".bytes) catch { assert false }
     // The same file by another spelling is found by file identity.
-    assert copied(file, to: "tmp/fs-copy-self/dir/../dir/f.txt") == "invalidInput"
+    assert copied(file, to: $"{work}/dir/../dir/f.txt") == "invalidInput"
     // No `ln` (Windows): the symlink rows have nothing to test.
-    if link("tmp/fs-copy-self/link.txt", to: "dir/f.txt") {
-        assert copied("tmp/fs-copy-self/link.txt", to: file) == "invalidInput"
-        assert copied(file, to: "tmp/fs-copy-self/link.txt") == "invalidInput"
+    if link($"{work}/link.txt", to: "dir/f.txt") {
+        assert copied($"{work}/link.txt", to: file) == "invalidInput"
+        assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
     let text = Io.readText(file) catch { return }
     assert text == "kept"
@@ -315,26 +334,24 @@ test "file-size-is-the-byte-count" {
 }
 
 test "real-path-matches-dotnet" {
-    let work = "tmp/fs-real"
+    let work = scratch("fs-real")
     fresh(work)
-    Io.writeFile("tmp/fs-real/real.txt", "x".bytes) catch { assert false }
+    Io.writeFile($"{work}/real.txt", "x".bytes) catch { assert false }
     // No `ln` (Windows): nothing to resolve.
-    if !link("tmp/fs-real/l2", to: "real.txt") { return }
-    assert link("tmp/fs-real/l1", to: "l2")
-    assert link("tmp/fs-real/loop", to: "loop")
+    if !link($"{work}/l2", to: "real.txt") { return }
+    assert link($"{work}/l1", to: "l2")
+    assert link($"{work}/loop", to: "loop")
     // A chain of links resolves to the file it ends at.
-    assert resolved("tmp/fs-real/l1") == Path.fullPath("tmp/fs-real/real.txt")
+    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
     // A missing path is notFound; a link cycle fails.
-    assert resolved("tmp/fs-real/missing") == "notFound"
-    assert resolved("tmp/fs-real/loop") == "fail"
+    assert resolved($"{work}/missing") == "notFound"
+    assert resolved($"{work}/loop") == "fail"
 }
 """
 
 const stdSource3: string = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
 
 import std.path
-
-type Glob = path.Glob
 
 /// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).
 const maxDepth: i64 = 64
@@ -488,6 +505,8 @@ void walk(
 
 const stdSource4: string = """// Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.
 
+import std.path
+
 /// Writes `rel` (and its parent directories) under `root`, empty.
 void touch(string root, at string rel) uses fs, alloc {
     var dir = $"{root}"
@@ -575,37 +594,35 @@ bool link(string target, at string path) uses fs, alloc, process {
 }
 
 test "glob lists each file once through a link back up the tree" {
-    let root = "tmp/glob-loop"
+    let root = scratch("glob-loop")
     touch(root, at: "a/f.byn")
     touch(root, at: "a/g.byn")
-    if !link("..", at: "tmp/glob-loop/a/loop") {
+    if !link("..", at: $"{root}/a/loop") {
         return
     }
-    assert joined(glob("tmp/glob-loop/**/*.byn")) == "tmp/glob-loop/a/f.byn tmp/glob-loop/a/g.byn"
+    assert joined(glob($"{root}/**/*.byn")) == $"{root}/a/f.byn {root}/a/g.byn"
 }
 
 test "glob lists each file once through two links into each other's trees" {
-    let root = "tmp/glob-cross"
+    let root = scratch("glob-cross")
     touch(root, at: "a/f.byn")
     touch(root, at: "b/g.byn")
-    if !link("../b", at: "tmp/glob-cross/a/x") {
+    if !link("../b", at: $"{root}/a/x") {
         return
     }
-    if !link("../a", at: "tmp/glob-cross/b/y") {
+    if !link("../a", at: $"{root}/b/y") {
         return
     }
-    assert joined(
-        glob("tmp/glob-cross/**/*.byn"),
-    ) == "tmp/glob-cross/a/f.byn tmp/glob-cross/a/x/g.byn tmp/glob-cross/b/g.byn tmp/glob-cross/b/y/f.byn"
+    assert joined(glob($"{root}/**/*.byn")) == $"{root}/a/f.byn {root}/a/x/g.byn {root}/b/g.byn {root}/b/y/f.byn"
 }
 
 test "glob finds a file through a link that a first visit by another path would hide" {
-    let root = "tmp/glob-twice"
+    let root = scratch("glob-twice")
     touch(root, at: "a/f.byn")
-    if !link("a", at: "tmp/glob-twice/b") {
+    if !link("a", at: $"{root}/b") {
         return
     }
-    assert joined(glob("tmp/glob-twice/[b]/*.byn")) == "tmp/glob-twice/b/f.byn"
+    assert joined(glob($"{root}/[b]/*.byn")) == $"{root}/b/f.byn"
 }
 
 test "glob walks each `{…}` alternative from its own base, an absolute one included" {
@@ -2788,7 +2805,8 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
 """
 
 const stdSource12: string = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
-// (028 D-U1), resolved only in a file that has `import std.time`, so this file declares nothing.
+// (028 D-U1) that the compiler declares in this module, so this file declares nothing and a plain `import std.time`
+// brings it in bare (plan 027).
 
 /// `Uptime` is a monotonic reading that includes system suspend time: an opaque copyable value, 8 bytes, signed
 /// 64-bit nanoseconds. `Uptime.now()` returns the current reading, needs the `clock` effect and never allocates; within

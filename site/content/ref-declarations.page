@@ -8,6 +8,63 @@ template: docs
 <h2 id="modules">Modules</h2>
 <p>A directory is a module. Every <code>.byn</code> file in it shares one namespace, so no import line is needed. A project builds from the directory holding <code>package.byn</code>. Two files with top-level statements in one directory are two entry points (BYN2015). <code>bayan check</code> reads the whole directory, not one file.</p>
 
+<h2 id="imports">Imports</h2>
+<p><code>import a.b</code> names a module (a directory), never a single declaration; <code>import a.b.T</code> is BYN2004. An import applies to the file that writes it.</p>
+<div class="tablewrap">
+<table>
+<tr><th>Written</th><th>Types</th><th>Functions and constants</th></tr>
+<tr><td><code>import std.regex</code></td><td><code>Regex</code> or <code>regex.Regex</code></td><td><code>regex.f()</code> only</td></tr>
+<tr><td><code>import std.regex as r</code></td><td><code>r.Regex</code> only</td><td><code>r.f()</code> only</td></tr>
+</table>
+</div>
+<p>A plain import makes the module's own <code>public</code> types usable bare: not the types it imports, not its functions or constants. A bare type name is looked up in this order, and the first hit wins:</p>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="ref-lookup-t" style="width:100%;height:auto;max-width:640px" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title id="ref-lookup-t">How the compiler finds a bare type name such as Regex: first type parameters in scope, then the file's own module, then core, then the public types of plain imports. The first step that finds the name wins. Two plain imports exporting the name is an error where it is used; an import written with as adds no bare names.</title>
+<text x="20" y="26" fill="#1F3A5F" font-weight="bold">A bare type name: Regex</text>
+<g stroke="#46586F">
+<rect x="20" y="40" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="106" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="172" width="370" height="46" fill="#F6F1E7"/>
+<rect x="20" y="238" width="370" height="46" fill="#F3E3B5" stroke="#8A5F12"/>
+</g>
+<g fill="#1F3A5F">
+<text x="32" y="60" font-weight="bold">1  Type parameters in scope</text><text x="52" y="77">T in List&lt;T&gt;</text>
+<text x="32" y="126" font-weight="bold">2  The file's own module</text><text x="52" y="143">every file in its directory</text>
+<text x="32" y="192" font-weight="bold">3  Core</text><text x="52" y="209">List, Duration, Utf8, Hex, …</text>
+<text x="32" y="258" font-weight="bold">4  Types of plain imports</text><text x="52" y="275">import std.regex → Regex</text>
+</g>
+<g stroke="#8A5F12" stroke-width="1.5" fill="none">
+<path d="M205 86 L205 104"/><path d="M205 104 l-4 -8 m4 8 l4 -8"/>
+<path d="M205 152 L205 170"/><path d="M205 170 l-4 -8 m4 8 l4 -8"/>
+<path d="M205 218 L205 236"/><path d="M205 236 l-4 -8 m4 8 l4 -8"/>
+</g>
+<g fill="#46586F" font-size="11">
+<text x="214" y="99">not found</text><text x="214" y="165">not found</text><text x="214" y="231">not found</text>
+</g>
+<text x="20" y="330" fill="#1F3A5F">The first step that finds the name wins; none finds it → unknown type.</text>
+<g stroke="#1F3A5F">
+<rect x="420" y="172" width="210" height="58" fill="#EDE5D3"/>
+<rect x="420" y="246" width="210" height="58" fill="#EDE5D3"/>
+</g>
+<g fill="#1F3A5F" font-size="12">
+<text x="430" y="191" font-weight="bold">Two imports export it</text>
+<text x="430" y="207">error at the use; write</text>
+<text x="430" y="222">regex.Regex or text.Regex</text>
+<text x="430" y="265" font-weight="bold">import std.http as h</text>
+<text x="430" y="281">nothing bare: write</text>
+<text x="430" y="296">h.Request</text>
+</g>
+<g stroke="#8A5F12" stroke-width="1.5" fill="none">
+<path d="M390 255 L405 255 L405 201 L418 201"/>
+<path d="M390 270 L418 270"/>
+</g>
+</svg>
+<ul>
+  <li>A name two plain imports both export is an error (BYN2035) only where it is written bare; the error lists each qualified spelling. <code>bayan fix</code> does not choose.</li>
+  <li>A bare use counts as a use of its import.</li>
+  <li>The lint <code>imports.qualified</code> (BYN1085, off by default, set in <code>package.byn</code> <code>style.lints</code>) reports each bare imported type; <code>bayan fix</code> rewrites it to the qualified form.</li>
+</ul>
+
 <h2 id="module-items">What may appear at the top level</h2>
 <ul>
   <li>Declarations: functions, structs, unions, enums, interfaces, error sets and type aliases.</li>

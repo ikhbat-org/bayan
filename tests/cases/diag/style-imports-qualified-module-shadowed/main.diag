@@ -1,0 +1,8 @@
+warning BYN1085: `Regex` is a type of `std.regex`; write `regex.Regex`
+  --> main.byn:10:1
+
+  10 │ Regex? none() => null
+     │ ^^^^^
+     │
+     │ 10 │ regex.Regex? none() => null
+     │    │ ++++++

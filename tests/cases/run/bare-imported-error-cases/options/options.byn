@@ -1,0 +1,4 @@
+public union Option2<T> {
+    some(T value)
+    none
+}

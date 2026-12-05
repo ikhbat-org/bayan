@@ -1,0 +1,12 @@
+// `canceling` is a word after `defer` only when a statement follows (spec 027 R6, D3).
+void f() {
+    defer canceling rollback()
+    defer canceling { log("canceled") }
+    defer canceling shield(timeout: d) { flush() }
+    defer failing cleanup()
+    defer canceling()
+    defer canceling.flush()
+    defer canceling(e)
+    let canceling = 1
+    print(canceling)
+}

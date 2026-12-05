@@ -224,15 +224,31 @@ public Ctx t26Compile(
     return c
 }
 
+/// The `imports.qualified` (BYN1085) severity of the `package.byn` nearest at or above `dir`; `.none` without one or when it
+/// cannot be read. `fix` and a single-file `check` both read the lint's setting here (plan 027).
+public LintSeverity importsQualifiedNear(string dir) uses alloc, fs {
+    var at: string? = dir
+    while let a = at {
+        let candidate = t11Combine(a, by: "package.byn")
+        if Fs.fileExists(candidate) {
+            let manifest = manifestRead(candidate) catch return .none
+            return manifest.lints["imports.qualified"]
+        }
+        at = Path.directoryName(a)
+    }
+    return .none
+}
+
 /// CliApp.cs: Compile, its `styleLints` step (`check` only, after an error-free compile): reports `StyleLintsAt` of the
-/// compilation's manifest and returns false when one of them is an error. Under `--package <root>`, `lintRoot` is the root, whose
+/// compilation's manifest (`qualifiedDir`: the directory whose nearest `package.byn` gives `imports.qualified` to a single file) and returns false when one of them is an error. Under `--package <root>`, `lintRoot` is the root, whose
 /// `package.byn` (if it reads without errors) sets the severities instead (the C# `lintManifest`).
 public bool t26StyleLints(
     T26Options o,
     by T26Symbols symbols,
     for Ctx c,
     to ref List<T26Reported> reported,
-    string? lintRoot = null
+    string? lintRoot = null,
+    string? qualifiedDir = null
 )
         uses alloc, console, fs {
     var lintManifest: Manifest? = null
@@ -245,7 +261,12 @@ public bool t26StyleLints(
             lintManifest = move read
         }
     }
-    let lints = lintManifest is not null ? styleLintsAt(c, by: lintManifest) : styleLintsAt(c, by: c.manifest)
+    // A single file has no manifest of its own; `qualifiedDir` brings in the `imports.qualified` setting of the one near it.
+    var qualified: LintSeverity? = null
+    if (qualifiedDir is { } near) {
+        qualified = importsQualifiedNear(near)
+    }
+    let lints = lintManifest is not null ? styleLintsAt(c, by: lintManifest) : styleLintsAt(c, by: c.manifest, qualified: qualified)
     var ok = true
     for d in lints {
         reported.append(
@@ -335,6 +356,7 @@ void t26ReportManifest(
             unit: move unit,
             imports: Map<string,
             i64>(),
+            plainImports: List<string>(),
         },
     )
     for d in m.diagnostics {

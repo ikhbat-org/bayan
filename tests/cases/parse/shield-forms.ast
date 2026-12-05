@@ -1,0 +1,28 @@
+CompilationUnit
+  Function close(CancelSource src, Duration d) -> void
+    Block
+      Shield
+        Block
+          Expr (call flush)
+      Shield
+        Block
+          Expr (call flush)
+      Shield timeout: d
+        Block
+          Expr (call flush)
+      Shield timeout: d
+        Block
+          Shield timeout: d
+            Block
+              Expr (call flush)
+      Defer
+        Block
+          Shield timeout: d
+            Block
+              Expr (call flush)
+      Scope cancel: src
+        Block
+          Shield
+            Block
+              Expr (spawn (call flush))
+      Expr (call shield d)

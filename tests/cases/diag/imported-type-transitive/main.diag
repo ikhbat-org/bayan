@@ -1,0 +1,5 @@
+error BYN2002: unknown type `Regex`
+  --> main.byn:5:12
+
+  5 │ bool whole(Regex pattern) => true
+    │            ^^^^^

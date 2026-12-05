@@ -1,0 +1,189 @@
+// 027 T8, T9: the `#:io` mode on `CompilationUnit`, and the dump of `ScopeStmt`, `ShieldStmt`, `SpawnExpr` and
+// `defer canceling`, built by hand (no parser builds them before T10, T12 and T14).
+
+import lexer
+
+List<u8> t027Bytes(string text) uses alloc {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    return bytes
+}
+
+/// The `#:io` mode `text` parses to, by name, or `absent`.
+string t027ModeOf(string text) uses alloc {
+    var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes(text)), by: Keywords.build()))
+    let unit = parseCompilationUnit(ref p)
+    if (unit.ioMode is { } mode) {
+        return mode.name
+    }
+    return "absent"
+}
+
+Expr t027Name(i64 start, until i64 end) uses alloc =>
+    Expr.nameExpr(
+        Owned(
+            NameExpr {
+                span: TextSpan.fromBounds(start, until: end),
+                name: TextSpan.fromBounds(start, until: end),
+                typeArgs: List<TypeSyntax>(),
+            },
+        ),
+    )
+
+Stmt t027Block() uses alloc =>
+    Stmt.blockStmt(Owned(BlockStmt { span: TextSpan { start: 0, length: 0 }, statements: List<Stmt>() }))
+
+test "parser 027: `#:io` sets the compilation unit's mode, which is absent without one" {
+    assert t027ModeOf("#:io evented\nvoid main() {}\n") == "evented"
+    assert t027ModeOf("#:io blocking\r\nvoid main() {}\n") == "blocking"
+    assert t027ModeOf("#!/usr/bin/env bayan\n#:io threaded\nvoid main() {}\n") == "evented"
+    assert t027ModeOf("#:package x\n#:io  blocking \nvoid main() {}\n") == "blocking"
+    assert t027ModeOf("#:io threads\nvoid main() {}\n") == "absent"
+    assert t027ModeOf("// #:io blocking\nvoid main() {}\n") == "absent"
+    assert t027ModeOf("void main() {}\n") == "absent"
+}
+
+test "parser 027: `#:io threaded` reports BYN1082 and another word BYN1083, at the first directive only" {
+    var threaded = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threaded\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref threaded)
+    assert t3Diags(ref threaded) == " [BYN1082 0+13 `#:io threaded` is now `#:io evented`]"
+    var threads = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threads\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref threads)
+    assert t3Diags(ref threads) == " [BYN1083 0+12 `#:io threads` is not an `Io` choice; write `evented` or `blocking`]"
+    var bare = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref bare)
+    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io ` is not an `Io` choice; write `evented` or `blocking`]"
+    var two = Parser.create(
+        lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io blocking\n#:io threaded\n")), by: Keywords.build()),
+    )
+    let unit = parseCompilationUnit(ref two)
+    assert t3Diags(ref two) == ""
+    assert unit.ioDirectives.length == 2 && unit.ioDirectives[1].start == 14
+    var good = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io evented\n")), by: Keywords.build()))
+    let _ = parseCompilationUnit(ref good)
+    assert t3Diags(ref good) == ""
+}
+
+test "parser 027: the dump writes scope, shield, spawn and defer canceling" {
+    // Offsets: limit 0, cancel 6, src 13, timeout 17, d 25, f 27, x 29.
+    var p = Parser.create(
+        lexer.lex(SourceText.create("t", from: t027Bytes("limit cancel src timeout d f x")), by: Keywords.build()),
+    )
+    var sb = StrBuf()
+    stmt(
+        in Stmt.scopeStmt(
+            Owned(ScopeStmt { span: TextSpan { start: 0, length: 0 }, options: List<NamedArg>(), body: t027Block() }),
+        ),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    var options = List<NamedArg>()
+    options.append(NamedArg {
+        span: TextSpan { start: 0, length: 0 },
+        name: TextSpan { start: 0, length: 5 },
+        value: Expr.literalExpr(
+            Owned(LiteralExpr { span: TextSpan { start: 0, length: 1 }, kind: .integer, text: "4", suffix: null }),
+        ),
+    })
+    options.append(NamedArg {
+        span: TextSpan { start: 0, length: 0 },
+        name: TextSpan { start: 6, length: 6 },
+        value: t027Name(13, until: 16),
+    })
+    stmt(
+        in Stmt.scopeStmt(
+            Owned(ScopeStmt { span: TextSpan { start: 0, length: 0 }, options: move options, body: t027Block() }),
+        ),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    var shieldOptions = List<NamedArg>()
+    shieldOptions.append(NamedArg {
+        span: TextSpan { start: 0, length: 0 },
+        name: TextSpan { start: 17, length: 7 },
+        value: t027Name(25, until: 26),
+    })
+    stmt(
+        in Stmt.shieldStmt(
+            Owned(
+                ShieldStmt { span: TextSpan { start: 0, length: 0 }, options: move shieldOptions, body: t027Block() },
+            ),
+        ),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    stmt(
+        in Stmt.shieldStmt(
+            Owned(ShieldStmt { span: TextSpan { start: 0, length: 0 }, options: List<NamedArg>(), body: t027Block() }),
+        ),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    stmt(
+        in Stmt.deferStmt(
+            Owned(
+                DeferStmt {
+                    span: TextSpan { start: 0, length: 0 },
+                    kind: .canceling,
+                    binding: null,
+                    body: t027Block(),
+                },
+            ),
+        ),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    var args = List<Argument>()
+    args.append(
+        Argument {
+            span: TextSpan { start: 29, length: 1 },
+            name: null,
+            modifier: .none,
+            value: t027Name(29, until: 30),
+        },
+    )
+    let spawn = Expr.spawnExpr(
+        Owned(
+            SpawnExpr {
+                span: TextSpan { start: 0, length: 0 },
+                operand: Expr.callExpr(
+                    Owned(
+                        CallExpr {
+                            span: TextSpan { start: 27, length: 3 },
+                            callee: t027Name(27, until: 28),
+                            args: move args,
+                        },
+                    ),
+                ),
+            },
+        ),
+    )
+    stmt(
+        in Stmt.exprStmt(Owned(ExprStmt { span: TextSpan { start: 0, length: 0 }, expr: move spawn })),
+        at: 0,
+        from: ref p,
+        to: ref sb,
+    )
+    let expected = """
+        Scope
+          Block
+        Scope limit: 4, cancel: src
+          Block
+        Shield timeout: d
+          Block
+        Shield
+          Block
+        Defer canceling
+          Block
+        Expr (spawn (call f x))
+
+        """
+    assert sb.finish() == expected
+}

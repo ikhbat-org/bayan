@@ -1,0 +1,34 @@
+// `scope` and `shield` start a block before `{` or `( … ) {` (spec 027 R2, R4, R5, R6b, R7, D6).
+void work(CancelSource src, Duration d, Uptime t) {
+    scope {
+        spawn fetch(1)
+    }
+    scope() {
+        step()
+    }
+    scope(limit: 4) {
+        let a = spawn fetch(1)
+        let b = spawn fetch(2)
+        print(a.join() + b.join())
+    }
+    scope(limit: 2, timeout: d, until: t, policy: .collectAll, cancel: src) {
+        for i in 0..3 {
+            spawn fetch(i)
+        }
+    }
+    shield {
+        flush()
+    }
+    shield(timeout: d) {
+        flush()
+    }
+    scope {
+        shield(timeout: d) {
+            scope(cancel: src) {
+                return
+            }
+        }
+    }
+    scope(x)
+    shield(x)
+}
