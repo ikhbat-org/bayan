@@ -921,6 +921,15 @@ test "Rt.Internal: cpuCount, createExclusive, lockFile and tryLockFile" {
     assert(Rt.Internal.tryLockFile(Path.combine(dir, "other.lock")) ?? true)
 }
 
+// Spec 029 T12a: the run id of `bayan test` starts with the driver's process id (plan, Data / interfaces).
+test "Rt.Internal.processId: the parent id a child `sh` reports" {
+    if Target.os == "windows" {
+        todo("no `sh` to report the parent id")
+    }
+    let r = Io.run("sh", ["-c", "echo $PPID"]) catch { panic("cannot run sh") }
+    assert(r.stdout == $"{Rt.Internal.processId()}\n")
+}
+
 // OutputTests.BuildRunAndTestWriteToOut's last assert (the tree is the `out` golden): `out/<mode>/<target>/c/bayan-rt.h` is the
 // runtime header.
 test "out: the emitted C directory holds the runtime header" {
