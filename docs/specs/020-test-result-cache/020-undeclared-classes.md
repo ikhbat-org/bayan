@@ -49,6 +49,7 @@ Verdict counts: declare 11 classes (18 rows); verifier gap 13 (8 per-test reposi
 
 - tools/selfhost/result-cache.byn, tracedCall's link branch: `link`/`linkat` of a source that is not foreign and that createdByTree excuses does not mark the target foreign. A hard link holds bytes the run wrote and is never a directory, so no `..` passes through it. A symlink, or a hard link of a file the run did not make, still marks it. Kept trace tests/cases/result-cache/hard-link.trace; test "a hard link to a file the tree made keeps the made directory the tree's; one to an older file does not (020 wp1 undeclared, R3)". Without the `own` check, MERGE_HEAD comes back UNDECLARED and the test fails.
 - tools/selfhost/result-cache.byn, createdByTree: a foreign path (or one below a foreign path) is refused before the exact `created` check. Every link's own path is in `created`, so a read through a run-made symlink to a file that predates the run (`notes/secret.md`) was excused. A call on the link itself (lstat, readlink: `own`) is still the run's. Kept trace symlink-read.trace; test "a read through a symlink the tree made is no read of the tree's own; the readlink of it is (020 wp1 undeclared, R3)". With the old order, verify exits 0 on the trace. Expect UNDECLARED counts to rise on the next wp1 run.
+- Fixed (2026-12-04, item 4 verifier side, owner "record symlink targets from the trace at call time"): tools/selfhost/result-cache.byn records each `symlink`/`symlinkat` target as the trace makes it (`TraceState.links`, ended by `unlink`, `rename` or a new link) and walks every path through those links at the call (`linkedPath`), so a scratch link deleted or re-pointed before verify no longer excuses the read; links the trace did not make keep the on-disk walk. Kept traces symlink-deleted, -repointed, -chain, -loop, -own. Part (a), links under the recorder's scratch, is open.
 
 ## Picks (round 2)
 
@@ -227,3 +228,61 @@ The result-cache tests passed (19), and the recorder is proven. Two untraced rer
 - Linker cwd lookups (`-lm`, `-lc`, `-lgcc`, `-lgcc_s`, `libgcc_s.so.1`). (a) Link with the cwd in the recorder scratch: sound, but the runtime part and the scripts tests link from the checkout. (b) Excuse failed cwd lookups of `-l*` and `lib*.so*` names: unsound, since a file of that name would be linked. (c) An `input` row keyed on each name's absence. **Decided (c), owner via Neon 2026-12-03, done:** the names are paths in the checkout (the linker's cwd), so plain `input` rows cover them and `walkGroup` keys a missing one as `absent`; no verifier change was needed.
 - The pinned compiler cache (<main checkout>/.cache/bayan). (a) The recorder points scripts/pinned-bayan.sh at a cache in its scratch: sound, but each recorded run builds the pinned compiler, and pinned-bayan.sh needs a variable for it. (b) Excuse it: unsound, since a stale binary hides its build. **Decided 2026-12-03 (owner via Neon): neither.** Every pinned-bayan.sh caller reads `dev` from .git and moves to the uncached part with the .git split; revisit only if a cacheable part calls it.
 - Golden tmp/cli links (the class 4 cascade outside parity): the golden runner's cli case dirs stay under tmp/cli. Moving them into the scratch needs a `src/driver` change. **Decided 2026-12-03 (owner via Neon):** the same scratch-root variable as tmp/golden-programs; meanwhile `golden` closes T13a with a `never` row.
+- Built 2026-12-04 (class 3, golden tmp/cli links, item 4 (a)): `BAYAN_SCRATCH_DIR` (src/driver/golden.byn `goldenScratchRoot`, relative refused with exit 2) roots tmp/cache, tmp/golden-programs, tmp/p and tmp/cli; tools/selfhost/result-record.byn sets it to its scratch; lib/std/fs/fs.test.byn, lib/std/fs/glob.test.byn and tests/tooling/mcp/replay.test.sh make their links under it. The bootstrap regen (at landing) and the removal of the `never` rows bayan and golden (after the confirming wp1 pass) are still to do.
+
+## wp1 re-record with the scratch root (142c9c0628, 2026-12-04)
+
+bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/golden-programs and tmp/p: the scratch root moved them). Four test failures: three 60 s timeouts while the four golden shards ran beside it, and T41b (`goldenprograms.byn` sliced scratch paths by `tmp/`, fixed in dfa2a4dd87). Golden shards: still running when this was written.
+
+| Path (bayan part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/selfhost-bounds/key-*/cache/v1/..., key-builds/p/out/..., key-project-main/x | 59 | deliberate symlink, item 4 (a) | src/driver/bounds.byn `keyTools` links `bin1/cc`, `bin2/cc` in each key-* tree, which poisons every made directory above (class 4). `boundFresh` now roots the trees at `goldenScratchRoot()`, as fs/glob/mcp-replay did on 2026-12-04 |
+| tmp/w/bayan-stage1 read | 1 | harness | the wp1 chain built into tmp/w, not the declared tmp/bootstrap-build; the confirming run uses `OUT=tmp/bootstrap-build` |
+| tmp/sabk-law046/sweep.tsv missing | 1 | declared, absence-keyed | src/sabk/enc/encode.test.byn:315 reads the L046 sweep when present |
+| tmp/l009 missing | 1 | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a driver test's golden run that made none |
+| tmp/بيت missing | 1 | declared, absence-keyed | src/driver/golden-a040.test.byn:10 |
+| C:\w\X/tmp/t9-fix/cs/post, C:\s/main broken missing | 2 | excused (2026-12-05) | Windows fixtures that are relative checkout paths off Windows (goldenexport.byn:3277, goldenprograms.byn:2472). An `input` row cannot hold them (`inCheckout` refuses `\` and `:`, which leave the checkout on Windows; the two rows first added refused the lists file and left the key unavailable), so the verifier's `windowsShaped` excuses a failed lookup whose first segment holds `\` or `:` when the run never makes it; one it makes or reads stays UNDECLARED |
+| Log missing | 1 | declared, absence-keyed | a checkout-relative probe; the source is not pinned (the trace left with the recorder's scratch) |
+| out/test probed-then-created | 1 | excused (Neon 2026-12-05: option b scoped to `out/test`) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json, never read back; the verifier's `scratchExcusable` now covers `out/test` as it does `tmp/`; a read under it, or any other `out/` path, stays UNDECLARED |
+
+## wp1 confirming pass (e810b53ab1, 2026-12-05)
+
+bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0. Its rc=1 was not only the VOLATILE bars: `src/driver/test-pool.test.byn` `poolWatchPeak` (from dev, spec 029) calls `boundFresh`, which `uses env` since the scratch-root change, and did not declare it (BYN6002), so the driver test blocks did not compile. Fixed on the branch (74b6244b62). Golden shards 1/8 and 2/8:
+
+| Path (golden part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/w/bayan-stage1 read | 1 per shard | harness | as in the 142c9c0628 table: the chain built into tmp/w |
+| tmp/output missing | 1 per shard | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a golden run |
+| tmp/style-cache missing | 1 (2/8) | declared, absence-keyed | the same cleanup loop |
+| tmp/scaffold missing | 1 (4/8) | declared, absence-keyed | the same cleanup loop (golden.byn:1283; the scaffold cases make tmp/scaffold/new-<layout>, :2418) |
+| out/test read | 1 (4/8) | excused (Neon 2026-12-05: option (a), tightened) | test.byn:660 `mkdir` gets EEXIST and stats the existing directory, because golden 2/8 ran earlier in the same clone and left out/test behind. The verifier now excuses a stat-family call (not access, not readlink) on exactly `<top>/out/test` after a `mkdir` of it failed with EEXIST; a stat without that mkdir, a listing, or anything under out/test stays UNDECLARED. Rejected: an input row (results.json holds elapsed time, so the key would churn on every developer checkout), and calling it a harness artifact (a warm checkout would still bar golden) |
+| .git (commondir missing, config, HEAD, index, info/exclude, objects, refs), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 12 (3/8) | fixed in the driver | the `dist` out case (golden.byn `goldenOut`) runs `bayan dist` in tmp/output/dist-layout/tally, and its `git -C … rev-parse --is-inside-work-tree` walked up to the checkout's .git. OutputTests.cs ran these cases in a fresh temp dir outside any work tree; the out cases now pass `GIT_CEILING_DIRECTORIES=<case dir>` as goldenexport.byn:686 does (2d4460e6b5). Expected output unchanged (tmp/ is ignored, so the source read was null either way) |
+
+## wp1 final pass (74b6244b62, 2026-12-05)
+
+golden 2/8: UNDECLARED 0. bayan part: UNDECLARED 38, all new, because the driver test blocks compiled for the first time (the poolWatchPeak fix):
+
+| Path (bayan part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| .git (HEAD, commondir, config, objects, packs, commit-graph, refs, index, info/exclude), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 32 | fixed in the test | src/driver/test-t29.test.byn:107 ran `test --changed` on tmp/test-t29/project, which was not a repository, so `git rev-parse` and `git diff HEAD` walked up to the checkout and read its .git; found with a logging git shim on the Mac. The block now makes its own repository and commits its sources first (48e27a9264), as the other `--changed` blocks do |
+| tmp/no-such-file.byn, tmp/no-such-dir missing | 2 | declared, absence-keyed | src/driver/parser-t13.test.byn:33, :75 |
+| tmp/byn-unobservable/package.byn missing | 1 | declared, absence-keyed (row on the directory) | src/driver/quality.byn:1222 compiles in memory at that directory |
+| tmp/test-t29-no-such.byn, a.byn missing | 2 | declared, absence-keyed | test.byn:128 stats the path the option parser is given (test-t29.test.byn:81, :206) |
+| tmp/walk-t29-no-such missing | 1 | declared, absence-keyed | src/driver/walk-t29.test.byn:36 |
+
+Failing blocks, separate from the verdicts: "pool: a block no worker reached" fails on Linux on dev as well (sh prints `Killed`, and the pool appends that stderr since dev 9d018f50b8); fixed on dev (fix/pool-unreached-linux, merge e38e4ce2f9). "new, out, emit and quality cases pass over tests/cases" passed its 60 s block timeout under load with a cold zig cache.
+
+golden 1/8, 4/8: UNDECLARED 0. golden 6/8 (run again after the 23:22Z chain restart, in the clone where the killed attempt had run): UNDECLARED 32, one class:
+
+| Path (golden part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/run, tmp/run-build, and under them the work and build dirs of 10 run cases (run_assert-plain, run_enums, run_errors-main-fails, run_generics-types, run_interface-default-method, run_lambda-capture-no-alloc, run_list-sort, run_overflow-fast, run_path-file-name, run_slice-inclusive-max) read | 32 | declared, absence-keyed (rows on tmp/run and tmp/run-build) | the killed 22:47Z attempt left these trees; each case clears its own dir when it starts (golden.byn:2289 `deleteWorkDir`), which lists the leftover. The same class as tmp/output, tmp/style-cache and tmp/scaffold (the golden.byn:1283 cleanup loop); no failed cases |
+
+Rerun of golden 6/8 at 75778d00e4 (the tmp/run rows, chain cJ, 2026-12-05 01:46–02:25Z, a fresh clone): UNDECLARED 0,
+`result golden shard 6/8: pass (the traced run)`.
+
+**Final state, T13a done (2026-12-05):** bayan part at 243f607e0f (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
+5/8, 7/8 and 8/8 at 74b6244b62 UNDECLARED 0, each with its pass line; golden 6/8 at 75778d00e4 UNDECLARED 0. The commits
+after 74b6244b62 touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
+Every chain ended rc=1, as every traced pass this spec ran did; the verdict is the `undeclared=` count and the
+pass line.
