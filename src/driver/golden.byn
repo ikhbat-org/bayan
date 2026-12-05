@@ -2144,7 +2144,7 @@ string? goldenScratchRefusal(string? value) uses alloc {
 test "BAYAN_SCRATCH_DIR unset or empty keeps the golden runner's dirs in the checkout's tmp; set, in it (020 T13a)" {
     assert(goldenScratchRootOf(null) == Path.fullPath("tmp"))
     assert(goldenScratchRootOf("") == Path.fullPath("tmp"))
-    assert(goldenScratchRootOf("/s/result-record/bayan.1") == "/s/result-record/bayan.1/bayan-scratch")
+    assert(goldenScratchRootOf("/s/result-record/bayan.1") == Path.combine("/s/result-record/bayan.1", "bayan-scratch"))
     assert(goldenScratchRefusal(null) is null && goldenScratchRefusal("") is null)
     assert(goldenScratchRefusal("/s/result-record/bayan.1") is null)
     assert(goldenScratchRefusal("tmp/s") == "bayan: BAYAN_SCRATCH_DIR=tmp/s is not an absolute path\n")
