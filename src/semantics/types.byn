@@ -104,6 +104,7 @@ public enum BuiltinKind {
     uptime
     rt
     rtInternal
+    testing
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -194,6 +195,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 16: return .uptime
         case 17: return .rt
         case 18: return .rtInternal
+        case 19: return .testing
         default: return .path
     }
 }
@@ -701,6 +703,7 @@ string builtinName(BuiltinKind k) {
         case .uptime: return "Uptime"
         case .rt: return "Rt"
         case .rtInternal: return "Rt.Internal"
+        case .testing: return "Test"
         default: return "Path"
     }
 }

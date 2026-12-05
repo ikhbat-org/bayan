@@ -6,6 +6,10 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-05 — spec 029 T12a: `Test.tempDir()`, `Rt.Internal.processId()`, `BAYAN_TEST_RUN_ID` hidden from `Env.get` (`worker-029-t12`).**
+  - T12 split: the driver cannot call a new builtin until the bootstrap is regenerated at landing, so the runner half (run id, run lock and sweep, keep-on-fail, golden `{tmp}`, `--mutate` children, language server) is T12b.
+  - runtime/bayan-rt.c: `byn_test_temp_dir`, `byn_test_index` (set by the emitted `--test` dispatch only when the program calls `Test.tempDir()`), `byn_rt_process_id`, `byn_env_hidden` in `byn_env_get`.
+  - Tests: src/driver/test-tempdir.test.byn (path, creation, panics, `Env.get` hiding through a built test executable), the build.byn `Rt.Internal.processId` block, `builtins t29`, `program t29`, run/test-temp-dir-outside-test; emit/run-c.sha256 gains its line. Break-tested each rule.
 - **2026-12-04 — 020 T13a follow-up S: one scratch-root variable, `BAYAN_SCRATCH_DIR` (`worker-p020-scratchroot`).**
   - src/driver: `goldenScratchRoot` (golden.byn) roots tmp/cache (`goldenEnv`), tmp/golden-programs (`goldenProgram`), tmp/p (`goldenProgramScratch`, the end-of-run removal) and tmp/cli (`goldenCliScratch`, the end-of-run removal, goldenexport.byn `goldenCliFakeExe`, `goldenCliPair`'s removal and the two `input.byn.ref` tests' removal; goldenstage.byn's two scratches) at `$BAYAN_SCRATCH_DIR` when set and not empty, else the checkout's tmp as before; `bayan test` refuses a relative value (exit 2, `goldenScratchRefusal`). The `env` effect this adds is declared up the callers of `goldenChild`.
   - tools/selfhost/result-record.byn sets `BAYAN_SCRATCH_DIR` to the run's scratch (L071 clause). No `env` row in scripts/selfhost/result-cache.tsv: the recorder sets it itself and a row would put the per-run path in the key.

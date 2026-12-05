@@ -107,7 +107,13 @@ test "program t29: main under tests, coverage and symbols, failing with a code a
         expected.append(x)
         expected.append("\n")
     }
-    assert t6EmitMain(ref cc, from: ref c, through: in program) == expected.finish()
+    let plain = expected.finish()
+    assert t6EmitMain(ref cc, from: ref c, through: in program) == plain
+    // spec 029 R7: a program that calls `Test.tempDir` records the running test's index; one that does not emits the same C
+    cc.testTempDir = true
+    let indexed = plain.replaced("== 0) {\n        switch", by: "== 0) {\n        byn_test_index = atoi(argv[2]);\n        switch")
+    assert indexed != plain
+    assert t6EmitMain(ref cc, from: ref c, through: in program) == indexed
 }
 
 test "program t29: a repeated symbol text, and marks that are not a symbol index" {
