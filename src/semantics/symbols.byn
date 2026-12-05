@@ -333,6 +333,8 @@ public struct TestSymbol {
     public FuncId   function  = -1
     public FileId   file      = -1
     public i64      declIndex = -1
+    /// spec 029 R8: marked `@serial`; the block runs alone, after the pool.
+    public bool     serial    = false
 }
 
 public struct EnumSymbol {

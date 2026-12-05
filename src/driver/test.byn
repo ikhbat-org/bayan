@@ -262,7 +262,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         let pool = t9Digits(args[2], until: 2147483647) ?? return exitUsage
         return testWatch(args[1], for: pool, by: in d.styleErr, through: d.stderrTty)
     }
-    // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`.
+    // `--test-worker <dir> <k>` (spec 029 T7): worker `k` of a pooled run of test blocks, started by `testPoolScript`; `<k>` is `serial` for
+    // the worker of the `@serial` blocks (T11).
     if args.length == 3 && args[0] == "--test-worker" {
         return testWorker(args[1], at: args[2])
     }
@@ -428,10 +429,12 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if workers > 0 {
         let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
         var titles = List<string>()
+        var serial = List<bool>()
         for i in selected {
             titles.append(compiled.tests[program.tests[i]].title)
+            serial.append(compiled.tests[program.tests[i]].serial)
         }
-        poolFailure = testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: selected, from: titles, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
+        poolFailure = testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: selected, from: titles, at: serial, to: workers, watched: d.stderrTty && !(o.json || o.testJson))
         poolDir = pool
     }
     for i in selected {
@@ -1099,15 +1102,17 @@ bool testNestedOf(string? worker) => worker is not null
 
 /// The shell script of a pooled run, started as `sh -c <script> sh <driver> <dir> <workers> <watch>`: in one background subshell, one
 /// `--test-worker` per worker (with `BAYAN_TEST_WORKER` set to `k`), each writing its exit status to `done-<k>` whatever way it ends, then
-/// `finished` once all are. The workers claim
+/// the `serial` worker when `serial` lists a block (spec 029 R8: the `@serial` blocks, one at a time in source order, after the pool), then
+/// `finished`. The workers claim
 /// blocks themselves (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`. With
 /// `<watch>` equal to `tty`, the foreground job is `--test-watch`, which draws the progress line on the terminal (`/dev/tty`, as `Io.run` holds
 /// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`
 /// or when the background subshell (its pid passed on) is gone.
 // T9: `[ -e finished ] || kill -TERM 0` after the watcher, so an early exit of it ends the pool.
-const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; fi; wait"
+const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; fi; wait"
 
-/// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/config (the test
+/// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/serial (the same
+/// for the blocks `serial` marks, which `cases` leaves out: T11), `dir`/config (the test
 /// executable and the coverage prefix, or an empty line), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
 /// every result unwritten and is returned as its cause (empty when the pool ran); `testPoolOutcome` reports a block no worker reached.
 // T9: start `sh` through `Rt.Internal.runGroup` so an interrupt reaches the pool.
@@ -1118,15 +1123,22 @@ string testPoolRun(
     through string? coveragePrefix,
     as in List<i64> selected,
     from in List<string> titles,
+    at List<bool> serial,
     to i64 workers,
     bool watched = false
 )
         uses alloc, fs, process {
     var cases = StrBuf()
+    var alone = StrBuf()
     for k in 0..selected.length {
-        cases.append($"{selected[k]}\t{visible(titles[k])}\n")
+        if serial[k] {
+            alone.append($"{selected[k]}\t{visible(titles[k])}\n")
+        } else {
+            cases.append($"{selected[k]}\t{visible(titles[k])}\n")
+        }
     }
     return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
+    return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(Path.combine(dir, "serial"), as: alone.finish())
     return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n")
     var args = List<string>()
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
@@ -1139,19 +1151,24 @@ string testPoolRun(
     return ""
 }
 
-/// `bayan test --test-worker <dir> <k>`: worker `k` of a pooled run. It takes each block of `dir`/cases in order, claiming block `i` by creating
+/// `bayan test --test-worker <dir> <k>`: worker `k` of a pooled run. It takes each block of `dir`/cases in order (`dir`/serial for the `serial`
+/// worker, which runs alone after the pool: spec 029 R8), claiming block `i` by creating
 /// `claim-<i>` exclusively (it moves on when another worker did), runs it through `runTest`, and writes `result-<i>`: `<exit status or
 /// timeout>\t<nanoseconds>\t<output bytes>\n`, then exactly that many bytes of the block's stdout and stderr (a length, so output holding NUL
 /// bytes parses the same). The file is renamed into place, so a worker killed while writing leaves none. `exitUsage` on a bad number.
 i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, process {
-    let worker = t9Digits(k, until: 2147483647) ?? return exitUsage
+    var worker = k
+    if k != "serial" {
+        let n = t9Digits(k, until: 2147483647) ?? return exitUsage
+        worker = $"{n}"
+    }
     let config = Io.readText(Path.combine(dir, "config")) catch return exitFailure
     var settings = List<string>()
     for line in config.parts(by: "\n") {
         settings.append(line)
     }
     return exitFailure if settings.length < 2
-    let cases = Io.readText(Path.combine(dir, "cases")) catch return exitFailure
+    let cases = Io.readText(Path.combine(dir, k == "serial" ? "serial" : "cases")) catch return exitFailure
     let timeout = testTimeout()
     for line in cases.parts(by: "\n") {
         let tab = goldenOffset(line, for: "\t")
@@ -1186,7 +1203,9 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
 /// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
 i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
     var names: Map<i64, string> = []
-    for line in (Io.readText(Path.combine(dir, "cases")) catch "").parts(by: "\n") {
+    let pooled = Io.readText(Path.combine(dir, "cases")) catch ""
+    let alone = Io.readText(Path.combine(dir, "serial")) catch ""
+    for line in $"{pooled}{alone}".parts(by: "\n") {
         let tab = goldenOffset(line, for: "\t")
         continue if tab < 0
         let index = t9Digits(line[0..tab], until: 2147483647) ?? -1
@@ -1278,7 +1297,12 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
     }
     var why = $"test: no worker reached this block ({workers} workers started)"
+    var stopped = List<string>()
     for k in 0..workers {
+        stopped.append($"{k}")
+    }
+    stopped.append("serial")
+    for k in stopped {
         let err = (Io.readText(Path.combine(dir, $"err-{k}")) catch "").trimmed(from: .end)
         continue if err.length == 0
         let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
@@ -1292,7 +1316,11 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         why = $"{why}\nworker {k} exited with status {status.length > 0 ? status : "unknown"}:\n{lines.joined(by: "\n")}"
         break
     }
-    let owner = t9Digits((Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end), until: 2147483647)
+    let claimed = (Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end)
+    var owner: string? = claimed == "serial" ? claimed : null
+    if (t9Digits(claimed, until: 2147483647) is { } n) {
+        owner = $"{n}"
+    }
     if (owner is { } k) {
         let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
         why = $"test: worker {k} stopped (exit status {status.length > 0 ? status : "unknown"}) while running this block"
