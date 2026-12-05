@@ -64,12 +64,16 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // Where each argument's mutations start in `r.mutations`: a nested call appends them while its argument is evaluated.
     var starts = List<i64>()
+    // And where each argument's changes start in `r.changes`.
+    var changeStarts = List<i64>()
     var args = List<Borrow>()
     for a in arguments {
         starts.append(r.mutations.length)
+        changeStarts.append(r.changes.length)
         args.append(exprRegions(ref r, through: ref c, for: a))
     }
     starts.append(r.mutations.length)
+    changeStarts.append(r.changes.length)
     // A later argument that changes what the receiver or an earlier argument borrows changes it before the callee reads it.
     if r.reporting {
         for k in -1..args.length {
@@ -77,6 +81,16 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             continue if owners.length == 0
             let holder = k == -1 ? recv : arguments[k]
             t41LaterMutations(ref r, through: ref c, for: holder, by: owners, from: starts[k + 1], to: starts[args.length], as: ($"is still passed to `{c.functions[fn].name}`", "argument"))
+        }
+        // L072: nor what one lends by value, or by `ref` where the change can move or switch its storage.
+        for k in -1..args.length {
+            let holder = k == -1 ? recv : arguments[k]
+            continue if holder == -1
+            let byRef = k == -1 ? c.functions[fn].isMutating : k < parameters.length && writtenArgument(c, for: parameters[k], by: holder) == holder
+            continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
+            var path = List<i64>()
+            continue if !argPath(ref c, for: holder, to: ref path)
+            argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[args.length], as: (byRef, c.functions[fn].name))
         }
     }
     let mutating = c.functions[fn].isMutating
@@ -116,6 +130,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         var seen = List<Type>()
         if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen) {
             mutateBorrow(ref r, through: ref c, for: written, at: argSpan)
+        } else {
+            argChange(ref r, through: ref c, for: written, at: argSpan)
         }
         // `ref this` hands over the whole receiver: the callee may change any of its fields.
         var seenThis = List<Type>()
@@ -444,6 +460,136 @@ void t41LaterMutations(ref Regions r, through ref Ctx c, for BExpr holder, by Li
             label: $"`{text}` {words.use}",
             help: $"store the {words.changer} that changes `{targetName}` in a local {words.changer == "argument" ? "before the call" : "first"}",
         )
+    }
+}
+
+/// Reports each change in `r.changes[from..to]` that breaks what `holder` lends at `lent` (L072, BYN3004): by value,
+/// a change of the same path, a prefix or an extension; by `ref`, a strict prefix under which `lent` passes through
+/// storage that can move or switch (a list or map element, a payload). `f(ref c, by: g(ref c))` stays legal.
+void argLaterChanges(ref Regions r, through ref Ctx c, for BExpr holder, by List<i64> lent, from i64 start, to i64 end, as (bool byRef, string callee) how) {
+    let text = $"{getText(c.files[r.source].text.span, at: nodeSpan(c, for: holder))}"
+    let name = lent[0] == argPathThis ? "this" : c.locals[lent[0]].name
+    for ci in start..end {
+        continue if !argConflicts(lent, by: r.changes[ci].path, as: how.byRef)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .modifiedWhileBorrowed,
+            at: r.changes[ci].span,
+            by: (name, $"`{text}`", "", "", ""),
+            label: $"`{text}` is still passed to `{how.callee}`",
+            help: $"store the argument that changes `{name}` in a local before the call",
+        )
+    }
+}
+
+/// Whether changing the place at `changed` breaks an argument lending the place at `lent` (see `argLaterChanges`).
+bool argConflicts(List<i64> lent, by List<i64> changed, as bool byRef) {
+    let n = lent.length < changed.length ? lent.length : changed.length
+    for i in 0..n {
+        return false if lent[i] != changed[i]
+    }
+    return true if !byRef
+    return false if changed.length >= lent.length
+    for i in changed.length..lent.length {
+        return true if lent[i] == argPathElement || lent[i] == argPathPayload
+    }
+    return false
+}
+
+/// Records that the place `target` names changes at `span`, whatever its type (L072).
+void argChange(ref Regions r, through ref Ctx c, for BExpr target, at TextSpan span) {
+    return if !r.reporting
+    var path = List<i64>()
+    if argPath(ref c, for: target, to: ref path) {
+        r.changes.append(ArgChange { path: move path, span: span })
+    }
+}
+
+/// Appends the path of the place `e` names to `path`: its root local (or `argPathThis`), then each field, element and
+/// payload on the way (`ArgChange`). A view of a place (`xs.span`, a widening) names that place. False for no place.
+bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .local:
+            path.append(c.bLocals[i].local)
+            return true
+        case .thisRef:
+            path.append(argPathThis)
+            return true
+        case .field:
+            return false if !argPath(ref c, for: c.bFields[i].receiver, to: ref path)
+            path.append(c.bFields[i].field)
+            return true
+        case .tupleElement:
+            return false if !argPath(ref c, for: c.bTupleElements[i].receiver, to: ref path)
+            path.append(argPathTuple - c.bTupleElements[i].index)
+            return true
+        case .unionField:
+            return false if !argPath(ref c, for: c.bUnionFields[i].receiver, to: ref path)
+            path.append(argPathPayload)
+            path.append(argPathTuple - c.bUnionFields[i].index)
+            return true
+        case .index:
+            // A span's elements live wherever it points: not a place of its own.
+            let k = kindOf(exprType(c, for: c.bIndexes[i].target))
+            return false if !(k is .array or .list) || !argPath(ref c, for: c.bIndexes[i].target, to: ref path)
+            path.append(k == .list ? argPathElement : argPathFixed)
+            return true
+        case .builtinCall:
+            let m = c.bBuiltinCalls[i].member
+            let receiver = c.bBuiltinCalls[i].receiver
+            if m is .mapIndex or .mapSlot {
+                return false if !argPath(ref c, for: receiver, to: ref path)
+                path.append(argPathElement)
+                return true
+            }
+            return argPath(ref c, for: receiver, to: ref path) if m is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan
+            return false
+        case .conversion:
+            let kind = c.bConversions[i].kind
+            let operand = c.bConversions[i].operand
+            if kind == .narrow {
+                return false if !argPath(ref c, for: operand, to: ref path)
+                path.append(argPathPayload)
+                return true
+            }
+            return argPath(ref c, for: operand, to: ref path) if kind is .identity or .widen or .toOptional or .listToSpan or .arrayToSpan or .toDynRef
+            return false
+        default:
+            return false
+    }
+}
+
+/// `plainValue` in `src/emitter/lower.byn`: a value the emitter copies (a number, `bool`, a `rune`, an enum, or an
+/// aggregate of only such). Any other argument lends its place to the callee (L072).
+bool t41PlainValue(ref Ctx c, for Type t, at i64 depth) {
+    return true if isNumeric(t) || isBool(t) || t == prim(.char)
+    return false if depth >= 8
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .enumType: return true
+        case .optional: return t41PlainValue(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t41PlainValue(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .tuple:
+            for k in 0..c.tupleTypes[i].length {
+                return false unless t41PlainValue(ref c, for: c.tupleTypes[i][k].type, at: depth + 1)
+            }
+            return true
+        case .structType:
+            for k in 0..c.structs[i].fields.length {
+                return false unless t41PlainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            return true
+        case .unionType:
+            for j in 0..c.unions[i].variants.length {
+                let v = c.unions[i].variants[j]
+                for k in 0..c.unionVariants[v].fields.length {
+                    return false unless t41PlainValue(ref c, for: c.locals[c.unionVariants[v].fields[k]].type, at: depth + 1)
+                }
+            }
+            return true
+        default: return false
     }
 }
 
@@ -920,6 +1066,7 @@ bool restEscapes(ref Regions r, through ref Ctx c, for in Region region, at Text
 
 void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpan span, bool moved = false) {
     return if !r.reporting
+    argChange(ref r, through: ref c, for: target, at: span)
     let root = rootLocal(ref c, for: target)
     if root != -1 {
         r.mutations.append(Mutation { target: root, span: span, moved: moved })
