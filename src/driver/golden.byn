@@ -2237,6 +2237,40 @@ string goldenTestSeconds(string text) uses alloc {
     return sb.finish()
 }
 
+/// Each `tmp/test-<run id>-<block index>` of a `Test.tempDir()` path in `text` read as `{tmp}`, what follows it kept (spec 029 R7,
+/// decision 2026-12-03-015 item 6): the run id differs on every run.
+string goldenTempDirs(string text) uses alloc {
+    let start = "tmp/test-"
+    var sb = StrBuf()
+    var rest = text
+    var at = goldenOffset(rest, for: start)
+    while at >= 0 {
+        let b = rest.bytes
+        var k = at + start.length
+        while k < rest.length && b[k] is 0x30..=0x39 {
+            k += 1
+        }
+        var end = -1
+        if k > at + start.length && k + 1 < rest.length && b[k] == 0x2d && b[k + 1] is 0x30..=0x39 {
+            end = k + 1
+            while end < rest.length && b[end] is 0x30..=0x39 {
+                end += 1
+            }
+        }
+        if end < 0 {
+            sb.append(rest[0..at + start.length])
+            rest = rest[at + start.length..rest.length]
+        } else {
+            sb.append(rest[0..at])
+            sb.append("{tmp}")
+            rest = rest[end..rest.length]
+        }
+        at = goldenOffset(rest, for: start)
+    }
+    sb.append(rest)
+    return sb.finish()
+}
+
 /// The driver arguments that build the `run` case `input` from `source` to `program`, in its `// mode:`.
 List<string> goldenBuildArgs(string input, as string program, from string source) uses alloc, fs {
     var args = List<string>()
@@ -2282,7 +2316,7 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
             through: ref failure,
             deadline: deadline,
         )
-        o.stdout = goldenTestSeconds(goldenLf(o.stdout))
+        o.stdout = goldenTempDirs(goldenTestSeconds(goldenLf(o.stdout)))
         return o
     }
     let build = Path.combine(Path.combine(tmp, "run-build"), flat)

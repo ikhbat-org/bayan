@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	416
+cases	run	417
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49219,6 +49219,7 @@ file	8efb081d989c7cbfcfb3fb3d460c1b023725fa0a	tests/cases/run/test-output.test.s
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/test-temp-dir-outside-test.exitcode
 file	90961e980d444d18d5384be5f09a9ee700028f5b	tests/cases/run/test-temp-dir-outside-test.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/test-temp-dir-outside-test.stdout
+file	1cb1439caff1313cdcec65d59d921801ef15de5e	tests/cases/run/test-temp-dir.test.stdout
 file	3608fa8f6b077d363517ddaf690e413a9a22ba3e	tests/cases/run/time-from-nanos.stdout
 file	ccdd260b46a54dbd211f054f2d7bb3e5d3a822a6	tests/cases/run/time-now.stdout
 file	d28df75f82493c1bd536052eb29aff48a1d57716	tests/cases/run/to-hex.stdout
