@@ -76,7 +76,7 @@ grep -q ".zig-version is 0.18.0 but the sums here are for 0.17.0" <<<"$out" || f
 
 # Wiring: no workflow uses a Node 20 action; every workflow gets zig only through install-zig.sh (the pinned version).
 # zig_ok <workflow>: outside comments and step names, a line that names zig must run scripts/ci/install-zig.sh.
-zig_ok() { ! grep -vE '^[[:space:]]*(#|- name:)' "$1" | grep -i zig | grep -qv 'scripts/ci/install-zig'; }
+zig_ok() { ! grep -vE '^[[:space:]]*(#|- name:)' "$1" | grep -i zig | grep -v 'scripts/ci/install-zig' >/dev/null; }
 printf 'steps:\n  - uses: mlugg/setup-zig@v2\n' > "$tmp/bad1.yml"
 printf 'steps:\n  - run: curl -O https://ziglang.org/download/0.17.0/zig-linux-x86_64-0.17.0.tar.xz\n' > "$tmp/bad2.yml"
 printf 'steps:\n  - run: brew install zig\n' > "$tmp/bad3.yml"

@@ -83,7 +83,7 @@ while read -r b; do
     chore/worker-011-*|chore/worker-docs-small-rows|docs/review-small-rows|docs/defer-grace-headers-manifest|fix/011-feat-red-rows|fix/011-guard-unreported-file|docs/011-task-line-files|docs/011-t13-landed|chore/011-cleanup-branches|docs/011-t14-r7-scope|docs/011-t14-inventory-known-failures|fix/011-mutate-batch-emitter|chore/011-cleanup-t14|chore/011-cleanup-1104|chore/011-cleanup-exempt|chore/011-merge-dev|chore/t13-probe|feat/011-p2|tmp/c20|chore/mutation-cron-off|fix/mutation-shared-recording|chore/worker-mutation-shared|docs/011-q890|fix/011-wave-brief-no-covers|fix/011-parity-line-pins|fix/review-2026-11-04-1|fix/review-2026-11-04-2|docs/012-realign) ;;
     *) continue ;;
   esac
-  if printf '%s\n' "$inwt" | grep -qxF -- "$b"; then printf 'keep:  %s (checked out in a worktree)\n' "$b"; continue; fi
+  if grep -qxF -- "$b" <<<"$inwt"; then printf 'keep:  %s (checked out in a worktree)\n' "$b"; continue; fi
   if ! git merge-base --is-ancestor "refs/heads/$b" refs/heads/dev; then printf 'keep:  %s (not in dev)\n' "$b"; continue; fi
   if [ "$(moved "refs/heads/$b")" -gt "$recent" ]; then printf 'keep:  %s (moved in the last %sh)\n' "$b" "${CLEANUP_RECENT_HOURS:-1}"; continue; fi
   if [ $execute -eq 1 ]; then
