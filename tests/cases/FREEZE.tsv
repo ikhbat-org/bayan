@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1006
+cases	diag	1011
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	415
+cases	run	419
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14540,6 +14540,11 @@ file	82eab087611db3f0e7074d1f7b9d6161ac31309a	tests/cases/diag/jump-out-of-defer
 file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop.diag
 file	afdafecbc9d23b08d8e7d58964f73809dd00971a	tests/cases/diag/l052-bare-literal-positions.diag
 file	a974e6e5e5f23fa263d3a5236a673ca5a26f22ee	tests/cases/diag/l057-uptime-no-clock.diag
+file	21f1bbe976586f283e045b1ee7cb286e0f6d5f6c	tests/cases/diag/l072-ref-element.diag
+file	c79af00b9135abc1e02c6adfb549089136541f7e	tests/cases/diag/l072-ref-overlap.diag
+file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix.diag
+file	de21965d8981930b1aac21c942c6d1f48c234caf	tests/cases/diag/l072-value-ref.diag
+file	948b64388f807fe8359fc3e25f6b2c3ad62d270f	tests/cases/diag/l072-value-take.diag
 file	0a9569b8bbd97316c42865e53901d274323b9fc0	tests/cases/diag/label-not-on-loop.diag
 file	29edb746a191bd84ddb33f1ca0bc1aceb654b068	tests/cases/diag/lambda-arity.diag
 file	da180f6f91b392d909256e9b7974abecc4b79fc2	tests/cases/diag/lambda-break-outside-loop.diag
@@ -48935,6 +48940,10 @@ file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-brac
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
 file	8234e2df1ac4da62399b382124a6c2c05763c3ed	tests/cases/run/l056-uptime-inverse.stdout
 file	eda7ee2eee4c4b5c94b9ff1bf4418101d52e61ee	tests/cases/run/l057-effect-boundary.stdout
+file	5ca6a98d672b062d179c3cf70d46bc9055e0976d	tests/cases/run/l072-change-then-read.stdout
+file	f21f381b9e9abb37a1434a0c28005ff7168477ff	tests/cases/run/l072-effects.stdout
+file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
+file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path.stdout
 file	a6a0da9905e909f0a084ce1e62d8826c88060348	tests/cases/run/lambda-alias-any.stdout
 file	16e41cb0098e3a75a79b617de292e63a5779d137	tests/cases/run/lambda-block-body-loop.stdout
 file	677a6c5026177a3d7dea951cb7474401a78e9d12	tests/cases/run/lambda-block-body.stdout
