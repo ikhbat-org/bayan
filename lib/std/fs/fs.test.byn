@@ -48,11 +48,23 @@ string resolved(string path) uses fs, alloc {
     return r
 }
 
-/// `name` under `$BAYAN_SCRATCH_DIR` when it is set and not empty (the 020 recorder's scratch, so the links the tests make poison no
+/// `name` under `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it is set, absolute and not empty (the 020 recorder's scratch, so the links the tests make poison no
 /// directory of the checkout, spec 020 T13a), else under tmp/.
 string scratch(string name) uses alloc, env {
-    let dir = Env.get("BAYAN_SCRATCH_DIR") ?? ""
-    return dir == "" ? $"tmp/{name}" : Path.combine(dir, name)
+    return scratchOf(Env.get("BAYAN_SCRATCH_DIR"), for: name)
+}
+
+/// `scratch` for the value `value` of `$BAYAN_SCRATCH_DIR`.
+string scratchOf(string? value, for string name) uses alloc {
+    let dir = value ?? ""
+    return dir == "" || !Path.isRooted(dir) ? $"tmp/{name}" : Path.combine(Path.combine(dir, "bayan-scratch"), name)
+}
+
+test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
+    assert(scratchOf(null, for: "x") == "tmp/x")
+    assert(scratchOf("", for: "x") == "tmp/x")
+    assert(scratchOf("rel/dir", for: "x") == "tmp/x")
+    assert(scratchOf("/home/u", for: "x") == "/home/u/bayan-scratch/x")
 }
 
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
