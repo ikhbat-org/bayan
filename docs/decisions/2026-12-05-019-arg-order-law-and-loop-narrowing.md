@@ -1,7 +1,8 @@
 # 019 — Argument order law (L072) and the 0.5 loop narrowing rule
 
 Status: decided; record, 2026-12-05.
-Release: L072 with BYN3004 (fix/arg-borrow-take); the loop rule with the 0.5 plan.
+Release: unscheduled
+Lands: L072 with BYN3004 (fix/arg-borrow-take); the loop rule with the 0.5 plan.
 Sources: owner approval 2026-12-05 after Neon's review; plan 028 W1fix (`docs/plans/2026-12-04-028-if-let-field-narrowing.md`).
 
 ## 1. Argument order: enacted as L072
