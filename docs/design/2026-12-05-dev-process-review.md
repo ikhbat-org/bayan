@@ -1,5 +1,7 @@
 # Development process review (Neon, 2026-12-05)
 
+Snapshot: 2026-12-05; not maintained. Current text: `docs/bayan-dev-process.md`
+
 Status: proposal. Nothing here is decided until the owner says so; the owner's choices go into
 `docs/plans/2026-12-03-024-ci-speedups.md` (CI items) or a new plan (process items).
 
