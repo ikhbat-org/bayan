@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1015
+cases	diag	1016
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	419
+cases	run	420
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14544,6 +14544,7 @@ file	21f1bbe976586f283e045b1ee7cb286e0f6d5f6c	tests/cases/diag/l072-ref-element.
 file	fa2e7f5734098224561b307f17a3af8cab8664a4	tests/cases/diag/l072-ref-handle.diag
 file	c79af00b9135abc1e02c6adfb549089136541f7e	tests/cases/diag/l072-ref-overlap.diag
 file	02fcac2276cd94d86a8e9b4b1272f9fbe3830097	tests/cases/diag/l072-ref-payload.diag
+file	f97244d3c4d9f01e30821f95b5c848ba7068a339	tests/cases/diag/l072-ref-span-element.diag
 file	8659290c1be8854492901f7e859e3d4a007f6e2f	tests/cases/diag/l072-value-builtin.diag
 file	4bfc0b8575d101c69c6e08e87d40d041e49ac002	tests/cases/diag/l072-value-move-this.diag
 file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix.diag
@@ -48944,6 +48945,7 @@ file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-brac
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
 file	8234e2df1ac4da62399b382124a6c2c05763c3ed	tests/cases/run/l056-uptime-inverse.stdout
 file	eda7ee2eee4c4b5c94b9ff1bf4418101d52e61ee	tests/cases/run/l057-effect-boundary.stdout
+file	83297c9d2ef3d427a617d3a775cb67c4d8557967	tests/cases/run/l072-catch-diverges.stdout
 file	5ca6a98d672b062d179c3cf70d46bc9055e0976d	tests/cases/run/l072-change-then-read.stdout
 file	f21f381b9e9abb37a1434a0c28005ff7168477ff	tests/cases/run/l072-effects.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
