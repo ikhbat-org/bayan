@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1013
+cases	diag	1015
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14544,6 +14544,8 @@ file	21f1bbe976586f283e045b1ee7cb286e0f6d5f6c	tests/cases/diag/l072-ref-element.
 file	fa2e7f5734098224561b307f17a3af8cab8664a4	tests/cases/diag/l072-ref-handle.diag
 file	c79af00b9135abc1e02c6adfb549089136541f7e	tests/cases/diag/l072-ref-overlap.diag
 file	02fcac2276cd94d86a8e9b4b1272f9fbe3830097	tests/cases/diag/l072-ref-payload.diag
+file	8659290c1be8854492901f7e859e3d4a007f6e2f	tests/cases/diag/l072-value-builtin.diag
+file	4bfc0b8575d101c69c6e08e87d40d041e49ac002	tests/cases/diag/l072-value-move-this.diag
 file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix.diag
 file	de21965d8981930b1aac21c942c6d1f48c234caf	tests/cases/diag/l072-value-ref.diag
 file	948b64388f807fe8359fc3e25f6b2c3ad62d270f	tests/cases/diag/l072-value-take.diag
