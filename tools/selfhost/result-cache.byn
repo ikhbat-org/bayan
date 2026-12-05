@@ -700,7 +700,7 @@ List<string> unavailable(string reason) uses alloc {
 }
 
 /// The OS version: macOS product and build version (the build names the dyld shared cache's system libraries), or the
-/// Linux kernel release and version; `why` set elsewhere.
+/// Linux kernel release and version, or what `cmd /c ver` prints on Windows (its build number); `why` set elsewhere.
 string osVersion(by ref string why) uses alloc, process {
     if Target.os == "macos" {
         let product: List<string> = ["-productVersion"]
@@ -715,6 +715,10 @@ string osVersion(by ref string why) uses alloc, process {
         let r = output("uname", by: release, at: ".", from: "", to: ref why)
         let v = output("uname", by: version, at: ".", from: "", to: ref why)
         return $"{r} {v}"
+    }
+    if Target.os == "windows" {
+        let ver: List<string> = ["/c", "ver"]
+        return output("cmd", by: ver, at: ".", from: "", to: ref why)
     }
     why = $"no OS version on {Target.os}"
     return ""
