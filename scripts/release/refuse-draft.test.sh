@@ -9,9 +9,9 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 
 bash "$s" v1.2.3 push 2>/dev/null || fail "a pushed plain tag was refused"
 out="$(bash "$s" v1.2.3-rc.1 push 2>&1)" && fail "an -rc tag was accepted"
-echo "$out" | grep -q "release candidate" || fail "no -rc message: $out"
+grep -q "release candidate" <<<"$out" || fail "no -rc message: $out"
 out="$(bash "$s" v1.2.3 workflow_dispatch 2>&1)" && fail "a dispatch run was accepted"
-echo "$out" | grep -q "workflow_dispatch run" || fail "no dispatch message: $out"
+grep -q "workflow_dispatch run" <<<"$out" || fail "no dispatch message: $out"
 bash "$s" v1.2.3-rc.1 workflow_dispatch 2>/dev/null && fail "an -rc dispatch was accepted"
 bash "$s" 2>/dev/null && fail "no arguments accepted"
 

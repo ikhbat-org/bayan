@@ -78,17 +78,17 @@ head -c 5000 /dev/zero | tr '\0' x >"$tmp/big/big.byn"
 
 pass=0; failed=0
 check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1)); echo "FAIL: $1"; fi; }
-has() { printf '%s\n' "$1" | grep -qxF -- "$2"; }
+has() { grep -qxF -- "$2" <<<"$1"; }
 
 err=$(FUZZ_AFL=no-afl-fuzz-here bash "$fuzz" --afl 2>&1); rc=$?
 [ $rc = 1 ]; check "--afl without afl-fuzz exits 1" $?
-printf '%s' "$err" | grep -q 'no no-afl-fuzz-here on PATH'; check "--afl names the missing afl-fuzz" $?
+grep -q 'no no-afl-fuzz-here on PATH' <<<"$err"; check "--afl names the missing afl-fuzz" $?
 err=$(BAYAN_EXE="$tmp/bin/fakebayan" FUZZ_CC=no-afl-clang-here bash "$fuzz" --build 2>&1); rc=$?
 [ $rc = 1 ]; check "--build without afl-clang-fast exits 1" $?
-printf '%s' "$err" | grep -q 'no no-afl-clang-here on PATH'; check "--build names the missing compiler" $?
+grep -q 'no no-afl-clang-here on PATH' <<<"$err"; check "--build names the missing compiler" $?
 err=$(FUZZ_VALGRIND=no-valgrind-here bash "$fuzz" --valgrind 2>&1); rc=$?
 [ $rc = 1 ]; check "--valgrind without valgrind exits 1" $?
-printf '%s' "$err" | grep -q 'no no-valgrind-here on PATH'; check "--valgrind names the missing valgrind" $?
+grep -q 'no no-valgrind-here on PATH' <<<"$err"; check "--valgrind names the missing valgrind" $?
 
 bash "$fuzz" >/dev/null 2>&1; [ $? = 2 ]; check "no mode is a usage error" $?
 bash "$fuzz" --bogus >/dev/null 2>&1; [ $? = 2 ]; check "an unknown option is a usage error" $?
@@ -109,7 +109,7 @@ has "$args" "HARDEN_CFLAGS=-fsanitize=address"; check "--build adds -fsanitize=a
 
 out=$(FUZZ_CORPUS="$tmp/big" bash "$fuzz" --afl 2>&1); rc=$?
 [ $rc = 1 ]; check "a corpus file over 4096 bytes exits 1" $?
-printf '%s' "$out" | grep -q "big.byn is 5000 bytes, over 4096"; check "the corpus check names the big file" $?
+grep -q "big.byn is 5000 bytes, over 4096" <<<"$out"; check "the corpus check names the big file" $?
 [ ! -f "$tmp/afl.args" ]; check "afl-fuzz does not run on a refused corpus" $?
 
 out=$(FUZZ_SETARCH="$tmp/setarch" bash "$fuzz" --afl --minutes 2 2>&1); rc=$?
