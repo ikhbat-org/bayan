@@ -55,6 +55,7 @@ jobs:
           name: compiler-linux-x64
           path: compiler.tar
           if-no-files-found: error
+          retention-days: 1
 
   compiler-osx-arm64:
     runs-on: macos-latest
@@ -79,6 +80,7 @@ jobs:
           name: compiler-osx-arm64
           path: compiler.tar
           if-no-files-found: error
+          retention-days: 1
 
   compiler-win-x64:
     runs-on: windows-latest
@@ -103,10 +105,11 @@ jobs:
           name: compiler-win-x64
           path: compiler.tar
           if-no-files-found: error
+          retention-days: 1
 
   # Golden shard i of `shards` on the OS's compiler-<rid> binary. fail-fast: false, so one failing shard does not cancel its
   # siblings and windows-known-failures still sees every report. About twice the estimate: a golden shard 25-26 min with the
-  # driver build, about 5 less without it.
+  # driver build, less by the build time without it (about 1 min 45 s on Linux, 5 min 15 s on Windows).
   golden-linux-x64:
     name: linux-x64 golden ${{ matrix.part }}/${{ matrix.shards }}
     needs: compiler-linux-x64
@@ -138,7 +141,7 @@ jobs:
       - name: Unpack stage 1
         shell: bash
         run: |
-          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       # The self-hosted runner limits each golden case and test block to 60 s by default; this step sets 300 s (BAYAN_TEST_TIMEOUT_MS). The C# ran
       # them in-process with none.
@@ -192,7 +195,7 @@ jobs:
       - name: Unpack stage 1
         shell: bash
         run: |
-          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       # macos-latest hit the same 600 s zig cc timeout on src/semantics as Windows (ci run 43583631792,
       # 2026-11-14: 118 SelfhostSemanticsT17 tests failed on the one timed-out build).
@@ -245,7 +248,7 @@ jobs:
       - name: Unpack stage 1
         shell: bash
         run: |
-          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1.exe" >> "$GITHUB_ENV"
       # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
       # decides over every Windows job's report.
@@ -443,7 +446,7 @@ jobs:
       - name: Unpack stage 1
         shell: bash
         run: |
-          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Test
         shell: bash
