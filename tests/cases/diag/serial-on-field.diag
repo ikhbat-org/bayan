@@ -1,0 +1,6 @@
+error BYN2837: `@serial` goes only on a test block, with no arguments
+
+  2 │     @serial
+    │     ^^^^^^^
+    │
+  help: put `@serial` on a test
