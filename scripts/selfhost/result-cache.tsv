@@ -4,6 +4,8 @@
 # (file and line named, exit 1), and the key cannot be computed while any row is refused (R12). This file's digest is in
 # every key (R8). Kinds:
 #   env       value: a variable name; allow-listed into the fixed environment of a recorded run, its value in the key (R4)
+#   env-file  value: a variable naming a file; allow-listed like `env`, the content of the file it names in the key (plan 024)
+#   env-out   value: a variable naming a file a run writes; allow-listed like `env`, not in the key (plan 024)
 #   input     value: a path relative to the checkout (a file or a directory, walked whole) that a part reads beyond the
 #             groups every key holds (BAYAN_EXE, runtime/, lib/std/, tests/cases/ with the store entries its cases point to,
 #             src/, scripts/, tests/parity/); hashed by content into the one whole-suite key (T6, R2)
@@ -25,6 +27,8 @@ env	TEST_SH_SCRIPTS	scripts/test.sh replaces the scripts part's command with it 
 env	TEST_SH_REPO	scripts/test.sh replaces the repo part's command with it (tests only)
 env	TEST_SH_RUNTIME	scripts/test.sh replaces the runtime part's command with it (tests only)
 env	BAYAN_TEST_SHARD	src/driver/golden.byn runs only shard i/n of the cases with it; scripts/test.sh sets it from --shard for the golden part
+env-file	BAYAN_TEST_SHARD_MAP	src/driver/golden.byn places each shard group in the shard this file names (plan 024 step 2); its content decides which cases a shard runs
+env-out	BAYAN_TEST_TIMINGS	src/driver/golden.byn writes each case's and each prebuild's milliseconds to this file (plan 024 step 2); it changes no result
 env	BAYAN_UPDATE	src/driver/golden.byn rewrites expected files instead of comparing when it is set
 env	BAYAN_COVERAGE_CASES	src/driver/golden.byn picks the cases a coverage run builds with it
 env	BAYAN_SNAPSHOT	src/driver/golden.byn and goldenprograms.byn snapshot case files around a run when it is set

@@ -294,7 +294,7 @@ if [ $rcache != off ]; then
     kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)
     echo "${kline:-result cache: key unavailable: key exited $krc: $(printf '%s\n' "$kout" | head -n 1)}"
   else
-    allow=" $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
+    allow=" $(awk -F '\t' '$1 == "env" || $1 == "env-file" || $1 == "env-out" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
     mkdir -p "$logs/bayan-cache"
   fi
 fi

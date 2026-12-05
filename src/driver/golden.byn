@@ -2275,6 +2275,9 @@ GoldenOutcome goldenChild(
 Map<string, string?> goldenEnv() uses alloc, env, fs {
     var env: Map<string, string?> = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
+    // a case's own `bayan test` would overwrite the run's timings, or shard by the run's map (plan 024 step 2)
+    env["BAYAN_TEST_TIMINGS"] = null
+    env["BAYAN_TEST_SHARD_MAP"] = null
     return env
 }
 
