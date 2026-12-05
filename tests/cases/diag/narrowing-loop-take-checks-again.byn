@@ -4,6 +4,8 @@ void main() {
     while true {
         break if guests is null
         print($"{guests.length}")
-        let _ = guests.take()
+        for _ in 0..1 {
+            let _ = guests.take()
+        }
     }
 }
