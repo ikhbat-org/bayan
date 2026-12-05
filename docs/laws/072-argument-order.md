@@ -1,0 +1,21 @@
+---
+id: L072
+title: Arguments take effect left to right
+status: enacted
+enacted: 2026-12-05
+release: unscheduled
+sources: decision 019 §1 (docs/decisions/2026-12-05-019-arg-order-law-and-loop-narrowing.md), spec §9.4 rule 9
+kind: guard
+scope: src/semantics/region2.byn (`callBorrow`, `argLaterChanges`, `argConflicts`, `argPath`)
+proof: tests/cases/run/l072-effects.byn
+check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'run/l072-' && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'diag/l072-'
+---
+
+## Statement
+For every call, the effects of its arguments happen in source order, left to right; a method receiver `this` counts as the first argument. An argument passed by value whose type is not a `plainValue` (`src/emitter/lower.byn`: `string`, `List`, `Map`, `StrBuf`, their optionals, structs holding one) may not be followed by an argument of the same call that changes the same path, a prefix of it or a path extending it (an assignment, `take()`, `move`, a `ref`/`out` argument, a `ref this`/`move this` method): BYN3004. An argument passed by `ref` conflicts only when a later argument changes a strict prefix whose storage can move (a list or map element, an optional payload, a resizable container) or switches a union/optional variant or rebinds a handle on that prefix: BYN3004. `f(ref c, by: g(ref c))` stays legal. Two overlapping `ref` arguments in one call are BYN3005.
+
+## Counterexample looks like
+`greet(guest, by: rename(ref guest))` compiling and printing `Bilal 1`, or `show(xs, by: xs.take())` printing `true false`; or `pair(tick("first", by: 1), by: tick("second", by: 2))` printing `second` before `first`.
+
+## Proof notes
+Run cases: `run/l072-effects` (two effectful arguments in both orders: `first`, `second`, `1 2`, then `second`, `first`, `2 1`), `run/l072-read-before-take` (`false false`, `3 3`), `run/l072-change-then-read` (`Bilal 1`, `false true`), `run/l072-ref-same-path` (`f(ref c, by: g(ref c))` and `f(ref c.x, by: g(ref c))` legal: `4`, `5`). Diag cases: `diag/l072-value-ref` (BYN3004 on a by-value argument and a receiver), `diag/l072-value-prefix` (path extending and prefix), `diag/l072-value-take`, `diag/l072-ref-element` (`bump(ref xs[0], by: grow(ref xs))`), `diag/l072-ref-overlap` (BYN3005, the existing check, pinned). The optional/union payload `ref` shape has no case: the language cannot form a `ref` to a payload place today (work/todo.md). Break: dropping the plain-value test in `callBorrow` (`continue if !byRef`) fails the three `diag/l072-value-*` cases; treating `ref` arguments like value ones fails `run/l072-ref-same-path` (BYN3004 on `c` and `c.x`); dropping the element trigger fails `diag/l072-ref-element`; dropping the BYN3005 report fails `diag/l072-ref-overlap`; all undone.
