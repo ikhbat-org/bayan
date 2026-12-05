@@ -59,11 +59,13 @@ struct ArgChange {
 }
 
 /// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
-/// an optional or union payload, `this` as a root, and the base of a tuple or union field's index (`argPathTuple - index`).
+/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
+/// of a tuple or union field's index (`argPathTuple - index`).
 const argPathElement: i64 = -1
 const argPathFixed: i64 = -2
 const argPathPayload: i64 = -3
 const argPathThis: i64 = -4
+const argPathHandle: i64 = -5
 const argPathTuple: i64 = -1000
 
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.

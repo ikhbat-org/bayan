@@ -492,7 +492,7 @@ bool argConflicts(List<i64> lent, by List<i64> changed, as bool byRef) {
     return true if !byRef
     return false if changed.length >= lent.length
     for i in changed.length..lent.length {
-        return true if lent[i] == argPathElement || lent[i] == argPathPayload
+        return true if lent[i] == argPathElement || lent[i] == argPathPayload || lent[i] == argPathHandle
     }
     return false
 }
@@ -531,10 +531,10 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             path.append(argPathTuple - c.bUnionFields[i].index)
             return true
         case .index:
-            // A span's elements live wherever it points: not a place of its own.
+            // A span's elements live wherever it points: under its handle, which rebinding it moves.
             let k = kindOf(exprType(c, for: c.bIndexes[i].target))
-            return false if !(k is .array or .list) || !argPath(ref c, for: c.bIndexes[i].target, to: ref path)
-            path.append(k == .list ? argPathElement : argPathFixed)
+            return false if !(k is .array or .list or .span) || !argPath(ref c, for: c.bIndexes[i].target, to: ref path)
+            path.append(k == .list ? argPathElement : k == .span ? argPathHandle : argPathFixed)
             return true
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
