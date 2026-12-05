@@ -2852,9 +2852,10 @@ test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and th
         for: "0",
     )
     goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
-    let scratch = Path.combine(root, "scratch")
+    let given = Path.combine(root, "scratch")
+    let scratch = Path.combine(given, "bayan-scratch")
     var env = goldenEnv()
-    env["BAYAN_SCRATCH_DIR"] = scratch
+    env["BAYAN_SCRATCH_DIR"] = given
     var failure = ""
     let o = goldenChild(
         exe,
