@@ -34,12 +34,12 @@ nospec=$(scope 099 T99 in011)
 prompt011=$(grep -c -- "--spec 011" tmp/011-t99/prompt.md || true); prompt010=$(grep -c -- "--spec" tmp/010-t99/prompt.md || true)
 cd "$root"; rm -rf "$r"
 fail() { echo "FAIL: $1"; echo "$2"; exit 1; }
-echo "$in010" | grep -q '^SCOPE OK T99$' || fail "010: an in-area branch was refused" "$in010"
-echo "$out010" | grep -q 'scope: src/emitter/lctx.byn is outside --allow' && echo "$out010" | grep -q '^LAND REFUSED' || fail "010: a branch touching the 011 shared file was not refused" "$out010"
-echo "$in011" | grep -q '^SCOPE OK T99$' || fail "011: an in-area branch (both shared-state files) was refused" "$in011"
-echo "$out011" | grep -q 'scope: src/semantics/ctx.byn is outside --allow' && echo "$out011" | grep -q '^LAND REFUSED' || fail "011: a branch touching the 010 shared file was not refused" "$out011"
-echo "$own011" | grep -q 'scope: src/emitter/other.byn is outside --allow' || fail "011: a .byn outside the task's --allow was accepted" "$own011"
-echo "$nospec" | grep -q '^LAND REFUSED: no row for spec 099' || fail "an unknown spec was not refused" "$nospec"
+grep -q '^SCOPE OK T99$' <<<"$in010" || fail "010: an in-area branch was refused" "$in010"
+grep -q 'scope: src/emitter/lctx.byn is outside --allow' <<<"$out010" && grep -q '^LAND REFUSED' <<<"$out010" || fail "010: a branch touching the 011 shared file was not refused" "$out010"
+grep -q '^SCOPE OK T99$' <<<"$in011" || fail "011: an in-area branch (both shared-state files) was refused" "$in011"
+grep -q 'scope: src/semantics/ctx.byn is outside --allow' <<<"$out011" && grep -q '^LAND REFUSED' <<<"$out011" || fail "011: a branch touching the 010 shared file was not refused" "$out011"
+grep -q 'scope: src/emitter/other.byn is outside --allow' <<<"$own011" || fail "011: a .byn outside the task's --allow was accepted" "$own011"
+grep -q '^LAND REFUSED: no row for spec 099' <<<"$nospec" || fail "an unknown spec was not refused" "$nospec"
 [ "$prompt011" = 1 ] || fail "the 011 brief has no '--spec 011' guard line in tmp/011-t99" "$prompt011"
 [ "$prompt010" = 0 ] || fail "the 010 brief carries --spec (its prompt must stay as it was)" "$prompt010"
 echo PASS

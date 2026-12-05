@@ -25,5 +25,5 @@ grep -q "file://.*/site/out/book.html" "$tmp/calls" || fail "book.html not print
 
 out="$(CHROME="$tmp/none" bash "$repo/scripts/release/docs-pdf.sh" 2>&1)" && status=0 || status=$?
 [ "$status" = 2 ] || fail "missing Chrome exited $status"
-echo "$out" | grep -q CHROME || fail "message does not name CHROME: $out"
+grep -q CHROME <<<"$out" || fail "message does not name CHROME: $out"
 echo PASS
