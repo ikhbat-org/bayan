@@ -118,6 +118,8 @@ struct Regions {
     bool                   dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
     Map<BExpr, Borrow>     viewBases         = []
+    /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
+    Map<LocalId, List<i64>> spanPaths        = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -558,6 +560,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let value = exprRegions(ref r, through: ref c, for: init)
                 storeBorrow(ref r, through: ref c, for: local, by: in value, at: nodeSpan(in c, for: init))
                 referBorrow(ref r, through: ref c, for: local, by: init)
+                argSpanBind(ref r, through: ref c, for: local, by: init)
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
@@ -574,6 +577,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             storeIntoBorrow(ref r, through: ref c, for: target, by: in value, at: nodeSpan(in c, for: valueExpr))
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
+                argSpanBind(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
             }
         case .returnStmt:
             let valueExpr = c.bReturns[i].value
@@ -925,7 +929,12 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
             }
+            let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)
+            // The handler never completes normally (§8, BYN2611): no enclosing call runs after its changes (L072).
+            while r.changes.length > mark {
+                let _ = r.changes.removeLast()
+            }
             return unionBorrow(in operand, by: in handled)
         case .lambda:
             // A lambda borrows what its captures borrow, and its captures live in this frame,

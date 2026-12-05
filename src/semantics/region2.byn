@@ -485,6 +485,56 @@ void argLaterChanges(ref Regions r, through ref Ctx c, for BExpr holder, by List
             help: $"store the argument that changes `{name}` in a local before the call",
         )
     }
+    // An element through a span local also lives in the storage the span views: re-root it there, field steps kept.
+    return if lent.length < 2 || lent[1] != argPathHandle || lent[0] < 0
+    if r.spanPaths.contains(lent[0]) {
+        var path = copyIds(r.spanPaths[lent[0]])
+        for i in 2..lent.length {
+            path.append(lent[i])
+        }
+        argLaterChanges(ref r, through: ref c, for: holder, by: path, from: start, to: end, as: how)
+        return
+    }
+    return if !r.locals.contains(lent[0])
+    let owners = copyIds(r.locals[lent[0]].owners)
+    for o in owners {
+        continue if o < 0
+        var path = List<i64>()
+        path.append(o)
+        path.append(kindOf(c.locals[o].type) == .list ? argPathElement : argPathFixed)
+        for i in 2..lent.length {
+            path.append(lent[i])
+        }
+        argLaterChanges(ref r, through: ref c, for: holder, by: path, from: start, to: end, as: how)
+    }
+}
+
+/// Records the storage the span local `local` views once it holds `value` (`argSpanPath`), or forgets it (L072).
+void argSpanBind(ref Regions r, through ref Ctx c, for LocalId local, by BExpr value) {
+    return if kindOf(c.locals[local].type) != .span
+    if r.spanPaths.contains(local) {
+        let _ = r.spanPaths.remove(local)
+    }
+    var path = List<i64>()
+    if argSpanPath(ref c, for: value, to: ref path) && path[0] != local {
+        r.spanPaths[local] = move path
+    }
+}
+
+/// The storage the span value `e` views: the viewed place's `argPath`, then the step to its elements.
+/// `b.items.mutableSpan()` gives `[b, items, argPathElement]`; a span place gives its `argPathHandle`. False for none.
+bool argSpanPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
+    let i = boundIndex(e)
+    var viewed = e
+    if boundKind(e) == .builtinCall && (c.bBuiltinCalls[i].member is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan) {
+        viewed = c.bBuiltinCalls[i].receiver
+    } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan) {
+        viewed = c.bConversions[i].operand
+    }
+    return false if !argPath(ref c, for: viewed, to: ref path)
+    let k = kindOf(exprType(c, for: viewed))
+    path.append(k == .list ? argPathElement : k == .span ? argPathHandle : argPathFixed)
+    return true
 }
 
 /// Whether changing the place at `changed` breaks an argument lending the place at `lent` (see `argLaterChanges`).
