@@ -437,11 +437,11 @@ test "func t29: format specs on a struct that formats itself, an unsigned radix 
 
 test "func t29: the statement names Statement's panic reports" {
     let names = t9StmtNames()
-    assert names.length == 49
+    assert names.length == 50
     assert names[0] == "BoundBlock"
     assert names[t9BoundStmtCount - 1] == "BoundErrorStmt"
     assert names[t9BoundStmtCount] == "LLabel"
-    assert names[names.length - 1] == "LVoid"
+    assert names[names.length - 1] == "LFiber"
 }
 
 test "func t29: a statement that reads and moves one local is emitted after a dry run" {

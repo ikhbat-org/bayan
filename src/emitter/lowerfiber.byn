@@ -1,0 +1,156 @@
+// Spec 027 T55, T56, T61: the cancel status, `scope` and `spawn`.
+//
+// The bound tree has no scope or spawn node: a `scope` is the block whose span start `Ctx.scopeBodies` holds, a
+// spawned call the call whose span start `Ctx.spawnCalls` holds (both keyed by file and offset), and a kept task the
+// call under an `.identity` conversion to `Task<T>`. The cancel status is not an error value: a function that suspends
+// returns as usual with the cancel still pending on its fiber, and the caller checks for it after the call
+// (`t55CancelPoint`), so no `catch` ever sees it. A cancel point unwinds to the innermost `scope` of the function, which
+// exits early and either ends the unwind (the cancel targeted it) or passes it outward, or returns from the function.
+
+import semantics
+import emitter.ltree
+
+type T55LFiber  = ltree.LFiber
+type T55BDefault = semantics.BDefault
+
+/// The key of `Ctx.scopeBodies`/`Ctx.spawnCalls` for `offset` in `file` (semantics' `declKey`).
+i64 t56Key(semantics.FileId file, at i64 offset) => (file << 32) | offset
+
+/// Whether call `e` is spawned (`spawn f(…)`), in the function being lowered.
+bool t56IsSpawnCall(in Ctx c, through in LCtx l, for BExpr e) {
+    return false if c.spawnCalls.length == 0 || ltree.isLowered(e) || semantics.boundKind(e) != .call
+    return c.spawnCalls.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: e).start))
+}
+
+/// Whether block `s` is the body of a `scope`, in the function being lowered.
+bool t56IsScopeBody(in Ctx c, through in LCtx l, for BStmt s) {
+    return false if c.scopeBodies.length == 0
+    return c.scopeBodies.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: s).start))
+}
+
+/// Whether call `call` may return with a cancel pending, so a cancel point follows it: only a call whose callee uses
+/// `suspend` (spec 027 L15). A pure call takes none, so a pure callee runs to its end and the cancel lands at the next
+/// suspending call.
+bool t55NeedsCheck(ref Ctx c, through in LCtx l, for i64 call) uses alloc {
+    return false if l.unwinding > 0
+    return semantics.callSuspends(ref c, for: call)
+}
+
+/// An `LFiber` expression of type `bool`.
+BExpr t55Bool(ref LCtx l, at TextSpan span, by ltree.LFiberOp op, for LocalId status = -1) uses alloc =>
+    ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: op, status: status, type: semantics.prim(.bool) })
+
+/// A cancel point: when `condition` holds, the cleanups of the innermost `scope`'s body run and that scope exits early
+/// (then the code after it decides), or, outside any `scope` of this function, every cleanup runs and the function
+/// returns (with no error and a zero value: its caller checks the cancel in turn).
+void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr condition) uses alloc {
+    let returnType = c.functions[l.fn].returnType
+    return if l.unwinding > 0
+    return if l.fiberScopes.length == 0 && semantics.isNever(returnType) && !c.functions[l.fn].hasFails
+    let skip = newLabel(ref l, for: "not_canceled")
+    t3GotoIfNot(ref c, through: ref l, at: span, for: condition, to: skip)
+    l.unwinding += 1
+    if l.fiberScopes.length > 0 {
+        let inner = l.fiberScopes[l.fiberScopes.length - 1]
+        emitCleanups(ref c, through: ref l, at: inner.depth, for: -1)
+        emit(
+            ref l,
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .scopeExit, slot: inner.slot, status: inner.status, early: true },
+            ),
+        )
+        emit(ref l, for: ltree.addLGoto(ref l.tree, from: T3LGoto { span: span, label: inner.done }))
+    } else {
+        emitCleanups(ref c, through: ref l, at: 0, for: -1)
+        var value: BExpr = -1
+        let constructor = c.functions[l.fn].kind == .constructor
+        if !constructor && !c.functions[l.fn].hasFails && !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
+            value = semantics.addDefault(ref c, from: T55BDefault { span: span, type: returnType })
+        }
+        emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
+    }
+    l.unwinding -= 1
+    t3Label(ref l, at: span, for: skip)
+}
+
+/// The cancel point after call `call` when it may suspend; nothing after one that cannot.
+void t55AfterCall(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 call) uses alloc {
+    return if !t55NeedsCheck(ref c, through: in l, for: call)
+    t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
+}
+
+/// T56 `scope { … }`: opens a scope, lowers the body with an early exit as the outermost cleanup (T61: `return`,
+/// `break`, `continue` and a failure cancel the children and wait for them), exits it, then passes a cancel of an
+/// enclosing scope on and fails with the first child failure.
+void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
+    let span = semantics.nodeSpan(in c, for: s)
+    let slot = l.scopeSlots
+    l.scopeSlots += 1
+    let status = newTemp(ref c, through: ref l, for: semantics.prim(.u32))
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot }))
+    var exit = LScope {}
+    exit.cleanups.append(.exitScope(span, slot))
+    l.scopes.append(move exit)
+    let done = newLabel(ref l, for: "scope_done")
+    l.fiberScopes.append(LFiberScope { slot: slot, depth: l.scopes.length, status: status, done: done })
+    l.scopes.append(LScope {})
+    let statements = copyStmts(in c.bBlocks[i64(s & 0xFFFFFFFF)].statements)
+    for inner in statements {
+        lowerStatement(ref c, through: ref l, for: inner)
+    }
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+    l.scopes.remove(at: l.scopes.length - 1)
+    l.fiberScopes.remove(at: l.fiberScopes.length - 1)
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: T55LFiber { span: span, op: .scopeExit, slot: slot, status: status, early: false },
+        ),
+    )
+    t3Label(ref l, at: span, for: done)
+    l.scopes.remove(at: l.scopes.length - 1)
+    t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status))
+    return if !c.functions[l.fn].hasFails
+    let skip = newLabel(ref l, for: "scope_ok")
+    t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .failed, for: status), to: skip)
+    let sets = t4Copy(in c.functions[l.fn].errorSets)
+    let errorType = semantics.errorUnionOf(ref c, for: in sets, as: in List<VariantId>())
+    let error = newTemp(ref c, through: ref l, for: errorType)
+    let value = ltree.addLFiber(
+        ref l.tree,
+        from: T55LFiber { span: span, op: .scopeError, slot: slot, status: status, type: errorType },
+    )
+    emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: error), as: value)
+    emitCleanups(ref c, through: ref l, at: 0, for: error)
+    emit(
+        ref l,
+        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+    )
+    t3Label(ref l, at: span, for: skip)
+}
+
+/// T56 `spawn f(…)`: the arguments are evaluated in the parent, then the child is spawned into the innermost `scope`
+/// of the function; a pending cancel (nothing spawned) is a cancel point.
+void t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call) uses alloc {
+    let i = i64(call & 0xFFFFFFFF)
+    let span = c.bCalls[i].span
+    let fn = c.bCalls[i].function
+    if l.fiberScopes.length == 0 {
+        // coverage-exempt: a lambda body's `spawn` belongs to a scope of another function (docs/handoffs Questions)
+        panic("cannot lower `spawn` outside a `scope` of the same function")
+    }
+    if c.bCalls[i].receiver != -1 || c.functions[fn].kind != .function {
+        // coverage-exempt: a method, lambda or builtin spawn needs its own thunk (docs/handoffs Questions)
+        panic($"cannot lower `spawn` of `{c.functions[fn].name}`, which is not a plain function")
+    }
+    let lowered = lowerCallParts(ref c, through: ref l, for: call)
+    return if lowered == -1
+    let inner = l.fiberScopes[l.fiberScopes.length - 1]
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .spawn, slot: inner.slot, call: lowered }),
+    )
+    t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
+}

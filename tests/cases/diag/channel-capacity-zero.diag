@@ -1,0 +1,4 @@
+error BYN6011: `capacity` must be at least 1
+
+  2 │     let pair = Channel<i32>.open(capacity: 0)
+    │                                            ^

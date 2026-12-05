@@ -291,7 +291,11 @@ BExpr bindCall(
         ) if name == "readLine"
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
         // The spec 027 members (`task.join()`, `sender.send(v)`, `child.wait()`, …) keep their receiver.
-        let spawned = t9Member(ref c, for: exprType(in c, for: c.bBuiltinGroups[i].receiver), by: name)
+        let receiverType = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+        var spawned = t9Member(ref c, for: receiverType, by: name)
+        if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+        }
         return bindFunctionCall(
             ref b,
             through: ref c,

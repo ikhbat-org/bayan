@@ -237,6 +237,7 @@ enum SemaCode {
     borrowCrossesFiber
     requiresMixesFields
     unknownMutationOperator
+    usedWhileFiberBorrows // target: 3xxx borrows
     manifestNotData
     manifestUnknownField
     manifestInvalidValue
@@ -534,6 +535,7 @@ string codeText(SemaCode code) => code switch {
     .borrowCrossesFiber          => "BYN3217",
     .requiresMixesFields         => "BYN3218",
     .unknownMutationOperator     => "BYN3219",
+    .usedWhileFiberBorrows       => "BYN3220",
     .manifestNotData             => "BYN3100",
     .manifestUnknownField        => "BYN3101",
     .manifestInvalidValue        => "BYN3102",
@@ -831,6 +833,7 @@ string messageFormat(SemaCode code) => code switch {
     .borrowCrossesFiber => "`{0}` holds a reference into `{1}` and cannot be passed to a fiber that may outlive it",
     .requiresMixesFields => "this `requires` reads `it` and other fields",
     .unknownMutationOperator => "`{0}` is not a mutation operator",
+    .usedWhileFiberBorrows => "`{0}` is used while the task `{1}` holds `ref` to it",
     .manifestNotData => "`package.byn` is data only: expected {0}",
     .manifestUnknownField => "`{0}` is not a field of `{1}`",
     .manifestInvalidValue => "`{0}` must be {1}",

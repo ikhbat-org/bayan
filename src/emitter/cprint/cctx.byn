@@ -52,6 +52,9 @@ public struct CCtx {
     public semantics.FileId lineFile   = -1
     /// The line starts of `c.files[lineFile]`, built once and lent to each frame while its function is emitted (`List.take`).
     public List<i64>        lineStarts = []
+    // ── spec 027 T54 state
+    /// A call that suspends was emitted (`Fiber.*`, `join`, a `scope`), so `main` runs as a scheduled fiber.
+    public bool             runsFibers = false
 }
 
 /// `SymbolMark` (`'\u0001'`): the code point that stands for a symbol index until `Run` substitutes it.

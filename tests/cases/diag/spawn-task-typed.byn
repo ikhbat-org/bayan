@@ -1,0 +1,15 @@
+union error FetchError { bad }
+
+i32 fetch(i32 id) fails FetchError {
+    fail FetchError.bad if id < 0
+    return id
+}
+
+void main() fails FetchError {
+    scope {
+        let t = spawn fetch(1)
+        let u: string = t
+        let v = spawn fetch(2)
+        let w: string = try v.join()
+    }
+}

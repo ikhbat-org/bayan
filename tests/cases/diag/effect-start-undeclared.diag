@@ -34,6 +34,15 @@ error BYN6002: `waitsInDefer` uses `suspend` but does not declare it
      │  9 │ public void waitsInDefer() uses suspend {
      │    │                           +++++++++++++
 
+error BYN6002: `checksCancel` uses `suspend` but does not declare it
+
+  16 │     Fiber.checkCanceled()
+     │     ^^^^^^^^^^^^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 15 │ public void checksCancel() uses suspend {
+     │    │                           +++++++++++++
+
 error BYN6002: `callsInferred` uses `suspend` but does not declare it
 
   24 │     try inferred()

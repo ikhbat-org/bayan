@@ -288,15 +288,35 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             joined.append(args[i])
         }
         let call = $"{functionName(ref cc, from: ref c, for: main)}({joined.finish()})"
-        sb.append($"    {c.functions[main].hasFails ? "err = " : returnsCode ? "code = " : ""}{call};\n")
+        let stmt = $"{c.functions[main].hasFails ? "err = " : returnsCode ? "code = " : ""}{call};"
+        if cc.runsFibers {
+            // Spec 027 R12, R13: a program that suspends runs `main` as the one fiber of `Io.Evented(workers: 1)`.
+            let errType = errorCType(ref cc, from: ref c)
+            var fiber = StrBuf()
+            fiber.append("static int bynh_main_argc;\nstatic byn_str* bynh_main_argv;\n")
+            fiber.append($"static {errType} bynh_main_err;\nstatic int32_t bynh_main_code;\n\n")
+            fiber.append("static void bynh_main_fiber(void* p) {\n    (void)p;\n    int argc = bynh_main_argc;\n")
+            fiber.append("    byn_str* byn_argv = bynh_main_argv;\n")
+            fiber.append($"    {errType} err = {{0}};\n    int32_t code = 0;\n    (void)argc;\n    (void)byn_argv;\n")
+            fiber.append($"    {stmt}\n    bynh_main_err = err;\n    bynh_main_code = code;\n}}\n\n")
+            sb.append("    bynh_main_argc = argc;\n    bynh_main_argv = byn_argv;\n")
+            sb.append("    byn_sched_spawn(bynh_main_fiber, NULL);\n    byn_sched_run();\n    err = bynh_main_err;\n")
+            if returnsCode {
+                sb.append("    code = bynh_main_code;\n")
+            }
+            return $"{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+        }
+        sb.append($"    {stmt}\n")
     } else {
         sb.append("    (void)argc;\n")
     }
-    sb.append(
-        "    if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }\n",
-    )
-    sb.append($"    byn_stdout_flush();\n    return {exit};\n}}\n")
-    return $"{sb.finish()}"
+    return $"{sb.finish()}{t6MainExit(exit)}"
+}
+
+/// The end of `main`: report a failure, else flush and return `exit` (C text).
+string t6MainExit(string exit) uses alloc {
+    let report = "byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1];"
+    return $"    if (err.code != 0) {{ {report} }}\n    byn_stdout_flush();\n    return {exit};\n}}\n"
 }
 
 /// CEmitter.cs:137 `SymbolLiteral` (Q845): the C value of symbol literal `text`, numbering the text on first sight.

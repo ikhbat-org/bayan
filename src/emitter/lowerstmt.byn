@@ -47,6 +47,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
     }
     switch semantics.boundKind(s) {
         case .block:
+            if t56IsScopeBody(in c, through: in l, for: s) {
+                t56LowerScope(ref c, through: ref l, for: s)
+                return
+            }
             l.scopes.append(LScope {})
             let statements = copyStmts(in c.bBlocks[i].statements)
             for inner in statements {
@@ -67,6 +71,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
         case .exprStmt:
+            if t56IsSpawnCall(in c, through: in l, for: c.bExprStmts[i].expr) {
+                t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
+                return
+            }
             let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
@@ -130,7 +138,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let slot = l.panicSlots
             l.panicSlots += 1
             captureBegin(ref l)
+            // Spec 027 R7: a `defer` body takes no cancel point (`t55CancelPoint`).
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: 0, for: handler)
+            l.unwinding -= 1
             let lowered = captureEnd(ref l)
             let body = block(ref c, at: semantics.nodeSpan(in c, for: handler), for: move lowered)
             emit(

@@ -7,6 +7,7 @@
 import semantics
 import emitter.ltree
 
+type LFiber           = ltree.LFiber
 type LFreeArena       = ltree.LFreeArena
 type LPopPanicHandler = ltree.LPopPanicHandler
 type LReturn          = ltree.LReturn
@@ -89,6 +90,9 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     l.ran = Map<BExpr, LocalId>()
     l.plain = Map<semantics.BNode, bool>()
     l.probing = Map<semantics.BNode, bool>()
+    l.fiberScopes = List<LFiberScope>()
+    l.scopeSlots = 0
+    l.unwinding = 0
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
@@ -811,7 +815,10 @@ void emitCleanups(ref Ctx c, through ref LCtx l, at i64 depth, for LocalId error
 void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup cleanup, by LocalId error) uses alloc {
     switch cleanup {
         case .deferCleanup(let body):
+            // Spec 027 R7: a `defer` body is an implicit shield, so it takes no cancel point (`t55CancelPoint`).
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            l.unwinding -= 1
         case .errdeferCleanup(let binding, let body):
             return if error == -1
             if binding != -1 {
@@ -827,7 +834,9 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                     ),
                 )
             }
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            l.unwinding -= 1
         case .restoreContext(let span, let slot):
             emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: -1, slot: slot }))
         case .freeArena(let span, let arena):
@@ -835,6 +844,11 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLFreeArena(ref l.tree, from: LFreeArena { span: span, arena: value }))
         case .popPanicHandler(let span, let slot):
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
+        case .exitScope(let span, let slot):
+            emit(
+                ref l,
+                for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, early: true }),
+            )
     }
 }
 
