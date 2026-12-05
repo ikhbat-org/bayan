@@ -374,6 +374,7 @@ a43d8819bdcf6c9c64f1b14ca70a69326cea0b20b12d6446b62740c0644f9a5f  run/symbol-swi
 cb00f2e18e6550d963d3ba411505c79d1e56ad50aa0edd1325b8b9fd93ee03ac  run/test-cases.test.byn
 9a3511343065e135d0dbc2d8ab1f571e7091f898641ccc31f0976667f4f1152a  run/test-output.test.byn
 8091041565c078058b77c8b854138b3d271c6a9db2280e7ceef8386642f1977f  run/test-temp-dir-outside-test.byn
+68efd02de445bf3daccf49ed12f746c73402c5f52539b762b58ee3a0edb70eed  run/test-temp-dir.test.byn
 a498a2a60d96222c39b4d18c45b3acd9393c5ae242d3ab3a0c1fdb0d12659a4c  run/time-from-nanos.byn
 233efdeda7dacc58a2e33201e995b0af15f51fd4ce9651e45261501ef94c72c9  run/time-now.byn
 17eb319cc717658955c283857b08cafa372ad9baa533f5a869e2a229281ac79b  run/to-hex.byn
