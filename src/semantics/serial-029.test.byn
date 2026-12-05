@@ -1,0 +1,79 @@
+// Spec 029 R8 (T11): `@serial` on a test block sets the test's `serial` flag, which the test driver reads to run the block after the
+// pool; anywhere else, or with arguments, it is BYN2837.
+
+import lexer
+
+/// `text` compiled as `a.byn` with its test blocks declared.
+Ctx serialCompile(string text) uses alloc, clock, fs {
+    var sources = List<lexer.SourceText>()
+    sources.append(t29s1Source("a.byn", from: text))
+    return create(from: move sources, at: ".", by: CompilationOptions { includeTests: true })
+}
+
+/// `title serial|pooled` per test, in declaration order.
+string serialFlags(in Ctx c) uses alloc {
+    var sb = StrBuf()
+    for t in c.tests {
+        sb.append($"{t.title} {t.serial ? "serial" : "pooled"}\n")
+    }
+    return sb.finish()
+}
+
+test "serial 029: @serial, with or without a reason, marks its test and no other; @cases tests each carry the mark" {
+    let text = """
+        test "plain" {
+            assert(true)
+        }
+
+        @serial because "writes tmp/shared"
+        test "with a reason" {
+            assert(true)
+        }
+
+        @serial
+        test "without a reason" {
+            assert(true)
+        }
+
+        @serial
+        @cases(1, 2)
+        test "cased" (i32 n) {
+            assert(n > 0)
+        }
+
+        void main() { }
+        """
+    let c = serialCompile(text)
+    assert t29s1Diags(in c) == ""
+    assert serialFlags(in c) == "plain pooled\nwith a reason serial\nwithout a reason serial\ncased (n: 1) serial\ncased (n: 2) serial\n"
+}
+
+test "serial 029: @serial off a test block or with arguments is BYN2837, and marks nothing" {
+    let text = """
+        @serial because "writes a shared file"
+        void step() { }
+
+        struct Order {
+            @serial
+            i32 count
+        }
+
+        @serial("now")
+        test "with an argument" {
+            assert(true)
+        }
+
+        void main() {
+            step()
+        }
+        """
+    let c = serialCompile(text)
+    let expected = """
+        BYN2837 `@serial` goes only on a test block, with no arguments
+        BYN2837 `@serial` goes only on a test block, with no arguments
+        BYN2837 `@serial("now")` goes only on a test block, with no arguments
+
+        """
+    assert t29s1Diags(in c) == expected
+    assert serialFlags(in c) == "with an argument pooled\n"
+}

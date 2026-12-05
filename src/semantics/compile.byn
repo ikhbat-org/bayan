@@ -1426,7 +1426,7 @@ void t11CheckAttributeList(
         } else if name == "serial" && !isTest {
             report(
                 ref c,
-                for: .modifierNotAllowed,
+                for: .misplacedSerial,
                 from: file,
                 at: span,
                 by: ("@serial", "", "", "", ""),
@@ -1435,7 +1435,7 @@ void t11CheckAttributeList(
         } else if name == "serial" && attributes[ai].args.length > 0 {
             report(
                 ref c,
-                for: .modifierNotAllowed,
+                for: .misplacedSerial,
                 from: file,
                 at: span,
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),

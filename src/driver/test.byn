@@ -1123,7 +1123,7 @@ string testPoolRun(
     through string? coveragePrefix,
     as in List<i64> selected,
     from in List<string> titles,
-    at in List<bool> serial,
+    at List<bool> serial,
     to i64 workers,
     bool watched = false
 )

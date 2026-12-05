@@ -80,7 +80,7 @@ land in separate commits.
 - [x] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
   `diag/` case for misuse — covers: R8 — done when: serial blocks never overlap another block (timestamps) and run
   in the script after the pool, one at a time, in source order.
-  Built: `@serial` (optional `because`) on a test sets `TestSymbol.serial`; misuse is BYN1016 (diag/serial-misplaced); the driver lists serial blocks in `<dir>/serial`, run by `--test-worker <dir> serial` after the pool's `wait`.
+  Built: `@serial` (optional `because`) on a test sets `TestSymbol.serial`; misuse is BYN2837 (diag/serial-on-function, serial-on-field, serial-with-argument); the driver lists serial blocks in `<dir>/serial`, run by `--test-worker <dir> serial` after the pool's `wait`.
 - [ ] T12 `Test.tempDir()`, `BAYAN_TEST_RUN_ID` (runner-owned, hidden from `Env.get`), the run lock, keep-on-fail and
   next-run cleanup, golden `{tmp}` — files: builtins, `runtime/bayan-rt.c` (`byn_env_get`), `src/driver/test.byn`,
   `src/driver/golden.byn`, `bootstrap/` — covers: R7 — done when: two blocks writing `a.txt` never collide, a failed
