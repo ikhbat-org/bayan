@@ -728,11 +728,31 @@ string osVersion(by ref string why) uses alloc, process {
 struct Toolchains {
     string zig = "zig"
     string cc = "cc"
+    string os = ""
+    string ccVar = ""
+    bool fromEnv = true
+}
+
+/// Whether `command` is on PATH.
+bool onPath(string command) uses alloc, process {
+    let probe: List<string> = ["-c", "command -v \"$1\"", "sh", command]
+    var why = ""
+    return output("sh", by: probe, at: ".", from: "", to: ref why) != "" && why == ""
+}
+
+/// The C compiler command the key names, picked as scripts/bootstrap-build.sh:24-28 picks it: `ccVar` (the `$CC` value)
+/// when non-empty, else `cc` on a non-Windows `os`, else `zig cc` when `zig` is on PATH, else `cc`; "" when none is found.
+string pickCompiler(string ccVar, for string os, by Toolchains tools) uses alloc, process {
+    return ccVar if ccVar != ""
+    return tools.cc if os != "windows" && onPath(tools.cc)
+    return "zig cc" if onPath(tools.zig)
+    return tools.cc if onPath(tools.cc)
+    return ""
 }
 
 /// What `fingerprint` prints for the repo at `root`, with `tools` the toolchain commands; one `unavailable` line
 /// when the key cannot be computed (the lists file refused or absent, a toolchain missing, a root unreadable).
-List<string> fingerprint(string root, by Toolchains tools) uses alloc, fs, process {
+List<string> fingerprint(string root, by Toolchains tools) uses alloc, env, fs, process {
     var result = List<string>()
     var why = ""
     let lists = read(Path.combine(root, listsFile))
@@ -750,8 +770,16 @@ List<string> fingerprint(string root, by Toolchains tools) uses alloc, fs, proce
     result.append($"cpus: {cpus}")
     toolchain("zig", as: tools.zig, from: lists, to: ref result, by: ref why)
     return unavailable(why) if why != ""
-    toolchain("cc", as: tools.cc, from: lists, to: ref result, by: ref why)
-    return unavailable(why) if why != ""
+    let ccVar = tools.fromEnv ? (Env.get("CC") ?? "") : tools.ccVar
+    let picked = pickCompiler(ccVar, for: tools.os == "" ? Target.os : tools.os, by: tools)
+    return unavailable("toolchain cc: no C compiler: set CC, or install cc or zig") if picked == ""
+    let pw = words(picked)
+    if pw.length == 2 && pw[0] == "zig" && pw[1] == "cc" {
+        result.append("toolchain cc: zig-cc (covered by the zig fingerprint)")
+    } else {
+        toolchain("cc", as: pw[0], from: lists, to: ref result, by: ref why)
+        return unavailable(why) if why != ""
+    }
     for line in lawScan(root) { result.append(line) }
     let known = fileDigest(Path.combine(root, knownFailuresFile), by: ref why)
     return unavailable(why) if why != ""
@@ -4044,6 +4072,55 @@ test "a missing toolchain makes the key unavailable" {
     assert(lines[0] == $"{unavailablePrefix}toolchain zig: `bayan-no-such-zig-t5` not found on PATH")
 }
 
+/// `fingerprint` of a fixture repo under stand-in toolchains: `withCc` makes a `cc` stub, else the cc name is one that does
+/// not exist; `os` and `ccVar` as `Toolchains` takes them (the environment's `$CC` is not read).
+List<string> t16Fingerprint(string name, as bool withCc, at string os, by string ccVar) uses alloc, env, fs, process {
+    let dir = fingerprintFixture(name)
+    let shared = Path.combine(dir, "stubs")
+    let zig = t10Toolchain(shared, for: "zig")
+    let cc = withCc ? t10Toolchain(shared, for: "cc") : Path.combine(shared, "bin/no-such-cc")
+    return fingerprint(dir, by: Toolchains { zig: zig, cc: cc, os: os, ccVar: ccVar, fromEnv: false })
+}
+
+test "with zig only the key names zig cc as the C compiler (T16)" {
+    let lines = t16Fingerprint("t16-zig-only", as: false, at: "linux", by: "")
+    assert(has(lines, for: "toolchain cc: zig-cc (covered by the zig fingerprint)"))
+    assert(has(lines, for: "toolchain zig version: "))
+    assert(!has(lines, for: "toolchain cc version: "))
+    assert(!has(lines, for: unavailablePrefix))
+}
+
+test "with cc and zig the order picks cc off Windows and zig cc on Windows (T16)" {
+    let unix = t16Fingerprint("t16-both-unix", as: true, at: "linux", by: "")
+    assert(has(unix, for: "toolchain cc version: ") && has(unix, for: "ccroot sha256 "))
+    assert(!has(unix, for: "zig-cc"))
+    let windows = t16Fingerprint("t16-both-windows", as: true, at: "windows", by: "")
+    assert(has(windows, for: "toolchain cc: zig-cc (covered by the zig fingerprint)"))
+    assert(!has(windows, for: "toolchain cc version: "))
+}
+
+test "a cc added later changes the key off Windows (T16)" {
+    let before = t16Fingerprint("t16-later-a", as: false, at: "linux", by: "")
+    let after = t16Fingerprint("t16-later-b", as: true, at: "linux", by: "")
+    var a = StrBuf()
+    for line in before { a.append($"{line}\n") }
+    var b = StrBuf()
+    for line in after { b.append($"{line}\n") }
+    assert(a.finish() != b.finish())
+}
+
+test "with no C compiler and no zig nothing is picked (T16)" {
+    // fingerprint checks zig first, so this pick failing there is the same condition as the missing zig toolchain
+    assert(pickCompiler("", for: "linux", by: Toolchains { zig: "bayan-no-such-zig-t16", cc: "bayan-no-such-cc-t16" }) == "")
+    assert(pickCompiler("", for: "windows", by: Toolchains { zig: "bayan-no-such-zig-t16", cc: "bayan-no-such-cc-t16" }) == "")
+}
+
+test "CC set to zig cc names zig cc even when a cc exists (T16)" {
+    let lines = t16Fingerprint("t16-cc-var", as: true, at: "linux", by: "zig cc")
+    assert(has(lines, for: "toolchain cc: zig-cc (covered by the zig fingerprint)"))
+    assert(!has(lines, for: "toolchain cc version: "))
+}
+
 test "a refused lists file makes the key unavailable" {
     let dir = fingerprintFixture("t5-refused")
     write(dir, for: listsFile, as: "env\tPATH\t\n")
@@ -4829,6 +4906,8 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
         // one change of the value: the same driver by another name, a set value extended, an unset one set
         var value = now == "" ? "t10" : $"{now}:t10"
         value = $"{Path.directoryName(exe) ?? "."}/./{Path.fileName(exe)}" if name == "BAYAN_EXE"
+        // CC names the C compiler the key picks (T16), so its changed value stays one that names zig cc
+        value = now == "zig cc" ? "zig  cc" : "zig cc" if name == "CC"
         env[name] = value
         let r = t10Run(tool, by: lookup, as: env)
         print($"row env {name}: {r.text}") unless r.text == "miss golden: no entry for the current key"
