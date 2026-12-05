@@ -33,7 +33,7 @@
 # as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
 # scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
 # directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
-# reported from its entry and not started, except the sample (R16: max(1, ceil 5%) of the hits, ordered by sha256 of HEAD's commit + part), which reruns, and fails the run with a
+# reported from its entry and not started, except the sample (R16, Q1291 (b): each hit whose sha256 of HEAD's commit + part falls in the first 5% of the range; a run may rerun none), which reruns, and fails the run with a
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
 # --only and --skip choose them as before (R14). The report lines (R24) close the part summary. A reused part's units.tsv row is
 # `skip`, since it did not run.
@@ -183,8 +183,9 @@ result_cache() (
   else echo "result cache: key unavailable: BAYAN_EXE is not set"; return 2; fi
 )
 
-# sample_count <hits>: how many of that many hits rerun as the sample (R16), max(1, ceil 5%); 0 of none.
-sample_count() { [ "$1" -gt 0 ] && echo $((($1 * 5 + 99) / 100)) || echo 0; }
+# in_sample <sha256 hex>: whether a hit's SHA-256(commit + part) falls in the first 5% of the range (R16, Q1291 (b)): its first
+# 8 hex digits, times 20, under 2^32. Per hit, so a run may rerun none; scripts/selfhost/wp1-test.sh applies the same rule.
+in_sample() { [ $((16#${1:0:8} * 20)) -lt 4294967296 ]; }
 
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1
@@ -313,8 +314,7 @@ if [ -n "$rkey" ] && [ $rcache = on ]; then
   nhits=$(echo $hits | wc -w | tr -d ' ')
   if [ "$nhits" -gt 0 ]; then
     commit=$(git rev-parse HEAD 2>/dev/null)
-    sampled=" $(for h in $hits; do echo "$(sha256_of "$commit${h%%:*}") ${h%%:*}"; done | sort | head -n "$(sample_count "$nhits")" \
-      | cut -d ' ' -f 2 | tr '\n' ' ')"
+    sampled=" "; for h in $hits; do in_sample "$(sha256_of "$commit${h%%:*}")" && sampled="$sampled${h%%:*} "; done
   fi
 fi
 
