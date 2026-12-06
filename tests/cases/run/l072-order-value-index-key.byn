@@ -1,0 +1,14 @@
+i64 inc(ref i64 k) {
+    k = k + 1
+    return 0
+}
+
+void show(i64 v, by i64 z) {
+    print($"{v}")
+}
+
+void main() {
+    let o: List<i64> = [10, 20]
+    var k: i64 = 0
+    show(o[k], by: inc(ref k))
+}
