@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1038
+cases	diag	1039
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	436
+cases	run	441
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14938,6 +14938,7 @@ file	fb50cc51cda4703e19ea60b7c1a1e3fbb5c5b427	tests/cases/diag/span-let-write.di
 file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-never-written.diag
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-bare-value.diag
+file	b0a13d4a8ebf98be9cca25c85d7c475692715334	tests/cases/diag/spawn-borrows-argument.diag
 file	4a606c3766e3b1fb4b2d8a9158b33e6e2b356736	tests/cases/diag/spawn-borrows-nested-local.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-collectall-kept-task.diag
@@ -27300,7 +27301,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	4135e165ead2069ddf43304fd5999c42810f5cbc	tests/cases/emit/run-c.sha256
+file	256ecac52af68d58e79e2f042fe1dff0693ee799	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48783,6 +48784,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-pl
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
+file	eaa852968ed8fcfb5dcebe1d3c1158486fb9e8ce	tests/cases/run/cancel-defer-spawn.stdout
 file	66f04661077dd12991ccadc89cbcd523e416faa5	tests/cases/run/cancel-dyn-ref-call.stdout
 file	954d6bed46f7e23a76a8b0284d5faad582e0fc4f	tests/cases/run/cancel-inferred-suspend.stdout
 file	5aa3fee8f837f64336963ac70a576d6f208711da	tests/cases/run/cancel-is-canceled.stdout
@@ -49181,6 +49183,7 @@ file	62cc6ffe0d2575beeb5109afacb499265b839fd5	tests/cases/run/scope-child-failed
 file	dc1941734ccfe2b9ee00d81acc57377dfc375c66	tests/cases/run/scope-collectall-error-set.stdout
 file	9f6a4404ed6ba49b9b97dc3fe228c5f9b714027e	tests/cases/run/scope-collectall.stdout
 file	ef82ce5366c1024b802c1cc846990f60c3567d17	tests/cases/run/scope-first-failure.stdout
+file	444326d435c5d2ce23cb9e9b6b64c3cbb6b9046c	tests/cases/run/scope-join-inferred-fails.stdout
 file	0cadec13960fffb63da889726efb6b8b35b0777a	tests/cases/run/scope-join-string.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/scope-limit-dynamic-trap.exitcode
 file	0c17565266ad2eb4f97fe94db4e022c47fa7f99a	tests/cases/run/scope-limit-dynamic-trap.stderr
@@ -49189,6 +49192,7 @@ file	8c1912ef0965b92f23e81b5192682e8fead6fd75	tests/cases/run/scope-limit.stdout
 file	d9e34ae7c71f2198286c90a72d57b99ebbee649a	tests/cases/run/scope-return-cancels.stdout
 file	4259d555df438f04e5559ab07578c68d2d365778	tests/cases/run/scope-return-drops-failure.stdout
 file	748100d45689d3e6d8387fbed3c0518339d03e88	tests/cases/run/scope-task-dropped.stdout
+file	27fa4c55d265f5d74536e7b6f0ec5697ef1a9d88	tests/cases/run/scope-tasks-per-function.stdout
 file	86e5677f9995eb1c03431c0724ef98143bd378ec	tests/cases/run/script-run-moved-panic.stdout
 file	99930eaa6748cc8c91e5ca9deab802f2616d271e	tests/cases/run/self-hosting-lambdas.stdout
 file	af07cc12f23f14ae5257758129a8814b0245c8fe	tests/cases/run/self-hosting-shape.stdout
@@ -49201,6 +49205,8 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/slice-inclusive-ma
 file	6358d45fb95845ac4a8a7fde893634e2195bf9a6	tests/cases/run/slice-inclusive-max.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-max.stdout
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
+file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
+file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/strbuf-append-repeated-negative.exitcode
