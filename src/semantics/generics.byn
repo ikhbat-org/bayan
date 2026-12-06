@@ -1333,6 +1333,19 @@ void inferErrorSets(ref Ctx c) {
             }
             changes += c.functions[fn].errorSets.length - before
         }
+        // A `task.join()` of a function whose `fails` is inferred fails with that function's sets.
+        var joins = List<(i64, i64)>()
+        for (join, spawned) in c.inferredJoins {
+            joins.append((join, spawned))
+        }
+        for (join, spawned) in joins {
+            let sets = copyIds(in c.functions[spawned].errorSets)
+            for set in sets {
+                continue if t13Contains(in c.functions[join].errorSets, for: set)
+                c.functions[join].errorSets.append(set)
+                changes += 1
+            }
+        }
     }
     for fn in inferred {
         let kind = c.functions[fn].kind

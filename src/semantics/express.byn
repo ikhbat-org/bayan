@@ -933,6 +933,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
 BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at TextSpan span) {
     switch operand {
         case .callExpr(let call):
+            c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
             if (b.handled is { } h) && h == call.value.span {
                 return bindExpr(ref b, through: ref c, for: in operand)
             }

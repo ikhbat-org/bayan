@@ -980,6 +980,13 @@ FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
         at: key,
     )
     c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    if c.functions[fn].infersErrors {
+        // Spawned from a function whose `fails` is inferred: the join fails with whatever it infers.
+        c.functions[f].hasFails = true
+        c.functions[f].infersErrors = true
+        c.inferredJoins[f] = fn
+        return f
+    }
     for set in errorSetsOf(ref c, for: fn) {
         t9Fails(ref c, for: f, by: set)
     }
