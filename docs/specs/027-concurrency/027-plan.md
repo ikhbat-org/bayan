@@ -583,6 +583,11 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
    Recommended: (b), as the owner already chose `Untrusted` results for these reads. Meanwhile T11 and T12 build the
    runtime read on a caller buffer (`byn_io_read_stdin_some` already takes one, `runtime/bayan-rt.c:2848`), land
    `readLine(max:)` first, and land the chunk read's Bayān surface only after the answer.
+   - (c) Neon's: `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?`, the caller's buffer typed
+     untrusted and the chunk a borrow of it; `Child` returns `(ChildStream, chunk)?`.
+   **Answered (c) by the owner on 2026-12-06**, with a safety net: `isBorrow` gains an `.untrusted` case (T163),
+   diag cases for a chunk escaping its buffer, aliasing the next read and crossing a `Channel` (T164), and a 100 MB
+   streaming RSS bound in `main` and a long-lived child (T165). Surface: T162.
 
 ## Coverage check
 | R | Covered by |
@@ -616,8 +621,8 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
 | D6 (`async`/`await`) | Decision 10; Lexer and parser (BYN1081); Testing `async-await-input`; T2 |
 | P1–P4 | Testing (IDE rows); T18 |
 
-Gaps: R15–R19 and P5 are phase 2 and 3 work, as the spec's acceptance criteria say. In phase 1, R11 is partial until
-Needs decision 2 is answered (review finding 9); everything else is covered.
+Gaps: R15–R19 and P5 are phase 2 and 3 work, as the spec's acceptance criteria say. In phase 1, R11's chunk
+read is T162–T165 (Needs decision 2 answered (c) on 2026-12-06); everything else is covered.
 
 ## Review response (Neon, 2026-11-27)
 1. fixed, then revised by the owner on 2026-12-04 (L15): `Fiber.checkCanceled()` uses `suspend`, cancel points are emitted only at `suspend` calls, and the `mayCancel` bit is dropped; `fiber-check-canceled`.
@@ -628,7 +633,7 @@ Needs decision 2 is answered (review finding 9); everything else is covered.
 6. fixed: `Io.start` has `suspend`; dropping a `Child` parks the fiber inside a shield for the bounded wait (Decision 4).
 7. fixed: Decision 2 adds the `SIGCHLD` wake and per-pid `waitpid(WNOHANG)`, as `Io.run` already waits (`runtime/bayan-rt.c:4444`); `SIGCHLD` in the default-signal set on both spawn paths.
 8. fixed: `take*()` moves the fd and `OVERLAPPED` into the split handle; `Child` closes only untaken pipes (Runtime).
-9. needs decision: Needs decision 2 (allocating `read(max:)` with an R11 amendment recommended); meanwhile the chunk read's surface waits and `readLine` lands first.
+9. answered: Needs decision 2 (c) on 2026-12-06 (owner): `read(to: Untrusted<Span<u8>>)`, with the safety net T163–T165; surface T162.
 10. fixed: under `.collectAll` the scope's error set is the body's alone (Semantics, binder); `scope-collectall-error-set`.
 11. fixed: `Uptime.now()`, deadlines and `Fiber.sleep` read the active `Io`'s clock hook, virtual under `Io.Simulated` (Runtime).
 12. fixed: BYN1084 for `#:io` outside the entry file and for a duplicate, from the driver, with two diag cases.
