@@ -1,0 +1,36 @@
+// Spec 027 R6, T56: a kept `spawn` inside a `defer canceling` body while the cancel is pending starts no child; its
+// `join()` sees the cancel and returns a zero value instead of reading a task that does not exist.
+union error WorkError {
+    broke
+}
+
+i64 helper() {
+    return 7
+}
+
+void work() {
+    defer canceling {
+        scope {
+            let t = spawn helper()
+            print($"joined {t.join()}")
+        }
+    }
+    Fiber.sleep(for: 2000ms)
+    print("not reached")
+}
+
+void breaker() fails WorkError {
+    Fiber.sleep(for: 1ms)
+    fail WorkError.broke
+}
+
+void run() fails WorkError {
+    scope {
+        let w = spawn work()
+        spawn breaker()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}
