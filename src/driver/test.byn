@@ -265,9 +265,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 4 && args[0] == "--golden-prebuild" {
         return goldenPrebuildWorker(args[1], by: args[2], for: args[3])
     }
-    // `--golden-prebuild <dir> <k> <n> <exe> <buildMs>`: prebuild slice `k` of `n`, the N at once of `--jobs N`; golden.byn.
-    if args.length == 6 && args[0] == "--golden-prebuild" {
-        return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3])
+    // `--golden-prebuild <dir> <k> <n> <exe> <buildMs> <phase>`: prebuild slice `k` of `n` in `phase` (`prebuild` or `cases`), the N at once
+    // of `--jobs N`; golden.byn.
+    if args.length == 7 && args[0] == "--golden-prebuild" {
+        return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3], from: args[6])
     }
     // `--test-watch <dir> <pid>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal;
     // `<pid>` is the pool's shell.
