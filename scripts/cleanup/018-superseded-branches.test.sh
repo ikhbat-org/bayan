@@ -2,6 +2,7 @@
 # 018 on a fixture repo: the dry run changes nothing; --execute alone leaves the leftovers; with
 # --discard-worktree-changes the six untracked files go and the T28 un-skips are reverted, and the worktrees then go with
 # their branches; a t28survey holding any other change is refused.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/cleanup-018-test"

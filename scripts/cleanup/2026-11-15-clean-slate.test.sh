@@ -3,6 +3,7 @@
 # on dev is refused, one with ignored scratch (tmp/) is refused unless --delete-worktree-scratch, one with only build output is
 # removed. Step 2b: ignored old-layout build output is listed, removed only with --execute --delete-old-build-output; a directory
 # with a file git does not ignore, or with ignored scratch, is refused.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 t="$root/tmp/clean-slate-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"; trap 'cd "$root"; rm -rf "$t"' EXIT

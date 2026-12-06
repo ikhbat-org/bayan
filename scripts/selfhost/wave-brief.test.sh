@@ -1,5 +1,7 @@
 #!/bin/bash
 # Smoke test (with the T28 review brief's paths and filter): the brief for T10 carries its task text, its 010-api.md entry points and a guard line on the given base.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 set -e
 cd "$(dirname "$0")/../.."
 # an open task with no range gets one assigned (below); these runs must not record one in the main checkout's tmp/q-ranges.tsv
@@ -111,7 +113,7 @@ grep '^bash scripts/selfhost/guard.sh' tmp/012-t6/prompt.md | grep -q 'bootstrap
 # brief for it reuses the row; briefs written at once do not overlap; a range in the task line is kept and not recorded;
 # a ticked task gets none; the 012 brief tells the writer to run preflight.sh, the 010 brief does not.
 here=$PWD; q=$here/tmp/wave-brief-q; rm -rf "$q"; mkdir -p "$q/docs/specs/012-self-hosted-bootstrap" "$q/docs/specs/011-self-hosted-emitter"
-( cd "$q"; git init -q -b base; git config user.email t@t; git config user.name t
+( cd "$q"; git init -q -b base
   printf '1005. a\n1007. b\n' > docs/bayan-questions.md
   printf -- '- [ ] T90 a — files: `x.byn` — covers: R1\n' > docs/specs/011-self-hosted-emitter/011-tasks.md
   : > docs/specs/012-self-hosted-bootstrap/012-plan.md

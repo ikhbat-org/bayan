@@ -4,6 +4,7 @@
 # appends one row per run to tests/cases/FREEZE.tsv.
 # A source-only commit runs no freeze write; a commit of expected files gets FREEZE.tsv staged into it; a commit mixing expected
 # and other files is refused, naming the other file, and nothing is committed.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }

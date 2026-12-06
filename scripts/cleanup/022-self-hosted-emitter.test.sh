@@ -2,6 +2,7 @@
 # 022 on a fixture repo under tmp/: gates refuse off dev and when the feature branch is not in dev; a dry run changes
 # nothing; -e deletes merged branches and keeps an unmerged one; a worktree with ignored build output needs the second
 # flag; a tracked path under tmp/011 is refused; a second -e run succeeds with skips.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/022-self-hosted-emitter.sh"

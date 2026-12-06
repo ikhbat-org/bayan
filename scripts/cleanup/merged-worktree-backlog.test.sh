@@ -2,6 +2,7 @@
 # merged-worktree-backlog on a fixture repo: a merged worktree goes with its branch, an unmerged, a recent, a dirty one
 # stay; a merged one holding ignored scratch waits for --delete-worktree-scratch while build output alone does not; a
 # detached worktree in dev goes, one with an unreadable HEAD stays; a path with spaces goes; the dry run changes nothing.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/merged-worktree-backlog.sh"

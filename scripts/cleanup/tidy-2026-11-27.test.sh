@@ -2,6 +2,7 @@
 # tidy-2026-11-27 on a fixture repo: a worktree whose branch another branch holds, or whose commits dev has under another
 # id, goes only with -e --delete-worktree-scratch; one with commits nobody holds or with untracked files stays; an old big
 # tmp/ entry goes only with -e --delete-tmp-scratch, while a recent, small, kept or tracked one stays; the dry run changes nothing.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/tidy-2026-11-27.sh"

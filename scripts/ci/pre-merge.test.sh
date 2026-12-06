@@ -4,6 +4,7 @@
 # freeze-check.sh and docs/check.sh are stubs that record their arguments and fail when the merged tree has a file `bad-<name>`.
 # A clean merge into dev commits; a branch with a source+golden commit, a stale bootstrap, a failing freeze or docs check is
 # refused with the merge left in progress; a merge into another branch is not checked; a usage error exits 2.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }

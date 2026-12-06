@@ -4,6 +4,8 @@
 # a failing gate; --host wp1 (the default) hands
 # `preflight.sh --host local` on the current branch to a stub runner (PREFLIGHT_WP1, never wp1) and prints the remote step lines
 # from the record, then its own; a detached HEAD exits 2.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 p="$root/scripts/release/preflight.sh"
@@ -38,7 +40,7 @@ rc=0; out="$(FAIL_GATE=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)
 grep -qE '^preflight: memory-gate FAIL [0-9]+s \(exit 1; tmp/release-preflight/memory-gate.log\)$' <<<"$out" || fail "no memory-gate FAIL line: $out"
 
 # --host wp1 with a stub runner on a git branch in the scratch tree.
-(cd "$f" && git init -q -b rel && git config user.email t@t && git config user.name t && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")
+(cd "$f" && git init -q -b rel && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")
 sha="$(git -C "$f" rev-parse HEAD)"
 printf '#!/bin/bash\necho "$*" > "$LOG.args"\nmkdir -p tmp/wp1; printf "sha: x\\npreflight: memory-gate FAIL 4s\\nexit $RC\\n" > "tmp/wp1/%s.script.out"\nexit $RC\n' "$sha" > "$tmp/runner"
 chmod +x "$tmp/runner"

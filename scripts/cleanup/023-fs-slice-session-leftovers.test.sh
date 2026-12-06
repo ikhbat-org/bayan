@@ -4,6 +4,7 @@
 # worktree stay, a detached check-out in dev goes, a tracked scratch path is refused (exit 1), an untracked one goes only
 # with --delete-scratch, tmp/sanitizer-debug is never a target; a worker key's worktree is removed before the key is
 # retired, held for scratch, kept when off its branch; a key outside dev is kept; the dry run changes nothing.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/023-fs-slice-session-leftovers.sh"

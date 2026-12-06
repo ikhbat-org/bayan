@@ -5,6 +5,7 @@
 # passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails;
 # a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails;
 # a main-line trailer does not cover a stale side line merged by hand, nor a side-line trailer a later main-line change; a trailer naming no commit fails; bad args exit 2.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
