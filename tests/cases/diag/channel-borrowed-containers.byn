@@ -1,0 +1,23 @@
+// Spec 027 R9: a channel item holding a borrow inside a container reports BYN3217.
+void inList() {
+    let ends = Channel<List<Span<u8>>>.open(capacity: 1)
+}
+
+void inMapValue() {
+    let ends = Channel<Map<string, Span<u8>>>.open(capacity: 1)
+}
+
+void inOwned() {
+    let ends = Channel<Owned<Span<u8>>>.open(capacity: 1)
+}
+
+void inResultValue() {
+    let ends = Channel<Result<Untrusted<ReadOnlySpan<u8>>, IoError>>.open(capacity: 1)
+}
+
+void main() {
+    inList()
+    inMapValue()
+    inOwned()
+    inResultValue()
+}
