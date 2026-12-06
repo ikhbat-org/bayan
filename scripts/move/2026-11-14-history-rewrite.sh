@@ -248,14 +248,19 @@ push_plan() {
   for b in dev main; do
     git -C "$CLONE" rev-parse -q --verify "refs/heads/$b" >/dev/null || continue
     ob_var="ORIGIN_$b"; ob=${!ob_var}
+    case " $NOTMOVED " in *" $b "*) say "  left out: $b was not moved by the run; not pushed"; continue ;; esac
+    if awk -F'\t' -v b="$b" '$1 == b { f = 1 } END { exit !f }' "$WTB"; then
+      say "  after the reset line for $b succeeds: GIT_ALLOW_PROTECTED=1 git -C $CLONE push --force-with-lease=refs/heads/$b:$ob $ORIGIN refs/heads/$b"; continue
+    fi
     REFS="$REFS $b"; LEASES="$LEASES --force-with-lease=refs/heads/$b:$ob"
   done
   while read -r r s; do
     o=$(awk -v r="$r" '$1 == r { print $2 }' "$OLDREFS")
     [ -n "$o" ] && [ "$s" != "$o" ] || continue
+    case " $NOTMOVED " in *" $r "*) say "  left out: $r was not moved by the run; not pushed"; continue ;; esac
     REFS="$REFS $r"; LEASES="$LEASES --force-with-lease=$r:$o"
   done < <(git -C "$CLONE" for-each-ref --format='%(refname) %(objectname)' refs/tags)
-  say "  GIT_ALLOW_PROTECTED=1 git -C $CLONE push$LEASES $ORIGIN$REFS"
+  [ -z "$REFS" ] || say "  GIT_ALLOW_PROTECTED=1 git -C $CLONE push$LEASES $ORIGIN$REFS"
   # origin branches: pushed when the local branch was rewritten and equals the origin value or is ahead of it (the
   # push then carries the unpushed commits too); a branch whose origin has commits the local lacks is listed
   while read -r b s; do
@@ -337,7 +342,7 @@ for t in $(git -C "$CLONE" for-each-ref --format='%(refname:short)' refs/tags); 
   new=$(git -C "$CLONE" rev-parse "refs/tags/$t")
   old=$(awk -v r="refs/tags/$t" '$1 == r { print $2 }' "$OLDREFS")
   [ -n "$old" ] && [ "$new" != "$old" ] || continue
-  git update-ref "refs/tags/$t" "$new" "$old" 2>/dev/null || { say "skip: tag $t moved since the mirror; left as is"; SKIPPED=$((SKIPPED + 1)); continue; }
+  git update-ref "refs/tags/$t" "$new" "$old" 2>/dev/null || { say "skip: tag $t moved since the mirror; left as is"; SKIPPED=$((SKIPPED + 1)); NOTMOVED="$NOTMOVED refs/tags/$t"; continue; }
   printf 'git update-ref refs/tags/%q %s %s\n' "$t" "$old" "$new" >> "$UNDOF"
 done
 if [ -n "$RR1" ]; then
