@@ -42,8 +42,9 @@ void joinedOrNot(bool b) {
 void assigned() {
     var total: i64 = 0
     scope {
-        var t = spawn add(ref total)
+        var t: Task<i32>? = null
         t = spawn add(ref total)
+        total += 1
     }
 }
 
