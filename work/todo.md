@@ -1802,3 +1802,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 wlt1 review: `Ctx.cancelScopes`, `Ctx.spawnCalls` and `Ctx.scopeBodies` are never cleared between compilations of one Ctx.
 - LOW (027 T110 review): the first panic's `byn_stdout_flush` at the top of `byn_panic_raise` runs before any handler, so a closed stdout dies of SIGPIPE before children are killed (runtime/bayan-rt.c, byn_panic_raise). Fix with T124 follow-up.
 - LOW (027 T110 review): `byn_child_on_fatal` walks `byn_children_live` without a lock; safe only while phase 1 runs one worker. Revisit when `Io.Evented(workers: n>1)` lands (027 T102 follow-up).
+- LOW (027 w1b refute2 #7): `provide io:` evaluates its argument in an order the task-escape check does not model (src/semantics/region2.byn).
+- LOW (027 w1b-fix2): a `fail` payload that holds a task is not checked for escape (src/semantics/region2.byn).
+- LOW (027 w1b-fix2): `if ((move t) is { } x)` reports BYN2783 instead of binding the moved task.
+- LOW (027 w1b-fix2): `tools/fuzz/region-meta.byn:41-45` has a stale comment, and its allowedCodes lacks BYN3217.
