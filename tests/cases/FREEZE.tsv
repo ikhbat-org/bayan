@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1044
+cases	diag	1045
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14710,6 +14710,7 @@ file	9a8710c939a1ac6e89a6523d6d926e331ebccb6b	tests/cases/diag/postfix-not-simpl
 file	c3d438c7f6223e3dd0a1493974ad172ace360dcf	tests/cases/diag/postfix-on-new-line.diag
 file	13c6e792dec8de618e12181cc8ec8223234611ee	tests/cases/diag/prefix-pointer-input.diag
 file	e0af1b21ac4b8ae40277a1e09a5deb0276a3ca29	tests/cases/diag/propagate-from-infallible.diag
+file	8c2bd36e17898eb5def198e294592f4da3cfe31e	tests/cases/diag/provide-unknown-handler.diag
 file	c2a4c6dbecdb45952b976cc751771986599d006a	tests/cases/diag/public-inferred-fails.diag
 file	d491381a0a3043e333aa0b99b0a284ae52500892	tests/cases/diag/range-bound-invalid-utf8/main.diag
 file	8c578c719098194586474727f5fcb298a0464e88	tests/cases/diag/readonly-field.diag
@@ -15178,7 +15179,7 @@ file	37506a0f508b4099c1247a6e2dc4920684ba492d	tests/cases/diag/unit-wrap-finer.d
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag
-file	9c1c733cbf43d37f092f14add3554fbd0e562c3a	tests/cases/diag/unknown-handler.diag
+file	bbf6f914f276c4dbfab77e3a6c87066035a6e580	tests/cases/diag/unknown-handler.diag
 file	5cafc7a9ba2c2dc9d4294bdfd50d6f45427f34d7	tests/cases/diag/unknown-label.diag
 file	fed3a21c1fa6732c1c9292c683c1557e9dd6df93	tests/cases/diag/unknown-member.diag
 file	63379da2624c0809480e2babe37c13a77bad0a0c	tests/cases/diag/unknown-module.diag
