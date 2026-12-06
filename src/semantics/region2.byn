@@ -88,9 +88,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             continue if holder == -1
             let byRef = k == -1 ? c.functions[fn].isMutating : k < parameters.length && writtenArgument(c, for: parameters[k], by: holder) == holder
             continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
-            var path = List<i64>()
-            continue if !argPath(ref c, for: holder, to: ref path)
-            argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[args.length], as: (byRef, c.functions[fn].name))
+            var branches = List<BExpr>()
+            argBranches(c, for: holder, to: ref branches)
+            for branch in branches {
+                var path = List<i64>()
+                continue if !argPath(ref c, for: branch, to: ref path)
+                argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[args.length], as: (byRef, c.functions[fn].name))
+            }
         }
     }
     let mutating = c.functions[fn].isMutating
@@ -194,11 +198,17 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             // An `out` argument's old value is never read: what it borrows cannot alias.
             let byOut = j < parameters.length && c.locals[parameters[j]].modifier == .outKeyword
             var seenJ = List<Type>()
-            let rootJ = t41Root(ref r, through: ref c, for: arguments[j])
-            var same = rootJ == root
+            var rootsJ = List<LocalId>()
+            t41Roots(ref r, through: ref c, for: arguments[j], to: ref rootsJ)
+            var same = t37HasId(rootsJ, for: root)
             var owned = t37HasId(in args[j].owners, for: root)
             if whole {
-                same = boundKind(arguments[j]) == .thisRef || t37HasId(hit, for: rootJ)
+                same = boundKind(arguments[j]) == .thisRef
+                for rootJ in rootsJ {
+                    if t37HasId(hit, for: rootJ) {
+                        same = true
+                    }
+                }
                 owned = false
                 for owner in args[j].owners {
                     if t37HasId(hit, for: owner) {
@@ -593,7 +603,8 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
             let receiver = c.bBuiltinCalls[i].receiver
-            if m is .mapIndex or .mapSlot {
+            // An `Owned` value lives in the box its holder owns, which replacing the holder frees.
+            if m is .mapIndex or .mapSlot or .ownedValue {
                 return false if !argPath(ref c, for: receiver, to: ref path)
                 path.append(argPathElement)
                 return true
@@ -1700,6 +1711,54 @@ LocalId thisField(ref Regions r, through ref Ctx c, for BExpr e) {
 LocalId t41Root(ref Regions r, through ref Ctx c, for BExpr e) {
     let field = thisField(ref r, through: ref c, for: e)
     return field != -1 ? field : rootLocal(ref c, for: e)
+}
+
+/// Each `t41Root` the argument `e` may name: every branch of a `?:` or `??`, and the holder of a map entry or an
+/// `Owned` value read through (L072).
+void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId> roots) {
+    let root = t41Root(ref r, through: ref c, for: e)
+    if root != -1 {
+        roots.append(root)
+        return
+    }
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .conditional:
+            t41Roots(ref r, through: ref c, for: c.bConditionals[i].whenTrue, to: ref roots)
+            t41Roots(ref r, through: ref c, for: c.bConditionals[i].whenFalse, to: ref roots)
+        case .coalesce:
+            t41Roots(ref r, through: ref c, for: c.bCoalesces[i].left, to: ref roots)
+            t41Roots(ref r, through: ref c, for: c.bCoalesces[i].right, to: ref roots)
+        case .field:
+            t41Roots(ref r, through: ref c, for: c.bFields[i].receiver, to: ref roots)
+        case .tupleElement:
+            t41Roots(ref r, through: ref c, for: c.bTupleElements[i].receiver, to: ref roots)
+        case .index:
+            let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
+            if k is .array or .list {
+                t41Roots(ref r, through: ref c, for: c.bIndexes[i].target, to: ref roots)
+            }
+        case .builtinCall:
+            if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue {
+                t41Roots(ref r, through: ref c, for: c.bBuiltinCalls[i].receiver, to: ref roots)
+            }
+        default: {}
+    }
+}
+
+/// The places an argument `e` may lend: each branch of a `?:` or `??`, else `e` itself (L072).
+void argBranches(Ctx c, for BExpr e, to ref List<BExpr> branches) {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .conditional:
+            argBranches(c, for: c.bConditionals[i].whenTrue, to: ref branches)
+            argBranches(c, for: c.bConditionals[i].whenFalse, to: ref branches)
+        case .coalesce:
+            argBranches(c, for: c.bCoalesces[i].left, to: ref branches)
+            argBranches(c, for: c.bCoalesces[i].right, to: ref branches)
+        default:
+            branches.append(e)
+    }
 }
 
 /// The name a report gives `root`: `this.f` for the stand-in for a field of `this`.
