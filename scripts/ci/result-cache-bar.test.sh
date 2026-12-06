@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# Tests scripts/ci/result-cache-bar.sh in a scratch repo under tmp/ with a local bare repo as origin, whose pre-receive hook
-# refuses a push while $t/refuse holds a count above 0 (each refusal takes one off; "always" refuses every push) and, when
-# $t/move names a commit, first moves dev to it, so a retry without a rebase is refused as not a fast-forward.
-# One row bars a part: the first row printed for it, with ` (and N more; nightly run <id>)` for N more; a part with a bar row
-# already adds nothing. The rows of a log are appended to scripts/selfhost/result-cache.tsv on dev's tip, and committed alone (another
-# modified file is left out) as `chore(result-cache): bar <parts>`; rows already there add no commit; a log with no bar row
-# commits nothing; a push refused once is retried after a rebase and lands; refused twice it prints the rows for a human,
-# exit 1; a usage error exits 2.
+# Tests scripts/ci/result-cache-bar.sh in a scratch repo under tmp/ with a local bare repo as origin and a `gh` stub on PATH that
+# records its argv in $t/gh.log (and fails while $t/ghfail exists). One row bars a part: the first row printed for it, with
+# ` (and N more; nightly run <id>)` for N more; a part with a bar row already adds nothing. The rows of a log are appended to
+# scripts/selfhost/result-cache.tsv on dev's tip, committed alone (another modified file is left out) as
+# `chore(result-cache): bar <parts>` and sent to the branch result-cache/bar-<id> (the run id, else a UTC timestamp) while dev
+# on the remote stays where it was; `gh pr create --base dev --head result-cache/bar-<id>` is called; the owner's merge is
+# simulated by moving dev to that branch. Rows already on dev add no commit, no push and no gh call; a log with no bar row
+# does nothing; a failing gh exits 1 and prints the rows for a human; a usage error exits 2.
 set -euo pipefail
-unset GITHUB_RUN_ID  # CI exports it; cases that want a run id set it per call
+unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT  # CI exports them; cases that want them set them per call
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
-t="$root/tmp/result-cache-bar-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/selfhost" "$t/repo/scripts/ci"; cd "$t/repo"
+t="$root/tmp/result-cache-bar-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/selfhost" "$t/repo/scripts/ci" "$t/bin"; cd "$t/repo"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+cat > "$t/bin/gh" <<STUB
+#!/bin/sh
+echo "\$*" >> "$t/gh.log"
+env | grep ^GIT_CONFIG | sort > "$t/genv"
+if [ "\$1 \$2" = "pr list" ]; then [ ! -f "$t/listfail" ] || exit 1; cat "$t/prlist" 2>/dev/null; exit 0; fi
+[ ! -f "$t/ghfail" ] || exit 1
+STUB
+
+chmod +x "$t/bin/gh"; export PATH="$t/bin:$PATH"
 git init -q --bare "$t/origin.git"
-git -C "$t/origin.git" config core.hooksPath hooks
-printf '#!/bin/sh\nn=$(cat "%s/refuse" 2>/dev/null || echo 0)\n[ "$n" = always ] && exit 1\n[ "$n" -gt 0 ] 2>/dev/null || exit 0\necho $((n - 1)) > "%s/refuse"\n[ -f "%s/move" ] && env -u GIT_QUARANTINE_PATH git update-ref refs/heads/dev "$(cat "%s/move")" && rm -f "%s/move"\nexit 1\n' "$t" "$t" "$t" "$t" "$t" > "$t/origin.git/hooks/pre-receive"
-chmod +x "$t/origin.git/hooks/pre-receive"
 git init -q -b dev .
 printf 'env\tPATH\tthe part finds its programs through it\n' > scripts/selfhost/result-cache.tsv
 echo other > other.txt
@@ -25,70 +31,108 @@ cp "$root/scripts/ci/result-cache-bar.sh" scripts/ci/
 git add -A; git commit -qm "chore: base"
 git remote add origin "$t/origin.git"; git push -q origin dev
 bar=scripts/ci/result-cache-bar.sh
-tip() { git ls-remote origin refs/heads/dev | cut -f1; }
+tip() { git -C "$t/origin.git" rev-parse dev; }
+lists() { git -C "$t/origin.git" show "$1:scripts/selfhost/result-cache.tsv"; }
+merge() { git -C "$t/origin.git" update-ref refs/heads/dev "refs/heads/result-cache/bar-$1-1"; }  # the owner merges the PR
+branches() { git -C "$t/origin.git" for-each-ref --format='%(refname)' | paste -sd ' ' -; }
 
 printf 'verify golden: ...\nUNDECLARED: golden docs/notes.md read\nbar\tgolden\tread docs/notes.md outside the declared inputs\nSOUNDNESS: bayan 1f2e: the cache would have reused it and the run ended fail\nbar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail\nbar\tgolden\tread docs/notes.md outside the declared inputs\n' > "$t/log"
 echo changed > other.txt
-base=$(tip)
-out="$(bash $bar "$t/log")" || fail "a log with bar rows exited non-zero: $out"
-[ "$(tip)" != "$base" ] || fail "nothing was pushed: $out"
-[ "$(git -C "$t/origin.git" log -1 --format=%s dev)" = "chore(result-cache): bar golden, bayan" ] || fail "the commit message is $(git -C "$t/origin.git" log -1 --format=%s dev)"
-[ "$(git -C "$t/origin.git" diff --name-only "$base" dev)" = scripts/selfhost/result-cache.tsv ] || fail "the commit holds more than the lists file: $(git -C "$t/origin.git" diff --name-only "$base" dev)"
-[ "$(git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -c $'^bar\tgolden\t')" = 1 ] || fail "the golden row is not there exactly once"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qx $'bar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail' || fail "the bayan row is missing"
-[ "$(git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | wc -l | tr -d ' ')" = 3 ] || fail "the lists file is not its row plus the two bar rows"
+base=$(tip); b=result-cache/bar-11-1
+out="$(GITHUB_RUN_ID=11 bash $bar "$t/log")" || fail "a log with bar rows exited non-zero: $out"
+[ "$(tip)" = "$base" ] || fail "dev on the remote moved: $out"
+[ "$(branches)" = "refs/heads/dev refs/heads/$b" ] || fail "the remote refs are $(branches), not dev and $b"
+[ "$(git -C "$t/origin.git" log -1 --format=%s "$b")" = "chore(result-cache): bar golden, bayan" ] || fail "the commit message is $(git -C "$t/origin.git" log -1 --format=%s "$b")"
+[ "$(git -C "$t/origin.git" rev-parse "$b^")" = "$base" ] || fail "the commit is not on dev's tip"
+[ "$(git -C "$t/origin.git" diff --name-only "$base" "$b")" = scripts/selfhost/result-cache.tsv ] || fail "the commit holds more than the lists file: $(git -C "$t/origin.git" diff --name-only "$base" "$b")"
+[ "$(lists "$b" | grep -c $'^bar\tgolden\t')" = 1 ] || fail "the golden row is not there exactly once"
+lists "$b" | grep -qx $'bar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail' || fail "the bayan row is missing"
+[ "$(lists "$b" | wc -l | tr -d ' ')" = 3 ] || fail "the lists file is not its row plus the two bar rows"
 [ "$(cat other.txt)" = changed ] || fail "the other modified file was touched"
 echo other > other.txt
+[ "$(grep -c '^pr create' "$t/gh.log")" = 1 ] || fail "gh did not run pr create exactly once: $(cat "$t/gh.log")"
+grep -q '^pr create .*--base dev --head result-cache/bar-11-1\b' "$t/gh.log" || fail "gh was called with: $(cat "$t/gh.log")"
+grep -q -- '--title chore(result-cache): bar golden, bayan' "$t/gh.log" || fail "the PR title is not the commit subject: $(cat "$t/gh.log")"
+merge 11
 
-base=$(tip)
-out="$(bash $bar "$t/log")" || fail "rows already there exited non-zero: $out"
-[ "$(tip)" = "$base" ] || fail "rows already there made a commit"
+base=$(tip); refs=$(branches); : > "$t/gh.log"
+out="$(GITHUB_RUN_ID=12 bash $bar "$t/log")" || fail "rows already there exited non-zero: $out"
+[ "$(tip)" = "$base" ] && [ "$(branches)" = "$refs" ] || fail "rows already there pushed something"
+[ ! -s "$t/gh.log" ] || fail "rows already there called gh"
 grep -q 'already barred.*golden, bayan' <<< "$out" || fail "rows already there said: $out"
 
 printf 'bar\tscripts\tfirst reason\nbar\tscripts\tsecond reason\nbar\tscripts\tthird reason\nbar\tscripts\tfirst reason\n' > "$t/many"
 base=$(tip)
 out="$(GITHUB_RUN_ID=7 bash $bar "$t/many")" || fail "three rows for one part exited non-zero: $out"
-[ "$(git -C "$t/origin.git" diff "$base" dev | grep -c $'^+bar\t')" = 1 ] || fail "three rows for one part did not add exactly one row"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tscripts\tfirst reason (and 2 more; nightly run 7)' || fail "the capped row is not 'first reason (and 2 more; nightly run 7)'"
+[ "$(git -C "$t/origin.git" diff "$base" result-cache/bar-7-1 | grep -c $'^+bar\t')" = 1 ] || fail "three rows for one part did not add exactly one row"
+lists result-cache/bar-7-1 | grep -qxF $'bar\tscripts\tfirst reason (and 2 more; nightly run 7)' || fail "the capped row is not 'first reason (and 2 more; nightly run 7)'"
+grep -q 'nightly run 7' "$t/gh.log" || fail "the PR body does not hold the rows and the run id: $(cat "$t/gh.log")"
+merge 7
 
 printf 'bar\tsingle\tonly reason\n' > "$t/single"
-out="$(GITHUB_RUN_ID=7 bash $bar "$t/single")" || fail "one row exited non-zero: $out"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tsingle\tonly reason' || fail "a single row got a suffix or is missing"
+out="$(GITHUB_RUN_ID=8 bash $bar "$t/single")" || fail "one row exited non-zero: $out"
+lists result-cache/bar-8-1 | grep -qxF $'bar\tsingle\tonly reason' || fail "a single row got a suffix or is missing"
+merge 8
 
 printf 'bar\tscripts\tanother reason\n' > "$t/barred"
-base=$(tip)
-out="$(bash $bar "$t/barred")" || fail "a barred part exited non-zero: $out"
-[ "$(tip)" = "$base" ] || fail "a part already barred made a commit"
+base=$(tip); refs=$(branches)
+out="$(GITHUB_RUN_ID=13 bash $bar "$t/barred")" || fail "a barred part exited non-zero: $out"
+[ "$(tip)" = "$base" ] && [ "$(branches)" = "$refs" ] || fail "a part already barred pushed something"
 grep -q 'already barred.*scripts' <<< "$out" || fail "a part already barred said: $out"
 
 printf 'bar\talpha\ta1\nbar\tbeta\tb1\nbar\talpha\ta2\n' > "$t/two"
-out="$(bash $bar "$t/two")" || fail "two parts exited non-zero: $out"
-[ "$(git -C "$t/origin.git" log -1 --format=%s dev)" = "chore(result-cache): bar alpha, beta" ] || fail "two parts: the commit message is $(git -C "$t/origin.git" log -1 --format=%s dev)"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\talpha\ta1 (and 1 more)' || fail "two parts: the alpha row is wrong"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qxF $'bar\tbeta\tb1' || fail "two parts: the beta row is wrong"
+out="$(GITHUB_RUN_ID=9 bash $bar "$t/two")" || fail "two parts exited non-zero: $out"
+[ "$(git -C "$t/origin.git" log -1 --format=%s result-cache/bar-9-1)" = "chore(result-cache): bar alpha, beta" ] || fail "two parts: the commit message is wrong"
+lists result-cache/bar-9-1 | grep -qxF $'bar\talpha\ta1 (and 1 more; nightly run 9)' || fail "two parts: the alpha row is wrong"
+lists result-cache/bar-9-1 | grep -qxF $'bar\tbeta\tb1' || fail "two parts: the beta row is wrong"
+merge 9
 
 printf 'verify golden: 3 reads, every read declared\n' > "$t/clean"
-base=$(tip)
-out="$(bash $bar "$t/clean")" || fail "a log with no bar row exited non-zero"
-[ "$(tip)" = "$base" ] || fail "a log with no bar row made a commit"
+base=$(tip); refs=$(branches); : > "$t/gh.log"
+out="$(GITHUB_RUN_ID=14 bash $bar "$t/clean")" || fail "a log with no bar row exited non-zero"
+[ "$(tip)" = "$base" ] && [ "$(branches)" = "$refs" ] && [ ! -s "$t/gh.log" ] || fail "a log with no bar row pushed or called gh"
 
 printf 'bar\truntime\tread /etc/x outside the declared inputs\n' > "$t/once"
-git clone -q -b dev "$t/origin.git" "$t/other"
-(cd "$t/other" && echo moved > moved.txt && git add moved.txt && git commit -qm "chore: dev moved" && git push -q origin HEAD:refs/heads/moved)
-git ls-remote origin refs/heads/moved | cut -f1 > "$t/move"; moved=$(cat "$t/move")
-echo 1 > "$t/refuse"
-out="$(bash $bar "$t/once" 2>&1)" || fail "a push refused once was not retried: $out"
-grep -q 'retrying once' <<< "$out" || fail "no retry said: $out"
-[ "$(git -C "$t/origin.git" rev-parse dev^)" = "$moved" ] || fail "the retry was not rebased onto dev's new tip"
-git -C "$t/origin.git" show dev:scripts/selfhost/result-cache.tsv | grep -qx $'bar\truntime\tread /etc/x outside the declared inputs' || fail "the retried row did not land"
+base=$(tip); : > "$t/gh.log"
+out="$(bash $bar "$t/once")" || fail "no run id exited non-zero: $out"
+grep -qE -- '--head result-cache/bar-[0-9]{14}-1( |$)' "$t/gh.log" || fail "no run id: the branch is not a UTC timestamp: $(cat "$t/gh.log")"
+[ "$(tip)" = "$base" ] || fail "no run id: dev on the remote moved"
 
 printf 'bar\tparity\tused the network (AF_INET)\n' > "$t/twice"
-echo always > "$t/refuse"; base=$(tip); rc=0
-out="$(bash $bar "$t/twice" 2>&1)" || rc=$?
-[ $rc = 1 ] || fail "refused twice exited $rc: $out"
-[ "$(tip)" = "$base" ] || fail "refused twice still moved dev"
-sed -n '/by hand/,$p' <<< "$out" | grep -qx $'bar\tparity\tused the network (AF_INET)' || fail "refused twice did not print the row for a human: $out"
-rm -f "$t/refuse"
+touch "$t/ghfail"; base=$(tip); rc=0
+out="$(GITHUB_RUN_ID=15 bash $bar "$t/twice" 2>&1)" || rc=$?
+[ $rc = 1 ] || fail "a failing gh exited $rc: $out"
+[ "$(tip)" = "$base" ] || fail "a failing gh still moved dev"
+sed -n '/by hand/,$p' <<< "$out" | grep -qx $'bar\tparity\tused the network (AF_INET)' || fail "a failing gh did not print the row for a human: $out"
+grep -q "the rows are on origin/result-cache/bar-15-1; open a PR from it or add them by hand" <<< "$out" || fail "a failing gh did not name the pushed branch: $out"
+rm -f "$t/ghfail"
+
+printf 'bar\talpha2\ta\n' > "$t/att"
+: > "$t/gh.log"
+for a in 1 2; do GITHUB_RUN_ID=40 GITHUB_RUN_ATTEMPT=$a bash $bar "$t/att" > /dev/null 2>&1 || fail "attempt $a exited non-zero"; done
+[ "$(grep -c '^pr create' "$t/gh.log")" = 2 ] && git -C "$t/origin.git" rev-parse -q --verify refs/heads/result-cache/bar-40-1 > /dev/null && git -C "$t/origin.git" rev-parse -q --verify refs/heads/result-cache/bar-40-2 > /dev/null || fail "a re-run attempt did not push a new branch and open a PR: $(branches)"
+
+printf 'bar\tproposed\tp\n' > "$t/prop"
+GITHUB_RUN_ID=50 bash $bar "$t/prop" > /dev/null 2>&1 || fail "proposing exited non-zero"
+echo result-cache/bar-50-1 > "$t/prlist"; refs=$(branches); : > "$t/gh.log"
+out="$(GITHUB_RUN_ID=51 bash $bar "$t/prop" 2>&1)" || fail "a part in an open PR exited non-zero: $out"
+[ "$(branches)" = "$refs" ] && ! grep -q '^pr create' "$t/gh.log" || fail "a part in an open PR pushed or opened a PR: $out"
+grep -q 'result-cache/bar-50-1.*proposed' <<< "$out" || fail "a part in an open PR did not name the PR head: $out"
+touch "$t/listfail"
+out="$(GITHUB_RUN_ID=52 bash $bar "$t/prop" 2>&1)" || fail "a failing pr list exited non-zero: $out"
+grep -qi 'warning' <<< "$out" && git -C "$t/origin.git" rev-parse -q --verify refs/heads/result-cache/bar-52-1 > /dev/null || fail "a failing pr list: no warning or no push: $out"
+rm -f "$t/listfail" "$t/prlist"
+
+printf 'bar\ttok\tt\n' > "$t/tok"; tokv=$(printf 't%.0s' $(seq 1 90))
+GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=60 bash $bar "$t/tok" > /dev/null 2>&1 || fail "token case exited non-zero"
+exp=$(printf 'x-access-token:%s' "$tokv" | base64 | tr -d '\n')
+[ "$(cat "$t/genv")" = "$(printf 'GIT_CONFIG_COUNT=2\nGIT_CONFIG_KEY_0=core.hooksPath\nGIT_CONFIG_KEY_1=http.https://example.test/.extraheader\nGIT_CONFIG_VALUE_0=/dev/null\nGIT_CONFIG_VALUE_1=AUTHORIZATION: basic %s' "$exp")" ] || fail "the exported git config is: $(cat "$t/genv")"
+
+printf 'bar\trefused\tr\n' > "$t/ref"
+git push -q origin "$(git commit-tree 'HEAD^{tree}' -m x):refs/heads/result-cache/bar-70-1"
+: > "$t/gh.log"; rc=0
+out="$(GITHUB_RUN_ID=70 bash $bar "$t/ref" 2>&1)" || rc=$?
+[ $rc = 1 ] && ! grep -q '^pr create' "$t/gh.log" && grep -qx $'bar\trefused\tr' <<< "$out" || fail "a refused push: exit $rc, gh log $(cat "$t/gh.log"), out: $out"
 
 rc=0; bash $bar > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "no argument exited $rc, not 2"
 rc=0; bash $bar "$t/missing" > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unreadable rows file exited $rc, not 2"
