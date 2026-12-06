@@ -332,7 +332,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T87 Senders and closed — files: `tests/cases/run/channel-three-senders.{byn,stdout}` (new),
   `tests/cases/run/channel-closed.{byn,stdout}` (new) — covers: R9 — done when: every item from three `share()`
   senders arrives once and `receive` returns `null` after all are dropped; `send` after the receiver is gone fails
-  `ChannelError.closed` — after: T86
+  `ChannelError.closed`; a spawned child that sends a heap `string` (60+ chars) over a `Sender<string>` to the parent,
+  received and printed after the child ends, prints intact and runs clean under ASan
+  (`run/spawn-channel-send-parent-memory`, the w1a-fix4 regression for `t68Writable`) — after: T86
 - [ ] T88 Parked cancel and sender close — files: `tests/cases/run/channel-cancel-parked.{byn,stdout}` (new),
   `tests/cases/run/channel-sender-close.{byn,stdout}` (new) — covers: R9 — done when: a parked `send`/`receive`
   unwinds on cancel; `close()` ends a sender — after: T86
