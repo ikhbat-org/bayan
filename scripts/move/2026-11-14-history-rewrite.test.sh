@@ -142,6 +142,18 @@ case "$OUT" in *"1 commit(s) collapse into an identical twin"*) ;; *) fail "twin
 [ "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse backup/old)" = "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse twin)" ] || fail "twin: the copies did not become one commit"
 run --name 'A/B'; [ "$RC" -eq 2 ] || fail "--name bad tag: exit $RC"
 
+# I. push plan: a local branch ahead of origin is pushed (carrying its unpushed commit); one whose origin has a
+# commit the local lacks is left out
+fresh; printf 'w\n' > "$WT/w.txt"; git -C "$WT" add -A; me git -C "$WT" commit -q -m "feat: unpushed"
+git -C "$R" branch feat/div feat/wt~1
+DIV=$(me git -C "$R" commit-tree "$(git -C "$R" rev-parse 'feat/div^{tree}')" -p feat/div -m "feat: origin only")
+git -C "$R" update-ref refs/remotes/origin/feat/div "$DIV"
+run --name t3
+[ "$RC" -eq 0 ] || fail "ahead/diverged: exit $RC: $OUT"
+grep -qE "^  git -C .* push .*--force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "local ahead: feat/wt not in the push line: $OUT"
+case "$OUT" in *"left out: origin/feat/div ($DIV) has commits the local feat/div"*) ;; *) fail "origin ahead: feat/div not left out: $OUT" ;; esac
+grep -qE '^  git -C .* push .*refs/heads/feat/div' <<<"$OUT" && fail "origin ahead: feat/div pushed"
+
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
 GIT_ALLOW_PROTECTED=1 run --execute; [ "$RC" -eq 2 ] || fail "--execute alone: exit $RC"
