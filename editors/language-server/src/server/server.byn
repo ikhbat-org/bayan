@@ -346,8 +346,92 @@ public struct Server {
         return ws.resolve(doc, for: word, at: i64(tok.start))
     }
 
-    /// The hover of `take` at token `ti` on a receiver declared `T?`: `T?.take() -> T` after a null check on it earlier
-    /// in the document (`x is not null`, `x is null`), which narrowed it, else `-> T?`; null for any other receiver.
+    /// Whether the token scan over `doc.tokens[0..end]` leaves `name` narrowed to its payload at `end`, following blocks: the
+    /// body of `if name is not null`, the `else` of `if name is null`, and what follows `return|break|continue if name is null`
+    /// or an `if name is null { ...; return }` in the same block. An assignment to `name` or a `name.take()` ends it.
+    /// Anything else, including a condition with `||` or `!`, or (for `is null`) `&&`, leaves it not narrowed.
+    bool isNarrowed(ref this, workspace.Document doc, for string name, until i64 end) uses alloc {
+        var nar = List<bool>()
+        var nul = List<bool>()
+        var ext = List<bool>()
+        var nextNar = false
+        var nextNul = false
+        var pendingElse = false
+        for k in 0..end {
+            let tok = doc.tokens[k]
+            let wasPending = pendingElse
+            pendingElse = false
+            let prevNewline = k == 0 || doc.tokens[k - 1].kind is .newline
+            if prevNewline && ext.length > 0 && !(tok.kind is .newline or .comment or .docComment or .blockComment) && !doc.isText(tok, as: "}") {
+                ext[ext.length - 1] = false
+            }
+            if doc.isText(tok, as: "{") {
+                let inherit = nar.length > 0 && nar[nar.length - 1] && !nextNul
+                nar.append(nextNar || inherit)
+                nul.append(nextNul)
+                ext.append(false)
+                nextNar = false
+                nextNul = false
+            } else if doc.isText(tok, as: "}") {
+                continue if nar.length == 0
+                let wasNull = nul.removeLast()
+                let exits = ext.removeLast()
+                let _ = nar.removeLast()
+                if wasNull && exits && nar.length > 0 {
+                    nar[nar.length - 1] = true
+                }
+                pendingElse = wasNull
+            } else if doc.isText(tok, as: "else") {
+                nextNar = wasPending && doc.isTextAt(k + 1, as: "{")
+            } else if doc.isText(tok, as: "return") || doc.isText(tok, as: "break") || doc.isText(tok, as: "continue") {
+                if prevNewline && ext.length > 0 && !doc.isTextAt(k + 1, as: "if") {
+                    ext[ext.length - 1] = true
+                }
+            } else if doc.isText(tok, as: "if") {
+                var j = k + 1
+                var hasAnd = false
+                var hasOr = false
+                var isNull = false
+                var notNull = false
+                while j < end && !(doc.tokens[j].kind is .newline or .eof) && !doc.isText(doc.tokens[j], as: "{") {
+                    if doc.isText(doc.tokens[j], as: "&&") {
+                        hasAnd = true
+                    } else if doc.isText(doc.tokens[j], as: "||") || doc.isText(doc.tokens[j], as: "!") {
+                        hasOr = true
+                    } else if doc.isText(doc.tokens[j], as: name) && doc.isTextAt(j + 1, as: "is") {
+                        if doc.isTextAt(j + 2, as: "null") {
+                            isNull = true
+                        } else if doc.isTextAt(j + 2, as: "not") && doc.isTextAt(j + 3, as: "null") {
+                            notNull = true
+                        }
+                    }
+                    j += 1
+                }
+                notNull = notNull && !hasOr
+                isNull = isNull && !hasOr && !hasAnd
+                if j < end && doc.isText(doc.tokens[j], as: "{") {
+                    nextNar = notNull
+                    nextNul = isNull
+                } else if isNull && !hasAnd && nar.length > 0 && k > 0 {
+                    let p = doc.tokens[k - 1]
+                    if doc.isText(p, as: "return") || doc.isText(p, as: "break") || doc.isText(p, as: "continue") {
+                        nar[nar.length - 1] = true
+                    }
+                }
+            } else if doc.isText(tok, as: name) {
+                let assigned = doc.isTextAt(k + 1, as: "=") && !(doc.isTextAt(k - 1, as: "let") || doc.isTextAt(k - 1, as: "var"))
+                if assigned || (doc.isTextAt(k + 1, as: ".") && doc.isTextAt(k + 2, as: "take")) {
+                    for i in 0..nar.length {
+                        nar[i] = false
+                    }
+                }
+            }
+        }
+        return nar.length > 0 && nar[nar.length - 1]
+    }
+
+    /// The hover of `take` at token `ti` on a receiver declared `T?`: `T?.take() -> T` when the receiver is narrowed by a null
+    /// check (see `isNarrowed`), else `-> T?`; null for any other receiver.
     string? optionalTake(ref this, workspace.Document doc, at i64 ti) uses alloc, fs {
         return null if ti < 2 || !(doc.tokens[ti - 2].kind is .ident)
         let name = doc.textOf(doc.tokens[ti - 2])
@@ -362,13 +446,7 @@ public struct Server {
         let declared = ws.symbol(found, for: doc).typeName ?? return null
         return null if !declared.endsWith("?")
         let payload = declared[0..declared.length - 1]
-        var narrowed = false
-        for k in 0..ti - 2 {
-            if doc.isText(doc.tokens[k], as: name) && doc.isTextAt(k + 1, as: "is") {
-                narrowed = doc.isTextAt(k + 2, as: "null") || (doc.isTextAt(k + 2, as: "not") && doc.isTextAt(k + 3, as: "null"))
-                break if narrowed
-            }
-        }
+        let narrowed = isNarrowed(doc, for: name, until: ti - 2)
         let returns = narrowed ? payload : declared
         return $"```bayan\n{declared}.take() -> {returns}\n```\n\nMoves the value out and empties the optional: `{name}` is null afterwards."
     }
