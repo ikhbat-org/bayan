@@ -143,8 +143,11 @@ Phase 1:
   object, which ends its tree) and waits a bounded time for it before the owner continues; what the child started
   itself is not tracked. When the process aborts (a panic, out of memory, R12c), the runtime terminates every live
   child before exiting. When the parent is ended by `SIGINT`, `SIGTERM`, `SIGHUP` or `SIGQUIT` it did not handle or
-  ignore, a signal sent to it is forwarded to each live child (one the terminal sent already reached the group), and
-  the parent then ends by that signal. The blocking `Io.run`/`Io.runBatch` keep their behavior.
+  ignore, a signal sent to it is forwarded to each live child (one the terminal sent already reached the group); the
+  parent then waits a bounded time (100 ms, measured) for them, writes to stderr one line per child still running
+  (its pid and program) with `kill <pids>` and `kill -9 <pids>`, and `kill -- -<pgid>` when it leads its own process
+  group, and ends by that signal. Nothing is written when no child is left, and nothing on Windows, where the Job
+  object ends the tree. The blocking `Io.run`/`Io.runBatch` keep their behavior.
 - R11 `Io.stdin` gains incremental bounded reads that return the bytes available without waiting for EOF (the
   `read(into:)` shape spec 023 R14 accepted, and a line read with a byte cap). They behave the same with or without
   fibers: under `Io.Blocking` a read blocks the thread; under `Io.Evented` each is a suspend point that parks only the
