@@ -171,6 +171,19 @@ BEFORE=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
 if [ "$EXEC" -eq 1 ] && [ "$(git --git-dir="$BACKUP" rev-list --all | wc -l | tr -d ' ')" != "$BEFORE" ]; then
   say "fail: backup and mirror differ (the repository moved?); nothing changed"; exit 1
 fi
+# The run moves only local branches and tags; the mirror's other refs (refs/remotes/*, which filter-repo would turn
+# into branches) are dropped from it first, so the count compares exactly what is rewritten. A commit only such a ref
+# reaches stays on the old history: listed, so it can be merged into its local branch before the real run.
+ONLY=$(git --git-dir="$TRIAL" rev-list --all --not --branches --tags)
+if [ -n "$ONLY" ]; then
+  say "rehearse: $(printf '%s\n' "$ONLY" | wc -l | tr -d ' ') commit(s) only outside refs/heads and refs/tags are not rewritten:"
+  for c in $(printf '%s\n' "$ONLY" | head -5); do
+    say "  $c $(git --git-dir="$TRIAL" for-each-ref --contains "$c" --format='%(refname)' | tr '\n' ' ')"
+  done
+fi
+git --git-dir="$TRIAL" for-each-ref --format='delete %(refname)' | grep -vE '^delete refs/(heads|tags)/' | git --git-dir="$TRIAL" update-ref --stdin \
+  || { say "fail: dropping the mirror's other refs"; exit 1; }
+BEFORE=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
 (cd "$TRIAL" && git filter-repo --force --quiet "${FILTER[@]}") || { say "fail: filter-repo on the mirror"; exit 1; }
 AFTER=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
 awk 'NR > 1 && $1 != $2 { print $1 }' "$TRIAL/filter-repo/commit-map" > "$WORK/rewritten"
