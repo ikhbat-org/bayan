@@ -21,7 +21,8 @@ printf 'test: all passed\n' > "$aux/ssh-out"; echo 0 > "$aux/ssh-rc"
 good=$(w feat/x "$F"); gout=$(cat "tmp/wp1/$sha.out"); scpa=$(cat "$aux/scp-args"); ssha=$(cat "$aux/ssh-args")
 bundled=$(git bundle list-heads "tmp/wp1/$s.bundle")
 # a passing run is cached by tree + filter: the same again reuses it (no ssh), another filter runs, a failed run is not cached
-rm "$aux/ssh-args"; hit=$(CACHE_KEEP=1 w feat/x "$F"); hout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && nossh2=1 || nossh2=0
+rm "$aux/ssh-args"; rm -f "tmp/wp1/$sha.$F.out"; hit=$(CACHE_KEEP=1 w feat/x "$F"); hout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && nossh2=1 || nossh2=0
+[ "$(cat "tmp/wp1/$sha.$F.out" 2>/dev/null)" = "$hout" ] && hitpart=1 || hitpart=0
 git branch feat/y feat/x; hity=$(CACHE_KEEP=1 w feat/y "$F")
 rm -f "$aux/ssh-args"; CACHE_KEEP=1 w feat/x bayan > /dev/null; [ -f "$aux/ssh-args" ] && other=1 || other=0
 : > "$aux/ssh-out"; none=$(w feat/x "$F"); nout=$(cat "tmp/wp1/$sha.out")
@@ -107,6 +108,7 @@ grep -qF "reusing the cached result $cres" <<< "$hity" || fail "the same tree on
 [ $rednc = 1 ] || fail "a failed run was cached" "$red"
 has "$none" "wp1-test: the run did not report 'test: all passed' (tmp/wp1/$sha.out)" && has "$none" "rc=1" && [ "$(tail -1 <<< "$nout")" = "exit 0" ] || fail "a run without 'test: all passed' passed" "$none"
 has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote failure did not keep its code" "$red"
+[ $hitpart = 1 ] || fail "a cached part wrote no <sha>.<part>.out" "$hit"
 [ $keep = 1 ] || fail "a later part replaced an earlier part's record" "$(ls "$r/tmp/wp1")"
 [ $redpath = 1 ] || fail "a failed part did not name its full record" "$red"
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
