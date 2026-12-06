@@ -1,0 +1,15 @@
+error BYN6002: `run` uses `console` but does not declare it
+
+  9 │     provide io: Io.Evented(workers: count()) {
+    │                                     ^^^^^^^ uses `console`
+    │
+  help: add `console` to the `uses` clause, or remove the call
+    │ 8 │ public void run() uses console {
+    │   │                  +++++++++++++
+
+error BYN6013: phase 1 runs one worker; write `Io.Evented(workers: 1)`
+
+  14 │     provide io: Io.Evented(workers: 2) {
+     │                                     ^ not 1
+     │
+  help: write `workers: 1`; more workers come in a later phase
