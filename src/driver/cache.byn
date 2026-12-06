@@ -306,20 +306,23 @@ string t9FileStamp(string word) uses alloc, env, fs {
     return ""
 }
 
-/// Toolchain.cs:296: the key of a program, from the compiler version, mode, target, C compiler and its identity, flags, runtime
-/// and C source. `target` is `target ?? Targets.Host`, which `string.Join` writes empty when null.
+/// Toolchain.cs:296: the key of a program, from the compiler version, mode, `--cpu` (Q1322), target, C compiler and its identity,
+/// flags, runtime and C source. `target` is `target ?? Targets.Host`, which `string.Join` writes empty when null.
 string t9Key(
     string mode,
     for string? target,
     by in List<string> compiler,
     as string identity,
     through in List<string> flags,
-    from string cSource
+    from string cSource,
+    string cpu = "baseline"
 ) uses alloc {
     var sb = StrBuf()
     sb.append(version)
     sb.append("\0")
     sb.append(t9ModeName(mode))
+    sb.append("\0")
+    sb.append(cpu)
     sb.append("\0")
     sb.append(target ?? "")
     sb.append("\0")
@@ -349,10 +352,23 @@ struct T9Built {
     string      key    = ""
 }
 
-/// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure.
-T9Built t9Build(string cSource, by string mode, to string? output, for string? target, through ref DCtx d)
-        uses alloc, clock, env, fs, process, random {
-    let built = t9BuildCached(cSource, by: mode, to: output, for: target ?? targetHost(), through: ref d) catch switch {
+/// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure. `cpu` is `--cpu`.
+T9Built t9Build(
+    string cSource,
+    by string mode,
+    to string? output,
+    for string? target,
+    through ref DCtx d,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, process, random {
+    let built = t9BuildCached(
+        cSource,
+        by: mode,
+        to: output,
+        for: target ?? targetHost(),
+        through: ref d,
+        cpu: cpu,
+    ) catch switch {
         IoError e => return T9Built {
             result: NativeBuild { errors: $"cannot write the build output or cache ({cacheDirectory()}): {e}" },
         },
@@ -361,9 +377,14 @@ T9Built t9Build(string cSource, by string mode, to string? output, for string? t
 }
 
 /// Toolchain.cs:270 `BuildCached`; the refusals are cc.byn `ccRefusal`.
-T9Built t9BuildCached(string cSource, by string mode, to string? output, for string? target, through ref DCtx d)
-        uses alloc, clock, env, fs, process, random
-        fails IoError {
+T9Built t9BuildCached(
+    string cSource,
+    by string mode,
+    to string? output,
+    for string? target,
+    through ref DCtx d,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, process, random fails IoError {
     sweepOnce(ref d)
     let cross = target != targetHost()
     let compiler = t5FindCompiler()
@@ -376,9 +397,9 @@ T9Built t9BuildCached(string cSource, by string mode, to string? output, for str
     if cross {
         triple = targetTriple(target ?? "")
     }
-    let flags = ccFlags(mode, for: triple)
+    let flags = ccFlags(mode, for: triple, by: in compiler, cpu: cpu)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
-    let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource)
+    let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     let hit = (try lookup(key, by: exeName, through: ref d)) is not null
     unless hit {
         // Toolchain.cs:302-304.
@@ -1173,11 +1194,18 @@ void t9Field(ref StrBuf sb, as string text) uses alloc {
 }
 
 /// Plan 026: the fields every build key starts with: the command (`build` or `run`), `version`, `compilerBuild`, the C compiler
-/// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, the target and `--all`. "" when the compiler build is
+/// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, `--cpu`, the target and `--all`. "" when the compiler build is
 /// unknown (`t9BuildOf`), which keys nothing. A script's head (`cc` false) leaves the C compiler out: its manifest keeps it in a
 /// `cc` row instead (`t9CompilerHolds`), as Toolchain.cs:585-588 kept it beside the script pointer.
-string t9KeyHead(string command, by string mode, for string target, as bool all, through ref DCtx d, bool cc = true)
-        uses alloc, clock, env, fs, random {
+string t9KeyHead(
+    string command,
+    by string mode,
+    for string target,
+    as bool all,
+    through ref DCtx d,
+    bool cc = true,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
     var sb = StrBuf()
@@ -1190,6 +1218,7 @@ string t9KeyHead(string command, by string mode, for string target, as bool all,
         t9Field(ref sb, as: t9CompilerStamp(in compiler))
     }
     t9Field(ref sb, as: t9ModeName(mode))
+    t9Field(ref sb, as: cpu)
     t9Field(ref sb, as: target)
     t9Field(ref sb, as: all ? "all" : "")
     return sb.finish()

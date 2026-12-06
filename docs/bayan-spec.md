@@ -2747,9 +2747,9 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 |---|---|
 | `bayan new X`, `bayan init` | Create an app (`--lib` library, `--script` script) in a new or existing directory (§21.4) |
 | `bayan run` | Build and run a program or script |
-| `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.4), `--target`) |
+| `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.4), `--target`, `--cpu baseline\|native`). `--cpu` (also on `run`, `test` and `dist`) picks the CPU the C compiler builds for: `baseline` (the default) runs on any CPU of the target's architecture, `native` is tuned for the build machine and is an error with a `--target` other than the host. It is part of the build cache key |
 | `bayan test` | Tests (`--json`, `--changed [--base <ref>]`, `--tier`, `--mutate`, `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.4) |
-| `bayan dist` | Release builds into `dist/<version>/` (`--target t\|all`, `--mode`, `--force`, `--allow-dirty`; §21.4) |
+| `bayan dist` | Release builds into `dist/<version>/` (`--target t\|all`, `--mode`, `--cpu`, `--force`, `--allow-dirty`; §21.4) |
 | `bayan clean` | Remove `out/` (`--dist` also `dist/`, `--cache` the build cache) |
 | `bayan cache stats` | Location, entries and size of the shared build cache (§21.4) |
 | `bayan doctor` | Check the compiler, host target, C compiler, `zig`, git and cache; every failure prints a fix; exits 4 on any failure |

@@ -51,16 +51,16 @@ test "driver t29: ccRuntimeArguments and ccArguments for the host, a cross targe
     let rtc = Path.combine("/w", "bayan-rt.c")
     let rto = Path.combine("/w", "bayan-rt.o")
     let mainc = Path.combine("/w", "main.c")
-    // on a windows-x64 host that target is the host, so no `-target`; the host's own link library is shell32 on Windows
-    let triple = targetHost() == "windows-x64" ? "" : "-target x86_64-windows-gnu "
+    // on a windows-x64 host that target is the host, so no `-target` but the host's `-mcpu`; the host's own link library is shell32 on Windows
+    let triple = targetHost() == "windows-x64" ? "-mcpu=baseline " : "-target x86_64-windows-gnu "
     let lib = Target.os == "windows" ? "-lshell32" : "-lm"
     t29Same(
         ccRuntimeArguments(in compiler, for: "/w", by: "debug", through: null).joined(by: " "),
-        as: $"cc -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -c -ffile-prefix-map=/w=. -I /w {rtc} -o {rto}",
+        as: $"cc -mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -c -ffile-prefix-map=/w=. -I /w {rtc} -o {rto}",
     )
     t29Same(
         ccRuntimeArguments(in compiler, for: "/w", by: "safe", through: targetHost()).joined(by: " "),
-        as: $"cc -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -c -ffile-prefix-map=/w=. -I /w {rtc} -o {rto}",
+        as: $"cc -mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -c -ffile-prefix-map=/w=. -I /w {rtc} -o {rto}",
     )
     t29Same(
         ccArguments(in compiler, for: "/w", to: "/w/a.exe", by: "fast", through: "windows-x64").joined(by: " "),
@@ -68,8 +68,23 @@ test "driver t29: ccRuntimeArguments and ccArguments for the host, a cross targe
     )
     t29Same(
         ccArguments(in compiler, for: "/w", to: "/w/a", by: "safe", through: null).joined(by: " "),
-        as: $"cc -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -ffile-prefix-map=/w=. -I /w {mainc} {rto} -o /w/a {lib}",
+        as: $"cc -mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -ffile-prefix-map=/w=. -I /w {mainc} {rto} -o /w/a {lib}",
     )
+}
+
+test "driver t29: ccFlags gives zig cc -mcpu=baseline for the host by default, -mcpu=native when asked, and no -mcpu across or to cc" {
+    let zig = boundList(["zig", "cc"])
+    let cc = boundList(["/usr/bin/cc"])
+    t29Same(ccFlags("safe", for: null, by: in zig).joined(by: " "), as: "-mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG")
+    t29Same(
+        ccFlags("debug", for: null, by: in zig, cpu: "native").joined(by: " "),
+        as: "-mcpu=native -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG",
+    )
+    t29Same(
+        ccFlags("fast", for: "aarch64-linux-musl", by: in zig).joined(by: " "),
+        as: "-target aarch64-linux-musl -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG",
+    )
+    t29Same(ccFlags("safe", for: null, by: in cc, cpu: "native").joined(by: " "), as: "-std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG")
 }
 
 test "driver t29: ZigOrCc refuses, fails to write, rejects a source and builds one" {

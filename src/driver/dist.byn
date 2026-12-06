@@ -29,6 +29,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var path: string? = null
     var targetArg: string? = null
     var modeArg: string? = null
+    var cpu = "baseline"
     var force = false
     var allowDirty = false
     var json = false
@@ -42,6 +43,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a == "--mode" && i + 1 < args.length {
             i += 1
             modeArg = args[i]
+        } else if a == "--cpu" && i + 1 < args.length {
+            i += 1
+            cpu = args[i]
         } else if a == "--force" {
             force = true
         } else if a == "--allow-dirty" {
@@ -52,7 +56,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a.startsWith("-") || path is not null {
             Io.stderr.write($"bayan: unexpected argument `{a}`\n")
             Io.stderr.write(
-                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--force] [--allow-dirty]\n",
+                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--force] [--allow-dirty]\n",
             )
             return exitUsage
         } else {
@@ -68,6 +72,10 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var mode = modeArg ?? "safe"
     if mode != "debug" && mode != "safe" && mode != "fast" {
         Io.stderr.write($"bayan: unknown mode `{mode}` (expected debug, safe or fast)\n")
+        return exitUsage
+    }
+    if cpu != "baseline" && cpu != "native" {
+        Io.stderr.write($"bayan: unknown cpu `{cpu}` (expected baseline or native)\n")
         return exitUsage
     }
 
@@ -106,6 +114,12 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         }
     }
     let targets = distResolveTargets(targetArg, by: in distTargets) ?? return exitUsage
+    for t in targets {
+        if cpu == "native" && t != targetHost() {
+            Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+            return exitUsage
+        }
+    }
 
     let root = Path.fullPath(compiled.displayRoot)
     let source = distReadSource(root)
@@ -134,6 +148,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         root: root,
         version: version,
         mode: mode,
+        cpu: cpu,
         json: json,
     }
     let code = distBuild(
@@ -150,13 +165,14 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     return code
 }
 
-/// What `Run` has settled when it reaches the builds: the package name and its short name, the project root, the version, the mode and `--diagnostics json`.
+/// What `Run` has settled when it reaches the builds: the package name and its short name, the project root, the version, the mode, `--cpu` and `--diagnostics json`.
 struct DistPlan {
     string name
     string program
     string root
     string version
     string mode
+    string cpu = "baseline"
     bool   json
 }
 
@@ -182,7 +198,7 @@ i32 distBuild(
         let output = Path.combine(staging, exe)
         try Io.createDirectory(Path.combine(staging, target))
         var progress = start(in d.styleErr, by: d.stderrTty, through: plan.json, for: "building")
-        let built = t9Build(cSource, by: plan.mode, to: output, for: target, through: ref d)
+        let built = t9Build(cSource, by: plan.mode, to: output, for: target, through: ref d, cpu: plan.cpu)
         done(ref progress)
         unless built.result.succeeded {
             t5ReportToolchain(built.result, by: plan.json, for: symbols)
