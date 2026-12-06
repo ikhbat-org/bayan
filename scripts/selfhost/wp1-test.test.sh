@@ -107,7 +107,7 @@ grep -qF "reusing the cached result $cres" <<< "$hity" || fail "the same tree on
 [ $rednc = 1 ] || fail "a failed run was cached" "$red"
 has "$none" "wp1-test: the run did not report 'test: all passed' (tmp/wp1/$sha.out)" && has "$none" "rc=1" && [ "$(tail -1 <<< "$nout")" = "exit 0" ] || fail "a run without 'test: all passed' passed" "$none"
 has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote failure did not keep its code" "$red"
-[ $keep = 1 ] || fail "a later part replaced an earlier part's record" "$(ls tmp/wp1)"
+[ $keep = 1 ] || fail "a later part replaced an earlier part's record" "$(ls "$r/tmp/wp1")"
 [ $redpath = 1 ] || fail "a failed part did not name its full record" "$red"
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
 has "$usage" "usage: wp1-test.sh <branch> <part>" && has "$usage" "rc=2" || fail "one argument did not print the usage" "$usage"
