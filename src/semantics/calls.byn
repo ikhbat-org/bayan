@@ -280,7 +280,20 @@ BExpr bindCall(
             at: syntax,
         ) if name == "read"
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
-        return bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        let n = bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        // `take` on a narrowed optional path returns the payload it moved out (spec §7.2).
+        let taken = exprType(in c, for: n)
+        if c.bBuiltinGroups[i].narrowed && kindOf(taken) == .optional {
+            return shareSyntax(
+                ref c,
+                for: addConversion(
+                    ref c,
+                    from: BConversion { span: call.span, operand: n, type: c.optionalTypes[typeIndex(taken)], kind: .narrow },
+                ),
+                from: n,
+            )
+        }
+        return n
     }
     return bindConstruction(ref b, through: ref c, for: in call, as: c.bTypeRefs[i].referenced) if kind == .typeRef
     if kind == .variantGroup {

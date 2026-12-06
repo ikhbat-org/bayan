@@ -1,0 +1,8 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://@WS@/take.byn","languageId":"bayan","version":1,"text":"struct Iftar {\n    List<string>? dishes\n}\n\nvoid clear(ref Iftar iftar) {\n    if iftar.dishes is not null {\n        let dishes = iftar.dishes.take()\n    }\n}\n\nvoid main() {\n    var xs: List<string>? = [\"dates\"]\n    if xs is not null {\n        let ys = xs.take()\n    }\n    var zs: List<string>? = [\"water\"]\n    let taken = zs.take()\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://@WS@/take.byn"},"position":{"line":6,"character":35}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://@WS@/take.byn"},"position":{"line":13,"character":21}}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://@WS@/take.byn"},"position":{"line":16,"character":9}}}
+{"jsonrpc":"2.0","id":5,"method":"shutdown","params":null}
+{"jsonrpc":"2.0","method":"exit","params":null}

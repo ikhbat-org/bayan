@@ -1008,18 +1008,19 @@ BExpr t21BindValueMember(
     if name == "take" {
         markEmptied(ref c, for: target)
     }
-    // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent.
+    // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent; the
+    // call returns the payload (spec §7.2).
     if boundKind(target) == .conversion
             && c.bConversions[boundIndex(target)].kind == .narrow
             && hasMethod(ref c, for: exprType(in c, for: c.bConversions[boundIndex(target)].operand), by: name) {
         let optional = c.bConversions[boundIndex(target)].operand
-        let payload = exprType(in c, for: target)
-        if hasMethod(ref c, for: payload, by: name) {
-            report(ref b, through: ref c, for: .optionalMethodWins, at: member, by: (name, typeDisplay(ref c, by: payload), "", "", ""))
-        }
         dropNarrowedRead(ref b, for: target)
         endNarrowing(ref b, through: ref c, for: optional, at: span, by: $"`{name}` empties it here")
-        return t21BindValueMember(ref b, through: ref c, at: span, for: optional, by: member, from: syntax)
+        let group = t21BindValueMember(ref b, through: ref c, at: span, for: optional, by: member, from: syntax)
+        if boundKind(group) == .builtinGroup {
+            c.bBuiltinGroups[boundIndex(group)].narrowed = true
+        }
+        return group
     }
     let targetType = exprType(in c, for: target)
     var lookupType = targetType
