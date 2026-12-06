@@ -477,13 +477,16 @@ ok
 "
 fi
 
-# child-signal.c (spec 027 R10, T166): children share the parent's group; a SIGTERM or SIGINT sent to the parent is
-# forwarded to the child, a Ctrl-C typed on a pty reaches it through the group; the sent-or-terminal rule.
+# child-signal.c (spec 027 R10, T166, T167): children share the parent's group; a SIGTERM or SIGINT sent to the parent
+# is forwarded to the child, a Ctrl-C typed on a pty reaches it through the group; a child still running after the
+# bounded wait is listed on stderr with the commands that stop it; the sent-or-terminal rule.
 if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
 else
-    check child-signal "term died:yes child-gone:yes
-int died:yes child-gone:yes
-tty-int died:yes child-gone:yes
+    check child-signal "term died:yes child-gone:yes notice:none
+int died:yes child-gone:yes notice:none
+tty-int died:yes child-gone:yes notice:none
+ignored-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|
+ignored-tty-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|with what they started: kill -- -<group>|
 forward int-sent:1 int-tty:0 quit-tty:0 hup-tty:0 hup-queued:1 term-tty:1
 ok
 "
