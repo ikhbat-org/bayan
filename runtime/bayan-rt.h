@@ -807,6 +807,13 @@ void byn_child_drop(byn_child* c);
 /* `ChildReader.read(max:)`: the read-ahead first, else one read of at most min(max, 64 KiB) bytes; 0 with *got false at
  * the end. Returns 0, BYN_IO_OTHER or BYN_STATUS_CANCELED. Windows: BYN_IO_UNSUPPORTED until T123. */
 uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc);
+/* Spec 027 T162, shape (c): the chunk reads into a caller buffer, with no allocation per chunk. `ChildReader.read(to:)`:
+ * the read-ahead first, else one read of at most len bytes into ptr; *got 0 at the end (the null). `Child.read(to:)`:
+ * the combined read of byn_child_read into ptr, *from the ChildStream. len below 1 traps. Returns 0, BYN_IO_OTHER or
+ * BYN_STATUS_CANCELED; byn_child_read and byn_child_pipe_read are these into a stack buffer, then copied. Windows:
+ * BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got);
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got);
 /* `ChildReader.readLine(max:)`: the next line without its "\n" or "\r\n" (a last line without one at the end), at most
  * max bytes, into alloc; 0 with *got false at the end. Never buffers more than max + 2 bytes. A longer line fails
  * too_long_code (the program's IoError.lineTooLong) after consuming max bytes, so the next read goes on inside it; a

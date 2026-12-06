@@ -6430,6 +6430,11 @@ static void byn_child_check_max(int64_t max) {
     if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
 }
 
+/* A chunk read into a caller buffer (T162) needs room for one byte, else its 0 would read as the end. */
+static void byn_child_check_buffer(int64_t len) {
+    if (len < 1) byn_panic("a read buffer must hold at least 1 byte", NULL, 0);
+}
+
 /* One chunk read at most: one half of Io.run's bounded capture, and the default `max:`. */
 #define BYN_CHILD_CHUNK 65536
 
@@ -6507,6 +6512,20 @@ uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, 
     (void)p, (void)ptr, (void)n, (void)closed_code;
     return BYN_IO_UNSUPPORTED; /* T123 */
 }
+
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_check_buffer(len);
+    (void)c, (void)ptr;
+    *from = 0, *got = 0;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
+
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got) {
+    byn_child_check_buffer(len);
+    (void)p, (void)ptr;
+    *got = 0;
+    return BYN_IO_UNSUPPORTED; /* T123 */
+}
 #else
 /* Waits until one of the n descriptors is ready for `events`: parks a scheduled fiber, else blocks the thread in poll
  * (Io.Blocking). ready[i] gets fds[i]'s BYN_WAIT_* bits. Returns 0 or BYN_STATUS_CANCELED. */
@@ -6533,11 +6552,10 @@ static int64_t byn_child_read_once(int fd, uint8_t* buf, int64_t want) {
     }
 }
 
-uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
-    byn_child_check_max(max);
-    *from = 0, *ptr = NULL, *len = 0, *got = false;
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_check_buffer(len);
+    *from = 0, *got = 0;
     if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    uint8_t buf[BYN_CHILD_CHUNK];
     for (;;) {
         int fds[2], which[2], n = 0;
         for (int k = 0; k < 2; k++) {
@@ -6546,7 +6564,7 @@ uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr,
         }
         if (n == 0) return 0; /* both streams ended or taken: null */
         for (int k = 0; k < n; k++) {
-            int64_t r = byn_child_read_once(fds[k], buf, max);
+            int64_t r = byn_child_read_once(fds[k], ptr, len);
             if (r == -1) continue;
             if (r == -2) return BYN_IO_OTHER;
             if (r == 0) {
@@ -6555,9 +6573,7 @@ uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr,
             }
             c->next = 3 - which[k]; /* the other stream goes first next time */
             *from = which[k] - 1; /* ChildStream: stdout 0, stderr 1 */
-            *ptr = (uint8_t*)byn_copy_bytes(buf, r, alloc);
-            *len = r;
-            *got = true;
+            *got = r;
             return 0;
         }
         n = 0;
@@ -6567,6 +6583,19 @@ uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr,
         int ready[2];
         if (byn_child_wait_io(c->sched, fds, n, BYN_WAIT_READ, ready)) return BYN_STATUS_CANCELED;
     }
+}
+
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_read_into(c, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, from, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
 }
 
 /* Reads more into p's read-ahead, at most `want` bytes: 0 when bytes came or the end was reached (p->eof), else an
@@ -6596,21 +6625,45 @@ static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
     if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got) {
+    byn_child_check_buffer(len);
+    byn_child_pipe_check(p, true);
+    *got = 0;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (p->ahead.len > 0) { /* what a readLine took ahead comes first */
+        int64_t n = p->ahead.len < len ? p->ahead.len : len;
+        memcpy(ptr, p->ahead.ptr, (size_t)n);
+        byn_child_pipe_consume(p, n);
+        *got = n;
+        return 0;
+    }
+    while (!p->eof) {
+        int64_t r = byn_child_read_once(p->fd, ptr, len);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r > 0) {
+            *got = r;
+            return 0;
+        }
+        if (r == 0) {
+            p->eof = true;
+            break;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0; /* the end: null */
+}
+
 uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
     byn_child_check_max(max);
-    byn_child_pipe_check(p, true);
     *ptr = NULL, *len = 0, *got = false;
-    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    if (p->ahead.len == 0 && !p->eof) {
-        uint32_t st = byn_child_pipe_fill(p, max);
-        if (st) return st;
-    }
-    if (p->ahead.len == 0) return 0; /* the end: null */
-    int64_t n = p->ahead.len < max ? p->ahead.len : max;
-    *ptr = (uint8_t*)byn_copy_bytes(p->ahead.ptr, n, alloc);
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_pipe_read_into(p, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
     *len = n;
     *got = true;
-    byn_child_pipe_consume(p, n);
     return 0;
 }
 
