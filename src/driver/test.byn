@@ -15,6 +15,8 @@ type T11LCtx        = emitter.LCtx
 struct T11Options {
     string        path
     string        mode        = "safe"
+    /// `--cpu` (Q1322), build.byn `T5Options.cpu`.
+    string        cpu         = "baseline"
     string?       output      = null
     bool          emitC       = false
     bool          json        = false
@@ -38,6 +40,7 @@ struct T11Options {
 T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var path: string? = null
     var mode = "safe"
+    var cpu = "baseline"
     var json = false
     var testJson = false
     var changed = false
@@ -64,6 +67,13 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             mode = args[i]
             if mode != "debug" && mode != "safe" && mode != "fast" {
                 Io.stderr.write($"bayan: unknown mode `{args[i]}` (expected debug, safe or fast)\n")
+                return null
+            }
+        } else if a == "--cpu" && i + 1 < args.length {
+            i += 1
+            cpu = args[i]
+            if cpu != "baseline" && cpu != "native" {
+                Io.stderr.write($"bayan: unknown cpu `{args[i]}` (expected baseline or native)\n")
                 return null
             }
         } else if a == "--diagnostics" && i + 1 < args.length {
@@ -136,6 +146,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     return T11Options {
         path: p,
         mode: mode,
+        cpu: cpu,
         json: json,
         programArgs: move programArgs,
         testJson: testJson,
@@ -157,6 +168,7 @@ T5Options t11T5(in T11Options o) uses alloc =>
     T5Options {
         path: o.path,
         mode: o.mode,
+        cpu: o.cpu,
         output: o.output,
         emitC: o.emitC,
         json: o.json,
@@ -217,10 +229,11 @@ i64 t11Line(in List<u8> text, at i64 offset) {
     return line
 }
 
-/// The first option of `o` that `t11Golden` does not read (it reads `--only`, `--jobs`, `--json` and `--mode`), or null. `--diagnostics text`
-/// and a bare `--` leave `o` as without them, so they pass.
+/// The first option of `o` that `t11Golden` does not read (it reads `--only`, `--jobs`, `--json` and `--mode`), or null. `--diagnostics text`,
+/// `--cpu baseline` and a bare `--` leave `o` as without them, so they pass.
 string? t11GoldenUnsupported(in T11Options o) {
     return "--coverage" if o.coverage
+    return "--cpu" if o.cpu != "baseline"
     return "--base" if o.baseRef is not null
     return "--changed" if o.changed
     return "--run" if o.run is not null
@@ -378,7 +391,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let built = Io.monotonicNanos()
     var building = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: "building")
-    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d)
+    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
     done(ref building)
     unless native.result.succeeded {
         t5ReportToolchain(native.result, by: o.json || o.testJson, for: symbolsErr)
@@ -1446,6 +1459,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
     goldenWrite(dir, for: "lex/ok.tokens", as: tokens)
     let refused: List<List<string>> = [
         ["--coverage"],
+        ["--cpu", "native"],
         ["--changed"],
         ["--base", "HEAD"],
         ["--run", "r"],
@@ -1457,7 +1471,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let named: List<string> = ["--coverage", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let named: List<string> = ["--coverage", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {
