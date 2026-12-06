@@ -163,6 +163,10 @@ run --name t4
 case "$OUT" in *"left out: origin/side ($SIDEO) has commits the local side"*) ;; *) fail "unrewritten behind: origin/side not left out: $OUT" ;; esac
 case "$OUT" in *"left out: origin/early exists only on origin with commits no local branch has"*) ;; *) fail "origin-only early fork: not listed: $OUT" ;; esac
 
+# J. a --map pattern with glob characters is written to the mailmap as given, not expanded against the repository
+fresh; printf 'q\n' > "$R/q@x"; run --name t5 --map '*@x'
+grep -qF '<*@x>' "$R/tmp/history-rewrite-t5/mailmap" || fail "glob map: expanded: $(cat "$R/tmp/history-rewrite-t5/mailmap" 2>&1)"
+
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
 GIT_ALLOW_PROTECTED=1 run --execute; [ "$RC" -eq 2 ] || fail "--execute alone: exit $RC"
