@@ -2973,3 +2973,4 @@ new/script	88d90cc80	driver	spec 027 T17: the script scaffold writes no `#:io th
 cli/SelfhostDefaultT12Tests/ABadTargetIsRefused-2	c031c2e2c	driver	wasm32 is skipped by default: the runtime needs signals and processes (d17-code); the frozen C# tries wasm32, so its export lists it
 cli/SelfhostDefaultT12Tests/AWasm32TargetIsStillTried	c031c2e2c	driver	wasm32 is skipped by default: the runtime needs signals and processes (d17-code); the frozen C# tries wasm32, so its export lists it
 cli/SelfhostDefaultT12Tests/AllTargetsAreBuilt	c031c2e2c	driver	wasm32 is skipped by default: the runtime needs signals and processes (d17-code); the frozen C# tries wasm32, so its export lists it
+cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-278	L072	driver	BYN3004 explain text: the driver adds the argument-order paragraph and the `rename` example (spec §9.4 rule 9, L072, owner decision 2026-12-05 option (c)); the C# page predates it
