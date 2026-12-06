@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-06 — 027 wave 1 B, semantics: T42, T50, T52, T90, T91, T96, T97, T160, T161; T159 in part (ccc session, `feat/027-w1b-semantics-ccc`).**
+  - `effects.byn`: a `scope` body is a direct `suspend` use (at its `{`, found through `scopeBodies`); `takeStdin`/`takeStdout`/`takeStderr`/`ChildStdin.close` use `process`; BYN6014 (new, warning) on `defer failing (e)` in a function that suspends.
+  - `region2.byn`: `Task<T>` escape (BYN3003 returned, BYN3002 stored outside its scope body); spawn borrows end at a `join()` that surely runs; assigned and returned spawns found by their `Task` conversion; BYN3217 live at `Channel<T>.open` whose `T` holds a reference, with a channel message and page.
+  - `conversions.byn`: `CancelSource` is unique (BYN2780 on a copy); `share()` needs `builtins.byn` (Q-W1B-7). `binder3.byn`: `provide io:` takes an `Io` value (checked, not kept). Parser: BYN1085 `spawn { … }` with a fix-it.
+  - Pre-existing fixed: `effects-027.test.byn` wasm32 test missed `check()`. Seen, not fixed: zero-argument `Io.Blocking()`/`Io.Simulated()` report BYN2220.
+  - Open (handoff Questions Q-W1B-1..9): diagdocs.byn regeneration, BYN1085 in the driver's golden codes list (`parse/.../CodesMatchDiagnosticCodes` fails until then), T102's trap, `share()`.
+
 - **2026-12-04 — 027 T92, T102–T103, T126–T129: BYN2024 on channel items, BYN6012, BYN6013 (`worker-p027-effects`).**
   - `codes.byn` registers `suspendOnWasm` (BYN6012) and `workersNotOne` (BYN6013), `// target: 6xxx concurrency`; explain pages, `src/driver/diagdocs.byn`, `docs/DIAGNOSTICS.md` regenerated; the two plan rows left `docs/diagnostics-allocated.txt`.
   - `effects.byn`: BYN6013 at a constant `Io.Evented(workers:)` other than 1; BYN6012 on `wasm32` (`Ctx.target`, already filled since spec 028, so T126 needed no change) once per function with `suspend`, at its first suspending use or its name. `typeresolve.byn`: BYN2024 for an optional item of `Channel`, `Sender`, `Receiver` (not `Task`).
