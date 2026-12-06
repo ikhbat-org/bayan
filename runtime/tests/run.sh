@@ -448,6 +448,22 @@ ok
 "
 fi
 
+# child-read-into.c (spec 027 T162): chunk reads into a caller buffer: Child's combined read with its stream, a
+# ChildReader after a readLine, Io.stdin, 4 MiB streamed with no heap growth (glibc), an empty buffer traps.
+if [ $windows = 1 ]; then skip child-read-into.c "POSIX only (Windows child I/O: T123)"
+else
+    want="combined out:abc out:de err:XY out:fg <null>
+reader line:0:[one] [two-] [thre] [e/fo] [ur] <null>
+"
+    ldd --version 2>&1 | grep -qi glibc && want="${want}stream 4194304 bytes, heap grew 0
+" || want="${want}stream 4194304 bytes, heap unmeasured
+"
+    check child-read-into "${want}stdin [he] [ll] [o] <null>
+empty-buffer traps:yes
+ok
+"
+fi
+
 # stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
 # runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
 # fd 0's flags kept. Windows reads stdin blocking until T105.
