@@ -119,6 +119,8 @@ ftruncate
 fwrite
 getcwd
 getenv
+getpgrp
+getpid
 getrandom
 kill
 longjmp

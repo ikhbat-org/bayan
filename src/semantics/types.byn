@@ -373,6 +373,8 @@ public bool isBorrow(ref Ctx c, by Type t) {
             }
             return false
         case .result: return isBorrow(ref c, by: c.resultTypes[typeIndex(t)].value)
+        // Spec 027 T163: a chunk read's `Untrusted<ReadOnlySpan<u8>>` borrows the caller's buffer (Needs decision 2 (c)).
+        case .untrusted: return isBorrow(ref c, by: c.untrustedTypes[typeIndex(t)])
         case .builtin: return builtinKindOf(typeIndex(t)) == .strBuf
         default: return false
     }
