@@ -11,6 +11,8 @@
 # scripts/ and each argument is letters, digits and ._/=:- only, as both go inside PowerShell and bash quotes.
 # The remote checks the clone's HEAD is the sha resolved here, else exit 4 (the branch moved before the bundle was made).
 # Writes tmp/wp1/<sha>.out (tmp/wp1/<sha>.script.out for a script: part): branch, sha, part (on the `filter:` line scripts/selfhost/preflight.sh reads) and the remote command, then the run's output, then `exit <code>`.
+# A test.sh part also copies that record to tmp/wp1/<sha>.<part>.out, so a later part on the same commit (which rewrites <sha>.out)
+# never loses an earlier part's failure (Q1322 on wlt1, 2026-12-06: a failed bayan part's output was overwritten by scripts, then golden).
 # A pass is cached in tmp/wp1/cache/<tree hash>-<part hash>.out (the commit's tree, so an identical tree on another commit hits too): a later
 # run of the same tree and part copies it to tmp/wp1/<sha>.out under a `cached:` line, prints which cached result it used, and does not touch wp1.
 # Exits with the run's code, or 1 when the output lacks scripts/test.sh's `test: all passed` line.
@@ -51,10 +53,13 @@ SHA=$(git rev-parse --verify -q "$BR^{commit}") || { echo "wp1-test: no branch $
 S=${SHA:0:8}; R=C:/home/code/extrode.com/bayan/tmp; OUT=tmp/$H/$SHA.out
 # a script: run keeps its own record, so it never replaces the test.sh record scripts/selfhost/preflight.sh reads
 [ -z "$RUN" ] || OUT=tmp/$H/$SHA.script.out
+# each test.sh part also keeps tmp/<host>/<sha>.<part>.out, which a later part on the same commit never replaces
+PART=$OUT; [ -n "$RUN" ] || PART=tmp/$H/$SHA.$FILT.out
 mkdir -p "tmp/$H/cache"
 TREE=$(git rev-parse "$SHA^{tree}"); CACHE=tmp/$H/cache/$TREE-$(printf '%s' "$KEY" | shasum | cut -c1-16).out
 if [ -f "$CACHE" ]; then
   { echo "cached: $CACHE"; cat "$CACHE"; } > "$OUT"
+  [ "$PART" = "$OUT" ] || cp "$OUT" "$PART"
   echo "wp1-test: tree $TREE with this part already passed; reusing the cached result $CACHE (run for $(sed -n 's/^sha: //p' "$CACHE" | head -1)), $H not run"
   tail -2 "$CACHE"; exit 0
 fi
@@ -84,7 +89,9 @@ perf_off() { rm -f "$HD/$$"; held && return 0; ssh "$H" "powercfg /setactive $ID
 if [ $rc = 0 ] && [ -n "$PERF" ]; then mkdir -p "$HD"; : > "$HD/$$"; trap perf_off EXIT; ssh "$H" "powercfg /setactive $PERF" > /dev/null 2>&1 || true; fi
 [ $rc = 0 ] && { ssh "$H" "$CMD" >> "$OUT" 2>&1; rc=$?; }
 echo "exit $rc" >> "$OUT"
+[ "$PART" = "$OUT" ] || cp "$OUT" "$PART"
 tail -4 "$OUT"
+[ $rc = 0 ] || [ "$PART" = "$OUT" ] || echo "wp1-test: full record $PART"
 [ $rc = 0 ] || exit $rc
 [ -n "$RUN" ] || grep -qx 'test: all passed' "$OUT" || { echo "wp1-test: the run did not report 'test: all passed' ($OUT)"; exit 1; }
 cp "$OUT" "$CACHE"

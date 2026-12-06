@@ -26,6 +26,10 @@ git branch feat/y feat/x; hity=$(CACHE_KEEP=1 w feat/y "$F")
 rm -f "$aux/ssh-args"; CACHE_KEEP=1 w feat/x bayan > /dev/null; [ -f "$aux/ssh-args" ] && other=1 || other=0
 : > "$aux/ssh-out"; none=$(w feat/x "$F"); nout=$(cat "tmp/wp1/$sha.out")
 printf 'test: FAILED golden\n' > "$aux/ssh-out"; echo 1 > "$aux/ssh-rc"; red=$(w feat/x "$F"); rout=$(cat "tmp/wp1/$sha.out"); [ -z "$(ls tmp/wp1/cache)" ] && rednc=1 || rednc=0
+# a later part on the same commit rewrites <sha>.out but leaves the failed part's own <sha>.<part>.out
+printf 'test: all passed\n' > "$aux/ssh-out"; echo 0 > "$aux/ssh-rc"; w feat/x bayan > /dev/null
+grep -qx 'test: FAILED golden' "tmp/wp1/$sha.golden.out" && grep -qx 'test: all passed' "tmp/wp1/$sha.bayan.out" && ! grep -q FAILED "tmp/wp1/$sha.out" && keep=1 || keep=0
+grep -qxF "wp1-test: full record tmp/wp1/$sha.golden.out" <<< "$red" && redpath=1 || redpath=0
 rm "$aux/ssh-args"; touch "$aux/scp-fail"; lost=$(w feat/x "$F"); lout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && noss=1 || noss=0
 usage=$(w feat/x); nobr=$(w feat/none "$F"); quote=$(w feat/x "A'B")
 # WIN_HOST=wlt1 writes only under tmp/wlt1/ and puts zig on PATH first; WIN_THREADS adds --jobs; a bad WIN_THREADS is refused
@@ -103,6 +107,8 @@ grep -qF "reusing the cached result $cres" <<< "$hity" || fail "the same tree on
 [ $rednc = 1 ] || fail "a failed run was cached" "$red"
 has "$none" "wp1-test: the run did not report 'test: all passed' (tmp/wp1/$sha.out)" && has "$none" "rc=1" && [ "$(tail -1 <<< "$nout")" = "exit 0" ] || fail "a run without 'test: all passed' passed" "$none"
 has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote failure did not keep its code" "$red"
+[ $keep = 1 ] || fail "a later part replaced an earlier part's record" "$(ls tmp/wp1)"
+[ $redpath = 1 ] || fail "a failed part did not name its full record" "$red"
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
 has "$usage" "usage: wp1-test.sh <branch> <part>" && has "$usage" "rc=2" || fail "one argument did not print the usage" "$usage"
 has "$nobr" "wp1-test: no branch feat/none" && has "$nobr" "rc=2" || fail "an unknown branch did not fail" "$nobr"
