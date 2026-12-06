@@ -39,7 +39,5 @@
     "StrBufLength",
     "StrBufTake"
   ],
-  "diagnostics": [
-    "BYN2247"
-  ]
+  "diagnostics": []
 }

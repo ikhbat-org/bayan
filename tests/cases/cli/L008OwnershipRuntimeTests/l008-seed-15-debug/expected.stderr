@@ -88,12 +88,6 @@ warning BYN2311: `v15` is never reassigned; declare it with `let`
       │ 140 │             let v15: List<i64>? = fresh(0)
       │     │             +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-15-debug/main.byn:142:27
-
-  142 │             let v16 = v12.take()
-      │                           ^^^^
-
 warning BYN2311: `v17` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-15-debug/main.byn:146:13
 
@@ -121,12 +115,6 @@ warning BYN2248: `v14` always holds a value here, so `is null` is always false
       │
   154 │         print($"{v14 is null}")
       │                  ^^^
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-15-debug/main.byn:155:23
-
-  155 │         let v18 = v14.take()
-      │                       ^^^^
 
 warning BYN2248: `v12` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-15-debug/main.byn:157:18
@@ -476,12 +464,6 @@ warning BYN2311: `v29` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 553 │         let v29 = fresh(6)
       │     │         +++
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-15-debug/main.byn:564:27
-
-  564 │             let v33 = v30.take()
-      │                           ^^^^
 
 warning BYN2311: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-15-debug/main.byn:581:13

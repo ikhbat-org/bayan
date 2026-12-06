@@ -388,12 +388,6 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 583 │         let v11: List<i64>? = fresh(1)
       │     │         +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-8-debug/main.byn:607:19
-
-  607 │     let v20 = v18.take()
-      │                   ^^^^
-
 warning BYN2248: `v17` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-8-debug/main.byn:616:22
 
@@ -1055,12 +1049,6 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1204 │         let v14 = Ledger { items: fresh(5) }
        │      │         +++
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-8-debug/main.byn:1222:27
-
-  1222 │             let v19 = v18.take()
-       │                           ^^^^
 
 warning BYN2311: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-8-debug/main.byn:1224:13

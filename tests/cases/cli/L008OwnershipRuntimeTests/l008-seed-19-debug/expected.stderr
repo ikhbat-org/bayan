@@ -228,12 +228,6 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
       │ 467 │         let v9 = move v8
       │     │         +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-19-debug/main.byn:471:22
-
-  471 │         let v10 = v5.take()
-      │                      ^^^^
-
 warning BYN2248: `v5` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-19-debug/main.byn:476:22
 

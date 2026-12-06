@@ -1038,12 +1038,6 @@ warning BYN2311: `v25` is never reassigned; declare it with `let`
        │ 1053 │             let v25 = move v24
        │      │             +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-5-debug/main.byn:1060:26
-
-  1060 │             let v26 = v5.take()
-       │                          ^^^^
-
 warning BYN2311: `v27` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-5-debug/main.byn:1061:17
 
@@ -1170,12 +1164,6 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1218 │             let v20: List<i64>? = fresh(7)
        │      │             +++
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-5-debug/main.byn:1223:26
-
-  1223 │             let v21 = v7.take()
-       │                          ^^^^
 
 warning BYN2311: `v26` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-5-debug/main.byn:1237:17

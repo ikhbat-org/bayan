@@ -88,12 +88,6 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
       │ 131 │         let v7: List<i64>? = move v0
       │     │         +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-1-debug/main.byn:139:26
-
-  139 │             let v10 = v0.take()
-      │                          ^^^^
-
 warning BYN2311: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:149:13
 
@@ -495,12 +489,6 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 661 │     let v6 = Slot.full(fresh(9))
       │     │     +++
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-1-debug/main.byn:668:17
-
-  668 │     let v8 = v2.take()
-      │                 ^^^^
 
 warning BYN2311: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:684:13

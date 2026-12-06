@@ -425,12 +425,6 @@ warning BYN2248: `v27` always holds a value here, so `is null` is always false
   552 │     print($"{v27 is null}")
       │              ^^^
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-22-debug/main.byn:554:23
-
-  554 │         let v38 = v27.take()
-      │                       ^^^^
-
 warning BYN2311: `v39` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-22-debug/main.byn:555:13
 

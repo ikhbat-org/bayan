@@ -468,12 +468,6 @@ warning BYN2311: `v12` is never reassigned; declare it with `let`
       │ 734 │         let v12 = Ledger { items: fresh(3) }
       │     │         +++
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-11-debug/main.byn:745:23
-
-  745 │         let v18 = v16.take()
-      │                       ^^^^
-
 warning BYN2311: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:750:17
 

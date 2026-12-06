@@ -481,19 +481,17 @@ warning BYN5014: `condition` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["condition"]`, `nouns: ["condition"]` or
         `adjectives: ["condition"]`
 
-warning BYN2247: `take` here is `List<CoveredCall>?.take`, which empties the optional, not
-`List<CoveredCall>.take`
-  --> semantics/calls.byn:666:33
+warning BYN2248: `b.covered.take()` always holds a value here, so the `??` fallback is never used
+  --> semantics/calls.byn:666:23
 
   666 │         var covered = b.covered.take() ?? List<CoveredCall>()
-      │                                 ^^^^
+      │                       ^^^^^^^^^^^^^^^^
 
-warning BYN2247: `take` here is `List<CoveredCall>?.take`, which empties the optional, not
-`List<CoveredCall>.take`
-  --> semantics/calls2.byn:1182:37
+warning BYN2248: `b.covered.take()` always holds a value here, so the `??` fallback is never used
+  --> semantics/calls2.byn:1182:27
 
   1182 │             var covered = b.covered.take() ?? List<CoveredCall>()
-       │                                     ^^^^
+       │                           ^^^^^^^^^^^^^^^^
 
 warning BYN2311: `read` is never reassigned; declare it with `let`
   --> semantics/cli.byn:241:13

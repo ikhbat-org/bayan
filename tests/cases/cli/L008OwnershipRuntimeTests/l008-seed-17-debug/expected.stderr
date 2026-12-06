@@ -1142,12 +1142,6 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
   help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
         the check
 
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-  --> <repo>/tmp/l008/seed-17-debug/main.byn:1214:21
-
-  1214 │         let v2 = v1.take()
-       │                     ^^^^
-
 warning BYN2311: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-17-debug/main.byn:1217:13
 
