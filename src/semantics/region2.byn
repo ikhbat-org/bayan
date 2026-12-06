@@ -2325,9 +2325,24 @@ void checkTaskEscape(ref Regions r, through ref Ctx c) {
         continue if body == -1 || boundKind(body) != .block
         for s in c.bBlocks[boundIndex(body)].statements {
             w.everyIteration[boundKind(s) == .exprStmt ? c.bExprStmts[boundIndex(s)].expr : s] = true
-            var skips = false
+            // A `break` or `continue` skips the rest of this body unless it only leaves a loop or `switch` inside `s`.
+            var nested = List<i64>()
+            var jumps = List<i64>()
             for inner in descendants(in c, for: s) {
-                skips = skips || boundKind(inner) is .breakStmt or .continueStmt
+                let j = boundIndex(inner)
+                switch boundKind(inner) {
+                    case .whileStmt: nested.append(c.bWhiles[j].target)
+                    case .doWhile: nested.append(c.bDoWhiles[j].target)
+                    case .forStmt: nested.append(c.bFors[j].target)
+                    case .switchStmt: nested.append(c.bSwitches[j].target)
+                    case .breakStmt: jumps.append(c.bBreaks[j].target)
+                    case .continueStmt: jumps.append(c.bContinues[j].target)
+                    default: {}
+                }
+            }
+            var skips = false
+            for target in jumps {
+                skips = skips || !t37HasId(in nested, for: target)
             }
             break if skips
         }
