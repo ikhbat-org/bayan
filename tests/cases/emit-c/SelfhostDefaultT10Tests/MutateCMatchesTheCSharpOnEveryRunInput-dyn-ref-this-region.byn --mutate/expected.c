@@ -32,8 +32,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -49,17 +50,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -125,7 +130,7 @@ byn_dyn_main__IThing byn_main__take(bynt_main__Box* p_b) {
 #line 23 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*p_b).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 129 "main.c"
+#line 134 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
@@ -140,19 +145,19 @@ void byn_main__main(void) {
         }
     }
 }
-#line 144 "main.c"
+#line 149 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 5 "dyn-ref-this-region.byn"
     return (*self).n;
 }
-#line 150 "main.c"
+#line 155 "main.c"
 
 byn_dyn_main__IThing byn_main__Box__pick(bynt_main__Box* self) {
 #line 9 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*self).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 156 "main.c"
+#line 161 "main.c"
 
 void byn_main__Box__run(bynt_main__Box* self) {
     bynt_main__S l0_other = {0};
@@ -212,7 +217,7 @@ void byn_main__Box__run(bynt_main__Box* self) {
         }
     }
 }
-#line 216 "main.c"
+#line 221 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
