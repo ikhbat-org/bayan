@@ -327,18 +327,30 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
 }
 
 /// Whether a value of `type` reaches a place the caller can see and the child can write: a mutable `Span<T>` or a
-/// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists and struct fields.
+/// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists, read-only spans, maps, results,
+/// `Owned`, `Untrusted` and struct fields. A kind not listed counts as writable (fail closed).
 bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
     return true if depth > 16
     let i = i64(type & 0xFFFFFFFF)
     var parts = List<Type>()
     switch semantics.kindOf(type) {
-        case .span: return !c.spanTypes[i].readOnly
+        case .primitive or .enumType or .textView or .range or .nullType or .handle: return false
+        case .span:
+            return true if !c.spanTypes[i].readOnly
+            return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
         case .dynRef: return !c.dynRefTypes[i].readOnly
         case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
         case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
         case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)
         case .list: return t68Writable(ref c, for: c.listTypes[i], at: depth + 1)
+        case .owned: return t68Writable(ref c, for: c.ownedTypes[i], at: depth + 1)
+        case .untrusted: return t68Writable(ref c, for: c.untrustedTypes[i], at: depth + 1)
+        case .map:
+            parts.append(c.mapTypes[i].key)
+            parts.append(c.mapTypes[i].value)
+        case .result:
+            parts.append(c.resultTypes[i].value)
+            parts.append(c.resultTypes[i].error)
         case .structType:
             for f in c.structs[i].fields {
                 parts.append(c.fields[f].type)
@@ -347,7 +359,7 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
             for f in c.tupleTypes[i] {
                 parts.append(f.type)
             }
-        default: return false
+        default: return true
     }
     for p in parts {
         return true if t68Writable(ref c, for: p, at: depth + 1)
@@ -486,8 +498,9 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         let name = $"bynh_join_{suffix}_e"
         let outParam = value ? $", {ctype}* out" : ""
         var body = StrBuf()
-        body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) return e;\n")
-        body.append($"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) return e;\n")
+        let zero = value ? $"if (out) *out = ({ctype}){{0}};\n    " : ""
+        body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) {{\n        {zero}return e;\n    }}\n")
+        body.append($"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) {{\n        {zero}return e;\n    }}\n")
         if value {
             body.append("    if (st == 0 && out) *out = k->r;\n")
         }
