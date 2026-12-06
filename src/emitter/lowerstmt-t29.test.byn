@@ -189,7 +189,7 @@ test "lowerstmt t29: statements under coverage and mutation" {
         "(*bynh_at_list_i64(l0_xs, (int64_t)t1, false, byn_file_0, 55)) = byn_add_i64((*bynh_at_list_i64(l0_xs, (int64_t)t1, false, byn_file_0, 55)), t2, byn_file_0, 55);",
     )
     assert text.contains("t6 = bynh_index_map_i64_i64(l0_m, t5, byn_file_0, 61);")
-    assert text.contains("return ((byn_err){ .code = UINT32_C(13) });")
+    assert text.contains("return ((byn_err){ .code = UINT32_C(19) });")
     assert text.contains("t3 = byn_main__Rows__get_count(&t2);")
     assert text.contains("l1_x = byn_main__Rows__get(&t2, t4);")
     assert text.contains("t3 = byn_main__opt(l0_x);")
