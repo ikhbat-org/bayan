@@ -43,6 +43,10 @@ public struct LFiberScope {
     public i64     depth
     public LocalId status
     public string  done
+    /// The index of its `scopeOpen` in `LTree.fibers`, which a kept task marks.
+    public i64     open    = -1
+    /// `policy: .collectAll`.
+    public bool    collect = false
 }
 
 /// `Scope`.
