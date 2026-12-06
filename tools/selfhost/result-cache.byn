@@ -2500,14 +2500,14 @@ string normalized(string path) uses alloc {
 
 /// The call's first path argument (the one a `-1 ENOENT` names and the read calls observe): its index, with
 /// `dirfdIndex` set to the argument that is the directory fd it is relative to (-1 when it is absolute or against the
-/// working directory); -1 when the call names no path.
+/// working directory); -1 when the call names no path. A call added here needs its follow rule in `followsLast`.
 i64 firstPathIndex(string name, to ref i64 dirfdIndex) {
     dirfdIndex = 0
-    if name == "openat" || name == "execveat" || name == "newfstatat" || name == "statx" || name == "faccessat" || name == "faccessat2" || name == "readlinkat" || name == "mkdirat" || name == "unlinkat" || name == "renameat" || name == "renameat2" || name == "linkat" || name == "utimensat" {
+    if name == "openat" || name == "execveat" || name == "newfstatat" || name == "statx" || name == "faccessat" || name == "faccessat2" || name == "readlinkat" || name == "mkdirat" || name == "unlinkat" || name == "renameat" || name == "renameat2" || name == "linkat" {
         return 1
     }
     dirfdIndex = -1
-    if name == "open" || name == "execve" || name == "stat" || name == "lstat" || name == "access" || name == "readlink" || name == "unlink" || name == "rmdir" || name == "mkdir" || name == "rename" || name == "chdir" || name == "link" || name == "statfs" || name == "getxattr" || name == "truncate" {
+    if name == "open" || name == "execve" || name == "stat" || name == "lstat" || name == "access" || name == "readlink" || name == "unlink" || name == "rmdir" || name == "mkdir" || name == "rename" || name == "chdir" || name == "link" {
         return 0
     }
     return -1
@@ -3001,13 +3001,16 @@ bool scratchExcusable(string rel) {
     return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
 }
 
-/// Whether checkout path `rel` starts with a Windows-shaped name (`C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
+/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
 /// to a helper probes it as a relative name off Windows, and an `input` row cannot declare it (`inCheckout` refuses `\`
 /// and `:`, which leave the checkout on Windows). A failed lookup of one the run never makes is excused (020 T13a).
 bool windowsShaped(string rel) uses alloc {
     let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     for segment in rel.parts(by: "/") {
-        return segment.length >= 2 && letters.contains($"{segment[0..1]}") && $"{segment[1..2]}" == ":"
+        for letter in letters {
+            return true if segment.startsWith($"{letter}:")
+        }
+        return false
     }
     return false
 }
@@ -3093,8 +3096,8 @@ bool outTestPath(ref TraceJudge judge, at string path) uses alloc {
 
 /// Whether call `name` follows a final symlink in its first path: an open without O_NOFOLLOW (or O_CREAT with
 /// O_EXCL), an exec, a `chdir`, and the stat family and `access` without AT_SYMLINK_NOFOLLOW (`lstat`, `readlink`,
-/// `unlink`, `mkdir`, `rename` and `link` act on the link itself), `statfs`, `getxattr`, `truncate`, `utimensat` without
-/// AT_SYMLINK_NOFOLLOW and `linkat` with AT_SYMLINK_FOLLOW.
+/// `unlink`, `mkdir`, `rename` and `link` act on the link itself) and `linkat` with AT_SYMLINK_FOLLOW: only the calls
+/// `firstPathIndex` resolves.
 bool followsLast(string name, by List<string> args) {
     if name == "open" || name == "openat" {
         let flagIndex = name == "openat" ? 2 : 1
@@ -3105,15 +3108,11 @@ bool followsLast(string name, by List<string> args) {
         for arg in args { return false if arg.contains("AT_SYMLINK_NOFOLLOW") }
         return true
     }
-    if name == "utimensat" {
-        for arg in args { return false if arg.contains("AT_SYMLINK_NOFOLLOW") }
-        return true
-    }
     if name == "linkat" {
         for arg in args { return true if arg.contains("AT_SYMLINK_FOLLOW") }
         return false
     }
-    return name == "execve" || name == "execveat" || name == "chdir" || name == "statfs" || name == "getxattr" || name == "truncate"
+    return name == "execve" || name == "execveat" || name == "chdir"
 }
 
 /// One complete call of process `pid` (its `<unfinished …>` pair already joined): what it observed. A `-1 ENOENT` is a
@@ -7046,25 +7045,32 @@ test "a RENAME_EXCHANGE swaps the links of both names; a hard link of a symlink 
     assert(h.text.contains("UNDECLARED: golden notes/secret.md read"))
 }
 
-test "only a drive-shaped first segment is Windows-shaped; truncate and utimensat follow a final symlink the tree made (020 T15)" {
+test "only a drive-shaped first segment is Windows-shaped; linkat follows a symlink only with AT_SYMLINK_FOLLOW (020 T15)" {
     let colon = traceFixture("t15-colon", as: "stat(\"foo:bar\", 0x7ffd0) = -1 ENOENT (No such file or directory)\n")
     let c = verifyAt(colon, at: ".")
     print(c.text)
     assert(c.code == 1)
     assert(c.text.contains("UNDECLARED: golden foo:bar missing"))
-    let head = "mkdir(\"tmp/t15t\", 0755) = 0\nsymlink(\"../../notes/nothere.md\", \"tmp/t15t/s\") = 0\n"
-    let truncated = traceFixture("t15-truncate", as: $"{head}truncate(\"tmp/t15t/s\", 0) = -1 ENOENT (No such file or directory)\n")
-    let t = verifyAt(truncated, at: ".")
-    print(t.text)
-    assert(t.code == 1)
-    assert(t.text.contains("UNDECLARED: golden notes/nothere.md missing"))
-    let touched = traceFixture("t15-utimensat", as: $"{head}utimensat(AT_FDCWD, \"tmp/t15t/s\", NULL, 0) = -1 ENOENT (No such file or directory)\n")
-    let f = verifyAt(touched, at: ".")
+    let arabic = traceFixture("t15-arabic", as: "stat(\"\\331\\205\\331\\204/x\", 0x7ffd0) = -1 ENOENT (No such file or directory)\n")
+    let a = verifyAt(arabic, at: ".")
+    print(a.text)
+    assert(a.code == 1)
+    assert(a.text.contains("UNDECLARED: golden"))
+    let quiet = traceFixture("t15-unfiltered", as: "statfs(\"/sys/fs/selinux\", 0x7ffd0) = -1 ENOENT (No such file or directory)\nutimensat(7, \"x\", NULL, 0) = 0\n")
+    let q = verifyAt(quiet, at: ".")
+    print(q.text)
+    assert(!q.text.contains("VOLATILE"))
+    assert(!q.text.contains("UNRESOLVED"))
+    let head = "mkdir(\"tmp/t15l\", 0755) = 0\nsymlink(\"../../notes/secret.md\", \"tmp/t15l/s\") = 0\n"
+    let tail = "openat(AT_FDCWD, \"tmp/t15l/h\", O_RDONLY) = 3\n"
+    let followed = traceFixture("t15-linkat-follow", as: $"{head}linkat(AT_FDCWD, \"tmp/t15l/s\", AT_FDCWD, \"tmp/t15l/h\", AT_SYMLINK_FOLLOW) = 0\n{tail}")
+    let f = verifyAt(followed, at: ".")
     print(f.text)
     assert(f.code == 1)
-    assert(f.text.contains("UNDECLARED: golden notes/nothere.md missing"))
-    let own = traceFixture("t15-utimensat-nofollow", as: $"{head}utimensat(AT_FDCWD, \"tmp/t15t/s\", NULL, AT_SYMLINK_NOFOLLOW) = -1 ENOENT (No such file or directory)\n")
-    let n = verifyAt(own, at: ".")
-    print(n.text)
-    assert(!n.text.contains("nothere"))
+    assert(f.text.contains("UNDECLARED: golden tmp/t15l/h read"))
+    assert(!f.text.contains("notes/secret.md"))
+    let plain = traceFixture("t15-linkat-plain", as: $"{head}linkat(AT_FDCWD, \"tmp/t15l/s\", AT_FDCWD, \"tmp/t15l/h\", 0) = 0\n{tail}")
+    let p = verifyAt(plain, at: ".")
+    print(p.text)
+    assert(p.text.contains("UNDECLARED: golden notes/secret.md read"))
 }
