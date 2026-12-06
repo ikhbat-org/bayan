@@ -126,6 +126,7 @@ one, or written up under *Questions* with the conservative option taken.
   fails. Selectors: diag 1045/1045, typed 18/18, run 422 + 3 pending, \`src/semantics\` 453/453.
 - Not run here: the full \`scripts/test.sh\` (CLI parity, script tests, runtime C tests), Windows, mutation, ddc.
   \`gen-driver-files.sh --check\` will flag \`diagdocs.byn\` (new pages BYN1085, BYN6014; changed BYN3217, BYN6007).
+- DONE 42c7cf1c5
 
 ## Questions
 
