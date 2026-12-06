@@ -124,6 +124,19 @@ git --git-dir="$R/tmp/history-rewrite-t1/trial.git" log --all --format='%ae %ce'
 case "$OUT" in *"push plan (after the real run"*"push --force-with-lease=refs/heads/dev:"*) ;; *) fail "dry run: no push plan: $OUT" ;; esac
 [ "$(state)" = "$S0" ] || fail "--map dry run: the repository changed"
 run --map 'x <y>'; [ "$RC" -eq 2 ] || fail "--map bad email: exit $RC"
+
+# H. an old copy beside its already-rewritten twin (same tree, parent, message, dates; only the identity differs):
+# once mapped they are one commit, so the count drops by exactly that and the rehearsal still passes
+fresh; P=$(git -C "$R" rev-parse side); T=$(git -C "$R" rev-parse 'side^{tree}')
+export GIT_AUTHOR_DATE='2026-11-01T10:00:00+0000' GIT_COMMITTER_DATE='2026-11-01T10:00:00+0000'
+OLD=$(bot git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
+NEW=$(me git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
+unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+git -C "$R" branch backup/old "$OLD"; git -C "$R" branch twin "$NEW"
+run --name t2
+[ "$RC" -eq 0 ] || fail "twin: exit $RC: $OUT"
+case "$OUT" in *"1 commit(s) collapse into an identical twin"*) ;; *) fail "twin: collapse not reported: $OUT" ;; esac
+[ "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse backup/old)" = "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse twin)" ] || fail "twin: the copies did not become one commit"
 run --name 'A/B'; [ "$RC" -eq 2 ] || fail "--name bad tag: exit $RC"
 
 # C. one flag only: exit 2; an existing backup: exit 1
