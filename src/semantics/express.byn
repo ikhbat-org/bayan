@@ -223,6 +223,7 @@ BExpr convert(
                 at: span,
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
+            endNarrowing(ref b, through: ref c, for: value, at: span, by: "borrowed as a writable `dyn ref` here")
         }
         if kind is .listToSpan or .arrayToSpan
                 && kindOf(target) == .span
