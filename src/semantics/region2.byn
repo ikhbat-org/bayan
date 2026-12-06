@@ -1979,6 +1979,8 @@ const spawnBorrowHelp: string = "finish with the task first by ending its `scope
 /// dies before the scope ends cannot be borrowed (BYN3002). The borrow lasts to the end of the scope, or to a `join()`
 /// that surely runs (`spawnJoinEnd`; a spawn in a loop keeps the scope end).
 void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
+    // The fiber rules this pass reports: a channel item that holds a reference (R9) needs no `scope` around it.
+    checkChannelItems(ref r, through: ref c)
     return if c.scopeBodies.length == 0
     checkTaskEscape(ref r, through: ref c)
     let nodes = descendants(in c, for: c.functions[r.fn].body)
@@ -2316,4 +2318,66 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
         }
     }
     return end
+}
+
+/// Spec 027 R9, §9.4 rule 8: whether a channel item of type `t` holds a reference: a borrow (`isBorrow`), or one in a
+/// field, variant, element or `Untrusted` value.
+bool itemHoldsBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
+    return true if isBorrow(ref c, by: t)
+    let i = typeIndex(t)
+    var parts = List<Type>()
+    switch kindOf(t) {
+        case .untrusted: parts.append(c.untrustedTypes[i])
+        case .optional: parts.append(c.optionalTypes[i])
+        case .array: parts.append(c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        case .structType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .unionType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
+        default: return false
+    }
+    for p in parts {
+        return true if itemHoldsBorrow(ref c, for: p, by: ref seen)
+    }
+    return false
+}
+
+/// BYN3217 at each `Channel<T>.open` whose `T` holds a reference: phase 1 sends no borrow to another fiber, which may
+/// outlive what it points into (R9; phase 2's `ISendable` replaces the rule).
+void checkChannelItems(ref Regions r, through ref Ctx c) {
+    for node in descendants(in c, for: c.functions[r.fn].body) {
+        continue if boundKind(node) != .call
+        let fn = c.bCalls[boundIndex(node)].function
+        continue if c.functions[fn].builtin != .channelOpen
+        let ends = c.functions[fn].returnType
+        continue if kindOf(ends) != .tuple || c.tupleTypes[typeIndex(ends)].length == 0
+        let sender = c.tupleTypes[typeIndex(ends)][0].type
+        continue if kindOf(sender) != .handle
+        let item = c.handleTypes[typeIndex(sender)].item
+        var seen = List<Type>()
+        continue if !itemHoldsBorrow(ref c, for: item, by: ref seen)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .borrowCrossesFiber,
+            at: nodeSpan(in c, for: node),
+            by: (typeDisplay(ref c, by: item), "", "", "", ""),
+            label: "the item holds a reference",
+            help: "send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what it points into",
+        )
+    }
 }
