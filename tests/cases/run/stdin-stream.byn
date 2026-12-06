@@ -1,0 +1,17 @@
+// Spec 027 T165: stdin streamed through `main` in reads of at most 64 KiB into one stack buffer, then the byte count.
+// The `bound: ` block "stdin streamed through main" in src/driver/bounds.byn pipes 100 MB through this program and
+// checks its peak resident set. (The chunk read of T162, `read(to: Untrusted<Span<u8>>)`, replaces `read(to:)` here
+// once it binds.)
+void main() {
+    let buffer = stackalloc u8[65536]
+    var total: i64 = 0
+    while true {
+        let n = Io.stdin.read(to: buffer) catch {
+            print("read failed")
+            return
+        }
+        if n == 0 { break }
+        total += n
+    }
+    print($"{total} bytes")
+}
