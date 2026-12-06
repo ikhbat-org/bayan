@@ -180,6 +180,12 @@ case "$OUT" in *"left out: main was not moved by the run"*) ;; *) fail "not move
 case "$OUT" in *"left out: refs/tags/v0.2.0 was not moved by the run"*) ;; *) fail "not moved: tag not left out: $OUT" ;; esac
 grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} .* dev$' <<<"$OUT" || fail "not moved: dev push line wrong: $OUT"
 
+# L. main checked out in a worktree: its push is its own line, after its reset line; the protected line has dev and the tag
+fresh; git -C "$R" worktree add -q "$FX/wtmain" main; run --name t6
+[ "$RC" -eq 0 ] || fail "main in worktree: exit $RC: $OUT"
+grep -qE "^  after the reset line for main succeeds: GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/main:[0-9a-f]{40} .* refs/heads/main$" <<<"$OUT" || fail "main in worktree: no own push line: $OUT"
+grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push .* dev refs/tags/v0.2.0$' <<<"$OUT" || fail "main in worktree: protected line wrong: $OUT"
+
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
 GIT_ALLOW_PROTECTED=1 run --execute; [ "$RC" -eq 2 ] || fail "--execute alone: exit $RC"
