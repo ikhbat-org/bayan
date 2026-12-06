@@ -17,9 +17,9 @@
 # Both modes work under tmp/history-rewrite-<tag>/: mirror the repository to trial.git, rewrite the mirror,
 # verify it (check-authors clean on every branch and tag, no commit pruned, the count dropping only by identity-only twins, same trees for dev, main and
 # every tag), clone it non-bare to clone/ and there rewrite old SHAs cited in dev's tracked .md files as one
-# commit on chore/history-sha-refs-1114 merged --no-ff into dev. The dry run changes nothing outside tmp/.
+# commit on chore/history-sha-refs-<tag> merged --no-ff into dev. The dry run changes nothing outside tmp/.
 # The real run (both flags) first mirrors the repository to --backup (default
-# ~/Developer/backups/bayan-pre-rewrite-2026-11-14.git; refuses if it exists), then fetches the rewritten
+# ~/Developer/backups/bayan-pre-rewrite-<tag>.git, 2026-11-14 for tag 1114; refuses if it exists), then fetches the rewritten
 # objects and moves, by compare-and-swap (a ref moved since the mirror is skipped), each rewritten branch not
 # checked out in any worktree and every tag, maps refs/review/reviewed and review.reviewedthrough, and prints
 # a guarded reset --keep per checked-out branch, the push commands (--force-with-lease) and the undo, which covers
@@ -74,7 +74,7 @@ mkdir -p "$WORK"
 ME="$(git log -1 --format='%an <%ae>' --author=syed@beparey.com dev)"
 [ -n "$ME" ] || { say "refuse: no commit by the user on dev to take the identity from"; exit 1; }
 # email-only lines: `Proper Name <proper> <old>` maps every commit with that email, whatever its name
-: > "$MAILMAP"; for e in $MAPS; do printf '%s <%s>\n' "$ME" "$e" >> "$MAILMAP"; done
+: > "$MAILMAP"; set -f; for e in $MAPS; do printf '%s <%s>\n' "$ME" "$e" >> "$MAILMAP"; done; set +f
 say "map to $ME:$MAPS"
 # drops each message line check-authors.sh's msg_re matches, then trailing blank lines
 CALLBACK='
