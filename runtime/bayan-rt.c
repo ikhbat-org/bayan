@@ -6022,6 +6022,8 @@ struct byn_child {
     bool eof[3]; /* the combined read saw the end of stdout (1) or stderr (2) */
     int next; /* the stream the combined read tries first, 1 or 2, alternating */
     bool reaped; /* the event loop reaped it (POSIX): its pid may name another process now, so nothing signals it */
+    char* program; /* the program as given, NUL-terminated, for the fatal-signal notice (T167); NULL if it had a NUL */
+    int64_t program_len;
 #ifdef _WIN32
     HANDLE process;
     HANDLE job;
@@ -6207,12 +6209,18 @@ uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, co
     if (!c) byn_panic("out of memory", NULL, 0);
     c->sched = sched;
     c->next = BYN_CHILD_STDOUT;
+    c->program = malloc((size_t)program.len + 1);
+    if (!c->program) byn_panic("out of memory", NULL, 0);
+    memcpy(c->program, program.ptr, (size_t)program.len);
+    c->program[program.len] = 0;
+    c->program_len = program.len;
 #ifndef _WIN32
     byn_loop_sigchld_on();
     byn_child_fatal_on();
 #endif
     err = byn_child_spawn(&a, c);
     if (err != 0) {
+        free(c->program);
         free(c);
         return err;
     }
@@ -6289,6 +6297,7 @@ static void byn_child_free(byn_child* c) {
         CloseHandle(c->job);
     }
 #endif
+    free(c->program);
     free(c);
 }
 
@@ -6367,12 +6376,109 @@ bool byn_child_signal_sent(int sig, int si_code) {
     return sig == SIGTERM || si_code == SI_USER || si_code == SI_QUEUE;
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list) and raise. */
+/* How long the handler waits for the children to exit before it lists those still running (T167), in steps of 5 ms.
+ * Measured on Linux x86-64 (2026-12-06), from the signal to the reaped exit, 10-20 runs each: sleep 0.5 ms, cat
+ * 0.1 ms, perl 2.6 ms, node 6.3 ms, ffmpeg (testsrc to null) 17 ms, python3 25 ms on SIGINT (KeyboardInterrupt) and
+ * 1.3 ms on SIGTERM; 100 ms is four times the slowest, and P3's bound for a canceled child. Settable for tests. */
+static int64_t byn_child_notice_wait_ms = 100;
+
+void byn_child_set_notice_wait(int64_t ms) {
+    byn_child_notice_wait_ms = ms < 0 ? 100 : ms;
+}
+
+/* write(2) of the whole of p to stderr, retried on EINTR; an error ends it (the process is ending anyway). */
+static void byn_signal_write(const char* p, size_t n) {
+    while (n > 0) {
+        ssize_t w = write(2, p, n);
+        if (w < 0 && errno == EINTR) continue;
+        if (w <= 0) return;
+        p += w;
+        n -= (size_t)w;
+    }
+}
+
+static void byn_signal_write_str(const char* p) {
+    size_t n = 0;
+    while (p[n]) n++;
+    byn_signal_write(p, n);
+}
+
+static void byn_signal_write_int(long long v) {
+    char b[24];
+    int i = (int)sizeof b;
+    bool neg = v < 0;
+    unsigned long long u = neg ? 0ULL - (unsigned long long)v : (unsigned long long)v;
+    do b[--i] = (char)('0' + u % 10);
+    while ((u /= 10) && i > 1);
+    if (neg) b[--i] = '-';
+    byn_signal_write(b + i, sizeof b - (size_t)i);
+}
+
+/* " <pid>" for each child still running. */
+static void byn_signal_write_pids(void) {
+    for (byn_child* c = byn_children_live; c; c = c->live_next)
+        if (!c->reaped) {
+            byn_signal_write(" ", 1);
+            byn_signal_write_int(c->pid);
+        }
+}
+
+/* Waits at most byn_child_notice_wait_ms for the live children to exit (waitpid WNOHANG, poll(2) between looks; a
+ * child found gone is marked reaped), then writes one stderr line per child still running and the commands that stop
+ * them. Nothing when none is left. Only async-signal-safe calls. */
+static void byn_child_notice(int sig) {
+    int64_t left = 0;
+    for (int64_t waited = 0;; waited += 5) {
+        left = 0;
+        for (byn_child* c = byn_children_live; c; c = c->live_next) {
+            if (c->reaped) continue;
+            int status;
+            pid_t r;
+            while ((r = waitpid((pid_t)c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r == (pid_t)c->pid || (r < 0 && errno == ECHILD)) c->reaped = true;
+            else left++;
+        }
+        if (left == 0 || waited >= byn_child_notice_wait_ms) break;
+        (void)poll(NULL, 0, 5);
+    }
+    if (left == 0) return;
+    const char* name = sig == SIGINT ? "SIGINT" : sig == SIGTERM ? "SIGTERM" : sig == SIGHUP ? "SIGHUP" : "SIGQUIT";
+    for (byn_child* c = byn_children_live; c; c = c->live_next) {
+        if (c->reaped) continue;
+        byn_signal_write_str("child process ");
+        byn_signal_write_int(c->pid);
+        if (c->program && c->program_len > 0) {
+            byn_signal_write(" (", 2);
+            byn_signal_write(c->program, (size_t)c->program_len);
+            byn_signal_write(")", 1);
+        }
+        byn_signal_write_str(" is still running after ");
+        byn_signal_write_str(name);
+        byn_signal_write("\n", 1);
+    }
+    byn_signal_write_str(left == 1 ? "stop it: kill" : "stop them: kill");
+    byn_signal_write_pids();
+    byn_signal_write_str(left == 1 ? "\nforce it: kill -9" : "\nforce them: kill -9");
+    byn_signal_write_pids();
+    byn_signal_write("\n", 1);
+    pid_t group = getpgrp();
+    if (group == getpid()) {
+        /* This process led its group, so the group is it, its children and what they started. */
+        byn_signal_write_str("with what they started: kill -- -");
+        byn_signal_write_int(group);
+        byn_signal_write("\n", 1);
+    }
+}
+
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write and raise. */
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
+    int e = errno;
     if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER))
         for (byn_child* c = byn_children_live; c; c = c->live_next)
             if (!c->reaped) kill((pid_t)c->pid, sig);
+    byn_child_notice(sig);
+    errno = e;
     raise(sig);
 }
 
@@ -6491,7 +6597,7 @@ static uint32_t byn_line_read(byn_bytes* ahead, const bool* eof, int64_t max, by
             byn_bytes_consume(ahead, taken); /* an invalid line is consumed too: the next read starts at the next line */
             return valid ? 0 : BYN_IO_INVALID_UTF8;
         }
-        uint32_t st = fill(ctx, span - ahead->len);
+        uint32_t st = (*fill)(ctx, span - ahead->len);
         if (st) return st;
     }
 }

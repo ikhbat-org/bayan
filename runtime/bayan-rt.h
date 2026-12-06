@@ -838,6 +838,10 @@ void byn_kill_all_children(void);
 /* Whether the handler forwards sig with this si_code: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when sent by
  * kill(2) or sigqueue(3), not by the terminal. */
 bool byn_child_signal_sent(int sig, int si_code);
+/* After forwarding, the handler waits at most this long (default 100 ms; < 0 restores it) for the children to exit,
+ * then writes one stderr line per child still running, `kill <pids>`, `kill -9 <pids>`, and `kill -- -<pgid>` when this
+ * process leads its group (T167). For tests. */
+void byn_child_set_notice_wait(int64_t ms);
 #endif
 /* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
  * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
