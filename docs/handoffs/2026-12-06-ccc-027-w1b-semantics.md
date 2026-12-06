@@ -107,6 +107,11 @@ one, or written up under *Questions* with the conservative option taken.
   page rewritten; case `diag/channel-borrowed-item` (span, `Untrusted<ReadOnlySpan<u8>>`, tuple; string and list
   clean). Break test: call removed -> case fails. Selectors: diag 1042/1042, typed 18/18, run 422 + 3 pending,
   `src/semantics` 453/453.
+- T159 half done (559baab0c and the next commit): `CancelSource` added to `isUniqueHandle` (conversions.byn), so
+  `let s2 = src` reports BYN2780 (`diag/cancel-source-copied`); `scope(cancel: src)` is not a copy. The
+  `builtins-027.test.byn` assertion `!t9IsUnique(cancelSource)` flipped. **Blocked:** `src.share()` does not exist
+  and needs `builtins.byn` (session C), Q-W1B-7; left unticked. Break test: kind removed -> case fails. Selectors:
+  diag 1043/1043, typed 18/18, run 422 + 3 pending, parse 935/935, `src/semantics` 453/453.
 
 ## Questions
 
@@ -128,3 +133,8 @@ one, or written up under *Questions* with the conservative option taken.
   `isBorrow`, though region analysis (`mayBorrow`) treats them as possibly arena-backed; R2 has the runtime keep a
   child's sent values out of its arena (T68). Checked only at `Channel<T>.open`, where `T` is fixed; a
   `Sender<Span<u8>>` parameter alone is not reported (no channel can produce one).
+- **Q-W1B-7 (T159, needs `builtins.byn`).** `CancelSource.share()` is missing: `t9Member`'s `.cancelSource` case
+  (builtins.byn:878) needs `case "share": return T9Member { kind: .cancelSourceShare, returns:
+  builtinType(.cancelSource) }` (read-only `this`), a `cancelSourceShare` in `BuiltinFunction` (symbols.byn), and the
+  emitter's lowering (T81, atomic count). With it, add `let s3 = src.share()` to `diag/cancel-source-copied` (no
+  report) and tick T159.
