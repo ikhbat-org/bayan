@@ -8,6 +8,9 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.sh:10`: placeholder match is case-sensitive and only `example.(com|org|net)`; `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com`, `x@example.co.uk` pass. Lower-case the email before matching and widen to any `example.*` / subdomain.
+- 2026-12-06 review-hist-1206 loop 2 LOW `scripts/move/2026-11-14-history-rewrite.sh` push_plan: "left out: origin/X has commits the local X lacks" also prints for branches the rewrite did not touch and whose origin commits are clean (a teammate's unpulled push), so the ones that need attention are easy to miss; list them apart, or only when the origin-only commits carry a mapped identity.
+- 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.test.sh:47-54`: the committer loop checks only the exit code, not that the committer is named in the output; no cases for `.test`, `.localdomain`, `@example.net`, empty `<>`.
 - 2026-12-03 spec 029 T2b deferred (review b321b73d3..96ae30898, LOW): the package registry must refuse the name `bayan` (R2, N1 gate), but no registry or publish check exists yet (package tooling is spec 023 item 22; hosting is the owner's). Fixing task: 029 T2b, once a registry publish check exists.
 - 2026-12-03 review cap LOW 029-tasks.md:41: T7's "in-process loop on wp1 (Windows)" check must run native Windows (wlt1 or wp1 outside WSL), with paths normalized before comparing. Fixing task: 029 T7.
 - 2026-12-04 rv-029-wp1 item 5 (recorded, out of scope): parent-death cleanup at `src/driver/test.byn:1090/:1119` and the temp dir left after an interrupt belong to the R6 interrupt task. Fixing task: 029 T9.
