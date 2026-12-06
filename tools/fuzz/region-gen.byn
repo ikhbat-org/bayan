@@ -241,8 +241,12 @@ struct TFunc {
 }
 
 /// The fixed top-level declarations task functions use, printed only when used: name, then text (`@` the suffix).
-// Sources (spec 027 cases): `work`/`TBox` task-escape-forms.byn; `bump`/`add` spawn-borrow-ends-at-join.byn; `peek`
-// and `peekList` are plain `ref` helpers taking a task by value (`Task<i64> t` parameter: effect-concurrency-ops.byn).
+// Sources: `work` task-escape-forms.byn:3; `TBox` (`Box` there) task-escape-forms.byn:5-7; `bump`
+// spawn-borrow-ends-at-join.byn:3, `add` :7. `peek`/`peekList` (refnoise only) are in no one case; one per part,
+// compiled together in test "peek helpers": `ref i64` spawn-borrow-ends-at-join.byn:3; `ref List<i64> xs`
+// region-alias-this-field.byn:1; a labelled `by` parameter region-fixpoint-summary.byn:1; a `Task<i64> t` parameter
+// joined in the body effect-concurrency-ops.byn:10-11; `i64(...)` uptime-unwrap.byn:3; `.append(`
+// become-move-payload.byn:9; `spawn` as an operand task-escape-forms.byn:11.
 const tDeclNames = "TBox,work,bump,add,peek,peekList"
 
 string tDeclText(string name) {
@@ -2675,4 +2679,11 @@ test "return panic in a task function: generated panicret forms check with only 
     assert inside.length > 0 && otherCodes(inside, as: "panicret-inside") == ""
     let outside = relatedSampleWith("panicret", for: "{\n    if b {\n        return panic(\"x\")")
     assert outside.length > 0 && otherCodes(outside, as: "panicret-outside") == ""
+}
+
+test "peek helpers: generated refnoise peek and peekList forms check with only region codes" {
+    let one = relatedSampleWith("refnoise", for: "(ref i64 n, by Task<i32> t) {\n    n += i64(t.join())")
+    assert one.length > 0 && otherCodes(one, as: "refnoise-peek") == ""
+    let list = relatedSampleWith("refnoise", for: "(ref List<i64> xs, by Task<i32> t) {\n    xs.append(i64(t.join()))")
+    assert list.length > 0 && otherCodes(list, as: "refnoise-peeklist") == ""
 }
