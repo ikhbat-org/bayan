@@ -2573,6 +2573,16 @@ test "relation rebind" {
     assert relatedTask(ref h, by: "rebind") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1: Task<i32>? = spawn work(3)\n        switch move t1 {\n            case { } x2:\n                o0 = move x2\n            case null:\n                print(\"none\")\n        }\n    }\n}\n"
 }
 
+test "relation rebind binds only through switch move" {
+    for sink in [xReturn, xAssign] {
+        for opt in [false, true] {
+            var g = taskModel(sink, opt: opt, keep: false)
+            let t = relatedTask(ref g, by: "rebind")
+            assert t.contains("switch move t") && !t.contains(" is { } ") && !t.contains("for ")
+        }
+    }
+}
+
 test "relation refnoise" {
     var g = taskModel(xAssign, opt: false, keep: false)
     assert relatedTask(ref g, by: "refnoise") == "void scopeA(bool b) {\n    var n2: i64 = 0\n    var o0: Task<i32>? = null\n    scope {\n        let t1 = spawn work(3)\n        peek(ref n2, by: spawn work(7))\n        o0 = move t1\n    }\n}\n"

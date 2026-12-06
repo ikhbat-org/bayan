@@ -37,9 +37,9 @@
 const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
 // Step 5 (`--tasks`): relations over region-gen's task functions; `all` includes them only with `--tasks`.
 const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
-// The codes a `--tasks` case may give (src/semantics/codes.byn), and BYN2780/BYN2783 (escaping an `is { } x` or `for x`
-// borrow); a reduced divergence gives no other error.
-const allowedCodes = "BYN2780,BYN2783,BYN3002,BYN3003,BYN3004,BYN3005,BYN3006,BYN3217,BYN3220"
+// The codes a `--tasks` case may give (src/semantics/codes.byn); a reduced divergence gives no other error. No relation
+// escapes an `is { } x` or `for x` borrow (rebind binds only through `switch move`), so BYN2780/BYN2783 are not here.
+const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3006,BYN3217,BYN3220"
 
 /// One top-level declaration of a module: its first line, its case and its canonical function name.
 struct Mark {
@@ -179,8 +179,8 @@ string onlyCodes(string set, for string codes) uses alloc {
 string guardedCodes(string name) => name == "panicret" ? "BYN3003" : "BYN3002,BYN3003"
 
 /// Whether `got` (the relation's form) keeps relation `name`'s promise about `want` (the generated form).
-// Step 5: nullguard and loopwrap keep the escape on some path, so every `orig` entry (got >= expected); rebind is
-// exact; chanwrap keeps every rejecting function rejected; refnoise, innerscope and panicret add no BYN3002/BYN3003
+// Step 5: nullguard and loopwrap keep the escape on some path, so every `orig` entry (got >= expected); rebind (the
+// task taken through an owning `switch move` arm binding) is exact; chanwrap keeps every rejecting function rejected; refnoise, innerscope and panicret add no BYN3002/BYN3003
 // (panicret: no BYN3003) entry.
 bool holdsFor(string name, by string got, from string want) uses alloc {
     if name == "dead" || name == "postread" || name == "nullguard" || name == "loopwrap" { return covers(got, for: want) }
@@ -924,6 +924,7 @@ test "task relation checks" {
     assert expectText("chanwrap", from: "a:BYN3002") == "rejects-in[a:BYN3002]"
     assert expectText("panicret", from: "a:BYN3002") == "no-new-BYN3003[a:BYN3002]"
     assert onlyCodes("a:BYN3002,a:BYN3004,b:BYN3003", for: "BYN3002,BYN3003") == "a:BYN3002,b:BYN3003"
+    assert holdsCode("BYN3003") && !holdsCode("BYN2780") && !holdsCode("BYN2783")
 }
 
 test "divergence class: codes lost and gained, function names dropped" {
