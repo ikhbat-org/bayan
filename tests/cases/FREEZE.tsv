@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1041
+cases	diag	1042
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14250,6 +14250,7 @@ file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
+file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
