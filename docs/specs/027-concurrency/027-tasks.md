@@ -239,14 +239,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T61 Scope exits — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-return-cancels.{byn,stdout}` (new)
   — covers: R2 — done when: a `return` from a scope with two running children cancels both and they have ended
   before the function returns — after: T56
-- [ ] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
+- [x] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
   when: `break`, `continue` and `try` each cancel and wait — after: T61
-- [ ] T63 `limit:` — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-limit.{byn,stdout}` (new) — covers:
+- [x] T63 `limit:` — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-limit.{byn,stdout}` (new) — covers:
   R4 — done when: at most 4 of 1,000 direct children alive (running or parked) under `limit: 4`, with the children
   overlapping as the plan's `scope-limit` row says (each `Fiber.yieldNow()` while counted, atomic counters or one
   worker, a latch with a timeout until 4 are alive, then `peak == 4`); `spawn` at the cap parks and checks cancel —
   after: T56
-- [ ] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
+- [x] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
   (new) — covers: R4 — done when: a runtime `limit:` of 0 traps — after: T63
 - [ ] T65 Cancel cleanups — files: `src/emitter/lctx.byn` (`LCleanup`, line 28), `src/emitter/lowerstmt.byn` (lines
   113–119) — covers: R6, R8, D3 — done when: cancel runs `defer`, bare `defer failing` and `defer canceling` in reverse
