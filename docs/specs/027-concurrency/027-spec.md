@@ -210,7 +210,7 @@ from the functional tests. Rein IDE rows, each an end-to-end test through the re
   when one fiber reads its stdout line by line, another its stderr and a third writes its stdin, then the first
   line arrives before the child exits, nothing deadlocks, and the exit code is returned.
 - P3 Given a request fiber that owns a running child, when its `CancelSource` is canceled, then its
-  `defer canceling` runs, the child's process tree is gone within 100 ms, and no other fiber is affected.
+  `defer canceling` runs, the child is gone within 100 ms (Q1311 (a): the child alone, not its process tree), and no other fiber is affected.
 - P4 Given the P1 program, when it runs under `bayan run`, then it behaves the same with one worker.
 - P5 (phase 2) Given a diff of two 10 MB files in `scope(workers: .compute)`, when pings arrive during it, then
   replies arrive while the diff runs; the benchmark's median is at most 10 ms.
