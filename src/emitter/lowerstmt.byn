@@ -72,7 +72,7 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             }
         case .exprStmt:
             if t56IsSpawnCall(in c, through: in l, for: c.bExprStmts[i].expr) {
-                t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
+                let _ = t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
                 return
             }
             let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
@@ -122,10 +122,12 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let body = captureGuard(ref c, through: ref l, for: c.bDefers[i].body)
             l.scopes[l.scopes.length - 1].cleanups.append(.deferCleanup(body))
         case .errdeferStmt:
-            // `defer canceling` (027 T43) has no lowering until cancellation lands: its body never runs.
-            if !c.cancelErrdefers.contains(i) {
+            let body = captureGuard(ref c, through: ref l, for: c.bErrdefers[i].body)
+            // `defer canceling` (027 T43, T65) runs only on a cancel unwind.
+            if c.cancelErrdefers.contains(i) {
+                l.scopes[l.scopes.length - 1].cleanups.append(.cancelCleanup(body))
+            } else {
                 let error = c.bErrdefers[i].error
-                let body = captureGuard(ref c, through: ref l, for: c.bErrdefers[i].body)
                 l.scopes[l.scopes.length - 1].cleanups.append(.errdeferCleanup(error, body))
             }
         case .panicDefer:

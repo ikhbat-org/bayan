@@ -22,6 +22,15 @@ bool t56IsSpawnCall(in Ctx c, through in LCtx l, for BExpr e) {
     return c.spawnCalls.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: e).start))
 }
 
+/// Whether the conversion `e` is a kept task: a `.identity` conversion of a spawned call to `Task<T>`.
+bool t56IsTaskSpawn(in Ctx c, through in LCtx l, for BExpr e) {
+    let i = i64(e & 0xFFFFFFFF)
+    let operand = c.bConversions[i].operand
+    let type = c.bConversions[i].type
+    return false if !t56IsSpawnCall(in c, through: in l, for: operand)
+    return semantics.kindOf(type) == .handle && c.handleTypes[i64(type & 0xFFFFFFFF)].kind == .task
+}
+
 /// Whether block `s` is the body of a `scope`, in the function being lowered.
 bool t56IsScopeBody(in Ctx c, through in LCtx l, for BStmt s) {
     return false if c.scopeBodies.length == 0
@@ -50,6 +59,7 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
     let skip = newLabel(ref l, for: "not_canceled")
     t3GotoIfNot(ref c, through: ref l, at: span, for: condition, to: skip)
     l.unwinding += 1
+    l.canceling = true
     if l.fiberScopes.length > 0 {
         let inner = l.fiberScopes[l.fiberScopes.length - 1]
         emitCleanups(ref c, through: ref l, at: inner.depth, for: -1)
@@ -70,6 +80,7 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
         }
         emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
     }
+    l.canceling = false
     l.unwinding -= 1
     t3Label(ref l, at: span, for: skip)
 }
@@ -88,12 +99,28 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let slot = l.scopeSlots
     l.scopeSlots += 1
     let status = newTemp(ref c, through: ref l, for: semantics.prim(.u32))
-    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot }))
+    var limit: BExpr = -1
+    var collect = false
+    let key = t56Key(c.functions[l.fn].file, at: span.start)
+    if c.scopeOptions.contains(key) {
+        collect = c.scopeOptions[key].collectAll
+        let bound = c.scopeOptions[key].limit
+        if bound != -1 {
+            limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: bound))
+        }
+    }
+    let open = l.tree.fibers.length
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot, value: limit }),
+    )
     var exit = LScope {}
     exit.cleanups.append(.exitScope(span, slot))
     l.scopes.append(move exit)
     let done = newLabel(ref l, for: "scope_done")
-    l.fiberScopes.append(LFiberScope { slot: slot, depth: l.scopes.length, status: status, done: done })
+    l.fiberScopes.append(
+        LFiberScope { slot: slot, depth: l.scopes.length, status: status, done: done, open: open, collect: collect },
+    )
     l.scopes.append(LScope {})
     let statements = copyStmts(in c.bBlocks[i64(s & 0xFFFFFFFF)].statements)
     for inner in statements {
@@ -132,8 +159,9 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
 }
 
 /// T56 `spawn f(…)`: the arguments are evaluated in the parent, then the child is spawned into the innermost `scope`
-/// of the function; a pending cancel (nothing spawned) is a cancel point.
-void t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call) uses alloc {
+/// of the function; a pending cancel (nothing spawned) is a cancel point. A kept task (`keep`) is a local holding the
+/// task's handle, which `join()` reads; it is returned, else -1.
+BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep = -1) uses alloc {
     let i = i64(call & 0xFFFFFFFF)
     let span = c.bCalls[i].span
     let fn = c.bCalls[i].function
@@ -146,11 +174,20 @@ void t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call) uses alloc {
         panic($"cannot lower `spawn` of `{c.functions[fn].name}`, which is not a plain function")
     }
     let lowered = lowerCallParts(ref c, through: ref l, for: call)
-    return if lowered == -1
+    return -1 if lowered == -1
     let inner = l.fiberScopes[l.fiberScopes.length - 1]
+    var task: LocalId = -1
+    if keep != -1 {
+        task = newTemp(ref c, through: ref l, for: keep)
+        l.tree.fibers[inner.open].tasks = true
+    }
     emit(
         ref l,
-        for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .spawn, slot: inner.slot, call: lowered }),
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: T55LFiber { span: span, op: .spawn, slot: inner.slot, call: lowered, task: task, collect: inner.collect },
+        ),
     )
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
+    return task == -1 ? -1 : localExpr(ref c, at: span, for: task)
 }

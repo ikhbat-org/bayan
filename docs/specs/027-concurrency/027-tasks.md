@@ -224,14 +224,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   including `Fiber.checkCanceled()`, and indirect calls whose function type has `suspend`), which propagate the
   status; there is no `mayCancel` bit (owner, 2026-12-04, L15; the ccc T55 built with `mayCancel` was reworked to this
   in 09db777a76); no `catch` takes it; `run/cancel-inferred-suspend` (T67) exercises it — after: T54
-- [ ] T56 Lower `scope`, `spawn`, `join` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` — covers:
+- [x] T56 Lower `scope`, `spawn`, `join` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` — covers:
   R2, R3 — done when: `run/scope-join-string`, `run/scope-first-failure`, `run/scope-collectall`,
   `run/scope-collectall-error-set`, `run/scope-task-dropped` (T57–T60) pass — after: T55
-- [ ] T57 `join` case — files: `tests/cases/run/scope-join-string.{byn,stdout}` (new) — covers: R3 — done when: the
+- [x] T57 `join` case — files: `tests/cases/run/scope-join-string.{byn,stdout}` (new) — covers: R3 — done when: the
   parent reads the child's `string` intact — after: T56
 - [x] T58 First-failure case — files: `tests/cases/run/scope-first-failure.{byn,stdout}` (new) — covers: R2, R3 —
   done when: the siblings are canceled and the scope fails — after: T56
-- [ ] T59 `.collectAll` cases — files: `tests/cases/run/scope-collectall.{byn,stdout}` (new),
+- [x] T59 `.collectAll` cases — files: `tests/cases/run/scope-collectall.{byn,stdout}` (new),
   `tests/cases/run/scope-collectall-error-set.{byn,stdout}` (new) — covers: R3 — done when: two of three finish and
   each `join()` returns its own result; the failure reaches only its `join()` — after: T56
 - [x] T60 Dropped task case — files: `tests/cases/run/scope-task-dropped.{byn,stdout}` (new) — covers: R3 — done
@@ -239,33 +239,33 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T61 Scope exits — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-return-cancels.{byn,stdout}` (new)
   — covers: R2 — done when: a `return` from a scope with two running children cancels both and they have ended
   before the function returns — after: T56
-- [ ] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
+- [x] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
   when: `break`, `continue` and `try` each cancel and wait — after: T61
-- [ ] T63 `limit:` — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-limit.{byn,stdout}` (new) — covers:
+- [x] T63 `limit:` — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-limit.{byn,stdout}` (new) — covers:
   R4 — done when: at most 4 of 1,000 direct children alive (running or parked) under `limit: 4`, with the children
   overlapping as the plan's `scope-limit` row says (each `Fiber.yieldNow()` while counted, atomic counters or one
   worker, a latch with a timeout until 4 are alive, then `peak == 4`); `spawn` at the cap parks and checks cancel —
   after: T56
-- [ ] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
+- [x] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
   (new) — covers: R4 — done when: a runtime `limit:` of 0 traps — after: T63
-- [ ] T65 Cancel cleanups — files: `src/emitter/lctx.byn` (`LCleanup`, line 28), `src/emitter/lowerstmt.byn` (lines
+- [x] T65 Cancel cleanups — files: `src/emitter/lctx.byn` (`LCleanup`, line 28), `src/emitter/lowerstmt.byn` (lines
   113–119) — covers: R6, R8, D3 — done when: cancel runs `defer`, bare `defer failing` and `defer canceling` in reverse
   order and skips `defer failing (e)`; cases T66, T67 pass — after: T61
-- [ ] T66 Defer and catch cases — files: `tests/cases/run/cancel-defer-forms.{byn,stdout}` (new),
+- [x] T66 Defer and catch cases — files: `tests/cases/run/cancel-defer-forms.{byn,stdout}` (new),
   `tests/cases/run/cancel-catch-passes.{byn,stdout}` (new) — covers: R6 — done when: `defer failing (e)` does not run
   and a bare `defer failing` does; `catch value` does not stop the unwind — after: T65
-- [ ] T67 `checkCanceled` and inferred-suspend cases — files: `tests/cases/run/fiber-check-canceled.{byn,stdout}`
+- [x] T67 `checkCanceled` and inferred-suspend cases — files: `tests/cases/run/fiber-check-canceled.{byn,stdout}`
   (new), `tests/cases/run/cancel-inferred-suspend.{byn,stdout}` (new, named here) — covers: R6, R8 — done when: a
   private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`, unwinds and runs its
   `defer canceling`; `Fiber.isCanceled()` before it returns `true` without unwinding; a private function that
   suspends only through inference runs its defers on cancel — after: T65
-- [ ] T68 Child arenas and relocation — files: `src/emitter/lowerstmt.byn` (the spawn thunk),
+- [x] T68 Child arenas and relocation — files: `src/emitter/lowerstmt.byn` (the spawn thunk),
   `src/emitter/cprint/builtin.byn` (the `bynh_copy_` deep walk, line 183) — covers: R2 — done when: each child
   allocates from its own arena; its result or error payload is relocated into the parent's allocator before the arena
   is freed; children with a `ref` or mutable `Span<T>` argument (except `ref` to a runtime handle) run in the
   parent's allocator; the progress log lists every way a child can store outside its frame and the relocation cost;
   `run/child-unique-result` (T69) passes — after: T56
-- [ ] T69 `unique` result case — files: `tests/cases/run/child-unique-result.{byn,stdout}` (new) — covers: R2 — done
+- [x] T69 `unique` result case — files: `tests/cases/run/child-unique-result.{byn,stdout}` (new) — covers: R2 — done
   when: a `unique` struct with `string` fields reads intact after `join()` — after: T68
 
 ## Deadlines, `Fiber`, `shield` (plan T7)
@@ -332,7 +332,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T87 Senders and closed — files: `tests/cases/run/channel-three-senders.{byn,stdout}` (new),
   `tests/cases/run/channel-closed.{byn,stdout}` (new) — covers: R9 — done when: every item from three `share()`
   senders arrives once and `receive` returns `null` after all are dropped; `send` after the receiver is gone fails
-  `ChannelError.closed` — after: T86
+  `ChannelError.closed`; a spawned child that sends a heap `string` (60+ chars) over a `Sender<string>` to the parent,
+  received and printed after the child ends, prints intact and runs clean under ASan
+  (`run/spawn-channel-send-parent-memory`, the w1a-fix4 regression for `t68Writable`) — after: T86
 - [ ] T88 Parked cancel and sender close — files: `tests/cases/run/channel-cancel-parked.{byn,stdout}` (new),
   `tests/cases/run/channel-sender-close.{byn,stdout}` (new) — covers: R9 — done when: a parked `send`/`receive`
   unwinds on cancel; `close()` ends a sender — after: T86

@@ -1,0 +1,13 @@
+churned true
+report of alpha
+alpha line 0
+alpha line 1
+alpha line 2
+report of beta
+beta line 0
+beta line 1
+rejected: gamma is not allowed here
+accepted 3
+tag 0
+tag 1
+tag 2

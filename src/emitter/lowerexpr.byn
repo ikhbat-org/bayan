@@ -212,10 +212,17 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return t4Keep(ref c, from: e, to: n)
         case .conversion:
             let kind = c.bConversions[i].kind
-            // Spec 027 T56: a kept task spawns its call; until `join()` is lowered the task itself carries nothing.
-            if kind == .identity && t56IsSpawnCall(in c, through: in l, for: c.bConversions[i].operand) {
-                t56LowerSpawn(ref c, through: ref l, for: c.bConversions[i].operand)
-                return semantics.addDefault(ref c, from: BDefault { span: span, type: c.bConversions[i].type })
+            // Spec 027 T56: a kept task spawns its call; the task is the handle `join()` reads: an `.identity`
+            // conversion to `Task<T>` of a call `Ctx.spawnCalls` holds, wherever the `spawn` stands.
+            if kind == .identity && t56IsTaskSpawn(in c, through: in l, for: e) {
+                let task = t56LowerSpawn(
+                    ref c,
+                    through: ref l,
+                    for: c.bConversions[i].operand,
+                    as: c.bConversions[i].type,
+                )
+                return task if task != -1
+                return t4Never(ref c, through: ref l, for: e)
             }
             let lvalue = kind is .arrayToSpan or .toDynRef
             var operand = lvalue ? lowerLvalue(
