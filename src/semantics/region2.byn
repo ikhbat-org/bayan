@@ -1976,11 +1976,17 @@ const spawnBorrowHelp: string = "finish with the task first by ending its `scope
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
 /// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
 /// may not move it (BYN3006); a read-only borrow forbids writes (BYN3004) and moves (BYN3006) by either. A local that
-/// dies before the scope ends cannot be borrowed (BYN3002). The borrow lasts to the end of the scope, as no `join()`
-/// ends it earlier yet.
+/// dies before the scope ends cannot be borrowed (BYN3002). The borrow lasts to the end of the scope, or to a `join()`
+/// that surely runs (`spawnJoinEnd`; a spawn in a loop keeps the scope end).
 void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
-    return if c.spawnCalls.length == 0
+    return if c.scopeBodies.length == 0
+    checkTaskEscape(ref r, through: ref c)
     let nodes = descendants(in c, for: c.functions[r.fn].body)
+    // `spawnCalls` holds a bare `spawn` and a `let` initializer's; a spawn assigned or returned is found by its task.
+    var spawned: Map<i64, i64> = []
+    for node in nodes {
+        spawned[nodeSpan(in c, for: c.bConversions[boundIndex(node)].operand).start] = 1 if isTaskConversion(ref c, for: node)
+    }
     var spawns = List<BNode>()
     var spans = List<TextSpan>()
     var writeAt: Map<i64, LocalId> = []
@@ -1992,7 +1998,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let k = boundKind(node)
         let i = boundIndex(node)
         if k == .call {
-            if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start)) {
+            if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start)) || spawned.contains(nodeSpan(in c, for: node).start) {
                 spawns.append(node)
                 spans.append(nodeSpan(in c, for: node))
             }
@@ -2057,6 +2063,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         }
         let i = boundIndex(call)
         let fn = c.bCalls[i].function
+        // A `join()` that surely runs after the spawn ends its borrows there (Question 1 (b) of the T40 handoff).
+        let borrowEnd = spawnJoinEnd(ref c, for: call, from: nodes, until: end)
         var borrows = List<SpawnBorrow>()
         let receiver = c.bCalls[i].receiver
         if receiver != -1 && rootLocal(ref c, for: receiver) != -1 && c.functions[fn].moveThis is null {
@@ -2117,7 +2125,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             for node in nodes {
                 continue if boundKind(node) != .local || c.bLocals[boundIndex(node)].local != borrow.local
                 let at = nodeSpan(in c, for: node)
-                let after = at.start >= span.end && at.start < end
+                let after = at.start >= span.end && at.start < (inLoop ? end : borrowEnd)
                 let inOwnCall = span.start <= at.start && at.start < span.end
                 let sameLoop = inLoop && !inOwnCall && loopStart <= at.start && at.start < loopEnd
                 continue if !after && !sameLoop
@@ -2162,4 +2170,150 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
         }
     }
+}
+
+/// Whether `e` is the conversion that makes a spawned call's `Task<T>`: only `spawn` makes one from a call.
+bool isTaskConversion(ref Ctx c, for BExpr e) {
+    return false if boundKind(e) != .conversion
+    let n = boundIndex(e)
+    let t = c.bConversions[n].type
+    return boundKind(c.bConversions[n].operand) == .call && kindOf(t) == .handle && c.handleTypes[typeIndex(t)].kind == .task
+}
+
+const taskEscapeHelp: string = "join the task before its `scope` ends; a `Task` cannot leave the block that spawned it"
+
+/// The start of the `scope` body a task value borrows (spec 027 R3, §9.4 rule 8): `e` is a spawned call's task, through
+/// `move`, conversions and locals in `held`; -1 when it is not one.
+i64 taskScopeOf(ref Ctx c, for FileId file, by BExpr e, from Map<LocalId, i64> held) {
+    var at = e
+    for _ in 0..64 {
+        return -1 if at == -1
+        switch boundKind(at) {
+            case .conversion:
+                let n = c.bConversions[boundIndex(at)]
+                if boundKind(n.operand) == .call {
+                    return -1 if !isTaskConversion(ref c, for: at)
+                    return spawnScopeStart(in c, for: file, at: nodeSpan(in c, for: n.operand).start)
+                }
+                at = n.operand
+            case .moveExpr: at = c.bMoves[boundIndex(at)].operand
+            case .local:
+                let id = c.bLocals[boundIndex(at)].local
+                return held.contains(id) ? held[id] : -1
+            default: return -1
+        }
+    }
+    return -1
+}
+
+/// Spec 027 R3: a `Task<T>` borrows its `scope`, so it cannot be stored in a place that outlives the scope body (a
+/// local declared outside it, a parameter, a field of `this`), BYN3002, or returned, BYN3003. A local that holds a task
+/// is followed to its later uses.
+void checkTaskEscape(ref Regions r, through ref Ctx c) {
+    var held: Map<LocalId, i64> = []
+    var declared: Map<LocalId, i64> = []
+    for node in descendants(in c, for: c.functions[r.fn].body) {
+        let k = boundKind(node)
+        let i = boundIndex(node)
+        if k == .localDecl {
+            let local = c.bLocalDecls[i].local
+            let at = nodeSpan(in c, for: node).start
+            declared[local] = at
+            let scope = taskScopeOf(ref c, for: r.source, by: c.bLocalDecls[i].initializer, from: held)
+            continue if scope == -1
+            held[local] = scope
+            if at < scope || at >= c.scopeBodies[declKey(r.source, at: scope)] {
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: .borrowOutlivesSource,
+                    at: nodeSpan(in c, for: c.bLocalDecls[i].initializer),
+                    by: ("the `scope` block", c.locals[local].name, "", "", ""),
+                    label: "the task borrows its `scope`",
+                    help: taskEscapeHelp,
+                )
+            }
+        } else if k == .assign {
+            let scope = taskScopeOf(ref c, for: r.source, by: c.bAssigns[i].value, from: held)
+            continue if scope == -1
+            let target = c.bAssigns[i].target
+            let local = rootLocal(ref c, for: target)
+            held[local] = scope if local != -1 && boundKind(target) == .local
+            let inside = local != -1 && declared.contains(local) && declared[local] >= scope
+                && declared[local] < c.scopeBodies[declKey(r.source, at: scope)]
+            continue if inside
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .borrowOutlivesSource,
+                at: nodeSpan(in c, for: c.bAssigns[i].value),
+                by: ("the `scope` block", local != -1 ? c.locals[local].name : "this", "", "", ""),
+                label: "the task borrows its `scope`",
+                help: taskEscapeHelp,
+            )
+        } else if k == .returnStmt {
+            let value = c.bReturns[i].value
+            continue if taskScopeOf(ref c, for: r.source, by: value, from: held) == -1
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .borrowReturned,
+                at: nodeSpan(in c, for: value),
+                by: ("the `scope` block", c.functions[r.fn].name, "", "", ""),
+                label: "the task borrows its `scope`",
+                help: taskEscapeHelp,
+            )
+        }
+    }
+}
+
+/// Where the borrows of `spawn` end: at the end of a `t.join()` on the `let` local the spawn initializes, when that
+/// call is in the same block as the local and no branch, loop, lambda or short-circuit around it can skip it; otherwise
+/// at `end`, the end of the scope body.
+i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 end) {
+    let spawnAt = nodeSpan(in c, for: spawn).start
+    var task: LocalId = -1
+    var home: BStmt = -1
+    for node in nodes {
+        continue if boundKind(node) != .block
+        for st in c.bBlocks[boundIndex(node)].statements {
+            continue if boundKind(st) != .localDecl
+            let d = c.bLocalDecls[boundIndex(st)]
+            continue if d.initializer == -1 || c.locals[d.local].kind != .letKeyword
+            var at = d.initializer
+            while boundKind(at) == .conversion && boundKind(c.bConversions[boundIndex(at)].operand) != .call {
+                at = c.bConversions[boundIndex(at)].operand
+            }
+            continue if boundKind(at) != .conversion
+            continue if nodeSpan(in c, for: c.bConversions[boundIndex(at)].operand).start != spawnAt
+            task = d.local
+            home = node
+        }
+    }
+    return end if task == -1
+    for st in c.bBlocks[boundIndex(home)].statements {
+        continue if nodeSpan(in c, for: st).start <= spawnAt
+        continue if !(boundKind(st) is .exprStmt or .localDecl)
+        // The first `join` on the task inside this statement, with nothing between the statement and the call that
+        // could skip it.
+        for node in descendants(in c, for: st) {
+            continue if boundKind(node) != .call
+            let callee = c.bCalls[boundIndex(node)].function
+            let receiver = c.bCalls[boundIndex(node)].receiver
+            continue if c.functions[callee].builtin != .taskJoin || receiver == -1
+            continue if boundKind(receiver) != .local || c.bLocals[boundIndex(receiver)].local != task
+            let at = nodeSpan(in c, for: node)
+            var guarded = false
+            for other in descendants(in c, for: st) {
+                let span = nodeSpan(in c, for: other)
+                continue if !(span.start <= at.start && at.end <= span.end) || other == node
+                let kind = boundKind(other)
+                guarded = guarded || kind is .conditional or .coalesce or .switchExpr or .lambda or .catchExpr or .blockExpr
+                guarded = guarded || kind == .binary && (c.bBinaries[boundIndex(other)].op is .logicalAnd or .logicalOr)
+            }
+            return end if guarded
+            return at.end
+        }
+    }
+    return end
 }
