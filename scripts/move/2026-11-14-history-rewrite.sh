@@ -84,6 +84,7 @@ out = pat.sub(b"", message)
 return out.rstrip() + b"\n" if out != message else message
 '
 FILTER=(--mailmap "$MAILMAP" --message-callback "$CALLBACK")
+NOTMOVED=""   # branches the real run skipped because they moved since the mirror; kept out of the push plan
 
 # trees <gitdir>: "<ref> <tree>" for dev, main and every tag
 trees() {
@@ -171,18 +172,18 @@ BEFORE=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
 if [ "$EXEC" -eq 1 ] && [ "$(git --git-dir="$BACKUP" rev-list --all | wc -l | tr -d ' ')" != "$BEFORE" ]; then
   say "fail: backup and mirror differ (the repository moved?); nothing changed"; exit 1
 fi
-# The run moves only local branches and tags; the mirror's other refs (refs/remotes/*, which filter-repo would turn
-# into branches) are dropped from it first, so the count compares exactly what is rewritten. A commit only such a ref
-# reaches stays on the old history: listed, so it can be merged into its local branch before the real run.
-ONLY=$(git --git-dir="$TRIAL" rev-list --all --not --branches --tags)
+# The run moves only local refs; the mirror's refs/remotes/* (which filter-repo would turn into branches) are dropped
+# from it first, so the count compares exactly what is rewritten. A commit only a remote ref reaches stays on the old
+# history: listed, so it can be merged into its local branch before the real run (the push plan leaves its branch out).
+ONLY=$(git --git-dir="$TRIAL" rev-list --remotes --not --branches --tags)
 if [ -n "$ONLY" ]; then
-  say "rehearse: $(printf '%s\n' "$ONLY" | wc -l | tr -d ' ') commit(s) only outside refs/heads and refs/tags are not rewritten:"
+  say "rehearse: $(printf '%s\n' "$ONLY" | wc -l | tr -d ' ') commit(s) only remote refs reach are not rewritten:"
   for c in $(printf '%s\n' "$ONLY" | head -5); do
     say "  $c $(git --git-dir="$TRIAL" for-each-ref --contains "$c" --format='%(refname)' | tr '\n' ' ')"
   done
 fi
-git --git-dir="$TRIAL" for-each-ref --format='delete %(refname)' | grep -vE '^delete refs/(heads|tags)/' | git --git-dir="$TRIAL" update-ref --stdin \
-  || { say "fail: dropping the mirror's other refs"; exit 1; }
+git --git-dir="$TRIAL" for-each-ref --format='delete %(refname)' refs/remotes | git --git-dir="$TRIAL" update-ref --stdin \
+  || { say "fail: dropping the mirror's remote refs"; exit 1; }
 BEFORE=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
 (cd "$TRIAL" && git filter-repo --force --quiet "${FILTER[@]}") || { say "fail: filter-repo on the mirror"; exit 1; }
 AFTER=$(git --git-dir="$TRIAL" rev-list --all | wc -l | tr -d ' ')
@@ -243,7 +244,7 @@ say "ok: rehearsal clean (identities, messages, commit count, trees)"
 # push_plan: the push lines (each leases on origin's value checked before the rehearsal, so a push or fetch made
 # since is not overwritten), the origin branches left out, and the delete option
 push_plan() {
-  local REFS="" LEASES="" FREFS="" FLEASES="" b ob_var ob r s o n DEV0 OLDREM=""
+  local REFS="" LEASES="" FREFS="" FLEASES="" WREFS="" b ob_var ob r s o n DEV0 OLDREM=""
   for b in dev main; do
     git -C "$CLONE" rev-parse -q --verify "refs/heads/$b" >/dev/null || continue
     ob_var="ORIGIN_$b"; ob=${!ob_var}
@@ -262,12 +263,19 @@ push_plan() {
     o=$(awk -v r="refs/heads/$b" '$1 == r { print $2 }' "$OLDREFS")
     n=$(git -C "$CLONE" rev-parse -q --verify "refs/heads/$b" 2>/dev/null || true)
     if [ -n "$o" ]; then
+      if [ "$o" != "$s" ] && ! git merge-base --is-ancestor "$s" "$o" 2>/dev/null; then
+        say "  left out: origin/$b ($s) has commits the local $b ($o) lacks; not pushed"; continue
+      fi
       [ -n "$n" ] && [ "$n" != "$o" ] || continue
-      if [ "$o" = "$s" ] || git merge-base --is-ancestor "$s" "$o" 2>/dev/null; then
-        FREFS="$FREFS refs/heads/$b"; FLEASES="$FLEASES --force-with-lease=refs/heads/$b:$s"
-      else say "  left out: origin/$b ($s) has commits the local $b ($o) lacks; not pushed"; fi
+      case " $NOTMOVED " in *" $b "*) say "  left out: $b was not moved by the run; not pushed"; continue ;; esac
+      if awk -F'\t' -v b="$b" '$1 == b { f = 1 } END { exit !f }' "$WTB"; then
+        say "  after the reset line for $b succeeds: git -C $CLONE push --force-with-lease=refs/heads/$b:$s $ORIGIN refs/heads/$b"; WREFS="$WREFS refs/heads/$b"; continue
+      fi
+      FREFS="$FREFS refs/heads/$b"; FLEASES="$FLEASES --force-with-lease=refs/heads/$b:$s"
     elif git rev-list "$s" | grep -qFxf "$WORK/rewritten"; then
       say "  left out: origin/$b exists only on origin and reaches a rewritten commit; not pushed"
+    elif [ -n "$(git rev-list -1 "$s" --not --branches --tags)" ]; then
+      say "  left out: origin/$b exists only on origin with commits no local branch has (not rewritten); not pushed"
     fi
   done < <(git for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin)
   [ -z "$FREFS" ] || say "  git -C $CLONE push$FLEASES $ORIGIN$FREFS"
@@ -275,12 +283,16 @@ push_plan() {
   # remote branches merged into the old dev whose tip got a new SHA and that are not in the push above
   while read -r b s; do
     case "$b" in HEAD|dev|main) continue ;; esac
-    case " $FREFS " in *" refs/heads/$b "*) continue ;; esac
+    case " $FREFS $WREFS " in *" refs/heads/$b "*) continue ;; esac
     n=$(mapsha "$s"); [ -n "$n" ] && [ "$n" != "$s" ] && git merge-base --is-ancestor "$s" "$DEV0" && OLDREM="$OLDREM $b"
   done < <(git for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin)
   [ -z "$OLDREM" ] || say "  option: git push origin --delete$OLDREM   # merged remote branches holding only old history"
   return 0
 }
+
+# branches checked out in a worktree (the main one included)
+WTB=$WORK/worktree-branches
+git worktree list --porcelain | awk '/^worktree /{ w = substr($0, 10) } /^branch refs\/heads\//{ print substr($0, 19) "\t" w }' > "$WTB"
 
 if [ "$EXEC" -eq 0 ]; then
   say "push plan (after the real run; nothing to push from this rehearsal):"; push_plan
@@ -288,9 +300,6 @@ if [ "$EXEC" -eq 0 ]; then
 fi
 
 # ---- real run: bring the rewritten refs back ------------------------------------------------
-# branches checked out in a worktree (the main one included)
-WTB=$WORK/worktree-branches
-git worktree list --porcelain | awk '/^worktree /{ w = substr($0, 10) } /^branch refs\/heads\//{ print substr($0, 19) "\t" w }' > "$WTB"
 UNDOF=$BACKUP/undo.sh
 printf '#!/usr/bin/env bash\n# undo of 2026-11-14-history-rewrite.sh (before pushing): old values of the refs it changed\nset -e\ncd %q\n' "$REPO" > "$UNDOF"
 UNDO="GIT_ALLOW_PROTECTED=1 bash $UNDOF"
@@ -316,7 +325,7 @@ for br in $(git -C "$CLONE" for-each-ref --format='%(refname:short)' refs/heads)
     continue
   fi
   if [ -n "$old" ]; then
-    git update-ref "refs/heads/$br" "$new" "$old" 2>/dev/null || { say "skip: $br moved since the mirror; left as is"; SKIPPED=$((SKIPPED + 1)); continue; }
+    git update-ref "refs/heads/$br" "$new" "$old" 2>/dev/null || { say "skip: $br moved since the mirror; left as is"; SKIPPED=$((SKIPPED + 1)); NOTMOVED="$NOTMOVED $br"; continue; }
     printf 'git update-ref refs/heads/%q %s %s\n' "$br" "$old" "$new" >> "$UNDOF"
   else
     git update-ref "refs/heads/$br" "$new" 0000000000000000000000000000000000000000 || changed_fail "create $br"
