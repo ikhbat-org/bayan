@@ -25,6 +25,7 @@ test "effects 027: a declared `suspend` built for wasm32 is BYN6012" {
 
 test "effects 027: a private function inferring `suspend` built for wasm32 is BYN6012" {
     let text = "void pause() {\n    Fiber.yieldNow()\n}\n\nvoid check() {\n    Fiber.checkCanceled()\n}\n"
-    assert t128SuspendDiags(text, for: "wasm32") == "19+16 `pause` suspends, and `wasm32` has no fibers\n"
+    let want = "19+16 `pause` suspends, and `wasm32` has no fibers\n58+21 `check` suspends, and `wasm32` has no fibers\n"
+    assert t128SuspendDiags(text, for: "wasm32") == want
     assert t128SuspendDiags(text, for: "macos-arm64") == ""
 }
