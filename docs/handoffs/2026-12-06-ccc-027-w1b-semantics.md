@@ -112,6 +112,13 @@ one, or written up under *Questions* with the conservative option taken.
   `builtins-027.test.byn` assertion `!t9IsUnique(cancelSource)` flipped. **Blocked:** `src.share()` does not exist
   and needs `builtins.byn` (session C), Q-W1B-7; left unticked. Break test: kind removed -> case fails. Selectors:
   diag 1043/1043, typed 18/18, run 422 + 3 pending, parse 935/935, `src/semantics` 453/453.
+- T160 done (d5e8993d9 and the next commit): `parseSpawnBlock` (exprs.byn) takes `spawn` followed by `{` on the same
+  line, parses the block, reports BYN1085 (`// target: 19xx input form`, an error, not an input form) at it, and
+  gives a fix-it to `spawn <call>` when the block is one call statement; the operand becomes an error expression.
+  `spawn` then a line break is unchanged (`atSpawn`). Page `BYN1085.md`; case `diag/spawn-block-operand`. Break test:
+  dispatch removed -> case fails. Selectors: diag 1044/1044, typed 18/18, run 422 + 3 pending, `src/parser` 68/68,
+  `src/semantics` 453/453, parse 934/935: **`parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails** (71 codes,
+  not 70) until the driver change of Q-W1B-8.
 
 ## Questions
 
@@ -138,3 +145,6 @@ one, or written up under *Questions* with the conservative option taken.
   builtinType(.cancelSource) }` (read-only `this`), a `cancelSourceShare` in `BuiltinFunction` (symbols.byn), and the
   emitter's lowering (T81, atomic count). With it, add `let s3 = src.share()` to `diag/cancel-source-copied` (no
   report) and tick T159.
+- **Q-W1B-8 (T160, needs `src/driver`).** `goldenProgramCodes` (src/driver/goldenprograms.byn:1787) skips the codes
+  added after the C# reference (BYN1081-BYN1084) before counting 70. Add `|| line.startsWith("BYN1085\t")` to `post`
+  (and the comment above it); until then `parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails on this branch.

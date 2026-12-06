@@ -558,7 +558,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   T142, T156
 
 ## 2026-12-04 decisions
-- [ ] T160 `spawn { … }` teaching diagnostic — files: `src/parser/exprs.byn` (the `spawn` test, line 313),
+- [x] T160 `spawn { … }` teaching diagnostic — files: `src/parser/exprs.byn` (the `spawn` test, line 313),
   `src/parser/codes.byn`,
   `tests/cases/diag/spawn-block-operand.{byn,diag}` (new), its explain page (new) — covers: R3, R14 — done when:
   `spawn { work() }` reports the next free 1xxx code saying `spawn` takes a call, with a fix-it to `spawn work()`; the
