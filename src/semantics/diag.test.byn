@@ -1250,7 +1250,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN6005\t`a0` uses `a1`, beyond the bound `a2` declared by `a3`\n")
     want.append("BYN6006\t`context (…) { }` is now `provide … { }`\n")
     want.append(
-        "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`\n",
+        "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
     want.append("BYN6009\t`spawn` is allowed only inside a `scope` block\n")
     want.append("BYN6010\t`a0` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
@@ -1577,7 +1577,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN6005\t0\t`{0}` uses `{1}`, beyond the bound `{2}` declared by `{3}`\n")
     want.append("BYN6006\t0\t`context (…) {{ }}` is now `provide … {{ }}`\n")
     want.append(
-        "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`\n",
+        "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
     want.append("BYN6009\t0\t`spawn` is allowed only inside a `scope` block\n")
     want.append("BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
