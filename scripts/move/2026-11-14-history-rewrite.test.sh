@@ -129,7 +129,7 @@ run --map 'x <y>'; [ "$RC" -eq 2 ] || fail "--map bad email: exit $RC"
 # once mapped they are one commit, so the count drops by exactly that and the rehearsal still passes
 fresh; P=$(git -C "$R" rev-parse side); T=$(git -C "$R" rev-parse 'side^{tree}')
 export GIT_AUTHOR_DATE='2026-11-01T10:00:00+0000' GIT_COMMITTER_DATE='2026-11-01T10:00:00+0000'
-OLD=$(bot git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
+OLD=$(bot git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin" -m "Co-Authored-By: Claude Opus <noreply@anthropic.com>")
 NEW=$(me git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
 unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 git -C "$R" branch backup/old "$OLD"; git -C "$R" branch twin "$NEW"

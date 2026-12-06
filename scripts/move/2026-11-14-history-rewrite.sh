@@ -190,17 +190,18 @@ awk 'NR > 1 && $1 != $2 { print $1 }' "$TRIAL/filter-repo/commit-map" > "$WORK/r
 CHANGED=$(wc -l < "$WORK/rewritten" | tr -d ' ')
 say "rehearse: $BEFORE commits before, $AFTER after, $CHANGED with a new SHA"
 # Nothing may be pruned. The count may drop only by commits that become byte-identical to another once their
-# identity is mapped (an older pre-rewrite copy beside its rewritten twin); each such pair must share tree and message.
+# identity is mapped and the message callback has run (an older pre-rewrite copy, trailer and all, beside its
+# rewritten twin). Sharing a new SHA already means equal messages after the callback; the tree is checked here.
 PRUNED=$(awk 'NR > 1 && $2 ~ /^0+$/' "$TRIAL/filter-repo/commit-map" | wc -l | tr -d ' ')
 [ "$PRUNED" = 0 ] || { say "fail: $PRUNED commit(s) pruned; nothing changed in $REPO"; exit 1; }
 awk 'NR > 1 { if ($2 in f) print f[$2], $1; else f[$2] = $1 }' "$TRIAL/filter-repo/commit-map" > "$WORK/collapsed"
 MERGED=$(wc -l < "$WORK/collapsed" | tr -d ' ')
 [ $((BEFORE - MERGED)) = "$AFTER" ] || { say "fail: commit count $BEFORE -> $AFTER, $MERGED collapsed duplicate(s) do not explain it; nothing changed in $REPO"; exit 1; }
 while read -r a b; do
-  [ "$(git -C "$REPO" show -s --format='%T %B' "$a")" = "$(git -C "$REPO" show -s --format='%T %B' "$b")" ] \
-    || { say "fail: $a and $b collapse into one commit but differ in tree or message; nothing changed in $REPO"; exit 1; }
+  [ "$(git -C "$REPO" rev-parse "$a^{tree}")" = "$(git -C "$REPO" rev-parse "$b^{tree}")" ] \
+    || { say "fail: $a and $b collapse into one commit but differ in tree; nothing changed in $REPO"; exit 1; }
 done < "$WORK/collapsed"
-[ "$MERGED" = 0 ] || say "rehearse: $MERGED commit(s) collapse into an identical twin once mapped (same tree and message; list: $WORK/collapsed)"
+[ "$MERGED" = 0 ] || say "rehearse: $MERGED commit(s) collapse into an identical twin once mapped (same tree; list: $WORK/collapsed)"
 trees "$TRIAL" > "$WORK/trees-after"
 if ! cmp -s "$WORK/trees-before" "$WORK/trees-after"; then
   say "fail: a tree changed (dev, main or a tag):"; diff "$WORK/trees-before" "$WORK/trees-after" | sed 's/^/  /'
