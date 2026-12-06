@@ -590,9 +590,14 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   forwards a sent signal to each live child, then re-raises; R10 and L061 say "the child", not "the process tree";
   the detached clause is dropped until a detached API exists (owner, 2026-12-06) — after: T110
 - [ ] T167 Tell the user about children left running — files: `runtime/bayan-rt.c`, `runtime/tests/child-signal.c`,
-  R10 text, the book's process page — covers: R10 — done when: when a drop, abort or forwarded signal ends a child
-  under Q1311 (a), the runtime prints one stderr line naming the child (pid, program) and saying processes it started
-  may still be running; the book and R10 say so (owner, 2026-12-06) — after: T166
+  R10 text, the book's process page — covers: R10 — done when: when the parent dies by SIGINT, SIGTERM, SIGHUP or
+  SIGQUIT (POSIX), after forwarding (Ctrl-C already reached the group) the handler waits a bounded time (measured in
+  /plan) with `waitpid(WNOHANG)`, then writes to stderr (async-signal-safe `write`) every child still running, one
+  line each with pid and program, plus `kill <pids>` and `kill -9 <pids>`; when the parent leads its own process group
+  (`getpgrp() == getpid()`) it also prints `kill -- -<pgid>`, which reaches grandchildren the runtime does not track;
+  then re-raises. Nothing printed when no child is left. Windows prints nothing (Job Object ends the tree). A
+  `runtime/tests/` case with a child that ignores SIGINT checks the lines; the book and R10 say so (owner, 2026-12-06,
+  example: ffmpeg left running after Ctrl-C) — after: T166
 
 ## Coverage
 | R# | Tasks |
