@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1038
+cases	diag	1039
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14298,6 +14298,7 @@ file	49cc1dcd4eab7c2cf8e40fb3b83f8ad1b9a4ad3d	tests/cases/diag/defer-canceling-t
 file	6bd8c033f74f3d4cfcc1bd51dde3cfdee373e48b	tests/cases/diag/defer-canceling-unassigned.diag
 file	6e5b66590e35d4572d6617fe67b28d217b8ef976	tests/cases/diag/defer-canceling-use-after-move.diag
 file	2dba2faeea85a1a9e293c6668c3a723956e8087a	tests/cases/diag/defer-declaration-body.diag
+file	07381b2f691ccefed40d2748ee997e4edd58ecc5	tests/cases/diag/defer-failing-binding-cancel.diag
 file	6708d3a1683b67ab26bf8c5eac1c1c17dcb72da5	tests/cases/diag/defer-failing-no-fails-help.diag
 file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/defer-failing-without-fails.diag
 file	559a5a05c0fd2112a4477c151b256eff1173e348	tests/cases/diag/distinct-bare-literal.diag
@@ -14344,7 +14345,7 @@ file	2f134012f19df7ba3ac4d5d670c282072df8e89d	tests/cases/diag/effect-move-this-
 file	82fb6d1990e0bf1cce0db031daea7a6340ca51d6	tests/cases/diag/effect-not-declared.diag
 file	51211aa364fb3775fe80b4f630af43cd61d77f17	tests/cases/diag/effect-random-not-declared.diag
 file	9c96f92f47762c72054623013826347078b01ea8	tests/cases/diag/effect-ref-child-drop.diag
-file	e25c952d063f70cd06738f99617d67b93cc435cf	tests/cases/diag/effect-start-undeclared.diag
+file	f4e5bdb602c5ee323d89cd37b5e08752ace01cd8	tests/cases/diag/effect-start-undeclared.diag
 file	0daaa00382f09125dd7c1184e47acbda3c6bfcb3	tests/cases/diag/else-on-new-line.diag
 file	02a9c1a387f2abeca32f4d9ec937d2055c070492	tests/cases/diag/empty-enum.diag
 file	f7591df1adfa064fd9574c6d2ef83e9ddaf528de	tests/cases/diag/empty-error-set.diag
@@ -14950,7 +14951,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-in-scope.di
 file	5d35a114fdbe488f1f4492150d62bb71e6791e6b	tests/cases/diag/spawn-join-fails.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-join-reassigned-task.diag
 file	d8aede0ef5b2fbf3e302f2b55cf980caafef986f	tests/cases/diag/spawn-lambda-in-collectall.diag
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-offset-other-file/main.diag
+file	a506aa2075ad5c1168847f4bbce30f26ef4c6790	tests/cases/diag/spawn-offset-other-file/main.diag
 file	6c35a375efa22db5f4d58abc27ff53ebc8595d6e	tests/cases/diag/spawn-outside-scope.diag
 file	9303beaa0bfe509e384eb2b471bf9833f12bbe60	tests/cases/diag/spawn-readonly-borrow-mutated.diag
 file	5dcbb9ca3c761fb6b77214554ac4688a8aa78fb7	tests/cases/diag/spawn-receiver-used-by-parent.diag

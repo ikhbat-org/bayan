@@ -69,3 +69,30 @@ error BYN6002: `callsInferred` uses `alloc` but does not declare it
   help: add `alloc` to the `uses` clause, or remove the call
      │ 23 │ public void callsInferred() uses alloc, suspend, process fails IoError {
      │    │                            +++++++++++++++++++++++++++++
+
+error BYN6002: `waitsForChildren` uses `suspend` but does not declare it
+
+  33 │     scope {
+     │           ^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 32 │ public void waitsForChildren() uses suspend {
+     │    │                               +++++++++++++
+
+error BYN6002: `takesStdout` uses `process` but does not declare it
+
+  42 │     let _ = child.takeStdout()
+     │             ^^^^^^^^^^^^^^^^^^ uses `process`
+     │
+  help: add `process` to the `uses` clause, or remove the call
+     │ 41 │ public void takesStdout(ref Child child) uses suspend, process {
+     │    │                                                      +++++++++
+
+error BYN6002: `closesStdin` uses `process` but does not declare it
+
+  46 │     input.close()
+     │     ^^^^^^^^^^^^^ uses `process`
+     │
+  help: add `process` to the `uses` clause, or remove the call
+     │ 45 │ public void closesStdin(move ChildStdin input) uses process {
+     │    │                                               +++++++++++++
