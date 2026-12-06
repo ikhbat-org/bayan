@@ -379,7 +379,7 @@ Expr parsePrefixed(ref Parser p) {
         let operand = parsePrefixed(ref p)
         return Expr.moveExpr(Owned(MoveExpr { span: span, operand: move operand }))
     }
-    if atContextual(ref p, as: "spawn") && p.peek(1) == .openBrace && !breaksLine(ref p, at: p.pos + 1) {
+    if braceLiteralAllowed(ref p) && atContextual(ref p, as: "spawn") && p.peek(1) == .openBrace && !breaksLine(ref p, at: p.pos + 1) {
         return parseSpawnBlock(ref p)
     }
     if atSpawn(ref p) {
