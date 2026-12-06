@@ -6522,7 +6522,7 @@ static void byn_child_notice(int sig) {
     }
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write and raise. */
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, sigprocmask and raise. */
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
@@ -6530,6 +6530,16 @@ static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
         for (byn_child* c = byn_children_live; c; c = c->live_next)
             if (!c->reaped) kill((pid_t)c->pid, sig);
     byn_child_notice(sig);
+    struct sigaction dfl;
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    dfl.sa_flags = 0;
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++)
+        sigaction(byn_child_fatal_signals[i], &dfl, NULL);
+    sigset_t one;
+    sigemptyset(&one);
+    sigaddset(&one, sig);
+    sigprocmask(SIG_UNBLOCK, &one, NULL);
     errno = e;
     raise(sig);
 }
