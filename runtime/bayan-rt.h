@@ -835,9 +835,9 @@ void byn_child_pipe_drop(byn_child_pipe* p);
  * re-raises it under SIG_DFL; a terminal's signal already reached the children through the group. */
 void byn_kill_all_children(void);
 #ifndef _WIN32
-/* Whether the handler forwards sig with this si_code: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when sent by
- * kill(2) or sigqueue(3), not by the terminal. */
-bool byn_child_signal_sent(int sig, int si_code);
+/* Whether the handler forwards sig with this si_code and si_pid: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when
+ * sent by kill(2) or sigqueue(3), not by the terminal. */
+bool byn_child_signal_sent(int sig, int si_code, int si_pid);
 /* After forwarding, the handler waits at most this long (default 100 ms; < 0 restores it) for the children to exit,
  * then writes one stderr line per child still running, `kill <pids>`, `kill -9 <pids>`, and `kill -- -<pgid>` when this
  * process leads its group (T167). For tests. */

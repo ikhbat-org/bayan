@@ -837,9 +837,9 @@ void byn_child_pipe_drop(byn_child_pipe* p);
  * re-raises it under SIG_DFL; a terminal's signal already reached the children through the group. */
 void byn_kill_all_children(void);
 #ifndef _WIN32
-/* Whether the handler forwards sig with this si_code: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when sent by
- * kill(2) or sigqueue(3), not by the terminal. */
-bool byn_child_signal_sent(int sig, int si_code);
+/* Whether the handler forwards sig with this si_code and si_pid: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when
+ * sent by kill(2) or sigqueue(3), not by the terminal. */
+bool byn_child_signal_sent(int sig, int si_code, int si_pid);
 /* After forwarding, the handler waits at most this long (default 100 ms; < 0 restores it) for the children to exit,
  * then writes one stderr line per child still running, `kill <pids>`, `kill -9 <pids>`, and `kill -- -<pgid>` when this
  * process leads its group (T167). For tests. */
@@ -6449,6 +6449,24 @@ static bool byn_loop_busy(void) {
 
 static void byn_child_mark_reaped(int pid);
 
+static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+
+static void byn_child_fatal_mask(sigset_t* set) {
+    sigemptyset(set);
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++)
+        sigaddset(set, byn_child_fatal_signals[i]);
+}
+
+static void byn_child_fatal_block(sigset_t* old) {
+    sigset_t set;
+    byn_child_fatal_mask(&set);
+    sigprocmask(SIG_BLOCK, &set, old);
+}
+
+static void byn_child_fatal_restore(const sigset_t* old) {
+    sigprocmask(SIG_SETMASK, old, NULL);
+}
+
 /* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
 static void byn_loop_reap(void) {
     for (int64_t i = 0; i < byn_loop_nchildren; i++) {
@@ -6456,11 +6474,17 @@ static void byn_loop_reap(void) {
         if (c->exited) continue;
         int status;
         pid_t r;
+        sigset_t old;
+        byn_child_fatal_block(&old);
         while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
-        if (r == 0) continue;
+        if (r == 0) {
+            byn_child_fatal_restore(&old);
+            continue;
+        }
         c->exited = true;
         c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
         byn_child_mark_reaped(c->pid);
+        byn_child_fatal_restore(&old);
         if (c->orphan) {
             byn_loop_children[i--] = byn_loop_children[--byn_loop_nchildren];
             continue;
@@ -7029,17 +7053,31 @@ struct byn_child_pipe {
 static byn_child* byn_children_live;
 
 static void byn_child_link(byn_child* c) {
+#ifndef _WIN32
+    sigset_t old;
+    byn_child_fatal_block(&old);
+#endif
     c->live_prev = NULL;
     c->live_next = byn_children_live;
     if (byn_children_live) byn_children_live->live_prev = c;
     byn_children_live = c;
+#ifndef _WIN32
+    byn_child_fatal_restore(&old);
+#endif
 }
 
 static void byn_child_unlink(byn_child* c) {
+#ifndef _WIN32
+    sigset_t old;
+    byn_child_fatal_block(&old);
+#endif
     if (c->live_prev) c->live_prev->live_next = c->live_next;
     else byn_children_live = c->live_next;
     if (c->live_next) c->live_next->live_prev = c->live_prev;
     c->live_prev = c->live_next = NULL;
+#ifndef _WIN32
+    byn_child_fatal_restore(&old);
+#endif
 }
 
 #ifndef _WIN32
@@ -7303,7 +7341,15 @@ uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
             status = (int)exit_code;
 #else
         pid_t r;
-        while ((r = waitpid(c->pid, &status, 0)) < 0 && errno == EINTR) {}
+        for (;;) {
+            sigset_t old;
+            byn_child_fatal_block(&old);
+            while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r != 0) c->reaped = true;
+            byn_child_fatal_restore(&old);
+            if (r != 0) break;
+            (void)poll(NULL, 0, 5);
+        }
         if (r < 0) status = -1;
 #endif
     }
@@ -7344,13 +7390,19 @@ void byn_kill_all_children(void) {
  * these signals still at SIG_DFL when the first child starts, a handler forwards a sent signal to every live child,
  * then re-raises it under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
  * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
-static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
-
-bool byn_child_signal_sent(int sig, int si_code) {
+bool byn_child_signal_sent(int sig, int si_code, int si_pid) {
     /* The terminal's SIGINT, SIGQUIT and SIGHUP come from the kernel to the whole foreground group (si_code SI_KERNEL
-     * on Linux, 0 on macOS and the BSDs), so the children have theirs; kill(2) and sigqueue(3) set SI_USER or SI_QUEUE. A
-     * SIGTERM is always sent. */
-    return sig == SIGTERM || si_code == SI_USER || si_code == SI_QUEUE;
+     * on Linux, 0 with si_pid 0 on macOS and the BSDs), so the children have theirs; a SIGTERM is always sent. On
+     * macOS and the BSDs kill(2) delivers si_code=1 (not SI_USER=0x10001) with si_pid set, so si_pid != 0 marks a sent
+     * signal there; Linux uses SI_USER or SI_QUEUE. */
+    if (sig == SIGTERM) return true;
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+    (void)si_code;
+    return si_pid != 0;
+#else
+    (void)si_pid;
+    return si_code == SI_USER || si_code == SI_QUEUE;
+#endif
 }
 
 /* How long the handler waits for the children to exit before it lists those still running (T167), in steps of 5 ms.
@@ -7451,7 +7503,7 @@ static void byn_child_notice(int sig) {
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
-    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER))
+    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1))
         for (byn_child* c = byn_children_live; c; c = c->live_next)
             if (!c->reaped) kill((pid_t)c->pid, sig);
     byn_child_notice(sig);
@@ -7470,7 +7522,7 @@ static void byn_child_fatal_on(void) {
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
         sa.sa_sigaction = byn_child_on_fatal;
-        sigemptyset(&sa.sa_mask);
+        byn_child_fatal_mask(&sa.sa_mask);
         sa.sa_flags = SA_RESETHAND | SA_SIGINFO;
         sigaction(byn_child_fatal_signals[i], &sa, NULL);
     }
@@ -7502,7 +7554,11 @@ void byn_child_drop(byn_child* c) {
         int status;
         pid_t r;
         for (;;) {
+            sigset_t old;
+            byn_child_fatal_block(&old);
             while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r != 0) c->reaped = true;
+            byn_child_fatal_restore(&old);
             if (r != 0 || byn_io_monotonic_nanos() >= until) break;
             (void)poll(NULL, 0, 5);
         }
@@ -7885,16 +7941,28 @@ static uint32_t byn_stdin_read_fd(bool sched, uint8_t* buf, int64_t want, int64_
     if (r < 0) return byn_io_error(errno);
     *n = r;
 #else
-    if (sched) {
-        int ready;
-        if (byn_loop_wait_fds((int[]){0}, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
-    }
     size_t w = want > SSIZE_MAX ? (size_t)SSIZE_MAX : (size_t)want;
-    ssize_t r;
-    do r = read(0, buf, w);
-    while (r < 0 && errno == EINTR);
-    if (r < 0) return byn_io_error(errno);
-    *n = (int64_t)r;
+    for (;;) {
+        if (sched) {
+            int ready;
+            if (byn_loop_wait_fds((int[]){0}, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+        }
+        ssize_t r;
+        do r = read(0, buf, w);
+        while (r < 0 && errno == EINTR);
+        if (r >= 0) {
+            *n = (int64_t)r;
+            return 0;
+        }
+        if (errno != EAGAIN && errno != EWOULDBLOCK) return byn_io_error(errno);
+        if (!sched) {
+            struct pollfd pf = {.fd = 0, .events = POLLIN};
+            int pr;
+            do pr = poll(&pf, 1, -1);
+            while (pr < 0 && errno == EINTR);
+            if (pr < 0) return byn_io_error(errno);
+        }
+    }
 #endif
     return 0;
 }
