@@ -174,8 +174,8 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
   `tests/cases/diag/effect-start-undeclared.{byn,diag}` (new) — covers: R8b — done when: `suspend` on `scope`,
   `join`, channel operations, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, a `Child` drop, child and new stdin
-  operations and a suspending `defer` body; `process` on child operations, `console` on stdin reads; none on
-  `Fiber.checkCanceled()`; a public function starting a child without `process` and `suspend` reports BYN6002 —
+  operations, `Fiber.checkCanceled()` and a suspending `defer` body; `process` on child operations, `console` on
+  stdin reads; none on `Fiber.isCanceled()`; a public function starting a child without `process` and `suspend` reports BYN6002 —
   after: T33
 - [x] T43 `defer canceling` in the binder — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn` — covers:
   R6, D3 — done when: `defer canceling` is accepted in a function that does not fail; BYN2606's help points to it;
@@ -219,10 +219,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T54 Evented entry — files: `src/emitter/cprint/program.byn` (`int main`, line 225) — covers: R12, R13 — done
   when: a program with `suspend` runs `main` under `Io.Evented(workers: 1)`, shown by `run/fiber-yield-interleave`
   (T75); a program without it emits the same C (no `run-c.sha256` line present after T32 changes) — after: T30, T42
-- [x] T55 `mayCancel` and the cancel status — files: `src/emitter/lowerexpr.byn`, `src/emitter/lctx.byn` — covers:
-  R6, R8 — done when: `mayCancel` is the closure over calls of `suspend` and `Fiber.checkCanceled()`; such calls, and
-  indirect calls when any `mayCancel` function exists, propagate the status; no `catch` takes it;
-  `run/cancel-inferred-suspend` (T67) exercises it — after: T54
+- [x] T55 The cancel status at `suspend` calls — files: `src/emitter/lowerexpr.byn`, `src/emitter/lctx.byn` — covers:
+  R6, R8 — done when: cancel points are emitted only at `suspend` calls (calls to `suspend` functions, suspend points
+  including `Fiber.checkCanceled()`, and indirect calls whose function type has `suspend`), which propagate the
+  status; there is no `mayCancel` bit (owner, 2026-12-04, L15; the ccc T55 built with `mayCancel` was reworked to this
+  in 09db777a76); no `catch` takes it; `run/cancel-inferred-suspend` (T67) exercises it — after: T54
 - [ ] T56 Lower `scope`, `spawn`, `join` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` — covers:
   R2, R3 — done when: `run/scope-join-string`, `run/scope-first-failure`, `run/scope-collectall`,
   `run/scope-collectall-error-set`, `run/scope-task-dropped` (T57–T60) pass — after: T55
@@ -241,7 +242,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T62 Other exits case — files: `tests/cases/run/scope-break-continue-try.{byn,stdout}` (new) — covers: R2 — done
   when: `break`, `continue` and `try` each cancel and wait — after: T61
 - [ ] T63 `limit:` — files: `src/emitter/lowerstmt.byn`, `tests/cases/run/scope-limit.{byn,stdout}` (new) — covers:
-  R4 — done when: at most 4 of 1,000 children alive under `limit: 4`; `spawn` at the cap parks and checks cancel —
+  R4 — done when: at most 4 of 1,000 direct children alive (running or parked) under `limit: 4`, with the children
+  overlapping as the plan's `scope-limit` row says (each `Fiber.yieldNow()` while counted, atomic counters or one
+  worker, a latch with a timeout until 4 are alive, then `peak == 4`); `spawn` at the cap parks and checks cancel —
   after: T56
 - [ ] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
   (new) — covers: R4 — done when: a runtime `limit:` of 0 traps — after: T63
@@ -253,8 +256,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   and a bare `defer failing` does; `catch value` does not stop the unwind — after: T65
 - [ ] T67 `checkCanceled` and inferred-suspend cases — files: `tests/cases/run/fiber-check-canceled.{byn,stdout}`
   (new), `tests/cases/run/cancel-inferred-suspend.{byn,stdout}` (new, named here) — covers: R6, R8 — done when: a
-  function without `suspend` calling `Fiber.checkCanceled()` unwinds and runs its `defer canceling`; a private
-  function that suspends only through inference runs its defers on cancel — after: T65
+  private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`, unwinds and runs its
+  `defer canceling`; `Fiber.isCanceled()` before it returns `true` without unwinding; a private function that
+  suspends only through inference runs its defers on cancel — after: T65
 - [ ] T68 Child arenas and relocation — files: `src/emitter/lowerstmt.byn` (the spawn thunk),
   `src/emitter/cprint/builtin.byn` (the `bynh_copy_` deep walk, line 183) — covers: R2 — done when: each child
   allocates from its own arena; its result or error payload is relocated into the parent's allocator before the arena
@@ -283,7 +287,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `tests/cases/run/fiber-sleep.{byn,stdout}` (new) — covers: R8 — done when: two yielding fibers interleave; a sleep
   suspends for its `Duration` — after: T71
 - [ ] T76 `shield` and the implicit `defer` shield — files: `src/emitter/lowerstmt.byn`, `runtime/bayan-rt.c` —
-  covers: R7 — done when: only `mayCancel` defer bodies are wrapped; the grace arms only while a cancel is pending,
+  covers: R7 — done when: only defer bodies that reach a `suspend` call are wrapped; the grace arms only while a cancel is pending,
   each `defer` gets its own, a panic unwind arms none; T77–T79 pass — after: T71
 - [ ] T77 Shield cases — files: `tests/cases/run/shield-delays.{byn,stdout}` (new),
   `tests/cases/run/shield-timeout.{byn,stdout}` (new) — covers: R7 — done when: a cancel inside `shield(timeout: 1s)`
@@ -299,9 +303,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `byn_cancel_cell` holds the flag and an intrusive list of attached scopes linked from `byn_scope` frames;
   `run/cancel-source-two-scopes` (T82) exercises it — after: T29
 - [ ] T81 Lower `CancelSource` and `scope(cancel:)` — files: `src/emitter/lowerexpr.byn`,
-  `src/emitter/lowerstmt.byn` — covers: R6b, D2 — done when: T82–T84 pass; until Needs decision 1 is answered
-  (option b), a child whose result, error payloads, arguments or sent item types contain a `CancelSource` runs without
-  an arena — after: T68, T80
+  `src/emitter/lowerstmt.byn` — covers: R6b, D2 — done when: T82–T84 and T159 pass; `CancelSource` is `unique` with
+  `share()` over the atomic count (Needs decision 1 answered (a), owner 2026-12-04, L16), so a child holding one keeps
+  its arena — after: T68, T80
+- [ ] T159 `CancelSource` copy rejected — files: `src/semantics/conversions.byn` (`isUnique`, line 202),
+  `tests/cases/diag/cancel-source-copied.{byn,diag}` (new) — covers: R6b — done when: `let s2 = src` on a
+  `CancelSource` reports BYN2780 and `let s2 = src.share()` compiles — after: T33
 - [ ] T82 Two sources, late cancel — files: `tests/cases/run/cancel-source-two-scopes.{byn,stdout}` (new),
   `tests/cases/run/cancel-source-after.{byn,stdout}` (new) — covers: R6b — done when: only the canceled scope
   unwinds, control continues after it, `isCanceled` is `true`; a source canceled after its scope cancels a new scope
@@ -531,7 +538,10 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 - [ ] T150 enact L062 live-children-never-exceed-the-limit — files:
   `docs/laws/062-live-children-never-exceed-the-limit.md` (new) — covers: R4 — done when: as T144 — after: T2
 - [ ] T151 prove L062 via /prove — files: `docs/laws/062-live-children-never-exceed-the-limit.md`,
-  `tests/cases/run/scope-limit.{byn,stdout}` — covers: R4 — done when: as T145 — after: T63, T150
+  `tests/cases/run/scope-limit.{byn,stdout}` — covers: R4 — done when: as T145, and the proof makes children overlap
+  (owner, 2026-12-04, R5-4): each child `Fiber.yieldNow()`s while counted, the counters are atomic or the case pins one
+  worker, and a latch with a timeout holds children until `n` are alive, then the case asserts `peak == n`; a mutant
+  that lets `n + 1` children in fails it — after: T63, T150
 - [ ] T152 enact L063 sibling-borrows-are-exclusive — files: `docs/laws/063-sibling-borrows-are-exclusive.md` (new) —
   covers: R2 — done when: as T144 — after: T2
 - [ ] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,
@@ -547,16 +557,27 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `docs/specs/027-concurrency/027-plan.md` (the phase 2 case T142 names) — covers: R15 — done when: as T145 — after:
   T142, T156
 
+## 2026-12-04 decisions
+- [ ] T160 `spawn { … }` teaching diagnostic — files: `src/parser/exprs.byn` (the `spawn` test, line 313),
+  `src/parser/codes.byn`,
+  `tests/cases/diag/spawn-block-operand.{byn,diag}` (new), its explain page (new) — covers: R3, R14 — done when:
+  `spawn { work() }` reports the next free 1xxx code saying `spawn` takes a call, with a fix-it to `spawn work()`; the
+  same-line operand rule is unchanged (owner, 2026-12-04, L18) — after: T36
+- [ ] T161 Note on `defer failing (e)` — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn`,
+  `tests/cases/diag/defer-failing-binding-cancel.{byn,diag}` (new), its explain page (new) — covers: R6, R14 — done
+  when: `defer failing (e) { … }` in a function with `suspend` gets a note that it runs on failure only, not on
+  cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43
+
 ## Coverage
 | R# | Tasks |
 |---|---|
 | R1 | T3, T4, T34, T36, T90 |
 | R2 | T3, T4, T8, T9, T10, T24, T25, T29, T47, T48, T49, T50, T51, T53, T56, T58, T61, T62, T68, T69, T115, T144, T145, T152, T153 |
-| R3 | T3, T4, T8, T9, T12, T29, T31, T33, T34, T35, T37, T40, T50, T52, T56, T57, T58, T59, T60 |
+| R3 | T3, T4, T8, T9, T12, T29, T31, T33, T34, T35, T37, T40, T50, T52, T56, T57, T58, T59, T60, T160 |
 | R4 | T3, T4, T10, T29, T34, T35, T38, T63, T64, T150, T151 |
 | R5 | T3, T4, T5, T10, T32, T38, T70, T71, T72, T73, T74, T93, T99, T100, T158 |
-| R6 | T3, T4, T8, T9, T14, T29, T43, T44, T45, T46, T55, T65, T66, T67, T146, T147 |
-| R6b | T3, T4, T10, T31, T38, T53, T80, T81, T82, T83, T84, T136, T146, T147, T158 |
+| R6 | T3, T4, T8, T9, T14, T29, T43, T44, T45, T46, T55, T65, T66, T67, T146, T147, T161 |
+| R6b | T3, T4, T10, T31, T38, T53, T80, T81, T82, T83, T84, T136, T146, T147, T158, T159 |
 | R7 | T3, T4, T8, T9, T10, T11, T38, T76, T77, T78, T79 |
 | R8 | T3, T4, T5, T6, T25, T26, T31, T55, T65, T67, T70, T71, T75, T93, T99 |
 | R8b | T3, T4, T5, T42, T112 |
@@ -567,7 +588,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | R12b | T3, T4, T95, T96, T97, T98, T99, T100, T101, T120 |
 | R12c | T3, T4, T24, T124, T125 |
 | R13 | T3, T30, T54, T130, T140 |
-| R14 | T2, T3, T5, T15, T17, T18, T32, T34, T35, T45, T47, T91, T97, T103, T127, T131, T132, T133, T139, T141 |
+| R14 | T2, T3, T5, T15, T17, T18, T32, T34, T35, T45, T47, T91, T97, T103, T127, T131, T132, T133, T139, T141, T160, T161 |
 | R15 | T142, T156, T157 |
 | R16 | T142 |
 | R17 | T142 |
@@ -604,8 +625,8 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 5. `tests/cases/README.md` lists no way for a `diag/` case to pick a build target; T128 and T129 need one.
 6. The plan's new `diag/defer-failing-no-fails-help` overlaps the existing `diag/defer-failing-without-fails`, whose
    `.diag` also changes with BYN2606's help (T44). Keep both?
-7. Needs decision 1 (`CancelSource` across a child arena) and Needs decision 2 (chunk-read shape) are open; T81
-   follows option (b) of the first; T121, T122 and T131's `read(max:)` block wait on the second.
+7. Needs decision 1 (`CancelSource` across a child arena) was answered (a) on 2026-12-04 (L16); T81 and T159 follow
+   it. Needs decision 2 (chunk-read shape) is open; T121, T122 and T131's `read(max:)` block wait on it.
 8. The plan names no runtime C test (`runtime/tests/`) for the switch, scheduler or channels; T25–T29 rely on `run/`
    cases and the existing runtime part.
 9. L064 (R18) and L065 (R15) test phase 2 behaviour that has no code task or case yet: T155 and T157 depend only on
