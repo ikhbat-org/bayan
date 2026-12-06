@@ -6807,10 +6807,15 @@ static uint32_t byn_task_main(void* p, void** payload) {
     return st;
 }
 
-uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect) {
-    byn_task* next = t->next;
-    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect, .next = next};
-    return byn_scope_spawn(s, byn_task_main, t);
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list) {
+    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect};
+    uint32_t st = byn_scope_spawn(s, byn_task_main, t);
+    if (st != 0) return st;
+    t->list = list;
+    t->next = *list;
+    if (t->next) t->next->prev = t;
+    *list = t;
+    return 0;
 }
 
 uint32_t byn_task_join(byn_task* t) {
@@ -6820,6 +6825,15 @@ uint32_t byn_task_join(byn_task* t) {
     while (!t->done && !f->cancel) byn_scope_park(t->scope);
     if (f->cancel) return BYN_STATUS_CANCELED;
     return t->status;
+}
+
+void byn_task_release(byn_task* t) {
+    if (!t->done) return;
+    if (t->prev) t->prev->next = t->next;
+    else *t->list = t->next;
+    if (t->next) t->next->prev = t->prev;
+    free(t->payload);
+    free(t);
 }
 
 void byn_task_free_all(byn_task** list) {

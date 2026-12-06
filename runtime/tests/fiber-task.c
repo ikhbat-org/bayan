@@ -3,8 +3,9 @@
  * cancels the joining owner, whose join returns the cancel status at the failure's time, the sibling is canceled and
  * the scope's exit returns the failure with its payload while the task's payload stays empty; (c) with collect a
  * failure stays in its task (status and payload), the sibling runs to its end and the scope's exit returns 0; (d) a
- * join with a cancel already pending returns at once; (e) byn_task_free_all frees every task and its payload and
- * empties the list. Prints the traces, then "ok", else one line per failed check. */
+ * join with a cancel already pending returns at once and its release keeps the block of the still running child;
+ * (e) byn_task_release unlinks and frees a joined task, and byn_task_free_all frees the rest and empties the list.
+ * Prints the traces, then "ok", else one line per failed check. Run under ASan it also shows no block leaks. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -93,14 +94,16 @@ static void order_main(void* p) {
     job* a = new_job("A", 30, 0);
     job* b = new_job("B", 10, 0);
     byn_task* list = NULL;
-    byn_scope_spawn_task(&s, &a->task, worker, a, false);
-    a->task.next = list, list = &a->task;
-    byn_scope_spawn_task(&s, &b->task, worker, b, false);
-    b->task.next = list, list = &b->task;
+    byn_scope_spawn_task(&s, &a->task, worker, a, false, &list);
+    byn_scope_spawn_task(&s, &b->task, worker, b, false, &list);
     note_status("join-A", byn_task_join(&a->task));
     if (a->result != 300) fail("A's result is not stored before its join returns");
+    byn_task_release(&a->task);
+    if (list != &b->task || b->task.prev || b->task.next) fail("release did not unlink the joined task");
     note_status("join-B", byn_task_join(&b->task));
     if (b->result != 100) fail("B's result is not stored before its join returns");
+    byn_task_release(&b->task);
+    if (list) fail("release left the list non-empty");
     note_status("exit", byn_scope_exit(&s, false));
     byn_task_free_all(&list);
     if (list) fail("free_all left the list non-empty");
@@ -117,10 +120,8 @@ static void failure_main(void* p) {
     job* a = new_job("A", 10, 42);
     job* b = new_job("B", 50, 0);
     byn_task* list = NULL;
-    byn_scope_spawn_task(&s, &b->task, worker, b, collect_mode);
-    b->task.next = list, list = &b->task;
-    byn_scope_spawn_task(&s, &a->task, worker, a, collect_mode);
-    a->task.next = list, list = &a->task;
+    byn_scope_spawn_task(&s, &b->task, worker, b, collect_mode, &list);
+    byn_scope_spawn_task(&s, &a->task, worker, a, collect_mode, &list);
     uint32_t jb = byn_task_join(&b->task);
     note_status("join-B", jb);
     if (jb == 0) {
@@ -148,10 +149,11 @@ static void pending_main(void* p) {
     byn_scope_open(&outer, 0);
     job* a = new_job("A", 40, 0);
     byn_task* list = NULL;
-    byn_scope_spawn_task(&outer, &a->task, worker, a, false);
-    list = &a->task;
+    byn_scope_spawn_task(&outer, &a->task, worker, a, false, &list);
     byn_scope_cancel(&outer);
     note_status("join-A", byn_task_join(&a->task));
+    byn_task_release(&a->task);
+    if (list != &a->task) fail("release freed a task whose child still runs");
     note_status("exit", byn_scope_exit(&outer, true));
     byn_task_free_all(&list);
 }
