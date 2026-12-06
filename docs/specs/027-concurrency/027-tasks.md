@@ -259,13 +259,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`, unwinds and runs its
   `defer canceling`; `Fiber.isCanceled()` before it returns `true` without unwinding; a private function that
   suspends only through inference runs its defers on cancel — after: T65
-- [ ] T68 Child arenas and relocation — files: `src/emitter/lowerstmt.byn` (the spawn thunk),
+- [x] T68 Child arenas and relocation — files: `src/emitter/lowerstmt.byn` (the spawn thunk),
   `src/emitter/cprint/builtin.byn` (the `bynh_copy_` deep walk, line 183) — covers: R2 — done when: each child
   allocates from its own arena; its result or error payload is relocated into the parent's allocator before the arena
   is freed; children with a `ref` or mutable `Span<T>` argument (except `ref` to a runtime handle) run in the
   parent's allocator; the progress log lists every way a child can store outside its frame and the relocation cost;
   `run/child-unique-result` (T69) passes — after: T56
-- [ ] T69 `unique` result case — files: `tests/cases/run/child-unique-result.{byn,stdout}` (new) — covers: R2 — done
+- [x] T69 `unique` result case — files: `tests/cases/run/child-unique-result.{byn,stdout}` (new) — covers: R2 — done
   when: a `unique` struct with `string` fields reads intact after `join()` — after: T68
 
 ## Deadlines, `Fiber`, `shield` (plan T7)
