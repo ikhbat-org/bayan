@@ -1472,7 +1472,10 @@ struct Gen {
 
     /// The lines of task function `f`'s sink at `depth`, its value `v` (a local's `%N%` when `local`, else an expression).
     // Sources: return, assign: task-returned-from-scope.byn; tuple, struct, conditional, append, moved-box field:
-    // task-escape-forms.byn; nested scope store: spawn-borrows-nested-local.byn; send: channel-borrowed-item.byn.
+    // task-escape-forms.byn; nested scope store: spawn-borrows-nested-local.byn. Send (no one case has
+    // `Channel<Task<i32>>`; one per part, compiled together in test "channel of tasks"): `Channel<T>.open` and its
+    // sender end: channel-borrowed-item.byn; `share()`, `try ... send(...)`, `fails ChannelError`:
+    // unique-handle-moved-once.byn; `Task<i32>`: task-escape-forms.byn.
     List<TLine> escapeLines(ref this, TFunc f, from string v, bool local, at i64 depth) uses alloc {
         var group = List<TLine>()
         let mv = local ? $"move {v}" : v
@@ -1764,13 +1767,18 @@ struct Gen {
     /// loopwrap: the escape local and its sink in `for _ in 0..N` (N 1-3), or, for a `Task<i32>?` local, a `null`
     ///   start and a loop of the sink then `t = spawn ...` (the back edge carries the task to the next sink).
     /// rebind: the sink takes the local through a `switch move` arm binding (`case let x` / `case { } x`). The only
-    ///   form: `if let` is deferred (spec §7.2), and `if (t is { } x)` and `for x in ts` (style-optionals-bind.byn,
-    ///   spawn-in-loop-for-iterable.byn) bind a borrow, so escaping `x` gives BYN2780/BYN2783, not the sink's
-    ///   BYN3002/BYN3003 (probed on the switch-form shapes); the exact check would fail by construction.
+    ///   form: the optional binding `if (t is { } x)` (the criterion's `if let`, style-optionals-bind.byn) and
+    ///   `for x in ts` (spawn-in-loop-for-iterable.byn), with or without `move` on `t`/`ts`, bind a borrow, so the sink
+    ///   gives BYN2780 (`x`) or BYN2783 (`move x`), not BYN3002/BYN3003; the exact check would fail by construction.
+    ///   Those forms stay escape-free fillers (`taskFiller` kinds 1 and 2).
     /// refnoise: a `ref` call (`bump(ref n)` outside the scope, `peek(ref n, by: spawn ...)` or `peekList(ref xs, ...)`
     ///   before the sink) that escapes nothing.
-    /// chanwrap: the sink becomes a send over an outer channel, direct or through a `share()`d sender.
+    /// chanwrap: the sink becomes a send over an outer channel, direct, through a sender `share()`d outside the scope,
+    ///   or through one shared inside it (`let tx = e.sender.share()` before the send: the review's shape, w1b-rereview).
     /// panicret: `if b { return panic("x") }` at the start of the scope or of the function, before a returning sink.
+    ///   No one case returns `panic(...)` from a Task-returning function; one per part, compiled together in test
+    ///   "return panic in a task function": `panic(`: valid-control-flow.byn; `return` of a task-holding type:
+    ///   task-returned-from-scope.byn, task-escape-forms.byn.
     /// innerscope: the escape-free `kp = b ? move u : null` decided inside a nested scope that joins a task of its own.
     bool taskRelate(ref this, string name) uses alloc {
         let places = this.tPlaces(name)
@@ -1845,15 +1853,21 @@ struct Gen {
             var decls = List<TLine>()
             let outer = f.tdecl >= 0 ? this.tlines[f.start + f.tdecl].depth : 1
             decls.append(TLine { depth: outer, text: $"let %{e}% = Channel<Task<i32>>.open(capacity: 1)" })
-            if f.sink == xSend || this.trng.odds(50) {
+            let form = this.trng.next(3)
+            if form == 1 || (form == 0 && f.sink == xSend) {
                 let tx = this.tLocal("tx", isVar: false)
                 decls.append(TLine { depth: outer, text: $"let %{tx}% = %{e}%.sender.share()" })
+                sender = $"%{tx}%"
+            } else if form == 2 {
+                let tx = this.tLocal("tx", isVar: false)
+                lines.append(TLine { depth: depth, text: $"let %{tx}% = %{e}%.sender.share()" })
                 sender = $"%{tx}%"
             }
             let v = f.task >= 0 ? $"move %{f.task}%" : f.spawn
             lines.append(TLine { depth: depth, text: $"try {sender}.send({v})" })
+            let count = lines.length
             this.tReplace(fi, at: f.sinkAt, for: f.sinkLen, to: move lines, by: 0)
-            this.tfuncs[fi].sinkLen = 1
+            this.tfuncs[fi].sinkLen = count
             if f.tdecl >= 0 {
                 this.tReplace(fi, at: f.tdecl, for: 1, to: move decls, by: 0)
             } else {
@@ -2603,4 +2617,57 @@ test "canonical names cover task locals" {
     var g = taskModel(xAssign, opt: false, keep: false)
     g.normalizeNames()
     assert g.taskText(g.tfuncs[0]) == "void scopeA(bool b) {\n    var v0: Task<i32>? = null\n    scope {\n        let v1 = spawn work(3)\n        v0 = move v1\n    }\n}\n"
+}
+
+/// The first `--tasks` case of seed 1 (of 300) that task relation `name` applies to and whose related text contains
+/// `needle`, or "".
+string relatedSampleWith(string name, for string needle) uses alloc {
+    var k: i64 = 0
+    while k < 300 {
+        var g = buildCase(caseSeed(1, for: k), tasks: true)
+        if g.relate(name) {
+            let t = g.programText()
+            if t.contains(needle) { return t }
+        }
+        k += 1
+    }
+    return ""
+}
+
+/// The error codes `check` ($BAYAN_EXE, default `bayan`) gives program `text` (written to
+/// tmp/fuzz/region-gen-test/<name>/main.byn) outside the `--tasks` region codes, comma-separated; "" when none.
+string otherCodes(string text, as string name) uses fs, process, env, alloc {
+    let dir = Path.combine("tmp/fuzz/region-gen-test", name)
+    makeDirs(dir)
+    let path = Path.combine(dir, "main.byn")
+    Io.writeFile(path, text.bytes) catch { return "cannot write" }
+    var args = List<string>()
+    for a in ["check", path, "--all", "--diagnostics", "json"] { args.append(a) }
+    let p = Io.run(Env.get("BAYAN_EXE") ?? "bayan", args.span) catch { return "cannot run" }
+    if p.exitCode != 0 && p.exitCode != 1 { return $"exit {p.exitCode}" }
+    var other = ""
+    for row in p.stderr.parts(by: "\n") {
+        let k = row.position("\"code\":\"") ?? -1
+        if k < 0 || !row.contains("\"severity\":\"error\"") { continue }
+        let rest = row[k + 8..]
+        let code = rest[..(rest.position("\"") ?? rest.length)]
+        if !"BYN3002,BYN3003,BYN3004,BYN3005,BYN3006,BYN3217,BYN3220".contains(code) { other = $"{other}{code}," }
+    }
+    return other
+}
+
+test "channel of tasks: generated send sink and chanwrap forms check with only region codes" {
+    let sink = taskSampleWith(".sender.send(move t")
+    assert sink.contains("Channel<Task<i32>>.open(capacity: 1)") && otherCodes(sink, as: "send") == ""
+    let inner = relatedSampleWith("chanwrap", for: ".sender.share()\n        try ")
+    assert inner.length > 0 && otherCodes(inner, as: "chanwrap-inner") == ""
+    let outer = relatedSampleWith("chanwrap", for: ".sender.share()\n    scope {")
+    assert outer.length > 0 && otherCodes(outer, as: "chanwrap-outer") == ""
+}
+
+test "return panic in a task function: generated panicret forms check with only region codes" {
+    let inside = relatedSampleWith("panicret", for: "    scope {\n        if b {\n            return panic(\"x\")")
+    assert inside.length > 0 && otherCodes(inside, as: "panicret-inside") == ""
+    let outside = relatedSampleWith("panicret", for: "{\n    if b {\n        return panic(\"x\")")
+    assert outside.length > 0 && otherCodes(outside, as: "panicret-outside") == ""
 }
