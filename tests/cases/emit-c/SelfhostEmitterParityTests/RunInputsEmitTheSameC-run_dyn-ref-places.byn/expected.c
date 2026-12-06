@@ -35,8 +35,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -52,17 +53,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__advance(byn_dyn_main__ICounter p_c, int64_t p_step);
 void byn_main__observe(byn_dyn_main__ICounter p_c);
@@ -99,13 +104,13 @@ void byn_main__advance(byn_dyn_main__ICounter p_c, int64_t p_step) {
 #line 26 "dyn-ref-places.byn"
     (void)p_c.vt->report(p_c.data);
 }
-#line 103 "main.c"
+#line 108 "main.c"
 
 void byn_main__observe(byn_dyn_main__ICounter p_c) {
 #line 29 "dyn-ref-places.byn"
     (void)p_c.vt->report(p_c.data);
 }
-#line 109 "main.c"
+#line 114 "main.c"
 
 void byn_main__throughRef(bynt_main__Counter* p_c) {
 #line 32 "dyn-ref-places.byn"
@@ -113,19 +118,19 @@ void byn_main__throughRef(bynt_main__Counter* p_c) {
 #line 33 "dyn-ref-places.byn"
     (void)byn_main__observe(((byn_dyn_main__ICounter){&(*p_c), &bynh_vtab_main__Counter_main__ICounter}));
 }
-#line 117 "main.c"
+#line 122 "main.c"
 
 byn_dyn_main__ICounter byn_main__pick(bynt_main__Pair* p_p) {
 #line 36 "dyn-ref-places.byn"
     return ((byn_dyn_main__ICounter){&(*p_p).right, &bynh_vtab_main__Counter_main__ICounter});
 }
-#line 123 "main.c"
+#line 128 "main.c"
 
 bynt_main__Counter byn_main__make(int64_t p_n) {
 #line 38 "dyn-ref-places.byn"
     return ((bynt_main__Counter){p_n});
 }
-#line 129 "main.c"
+#line 134 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Pair l0_p = {0};
@@ -163,25 +168,25 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 167 "main.c"
+#line 172 "main.c"
 
 int64_t byn_main__Counter__get_value(bynt_main__Counter* self) {
 #line 10 "dyn-ref-places.byn"
     return (*self).n;
 }
-#line 173 "main.c"
+#line 178 "main.c"
 
 void byn_main__Counter__bump(bynt_main__Counter* self, int64_t p_by) {
 #line 13 "dyn-ref-places.byn"
     (*self).n = byn_add_i64((*self).n, p_by, byn_file_0, 13);
 }
-#line 179 "main.c"
+#line 184 "main.c"
 
 void byn_main__Counter__show(bynt_main__Counter* self) {
 #line 16 "dyn-ref-places.byn"
     (void)byn_main__observe(((byn_dyn_main__ICounter){&(*self), &bynh_vtab_main__Counter_main__ICounter}));
 }
-#line 185 "main.c"
+#line 190 "main.c"
 
 void byn_main__Counter__report(bynt_main__Counter* self) {
 #line 4 "dyn-ref-places.byn"
@@ -194,7 +199,7 @@ void byn_main__Counter__report(bynt_main__Counter* self) {
         byn_w_println(w);
     }
 }
-#line 198 "main.c"
+#line 203 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

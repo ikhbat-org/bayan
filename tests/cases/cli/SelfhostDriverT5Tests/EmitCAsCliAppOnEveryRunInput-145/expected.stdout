@@ -34,8 +34,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -51,17 +52,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bool byn_main__any(bynt_span_i32 p_xs, bynt_fn1_i32_bool p_p);
 bool byn_main__isBig(int32_t p_x);
@@ -108,13 +113,13 @@ break_1:;
 #line 9 "lambda-alias-any.byn"
     return false;
 }
-#line 112 "main.c"
+#line 117 "main.c"
 
 bool byn_main__isBig(int32_t p_x) {
 #line 12 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 118 "main.c"
+#line 123 "main.c"
 
 void byn_main__main(void) {
     bynt_span_i32 l0_xs = {0};
@@ -166,35 +171,35 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 170 "main.c"
+#line 175 "main.c"
 
 bool byn_main__main__lambda1(void* env, int32_t p_it) {
     (void)env;
 #line 17 "lambda-alias-any.byn"
     return (p_it > ((int32_t)2));
 }
-#line 177 "main.c"
+#line 182 "main.c"
 
 bool byn_main__main__lambda2(void* env, int32_t p_x) {
     (void)env;
 #line 17 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 184 "main.c"
+#line 189 "main.c"
 
 bool byn_main__main__lambda3(void* env, int32_t p_it) {
     (void)env;
 #line 18 "lambda-alias-any.byn"
     return (p_it > ((int32_t)2));
 }
-#line 191 "main.c"
+#line 196 "main.c"
 
 bool byn_main__main__lambda4(void* env, int32_t p_x) {
     (void)env;
 #line 18 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 198 "main.c"
+#line 203 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
