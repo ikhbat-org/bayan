@@ -6153,8 +6153,9 @@ static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
     return 0;
 }
 #else
-/* Starts the prepared program as the leader of a new process group, every signal at SIG_DFL and an empty mask, with
- * three pipes whose parent ends are close-on-exec and non-blocking (the child's ends stay blocking: each end of a pipe
+/* Starts the prepared program in this process's group (owner decision Q1311 (a), T166: a terminal's Ctrl-C reaches it
+ * as it reaches us, and it never reads the terminal from a background group), every signal at SIG_DFL and an empty
+ * mask, with three pipes whose parent ends are close-on-exec and non-blocking (the child's ends stay blocking: each end of a pipe
  * is its own open file description). */
 static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
     int p[3][2]; /* [0] stdin, [1] stdout, [2] stderr; [i][0] reads, [i][1] writes */
@@ -6171,7 +6172,7 @@ static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
             fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
             fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
         }
-        int rc = byn_spawn_posix(a, true, true, p[0][0], p[1][1], p[2][1], &pid);
+        int rc = byn_spawn_posix(a, false, true, p[0][0], p[1][1], p[2][1], &pid);
         if (rc != 0) err = byn_io_error(rc);
     }
     for (int i = 0; i < made; i++) {
@@ -6334,18 +6335,16 @@ void byn_child_set_kill(int sig, int64_t wait_ms) {
     byn_child_kill_wait_ms = wait_ms < 0 ? 1000 : wait_ms;
 }
 
-/* Kills the child's tree: SIGKILL to its process group and to the child itself (which may have left the group), or
- * TerminateJobObject. No allocation and no wait, so the abort path and the signal handler can call it. A child the
- * event loop already reaped gets no signal: its pid may have been reused, so what it left in its group is not
- * reached. */
+/* Kills the child: SIGKILL to the child's pid (T166: it shares our process group, so the group is not signaled and
+ * what the child started itself is left to it), or TerminateJobObject, which ends the tree on Windows. No allocation
+ * and no wait, so the abort path can call it. A child the event loop already reaped gets no signal: its pid may have
+ * been reused. */
 static void byn_child_kill(byn_child* c) {
 #ifdef _WIN32
     if (!byn_child_kill_signal_value) TerminateJobObject(c->job, 1);
 #else
     if (c->reaped) return;
-    int sig = byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL;
-    kill(-(pid_t)c->pid, sig);
-    kill((pid_t)c->pid, sig);
+    kill((pid_t)c->pid, byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL);
 #endif
 }
 
@@ -6354,15 +6353,26 @@ void byn_kill_all_children(void) {
 }
 
 #ifndef _WIN32
-/* Each streamed child leads its own group, so a terminal's Ctrl-C or a SIGTERM to this process no longer reaches it.
- * For each of these signals still at SIG_DFL when the first child starts, a handler kills every live child's tree, then
- * re-raises the signal under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
+/* Streamed children share this process's group (T166), so a terminal's Ctrl-C, Ctrl-\ or hang-up reaches them as it
+ * reaches us, while a signal sent to this process alone (kill <pid>, a supervisor's SIGTERM) does not. For each of
+ * these signals still at SIG_DFL when the first child starts, a handler forwards a sent signal to every live child,
+ * then re-raises it under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
  * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
 static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 
+bool byn_child_signal_sent(int sig, int si_code) {
+    /* The terminal's SIGINT, SIGQUIT and SIGHUP come from the kernel to the whole foreground group (si_code SI_KERNEL
+     * on Linux, 0 on macOS and the BSDs), so the children have theirs; kill(2) and sigqueue(3) set SI_USER or SI_QUEUE. A
+     * SIGTERM is always sent. */
+    return sig == SIGTERM || si_code == SI_USER || si_code == SI_QUEUE;
+}
+
 /* Only async-signal-safe calls: kill (the walk of the live list) and raise. */
-static void byn_child_on_fatal(int sig) {
-    byn_kill_all_children();
+static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
+    (void)context;
+    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER))
+        for (byn_child* c = byn_children_live; c; c = c->live_next)
+            if (!c->reaped) kill((pid_t)c->pid, sig);
     raise(sig);
 }
 
@@ -6376,9 +6386,9 @@ static void byn_child_fatal_on(void) {
         if ((old.sa_flags & SA_SIGINFO) || old.sa_handler != SIG_DFL) continue;
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
-        sa.sa_handler = byn_child_on_fatal;
+        sa.sa_sigaction = byn_child_on_fatal;
         sigemptyset(&sa.sa_mask);
-        sa.sa_flags = SA_RESETHAND;
+        sa.sa_flags = SA_RESETHAND | SA_SIGINFO;
         sigaction(byn_child_fatal_signals[i], &sa, NULL);
     }
 }

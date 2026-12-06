@@ -1,7 +1,7 @@
 /* byn_child_start / byn_child_take / byn_child_wait (spec 027 T110, POSIX): Io.run's refusals and lookup; a child
  * started while the parent ignores SIGPIPE, SIGINT, SIGHUP and SIGUSR2 and blocks SIGTERM, SIGUSR1 and SIGCHLD has
- * every signal at its default and an empty mask, on the posix_spawn path and on the fork (`directory:`) path; it leads
- * its own process group; the parent ends of its pipes are non-blocking and its own ends are not; a take moves the
+ * every signal at its default and an empty mask, on the posix_spawn path and on the fork (`directory:`) path; it stays
+ * in the parent's process group (Q1311 (a), T166); the parent ends of its pipes are non-blocking and its own ends are not; a take moves the
  * descriptor once; the live list holds each child until its wait; outside a scheduled fiber the wait blocks. The child
  * is this program run as `probe`. Prints one line per check, then "ok", else one line per failed check. An alarm ends a
  * hung wait. Backs run/child-stream-lines (T112) and run/child-directory-signals (T119). */
@@ -147,7 +147,7 @@ static void group(void* p) {
         return;
     }
     pid_t pid = (pid_t)byn_child_pid(c);
-    bool leads = getpgid(pid) == pid && getpgid(pid) != getpgrp();
+    bool shared = getpgid(pid) == getpgrp();
     int32_t code = -1;
     int64_t detail = 0;
     st = byn_child_wait(c, &code, &detail); /* closes the untaken stdin: `read` ends, then `exit 3` */
@@ -157,7 +157,7 @@ static void group(void* p) {
     int32_t code2 = -1;
     int64_t detail2 = 0;
     if (st2 == 0) st2 = byn_child_wait(k, &code2, &detail2);
-    printf("group leads:%s wait:%u:%d signaled:%u:%lld live:%lld\n", leads ? "yes" : "no", st, code, st2,
+    printf("group shared:%s wait:%u:%d signaled:%u:%lld live:%lld\n", shared ? "yes" : "no", st, code, st2,
            (long long)detail2, (long long)byn_child_live_count());
 }
 

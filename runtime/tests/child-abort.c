@@ -1,10 +1,10 @@
-/* The abort path kills every live child (spec 027 T124, R10, R12c; POSIX): a panic in one fiber runs only that fiber's
- * `defer panicking` handler, then the process-wide Panic.handler, then aborts, and the tree of each streamed child it
- * started (a shell and a grandchild in its group) is gone after the abort; the same through the panic-in-a-handler
- * abort; out of memory takes the first path. The kill comes first: with stdout a closed pipe at panic time and output
- * buffered by the handler, the chain's end dies of SIGPIPE in its flush, and the trees are gone all the same. Each
- * program runs in a forked process; this one holds the read end of a pipe whose write end only the children's trees
- * keep, so its end of stream says every holder died. Prints one line per case, then "ok". An alarm ends a hung wait.
+/* The abort path kills every live child (spec 027 T124, T166, R10, R12c; POSIX): a panic in one fiber runs only that
+ * fiber's `defer panicking` handler, then the process-wide Panic.handler, then aborts, and each streamed child it
+ * started is gone after the abort; the same through the panic-in-a-handler abort; out of memory takes the first path.
+ * The kill comes first: with stdout a closed pipe at panic time and output buffered by the handler, the chain's end
+ * dies of SIGPIPE in its flush, and the children are gone all the same. Each program runs in a forked process; this
+ * one holds the read end of a pipe whose write end only the children keep, so its end of stream says every holder
+ * died. Prints one line per case, then "ok". An alarm ends a hung wait.
  * Backs run/panic-kills-children and run/oom-kills-children (T125). */
 #if defined(__linux__) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700 /* sigaction under -std=c11 */
@@ -50,15 +50,15 @@ static void fiber_a(void* p) {
     byn_panic_pop(&h);
 }
 
-/* Fiber B: two children, each a shell with a grandchild in its group, all holding the inherited pipe; then a panic. */
+/* Fiber B: two children, both holding the inherited pipe; then a panic. */
 static void fiber_b(void* p) {
     (void)p;
-    byn_str args[2] = {S("-c"), S("sleep 30 & sleep 30")};
+    byn_str args[2] = {S("-c"), S("exec sleep 30")};
     for (int i = 0; i < 2; i++) {
         byn_child* c = NULL;
         if (byn_child_start(S("/bin/sh"), args, 2, NULL, NULL, NULL, NULL, 0, &c) != 0) _exit(3);
     }
-    byn_sched_sleep(50000000); /* the grandchildren exist */
+    byn_sched_sleep(50000000); /* the children run */
     byn_panic_handler h;
     if (BYN_PANIC_CATCH(&h)) {
         say("B-handler ");
@@ -89,7 +89,7 @@ static void one(int m, const char* name) {
             close(closed[1]);
         } else dup2(out[1], 1);
         close(out[1]);
-        /* keep[1] stays open and inheritable, so each child and grandchild holds it; this process's copy closes when
+        /* keep[1] stays open and inheritable, so each child holds it; this process's copy closes when
          * it aborts. */
         byn_on_panic = hook;
         byn_sched_spawn(fiber_a, NULL);
@@ -113,7 +113,7 @@ static void one(int m, const char* name) {
     bool gone = ready == 1 && read(keep[0], &b, 1) == 0;
     close(keep[0]);
     int sig = m == 3 ? SIGPIPE : SIGABRT;
-    printf("%s %s:%s trees-gone:%s out:%s\n", name, m == 3 ? "sigpipe" : "aborted",
+    printf("%s %s:%s children-gone:%s out:%s\n", name, m == 3 ? "sigpipe" : "aborted",
            WIFSIGNALED(status) && WTERMSIG(status) == sig ? "yes" : "no", gone ? "yes" : "no", text);
     if (!gone) failed = 1;
 }
