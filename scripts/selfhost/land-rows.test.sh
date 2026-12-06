@@ -4,6 +4,8 @@
 # accepted, one that touches the other row's shared-state file is refused with the guard's scope message; an unknown spec is refused;
 # the brief lands in the row's tmp dir. It fails if specs.tsv loses the 011 or 012 row.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/land-rows-test"
 rm -rf "$r" && mkdir -p "$r/scripts/selfhost" && cd "$r"
@@ -13,7 +15,7 @@ awk -F'\t' '$1 == "012" && $7 == "src/driver" && $9 == "feat/012-self-hosted-boo
 awk -F'\t' '$1 == "017" && $7 == "src/driver" && $8 == "SelfhostDefaultT" && $9 == "feat/017-selfhost-default"' "$root/scripts/selfhost/specs.tsv" | grep -q . || { echo "FAIL: specs.tsv has no 017 row"; exit 1; }
 awk -F'\t' '$1 == "018" && $7 == "src/semantics" && $8 == "SelfhostRevisionT" && $9 == "feat/018-rev-0021-checker"' "$root/scripts/selfhost/specs.tsv" | grep -q . || { echo "FAIL: specs.tsv has no 018 row"; exit 1; }
 for f in specs.tsv guard.sh writer-protocol.md bayan-cheatsheet.md; do cp "$root/scripts/selfhost/$f" scripts/selfhost/; done
-git init -q -b base && git config user.email t@t && git config user.name t
+git init -q -b base
 printf 'tmp/\n' > .gitignore
 for d in 010-self-hosted-semantics 011-self-hosted-emitter; do
   mkdir -p docs/specs/$d; n=${d%%-*}

@@ -3,6 +3,8 @@
 # end to end (worktree branch left, its command printed, nothing pushed, the printed undo), and the refusals.
 # Prints PASS or the failures.
 set -u
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 ROOT=$(cd "$HERE/../.." && pwd -P)
 FX=$ROOT/tmp/history-rewrite-1114-test
@@ -68,7 +70,11 @@ case "$OUT" in *"[ \"\$(git -C $WT rev-parse HEAD)\" = $WTB0 ] && git -C $WT res
 case "$OUT" in *"reset --hard"*) fail "real run: prints a reset --hard" ;; esac
 [ "$(git -C "$FX/origin.git" for-each-ref)" = "$ORIGIN0" ] || fail "real run: origin changed"
 grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} --force-with-lease=refs/heads/main:[0-9a-f]{40} --force-with-lease=refs/tags/v0.2.0:[0-9a-f]{40} .* dev main refs/tags/v0.2.0$' <<<"$OUT" || fail "real run: no push line: $OUT"
-case "$OUT" in *"option: git push origin --delete feat/wt"*) ;; *) fail "real run: no delete option: $OUT" ;; esac
+grep -qE "^  after the reset line for feat/wt succeeds: git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "real run: no worktree-branch push line: $OUT"
+grep -qE '^  git -C .* push .*refs/heads/feat/wt' <<<"$OUT" && fail "real run: worktree branch in the batched push line: $OUT"
+grep -qE '^  option: git push origin --delete remote-only   #' <<<"$OUT" || fail "real run: delete option not exactly the merged origin-only branch: $OUT"
+case "$OUT" in *"left out: origin/remote-only exists only on origin and reaches a rewritten commit"*) ;; *) fail "real run: origin-only branch not listed: $OUT" ;; esac
+case "$OUT" in *"origin/side"*) fail "real run: an unchanged branch listed: $OUT" ;; esac
 CMD=$(printf '%s\n' "$OUT" | grep -F "git -C $WT reset" | sed 's/   # .*//')
 printf 'dirty\n' >> "$WT/a.txt"
 (eval "$CMD") >/dev/null 2>&1 || fail "worktree command: failed"
@@ -107,6 +113,86 @@ GIT_ALLOW_PROTECTED=1 run --execute --rewrite-history
 [ "$(git -C "$R" rev-parse refs/remotes/origin/dev)" = "$LATER" ] || fail "mid-run fetch: the fixture hook did not move origin/dev"
 grep -q -- "--force-with-lease=refs/heads/dev:$OD0 " <<<"$OUT" || fail "mid-run fetch: the lease is not the checked value: $OUT"
 rm -f "$FX/hooks/reference-transaction"
+
+# G. a placeholder identity: the rehearsal fails without --map for it, passes with it; --name sets the work dir
+fresh; git -C "$R" checkout -q dev; printf 't\n' > "$R/t.txt"; git -C "$R" add -A
+GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git -C "$R" commit -q -m "test: fixture identity"
+git -C "$R" checkout -q side; S0=$(state)
+run; [ "$RC" -eq 1 ] || fail "t@t unmapped: exit $RC: $OUT"
+case "$OUT" in *"rehearsal failed"*) ;; *) fail "t@t unmapped: $OUT" ;; esac
+run --name t1 --map t@t --map noreply@anthropic.com
+[ "$RC" -eq 0 ] || fail "t@t mapped: exit $RC: $OUT"
+[ -d "$R/tmp/history-rewrite-t1/trial.git" ] || fail "--name: no tmp/history-rewrite-t1"
+git --git-dir="$R/tmp/history-rewrite-t1/trial.git" log --all --format='%ae %ce' | grep -qE 't@t|anthropic' && fail "t@t mapped: an old identity is left in the mirror"
+case "$OUT" in *"push plan (after the real run"*"push --force-with-lease=refs/heads/dev:"*) ;; *) fail "dry run: no push plan: $OUT" ;; esac
+[ "$(state)" = "$S0" ] || fail "--map dry run: the repository changed"
+run --map 'x <y>'; [ "$RC" -eq 2 ] || fail "--map bad email: exit $RC"
+
+# H. an old copy beside its already-rewritten twin (same tree, parent, message, dates; only the identity differs):
+# once mapped they are one commit, so the count drops by exactly that and the rehearsal still passes
+fresh; P=$(git -C "$R" rev-parse side); T=$(git -C "$R" rev-parse 'side^{tree}')
+export GIT_AUTHOR_DATE='2026-11-01T10:00:00+0000' GIT_COMMITTER_DATE='2026-11-01T10:00:00+0000'
+OLD=$(bot git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin" -m "Co-Authored-By: Claude Opus <noreply@anthropic.com>")
+NEW=$(me git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
+unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+git -C "$R" branch backup/old "$OLD"; git -C "$R" branch twin "$NEW"
+AHEAD=$(me git -C "$R" commit-tree "$T" -p "$NEW" -m "docs: on origin only")
+git -C "$R" update-ref refs/remotes/origin/twin "$AHEAD"
+run --name t2
+case "$OUT" in *"1 commit(s) only remote refs reach are not rewritten"*"$AHEAD refs/remotes/origin/twin"*) ;; *) fail "twin: remote-only commit not listed: $OUT" ;; esac
+[ "$RC" -eq 0 ] || fail "twin: exit $RC: $OUT"
+case "$OUT" in *"1 commit(s) collapse into an identical twin"*) ;; *) fail "twin: collapse not reported: $OUT" ;; esac
+[ "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse backup/old)" = "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse twin)" ] || fail "twin: the copies did not become one commit"
+run --name 'A/B'; [ "$RC" -eq 2 ] || fail "--name bad tag: exit $RC"
+
+# I. push plan: a local branch ahead of origin is pushed (carrying its unpushed commit); one whose origin has a
+# commit the local lacks is left out
+fresh; printf 'w\n' > "$WT/w.txt"; git -C "$WT" add -A; me git -C "$WT" commit -q -m "feat: unpushed"
+git -C "$R" branch feat/div feat/wt~1
+DIV=$(me git -C "$R" commit-tree "$(git -C "$R" rev-parse 'feat/div^{tree}')" -p feat/div -m "feat: origin only")
+git -C "$R" update-ref refs/remotes/origin/feat/div "$DIV"
+run --name t3
+[ "$RC" -eq 0 ] || fail "ahead/diverged: exit $RC: $OUT"
+grep -qE "^  after the reset line for feat/wt succeeds: git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "local ahead: no push line for feat/wt: $OUT"
+case "$OUT" in *"left out: origin/feat/div ($DIV) has commits the local feat/div"*) ;; *) fail "origin ahead: feat/div not left out: $OUT" ;; esac
+grep -qE '^  git -C .* push .*refs/heads/feat/div' <<<"$OUT" && fail "origin ahead: feat/div pushed"
+SIDEO=$(bot git -C "$R" commit-tree "$(git -C "$R" rev-parse 'side^{tree}')" -p side -m "fix: bot on origin side")
+git -C "$R" update-ref refs/remotes/origin/side "$SIDEO"
+EARLY=$(bot git -C "$R" commit-tree "$(git -C "$R" rev-parse 'side^{tree}')" -p side -m "fix: bot on an early origin branch")
+git -C "$R" update-ref refs/remotes/origin/early "$EARLY"
+run --name t4
+[ "$RC" -eq 0 ] || fail "unrewritten behind: exit $RC: $OUT"
+case "$OUT" in *"left out: origin/side ($SIDEO) has commits the local side"*) ;; *) fail "unrewritten behind: origin/side not left out: $OUT" ;; esac
+case "$OUT" in *"left out: origin/early exists only on origin with commits no local branch has"*) ;; *) fail "origin-only early fork: not listed: $OUT" ;; esac
+
+# J. a --map pattern with glob characters is written to the mailmap as given, not expanded against the repository
+fresh; printf 'q\n' > "$R/q@x"; run --name t5 --map '*@x'
+grep -qF '<*@x>' "$R/tmp/history-rewrite-t5/mailmap" || fail "glob map: expanded: $(cat "$R/tmp/history-rewrite-t5/mailmap" 2>&1)"
+
+# K. main and tag v0.2.0 fail to move during the real run (a reference-transaction hook refuses them, as a ref that
+# moved since the mirror would): both are skipped and left out of the push plan; dev is still pushed
+fresh
+printf '#!/bin/sh\n[ "$1" = prepared ] || exit 0\ngrep -qE " refs/(heads/main|tags/v0.2.0)$" && exit 1\nexit 0\n' > "$FX/hooks/reference-transaction"
+chmod +x "$FX/hooks/reference-transaction"
+GIT_ALLOW_PROTECTED=1 run --execute --rewrite-history
+rm -f "$FX/hooks/reference-transaction"
+[ "$RC" -eq 0 ] || fail "not moved: exit $RC: $OUT"
+case "$OUT" in *"skip: main moved since the mirror"*) ;; *) fail "not moved: main not skipped: $OUT" ;; esac
+case "$OUT" in *"left out: main was not moved by the run"*) ;; *) fail "not moved: main not left out: $OUT" ;; esac
+case "$OUT" in *"left out: refs/tags/v0.2.0 was not moved by the run"*) ;; *) fail "not moved: tag not left out: $OUT" ;; esac
+grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} .* dev$' <<<"$OUT" || fail "not moved: dev push line wrong: $OUT"
+
+# L. main checked out in a worktree: its push is its own line, after its reset line; the protected line has dev and the tag
+fresh; git -C "$R" worktree add -q "$FX/wtmain" main; run --name t6
+[ "$RC" -eq 0 ] || fail "main in worktree: exit $RC: $OUT"
+grep -qE "^  after the reset line for main succeeds: GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/main:[0-9a-f]{40} .* refs/heads/main$" <<<"$OUT" || fail "main in worktree: no own push line: $OUT"
+grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push .* dev refs/tags/v0.2.0$' <<<"$OUT" || fail "main in worktree: protected line wrong: $OUT"
+
+# M. main checked out in a worktree but left unchanged by the rewrite (it predates the bad commit): no push line for it
+fresh; FIRST=$(git -C "$R" rev-parse side); git -C "$R" branch -f main "$FIRST"; git -C "$FX/origin.git" update-ref refs/heads/main "$FIRST"
+git -C "$R" fetch -q origin; git -C "$R" worktree add -q "$FX/wtmain" main; run --name t7
+[ "$RC" -eq 0 ] || fail "unchanged main in worktree: exit $RC: $OUT"
+case "$OUT" in *"after the reset line for main"*) fail "unchanged main in worktree: push line printed: $OUT" ;; esac
 
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)

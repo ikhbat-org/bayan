@@ -276,7 +276,7 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
 /// that finds its program unbuilt (`--golden-case`, a test block) builds it here. Its file is named for `host` (the host's target when null).
 /// With `plan` nothing is built: what comes back is the plan key, the parts of the cache key below that vary between the cases of one run (the
 /// driver's bytes, the package sources and a recording's kept files are the same for all of them), so two cases whose plan keys are equal name
-/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) groups its cases by it.
+/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) picks one case per shared program by it.
 string goldenProgram(
     string pkg,
     by string exe,
@@ -2149,7 +2149,8 @@ string? goldenProgramsCase(
 
 /// The programs the exported cases of `cases` need, built through `exe` within `buildMs` before any case clock starts (T17b2c): a case never
 /// waits on a build. Under `--jobs N` (020 T2) the builds are not this one process but N `--golden-prebuild` ones, each over its own slice of
-/// the cases, grouped by the programs each case names (`goldenWritePrebuildSlices`, golden.byn, which says why no program lands in two slices).
+/// the cases, in two phases: one case per shared program, then every case (`goldenWritePrebuildSlices`, golden.byn, which says when a program
+/// can be built twice).
 /// What fails is each case's to report.
 void goldenPrebuild(ref List<GoldenCase> cases, by string exe, i64 buildMs = goldenBuildLimitMs)
         uses alloc, clock, env, fs, process {
