@@ -9,7 +9,7 @@ scope:
 ---
 
 ## Statement
-For every exit of a fiber that owns a running streamed child — normal return, failure or cancel — and for every process abort, the child's process tree has exited, or the bounded kill-wait has expired and been reported, before the owner continues, and every live child's process tree is gone before the process exits (R10).
+For every exit of a fiber that owns a running streamed child — normal return, failure or cancel — and for every process abort, the child has exited, or the bounded kill-wait has expired and been reported, before the owner continues, and every live child is gone before the process exits (R10). The child is the process `Io.start` started; on POSIX it shares the parent's process group, and processes it started itself are not tracked (Q1311 (a), 2026-12-06). There is no detached child until a detached API exists.
 
 ## Counterexample looks like
 An owner returns without waiting while its child runs:
@@ -18,8 +18,8 @@ An owner returns without waiting while its child runs:
 void owner() uses process, suspend, alloc fails IoError {
     let args: string[1] = ["60"]
     let child = try Io.start("sleep", args.span)   // streamed child handle, never waited on
-    // returning drops `child`; the child's process tree must be gone before the caller resumes
+    // returning drops `child`; the child must be gone before the caller resumes
 }
 ```
 
-A run where the `sleep 60` process, or any process in its group, is still alive when the owner's caller resumes (or after the process exits) is the counterexample. As a runtime call sequence: the owner drops the `Child` handle or returns without calling `wait`, the kill-and-wait returns, and `kill(pid, 0)` on the child's pid still succeeds.
+A run where the `sleep 60` process is still alive when the owner's caller resumes (or after the process exits) is the counterexample. As a runtime call sequence: the owner drops the `Child` handle or returns without calling `wait`, the kill-and-wait returns, and `kill(pid, 0)` on the child's pid still succeeds.
