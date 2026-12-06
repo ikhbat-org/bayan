@@ -473,7 +473,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         )
     }
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: offset, to: ref parts) {
         return -1
     }
     var receiver: BExpr = -1
