@@ -39,8 +39,10 @@ const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
 const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
 // The codes a `--tasks` case may give (src/semantics/codes.byn); a reduced divergence gives no other error. No relation
 // escapes an `is { } x` or `for x` borrow (rebind binds only through `switch move`), so BYN2780/BYN2783 are not here;
-// no case opens a channel (sends go over a `Sender` parameter), so neither is BYN3217.
-const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3006,BYN3220"
+// BYN3217 (a `Channel<Task<i32>>` refused at its `open`) is not here: w1b's compiler accepts that channel, so no form
+// gives it; chanwrap still counts it as keeping an escape's error (`holdsFor`). No form gives BYN3006 (checked over
+// every form of a 2,000-case `all --tasks` run), so it is not here either.
+const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3220"
 
 /// One top-level declaration of a module: its first line, its case and its canonical function name.
 struct Mark {
@@ -182,15 +184,21 @@ string guardedCodes(string name) => name == "panicret" ? "BYN3003" : "BYN3002,BY
 
 /// Whether `got` (the relation's form) keeps relation `name`'s promise about `want` (the generated form).
 // Step 5: nullguard and loopwrap keep the escape on some path, so every `orig` entry (got >= expected); rebind (the
-// task taken through an owning `switch move` arm binding) is exact; chanwrap keeps every BYN3002/BYN3003 entry (another
-// code in the same function does not stand in for a lost one); refnoise, innerscope and panicret add no BYN3002/BYN3003
+// task taken through an owning `switch move` arm binding) is exact; chanwrap keeps every BYN3002/BYN3003 entry, except
+// in a function whose `Channel<Task<i32>>.open` is refused (BYN3217, spec 027 R9: a task borrows its scope, so it is
+// no channel item); no other code stands in for a lost one; refnoise, innerscope and panicret add no BYN3002/BYN3003
 // (panicret: no BYN3003) entry.
 bool holdsFor(string name, by string got, from string want) uses alloc {
     if name == "dead" || name == "postread" || name == "nullguard" || name == "loopwrap" { return covers(got, for: want) }
     if name == "outline" { return rejectsAgain(got, for: want) }
     if name == "chanwrap" {
         let codes = guardedCodes(name)
-        return covers(onlyCodes(got, for: codes), for: onlyCodes(want, for: codes))
+        let refused = onlyCodes(got, for: "BYN3217")
+        var need = List<string>()
+        for e in entriesOf(onlyCodes(want, for: codes)) {
+            if !rejectsAgain(refused, for: e) { need.append(e) }
+        }
+        return covers(onlyCodes(got, for: codes), for: joinTexts(need.span))
     }
     if name == "refnoise" || name == "innerscope" || name == "panicret" {
         let codes = guardedCodes(name)
@@ -940,6 +948,13 @@ test "chanwrap: a lost escape code is a divergence even when another code still 
     assert !holdsFor("chanwrap", by: "scopeA:BYN3004,scopeA:BYN3220", from: "scopeA:BYN3002,scopeA:BYN3220")
     assert !holdsFor("chanwrap", by: "scopeA:BYN3002", from: "scopeA:BYN3002,scopeA:BYN3002")
     assert holdsFor("chanwrap", by: "scopeA:BYN3002,scopeA:BYN3004", from: "scopeA:BYN3002,scopeA:BYN3220")
+}
+
+test "chanwrap: a refused Channel<Task<i32>> open keeps the error of its own function only" {
+    assert holdsFor("chanwrap", by: "scopeA:BYN3217", from: "scopeA:BYN3002")
+    assert !holdsFor("chanwrap", by: "scopeB:BYN3217", from: "scopeA:BYN3002")
+    assert holdsFor("chanwrap", by: "scopeA:BYN3217,scopeB:BYN3002", from: "scopeA:BYN3002,scopeB:BYN3002")
+    assert !holdsFor("chanwrap", by: "scopeA:BYN3217", from: "scopeA:BYN3002,scopeB:BYN3002")
 }
 
 test "divergence class: codes lost and gained, function names dropped" {
