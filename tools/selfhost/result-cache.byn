@@ -3242,6 +3242,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             var swappedTargets = List<string>()
             var swappedSymlinks = List<string>()
             var movedOwn = false
+            var movedHasDir = false
+            var movedDir = false
+            var swappedForeign = List<string>()
             if exchange {
                 for (other, target) in state.links {
                     if other == moved || within(other, at: moved) {
@@ -3251,6 +3254,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 }
                 for (other, _) in judge.symlinks { swappedSymlinks.append($"{other[moved.length..other.length]}") if other == moved || within(other, at: moved) }
                 movedOwn = !judge.foreign.contains(moved) && createdByTree(ref judge, at: moved)
+                movedHasDir = judge.createdDirs.contains(moved)
+                movedDir = movedHasDir && judge.createdDirs[moved]
+                for (other, _) in judge.foreign { swappedForeign.append($"{other[moved.length..other.length]}") if within(other, at: moved) }
             }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
@@ -3302,6 +3308,12 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 for suffix in swappedSymlinks { judge.symlinks[kept($"{path}{suffix}")] = true }
                 judge.created[kept(path)] = true
                 if movedOwn { let _ = judge.foreign.remove(path) } else { markForeign(ref judge, at: path) }
+                // the foreign paths and the directory flag that stood inside `moved` now stand inside `path`
+                var stale = List<string>()
+                for (other, _) in judge.foreign { stale.append(other) if within(other, at: path) }
+                for other in stale { let _ = judge.foreign.remove(other) }
+                for suffix in swappedForeign { markForeign(ref judge, at: $"{path}{suffix}") }
+                if movedHasDir { judge.createdDirs[kept(path)] = movedDir } else { let _ = judge.createdDirs.remove(path) }
                 observed(ref judge, for: "create", at: path, by: true)
             }
             observed(ref judge, for: "create", at: moved, by: true)
