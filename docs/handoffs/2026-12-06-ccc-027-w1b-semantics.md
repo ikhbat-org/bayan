@@ -100,6 +100,13 @@ one, or written up under *Questions* with the conservative option taken.
   reverted -> both cases fail.
 - T52 done (same commits): `diag/task-returned-from-scope` (BYN3003 twice, BYN3002 once, a joined task clean).
   Selectors: diag 1041/1041, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453.
+- T90, T91 done (873c28b39 and the next commit): `checkChannelItems` (region2.byn, run from `checkSpawnBorrows` before its
+  scope test) reports BYN3217 at each `Channel<T>.open` whose `T` holds a reference: `isBorrow` (span, text view,
+  `dyn ref`, function, `StrBuf`), or one inside a tuple, optional, array, `Untrusted`, struct field or union variant.
+  `string` and `List<T>` are owned here (Q-W1B-6). Message "`{0}` holds a reference and cannot be a channel item";
+  page rewritten; case `diag/channel-borrowed-item` (span, `Untrusted<ReadOnlySpan<u8>>`, tuple; string and list
+  clean). Break test: call removed -> case fails. Selectors: diag 1042/1042, typed 18/18, run 422 + 3 pending,
+  `src/semantics` 453/453.
 
 ## Questions
 
@@ -116,3 +123,8 @@ one, or written up under *Questions* with the conservative option taken.
 - **Q-W1B-5 (T50).** `spawnCalls` (binder2.byn, held by A) records only `let x = spawn …` and a bare `spawn`; an
   assigned (`t = spawn …`) or returned spawn is missing, so the borrow check skipped it. `region2.byn` now also takes a
   call under a `Task<T>` conversion as a spawn. Binder2 recording every spawn would make the second test redundant.
+- **Q-W1B-6 (T90).** "Holds a borrowed reference" read as `isBorrow` (types.byn) through fields, elements and
+  `Untrusted` (so T164's chunk-on-a-channel case already reports). `string` and `List<T>` are not borrows to
+  `isBorrow`, though region analysis (`mayBorrow`) treats them as possibly arena-backed; R2 has the runtime keep a
+  child's sent values out of its arena (T68). Checked only at `Channel<T>.open`, where `T` is fixed; a
+  `Sender<Span<u8>>` parameter alone is not reported (no channel can produce one).
