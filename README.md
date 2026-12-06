@@ -165,7 +165,7 @@ listed there yet.
 |---|---|
 | `bayan new`, `bayan init` | Create an app, library (`--lib`) or script (`--script`), new or existing directory |
 | `bayan run` | Compile and run a project, script or file |
-| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--target`, `--emit-c` |
+| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--cpu baseline\|native` (default `baseline`: any CPU of the platform), `--target`, `--emit-c` |
 | `bayan test` | One process per test; `--coverage` (lines, branches, error paths); `--mutate` (mutation testing); `--changed` (modules touched since `HEAD`); `--json` |
 | `bayan check` | Report diagnostics without building; `--diagnostics json` for tools |
 | `bayan format` | Rewrite input forms and apply the `style` in `package.byn`; `--check` writes nothing |
