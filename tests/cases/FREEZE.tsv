@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1058
+cases	diag	1062
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -15077,7 +15077,11 @@ file	1a162833bdfa35001bf391aea2ffa0ce8991c498	tests/cases/diag/take-unsupported.
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/target-os-arch.diag
 file	248ecc7d4274324409466e16fe4bfaec1299e741	tests/cases/diag/target-unknown-member.diag
 file	2bf2407aeb10f7ba4e95b64085019568740e2664	tests/cases/diag/task-become-payload.diag
+file	1f572278a8e43a4c8ca13386000399cc0dcf1132	tests/cases/diag/task-chain-across-iterations.diag
+file	bfe43e4b9a125fa1c07244168893e3bc4a62c608	tests/cases/diag/task-cleared-after-continue.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/task-cleared-each-iteration.diag
 file	796f24d1e0e38067062f847a3c82d3bdb5200fce	tests/cases/diag/task-cleared-in-branch.diag
+file	e2cba3225d797ed9af5e8232d1f48d451b0c9108	tests/cases/diag/task-cleared-in-loop-branch.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/task-conditional-operand.diag
 file	da8dfa4d83a82c332229b3da85945355fff37498	tests/cases/diag/task-escape-forms.diag
 file	e0875f7e60b0f169d9dc956d4064422ca54d78e1	tests/cases/diag/task-panic-return.diag
