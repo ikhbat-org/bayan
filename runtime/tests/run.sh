@@ -16,6 +16,7 @@ fi
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) windows=1; lib=-lshell32 ;;
+    Linux) windows=0; lib="-lm -ldl" ;;
     *) windows=0; lib=-lm ;;
 esac
 
@@ -498,6 +499,14 @@ fi
 if [ $windows = 1 ]; then skip child-signal-mask.c "POSIX only"
 else
     check child-signal-mask "wait:1 drop:1 reap:1 sa_mask:1 link:1 unlink:1 wake:1 wait-reaped:1 drop-reaped:1
+ok
+"
+fi
+
+# child-signal-twice.c: a second fatal signal during the notice wait does not re-enter the handler; the first wins.
+if [ $windows = 1 ]; then skip child-signal-twice.c "POSIX only"
+else
+    check child-signal-twice "notices:1 died:SIGTERM
 ok
 "
 fi
