@@ -816,11 +816,13 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
     switch cleanup {
         case .deferCleanup(let body):
             // Spec 027 R7: a `defer` body is an implicit shield, so it takes no cancel point (`t55CancelPoint`).
-            l.unwinding += 1
-            lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
-            l.unwinding -= 1
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
+        case .cancelCleanup(let body):
+            return if !l.canceling
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .errdeferCleanup(let binding, let body):
-            return if error == -1
+            // Spec 027 R6: a cancel unwind runs a bare `defer failing`, never `defer failing (e)`.
+            return if error == -1 && !(l.canceling && binding == -1)
             if binding != -1 {
                 note(ref c, through: ref l, for: binding)
                 let span = t2Span(in c, through: in l, for: body)
@@ -834,9 +836,7 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                     ),
                 )
             }
-            l.unwinding += 1
-            lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
-            l.unwinding -= 1
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .restoreContext(let span, let slot):
             emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: -1, slot: slot }))
         case .freeArena(let span, let arena):
@@ -850,6 +850,17 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                 for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, early: true }),
             )
     }
+}
+
+/// A `defer` body of any form, as a cleanup: it takes no cancel point (R7, an implicit shield), and a cancel unwind
+/// in progress does not reach the cleanups of its own inner blocks, which leave normally.
+void t65LowerCleanupBody(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStmt body) uses alloc {
+    let canceling = l.canceling
+    l.canceling = false
+    l.unwinding += 1
+    lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+    l.unwinding -= 1
+    l.canceling = canceling
 }
 
 /// Lowerer.cs:338 `LowerOutside`: lowers a cleanup body as if its own scope and everything inside it had already ended.
