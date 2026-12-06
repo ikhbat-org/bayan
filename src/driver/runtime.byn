@@ -889,6 +889,41 @@ void byn_scope_deadline(byn_scope* s, int64_t until, uint32_t code);
 /* byn_scope_deadline at now + nanos (`timeout:`); nanos <= 0 fires at once. */
 void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code);
 
+/* ── Tasks (spec 027 T56, R3) ─────────────────────────────────────────────── */
+
+/* A kept `spawn` (`let t = spawn f(…)`): the child's end, at the start of a malloc'ed block the owner keeps on its
+ * scope's list of tasks. When the child ends, done is set with its status: 0, an error code, or BYN_STATUS_CANCELED.
+ * Under the default policy a failure goes to the scope as a bare spawn's does (the first failure fails and cancels it,
+ * payload and all) and payload stays NULL; with `collect` (`policy: .collectAll`) it stays here, payload included, and
+ * the scope does not see it. */
+typedef struct byn_task byn_task;
+struct byn_task {
+    byn_scope* scope;
+    byn_scope_fn* fn;
+    void* arg;
+    bool collect;
+    bool done;
+    uint32_t status;
+    void* payload;
+    byn_task** list; /* the list's head, NULL until spawned */
+    byn_task* prev;
+    byn_task* next;
+};
+/* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
+ * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list);
+/* `t.join()`, called by the owner of t's scope: parks until the child has ended. Returns BYN_STATUS_CANCELED when a
+ * cancel is pending on the owner (under the default policy a child failure cancels the owner first, so the scope's
+ * exit reports it), else the child's status; a collected failure's payload is in t->payload. */
+uint32_t byn_task_join(byn_task* t);
+/* After a join has read t: when its child has ended, unlinks t and frees it and its payload, so a loop that spawns and
+ * joins keeps no block per round; a child still running (a join that returned the cancel status) leaves t to
+ * byn_task_free_all. */
+void byn_task_release(byn_task* t);
+/* Frees each task left on the list at *list and its payload, then empties the list. Called after the tasks' scope has
+ * exited, when every child has ended. */
+void byn_task_free_all(byn_task** list);
+
 /* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
 
 /* Fiber.yieldNow() is byn_sched_yield and Fiber.sleep(for: d) is byn_sched_sleep(d in nanoseconds): both park and
@@ -7735,6 +7770,65 @@ uint32_t byn_scope_exit(byn_scope* s, bool early) {
     if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
     f->cancel = NULL;
     return s->failure;
+}
+
+/* ── Tasks (spec 027 T56) ───────────────────────────────────────────────── */
+
+/* A task's child body: runs the task's fn, records its end in the task, then hands a failure to the scope unless the
+ * task collects it. The scope's child bookkeeping (byn_scope_child_main) runs after this returns and wakes the owner
+ * when it waits. */
+static uint32_t byn_task_main(void* p, void** payload) {
+    byn_task* t = p;
+    void* q = NULL;
+    uint32_t st = t->fn(t->arg, &q);
+    t->status = st;
+    t->done = true;
+    if (t->collect && st != BYN_STATUS_CANCELED) {
+        t->payload = q;
+        return 0;
+    }
+    *payload = q;
+    return st;
+}
+
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list) {
+    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect};
+    uint32_t st = byn_scope_spawn(s, byn_task_main, t);
+    if (st != 0) return st;
+    t->list = list;
+    t->next = *list;
+    if (t->next) t->next->prev = t;
+    *list = t;
+    return 0;
+}
+
+uint32_t byn_task_join(byn_task* t) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != t->scope->owner) byn_panic("join of a task from a fiber that does not own its scope", NULL, 0);
+    /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
+    while (!t->done && !f->cancel) byn_scope_park(t->scope);
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    return t->status;
+}
+
+void byn_task_release(byn_task* t) {
+    if (!t->done) return;
+    if (t->prev) t->prev->next = t->next;
+    else *t->list = t->next;
+    if (t->next) t->next->prev = t->prev;
+    free(t->payload);
+    free(t);
+}
+
+void byn_task_free_all(byn_task** list) {
+    byn_task* t = *list;
+    while (t) {
+        byn_task* next = t->next;
+        free(t->payload);
+        free(t);
+        t = next;
+    }
+    *list = NULL;
 }
 
 /* ── Fiber (spec 027 T70) ────────────────────────────────────────────────── */
