@@ -338,6 +338,15 @@ public struct TestBody {
 }
 
 /// A parser's `TypedLint` in its file, with every binding of its operand (the C# `_lintOperands` entry).
+/// The bound options of a `scope` (spec 027 R3–R6b), each the converted option value or -1 when absent.
+public struct ScopeOptions {
+    public BExpr limit      = -1
+    public BExpr timeout    = -1
+    public BExpr until      = -1
+    public BExpr cancel     = -1
+    public bool  collectAll = false
+}
+
 public struct TypedLintSite {
     public lexer.Diagnostic      lint
     public FileId                file
@@ -447,6 +456,8 @@ public struct Ctx {
     public Map<i64, i64> spawnCalls          = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
     public Map<i64, i64> scopeBodies         = []
+    /// Each `scope` body's options, keyed like `scopeBodies`.
+    public Map<i64, ScopeOptions> scopeOptions = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
