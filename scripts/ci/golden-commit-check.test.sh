@@ -4,6 +4,7 @@
 # a mixed commit in scripts/ci/golden-commit-allow.txt passes and one not in it is refused, a mixed commit reachable from a ref
 # given after the range passes.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/golden-commit-check-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"

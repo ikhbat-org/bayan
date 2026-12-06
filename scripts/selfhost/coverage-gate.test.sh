@@ -7,10 +7,12 @@
 # naming the guarded task or a ticked task is a FAIL item (also in a file outside the report) and exempts nothing; a malformed one
 # is a FAIL item; without a tasks file every coverage-blocked marker is a FAIL item.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/coverage-gate-test"
 rm -rf "$r" && mkdir -p "$r/src" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t && git config core.hooksPath /dev/null
+git init -q -b fixture && git config core.hooksPath /dev/null
 printf 'void f() {\n    a()\n}\n' > src/a.byn; git add -A; git commit -q -m base
 printf '\nvoid g() {\n    // coverage-exempt: Q1001\n    dead()\n    // coverage-exempt: Q902 through `y()`\n    x()\n    y()\n    // coverage-exempt: Q903\n    z()\n    live()\n    // coverage-exempt: Q902 through `nope()`\n    w()\n    // coverage-exempt: Q902 through `v()`\n    v()\n    v()\n    // coverage-exempt: Q902 through 20\n    u()\n}\nvoid h() {\n    y()\n}\n' >> src/a.byn
 printf '1001. cites a.byn:7.\n902. cites a.byn:9-10.\n903. cites b.byn:3 only.\n' > docs/bayan-questions.md
@@ -32,7 +34,7 @@ grep -qx 'coverage: src/a.byn: 3 missed lines and branches under coverage-exempt
 grep -q '^- coverage: missed line .*src/gone.byn:2; ' <<<"$out" || fail "a missed line in a source file absent from the work tree was not a FAIL item"
 
 rm -rf "$r" && mkdir -p "$r/src/x" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t && git config core.hooksPath /dev/null
+git init -q -b fixture && git config core.hooksPath /dev/null
 printf 'void f() {\n    a()\n}\n' > src/b.byn; git add -A; git commit -q -m base
 printf '\nvoid g() {\n    // coverage-blocked: Q904 T4 lowerExpr\n    p()\n    // coverage-blocked: Q905 T2 own\n    q()\n    // coverage-blocked: Q904 T1 done through `r()`\n    r()\n    s()\n    // coverage-blocked: Q904 lowerExpr\n    t()\n}\n' >> src/b.byn
 printf 'void h() {\n    // coverage-blocked: Q906 T2 own\n    u()\n}\n' > src/x/c.byn
@@ -60,7 +62,7 @@ grep -q '^- coverage: missed line src/b.byn:7; ' <<<"$out" || fail "a marker wit
 # (b) an 011 task editing src/semantics (another row's bydir in specs.tsv): only its changed lines are gated (Q871);
 # (c) its own src/emitter file keeps the touched-function rule
 rm -rf "$r" && mkdir -p "$r/src/emitter" "$r/src/semantics" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t && git config core.hooksPath /dev/null
+git init -q -b fixture && git config core.hooksPath /dev/null
 printf 'void f() {\n    a()\n    b()\n}\n' > src/semantics/d.byn; printf 'void k() {\n    a()\n}\n' > src/emitter/e.byn; git add -A; git commit -q -m base
 printf 'void f() {\n    a()\n    c()\n}\n' > src/semantics/d.byn; printf 'void k() {\n    z()\n    a()\n}\n' > src/emitter/e.byn
 printf -- '- [ ] T2 two — done\n' > docs/tasks.md; : > docs/bayan-questions.md
@@ -76,7 +78,7 @@ grep -q '^- coverage: missed line src/emitter/e.byn:3; ' <<<"$out" || fail "an u
 
 # (a) a 010 task (dir src/semantics) editing src/parser, in no row's bydir: the touched-function rule, an unchanged line fails
 rm -rf "$r" && mkdir -p "$r/src/parser" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t && git config core.hooksPath /dev/null
+git init -q -b fixture && git config core.hooksPath /dev/null
 printf 'void f() {\n    a()\n    b()\n}\n' > src/parser/p.byn; git add -A; git commit -q -m base
 printf 'void f() {\n    a()\n    c()\n}\n' > src/parser/p.byn
 printf -- '- [ ] T2 two — done\n' > docs/tasks.md; : > docs/bayan-questions.md
