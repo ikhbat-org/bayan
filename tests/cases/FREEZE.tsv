@@ -15054,7 +15054,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-no
 file	386887e9e33d7754b78eb89eaf9b07c6f861479e	tests/cases/diag/style-severity-suggestion/main.diag
 file	b1f215ae62e3de287b67f87a83a50510f1a468d9	tests/cases/diag/style-severity-warning/main.diag
 file	eed7ac5aadef1da1ba4582ff69e5b675695f2ed9	tests/cases/diag/suspend-on-wasm32-inferred.diag
-file	de627a2cfa22c9054ffc9ec6f2c01344cc729d25	tests/cases/diag/suspend-on-wasm32.diag
+file	efb82b35bf0fd66277506ea4b1c35a0270485aaa	tests/cases/diag/suspend-on-wasm32.diag
 file	c0db479a76ed4d3b8c7dff15915a99798ea2141f	tests/cases/diag/switch-move-field.diag
 file	922627fce8fdd34f206b85ce6e71248775976e9d	tests/cases/diag/switch-move-guard-mutate.diag
 file	0f2646ac34a3881763160cdf128ee0625369b188	tests/cases/diag/switch-move-overlap.diag
