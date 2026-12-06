@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1045
+cases	diag	1046
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	419
+cases	run	420
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14640,6 +14640,7 @@ file	c0e924a1b80227994b443184d67262eec2f31718	tests/cases/diag/narrowing-longer-
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/narrowing-loop-take-checks-again.diag
 file	4b7e4dc5f2b107e1fd60a9f98ec41bd0270c5f00	tests/cases/diag/narrowing-ref-parameter-in-defer.diag
 file	d7a172e92346889b9596a4fdc2a93a8a7a8171b8	tests/cases/diag/narrowing-root-written-in-loop.diag
+file	b4ec3a9e3fe985545b1b7ee668b22c0cfcb5d488	tests/cases/diag/narrowing-take-source-order.diag
 file	cad7af65dc4966f1dc121245999148c6e647ebcf	tests/cases/diag/narrowing-take-warning.diag
 file	df43aa0a41dd48dcf58c83b55b87af98119950a0	tests/cases/diag/narrowing-var-local.diag
 file	f03908ba33182fcca30a9c0ab3856876f9cc3042	tests/cases/diag/narrowing-while-condition-take.diag
@@ -49071,6 +49072,7 @@ file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdou
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/narrowing-argument-order.stdout
 file	70eaaa9006e97bc0e5b5afe6f9d039256d73885e	tests/cases/run/narrowing-field-path.stdout
 file	04a9376e8a6351dfdebf8609a5b805de3aafc9a6	tests/cases/run/narrowing-rules.stdout
+file	8cf69bd4486684617e240e934a2a9eee5ebd5ca4	tests/cases/run/narrowing-take-source-order.stdout
 file	89b2a0a19bb96b40f4ce9d25e44b3efd4362a2af	tests/cases/run/null-narrowing.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/on-panic-order.exitcode
 file	d9780b407e9f140bda998f27e92db286dae5b035	tests/cases/run/on-panic-order.stderr
