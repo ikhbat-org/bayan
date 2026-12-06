@@ -78,5 +78,28 @@ one, or written up under *Questions* with the conservative option taken.
 ## Status
 
 - 2026-12-06: ccc started.
+- T42 done (367623b86, f9f2fa1b2): every item was in `effects.byn` except `scope` itself (now `suspend`, at the body's
+  `{`) and `process` on `takeStdin`/`takeStdout`/`takeStderr`/`ChildStdin.close` (Q-W1B-1); `Fiber.isCanceled()` shows
+  no effect. Case `diag/effect-start-undeclared` extended. `diag/spawn-offset-other-file` re-recorded: its `other.mian()`
+  is public and holds a `scope`, so it now gets BYN6002 (correct under R8b; the cross-file borrow check it tests still
+  reports nothing). Pre-existing failure fixed: `effects-027.test.byn` wasm32 test expected only `pause`, but
+  `check()` suspends through `Fiber.checkCanceled()` since a637afe09. Break test: `scope` rule off -> case fails.
+- T102: BYN6013 was already live (`t102EventedWorkers`, `diag/io-evented-workers` passes); the run-time trap waits for
+  the emitter, left unticked, `src/emitter` not touched.
+- T161 done (same commits): BYN6014 (`// target: 6xxx concurrency`), a warning (Q-W1B-2), at `e` in a function that
+  suspends (declared or inferred); page `docs/diagnostics/BYN6014.md` (diagdocs.byn not regenerated, Q-W1B-3); case
+  `diag/defer-failing-binding-cancel`. Break test: call removed -> case fails.
+  Selectors after T42+T161: diag 1039/1039, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453, `src/parser` 68/68.
 
 ## Questions
+
+- **Q-W1B-1 (T42).** R8b/R10 say child operations have `process` and reads/writes suspend. `take*` and
+  `ChildStdin.close` neither read nor write, so they got `process` only, not `suspend`. If close should count as a
+  suspend point (it may wait for the pipe), add `suspend` to that line of `t23Builtin`.
+- **Q-W1B-2 (T161).** The task asks for a *note*. A `Diag` with `isNote` counts as an error in `compile.byn`
+  `t11HasErrors` (not in my scope), so BYN6014 is a warning (`isWarning` in `codes.byn`). Make it a real note when
+  `t11HasErrors` skips `isNote`.
+- **Q-W1B-3 (all pages).** Explain pages are embedded in `src/driver/diagdocs.byn` (held by session C). I add only the
+  `docs/diagnostics/*.md` pages; the main session runs `bash scripts/selfhost/gen-driver-files.sh --write` at merge.
+- **Q-W1B-4 (codes).** New codes taken from the ranges on this branch: BYN6014 (T161). Sessions A and C may take the
+  same next code; renumber at merge if they collide.
