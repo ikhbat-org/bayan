@@ -1,9 +1,3 @@
-warning BYN2247: `take` here is `List<string>?.take`, which empties the optional, not
-`List<string>.take`
-
-  7 │         let dishes = iftar.dishes.take()
-    │                                   ^^^^
-
 error BYN2211: `length` is not a member of `List<string>?`; the value may be null
 
   7 │         let dishes = iftar.dishes.take()

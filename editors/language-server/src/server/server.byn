@@ -346,6 +346,33 @@ public struct Server {
         return ws.resolve(doc, for: word, at: i64(tok.start))
     }
 
+    /// The hover of `take` at token `ti` on a receiver declared `T?`: `T?.take() -> T` after a null check on it earlier
+    /// in the document (`x is not null`, `x is null`), which narrowed it, else `-> T?`; null for any other receiver.
+    string? optionalTake(ref this, workspace.Document doc, at i64 ti) uses alloc, fs {
+        return null if ti < 2 || !(doc.tokens[ti - 2].kind is .ident)
+        let name = doc.textOf(doc.tokens[ti - 2])
+        var r: workspace.SymbolRef? = null
+        if ti >= 4 && doc.isTextAt(ti - 3, as: ".") {
+            let outer = ws.typeOfReceiver(doc, at: ti - 4) ?? return null
+            r = ws.member(outer, for: name)
+        } else {
+            r = ws.resolve(doc, for: name, at: i64(doc.tokens[ti - 2].start))
+        }
+        let found = r ?? return null
+        let declared = ws.symbol(found, for: doc).typeName ?? return null
+        return null if !declared.endsWith("?")
+        let payload = declared[0..declared.length - 1]
+        var narrowed = false
+        for k in 0..ti - 2 {
+            if doc.isText(doc.tokens[k], as: name) && doc.isTextAt(k + 1, as: "is") {
+                narrowed = doc.isTextAt(k + 2, as: "null") || (doc.isTextAt(k + 2, as: "not") && doc.isTextAt(k + 3, as: "null"))
+                break if narrowed
+            }
+        }
+        let returns = narrowed ? payload : declared
+        return $"```bayan\n{declared}.take() -> {returns}\n```\n\nMoves the value out and empties the optional: `{name}` is null afterwards."
+    }
+
     void hover(ref this, Request r) uses alloc, console, fs fails transport.JsonUseError {
         let at = try locate(r)
         if at < 0 {
@@ -411,6 +438,9 @@ public struct Server {
                         md = $"```bayan\n{b.signature}\n```\n\n{b.doc}"
                         break
                     }
+                }
+                if word == "take" {
+                    md = optionalTake(doc, at: ti) ?? md
                 }
             }
         }

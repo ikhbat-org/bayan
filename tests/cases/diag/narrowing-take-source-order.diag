@@ -1,8 +1,3 @@
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-
-  14 │         let p = Pair { xs: xs.take(), n: xs.length }
-     │                               ^^^^
-
 error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
 
   14 │         let p = Pair { xs: xs.take(), n: xs.length }
@@ -10,11 +5,6 @@ error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
      │                            ------- `take` empties it here, which ends the narrowing
      │
   help: check it first: `if (xs is { } value) { … value.length … }`
-
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-
-  19 │         g(from: ys.take(), to: ys.length)
-     │                    ^^^^
 
 error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
 

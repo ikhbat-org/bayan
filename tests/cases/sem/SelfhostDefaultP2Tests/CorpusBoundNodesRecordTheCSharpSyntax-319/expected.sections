@@ -155,6 +155,7 @@
 1265..1269 nameExpr
 1281..1316 localDecl
 1295..1316 callExpr
+1295..1316 callExpr
 1295..1309 memberExpr
 1295..1301 nameExpr
 1321..1376 ifStmt

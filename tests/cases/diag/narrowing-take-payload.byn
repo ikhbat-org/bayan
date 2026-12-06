@@ -1,0 +1,18 @@
+void main() {
+    var xs: List<string>? = ["dates"]
+    if xs is not null {
+        let ys: List<string> = xs.take()
+        print($"{ys.length}")
+        print($"{xs.length}")
+    }
+    var zs: List<string>? = ["water"]
+    if zs is not null {
+        print($"{(zs.take() ?? []).length}")
+    }
+    var guests: List<string>? = ["Aisha"]
+    while true {
+        break if guests is null
+        let taken: List<string> = guests.take()
+        print($"{taken.length}")
+    }
+}

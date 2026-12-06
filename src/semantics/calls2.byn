@@ -1269,7 +1269,7 @@ BExpr t21Checked(
         handled = h == span
     }
     if !handled {
-        // `take` before a null check, so it stays the optional's (BYN2247); `b.covered.append` once the seed narrows fields.
+        // `take` before a null check; `b.covered.append` once the seed narrows fields.
         let collecting = b.covered is not null
         var covered = b.covered.take() ?? List<CoveredCall>()
         if collecting {

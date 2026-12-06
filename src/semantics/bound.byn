@@ -1404,6 +1404,8 @@ public struct BBuiltinGroup {
     public TextSpan span
     public BExpr    receiver
     public string   name
+    /// `take` on a narrowed optional path: the call returns the payload (spec §7.2).
+    public bool     narrowed = false
 }
 
 public struct BSwitchArm {
