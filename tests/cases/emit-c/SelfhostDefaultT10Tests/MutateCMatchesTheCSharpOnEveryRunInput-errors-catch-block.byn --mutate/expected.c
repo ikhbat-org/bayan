@@ -15,7 +15,8 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
     } p;
 };
@@ -46,19 +47,23 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("The input was empty.", 20),
-    BYN_STR("The input had a non-digit.", 26),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("The input was empty.", 20),
+    BYN_STR("The input had a non-digit.", 26),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 16) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -137,7 +142,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
     }
     return true;
@@ -150,7 +156,7 @@ byn_err byn_main__digit(byn_str p_s, int64_t* byn_out) {
 #line 9 "errors-catch-block.byn"
     if ((byn_mutant_is(1) ? (!(p_s.len == 0)) : (p_s.len == 0))) {
 #line 9 "errors-catch-block.byn"
-        t0 = (byn_mutant_is(2) ? ((byn_err){ .code = UINT32_C(14) }) : ((byn_err){ .code = UINT32_C(13) }));
+        t0 = (byn_mutant_is(2) ? ((byn_err){ .code = UINT32_C(20) }) : ((byn_err){ .code = UINT32_C(19) }));
 #line 9 "errors-catch-block.byn"
         return t0;
     }
@@ -159,7 +165,7 @@ byn_err byn_main__digit(byn_str p_s, int64_t* byn_out) {
 #line 11 "errors-catch-block.byn"
     if ((byn_mutant_is(5) ? (!((byn_mutant_is(7) ? (l1_c <= ((uint8_t)48)) : (byn_mutant_is(8) ? (l1_c >= ((uint8_t)48)) : (l1_c < ((uint8_t)48)))) || (byn_mutant_is(9) ? (l1_c >= ((uint8_t)57)) : (byn_mutant_is(10) ? (l1_c <= ((uint8_t)57)) : (l1_c > ((uint8_t)57)))))) : (byn_mutant_is(6) ? ((byn_mutant_is(7) ? (l1_c <= ((uint8_t)48)) : (byn_mutant_is(8) ? (l1_c >= ((uint8_t)48)) : (l1_c < ((uint8_t)48)))) && (byn_mutant_is(9) ? (l1_c >= ((uint8_t)57)) : (byn_mutant_is(10) ? (l1_c <= ((uint8_t)57)) : (l1_c > ((uint8_t)57))))) : ((byn_mutant_is(7) ? (l1_c <= ((uint8_t)48)) : (byn_mutant_is(8) ? (l1_c >= ((uint8_t)48)) : (l1_c < ((uint8_t)48)))) || (byn_mutant_is(9) ? (l1_c >= ((uint8_t)57)) : (byn_mutant_is(10) ? (l1_c <= ((uint8_t)57)) : (l1_c > ((uint8_t)57)))))))) {
 #line 11 "errors-catch-block.byn"
-        t2 = (byn_mutant_is(11) ? ((byn_err){ .code = UINT32_C(13) }) : ((byn_err){ .code = UINT32_C(14) }));
+        t2 = (byn_mutant_is(11) ? ((byn_err){ .code = UINT32_C(19) }) : ((byn_err){ .code = UINT32_C(20) }));
 #line 11 "errors-catch-block.byn"
         return t2;
     }
@@ -167,7 +173,7 @@ byn_err byn_main__digit(byn_str p_s, int64_t* byn_out) {
     *byn_out = (byn_mutant_is(12) ? ((int64_t){0}) : ((int64_t)(byn_mutant_is(13) ? byn_add_u8(l1_c, ((uint8_t)48), byn_file_0, 12) : byn_sub_u8(l1_c, ((uint8_t)48), byn_file_0, 12))));
     return (byn_err){0};
 }
-#line 171 "main.c"
+#line 177 "main.c"
 
 byn_err byn_main__check(byn_str p_s) {
     int64_t l0_d = {0};
@@ -199,7 +205,7 @@ byn_err byn_main__check(byn_str p_s) {
     }
     return (byn_err){0};
 }
-#line 203 "main.c"
+#line 209 "main.c"
 
 int64_t byn_main__orMinusOne(byn_str p_s) {
     int64_t l0_n = {0};
@@ -217,7 +223,7 @@ int64_t byn_main__orMinusOne(byn_str p_s) {
 #line 22 "errors-catch-block.byn"
     return (byn_mutant_is(18) ? ((int64_t){0}) : (byn_mutant_is(19) ? byn_div_i64(l0_n, (byn_mutant_is(20) ? INT64_C(11) : (byn_mutant_is(21) ? INT64_C(9) : INT64_C(10))), byn_file_0, 22) : byn_mul_i64(l0_n, (byn_mutant_is(20) ? INT64_C(11) : (byn_mutant_is(21) ? INT64_C(9) : INT64_C(10))), byn_file_0, 22)));
 }
-#line 221 "main.c"
+#line 227 "main.c"
 
 int64_t byn_main__failed(byn_err p_e) {
 #line 26 "errors-catch-block.byn"
@@ -230,7 +236,7 @@ int64_t byn_main__failed(byn_err p_e) {
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 26};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("failed with ", 12));
-                byn_w_str(w, ((byn_mutant_is(23) ? (!bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(13) }))) : bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(13) }))) ? BYN_STR("empty", 5) : BYN_STR("notDigit", 8)));
+                byn_w_str(w, ((byn_mutant_is(23) ? (!bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(19) }))) : bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(19) }))) ? BYN_STR("empty", 5) : BYN_STR("notDigit", 8)));
                 byn_w_println(w);
             }
         }
@@ -238,7 +244,7 @@ int64_t byn_main__failed(byn_err p_e) {
 #line 27 "errors-catch-block.byn"
     return (byn_mutant_is(24) ? INT64_C(1) : (byn_mutant_is(25) ? INT64_C(-1) : INT64_C(0)));
 }
-#line 242 "main.c"
+#line 248 "main.c"
 
 int64_t byn_main__describe(byn_str p_s) {
     int64_t l0_n = {0};
@@ -254,7 +260,7 @@ int64_t byn_main__describe(byn_str p_s) {
 #line 31 "errors-catch-block.byn"
         t3 = t1;
 #line 32 "errors-catch-block.byn"
-        if (((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(13) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(14) }))) && ((l5_e = t3), true))) {
+        if (((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) }))) && ((l5_e = t3), true))) {
 #line 32 "errors-catch-block.byn"
             t4 = byn_main__failed(l5_e);
 #line 32 "errors-catch-block.byn"
@@ -271,7 +277,7 @@ int64_t byn_main__describe(byn_str p_s) {
 #line 34 "errors-catch-block.byn"
     return (byn_mutant_is(26) ? ((int64_t){0}) : l0_n);
 }
-#line 275 "main.c"
+#line 281 "main.c"
 
 int64_t byn_main__sumDigits(bynt_span_str p_items) {
     int64_t l0_total = {0};
@@ -332,7 +338,7 @@ break_1:;
 #line 46 "errors-catch-block.byn"
     return (byn_mutant_is(32) ? ((int64_t){0}) : l0_total);
 }
-#line 336 "main.c"
+#line 342 "main.c"
 
 int64_t byn_main__mustDigit(byn_str p_s) {
     int64_t l0_d = {0};
@@ -350,7 +356,7 @@ int64_t byn_main__mustDigit(byn_str p_s) {
 #line 51 "errors-catch-block.byn"
     return (byn_mutant_is(33) ? ((int64_t){0}) : l0_d);
 }
-#line 354 "main.c"
+#line 360 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -420,14 +426,14 @@ void byn_main__main(void) {
 #line 58 "errors-catch-block.byn"
         t6 = t5;
 #line 59 "errors-catch-block.byn"
-        if (((bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(13) })) || bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(14) }))) && ((l8_e = t6), true))) {
+        if (((bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(20) }))) && ((l8_e = t6), true))) {
 #line 59 "errors-catch-block.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 59};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("check failed: ", 14));
-                byn_w_bool(w, bynh_eq_err(l8_e, ((byn_err){ .code = UINT32_C(14) })));
+                byn_w_bool(w, bynh_eq_err(l8_e, ((byn_err){ .code = UINT32_C(20) })));
                 byn_w_println(w);
             }
 #line 59 "errors-catch-block.byn"
@@ -453,7 +459,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 457 "main.c"
+#line 463 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

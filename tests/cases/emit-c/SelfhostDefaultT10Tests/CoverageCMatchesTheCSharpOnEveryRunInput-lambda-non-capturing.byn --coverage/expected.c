@@ -36,8 +36,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -53,17 +54,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -123,25 +128,25 @@ int64_t byn_main__apply(bynt_fn1_i64_i64 p_f, int64_t p_x) {
 #line 1 "lambda-non-capturing.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 127 "main.c"
+#line 132 "main.c"
 
 bool byn_main__keep(int64_t p_x, bynt_fn1_i64_bool p_p) {
 #line 3 "lambda-non-capturing.byn"
     return p_p.fn(p_p.env, p_x);
 }
-#line 133 "main.c"
+#line 138 "main.c"
 
 int64_t byn_main__combine(int64_t p_a, int64_t p_b, bynt_fn2_i64_i64_i64 p_f) {
 #line 5 "lambda-non-capturing.byn"
     return p_f.fn(p_f.env, p_a, p_b);
 }
-#line 139 "main.c"
+#line 144 "main.c"
 
 int64_t byn_main__seven(bynt_fn0_i64 p_f) {
 #line 7 "lambda-non-capturing.byn"
     return p_f.fn(p_f.env);
 }
-#line 145 "main.c"
+#line 150 "main.c"
 
 void byn_main__main(void) {
     bool t0 = {0};
@@ -220,56 +225,56 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 224 "main.c"
+#line 229 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 10 "lambda-non-capturing.byn"
     return byn_mul_i64(p_x, INT64_C(2), byn_file_0, 10);
 }
-#line 231 "main.c"
+#line 236 "main.c"
 
 bool byn_main__main__lambda2(void* env, int64_t p_it) {
     (void)env;
 #line 11 "lambda-non-capturing.byn"
     return (p_it > INT64_C(3));
 }
-#line 238 "main.c"
+#line 243 "main.c"
 
 bool byn_main__main__lambda3(void* env, int64_t p_it) {
     (void)env;
 #line 11 "lambda-non-capturing.byn"
     return (p_it > INT64_C(3));
 }
-#line 245 "main.c"
+#line 250 "main.c"
 
 int64_t byn_main__main__lambda4(void* env, int64_t p_it) {
     (void)env;
 #line 12 "lambda-non-capturing.byn"
     return byn_add_i64(p_it, INT64_C(1), byn_file_0, 12);
 }
-#line 252 "main.c"
+#line 257 "main.c"
 
 int64_t byn_main__main__lambda5(void* env, int64_t p_a, int64_t p_b) {
     (void)env;
 #line 13 "lambda-non-capturing.byn"
     return byn_add_i64(byn_mul_i64(p_a, INT64_C(10), byn_file_0, 13), p_b, byn_file_0, 13);
 }
-#line 259 "main.c"
+#line 264 "main.c"
 
 int64_t byn_main__main__lambda6(void* env) {
     (void)env;
 #line 14 "lambda-non-capturing.byn"
     return INT64_C(7);
 }
-#line 266 "main.c"
+#line 271 "main.c"
 
 int64_t byn_main__main__lambda7(void* env, int64_t p_x) {
     (void)env;
 #line 15 "lambda-non-capturing.byn"
     return byn_add_i64(p_x, p_x, byn_file_0, 15);
 }
-#line 273 "main.c"
+#line 278 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
