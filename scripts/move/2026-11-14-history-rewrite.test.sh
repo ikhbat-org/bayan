@@ -167,6 +167,19 @@ case "$OUT" in *"left out: origin/early exists only on origin with commits no lo
 fresh; printf 'q\n' > "$R/q@x"; run --name t5 --map '*@x'
 grep -qF '<*@x>' "$R/tmp/history-rewrite-t5/mailmap" || fail "glob map: expanded: $(cat "$R/tmp/history-rewrite-t5/mailmap" 2>&1)"
 
+# K. main and tag v0.2.0 fail to move during the real run (a reference-transaction hook refuses them, as a ref that
+# moved since the mirror would): both are skipped and left out of the push plan; dev is still pushed
+fresh
+printf '#!/bin/sh\n[ "$1" = prepared ] || exit 0\ngrep -qE " refs/(heads/main|tags/v0.2.0)$" && exit 1\nexit 0\n' > "$FX/hooks/reference-transaction"
+chmod +x "$FX/hooks/reference-transaction"
+GIT_ALLOW_PROTECTED=1 run --execute --rewrite-history
+rm -f "$FX/hooks/reference-transaction"
+[ "$RC" -eq 0 ] || fail "not moved: exit $RC: $OUT"
+case "$OUT" in *"skip: main moved since the mirror"*) ;; *) fail "not moved: main not skipped: $OUT" ;; esac
+case "$OUT" in *"left out: main was not moved by the run"*) ;; *) fail "not moved: main not left out: $OUT" ;; esac
+case "$OUT" in *"left out: refs/tags/v0.2.0 was not moved by the run"*) ;; *) fail "not moved: tag not left out: $OUT" ;; esac
+grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} .* dev$' <<<"$OUT" || fail "not moved: dev push line wrong: $OUT"
+
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
 GIT_ALLOW_PROTECTED=1 run --execute; [ "$RC" -eq 2 ] || fail "--execute alone: exit $RC"
