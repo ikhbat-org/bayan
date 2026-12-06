@@ -1,0 +1,28 @@
+// Spec 027 D6: `spawn` is a name in bare conditions where `{` starts the body, not a `spawn {` block (BYN1085).
+void work() {}
+
+void conditions() {
+    let spawn = true
+    if spawn {
+        work()
+    }
+    unless spawn {
+        work()
+    }
+    while spawn {
+        work()
+        break
+    }
+}
+
+void loop() {
+    let spawn = [1, 2]
+    for x in spawn {
+        let _ = x
+    }
+}
+
+void main() {
+    conditions()
+    loop()
+}
