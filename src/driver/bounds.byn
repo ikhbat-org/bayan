@@ -844,13 +844,16 @@ test "bound: a coverage work directory another process swept does not change the
 // 561 MB on the hosted ubuntu runner (ci 46829388485); 561 MB plus 5%, rounded up to the next 10.
 // macOS 560 (2026-12-03, plan 026): src/driver at 2,023,612 bytes peaked at 522, 521 and 528 MB in three runs on macOS arm64;
 // 528 MB plus 5%, rounded up to the next 10.
+// macOS 600 (2026-12-07, spec 027): the driver at merge-base 3db98a49f5 peaked at 544, 547 and 550 MB checking this src/driver, the
+// 027 branch (0f11ab3e8d, with the t42Holds memo) at 565, 567 and 563 MB in three runs on macOS arm64; the difference is 027 growth
+// over 3db98a49f5..0f11ab3e8d. 567 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 560 : Target.os == "linux" ? 590 : 1700
+    let bound: i64 = Target.os == "macos" ? 600 : Target.os == "linux" ? 590 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)
