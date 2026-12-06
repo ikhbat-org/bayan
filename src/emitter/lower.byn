@@ -627,6 +627,59 @@ bool operands(
     return true
 }
 
+/// `operands` for a call's arguments or a struct literal's fields (`ops[first..]`, in declared order) within `span`: they
+/// are evaluated in source order, where named arguments and field initializers may differ from the declared one. An
+/// operand the source does not hold there (a default, a `rest` tail, an implicit argument) stays after the one before it.
+bool sourceOperands(
+    ref Ctx c,
+    through ref LCtx l,
+    for List<BExpr> ops,
+    as List<bool> lvalues,
+    at TextSpan span,
+    from i64 first,
+    to ref List<BExpr> values
+) uses alloc {
+    var keys = List<i64>()
+    var last: i64 = -1
+    var sorted = true
+    for k in 0..ops.length {
+        let s = t2Span(c, through: l, for: ops[k])
+        if k >= first && s.start > span.start && s.start + s.length <= span.start + span.length {
+            sorted = sorted && s.start >= last
+            last = s.start
+        }
+        keys.append(last)
+    }
+    return operands(ref c, through: ref l, for: ops, as: lvalues, to: ref values) if sorted
+    // A stable insertion sort of the operand indices by source position; the receiver (`first == 1`) keeps key -1.
+    var order = List<i64>()
+    for k in 0..ops.length {
+        order.append(k)
+        var at = order.length - 1
+        while at > 0 && keys[order[at - 1]] > keys[k] {
+            order[at] = order[at - 1]
+            order[at - 1] = k
+            at -= 1
+        }
+    }
+    var ordered = List<BExpr>()
+    var orderedLvalues = List<bool>()
+    for k in order {
+        ordered.append(ops[k])
+        orderedLvalues.append(k < lvalues.length && lvalues[k])
+    }
+    var parts = List<BExpr>()
+    return false unless operands(ref c, through: ref l, for: ordered, as: orderedLvalues, to: ref parts)
+    values = List<BExpr>()
+    for _ in ops {
+        values.append(-1)
+    }
+    for k in 0..order.length {
+        values[order[k]] = parts[k]
+    }
+    return true
+}
+
 /// The `test` lambdas `Any` is called with (Lowerer.cs:262-263, 291), since a lambda cannot read `c` (Q763).
 union T2AnyTest {
     /// `x => x is BoundMove { Operand: BoundLocal r } && r.Local == l` (`Moves`).
