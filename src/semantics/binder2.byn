@@ -394,6 +394,8 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             return narrowAfter(ref b, through: ref c, for: node)
         case .guardedStmt(let g):
             // The condition is evaluated first (spec §7.3); pattern variables it binds stay in scope.
+            let atDefer = b.deferGuard
+            b.deferGuard = false
             var cond = bindCondition(ref b, through: ref c, for: in g.value.condition)
             if g.value.unlessKeyword {
                 cond = negate(ref c, from: in g.value.condition, by: cond)
@@ -405,6 +407,10 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             var notTaken = livePaths(in b, for: -1)
             nonNullCollect(in c, for: cond, when: false, at: scope, to: ref notTaken)
             var sThen = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: true)
+            if atDefer {
+                // The guard was read when the `defer` registered (spec §7.6), so it proves nothing at scope exit.
+                let _ = holdChangingNarrowings(ref b, through: ref c)
+            }
             // A guarded statement opens no scope of its own, so the id `narrowedBegin` reserved goes to the first scope
             // opened inside it (a switch arm, a catch handler), which is closed by the end: none of its facts survive.
             sThen.body = -1
@@ -503,6 +509,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             forgetChangingStates(ref b, through: ref c)
             let held = holdChangingNarrowings(ref b, through: ref c)
             var bound: BStmt = -1
+            b.deferGuard = d.value.body is .guardedStmt(_)
             if d.value.kind == .always {
                 b.deferDepth += 1
                 let body = bindBody(ref b, through: ref c, for: in d.value.body)
@@ -522,9 +529,25 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             } else {
                 bound = bindPanicDefer(ref b, through: ref c, for: in d.value)
             }
+            b.deferGuard = false
             b.stateFacts = move saved
             for i in held {
                 b.nonNullPaths[i].ended = false
+            }
+            // The body runs when the scope exits, not here, so a path it empties stays narrowed to the end of this
+            // scope; a use after the scope, or after a `break` out of it, would read it absent. Ending it here is the
+            // simple, conservative rule.
+            var ends = List<LoopEnd>()
+            scanLoopStmt(in b, through: in c, for: in d.value.body, to: ref ends)
+            for i in held {
+                for end in ends {
+                    if loopEnds(ref c, by: in end, for: in b.nonNullPaths[i]) {
+                        b.nonNullPaths[i].ended = true
+                        b.nonNullPaths[i].end = end.span
+                        b.nonNullPaths[i].endedBy = end.kind == 2 ? loopEndCall(ref c, by: in end, for: in b.nonNullPaths[i]) : end.what
+                        break
+                    }
+                }
             }
             return bound
         case .contextStmt(let cntx):

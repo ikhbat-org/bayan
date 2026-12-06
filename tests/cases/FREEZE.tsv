@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1046
+cases	diag	1050
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14618,7 +14618,11 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/narrowing-check-i
 file	ff14f1c14d32643c6fec3cfba625fb668a15a653	tests/cases/diag/narrowing-coalesce-narrowed-var.diag
 file	f895719f356b4200407bee5905f771c087842e8e	tests/cases/diag/narrowing-coalesce-return-before-defer.diag
 file	27b98c51d90d59ca6ba933b54b9b85dee2eef790	tests/cases/diag/narrowing-continue-after-take.diag
+file	d3498fe83cf1ba6ef29547da69c88d3912c5fd1a	tests/cases/diag/narrowing-defer-guard-captured.diag
 file	90f36862952a4205b7d17ef124bba9a617c61475	tests/cases/diag/narrowing-defer-later-take.diag
+file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-in-if.diag
+file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-inner-scope.diag
+file	0bc4ccc860b1ee3e4b252aea54d989a9c4b7f5dd	tests/cases/diag/narrowing-defer-take-then-break.diag
 file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
 file	1b8d4923890543d1145357a7a9375c2af5069541	tests/cases/diag/narrowing-ended-by-dyn-ref.diag
 file	6d03edecbed18b4a0dcbed51e708a00617685079	tests/cases/diag/narrowing-ended-by-lambda.diag
