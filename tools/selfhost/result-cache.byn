@@ -3257,6 +3257,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 movedHasDir = judge.createdDirs.contains(moved)
                 movedDir = movedHasDir && judge.createdDirs[moved]
                 for (other, _) in judge.foreign { swappedForeign.append($"{other[moved.length..other.length]}") if within(other, at: moved) }
+                // what stood inside `moved` leaves it: only `path`'s content is left there (moved in below)
+                for suffix in swappedForeign { let _ = judge.foreign.remove($"{moved}{suffix}") }
+                let _ = judge.createdDirs.remove(moved)
             }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
@@ -7024,6 +7027,12 @@ test "a RENAME_EXCHANGE swaps the links of both names; a hard link of a symlink 
     print(u.text)
     assert(u.code == 1)
     assert(u.text.contains("UNDECLARED: golden notes/secret.md read"))
+    // the foreign file that stood in b leaves with b's old content: the file the tree makes there afterwards is its own
+    let swapDirs = "mkdir(\"tmp/t15y\", 0755) = 0\nmkdir(\"tmp/t15y/a\", 0755) = 0\nmkdir(\"tmp/t15y/b\", 0755) = 0\nrename(\"notes/secret.md\", \"tmp/t15y/b/x\") = 0\nrenameat2(AT_FDCWD, \"tmp/t15y/a\", AT_FDCWD, \"tmp/t15y/b\", RENAME_EXCHANGE) = 0\nopenat(AT_FDCWD, \"tmp/t15y/b/x\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15y/b/x\", O_RDONLY) = 3\n"
+    let dirs = traceFixture("t15-exchange-dirs", as: swapDirs)
+    let e = verifyAt(dirs, at: ".")
+    print(e.text)
+    assert(e.code == 0)
     let hard = traceFixture("t15-hard-symlink", as: "mkdir(\"tmp/t15h\", 0755) = 0\nsymlink(\"../../notes/secret.md\", \"tmp/t15h/s\") = 0\nlink(\"tmp/t15h/s\", \"tmp/t15h/h\") = 0\nopenat(AT_FDCWD, \"tmp/t15h/h\", O_RDONLY) = 3\n")
     let h = verifyAt(hard, at: ".")
     print(h.text)
