@@ -1,7 +1,7 @@
 void main() {
     var guests: List<string>? = ["Aisha"]
-    return if guests is null
     while true {
+        return if guests is null
         defer {
             let _ = guests.take()
         }
