@@ -339,6 +339,15 @@ ${parked}cache after 21 fibers 16
 ok
 "
 
+# fiber-task.c (spec 027 T56): byn_task joins in either order, a default-policy failure cancels the joiner and fails the
+# scope, a collected failure stays in its task, a join with a cancel pending returns at once.
+check fiber-task "order B-done@10 A-done@30 join-A:0@30 join-B:0@30 exit:0@30
+default-policy A-fails@10 join-B:canceled@10 B-canceled@10 exit:42@10
+collect A-fails@10 B-done@50 join-B:0@50 join-A:42@50 exit:0@50
+pending join-A:canceled@0 A-canceled@0 exit:0@0
+ok
+"
+
 # fiber-deadline.c (spec 027 T70): `timeout:`/`until:` deadlines on the timer heap, zero and past deadlines, the
 # earlier of two, a child failure before the deadline winning, no timer outliving its scope, nested deadlines,
 # Fiber.checkCanceled, and a real 20 ms timeout around a 1 s sleep.
