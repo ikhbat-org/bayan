@@ -3,11 +3,13 @@
 # a space-free key) is listed, an unmerged one is kept, a worktree outside the patterns is ignored, scratch and the image
 # need their own flags, an unreachable host is skipped, and nothing changes.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/cleanup-016-test"
 rm -rf "$r" && mkdir -p "$r/bin" "$r/home" "$r/repo" && cd "$r/repo"
 export GIT_ALLOW_PROTECTED=1  # fixture repo: its dev branch is the subject under test
-git init -q -b dev && git config user.email t@t && git config user.name t
+git init -q -b dev
 git commit -q --allow-empty -m base
 git branch chore/worker-w-013-t1 && git switch -q chore/worker-w-013-t1 && git commit -q --allow-empty -m m && git switch -q dev
 git merge -q --no-ff chore/worker-w-013-t1 -m mm
