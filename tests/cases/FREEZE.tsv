@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	425
+cases	run	426
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49190,6 +49190,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-ma
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
+file	b71299d4264b2afe2bdcc2b596f80465b09b2f76	tests/cases/run/stdin-stream.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/strbuf-append-repeated-negative.exitcode
 file	5c99abbe35fe739564b576ec08c8fa6b5b64aa93	tests/cases/run/strbuf-append-repeated-negative.stderr
 file	4ba280517af592b8942721394f804259e7b2d6dd	tests/cases/run/strbuf-append-repeated-negative.stdout
