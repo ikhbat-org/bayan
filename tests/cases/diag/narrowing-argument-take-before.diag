@@ -1,8 +1,3 @@
-warning BYN2247: `take` here is `List<i64>?.take`, which empties the optional, not `List<i64>.take`
-
-  8 │         show(ys.take(), by: ys)
-    │                 ^^^^
-
 error BYN2202: expected `List<i64>`, found `List<i64>?`
 
   8 │         show(ys.take(), by: ys)

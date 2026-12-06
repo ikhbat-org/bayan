@@ -6,12 +6,6 @@ warning BYN2248: `guests` always holds a value here, so the `??` fallback is nev
   8 │     print($"{(guests ?? []).length}")
     │               ^^^^^^
 
-warning BYN2247: `take` here is `List<string>?.take`, which empties the optional, not
-`List<string>.take`
-
-  9 │     let _ = guests.take()
-    │                    ^^^^
-
 warning BYN2248: `guest` always holds a value here, so the `??` fallback is never used
 
   11 │     return if guest is null
