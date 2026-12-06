@@ -137,11 +137,17 @@ Phase 1:
   line reads enforce a per-line byte cap (memory-leaks rule 4) and fail `IoError.invalidUtf8` on a line that is not
   UTF-8. A stdin write parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError` once the
   child closed its stdin. Each read and write is a suspend point. Closing stdin signals EOF; waiting returns the
-  exit code or fails `IoError.signaled`. Dropping the handle while the child runs, on any exit of its owner (normal
-  return, failure or cancel), terminates the child's process tree (process group on POSIX, Job object on Windows)
-  and waits a bounded time for it before the owner continues. When the process aborts (a panic, out of memory,
-  R12c), the runtime terminates every live child's process tree before exiting. The blocking `Io.run`/`Io.runBatch`
-  keep their behavior.
+  exit code or fails `IoError.signaled`. The child stays in the parent's process group on POSIX (Q1311 (a)), so a
+  terminal's Ctrl-C reaches it as it reaches the parent. Dropping the handle while the child runs, on any exit of its
+  owner (normal return, failure or cancel), terminates the child (`SIGKILL` to the child on POSIX; on Windows its Job
+  object, which ends its tree) and waits a bounded time for it before the owner continues; what the child started
+  itself is not tracked. When the process aborts (a panic, out of memory, R12c), the runtime terminates every live
+  child before exiting. When the parent is ended by `SIGINT`, `SIGTERM`, `SIGHUP` or `SIGQUIT` it did not handle or
+  ignore, a signal sent to it is forwarded to each live child (one the terminal sent already reached the group); the
+  parent then waits a bounded time (100 ms, measured) for them, writes to stderr one line per child still running
+  (its pid and program) with `kill <pids>` and `kill -9 <pids>`, and `kill -- -<pgid>` when it leads its own process
+  group, and ends by that signal. Nothing is written when no child is left, and nothing on Windows, where the Job
+  object ends the tree. The blocking `Io.run`/`Io.runBatch` keep their behavior.
 - R11 `Io.stdin` gains incremental bounded reads that return the bytes available without waiting for EOF (the
   `read(into:)` shape spec 023 R14 accepted, and a line read with a byte cap). They behave the same with or without
   fibers: under `Io.Blocking` a read blocks the thread; under `Io.Evented` each is a suspend point that parks only the
@@ -204,7 +210,7 @@ from the functional tests. Rein IDE rows, each an end-to-end test through the re
   when one fiber reads its stdout line by line, another its stderr and a third writes its stdin, then the first
   line arrives before the child exits, nothing deadlocks, and the exit code is returned.
 - P3 Given a request fiber that owns a running child, when its `CancelSource` is canceled, then its
-  `defer canceling` runs, the child's process tree is gone within 100 ms, and no other fiber is affected.
+  `defer canceling` runs, the child is gone within 100 ms (Q1311 (a): the child alone, not its process tree), and no other fiber is affected.
 - P4 Given the P1 program, when it runs under `bayan run`, then it behaves the same with one worker.
 - P5 (phase 2) Given a diff of two 10 MB files in `scope(workers: .compute)`, when pings arrive during it, then
   replies arrive while the diff runs; the benchmark's median is at most 10 ms.
@@ -237,7 +243,8 @@ Per requirement:
   `null` after all three are dropped; a `send` after the receiver is gone fails `ChannelError.closed`.
 - R10: Given a child printing one line longer than the cap, then the line read fails rather than buffering it;
   given an owner that returns normally without waiting, then the child is gone before the owner's caller resumes;
-  given a fiber that panics while owning a running child, then the child's process tree is gone after the abort;
+  given a fiber that panics while owning a running child, then the child is gone after the abort; given a parent
+  sent `SIGTERM` while a child runs, then the child gets `SIGTERM` and the parent dies of it;
   given a child that writes to a closed pipe, then it dies of `SIGPIPE` as it would under a shell.
 - R11: Given stdin that sends one message and stays open, then the read returns that message; given a terminal
   or pipe on stdin, then its file status flags are unchanged after the program exits.
@@ -254,8 +261,8 @@ Per requirement:
 - Cancellation is caught only by its own scope: for every program, no `catch` form stops a cancel unwind, and the
   unwind ends only at the boundary of the scope that was canceled (R6, R6b).
 - A child process never survives its owner: for every exit of a fiber that owns a child (return, failure or
-  cancel) and for every abort, the child's process tree has exited, or the bounded wait has expired and been
-  reported, before the owner continues or the process exits (R10).
+  cancel) and for every abort, the child has exited, or the bounded wait has expired and been reported, before the
+  owner continues or the process exits (R10).
 - Live children never exceed the limit: for every `scope(limit: n)` with `n >= 1`, at most `n` children spawned
   directly by that scope are alive (spawned and not yet exited, running or parked) at any instant (R4).
 - Sibling borrows are exclusive: no accepted program lets two fibers hold a `ref` to one value, or one a `ref` while

@@ -16,6 +16,7 @@ fi
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) windows=1; lib=-lshell32 ;;
+    Linux) windows=0; lib="-lm -ldl" ;;
     *) windows=0; lib=-lm ;;
 esac
 
@@ -388,13 +389,13 @@ ok
 "
 
 # child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
-# paths, its own process group, non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
+# paths, the parent's process group (T166), non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
 if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
 else
     check child-start "refuse empty:1 nul-arg:5 nul-dir:6 bad-env:6 missing:1 no-dir:1 file-dir:4 out:null live:0
-spawn ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
-fork ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
-group leads:yes wait:0:3 signaled:10:15 live:0
+spawn ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+fork ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+group shared:yes wait:0:3 signaled:10:15 live:0
 blocking wait:0:4 live:0
 ok
 "
@@ -402,7 +403,7 @@ fi
 
 # child-io.c (spec 027 T111): line reads (cap, invalidUtf8), chunk reads, the combined read of two full pipes, stdin
 # back-pressure and `closed` without SIGPIPE, the child's own SIGPIPE, wait and a taken stdin, `signaled`, the drop's
-# group kill, its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
+# kill of the child only (T166), its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
 if [ $windows = 1 ]; then skip child-io.c "POSIX only (Windows child I/O: T123)"
 else
     check child-io "lines max:10 [one] [two] [] [three] <null>
@@ -417,7 +418,8 @@ write after close:99 sigpipe:default pending:no
 child sigpipe:10:13
 closer closes then wait:0:6
 signaled:10:9
-drop fast:yes tree-gone:yes live:0
+drop fast:yes child-gone:yes live:0
+drop child-only:yes grandchild-runs:yes
 expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
 wait canceled:yes fast:yes gone:yes live:0
 max-zero panics:yes
@@ -426,33 +428,85 @@ ok
 fi
 
 # child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
-# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first, before a flush
+# (the chain's end, a panic in a handler) and out of memory kill every live child first, before a flush
 # to a closed stdout can end the process by SIGPIPE.
 if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
 else
-    check child-abort "panic aborted:yes trees-gone:yes out:B-handler hook panic: boom|
-handler-panic aborted:yes trees-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
-oom aborted:yes trees-gone:yes out:B-handler hook panic: out of memory|
-closed-stdout sigpipe:yes trees-gone:yes out:B-handler hook 
+    check child-abort "panic aborted:yes children-gone:yes out:B-handler hook panic: boom|
+handler-panic aborted:yes children-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
+oom aborted:yes children-gone:yes out:B-handler hook panic: out of memory|
+closed-stdout sigpipe:yes children-gone:yes out:B-handler hook 
 ok
 "
 fi
 
 # child-reaped.c (spec 027 R10, rv-027-t110): a drop sends no signal to a child the event loop already reaped (its pid
-# may be reused); a running child's drop sends two. The driver stubs kill.
+# may be reused); a running child's drop sends one (to the child, T166). The driver stubs kill.
 if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
 else
     check child-reaped "reaped kills:0 live:0
-running kills:2 live:0
+running kills:1 live:0
 ok
 "
 fi
 
-# child-signal.c (spec 027 R10, rv-027-t110): SIGTERM to a parent with a streamed child kills the child's tree and
-# the parent still dies of SIGTERM.
+# child-read-into.c (spec 027 T162): chunk reads into a caller buffer: Child's combined read with its stream, a
+# ChildReader after a readLine, Io.stdin, 4 MiB streamed with no heap growth (glibc), an empty buffer traps.
+if [ $windows = 1 ]; then skip child-read-into.c "POSIX only (Windows child I/O: T123)"
+else
+    want="combined out:abc out:de err:XY out:fg <null>
+reader line:0:[one] [two-] [thre] [e/fo] [ur] <null>
+"
+    ldd --version 2>&1 | grep -qi glibc && want="${want}stream 4194304 bytes, heap grew 0
+" || want="${want}stream 4194304 bytes, heap unmeasured
+"
+    check child-read-into "${want}stdin [he] [ll] [o] <null>
+empty-buffer traps:yes
+ok
+"
+fi
+
+# stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
+# runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
+# fd 0's flags kept. Windows reads stdin blocking until T105.
+if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows stdin: T105)"
+else
+    check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
+blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
+nonblock nb-block:[delayed] nb-sched:[async] nb-eagain:[retry]
+flags kept 1 nb-kept 1
+ok
+"
+fi
+
+# child-signal.c (spec 027 R10, T166, T167): children share the parent's group; a SIGTERM or SIGINT sent to the parent
+# is forwarded to the child, a Ctrl-C typed on a pty reaches it through the group; a child still running after the
+# bounded wait is listed on stderr with the commands that stop it; the sent-or-terminal rule.
 if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
 else
-    check child-signal "sigterm died:yes tree-gone:yes
+    check child-signal "term died:yes child-gone:yes notice:none
+int died:yes child-gone:yes notice:none
+self-int died:yes child-gone:yes notice:none
+tty-int died:yes child-gone:yes notice:none
+ignored-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|
+ignored-tty-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|with what they started: kill -- -<group>|
+forward int-sent:1 int-tty:0 quit-tty:0 hup-tty:0 hup-queued:1 term-tty:1
+ok
+"
+fi
+
+# child-signal-mask.c: fatal signals blocked around waitpid (wait/drop/reap), in handler sa_mask, and around link/unlink.
+if [ $windows = 1 ]; then skip child-signal-mask.c "POSIX only"
+else
+    check child-signal-mask "wait:1 drop:1 reap:1 sa_mask:1 link:1 unlink:1 wake:1 wait-reaped:1 drop-reaped:1
+ok
+"
+fi
+
+# child-signal-twice.c: a second fatal signal during the notice wait does not re-enter the handler; the first wins.
+if [ $windows = 1 ]; then skip child-signal-twice.c "POSIX only"
+else
+    check child-signal-twice "notices:1 died:SIGTERM
 ok
 "
 fi

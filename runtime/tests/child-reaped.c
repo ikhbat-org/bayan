@@ -61,7 +61,7 @@ static void running(void* p) {
     kills = 0;
     byn_child_drop(c); /* the stub delivers nothing: the child exits on its own within the kill-wait */
     printf("running kills:%d live:%lld\n", kills, (long long)byn_child_live_count());
-    if (kills != 2) failed = 1;
+    if (kills != 1) failed = 1;
 }
 
 int main(void) {

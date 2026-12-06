@@ -583,13 +583,13 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 - [ ] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
   R11 — done when: 100 MB streamed through `main` and through a long-lived child stay under a fixed RSS bound
   (measured, peak + 5%) — after: T162
-- [ ] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
+- [x] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
   (`byn_child_kill`, the signal handler), `runtime/tests/child-signal.c`, `docs/specs/027-concurrency/027-spec.md`
   (R10), `docs/laws/061-*.md` — covers: R10 — done when: streamed children no longer call `setpgid`; a drop or abort
   sends SIGKILL to the child pid; the handler (SA_SIGINFO) skips terminal-generated SIGINT/SIGQUIT/SIGHUP and
   forwards a sent signal to each live child, then re-raises; R10 and L061 say "the child", not "the process tree";
   the detached clause is dropped until a detached API exists (owner, 2026-12-06) — after: T110
-- [ ] T167 Tell the user about children left running — files: `runtime/bayan-rt.c`, `runtime/tests/child-signal.c`,
+- [x] T167 Tell the user about children left running — files: `runtime/bayan-rt.c`, `runtime/tests/child-signal.c`,
   R10 text, the book's process page — covers: R10 — done when: when the parent dies by SIGINT, SIGTERM, SIGHUP or
   SIGQUIT (POSIX), after forwarding (Ctrl-C already reached the group) the handler waits a bounded time (measured in
   /plan) with `waitpid(WNOHANG)`, then writes to stderr (async-signal-safe `write`) every child still running, one
