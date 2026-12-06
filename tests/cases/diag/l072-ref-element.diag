@@ -1,0 +1,6 @@
+error BYN3004: `xs` is modified while `xs[0]` still borrows it
+
+  16 │     print($"{bump(ref xs[0], by: grow(ref xs))}")
+     │                                           ^^ `xs[0]` is still passed to `bump`
+     │
+  help: store the argument that changes `xs` in a local before the call
