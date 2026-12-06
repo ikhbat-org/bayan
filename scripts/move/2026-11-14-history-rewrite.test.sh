@@ -134,9 +134,9 @@ NEW=$(me git -C "$R" commit-tree "$T" -p "$P" -m "chore: twin")
 unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 git -C "$R" branch backup/old "$OLD"; git -C "$R" branch twin "$NEW"
 AHEAD=$(me git -C "$R" commit-tree "$T" -p "$NEW" -m "docs: on origin only")
-git -C "$R" update-ref refs/remotes/origin/ahead "$AHEAD"
+git -C "$R" update-ref refs/remotes/origin/twin "$AHEAD"
 run --name t2
-case "$OUT" in *"1 commit(s) only outside refs/heads and refs/tags are not rewritten"*"$AHEAD refs/remotes/origin/ahead"*) ;; *) fail "twin: remote-only commit not listed: $OUT" ;; esac
+case "$OUT" in *"1 commit(s) only outside refs/heads and refs/tags are not rewritten"*"$AHEAD refs/remotes/origin/twin"*) ;; *) fail "twin: remote-only commit not listed: $OUT" ;; esac
 [ "$RC" -eq 0 ] || fail "twin: exit $RC: $OUT"
 case "$OUT" in *"1 commit(s) collapse into an identical twin"*) ;; *) fail "twin: collapse not reported: $OUT" ;; esac
 [ "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse backup/old)" = "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse twin)" ] || fail "twin: the copies did not become one commit"
