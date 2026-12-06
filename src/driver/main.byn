@@ -113,6 +113,9 @@ Options:
   -o <file>            write the executable to <file>
   --mode debug|safe|fast
                        the build mode
+  --cpu baseline|native
+                       the CPU to build for: baseline (default) runs on any
+                       CPU of the platform, native is tuned for this machine
   --target <t>         build for target <t>
   --emit-c             write the C instead of an executable
   -v                   print each phase's time and the output path
@@ -135,6 +138,9 @@ program that exits 1. When that matters, run `bayan build` first or read
 Options:
   --mode debug|safe|fast
                        the build mode
+  --cpu baseline|native
+                       the CPU to build for: baseline (default) runs on any
+                       CPU of the platform, native is tuned for this machine
   -- <program args>    pass the rest to the program
 """
         case "test":
@@ -148,6 +154,9 @@ Compile and run the tests, each in its own process.
 Options:
   --mode debug|safe|fast
                        the build mode
+  --cpu baseline|native
+                       the CPU to build for: baseline (default) runs on any
+                       CPU of the platform, native is tuned for this machine
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
@@ -285,6 +294,9 @@ Options:
   --target <t>|all     build for target <t>, or for every target
   --mode debug|safe|fast
                        the build mode
+  --cpu baseline|native
+                       the CPU to build for: baseline (default) runs on any
+                       CPU of the platform, native is tuned for this machine
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
 """

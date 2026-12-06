@@ -13,6 +13,7 @@ template: docs
 
 <h2 id="download">Download a release</h2>
 <p>Download the archive for your machine from the <a href="https://github.com/ikhbat-org/bayan/releases">releases page</a>, with <code>SHA256SUMS</code> beside it. Names follow <code>bayan-&lt;version&gt;-&lt;os&gt;-&lt;arch&gt;.tar.gz</code> (<code>.zip</code> on Windows), and each holds a <code>bayan-&lt;version&gt;-&lt;os&gt;-&lt;arch&gt;/</code> folder with <code>bayan</code> and the language server <code>bayan-lsp</code> (<code>bayan.exe</code> and <code>bayan-lsp.exe</code> on Windows).</p>
+<p>A downloaded binary is built for the baseline CPU of its platform, so it runs on any x86-64 or arm64 machine of that operating system. To tune the compiler for your own machine, build it from source with <code>--cpu native</code> (below).</p>
 <p>Check it against <code>SHA256SUMS</code>, unpack, and put <code>bayan</code> on your <code>PATH</code>:</p>
 <pre><code>grep macos-arm64.tar.gz SHA256SUMS | shasum -a 256 -c
 tar -xzf bayan-0.4.3-macos-arm64.tar.gz
@@ -38,6 +39,7 @@ cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstr
 ./a.out --version</code></pre>
 <p>Warnings about the generated C do not stop the build. The result is <code>a.out</code>; copy it onto your <code>PATH</code> as <code>bayan</code>. To rebuild from the Bayan source in <code>src/</code> with that compiler:</p>
 <pre><code>bayan build --mode safe --package src -o tmp/bayan-selfhost src/driver</code></pre>
+<p>That build runs on any CPU of its platform. Add <code>--cpu native</code> to tune it for the machine you build on; the result may then fail with an illegal instruction on another machine.</p>
 
 <h2 id="dist">Release binaries under dist/</h2>
 <p><code>scripts/dist.sh</code> builds the compiler from <code>src/</code>, starting from <code>bootstrap/bayan.c</code>, into <code>dist/</code>: one directory per target and version, plus a per-target <code>latest</code> that every build replaces:</p>
