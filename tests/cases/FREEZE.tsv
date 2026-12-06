@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1039
+cases	diag	1041
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14939,6 +14939,7 @@ file	fb50cc51cda4703e19ea60b7c1a1e3fbb5c5b427	tests/cases/diag/span-let-write.di
 file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-never-written.diag
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-bare-value.diag
+file	0dad9956aa8f05182f8fb129b0d0a7bf8fd893cc	tests/cases/diag/spawn-borrow-ends-at-join.diag
 file	4a606c3766e3b1fb4b2d8a9158b33e6e2b356736	tests/cases/diag/spawn-borrows-nested-local.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-collectall-kept-task.diag
@@ -15067,6 +15068,7 @@ file	8d7847f2bdb98a376b3d8da4ed56b7dd8a87dc1f	tests/cases/diag/take-immutable.di
 file	1a162833bdfa35001bf391aea2ffa0ce8991c498	tests/cases/diag/take-unsupported.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/target-os-arch.diag
 file	248ecc7d4274324409466e16fe4bfaec1299e741	tests/cases/diag/target-unknown-member.diag
+file	a83c49a3dc06179f080c9a76ab31f8ec4a23fb72	tests/cases/diag/task-returned-from-scope.diag
 file	5ac7a51be39ea0d6dd116f0fdcce73060ddf7b10	tests/cases/diag/ternary-in-collection.diag
 file	c8b203b81c3535938dc54723981bca18935dc33d	tests/cases/diag/this-narrowing.diag
 file	ab616716ce6fc2f56fc7a2f73d4c0e348aa0ad48	tests/cases/diag/this-outside-method.diag
