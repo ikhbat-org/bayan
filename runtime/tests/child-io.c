@@ -3,8 +3,8 @@
  * read of both streams with neither pipe able to deadlock it, and null once both are taken; a stdin write that parks
  * on back-pressure while another fiber runs; a write after the child closed its stdin fails `closed` with SIGPIPE
  * neither delivered nor left ignored; a child writing to a closed pipe dies of SIGPIPE although the parent ignores it;
- * wait closes an untaken stdin but not a taken one; a killed child is `signaled`; a drop kills the child's whole group
- * at once; a drop whose child outlives the kill-wait waits the bound, shielded from a cancel, while another fiber
+ * wait closes an untaken stdin but not a taken one; a killed child is `signaled`; a drop kills the child at once and
+ * leaves what it started (T166: no group kill); a drop whose child outlives the kill-wait waits the bound, shielded from a cancel, while another fiber
  * runs, and names the pid on stderr; a cancel during wait drops the child; max below 1 panics. Prints one line per
  * check, then "ok". An alarm ends a hung wait. Backs run/child-drop-kills and run/child-signaled (T117),
  * run/child-stdin-closed and run/child-sigpipe (T114), run/child-line-too-long and run/child-readline-invalid-utf8
@@ -261,22 +261,37 @@ static void waits(void* p) {
 
 static void drops(void* p) {
     (void)p;
-    /* a child with a grandchild in its group, both holding stdout */
-    byn_child* c = sh("sleep 30 & sleep 30");
+    /* a child holding stdout */
+    byn_child* c = sh("exec sleep 30");
     byn_child_pipe* out = byn_child_take(c, BYN_CHILD_STDOUT);
     byn_sched_sleep(50000000);
     int64_t t0 = byn_io_monotonic_nanos();
     byn_child_drop(c);
     int64_t took = ms_since(t0);
-    /* EOF comes once every holder of the pipe is dead: the grandchild too */
+    /* EOF comes once the pipe's one holder, the child, is dead */
     t0 = byn_io_monotonic_nanos();
     uint8_t* ptr;
     int64_t len;
     bool got = true;
     uint32_t st = byn_child_pipe_read(out, 16, &ptr, &len, &got, &byn_general);
     byn_child_pipe_drop(out);
-    printf("drop fast:%s tree-gone:%s live:%lld\n", took < 500 ? "yes" : "no",
+    printf("drop fast:%s child-gone:%s live:%lld\n", took < 500 ? "yes" : "no",
            st == 0 && !got && ms_since(t0) < 1000 ? "yes" : "no", (long long)byn_child_live_count());
+    /* a child that started a grandchild: the drop kills the child only (T166), the grandchild runs on */
+    c = sh("sleep 30 & echo $!; exec sleep 30");
+    out = byn_child_take(c, BYN_CHILD_STDOUT);
+    byn_str line = {0};
+    got = false;
+    st = byn_child_pipe_read_line(out, 32, &line, &got, TOO_LONG, &byn_general);
+    int grandchild = 0;
+    for (int64_t i = 0; got && i < line.len; i++) grandchild = grandchild * 10 + (line.ptr[i] - '0');
+    int child = (int)byn_child_pid(c);
+    byn_child_drop(c);
+    bool child_gone = kill(child, 0) != 0;
+    bool grandchild_runs = grandchild > 0 && kill(grandchild, 0) == 0;
+    if (grandchild > 0) kill(grandchild, SIGKILL);
+    byn_child_pipe_drop(out);
+    printf("drop child-only:%s grandchild-runs:%s\n", child_gone ? "yes" : "no", grandchild_runs ? "yes" : "no");
 }
 
 static byn_scope* drop_scope;

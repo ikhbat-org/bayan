@@ -827,12 +827,18 @@ uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, 
 uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code);
 /* A taken pipe's drop, and `ChildStdin.close()`: closes it (EOF for the child's stdin) and frees p; NULL does nothing. */
 void byn_child_pipe_drop(byn_child_pipe* p);
-/* The abort path (R12c): SIGKILL to each live child's process group and to the child (TerminateJobObject on
- * Windows), with no allocation and no wait; a child the event loop already reaped gets no signal. byn_panic_resume and
- * the panic-in-a-handler abort call it first, before any hook or flush. On POSIX the first started child also installs
- * a handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT, each where still SIG_DFL, that calls it and re-raises the signal
- * under SIG_DFL. */
+/* The abort path (R12c): SIGKILL to each live child (TerminateJobObject on Windows, which ends its tree), with no
+ * allocation and no wait; a child the event loop already reaped gets no signal. byn_panic_resume and the
+ * panic-in-a-handler abort call it first, before any hook or flush. On POSIX streamed children share this process's
+ * group (Q1311 (a), T166), and the first started child installs an SA_SIGINFO handler for SIGINT, SIGTERM, SIGHUP and
+ * SIGQUIT, each where still SIG_DFL, that forwards a sent signal (byn_child_signal_sent) to each live child and
+ * re-raises it under SIG_DFL; a terminal's signal already reached the children through the group. */
 void byn_kill_all_children(void);
+#ifndef _WIN32
+/* Whether the handler forwards sig with this si_code: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when sent by
+ * kill(2) or sigqueue(3), not by the terminal. */
+bool byn_child_signal_sent(int sig, int si_code);
+#endif
 /* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
  * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
 int64_t byn_child_pid(const byn_child* c);

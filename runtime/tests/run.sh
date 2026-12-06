@@ -388,13 +388,13 @@ ok
 "
 
 # child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
-# paths, its own process group, non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
+# paths, the parent's process group (T166), non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
 if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
 else
     check child-start "refuse empty:1 nul-arg:5 nul-dir:6 bad-env:6 missing:1 no-dir:1 file-dir:4 out:null live:0
-spawn ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
-fork ign: mask: group:own fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
-group leads:yes wait:0:3 signaled:10:15 live:0
+spawn ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+fork ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+group shared:yes wait:0:3 signaled:10:15 live:0
 blocking wait:0:4 live:0
 ok
 "
@@ -402,7 +402,7 @@ fi
 
 # child-io.c (spec 027 T111): line reads (cap, invalidUtf8), chunk reads, the combined read of two full pipes, stdin
 # back-pressure and `closed` without SIGPIPE, the child's own SIGPIPE, wait and a taken stdin, `signaled`, the drop's
-# group kill, its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
+# kill of the child only (T166), its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
 if [ $windows = 1 ]; then skip child-io.c "POSIX only (Windows child I/O: T123)"
 else
     check child-io "lines max:10 [one] [two] [] [three] <null>
@@ -417,7 +417,8 @@ write after close:99 sigpipe:default pending:no
 child sigpipe:10:13
 closer closes then wait:0:6
 signaled:10:9
-drop fast:yes tree-gone:yes live:0
+drop fast:yes child-gone:yes live:0
+drop child-only:yes grandchild-runs:yes
 expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
 wait canceled:yes fast:yes gone:yes live:0
 max-zero panics:yes
@@ -426,24 +427,24 @@ ok
 fi
 
 # child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
-# (the chain's end, a panic in a handler) and out of memory kill every live child's process tree first, before a flush
+# (the chain's end, a panic in a handler) and out of memory kill every live child first, before a flush
 # to a closed stdout can end the process by SIGPIPE.
 if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
 else
-    check child-abort "panic aborted:yes trees-gone:yes out:B-handler hook panic: boom|
-handler-panic aborted:yes trees-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
-oom aborted:yes trees-gone:yes out:B-handler hook panic: out of memory|
-closed-stdout sigpipe:yes trees-gone:yes out:B-handler hook 
+    check child-abort "panic aborted:yes children-gone:yes out:B-handler hook panic: boom|
+handler-panic aborted:yes children-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
+oom aborted:yes children-gone:yes out:B-handler hook panic: out of memory|
+closed-stdout sigpipe:yes children-gone:yes out:B-handler hook 
 ok
 "
 fi
 
 # child-reaped.c (spec 027 R10, rv-027-t110): a drop sends no signal to a child the event loop already reaped (its pid
-# may be reused); a running child's drop sends two. The driver stubs kill.
+# may be reused); a running child's drop sends one (to the child, T166). The driver stubs kill.
 if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
 else
     check child-reaped "reaped kills:0 live:0
-running kills:2 live:0
+running kills:1 live:0
 ok
 "
 fi
@@ -476,11 +477,14 @@ ok
 "
 fi
 
-# child-signal.c (spec 027 R10, rv-027-t110): SIGTERM to a parent with a streamed child kills the child's tree and
-# the parent still dies of SIGTERM.
+# child-signal.c (spec 027 R10, T166): children share the parent's group; a SIGTERM or SIGINT sent to the parent is
+# forwarded to the child, a Ctrl-C typed on a pty reaches it through the group; the sent-or-terminal rule.
 if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
 else
-    check child-signal "sigterm died:yes tree-gone:yes
+    check child-signal "term died:yes child-gone:yes
+int died:yes child-gone:yes
+tty-int died:yes child-gone:yes
+forward int-sent:1 int-tty:0 quit-tty:0 hup-tty:0 hup-queued:1 term-tty:1
 ok
 "
 fi
