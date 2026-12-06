@@ -896,3 +896,29 @@ test "ddmin with a fake oracle" {
     assert dropsFor("f1", from: "mn,mview,mbox", by: two.span) == "f1,mn,mview,mbox"
     assert dropsFor("", from: "s0,s2", by: two.span) == "s0"
 }
+
+test "task relation checks" {
+    assert holdsFor("nullguard", by: "scopeA:BYN3002,scopeB:BYN3003", from: "scopeA:BYN3002")
+    assert !holdsFor("nullguard", by: "", from: "scopeA:BYN3002")
+    assert !holdsFor("loopwrap", by: "scopeA:BYN3003", from: "scopeA:BYN3002")
+    assert holdsFor("rebind", by: "scopeA:BYN3003", from: "scopeA:BYN3003")
+    assert !holdsFor("rebind", by: "", from: "scopeA:BYN3003")
+    assert holdsFor("chanwrap", by: "scopeA:BYN3220", from: "scopeA:BYN3003")
+    assert !holdsFor("chanwrap", by: "scopeB:BYN3002", from: "scopeA:BYN3003")
+    assert holdsFor("refnoise", by: "scopeA:BYN3002,scopeA:BYN3220", from: "scopeA:BYN3002")
+    assert !holdsFor("refnoise", by: "scopeA:BYN3002,scopeA:BYN3002", from: "scopeA:BYN3002")
+    assert holdsFor("innerscope", by: "", from: "scopeA:BYN3003")
+    assert !holdsFor("innerscope", by: "scopeA:BYN3002", from: "")
+    assert holdsFor("panicret", by: "scopeA:BYN3002", from: "")
+    assert !holdsFor("panicret", by: "scopeA:BYN3003", from: "")
+    assert expectText("nullguard", from: "a:BYN3002") == ">=[a:BYN3002]"
+    assert expectText("chanwrap", from: "a:BYN3002") == "rejects-in[a:BYN3002]"
+    assert expectText("panicret", from: "a:BYN3002") == "no-new-BYN3003[a:BYN3002]"
+    assert onlyCodes("a:BYN3002,a:BYN3004,b:BYN3003", for: "BYN3002,BYN3003") == "a:BYN3002,b:BYN3003"
+}
+
+test "divergence class: codes lost and gained, function names dropped" {
+    assert classOf("rebind", by: "scopeB:BYN3002", from: "scopeA:BYN3002,scopeA:BYN3003") == "rebind:-BYN3003"
+    assert classOf("refnoise", by: "scopeA:BYN3002,scopeA:BYN3002", from: "scopeA:BYN3002") == "refnoise:+BYN3002"
+    assert classOf("chanwrap", by: "", from: "scopeA:BYN3003") == "chanwrap:-BYN3003"
+}
