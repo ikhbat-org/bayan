@@ -34,6 +34,8 @@ public union LCleanup {
     /// Spec 027 T61: leaving `scope` `slot` early (`return`, `break`, `continue`, a failure) cancels its children and
     /// waits for them.
     exitScope(TextSpan span, i64 slot)
+    /// Spec 027 T65: a `defer canceling` body, run only by a cancel unwind.
+    cancelCleanup(BStmt body)
 }
 
 /// A `scope` being lowered (spec 027 T56): its C slot, the cleanup depth of its body, its status temporary and the
@@ -118,4 +120,7 @@ public struct LCtx {
     /// Above 0 while a cancel unwind lowers its cleanups or any `defer` body is lowered (an implicit shield, R7), which
     /// take no cancel point of their own.
     public i64                unwinding    = 0
+    /// Set while a cancel unwind lowers its cleanups (spec 027 T65): `defer`, bare `defer failing` and
+    /// `defer canceling` bodies run, `defer failing (e)` bodies do not.
+    public bool               canceling    = false
 }

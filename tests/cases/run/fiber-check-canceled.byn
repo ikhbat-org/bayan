@@ -1,0 +1,46 @@
+// Spec 027 R6, R8 (T67): a private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`; on
+// a pending cancel it unwinds there and runs its `defer canceling`. `Fiber.isCanceled()` before it returns `true`
+// without unwinding. The failing sibling runs first, so the child starts with the cancel already pending.
+union error StopError {
+    stop
+}
+
+void crunch() {
+    defer canceling { print("crunch: defer canceling") }
+    var total = 0
+    for i in 0..1000 {
+        total += i
+    }
+    print($"crunch: summed {total}, canceled {Fiber.isCanceled()}")
+    Fiber.checkCanceled()
+    print("crunch: not reached")
+}
+
+void waiter() {
+    Fiber.sleep(for: 2000ms)
+}
+
+void child() {
+    defer { print("child: defer") }
+    print($"child: canceled {Fiber.isCanceled()}")
+    crunch()
+    print("child: not reached")
+}
+
+void stopper() fails StopError {
+    print("stopper: fails")
+    fail StopError.stop
+}
+
+void run() fails StopError {
+    scope {
+        spawn stopper()
+        spawn child()
+        waiter()
+    }
+}
+
+void main() {
+    print($"main: canceled {Fiber.isCanceled()}")
+    run() catch { print("scope failed") }
+}
