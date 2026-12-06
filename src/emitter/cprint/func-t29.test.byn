@@ -394,7 +394,7 @@ test "func t29: Io.run fills a held detail variant without its streams when it h
             "        if (l0_r.code == UINT32_C(10)) { l0_r.p.e10.stdout_ = proc.out; l0_r.p.e10.stderr_ = proc.err; }",
             "        if (l0_r.code == UINT32_C(11)) l0_r.p.e11.after = (int64_t)detail;",
             "        if (l0_r.code == UINT32_C(11)) { l0_r.p.e11.stdout_ = proc.out; l0_r.p.e11.stderr_ = proc.err; }",
-            "        if (l0_r.code == UINT32_C(13)) l0_r.p.e13.at = (int64_t)detail;",
+            "        if (l0_r.code == UINT32_C(15)) l0_r.p.e15.at = (int64_t)detail;",
             "    }",
         ],
     )
