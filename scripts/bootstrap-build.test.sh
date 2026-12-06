@@ -18,6 +18,14 @@ rc=0; out="$(CC="$tmp/badcc" "$BASH" "$s" --out "$tmp/bad" 2>&1)" || rc=$?
 [ $rc = 1 ] || fail "a failing CC exited $rc, not 1: $out"
 grep -q 'stage 0' <<<"$out" || fail "stage 0 is not named: $out"
 
+# zig gets -mcpu=baseline whatever its spelling; any other compiler gets none. The xtrace shows the stage 0 argv even when the CC cannot run.
+for c in 'C:\zig\zig.exe cc' '/c/zig/ZIG.EXE cc' 'zig cc'; do
+  tr_="$(CC="$c" "$BASH" -x "$s" --out "$tmp/flag" 2>&1 || true)"
+  grep -q -- '-mcpu=baseline' <<<"$tr_" || fail "CC='$c' got no -mcpu=baseline"
+done
+tr_="$(CC="cc" "$BASH" -x "$s" --out "$tmp/flag" 2>&1 || true)"
+grep -q -- '-mcpu' <<<"$tr_" && fail "CC='cc' got an -mcpu flag"
+
 if [ -z "${CC:-}" ] && ! command -v cc >/dev/null 2>&1 && ! command -v zig >/dev/null 2>&1; then
   echo "SKIP real build: no C compiler (set CC, or install cc or zig)"; echo "ok"; exit 0
 fi

@@ -116,7 +116,11 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let targets = distResolveTargets(targetArg, by: in distTargets) ?? return exitUsage
     for t in targets {
         if cpu == "native" && t != targetHost() {
-            Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+            if targetArg is null {
+                Io.stderr.write($"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n")
+            } else {
+                Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+            }
             return exitUsage
         }
     }
@@ -223,7 +227,7 @@ i32 distBuild(
     let inputs = hashed
     try Io.writeFile(
         Path.combine(staging, "BUILDINFO.json"),
-        distBuildInfo(plan.name, by: plan.version, for: plan.mode, to: in targets, from: source, through: inputs).bytes,
+        distBuildInfo(plan.name, by: plan.version, for: plan.mode, to: in targets, from: source, through: inputs, cpu: plan.cpu).bytes,
     )
     if t5DirectoryExists(versionDir) {
         t3RemoveEntry(versionDir)
@@ -233,7 +237,7 @@ i32 distBuild(
     let latest = try distRefreshLatest(distDir, through: ref copied)
     return exitFailure if copied.over
     Io.stdout.write(
-        $"built {plan.name} {plan.version} ({plan.mode}) for {t5Join(in targets)} in dist/{plan.version}/\n",
+        $"built {plan.name} {plan.version} ({plan.mode}{plan.cpu == "native" ? ", cpu native" : ""}) for {t5Join(in targets)} in dist/{plan.version}/\n",
     )
     // coverage-exempt: Q1153 `RefreshLatest` returns null only when `dist/` holds no semantic-version directory, and the one just published is named by a validated version (Dist.cs:201)
     if latest is not null {
@@ -416,7 +420,8 @@ string distBuildInfo(
     for string mode,
     to in List<string> targets,
     from DistSource? source,
-    through string inputs
+    through string inputs,
+    string cpu = "baseline"
 ) uses alloc {
     var sb = StrBuf()
     sb.append("{\n")
@@ -429,6 +434,7 @@ string distBuildInfo(
         sb.append($"    \"{targets[i]}\"{i + 1 < targets.length ? "," : ""}\n")
     }
     sb.append("  ],\n")
+    sb.append($"  \"cpu\": \"{cpu}\",\n")
     if source is not null {
         sb.append("  \"source\": {\n")
         if (source.commit is { } commit) {
