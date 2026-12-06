@@ -4,6 +4,10 @@
 // that helper copies the arguments into a `malloc`ed `bynh_spawn_<f>_args` (a static type) and spawns
 // `bynh_spawn_<f>_run`, which frees it, calls `f` and returns 0, the cancel status when the child ends with a cancel
 // pending, or `f`'s error code with a `malloc`ed copy of the error as the payload `bynh_scope_error` reads back.
+// A kept task (`let t = spawn f(a, b)`) is a `malloc`ed `bynh_spawn_<f>_rec`: the runtime's `byn_task` and the result
+// first (`bynh_taskof_<T>`, which `join()` reads without knowing `f`), then the arguments. It is linked into the scope's
+// list `byn_sN_tasks` and freed by its `join()` (`byn_task_release`) or, if never joined or joined during a cancel
+// unwind, after the scope's exit (`byn_task_free_all`).
 
 import semantics
 import emitter.ltree
@@ -17,7 +21,22 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     switch n.op {
         case .scopeOpen:
             line(ref sb, by: in f, for: $"byn_scope {scope};")
-            line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, 0);")
+            if n.tasks {
+                line(ref sb, by: in f, for: $"byn_task* {scope}_tasks = NULL;")
+            }
+            if n.value == -1 {
+                line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, 0);")
+            } else {
+                // Spec 027 R4: a `limit:` below 1 that no constant check caught traps.
+                let limit = helper(
+                    ref cc,
+                    for: "bynh_scope_limit",
+                    from: "static int64_t bynh_scope_limit(int64_t n, const char* file, int line)",
+                    as: "{\n    if (n < 1) byn_panic(\"scope limit below 1\", file, line);\n    return n;\n}\n",
+                )
+                let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+                line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, {limit}({value}, {loc(in c, by: in f, at: n.span)}));")
+            }
         case .scopeExit:
             // The first failure's payload is freed on every exit that does not read it back (`bynh_scope_error`): an
             // early exit's cleanup, a cancel passed outward, and any exit of a function that cannot fail.
@@ -40,13 +59,23 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                     line(ref sb, by: in f, for: $"{drop}(&{scope});")
                 }
             }
+            if t56SlotHasTasks(t, at: n.slot) {
+                line(ref sb, by: in f, for: $"byn_task_free_all(&{scope}_tasks);")
+            }
         case .spawn:
             let fn = c.bCalls[n.call & 0xFFFFFFFF].function
             let callee = functionName(ref cc, from: ref c, for: fn)
             let text = call(ref cc, for: ref f, from: ref c, through: t, at: n.call, to: null)
             let arguments = text[callee.length + 1..text.length - 1]
-            let launcher = t56SpawnHelpers(ref cc, from: ref c, for: fn)
-            line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{arguments.length > 0 ? ", " : ""}{arguments});")
+            let rest = arguments.length > 0 ? $", {arguments}" : ""
+            if n.task == -1 {
+                let launcher = t56SpawnHelpers(ref cc, from: ref c, for: fn)
+                line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{rest});")
+            } else {
+                let launcher = t56TaskHelpers(ref cc, from: ref c, for: fn)
+                let collect = n.collect ? "true" : "false"
+                line(ref sb, by: in f, for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});")
+            }
         default: panic("cannot emit this LFiber as a statement")
     }
 }
@@ -93,25 +122,9 @@ string t56SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
         cc.statics[args] = $"typedef struct {{{fields.finish()} char none; }} {args};\n"
         cc.staticOrder.append(args)
     }
-    let hasFails = c.functions[fn].hasFails
-    let returnType = c.functions[fn].returnType
-    let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
     var body = StrBuf()
     body.append($"{{\n    {args} a = *({args}*)p;\n    free(p);\n    (void)a;\n")
-    if hasFails {
-        if value {
-            body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
-            passed.append("&r")
-        }
-        let err = errorCType(ref cc, from: ref c)
-        body.append($"    {err} e = {callee}({t10Join(in passed)});\n")
-        body.append("    if (byn_fiber_check_canceled() != 0) return BYN_STATUS_CANCELED;\n")
-        body.append($"    if (e.code == 0) return 0;\n    {err}* q = malloc(sizeof *q);\n")
-        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
-    } else {
-        body.append($"    (void){callee}({t10Join(in passed)});\n    (void)payload;\n")
-        body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
-    }
+    body.append(t56RunBody(ref cc, from: ref c, for: fn, by: ref passed, to: ""))
     let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
     var launch = StrBuf()
     launch.append($"{{\n    {args}* a = malloc(sizeof *a);\n    if (!a) byn_panic(\"out of memory\", NULL, 0);\n")
@@ -130,4 +143,127 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
         sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k}")
     }
     return $"{sb.finish()}"
+}
+
+/// The rest of a child's body after its arguments are in `passed`: calls `fn`, storing its result through `result` (C
+/// text of a pointer, "" to drop it), and returns the status `byn_scope_fn` wants.
+string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let returnType = c.functions[fn].returnType
+    let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
+    var body = StrBuf()
+    if c.functions[fn].hasFails {
+        if value && result == "" {
+            body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
+            passed.append("&r")
+        } else if value {
+            passed.append(result)
+        }
+        let err = errorCType(ref cc, from: ref c)
+        body.append($"    {err} e = {callee}({t10Join(in passed)});\n")
+        body.append("    if (byn_fiber_check_canceled() != 0) return BYN_STATUS_CANCELED;\n")
+        body.append($"    if (e.code == 0) return 0;\n    {err}* q = malloc(sizeof *q);\n")
+        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
+    } else if value && result != "" {
+        body.append($"    *{result} = {callee}({t10Join(in passed)});\n    (void)payload;\n")
+        body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
+    } else {
+        body.append($"    (void){callee}({t10Join(in passed)});\n    (void)payload;\n")
+        body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
+    }
+    return body.finish()
+}
+
+/// Whether scope `slot` of the function keeps tasks (its `scopeOpen` is marked).
+bool t56SlotHasTasks(ltree.LTree t, at i64 slot) {
+    for n in t.fibers {
+        return n.tasks if n.op == .scopeOpen && n.slot == slot
+    }
+    return false
+}
+
+/// `bynh_taskof_<T>`: a task's `byn_task` and its result of type `type` (just the `byn_task` for `void`); the name.
+string t56TaskOf(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    return "byn_task" if semantics.isVoid(type) || semantics.isNever(type)
+    let name = $"bynh_taskof_{type}"
+    if !cc.statics.contains(name) {
+        cc.statics[name] = $"typedef struct {{ byn_task task; {cType(ref cc, from: ref c, for: type)} r; }} {name};\n"
+        cc.staticOrder.append(name)
+    }
+    return name
+}
+
+/// The helpers that spawn a kept task of the plain function `fn` (see the file comment); the launcher's name, which
+/// returns the task's handle, or NULL when a pending cancel spawned nothing.
+string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_spawn_{callee}_task"
+    let rec = $"bynh_spawn_{callee}_rec"
+    let run = $"bynh_spawn_{callee}_trun"
+    let proto = $"static void* {name}(byn_scope* s, byn_task** list, bool collect{t56Parameters(ref cc, from: ref c, for: fn)})"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    let returnType = c.functions[fn].returnType
+    let head = t56TaskOf(ref cc, from: ref c, for: returnType)
+    let value = head != "byn_task"
+    var fields = StrBuf()
+    var copies = StrBuf()
+    var passed = List<string>()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        copies.append($"    k->a{k} = a{k};\n")
+        passed.append($"k->a{k}")
+    }
+    if !cc.statics.contains(rec) {
+        cc.statics[rec] = $"typedef struct {{ {head} h;{fields.finish()} }} {rec};\n"
+        cc.staticOrder.append(rec)
+    }
+    var body = StrBuf()
+    body.append($"{{\n    {rec}* k = p;\n")
+    body.append(t56RunBody(ref cc, from: ref c, for: fn, by: ref passed, to: value ? "&k->h.r" : ""))
+    let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
+    var launch = StrBuf()
+    launch.append($"{{\n    {rec}* k = malloc(sizeof *k);\n    if (!k) byn_panic(\"out of memory\", NULL, 0);\n")
+    launch.append(copies.finish())
+    let task = value ? "&k->h.task" : "&k->h"
+    launch.append($"    if (byn_scope_spawn_task(s, {task}, {run}, k, collect, list) != 0) {{\n        free(k);\n        return NULL;\n    }}\n    return k;\n}}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
+    return name
+}
+
+/// `task.join()` of a `Task<T>` with `T` = `type` (`failing`: the join can fail, so it returns the error and writes the
+/// result through `out`); the helper's name. A collected failure's payload becomes the error; a cancel returns a zero
+/// value, and the cancel point after the call unwinds.
+string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing) uses alloc {
+    let head = t56TaskOf(ref cc, from: ref c, for: type)
+    let value = head != "byn_task"
+    let ctype = value ? cType(ref cc, from: ref c, for: type) : "void"
+    let task = value ? "&k->task" : "k"
+    let payload = value ? "k->task.payload" : "k->payload"
+    let suffix = value ? $"{type}" : "void"
+    if failing {
+        let err = errorCType(ref cc, from: ref c)
+        let name = $"bynh_join_{suffix}_e"
+        let outParam = value ? $", {ctype}* out" : ""
+        var body = StrBuf()
+        body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    uint32_t st = byn_task_join({task});\n")
+        body.append("    if (st == BYN_STATUS_CANCELED) return e;\n")
+        if value {
+            body.append("    if (st == 0 && out) *out = k->r;\n")
+        }
+        body.append($"    if (st != 0 && {payload}) {{\n        e = *({err}*){payload};\n")
+        body.append($"        free({payload});\n        {payload} = NULL;\n")
+        body.append($"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n")
+        return helper(ref cc, for: name, from: $"static {err} {name}(void* p{outParam})", as: body.finish())
+    }
+    let name = $"bynh_join_{suffix}"
+    var body = StrBuf()
+    body.append($"{{\n    {head}* k = p;\n")
+    if value {
+        body.append($"    {ctype} r = {{0}};\n    if (byn_task_join({task}) == 0) r = k->r;\n    byn_task_release({task});\n    return r;\n}}\n")
+    } else {
+        body.append($"    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
+    }
+    return helper(ref cc, for: name, from: $"static {ctype} {name}(void* p)", as: body.finish())
 }

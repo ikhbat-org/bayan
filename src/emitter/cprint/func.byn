@@ -450,7 +450,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 let callee = c.bCalls[t.failingCalls[i].call & 0xFFFFFFFF].function
                 let builtin = c.functions[callee].builtin
                 let error = f.names[t.failingCalls[i].error]
-                if builtin == .none {
+                if builtin == .none || builtin == .taskJoin {
                     line(
                         ref sb,
                         by: in f,
