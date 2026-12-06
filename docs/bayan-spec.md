@@ -1760,7 +1760,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 
   | Option | Type | Effect |
   |---|---|---|
-  | `limit:` | `i64` | At most `n` children run at once; `spawn` parks the parent at the cap. A constant below 1 is BYN6011; a value below 1 traps |
+  | `limit:` | `i64` | At most `n` children spawned directly by the scope are alive (running or parked) at once; `spawn` parks the parent at the cap. A constant below 1 is BYN6011; a value below 1 traps |
   | `timeout:` | `Duration` | Cancels the scope after `d` and fails it with `DeadlineError.exceeded`; `d <= 0` cancels at once |
   | `until:` | `Uptime` | As `timeout:`, at `t`; a `t` already past cancels at once |
   | `policy:` | `.collectAll` | As above |
@@ -1772,7 +1772,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 
 - **Cancellation unwinds a fiber at its next suspend point,** running `defer`, bare `defer failing` and `defer canceling` bodies in reverse registration order (§7.6). `defer failing (e) { … }` runs only on failure, never on cancellation. A scope cancels its children by canceling each of them.
 - **Cancellation is not an error value:** it is in no `fails` list and passes through every `catch`. Only the boundary of the canceled scope ends the unwind: there control continues after the block, or the scope fails with `DeadlineError.exceeded` when a deadline canceled it.
-- **`CancelSource()`** (`uses alloc`) makes a source; copies of it share one source, so a request table can hold one while its scope runs. `scope(cancel: src) { … }` attaches it. `src.cancel()` cancels that scope, its body and its children, without failing it or affecting any other scope, and control continues after the block; a local first assigned inside the block is therefore not definitely assigned after it. `src.isCanceled` says a cancel was requested, not that the block was cut short: code that needs the block's result assigns a `T?` local inside and tests it.
+- **`CancelSource()`** (`uses alloc`) makes a `unique` source; `src.share()` makes another handle to the same source (an atomic count), so a request table can hold one while its scope runs, and a plain copy is BYN2780. `scope(cancel: src) { … }` attaches it. `src.cancel()` cancels that scope, its body and its children, without failing it or affecting any other scope, and control continues after the block; a local first assigned inside the block is therefore not definitely assigned after it. `src.isCanceled` says a cancel was requested, not that the block was cut short: code that needs the block's result assigns a `T?` local inside and tests it.
 - A source may be canceled before, during or after its scope; after, it does nothing. A canceled source stays canceled: attaching it to another `scope(cancel:)` cancels that scope at once. A cancel of an enclosing scope pending at the same time continues outward.
 
 ### 13.4 `shield`
@@ -1782,8 +1782,8 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 
 ### 13.5 `Fiber`
 
-- `Fiber.yieldNow()` and `Fiber.sleep(for: d)` (a `Duration`) are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing; it has no effect.
-- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, the reads and writes of §13.7 and dropping a running `Child`. Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
+- `Fiber.yieldNow()`, `Fiber.sleep(for: d)` (a `Duration`) and `Fiber.checkCanceled()` are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing. `Fiber.isCanceled()` is pure: it returns `true` when a cancel is pending for the calling fiber and never unwinds.
+- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7 and dropping a running `Child`. Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
 
 ### 13.6 Channels
 
@@ -1809,7 +1809,7 @@ scope {
 - **`ChildStdin.write`** parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError.closed` once the child closed its stdin. `close(move this)` or dropping it signals EOF.
 - **`child.wait(move this)`** closes an untaken stdin, then returns the exit code or fails `IoError.signaled` with empty strings.
 - **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills its process tree (process group on POSIX, Job object on Windows) and waits a bounded time for it before the owner continues.
-- **`Io.stdin.read(max:)` and `Io.stdin.readLine(max:)`** (`uses console, suspend, alloc`) return the bytes or line available without waiting for EOF; under `Io.Evented` one fiber waits on stdin while others run. Whether the chunk reads allocate (`read(max:)`) or fill a caller-owned buffer is an open owner decision (spec 027 plan, Needs decision 2); the shape here is provisional. No read sets `O_NONBLOCK` on file descriptors 0–2. Writes to stdout and stderr stay blocking.
+- **`Io.stdin.read(max:)` and `Io.stdin.readLine(max:)`** (`uses console, suspend, alloc`) return the bytes or line available without waiting for EOF. They behave the same with or without fibers: under `Io.Blocking` a read blocks the thread, under `Io.Evented` it parks only the reading fiber while others run. Whether the chunk reads allocate (`read(max:)`) or fill a caller-owned buffer is an open owner decision (spec 027 plan, Needs decision 2); the shape here is provisional. No read sets `O_NONBLOCK` on file descriptors 0–2. Writes to stdout and stderr stay blocking.
 
 ### 13.8 Panics, abort and `wasm32`
 
