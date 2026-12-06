@@ -468,6 +468,17 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc);
  * stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
  * when `len` is 0. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got);
+/* Spec 027 T104, R11: the suspending stdin reads. Every stdin read, these and the three above, drains one shared
+ * read-ahead first. Each flushes stdout first. In a scheduled fiber a read takes stdin in FIFO order (other readers
+ * park behind it) and parks until poll(2) says fd 0 is readable; fd 0's flags are never changed (no O_NONBLOCK on
+ * fds 0-2). Outside a fiber (Io.Blocking) the read blocks the thread. Windows reads blocking until T105.
+ * byn_io_stdin_read: `Io.stdin.read(to:)` on an untrusted buffer (T162): the read-ahead, else one read of at most len
+ * bytes into ptr; *got 0 at the end (the null). len below 1 traps. Returns 0, an IoError code or BYN_STATUS_CANCELED.
+ * byn_io_stdin_read_line: `Io.stdin.readLine(max:)`, as byn_child_pipe_read_line: the line without "\n" or "\r\n",
+ * a last unterminated line, then 0 with *got false; never buffers more than max + 2 bytes; too_long_code after
+ * consuming max bytes; an invalid line is consumed and fails BYN_IO_INVALID_UTF8. max below 1 traps. */
+uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got);
+uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc);
 uint32_t byn_io_write_file(byn_str path, const uint8_t* ptr, int64_t len);
 /* `Io.listDir`: entry names without `.` and `..`, sorted by byte order, allocated from `alloc`. */
 uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc);

@@ -2874,6 +2874,8 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
     return 0;
 }
 
+static int64_t byn_stdin_drain(uint8_t* dst, int64_t n);
+
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc) {
     /* As in byn_io_read_stdin_some: a prompt printed before the read must not wait in the buffer while it blocks. */
     byn_stdout_flush();
@@ -2889,6 +2891,11 @@ uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc) 
             int64_t grown = cap < 4096 ? 4096 : cap * 2;
             buf = (uint8_t*)alloc->resize(alloc, buf, cap, grown);
             cap = grown;
+        }
+        int64_t ahead = byn_stdin_drain(buf + n, cap - n); /* T104: a line read's read-ahead first */
+        if (ahead > 0) {
+            n += ahead;
+            continue;
         }
         size_t got = fread(buf + n, 1, (size_t)(cap - n), stdin);
         n += (int64_t)got;
@@ -2921,8 +2928,8 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc) {
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got) {
     /* A reply written before the read must not wait in the buffer while this read blocks. */
     byn_stdout_flush();
-    int64_t n = 0;
-    if (len > 0) {
+    int64_t n = len > 0 ? byn_stdin_drain(ptr, len) : 0; /* T104: what a line read took ahead comes first */
+    if (len > 0 && n == 0) {
 #ifdef _WIN32
         static bool binary;
         if (!binary) {
@@ -5247,6 +5254,8 @@ static _Thread_local uint64_t byn_sched_seq;
 /* A shielded child wait with a time bound (a dropped child's kill-wait, T111): on the timer heap and the live list at
  * once; a cancel leaves it parked. */
 #define BYN_PARK_SHIELD 6
+/* Waiting its turn to read stdin (T104). */
+#define BYN_PARK_STDIN 7
 
 static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 
@@ -5255,6 +5264,8 @@ static bool byn_loop_busy(void);
 static void byn_scope_expire(byn_scope* s);
 static void byn_channel_unpark(byn_fiber* f);
 static void byn_loop_unpark(byn_fiber* f);
+static void byn_stdin_unpark(byn_fiber* f);
+static void byn_stdin_release(void);
 
 /* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
  * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
@@ -6422,6 +6433,54 @@ static void byn_child_check_max(int64_t max) {
 /* One chunk read at most: one half of Io.run's bounded capture, and the default `max:`. */
 #define BYN_CHILD_CHUNK 65536
 
+/* A buffered reader's line read, shared by a taken ChildReader and Io.stdin (027 plan Runtime): the next line of
+ * *ahead without its "\n" or "\r\n" (a last line without one once fill reports the end through *eof), at most max
+ * bytes, copied into alloc; 0 with *got false at the end. Never buffers more than max + 2 bytes: a longer line fails
+ * too_long_code after consuming max bytes, so the next read goes on inside it (027 plan Decision 6); a line that is
+ * not UTF-8 is consumed and fails BYN_IO_INVALID_UTF8. fill(ctx, want) reads at most want more bytes into *ahead,
+ * setting *eof at the end, and returns 0 or the status to fail with. */
+static void byn_bytes_consume(byn_bytes* b, int64_t n) {
+    memmove(b->ptr, b->ptr + n, (size_t)(b->len - n));
+    b->len -= n;
+}
+
+static uint32_t byn_line_read(byn_bytes* ahead, const bool* eof, int64_t max, byn_str* out, bool* got,
+                              uint32_t too_long_code, byn_alloc* alloc, uint32_t (*fill)(void* ctx, int64_t want),
+                              void* ctx) {
+    /* A line of at most max bytes and its "\r\n" fit in max + 2: past that with no "\n" it is too long, so no more is
+     * ever buffered. */
+    int64_t span = max > INT64_MAX - 2 ? INT64_MAX : max + 2;
+    for (;;) {
+        int64_t look = ahead->len < span ? ahead->len : span;
+        const uint8_t* nl = look > 0 ? memchr(ahead->ptr, '\n', (size_t)look) : NULL;
+        int64_t content = -1, taken = 0;
+        if (nl) {
+            taken = (int64_t)(nl - ahead->ptr) + 1;
+            content = taken - 1 - (taken >= 2 && ahead->ptr[taken - 2] == '\r');
+        } else if (ahead->len >= span) {
+            content = span; /* longer than max, whatever follows */
+        } else if (*eof) {
+            if (ahead->len == 0) return 0; /* the end: null */
+            content = taken = ahead->len; /* the last line, without a terminator */
+        }
+        if (content > max) {
+            byn_bytes_consume(ahead, max);
+            return too_long_code;
+        }
+        if (content >= 0) {
+            bool valid = byn_utf8_valid(ahead->ptr, content);
+            if (valid) {
+                *out = byn_str_copy((byn_str){ahead->ptr, content}, alloc);
+                *got = true;
+            }
+            byn_bytes_consume(ahead, taken); /* an invalid line is consumed too: the next read starts at the next line */
+            return valid ? 0 : BYN_IO_INVALID_UTF8;
+        }
+        uint32_t st = fill(ctx, span - ahead->len);
+        if (st) return st;
+    }
+}
+
 #ifdef _WIN32
 uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
     byn_child_check_max(max);
@@ -6530,8 +6589,7 @@ static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
 
 /* Drops the first n bytes of the read-ahead. */
 static void byn_child_pipe_consume(byn_child_pipe* p, int64_t n) {
-    memmove(p->ahead.ptr, p->ahead.ptr + n, (size_t)(p->ahead.len - n));
-    p->ahead.len -= n;
+    byn_bytes_consume(&p->ahead, n);
 }
 
 static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
@@ -6556,44 +6614,16 @@ uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int6
     return 0;
 }
 
+static uint32_t byn_child_pipe_fill_some(void* ctx, int64_t want) {
+    return byn_child_pipe_fill((byn_child_pipe*)ctx, want);
+}
+
 uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
     byn_child_check_max(max);
     byn_child_pipe_check(p, true);
     *out = (byn_str){NULL, 0}, *got = false;
     if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    /* A line of at most max bytes and its "\r\n" fit in max + 2: past that with no "\n" it is too long, so no more is
-     * ever buffered. */
-    int64_t span = max > INT64_MAX - 2 ? INT64_MAX : max + 2;
-    for (;;) {
-        int64_t look = p->ahead.len < span ? p->ahead.len : span;
-        const uint8_t* nl = look > 0 ? memchr(p->ahead.ptr, '\n', (size_t)look) : NULL;
-        int64_t content = -1, taken = 0;
-        if (nl) {
-            taken = (int64_t)(nl - p->ahead.ptr) + 1;
-            content = taken - 1 - (taken >= 2 && p->ahead.ptr[taken - 2] == '\r');
-        } else if (p->ahead.len >= span) {
-            content = span; /* longer than max, whatever follows */
-        } else if (p->eof) {
-            if (p->ahead.len == 0) return 0; /* the end: null */
-            content = taken = p->ahead.len; /* the last line, without a terminator */
-        }
-        if (content > max) {
-            /* After lineTooLong the next read goes on inside the same line (027 plan Decision 6). */
-            byn_child_pipe_consume(p, max);
-            return too_long_code;
-        }
-        if (content >= 0) {
-            bool valid = byn_utf8_valid(p->ahead.ptr, content);
-            if (valid) {
-                *out = byn_str_copy((byn_str){p->ahead.ptr, content}, alloc);
-                *got = true;
-            }
-            byn_child_pipe_consume(p, taken); /* an invalid line is consumed too: the next read starts at the next line */
-            return valid ? 0 : BYN_IO_INVALID_UTF8;
-        }
-        uint32_t st = byn_child_pipe_fill(p, span - p->ahead.len);
-        if (st) return st;
-    }
+    return byn_line_read(&p->ahead, &p->eof, max, out, got, too_long_code, alloc, byn_child_pipe_fill_some, p);
 }
 
 uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
@@ -6626,6 +6656,142 @@ uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, 
 }
 #endif
 
+/* ── Stdin (spec 027 T104, R11) ──────────────────────────────────────────── */
+
+/* The one stdin read-ahead: bytes a line read took past its line, which every stdin read (readLine, the chunk reads,
+ * read(to:), readAll, readAllBytes) drains before it reads fd 0 again, so none is lost to a later read. Bounded by
+ * the largest line read's max + 2 (memory-leaks rule 4); released once drained when it grew past one chunk. */
+static byn_bytes byn_stdin_ahead;
+/* Set by a fill that read the end; each read call clears it first, so a terminal's Ctrl-D ends one read, not stdin. */
+static bool byn_stdin_eof;
+/* The scheduled fiber reading stdin, NULL when none; others wait their turn in a FIFO queue linked through `queued`
+ * (free while parked), so one readable fd 0 wakes one reader and no second blocking read stalls the worker. */
+static byn_fiber* byn_stdin_owner;
+static byn_fiber* byn_stdin_head;
+static byn_fiber* byn_stdin_tail;
+
+static int64_t byn_stdin_drain(uint8_t* dst, int64_t n) {
+    int64_t k = byn_stdin_ahead.len < n ? byn_stdin_ahead.len : n;
+    if (k <= 0) return 0;
+    memcpy(dst, byn_stdin_ahead.ptr, (size_t)k);
+    byn_bytes_consume(&byn_stdin_ahead, k);
+    if (byn_stdin_ahead.len == 0 && byn_stdin_ahead.cap > BYN_CHILD_CHUNK) {
+        free(byn_stdin_ahead.ptr);
+        byn_stdin_ahead = (byn_bytes){0};
+    }
+    return k;
+}
+
+/* Takes stdin for the running scheduled fiber, parking it behind earlier readers. A fiber canceled while it waits
+ * leaves the queue; one canceled after it was handed stdin hands it on. Returns 0 or BYN_STATUS_CANCELED. */
+static uint32_t byn_stdin_acquire(void) {
+    byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    if (!byn_stdin_owner) {
+        byn_stdin_owner = f;
+        return 0;
+    }
+    f->queued = NULL;
+    if (byn_stdin_tail) byn_stdin_tail->queued = f;
+    else byn_stdin_head = f;
+    byn_stdin_tail = f;
+    uint32_t st = byn_sched_park(BYN_PARK_STDIN);
+    if (st && byn_stdin_owner == f) byn_stdin_release();
+    return st;
+}
+
+/* Hands stdin to the first waiter, which is made ready owning it. */
+static void byn_stdin_release(void) {
+    byn_fiber* next = byn_stdin_head;
+    byn_stdin_owner = next;
+    if (!next) return;
+    byn_stdin_head = next->queued;
+    if (!byn_stdin_head) byn_stdin_tail = NULL;
+    byn_sched_push(next);
+}
+
+/* Takes a canceled waiter out of the queue. */
+static void byn_stdin_unpark(byn_fiber* f) {
+    byn_fiber* prev = NULL;
+    for (byn_fiber* w = byn_stdin_head; w; prev = w, w = w->queued) {
+        if (w != f) continue;
+        if (prev) prev->queued = w->queued;
+        else byn_stdin_head = w->queued;
+        if (byn_stdin_tail == w) byn_stdin_tail = prev;
+        return;
+    }
+}
+
+/* One read(2) of fd 0 into buf, at most want bytes. In a scheduled fiber it first parks until poll says fd 0 is
+ * readable (or hung up), so the read that follows does not block the worker; fd 0 stays blocking (no O_NONBLOCK on
+ * fds 0-2, R11). Elsewhere the read blocks the thread. *n gets the count, 0 at the end. Windows reads blocking even in
+ * a fiber until T105's reader thread. */
+static uint32_t byn_stdin_read_fd(bool sched, uint8_t* buf, int64_t want, int64_t* n) {
+    *n = 0;
+#ifdef _WIN32
+    (void)sched;
+    static bool binary;
+    if (!binary) {
+        binary = true;
+        _setmode(0, _O_BINARY);
+    }
+    int r = _read(0, buf, want > INT_MAX ? INT_MAX : (unsigned)want);
+    if (r < 0) return byn_io_error(errno);
+    *n = r;
+#else
+    if (sched) {
+        int ready;
+        if (byn_loop_wait_fds((int[]){0}, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+    }
+    size_t w = want > SSIZE_MAX ? (size_t)SSIZE_MAX : (size_t)want;
+    ssize_t r;
+    do r = read(0, buf, w);
+    while (r < 0 && errno == EINTR);
+    if (r < 0) return byn_io_error(errno);
+    *n = (int64_t)r;
+#endif
+    return 0;
+}
+
+static uint32_t byn_stdin_fill(void* ctx, int64_t want) {
+    bool sched = *(const bool*)ctx;
+    if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+    byn_bytes_reserve(&byn_stdin_ahead, want);
+    int64_t n;
+    uint32_t st = byn_stdin_read_fd(sched, byn_stdin_ahead.ptr + byn_stdin_ahead.len, want, &n);
+    if (st) return st;
+    if (n == 0) byn_stdin_eof = true;
+    byn_stdin_ahead.len += n;
+    return 0;
+}
+
+uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got) {
+    if (len < 1) byn_panic("a read buffer must hold at least 1 byte", NULL, 0);
+    *got = 0;
+    byn_stdout_flush(); /* a prompt written before the read must not wait in the buffer while it parks */
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
+    uint32_t st = 0;
+    int64_t n = byn_stdin_drain(ptr, len);
+    if (n == 0) st = byn_stdin_read_fd(sched, ptr, len, &n);
+    if (sched) byn_stdin_release();
+    *got = st ? 0 : n;
+    return st;
+}
+
+uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
+    *out = (byn_str){NULL, 0}, *got = false;
+    byn_stdout_flush();
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
+    byn_stdin_eof = false;
+    uint32_t st = byn_line_read(&byn_stdin_ahead, &byn_stdin_eof, max, out, got, too_long_code, alloc, byn_stdin_fill, &sched);
+    byn_stdin_eof = false;
+    if (sched) byn_stdin_release();
+    return st;
+}
+
 /* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
 
 /* A live child of a scope, linked into its list until the child's body returns. */
@@ -6653,6 +6819,9 @@ static void byn_sched_unpark(byn_fiber* f) {
         break;
     case BYN_PARK_CHANNEL:
         byn_channel_unpark(f);
+        break;
+    case BYN_PARK_STDIN:
+        byn_stdin_unpark(f);
         break;
     default:
         return; /* running or already ready */

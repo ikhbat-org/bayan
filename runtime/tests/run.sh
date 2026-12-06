@@ -448,6 +448,18 @@ ok
 "
 fi
 
+# stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
+# runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
+# fd 0's flags kept. Windows reads stdin blocking until T105.
+if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows stdin: T105)"
+else
+    check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
+blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
+flags kept 1
+ok
+"
+fi
+
 # child-signal.c (spec 027 R10, rv-027-t110): SIGTERM to a parent with a streamed child kills the child's tree and
 # the parent still dies of SIGTERM.
 if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
