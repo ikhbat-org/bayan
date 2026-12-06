@@ -2626,7 +2626,8 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
     if path.startsWith("/") { return linkedPath(path, by: false, to: ref state) }
     var base = ""
     if dirfdIndex >= 0 && dirfdIndex < args.length && digits(args[dirfdIndex]) {
-        base = state.fds.tryGet(at: $"{tableOf(pid, for: ref state)}:{args[dirfdIndex]}") ?? ""
+        let table = tableOf(pid, for: ref state)
+        base = state.fds.tryGet(at: $"{table}:{args[dirfdIndex]}") ?? ""
         if base == "" {
             state.unresolved = kept($"{args[dirfdIndex]}/{path}")
             return ""
