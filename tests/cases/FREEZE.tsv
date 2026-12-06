@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	441
+cases	run	444
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27301,7 +27301,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	256ecac52af68d58e79e2f042fe1dff0693ee799	tests/cases/emit/run-c.sha256
+file	786ad468e6e736fd1f0f4e958361348a9c446742	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48977,6 +48977,7 @@ file	ffebcd57f5ae11280c6749eef98df1fe1b1864a1	tests/cases/run/io-stdin-read.stdo
 file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
+file	7578efb166fe76098e33c89e70a60fcebb4aecf9	tests/cases/run/join-failing-canceled-zero.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
 file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
@@ -49206,6 +49207,8 @@ file	6358d45fb95845ac4a8a7fde893634e2195bf9a6	tests/cases/run/slice-inclusive-ma
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-max.stdout
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
+file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
+file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
