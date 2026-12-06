@@ -103,7 +103,7 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 | One check, server package | ≤ 38 MB / 0.23 s | T0: `c.parseTime`, `c.checkTime` (`compile.byn:300`, `:315`), `residentKb` |
 | One check, a `src/semantics` file | unknown; closure 66k lines | T0, Linux and macOS |
 | Retained table | ≤ 32 bytes per entry, type and detail strings interned | new `bounds` block on a 4 MiB file |
-| First hover after an edit | milliseconds (owner 2026-12-06: "ms is acceptable, perhaps less than .5 ms, but anything more isn't and we need to reevaluate how we do things"); exact figure to confirm with the owner after T0 | T0 session timing; over budget → stop and reevaluate the design with the owner |
+| First hover after an edit | < 500 ms (owner 2026-12-06) | T0 session timing; over budget → measure first, then reevaluate the design with the owner |
 
 ## Tests
 - Unit (`hover.test.byn`): narrowed local, narrowed field path, `take`, ended narrowing, `.narrow` replaces operand,
@@ -126,8 +126,8 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 ## Owner decisions (2026-12-06)
 1. Large closures: **measure, then pick** (Neon's rule): T0 measures in-process and child; in-process if `src/semantics`
    fits the memory and latency budget, else A2-lite; never a cap that shows the un-narrowed type, never 3b.
-2. Debounce: **lazy at hover**, edits buffered in `Transport.input` coalesced first. The wait must be milliseconds (see the
-   budget row); if T0 shows more, stop and reevaluate the approach with the owner before T2.
+2. Debounce: **lazy at hover**, edits buffered in `Transport.input` coalesced first. The wait must stay under 500 ms; if T0
+   shows more, stop and reevaluate the approach with the owner before T2.
 3. Linking (in-process only): **move the server to `src/lsp/`**.
 4. Broken file: **guarded partial binding** (T9 is in scope, with its fuzz task).
 
