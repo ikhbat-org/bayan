@@ -472,7 +472,8 @@ if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows stdin: T105)"
 else
     check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
 blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
-flags kept 1
+nonblock nb-block:[delayed] nb-sched:[async] nb-eagain:[retry]
+flags kept 1 nb-kept 1
 ok
 "
 fi
@@ -484,10 +485,19 @@ if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
 else
     check child-signal "term died:yes child-gone:yes notice:none
 int died:yes child-gone:yes notice:none
+self-int died:yes child-gone:yes notice:none
 tty-int died:yes child-gone:yes notice:none
 ignored-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|
 ignored-tty-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|with what they started: kill -- -<group>|
 forward int-sent:1 int-tty:0 quit-tty:0 hup-tty:0 hup-queued:1 term-tty:1
+ok
+"
+fi
+
+# child-signal-mask.c: fatal signals blocked around waitpid (wait/drop/reap), in handler sa_mask, and around link/unlink.
+if [ $windows = 1 ]; then skip child-signal-mask.c "POSIX only"
+else
+    check child-signal-mask "wait:1 drop:1 reap:1 sa_mask:1 link:1 unlink:1 wake:1 wait-reaped:1 drop-reaped:1
 ok
 "
 fi

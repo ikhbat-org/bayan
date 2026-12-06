@@ -47,8 +47,9 @@ static void mask(const char* text, int child, int group, char* out, size_t cap) 
     out[n] = 0;
 }
 
-/* mode 0: signal sent with kill; mode 1: typed on a pty. script: the child's sh script. */
-static void one(const char* name, int sig, int mode, const char* script) {
+/* mode 0: signal sent with kill from parent; mode 1: typed on a pty; mode 2: kill(getpid(), sig) in the program.
+ * script: the child's sh script. expect_gone: check gone before any cleanup kill. */
+static void one(const char* name, int sig, int mode, const char* script, bool expect_gone) {
     int keep[2], ready[2], err[2];
     if (pipe(keep) != 0 || pipe(ready) != 0 || pipe(err) != 0) exit(2);
     int master = -1;
@@ -78,6 +79,12 @@ static void one(const char* name, int sig, int mode, const char* script) {
 #ifdef TIOCSCTTY
             ioctl(t, TIOCSCTTY, 0);
 #endif
+            /* Clear ECHO so macOS ptsclose() does not block draining echoed ^C while master stays open. */
+            struct termios st;
+            if (tcgetattr(t, &st) == 0) {
+                st.c_lflag &= ~(tcflag_t)ECHO;
+                tcsetattr(t, TCSANOW, &st);
+            }
         }
         /* keep[1] stays open and inheritable, so the child holds it. */
         byn_str args[2] = {S("-c"), S(script)};
@@ -88,6 +95,7 @@ static void one(const char* name, int sig, int mode, const char* script) {
         char at[16];
         int k = snprintf(at, sizeof at, "%lld\n", (long long)byn_child_pid(c));
         (void)!write(ready[1], at, (size_t)k);
+        if (mode == 2) kill(getpid(), sig);
         for (;;) pause();
     }
     close(keep[1]);
@@ -98,7 +106,7 @@ static void one(const char* name, int sig, int mode, const char* script) {
     close(ready[0]);
     int child = atoi(at);
     if (mode == 0) kill(pid, sig);
-    else {
+    else if (mode == 1) {
         struct termios tio;
         tcgetattr(master, &tio);
         char intr = (char)tio.c_cc[VINTR];
@@ -113,9 +121,15 @@ static void one(const char* name, int sig, int mode, const char* script) {
     close(err[0]);
     char notice[1024];
     mask(text, child, (int)pid, notice, sizeof notice);
-    if (kill(child, 0) == 0) kill(child, SIGKILL); /* the child the notice named */
     struct pollfd pf = {keep[0], POLLIN, 0};
-    bool gone = poll(&pf, 1, 3000) == 1 && read(keep[0], &b, 1) == 0;
+    bool gone;
+    if (expect_gone) {
+        gone = poll(&pf, 1, 500) == 1 && read(keep[0], &b, 1) == 0;
+        if (!gone && kill(child, 0) == 0) kill(child, SIGKILL);
+    } else {
+        if (kill(child, 0) == 0) kill(child, SIGKILL); /* the child the notice named */
+        gone = poll(&pf, 1, 3000) == 1 && read(keep[0], &b, 1) == 0;
+    }
     close(keep[0]);
     if (master >= 0) close(master);
     bool died = WIFSIGNALED(status) && WTERMSIG(status) == sig;
@@ -126,19 +140,21 @@ static void one(const char* name, int sig, int mode, const char* script) {
 
 int main(void) {
     alarm(30);
-    one("term", SIGTERM, 0, "exec sleep 30");
-    one("int", SIGINT, 0, "exec sleep 30");
-    one("tty-int", SIGINT, 1, "exec sleep 30");
-    one("ignored-int", SIGINT, 0, "trap '' INT; exec sleep 30");
-    one("ignored-tty-int", SIGINT, 1, "trap '' INT; exec sleep 30");
+    one("term", SIGTERM, 0, "exec sleep 30", true);
+    one("int", SIGINT, 0, "exec sleep 30", true);
+    one("self-int", SIGINT, 2, "exec sleep 30", true);
+    one("tty-int", SIGINT, 1, "exec sleep 30", true);
+    one("ignored-int", SIGINT, 0, "trap '' INT; exec sleep 30", false);
+    one("ignored-tty-int", SIGINT, 1, "trap '' INT; exec sleep 30", false);
 #ifdef __linux__
     int tty = 0x80; /* SI_KERNEL */
 #else
     int tty = 0;
 #endif
     printf("forward int-sent:%d int-tty:%d quit-tty:%d hup-tty:%d hup-queued:%d term-tty:%d\n",
-           byn_child_signal_sent(SIGINT, SI_USER), byn_child_signal_sent(SIGINT, tty), byn_child_signal_sent(SIGQUIT, tty),
-           byn_child_signal_sent(SIGHUP, tty), byn_child_signal_sent(SIGHUP, SI_QUEUE), byn_child_signal_sent(SIGTERM, tty));
+           byn_child_signal_sent(SIGINT, SI_USER, 1234), byn_child_signal_sent(SIGINT, tty, 0),
+           byn_child_signal_sent(SIGQUIT, tty, 0), byn_child_signal_sent(SIGHUP, tty, 0),
+           byn_child_signal_sent(SIGHUP, SI_QUEUE, 1234), byn_child_signal_sent(SIGTERM, tty, 0));
     if (!failed) printf("ok\n");
     return failed;
 }

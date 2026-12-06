@@ -15,6 +15,7 @@
 #include <poll.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #define TOO_LONG 99
@@ -111,6 +112,53 @@ static void writer(void* p) {
     note("W-wrote");
 }
 
+static void nb_reader(void* p) {
+    (void)p;
+    byn_str s;
+    bool got;
+    uint32_t st = byn_io_stdin_read_line(16, &s, &got, TOO_LONG, &byn_general);
+    if (st || !got) failed = 1;
+    line("nb-sched", st, s, got);
+}
+
+static void nb_writer(void* p) {
+    (void)p;
+    byn_sched_sleep(40000000);
+    const char* data = "async\n";
+    if (write(in[1], data, strlen(data)) != (ssize_t)strlen(data)) fail("nb write failed");
+    close(in[1]);
+}
+
+/* Parks on dup(0) ahead of nb_eagain_reader (a distinct fd avoids macOS poll coalescing duplicate fds while sharing
+ * the same open file description), then consumes the first byte so nb_eagain_reader wakes from poll and observes
+ * EAGAIN on its non-blocking read(0), forcing the scheduled re-park path. */
+static void nb_thief(void* p) {
+    int fd = *(const int*)p;
+    int ready = 0;
+    byn_sched_wait_fd(fd, BYN_WAIT_READ, &ready);
+    char ch = 0;
+    if (read(fd, &ch, 1) != 1) fail("nb thief read failed");
+    close(fd);
+}
+
+static void nb_eagain_reader(void* p) {
+    (void)p;
+    byn_str s;
+    bool got;
+    uint32_t st = byn_io_stdin_read_line(16, &s, &got, TOO_LONG, &byn_general);
+    if (st || !got) failed = 1;
+    line("nb-eagain", st, s, got);
+}
+
+static void nb_eagain_writer(void* p) {
+    (void)p;
+    if (write(in[1], "x", 1) != 1) fail("nb eagain first write failed");
+    byn_sched_sleep(20000000);
+    const char* data = "retry\n";
+    if (write(in[1], data, strlen(data)) != (ssize_t)strlen(data)) fail("nb eagain second write failed");
+    close(in[1]);
+}
+
 int main(void) {
     alarm(20);
     if (pipe(in) != 0 || pipe(out) != 0) return 2;
@@ -158,12 +206,56 @@ int main(void) {
     note(at);
     byn_release(&byn_general, all);
 
+    /* ── (c) O_NONBLOCK on fd 0: EAGAIN retries via poll (blocking) or loop (scheduled), never clears O_NONBLOCK ── */
+    char block_trace[1024];
+    snprintf(block_trace, sizeof block_trace, "%s", trace);
+    tlen = 0;
+    trace[0] = 0;
+
+    if (pipe(in) != 0 || dup2(in[0], 0) < 0) return 2;
+    close(in[0]);
+    fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
+    pid_t wp = fork();
+    if (wp == 0) {
+        (void)poll(NULL, 0, 40);
+        const char* delayed = "delayed\n";
+        (void)!write(in[1], delayed, strlen(delayed));
+        close(in[1]);
+        _exit(0);
+    }
+    close(in[1]);
+    st = byn_io_stdin_read_line(16, &s, &got, TOO_LONG, &byn_general);
+    if (st || !got) failed = 1;
+    line("nb-block", st, s, got);
+    waitpid(wp, NULL, 0);
+    bool nb_kept_block = (fcntl(0, F_GETFL) & O_NONBLOCK) != 0;
+
+    if (pipe(in) != 0 || dup2(in[0], 0) < 0) return 2;
+    close(in[0]);
+    fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
+    byn_sched_spawn(nb_reader, NULL);
+    byn_sched_spawn(nb_writer, NULL);
+    byn_sched_run();
+    bool nb_kept_sched = (fcntl(0, F_GETFL) & O_NONBLOCK) != 0;
+
+    if (pipe(in) != 0 || dup2(in[0], 0) < 0) return 2;
+    close(in[0]);
+    fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
+    int thief_fd = dup(0);
+    if (thief_fd < 0) return 2;
+    byn_sched_spawn(nb_thief, &thief_fd);
+    byn_sched_spawn(nb_eagain_reader, NULL);
+    byn_sched_spawn(nb_eagain_writer, NULL);
+    byn_sched_run();
+    bool nb_kept_eagain = (fcntl(0, F_GETFL) & O_NONBLOCK) != 0;
+
     dup2(saved, 1);
     close(saved);
     printf("sched%s\n", sched);
-    flush("blocking");
-    printf("flags kept %d\n", kept);
-    if (!kept) failed = 1;
+    printf("blocking%s\n", block_trace);
+    flush("nonblock");
+    printf("flags kept %d nb-kept %d\n", kept, nb_kept_block && nb_kept_sched && nb_kept_eagain);
+    if (!kept || !nb_kept_block || !nb_kept_sched || !nb_kept_eagain) failed = 1;
     if (!failed) printf("ok\n");
     return failed;
 }
