@@ -14622,7 +14622,7 @@ file	d3498fe83cf1ba6ef29547da69c88d3912c5fd1a	tests/cases/diag/narrowing-defer-g
 file	90f36862952a4205b7d17ef124bba9a617c61475	tests/cases/diag/narrowing-defer-later-take.diag
 file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-in-if.diag
 file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-inner-scope.diag
-file	b7c783f6dd97263d5ffc6f937a989cf70cac7901	tests/cases/diag/narrowing-defer-take-then-break.diag
+file	0bc4ccc860b1ee3e4b252aea54d989a9c4b7f5dd	tests/cases/diag/narrowing-defer-take-then-break.diag
 file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
 file	6d03edecbed18b4a0dcbed51e708a00617685079	tests/cases/diag/narrowing-ended-by-lambda.diag
 file	66bb74c04b9dc9baedb54f1d5dff112b7072d04f	tests/cases/diag/narrowing-ended-by-loop.diag
