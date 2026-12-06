@@ -7,8 +7,8 @@
 # on the remote stays where it was; `gh pr create --base dev --head result-cache/bar-<id>` is called; the owner's merge is
 # simulated by moving dev to that branch. Rows already on dev add no commit, no push and no gh call; a log with no bar row
 # does nothing; a failing gh exits 1 and prints the rows for a human; a usage error exits 2.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT  # CI exports them; cases that want them set them per call
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }

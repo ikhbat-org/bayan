@@ -8,9 +8,9 @@
 # a lower filtered coverage lands and leaves the recorded value unchanged, and a malformed report is refused before the merge. With csharp/tests/Bayan.Tests/BootstrapTests.cs on the base, a branch that changes src/ is refused before the merge when the base
 # changed src/ or runtime/ after it branched (012 T6: bootstrap/ is regenerated on the branch); a regeneration with no diff lands with a `Bootstrap-unchanged: <sha>` trailer that
 # scripts/ci/bootstrap-fresh.sh accepts, one with a diff commits bootstrap/ and no trailer. `--check` runs preflight and the guard only: no review, merge or tick, and the same exits.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/land&test'q"; aux="$root/tmp/land-test-aux"
 rm -rf "$r" "$aux" && mkdir -p "$r/scripts/selfhost" "$r/docs/specs/010-self-hosted-semantics/reviews" "$aux" && cd "$r"

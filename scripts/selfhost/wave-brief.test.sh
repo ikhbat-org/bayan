@@ -1,8 +1,8 @@
 #!/bin/bash
 # Smoke test (with the T28 review brief's paths and filter): the brief for T10 carries its task text, its 010-api.md entry points and a guard line on the given base.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 cd "$(dirname "$0")/../.."
 # an open task with no range gets one assigned (below); these runs must not record one in the main checkout's tmp/q-ranges.tsv
 export BAYAN_QRANGES=$PWD/tmp/wave-brief-q-ranges.tsv; rm -f "$BAYAN_QRANGES"

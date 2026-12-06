@@ -2,8 +2,9 @@
 # route-replay-p2-scratch on a fixture repo: the dry run changes nothing and exits 0; a process working inside the scratch
 # or matching the replay pattern refuses the run (exit 0 dry, 1 with -e); a failed rm and a failed backlog run exit 1
 # with -e; a missing lsof refuses; only exact session worktree names are listed; deletion needs both flags; a second run after success skips.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/cleanup-rrp2-test"
 [ -d "$r" ] && chmod -R u+w "$r"

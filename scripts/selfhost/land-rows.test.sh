@@ -3,9 +3,9 @@
 # with the real wave-brief (run from this checkout by land.sh), guard.sh and specs.tsv: a branch that touches the row's own .byn file and its shared-state files is
 # accepted, one that touches the other row's shared-state file is refused with the guard's scope message; an unknown spec is refused;
 # the brief lands in the row's tmp dir. It fails if specs.tsv loses the 011 or 012 row.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/land-rows-test"
 rm -rf "$r" && mkdir -p "$r/scripts/selfhost" && cd "$r"

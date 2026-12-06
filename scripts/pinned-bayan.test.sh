@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/pinned-bayan.sh on a scratch repo with a stub `cc` whose "build" writes a bayan that prints the commit's
 # bootstrap/stamp, and a `dotnet` that fails loudly: the pinned build must never reach for it.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$root/scripts/pinned-bayan.sh"
