@@ -9,6 +9,8 @@
 # the verify and record jobs point a local dev at the checked-out commit right after the checkout (scripts/pinned-bayan.sh pins
 # dev, and a part's environment keeps only result-cache.tsv's env rows, so PINNED_BAYAN_REF never reaches it) and set no PINNED_BAYAN_REF; each verify job frees disk and prints df -h / before and after the traced run.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 wf="${1:-$root/.github/workflows/result-cache-nightly.yml}"; bar="$root/scripts/ci/result-cache-bar.sh"

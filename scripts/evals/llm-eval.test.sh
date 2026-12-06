@@ -3,6 +3,8 @@
 # time; the seed under evals/llm/tasks is only read. With a law id (L048, L049, L050) it runs only that law's cases.
 #   bash scripts/evals/llm-eval.test.sh [<law id>]
 set -uo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 cd "$(dirname "$0")/../.."
 # One pin for the whole run: the stamp checks compare commits read at different times, and `dev` can move in between.
 PINNED_BAYAN_REF=$(git rev-parse --verify "${PINNED_BAYAN_REF:-dev}^{commit}") || exit 2

@@ -5,6 +5,7 @@
 # A clean merge into dev commits; a branch with a source+golden commit, a stale bootstrap, a failing freeze or docs check is
 # refused with the merge left in progress; a merge into another branch is not checked; a usage error exits 2.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-merge-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/repo/scripts/docs" "$t/hooks"; cd "$t/repo"

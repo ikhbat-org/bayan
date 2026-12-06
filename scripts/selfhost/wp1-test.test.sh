@@ -5,10 +5,12 @@
 # failure keeps its code, and a failed scp skips ssh.
 # Then pwsh runs the remote command on a local stand-in for wp1's tmp/: a re-run replaces its own clone, never another directory.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/wp1-test-test"; aux="$root/tmp/wp1-test-test-aux"
 rm -rf "$r" "$aux" && mkdir -p "$r" "$aux/bin" && cd "$r"
-git init -q -b base && git config user.email t@t && git config user.name t
+git init -q -b base
 printf 'tmp/\n' > .gitignore; printf 'x\n' > a.txt; git add -A && git commit -qm "test: base"
 git branch feat/x
 printf '#!/bin/bash\necho "$*" > "$AUX/scp-args"; [ -f "$AUX/scp-fail" ] && { echo "scp: lost"; exit 3; }; exit 0\n' > "$aux/bin/scp"
