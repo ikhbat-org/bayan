@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	425
+cases	run	428
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27300,7 +27300,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	0e61eaffa39665ec0121ce8aef1969bd9b6ecaef	tests/cases/emit/run-c.sha256
+file	a852cdaeb01bd686f490035eb3314b2a93d6393e	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49172,7 +49172,10 @@ file	8eb2b089bcedbed5a7015aade2e8ce550f86df20	tests/cases/run/requires.stdout
 file	6588a50057fa4488ad7e0f7795fa046f7d4895ad	tests/cases/run/rest.stdout
 file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdout
 file	62cc6ffe0d2575beeb5109afacb499265b839fd5	tests/cases/run/scope-child-failed-canceled.stdout
+file	dc1941734ccfe2b9ee00d81acc57377dfc375c66	tests/cases/run/scope-collectall-error-set.stdout
+file	9f6a4404ed6ba49b9b97dc3fe228c5f9b714027e	tests/cases/run/scope-collectall.stdout
 file	ef82ce5366c1024b802c1cc846990f60c3567d17	tests/cases/run/scope-first-failure.stdout
+file	0cadec13960fffb63da889726efb6b8b35b0777a	tests/cases/run/scope-join-string.stdout
 file	d9e34ae7c71f2198286c90a72d57b99ebbee649a	tests/cases/run/scope-return-cancels.stdout
 file	4259d555df438f04e5559ab07578c68d2d365778	tests/cases/run/scope-return-drops-failure.stdout
 file	748100d45689d3e6d8387fbed3c0518339d03e88	tests/cases/run/scope-task-dropped.stdout
