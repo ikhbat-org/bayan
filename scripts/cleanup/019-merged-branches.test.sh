@@ -2,6 +2,7 @@
 # 019 on a fixture repo with a bare origin: merged branches go remote-first then local, leaving dev and main; an unmerged,
 # a recent and a worktree branch stay; -e alone touches no remote; a local branch ahead of its remote copy needs the
 # remote gone first.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/019-merged-branches.sh"

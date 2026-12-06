@@ -8,11 +8,13 @@
 # a filter without a needed part, unless the pass cache has it (a selector needs golden; parity and scripts are not needed), uncommitted changes); on a checkout of
 # the branch it checks the working tree. It exits early on a spec with no specs.tsv row, an unknown branch or base, a worktree it
 # cannot make, or a branch with no merge base; a pinned bayan that cannot be found fails the tests check.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/preflight-test"; aux="$root/tmp/preflight-test-aux"
 rm -rf "$r" "$aux" && mkdir -p "$r/docs/specs/012-self-hosted-bootstrap" "$r/csharp/tests/Bayan.Tests" "$aux/bin" && cd "$r"
-git init -q -b base && git config user.email t@t && git config user.name t
+git init -q -b base
 printf 'tmp/\n' > .gitignore
 cat > docs/specs/012-self-hosted-bootstrap/012-tasks.md <<'EOF'
 - [ ] T99 fixture — files: `csharp/a.c`, `.github/workflows/r.yml`, `csharp/{d,e}.c`, `bootstrap/r.c`, `scripts/r.sh`, `csharp/tests/Bayan.Tests/FooInventoryTests.cs` (declares `FooT8Tests`, not `x.cs`) — covers: R1 — done when: x

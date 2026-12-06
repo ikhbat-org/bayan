@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests the scratch steps of 2026-11-16-release-0-3-2.sh and 022-style-guide.sh in a fixture repo on dev (review 2026-11-16-5):
 # -e alone deletes no scratch; --delete-scratch deletes a .cache/bayan/.build-<sha>-<pid> dir only when that pid has exited.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 t="$root/tmp/release-0-3-2-cleanup-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"; trap 'cd "$root"; rm -rf "$t"' EXIT

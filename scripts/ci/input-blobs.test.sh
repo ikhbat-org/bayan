@@ -36,7 +36,7 @@ check() {
 t="$root/tmp/input-blobs-test"; rm -rf "$t"; mkdir -p "$t/w" "$t/repo/tests/cases/inputs/files"
 fail() { echo "FAIL $1"; exit 1; }
 (
-  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
   cd "$t/repo"; git init -q .
   printf 'tests/cases/inputs/files/** -text\n' > .gitattributes
   f=tests/cases/inputs/files

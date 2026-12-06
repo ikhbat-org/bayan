@@ -2,6 +2,7 @@
 # 017 on a fixture repo: the dry run lists a merged p015 worktree and branch, keeps an unmerged one, ignores a worktree
 # outside the patterns, puts scratch behind --delete-scratch and changes nothing; --execute removes what dev holds and
 # keeps the rest; a tracked tmp/ path is refused.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/017-spec-015-prep.sh"

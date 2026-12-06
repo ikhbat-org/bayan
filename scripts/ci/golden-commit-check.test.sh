@@ -3,6 +3,7 @@
 # no cause is refused, with a sha or a task id (T30, T41b, T123) cause it passes and with "Txyz" it is refused, manifest plus golden passes, an unrelated commit passes, merges are skipped,
 # a mixed commit in scripts/ci/golden-commit-allow.txt passes and one not in it is refused, a mixed commit reachable from a ref
 # given after the range passes.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }

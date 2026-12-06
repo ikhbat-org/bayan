@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 2026-11-12-008-release-prep on a fixture repo whose main checkout has another branch out (as on 2026-11-13):
 # a branch in dev goes, judged in the dev worktree; one not in dev stays; without a dev worktree nothing goes.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/2026-11-12-008-release-prep.sh"
