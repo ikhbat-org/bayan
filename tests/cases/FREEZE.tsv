@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1050
+cases	diag	1058
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14255,6 +14255,7 @@ file	458547c4adbb38f4cff9d0ac6109791425c48dc9	tests/cases/diag/channel-borrowed-
 file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
+file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
@@ -15075,9 +15076,16 @@ file	8d7847f2bdb98a376b3d8da4ed56b7dd8a87dc1f	tests/cases/diag/take-immutable.di
 file	1a162833bdfa35001bf391aea2ffa0ce8991c498	tests/cases/diag/take-unsupported.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/target-os-arch.diag
 file	248ecc7d4274324409466e16fe4bfaec1299e741	tests/cases/diag/target-unknown-member.diag
+file	2bf2407aeb10f7ba4e95b64085019568740e2664	tests/cases/diag/task-become-payload.diag
+file	796f24d1e0e38067062f847a3c82d3bdb5200fce	tests/cases/diag/task-cleared-in-branch.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/task-conditional-operand.diag
 file	da8dfa4d83a82c332229b3da85945355fff37498	tests/cases/diag/task-escape-forms.diag
+file	e0875f7e60b0f169d9dc956d4064422ca54d78e1	tests/cases/diag/task-panic-return.diag
 file	aec91a4fcac3797d948453645a302bd75507c625	tests/cases/diag/task-reassigned-null.diag
+file	4af5a256c5f4904e8e14c8749fe67bbd96dfecb7	tests/cases/diag/task-ref-argument-type.diag
 file	a83c49a3dc06179f080c9a76ab31f8ec4a23fb72	tests/cases/diag/task-returned-from-scope.diag
+file	9352bd69e2894ade9aefe946668971e7dba158c5	tests/cases/diag/task-stored-across-iterations.diag
+file	5b046073007f6b6bf16bc39db301c69cc77ecd62	tests/cases/diag/task-switch-move-binding.diag
 file	5ac7a51be39ea0d6dd116f0fdcce73060ddf7b10	tests/cases/diag/ternary-in-collection.diag
 file	c8b203b81c3535938dc54723981bca18935dc33d	tests/cases/diag/this-narrowing.diag
 file	ab616716ce6fc2f56fc7a2f73d4c0e348aa0ad48	tests/cases/diag/this-outside-method.diag
