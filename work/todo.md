@@ -1802,3 +1802,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 027 wlt1 review: `Ctx.cancelScopes`, `Ctx.spawnCalls` and `Ctx.scopeBodies` are never cleared between compilations of one Ctx.
 - LOW (027 T110 review): the first panic's `byn_stdout_flush` at the top of `byn_panic_raise` runs before any handler, so a closed stdout dies of SIGPIPE before children are killed (runtime/bayan-rt.c, byn_panic_raise). Fix with T124 follow-up.
 - LOW (027 T110 review): `byn_child_on_fatal` walks `byn_children_live` without a lock; safe only while phase 1 runs one worker. Revisit when `Io.Evented(workers: n>1)` lands (027 T102 follow-up).
+- LOW (w1c re-review 2026-12-06, existing at 8e8b7fae25): `runtime/bayan-rt.c` `byn_io_read_stdin_some` (~2928) and `byn_io_read_stdin_bytes` (~2879) return EAGAIN as an IoError when fd 0 is O_NONBLOCK (flags kept); only `byn_stdin_read_fd` retries. Fixing task: 027-plan.md:289 (poll-suspending stdin read).
