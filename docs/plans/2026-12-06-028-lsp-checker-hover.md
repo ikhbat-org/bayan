@@ -103,7 +103,7 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 | One check, server package | ≤ 38 MB / 0.23 s | T0: `c.parseTime`, `c.checkTime` (`compile.byn:300`, `:315`), `residentKb` |
 | One check, a `src/semantics` file | unknown; closure 66k lines | T0, Linux and macOS |
 | Retained table | ≤ 32 bytes per entry, type and detail strings interned | new `bounds` block on a 4 MiB file |
-| First hover after an edit | < 250 ms (Neon's threshold) | T0 session timing |
+| First hover after an edit | milliseconds (owner 2026-12-06: "ms is acceptable, perhaps less than .5 ms, but anything more isn't and we need to reevaluate how we do things"); exact figure to confirm with the owner after T0 | T0 session timing; over budget → stop and reevaluate the design with the owner |
 
 ## Tests
 - Unit (`hover.test.byn`): narrowed local, narrowed field path, `take`, ended narrowing, `.narrow` replaces operand,
@@ -123,7 +123,15 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 - `onlyFile` and the full check can drift; the equality test is the guard.
 - A2-lite: cold start per check may miss 250 ms.
 
-## Open questions for the owner
+## Owner decisions (2026-12-06)
+1. Large closures: **measure, then pick** (Neon's rule): T0 measures in-process and child; in-process if `src/semantics`
+   fits the memory and latency budget, else A2-lite; never a cap that shows the un-narrowed type, never 3b.
+2. Debounce: **lazy at hover**, edits buffered in `Transport.input` coalesced first. The wait must be milliseconds (see the
+   budget row); if T0 shows more, stop and reevaluate the approach with the owner before T2.
+3. Linking (in-process only): **move the server to `src/lsp/`**.
+4. Broken file: **guarded partial binding** (T9 is in scope, with its fuzz task).
+
+## Questions as asked
 1. **Large closures.** (a) 3a with a closure cap above which the declared type is shown; (b) 3b signature cache;
    (c) A2-lite child. Neon: 3a uncapped if T0 fits 81 MB and 200 ms on `src/semantics`, else (c); never (a) or (b).
 2. **Debounce.** (a) lazy at hover; (b) a std stdin-ready primitive. Neon: (a); (b) is API that spec 027 supersedes.
@@ -146,4 +154,4 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 | T6 | Packaging move and coupled gates (A1-lite), or `bayan` subcommand and `.process` (A2-lite) | M |
 | T7 | Sessions; remove text narrowing | S |
 | T8 | `bounds` blocks, memory gate, break tests | S |
-| T9 | Optional: partial binding of broken files (Q4b) | M |
+| T9 | Partial binding of broken files (owner chose Q4b) + fuzz task | M |
