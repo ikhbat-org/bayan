@@ -4,7 +4,7 @@
 # Usage: tools/fuzz/region-gen-check.sh <bayan> <seed> <count> [--tasks]
 #
 # Cases go to tmp/fuzz/<seed>/case-NNNN/main.byn, each with its check output in check.log beside it. Prints counts
-# only: cases, accepted (no diagnostic), rejected per region/borrow code (BYN3001-BYN3006), and other-code failures
+# only: cases, accepted (no diagnostic), rejected per region/borrow code (BYN3001-BYN3007), and other-code failures
 # (any other diagnostic or a check failure without one) with the first failing case path. Exits 1 on any other-code
 # failure. Bash 3.2 safe.
 #
@@ -65,7 +65,7 @@ while [ "$i" -lt "$count" ]; do
     else
         for c in $found; do
             case $c in
-                BYN300[1-6]) echo "$c" >> "$codes" ;;
+                BYN300[1-7]) echo "$c" >> "$codes" ;;
                 BYN3217 | BYN3220) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
                 *) bad=1 ;;
             esac
