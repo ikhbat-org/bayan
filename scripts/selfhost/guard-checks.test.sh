@@ -5,10 +5,12 @@
 # A cited directory path resolves exactly, a bare basename keeps the owned/semantics lookup, a missing path is reported.
 # The 011 oracles (the C# parser, the harness over the C# CLI) pass the oracle check; a test class with no C# call fails it.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/guard-checks-test"
 rm -rf "$r" && mkdir -p "$r/src/semantics" "$r/src/parser" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t
+git init -q -b fixture
 printf 'void f() {\n    let x = 1\n}\n' > src/semantics/a.byn
 printf 'x\nlet y = 2\n' > src/parser/e.byn
 printf '# Handoff\n' > docs/bayan-questions.md

@@ -135,13 +135,15 @@ string ccRefusal(in List<string> compiler, for string? target) {
         }
         return $"unknown target `{target ?? ""}`; targets are {all.finish()}"
     }
-    if cross
-            && !(compiler.length > 1
-            && compiler[1] == "cc"
-            && ccWithoutExtension(Path.fileName(compiler[0])) == "zig") {
+    if cross && !ccIsZig(in compiler) {
         return $"building for {target ?? ""} on this machine needs zig (https://ziglang.org); the C compiler is `{ccJoin(in compiler)}`"
     }
     return ""
+}
+
+/// `compiler` is `zig cc` (Toolchain.cs:281).
+bool ccIsZig(in List<string> compiler) {
+    return compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
 }
 
 /// `Path.GetFileNameWithoutExtension` of a file name (Toolchain.cs:281).
@@ -151,11 +153,15 @@ string ccWithoutExtension(string fileName) {
 }
 
 /// Toolchain.cs:285-294: the flags every build takes, then the mode's (`debug`, else `safe` or `fast`); `triple` is null for the host.
-List<string> ccFlags(string mode, for string? triple) {
+/// A host build with `zig cc` names its CPU, `--cpu` (Q1322): `baseline`, any CPU of the host's arch, unless `native`, the build machine;
+/// told nothing, zig tunes for the build machine (CI run 47534062117: Illegal instruction on other runners). Other compilers get no flag.
+List<string> ccFlags(string mode, for string? triple, by in List<string> compiler, string cpu = "baseline") {
     var flags = List<string>()
     if triple is not null {
         flags.append("-target")
         flags.append(triple)
+    } else if ccIsZig(in compiler) {
+        flags.append($"-mcpu={cpu}")
     }
     flags.append("-std=c11")
     flags.append("-fwrapv")
@@ -172,7 +178,7 @@ List<string> ccFlags(string mode, for string? triple) {
     return flags
 }
 
-/// `compiler[1..]` and the flags of `mode` for `target` (Toolchain.cs:285-294, :392-393, :433-434).
+/// `compiler[1..]` and the flags of `mode` for `target` (Toolchain.cs:285-294, :392-393, :433-434), for the baseline CPU.
 List<string> ccCommon(in List<string> compiler, by string mode, through string? target) {
     var args = List<string>()
     for i in 1..compiler.length {
@@ -184,7 +190,7 @@ List<string> ccCommon(in List<string> compiler, by string mode, through string? 
             triple = targetTriple(target)
         }
     }
-    let flags = ccFlags(mode, for: triple)
+    let flags = ccFlags(mode, for: triple, by: in compiler)
     for f in flags {
         args.append(f)
     }

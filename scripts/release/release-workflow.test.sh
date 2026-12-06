@@ -3,6 +3,8 @@
 # the full tier of the laws and the diverse double-compiling job (ddc.yml, 019 R27) as required jobs of a release, and
 # laws-nightly.yml and ddc.yml still callable and scheduled.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 wf="$root/.github/workflows/release.yml"; ln="$root/.github/workflows/laws-nightly.yml"; ddc="$root/.github/workflows/ddc.yml"
