@@ -583,7 +583,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 - [ ] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
   R11 — done when: 100 MB streamed through `main` and through a long-lived child stay under a fixed RSS bound
   (measured, peak + 5%) — after: T162
-- [ ] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
+- [x] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
   (`byn_child_kill`, the signal handler), `runtime/tests/child-signal.c`, `docs/specs/027-concurrency/027-spec.md`
   (R10), `docs/laws/061-*.md` — covers: R10 — done when: streamed children no longer call `setpgid`; a drop or abort
   sends SIGKILL to the child pid; the handler (SA_SIGINFO) skips terminal-generated SIGINT/SIGQUIT/SIGHUP and
