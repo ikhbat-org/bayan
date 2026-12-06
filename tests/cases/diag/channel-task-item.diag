@@ -1,0 +1,15 @@
+error BYN3217: `Task<i32>` holds a reference and cannot be a channel item
+
+  6 │     let e = Channel<Task<i32>>.open(capacity: 1)
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+    │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
+
+error BYN3217: `List<Task<i32>>` holds a reference and cannot be a channel item
+
+  15 │     let e = Channel<List<Task<i32>>>.open(capacity: 1)
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+     │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
