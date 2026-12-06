@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	431
+cases	run	435
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27300,7 +27300,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	a921d7cd1d8bb5311d8a01f8243237b3c7731dd5	tests/cases/emit/run-c.sha256
+file	5414b4754d28cd61f4239c42ca523831cd67e2c1	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48780,8 +48780,11 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-values.exit
 file	084a35e72de73b2ebfff4c0ac62621f4b54bebb7	tests/cases/run/assert-values.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-values.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
+file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
+file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
 file	66f04661077dd12991ccadc89cbcd523e416faa5	tests/cases/run/cancel-dyn-ref-call.stdout
+file	954d6bed46f7e23a76a8b0284d5faad582e0fc4f	tests/cases/run/cancel-inferred-suspend.stdout
 file	5aa3fee8f837f64336963ac70a576d6f208711da	tests/cases/run/cancel-is-canceled.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/cancel-panic-defer-shield.exitcode
 file	7fbac1d1949d37e8e8c154e164af07f14b41d5be	tests/cases/run/cancel-panic-defer-shield.stderr
@@ -48860,6 +48863,7 @@ file	18d19083b6f7058686fe1e68602b007ce34b7c0d	tests/cases/run/errors-result.stde
 file	702955f6f7c0161f19c8fd57943379375db37297	tests/cases/run/errors-result.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
+file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
