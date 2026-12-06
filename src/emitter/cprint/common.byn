@@ -144,6 +144,8 @@ public string key(ref Ctx c, for Type t) uses alloc {
             return $"{sb.finish()}"
         case .range: return key(ref c, for: semantics.rangeLayout(ref c, by: t))
         case .unitType: return key(ref c, for: c.units[i].storage)
+        // Spec 027: a debug build's ownership helpers name a `Task<T>` local's type too.
+        case .handle: return $"{semantics.handleName(c.handleTypes[i].kind)}_{key(ref c, for: c.handleTypes[i].item)}"
         // The fails and uses markers come before the return key, so a nested function type cannot share a key with an outer one.
         case .function:
             var parameters = List<Type>()
