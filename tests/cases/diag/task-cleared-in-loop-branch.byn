@@ -1,0 +1,19 @@
+// Spec 027 R3, §9.4 rule 8: a `t = null` under an `if` in the loop body does not run on the other path, so the task
+// spawned in one iteration is still held in the next and the store reports BYN3002.
+i32 work(i32 n) => n
+
+void f(bool b) {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+            if b {
+                t = null
+            }
+        }
+    }
+}
+
+void main() { f(b: true) }
