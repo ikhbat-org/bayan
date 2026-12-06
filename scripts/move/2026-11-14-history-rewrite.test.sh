@@ -68,7 +68,8 @@ case "$OUT" in *"[ \"\$(git -C $WT rev-parse HEAD)\" = $WTB0 ] && git -C $WT res
 case "$OUT" in *"reset --hard"*) fail "real run: prints a reset --hard" ;; esac
 [ "$(git -C "$FX/origin.git" for-each-ref)" = "$ORIGIN0" ] || fail "real run: origin changed"
 grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} --force-with-lease=refs/heads/main:[0-9a-f]{40} --force-with-lease=refs/tags/v0.2.0:[0-9a-f]{40} .* dev main refs/tags/v0.2.0$' <<<"$OUT" || fail "real run: no push line: $OUT"
-grep -qE "^  git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "real run: no feature-branch push line: $OUT"
+grep -qE "^  after the reset line for feat/wt succeeds: git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "real run: no worktree-branch push line: $OUT"
+grep -qE '^  git -C .* push .*refs/heads/feat/wt' <<<"$OUT" && fail "real run: worktree branch in the batched push line: $OUT"
 grep -qE '^  option: git push origin --delete remote-only   #' <<<"$OUT" || fail "real run: delete option not exactly the merged origin-only branch: $OUT"
 case "$OUT" in *"left out: origin/remote-only exists only on origin and reaches a rewritten commit"*) ;; *) fail "real run: origin-only branch not listed: $OUT" ;; esac
 case "$OUT" in *"origin/side"*) fail "real run: an unchanged branch listed: $OUT" ;; esac
@@ -136,7 +137,7 @@ git -C "$R" branch backup/old "$OLD"; git -C "$R" branch twin "$NEW"
 AHEAD=$(me git -C "$R" commit-tree "$T" -p "$NEW" -m "docs: on origin only")
 git -C "$R" update-ref refs/remotes/origin/twin "$AHEAD"
 run --name t2
-case "$OUT" in *"1 commit(s) only outside refs/heads and refs/tags are not rewritten"*"$AHEAD refs/remotes/origin/twin"*) ;; *) fail "twin: remote-only commit not listed: $OUT" ;; esac
+case "$OUT" in *"1 commit(s) only remote refs reach are not rewritten"*"$AHEAD refs/remotes/origin/twin"*) ;; *) fail "twin: remote-only commit not listed: $OUT" ;; esac
 [ "$RC" -eq 0 ] || fail "twin: exit $RC: $OUT"
 case "$OUT" in *"1 commit(s) collapse into an identical twin"*) ;; *) fail "twin: collapse not reported: $OUT" ;; esac
 [ "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse backup/old)" = "$(git --git-dir="$R/tmp/history-rewrite-t2/trial.git" rev-parse twin)" ] || fail "twin: the copies did not become one commit"
@@ -150,9 +151,17 @@ DIV=$(me git -C "$R" commit-tree "$(git -C "$R" rev-parse 'feat/div^{tree}')" -p
 git -C "$R" update-ref refs/remotes/origin/feat/div "$DIV"
 run --name t3
 [ "$RC" -eq 0 ] || fail "ahead/diverged: exit $RC: $OUT"
-grep -qE "^  git -C .* push .*--force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "local ahead: feat/wt not in the push line: $OUT"
+grep -qE "^  after the reset line for feat/wt succeeds: git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "local ahead: no push line for feat/wt: $OUT"
 case "$OUT" in *"left out: origin/feat/div ($DIV) has commits the local feat/div"*) ;; *) fail "origin ahead: feat/div not left out: $OUT" ;; esac
 grep -qE '^  git -C .* push .*refs/heads/feat/div' <<<"$OUT" && fail "origin ahead: feat/div pushed"
+SIDEO=$(bot git -C "$R" commit-tree "$(git -C "$R" rev-parse 'side^{tree}')" -p side -m "fix: bot on origin side")
+git -C "$R" update-ref refs/remotes/origin/side "$SIDEO"
+EARLY=$(bot git -C "$R" commit-tree "$(git -C "$R" rev-parse 'side^{tree}')" -p side -m "fix: bot on an early origin branch")
+git -C "$R" update-ref refs/remotes/origin/early "$EARLY"
+run --name t4
+[ "$RC" -eq 0 ] || fail "unrewritten behind: exit $RC: $OUT"
+case "$OUT" in *"left out: origin/side ($SIDEO) has commits the local side"*) ;; *) fail "unrewritten behind: origin/side not left out: $OUT" ;; esac
+case "$OUT" in *"left out: origin/early exists only on origin with commits no local branch has"*) ;; *) fail "origin-only early fork: not listed: $OUT" ;; esac
 
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
