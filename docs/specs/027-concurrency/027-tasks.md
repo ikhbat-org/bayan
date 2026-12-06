@@ -224,14 +224,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   including `Fiber.checkCanceled()`, and indirect calls whose function type has `suspend`), which propagate the
   status; there is no `mayCancel` bit (owner, 2026-12-04, L15; the ccc T55 built with `mayCancel` was reworked to this
   in 09db777a76); no `catch` takes it; `run/cancel-inferred-suspend` (T67) exercises it — after: T54
-- [ ] T56 Lower `scope`, `spawn`, `join` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` — covers:
+- [x] T56 Lower `scope`, `spawn`, `join` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` — covers:
   R2, R3 — done when: `run/scope-join-string`, `run/scope-first-failure`, `run/scope-collectall`,
   `run/scope-collectall-error-set`, `run/scope-task-dropped` (T57–T60) pass — after: T55
-- [ ] T57 `join` case — files: `tests/cases/run/scope-join-string.{byn,stdout}` (new) — covers: R3 — done when: the
+- [x] T57 `join` case — files: `tests/cases/run/scope-join-string.{byn,stdout}` (new) — covers: R3 — done when: the
   parent reads the child's `string` intact — after: T56
 - [x] T58 First-failure case — files: `tests/cases/run/scope-first-failure.{byn,stdout}` (new) — covers: R2, R3 —
   done when: the siblings are canceled and the scope fails — after: T56
-- [ ] T59 `.collectAll` cases — files: `tests/cases/run/scope-collectall.{byn,stdout}` (new),
+- [x] T59 `.collectAll` cases — files: `tests/cases/run/scope-collectall.{byn,stdout}` (new),
   `tests/cases/run/scope-collectall-error-set.{byn,stdout}` (new) — covers: R3 — done when: two of three finish and
   each `join()` returns its own result; the failure reaches only its `join()` — after: T56
 - [x] T60 Dropped task case — files: `tests/cases/run/scope-task-dropped.{byn,stdout}` (new) — covers: R3 — done
