@@ -1,4 +1,4 @@
-# Plan 005 (2026-12-06): bayan-lsp hover from the checker (A1-lite)
+# Plan 028 (2026-12-06): bayan-lsp hover from the checker (A1-lite)
 
 Status: draft for owner review; no code changed
 Sources: owner decision 2026-12-06; Neon `tmp/iflet/hover-a-neon.out`; gate log `tmp/iflet/hover-strict3.gate`
@@ -112,7 +112,6 @@ Above a closure cap the checker hover is off for that file and `symbolAt` answer
 2. Debounce without a timer: lazy check at hover, or add a stdin-ready primitive to std?
 3. Move the server under `src/lsp/`, or implement `deps` resolution instead (larger)?
 4. Broken file: last-good table only (v1), or partial binding of broken trees?
-5. Plan number: `005` is already `2026-11-05-005-parking-lot.md`; the latest plan is 027. Keep 005?
 
 ## Task list
 | # | Task | Size |
