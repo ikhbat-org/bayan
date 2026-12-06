@@ -35,6 +35,10 @@
 // frees each chunk, so ASan sees a read into a reset arena as heap-use-after-free.
 
 const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
+// Step 5 (`--tasks`): relations over region-gen's task functions; `all` includes them only with `--tasks`.
+const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
+// The codes a `--tasks` case may give (src/semantics/codes.byn); a reduced divergence gives no other error.
+const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3006,BYN3217,BYN3220"
 
 /// One top-level declaration of a module: its first line, its case and its canonical function name.
 struct Mark {
@@ -159,18 +163,68 @@ bool rejectsAgain(string got, for string want) uses alloc {
     return true
 }
 
+/// The entries of multiset `set` whose code is one of comma-separated `codes`, comma-joined.
+string onlyCodes(string set, for string codes) uses alloc {
+    var kept = List<string>()
+    for e in entriesOf(set) {
+        for c in codes.parts(by: ",") {
+            if e[(e.position(":") ?? -1) + 1..] == c { kept.append(e) }
+        }
+    }
+    return joinTexts(kept.span)
+}
+
+/// The codes a relation may not add (`noNew`): BYN3002 and BYN3003, or BYN3003 alone for panicret.
+string guardedCodes(string name) => name == "panicret" ? "BYN3003" : "BYN3002,BYN3003"
+
 /// Whether `got` (the relation's form) keeps relation `name`'s promise about `want` (the generated form).
+// Step 5: nullguard and loopwrap keep the escape on some path, so every `orig` entry (got >= expected); rebind is
+// exact; chanwrap keeps every rejecting function rejected; refnoise, innerscope and panicret add no BYN3002/BYN3003
+// (panicret: no BYN3003) entry.
 bool holdsFor(string name, by string got, from string want) uses alloc {
-    if name == "dead" || name == "postread" { return covers(got, for: want) }
-    if name == "outline" { return rejectsAgain(got, for: want) }
+    if name == "dead" || name == "postread" || name == "nullguard" || name == "loopwrap" { return covers(got, for: want) }
+    if name == "outline" || name == "chanwrap" { return rejectsAgain(got, for: want) }
+    if name == "refnoise" || name == "innerscope" || name == "panicret" {
+        let codes = guardedCodes(name)
+        return covers(onlyCodes(want, for: codes), for: onlyCodes(got, for: codes))
+    }
     return got == want
 }
 
-/// How a relation's expectation prints: the `orig` multiset, `>=` it for an inclusion, the rejecting functions'.
+/// How a relation's expectation prints: the `orig` multiset, `>=` it for an inclusion, the rejecting functions', or
+/// `<=` its guarded entries.
 string expectText(string name, from string want) uses alloc {
-    if name == "dead" || name == "postread" { return $">=[{want}]" }
-    if name == "outline" { return $"rejects-in[{want}]" }
+    if name == "dead" || name == "postread" || name == "nullguard" || name == "loopwrap" { return $">=[{want}]" }
+    if name == "outline" || name == "chanwrap" { return $"rejects-in[{want}]" }
+    if name == "refnoise" || name == "innerscope" || name == "panicret" {
+        return $"no-new-{guardedCodes(name)}[{want}]"
+    }
     return $"[{want}]"
+}
+
+/// A divergence's class: `name`, then the codes `want` has more of (`-<code>`) and `got` has more of (`+<code>`),
+/// sorted, function names dropped.
+string classOf(string name, by string got, from string want) uses alloc {
+    var lost = List<string>()
+    for e in entriesOf(want) { lost.append(e[(e.position(":") ?? -1) + 1..]) }
+    var gained = List<string>()
+    for e in entriesOf(got) {
+        let code = e[(e.position(":") ?? -1) + 1..]
+        var k: i64 = 0
+        while k < lost.length && lost[k] != code { k += 1 }
+        if k < lost.length {
+            lost[k] = ""
+        } else {
+            gained.append($"+{code}")
+        }
+    }
+    var diff = List<string>()
+    for c in lost {
+        if c != "" { diff.append($"-{c}") }
+    }
+    for c in gained { diff.append(c) }
+    sortStrings(ref diff)
+    return $"{name}:{joinTexts(diff.span)}"
 }
 
 struct Run {
@@ -183,6 +237,10 @@ struct Run {
     string outDir   = "tmp/fuzz/meta"
     bool   asan     = false
     i64    reduce   = 1
+    // Step 5: `tasks` passes `--tasks` to region-gen; `findings` ("" for none) is where the first divergence of each
+    // class is reduced to.
+    bool   tasks    = false
+    string findings = ""
 }
 
 string readText(string path) uses fs, alloc fails IoError, Utf8Error {
@@ -197,6 +255,7 @@ List<string> genArgs(Run r, from i64 first, for i64 count, by i64 batch, to stri
               "--relation", relation, "--out", outDir] {
         args.append(a)
     }
+    if r.tasks { args.append("--tasks") }
     return args
 }
 
@@ -242,6 +301,11 @@ i32 runAll(Run r) uses fs, process, console, alloc {
     for n in relationNames.parts(by: ",") {
         if r.relation == "all" || r.relation == n { names.append(n) }
     }
+    for n in taskRelationNames.parts(by: ",") {
+        if (r.relation == "all" && r.tasks) || r.relation == n { names.append(n) }
+    }
+    var classes = List<string>()
+    var firsts = List<Divergence>()
     var applied = List<i64>()
     var diverged = List<i64>()
     for _ in names {
@@ -277,6 +341,15 @@ i32 runAll(Run r) uses fs, process, console, alloc {
                     if !holdsFor(name, by: got, from: want) {
                         diverged[ri] += 1
                         print($"seed={r.seed} case={index} relation={name} expected={expectText(name, from: want)} got=[{got}]")
+                        let key = classOf(name, by: got, from: want)
+                        var known = false
+                        for c in classes {
+                            if c == key { known = true }
+                        }
+                        if !known {
+                            classes.append(key)
+                            firsts.append(Divergence { index: index, name: name, key: key, want: want, got: got })
+                        }
                         let failDir = Path.combine(r.outDir, $"fail-{name}-case-{pad4(index)}")
                         if !generate(r, from: index, for: 1, by: 1, to: failDir, as: name) { return 2 }
                     }
@@ -293,7 +366,120 @@ i32 runAll(Run r) uses fs, process, console, alloc {
         total += diverged[ri]
         ri += 1
     }
+    for c in classes { print($"class={c}") }
+    if r.findings != "" {
+        makeDirs(r.findings)
+        var counts = List<string>()
+        for d in firsts {
+            var n: i64 = 1
+            for c in counts {
+                if c == d.name { n += 1 }
+            }
+            counts.append(d.name)
+            let path = Path.combine(r.findings, $"{d.name}-{n}.byn")
+            let lines = reduceDivergence(r, for: d, to: path)
+            if lines < 0 { return 2 }
+            print($"reduced class={d.key} case={d.index} lines={lines} path={path}")
+        }
+    }
     return total > 0 ? 1 : 0
+}
+
+/// One divergence: case `index` under relation `name`, its class `key` and normalized `want` (generated) and `got`.
+struct Divergence {
+    i64    index
+    string name
+    string key
+    string want
+    string got
+}
+
+/// Best-effort `mkdir -p`.
+void makeDirs(string path) uses fs, alloc {
+    let full = Path.fullPath(path)
+    var current = Path.isRooted(full) ? "/" : ""
+    for part in full.parts(by: "/") {
+        if part.isEmpty { continue }
+        current = current == "/" ? $"/{part}" : $"{current}/{part}"
+        Io.createDirectory(current) catch { }
+    }
+}
+
+/// Case `d.index` under `d.name` with units `drop` left out (canonical names, in <out>/ddmin-div): the divergence it
+/// gives when it is still of class `d.key` and neither form has an error outside `allowedCodes`, else null.
+Divergence? divergesAgain(Run r, for Divergence d, by string drop) uses fs, process, console, alloc {
+    let dir = Path.combine(r.outDir, "ddmin-div")
+    var args = genArgs(r, from: d.index, for: 1, by: 1, to: dir, as: d.name)
+    args.append("--canon")
+    if drop != "" {
+        args.append("--drop")
+        args.append(drop)
+    }
+    if runGen(r, by: args.span) is null { return null }
+    let batch = Path.combine(dir, $"batch-{pad4(d.index)}")
+    let origText = readText(Path.combine(batch, "orig.map")) catch { return null }
+    let relText = readText(Path.combine(batch, $"{d.name}.map")) catch { return null }
+    let origMarks = parseMarks(origText)
+    let relMarks = parseMarks(relText)
+    if relMarks.length == 0 { return null }
+    var ok = true
+    let origDiags = checkModule(r, at: Path.combine(batch, "orig/main.byn"), to: ref ok)
+    let relDiags = checkModule(r, at: Path.combine(batch, $"{d.name}/main.byn"), to: ref ok)
+    if !ok { return null }
+    for x in origDiags {
+        if x.error && !holdsCode(x.code) { return null }
+    }
+    for x in relDiags {
+        if x.error && !holdsCode(x.code) { return null }
+    }
+    let want = normalize(origMarks.span, by: origDiags.span, for: d.index)
+    let got = normalize(relMarks.span, by: relDiags.span, for: d.index)
+    if holdsFor(d.name, by: got, from: want) || classOf(d.name, by: got, from: want) != d.key { return null }
+    return Divergence { index: d.index, name: d.name, key: d.key, want: want, got: got }
+}
+
+bool holdsCode(string code) {
+    for c in allowedCodes.parts(by: ",") {
+        if c == code { return true }
+    }
+    return false
+}
+
+/// Reduces divergence `d` by ddmin over region-gen's units (statements, task lines, helpers, task functions, Box
+/// members) and writes its relation form, after a comment with the seed, case, relation and both normalized
+/// diagnostics, to `path`; the program's line count, or -1 when a tool failed or the case does not diverge alone.
+i64 reduceDivergence(Run r, for Divergence d, to string path) uses fs, process, console, alloc {
+    var uargs = List<string>()
+    for a in ["run", r.gen, "--", "--seed", $"{r.seed}", "--first", $"{d.index}", "--units"] { uargs.append(a) }
+    if r.tasks { uargs.append("--tasks") }
+    let listed = runGen(r, by: uargs.span) ?? ""
+    if divergesAgain(r, for: d, by: "") is null {
+        print($"region-meta: case {d.index} does not diverge under {d.name} alone", to: .stderr)
+        return -1
+    }
+    var dropped = ""
+    for prefix in ["s", "t", "f", "T", "m"] {
+        var phase = List<string>()
+        for u in listed.parts(by: "\n") {
+            if u.startsWith(prefix) { phase.append(u.trimmed()) }
+        }
+        let phaseText = joinTexts(phase.span)
+        let before = dropped
+        let kept = ddmin(phase.span, by: keep => divergesAgain(r, for: d, by: dropsFor(before, from: phaseText, by: keep)) is not null)
+        dropped = dropsFor(before, from: phaseText, by: kept.span)
+    }
+    let last = divergesAgain(r, for: d, by: dropped) ?? Divergence { index: -1, name: "", key: "", want: "", got: "" }
+    if last.index < 0 { return -1 }
+    let text = readText(Path.combine(r.outDir, $"ddmin-div/batch-{pad4(d.index)}/{d.name}/main.byn")) catch { return -1 }
+    let want = last.want
+    let got = last.got
+    let header = $"// region-meta --tasks: seed={r.seed} case={d.index} relation={d.name} class={d.key}\n// generated form: [{want}]; this form ({d.name}): [{got}], expected {expectText(d.name, from: want)}\n"
+    Io.writeFile(path, $"{header}{text}".bytes) catch { return -1 }
+    var lines: i64 = 0
+    for c in text.bytes {
+        if c == 10 { lines += 1 }
+    }
+    return lines
 }
 
 // ---------- ASan harness and reduction (plan 023 step 3) ----------
@@ -580,15 +766,17 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
         if a == "-h" || a == "--help" {
             print("usage: region-meta --seed <u64> --count <n> [--batch <n>] [--relation <name|all>] [--out <dir>] [--gen <path>]")
             print("       region-meta --asan --seed <u64> --count <n> [--batch <n>] [--out <dir>] [--gen <path>] [--reduce <0|1>]")
-            print($"relations: {relationNames}; compiler: $BAYAN_EXE (default bayan)")
+            print("       [--tasks [--findings <dir>]] adds task functions, their relations and divergence reduction")
+            print($"relations: {relationNames}; with --tasks also {taskRelationNames}; compiler: $BAYAN_EXE (default bayan)")
             return 0
         }
-        if a == "--asan" {
-            r.asan = true
+        if a == "--asan" || a == "--tasks" {
+            if a == "--asan" { r.asan = true } else { r.tasks = true }
             i += 1
             continue
         }
-        if a != "--seed" && a != "--count" && a != "--batch" && a != "--relation" && a != "--out" && a != "--gen" && a != "--reduce" {
+        if a != "--seed" && a != "--count" && a != "--batch" && a != "--relation" && a != "--out" && a != "--gen" && a != "--reduce"
+            && a != "--findings" {
             print($"region-meta: unknown option {a}", to: .stderr)
             return 2
         }
@@ -622,13 +810,18 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
             for n in relationNames.parts(by: ",") {
                 if n == v { known = true }
             }
+            for n in taskRelationNames.parts(by: ",") {
+                if n == v { known = true }
+            }
             if !known {
-                print($"region-meta: unknown relation {v} (one of {relationNames}, or all)", to: .stderr)
+                print($"region-meta: unknown relation {v} (one of {relationNames}, {taskRelationNames}, or all)", to: .stderr)
                 return 2
             }
             r.relation = v
         } else if a == "--out" {
             r.outDir = v
+        } else if a == "--findings" {
+            r.findings = v
         } else {
             r.gen = v
         }

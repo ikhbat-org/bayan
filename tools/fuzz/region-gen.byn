@@ -188,6 +188,79 @@ struct Func {
     i64 plen   = 0
 }
 
+// Task sinks (`--tasks`): where a task function's task value goes at the end of its `scope` body.
+const xNone: i64 = 0
+const xReturn: i64 = 1
+const xReturnTuple: i64 = 2
+const xReturnBox: i64 = 3
+const xReturnCond: i64 = 4
+const xAssign: i64 = 5
+const xAssignNested: i64 = 6
+const xAssignTuple: i64 = 7
+const xAppend: i64 = 8
+const xFieldMove: i64 = 9
+const xSend: i64 = 10
+
+/// One line of a task function at `depth` (1 is the function body). In `text`, `%N%` is task local N's name, `%kN%`
+/// `var` or `let` for it, and `@` the case suffix. A line that `open`s a block has its body on the deeper lines after
+/// it, then `close` ("}", or "" for a `case`). `id` is its reduction unit `t<id>` (-1: added by a relation).
+struct TLine {
+    i64    depth
+    string text
+    bool   open  = false
+    string close = ""
+    i64    id    = -1
+}
+
+/// One task function: lines `start`..`start + len` of `Gen.tlines`, its return type and `fails` clause, its sink, the
+/// sink's value (escape local `task`, `opt` when `Task<i32>?`, or the fresh `spawn` text), the sink's outer local
+/// `target`, the `i64` local `n` (-1: none), and line offsets relations edit (-1 when absent): `n`'s declaration
+/// `nAt`, `target`'s `tdecl`, the task `scope` opener `open`, the escape local's declaration `decl`, the sink group
+/// `sinkAt`..`sinkAt + sinkLen`, and the escape-free `keep` assignment (`kept` = b ? move `held` : null).
+struct TFunc {
+    string name
+    i64    start   = 0
+    i64    len     = 0
+    string ret     = "void"
+    bool   failing = false
+    i64    sink    = 0
+    i64    task    = -1
+    bool   opt     = false
+    string spawn   = ""
+    i64    target  = -1
+    i64    n       = -1
+    i64    nAt     = -1
+    i64    tdecl   = -1
+    i64    open    = -1
+    i64    decl    = -1
+    i64    sinkAt  = -1
+    i64    sinkLen = 0
+    i64    keep    = -1
+    i64    kept    = -1
+    i64    held    = -1
+}
+
+/// The fixed top-level declarations task functions use, printed only when used: name, then text (`@` the suffix).
+// Sources (spec 027 cases): `work`/`TBox` task-escape-forms.byn; `bump`/`add` spawn-borrow-ends-at-join.byn; `peek`
+// and `peekList` are plain `ref` helpers taking a task by value (`Task<i64> t` parameter: effect-concurrency-ops.byn).
+const tDeclNames = "TBox,work,bump,add,peek,peekList"
+
+string tDeclText(string name) {
+    if name == "TBox" { return "struct TBox@ {\n    Task<i32>? t = null\n}\n" }
+    if name == "work" { return "i32 work@(i32 n) => n\n" }
+    if name == "bump" { return "void bump@(ref i64 total) {\n    total += 1\n}\n" }
+    if name == "add" { return "i32 add@(ref i64 total) {\n    total += 1\n    return 1\n}\n" }
+    if name == "peek" { return "void peek@(ref i64 n, by Task<i32> t) {\n    n += i64(t.join())\n}\n" }
+    return "void peekList@(ref List<i64> xs, by Task<i32> t) {\n    xs.append(i64(t.join()))\n}\n"
+}
+
+/// `off` after lines `pos`..`pos + count` are replaced: unchanged before, moved by `inner` inside, by `delta` after.
+i64 movedOffset(i64 off, at i64 pos, for i64 count, by i64 delta, from i64 inner) {
+    if off < pos { return off }
+    if off < pos + count { return off + inner }
+    return off + delta
+}
+
 string opText(i64 op) {
     if op == 0 { return ">" }
     if op == 1 { return "<" }
@@ -266,6 +339,17 @@ struct Gen {
     List<i64>    droppedFuncs   = []
     List<string> droppedMembers = []
     List<string> canonFuncs     = []
+    // Task constructs (`--tasks`, plan 023 step 5): task functions `tfuncs` over the lines `tlines`, their locals
+    // `tnames` (`tvars`: declared `var`), drawn from `trng` so the rest of the case is the same as without them;
+    // `tdropped` (line ids) and `tdroppedFuncs` (`tfuncs` indices) are left out when printing.
+    Rng          trng           = Rng { state: 0 }
+    List<TLine>  tlines         = []
+    List<TFunc>  tfuncs         = []
+    List<string> tnames         = []
+    List<bool>   tvars          = []
+    i64          tids           = 0
+    List<i64>    tdropped       = []
+    List<i64>    tdroppedFuncs  = []
 
     i64 addExpr(ref this, Expr e) uses alloc {
         this.exprs.append(e)
@@ -851,6 +935,23 @@ struct Gen {
             line += newlines(text)
             sb.append(text)
         }
+        if this.tfuncs.length > 0 {
+            var names = List<string>()
+            var texts = List<string>()
+            this.taskParts(to: ref names, by: ref texts)
+            var j: i64 = 0
+            while j < texts.length {
+                if line > 0 {
+                    sb.append("\n")
+                    line += 1
+                }
+                this.mapLines.append(line + 1)
+                this.mapFuncs.append(names[j])
+                line += newlines(texts[j])
+                sb.append(texts[j])
+                j += 1
+            }
+        }
         return sb.finish()
     }
 
@@ -1192,13 +1293,17 @@ struct Gen {
         if name == "dead" { return this.addDead() }
         if name == "postread" { return this.addRead() }
         if name == "outline" { return this.moveOut() }
+        for r in taskRelationNames.parts(by: ",") {
+            if r == name { return this.taskRelate(name) }
+        }
         return false
     }
 
     // ---------- Reduction (plan 023 step 3): units ddmin drops, and canonical names ----------
 
     /// The units a reduction may drop, in its phase order: `s<id>` per statement (each function's, in print order),
-    /// then `f<index>` per helper, then the Box members `mn`, `mview`, `mpush` and `mbox` (the struct).
+    /// then `f<index>` per helper, then the Box members `mn`, `mview`, `mpush` and `mbox` (the struct). With task
+    /// functions, `t<id>` per task line follows the statements and `T<index>` per task function the helpers.
     List<string> units() uses alloc {
         var all = List<string>()
         for f in this.funcs {
@@ -1206,9 +1311,17 @@ struct Gen {
             this.innerOf(f.body, to: ref ids)
             for id in ids { all.append($"s{id}") }
         }
+        for l in this.tlines {
+            if l.id >= 0 { all.append($"t{l.id}") }
+        }
         var i: i64 = 0
         while i < this.funcs.length {
             if this.funcs[i].kind != fMain { all.append($"f{i}") }
+            i += 1
+        }
+        i = 0
+        while i < this.tfuncs.length {
+            all.append($"T{i}")
             i += 1
         }
         for m in ["mn", "mview", "mpush", "mbox"] { all.append(m) }
@@ -1231,6 +1344,10 @@ struct Gen {
                 this.dropped.append(n)
             } else if u.startsWith("f") && n >= 0 && n < this.funcs.length && this.funcs[n].kind != fMain {
                 this.droppedFuncs.append(n)
+            } else if u.startsWith("t") && n >= 0 && n < this.tids {
+                this.tdropped.append(n)
+            } else if u.startsWith("T") && n >= 0 && n < this.tfuncs.length {
+                this.tdroppedFuncs.append(n)
             } else {
                 return false
             }
@@ -1277,13 +1394,487 @@ struct Gen {
             this.locals[seen[i]].name = $"v{i}"
             i += 1
         }
+        var tseen = List<i64>()
+        rest = text
+        while true {
+            let at = rest.position("zt") ?? -1
+            if at < 0 { break }
+            let tail = rest[at + 2..]
+            let end = tail.position("zt") ?? -1
+            if end < 0 { break }
+            let id = i64.parse(tail[..end]) catch { break }
+            if !holds(tseen.span, for: id) { tseen.append(id) }
+            rest = tail[end + 2..]
+        }
+        i = 0
+        while i < tseen.length {
+            this.tnames[tseen[i]] = $"v{seen.length + i}"
+            i += 1
+        }
+    }
+
+    // ---------- Task constructs (`--tasks`, plan 023 step 5) ----------
+
+    /// `text` with each `@` replaced by the case suffix.
+    string atText(ref this, string text) uses alloc {
+        var sb = StrBuf(capacity: 256)
+        var first = true
+        for part in text.parts(by: "@") {
+            if !first { sb.append(this.suffix) }
+            sb.append(part)
+            first = false
+        }
+        return sb.finish()
+    }
+
+    /// A task line's printed text: `%N%` and `%kN%` expanded (see `TLine`), `@` suffixed.
+    string tText(ref this, string text) uses alloc {
+        var sb = StrBuf(capacity: 256)
+        var rest = text
+        while true {
+            let at = rest.position("%") ?? -1
+            if at < 0 { break }
+            let tail = rest[at + 1..]
+            let end = tail.position("%") ?? -1
+            if end < 0 { break }
+            sb.append(rest[..at])
+            let token = tail[..end]
+            if token.startsWith("k") {
+                let id = i64.parse(token[1..]) catch 0
+                sb.append(this.tvars[id] ? "var" : "let")
+            } else {
+                let id = i64.parse(token) catch 0
+                sb.append(this.tnames[id])
+            }
+            rest = tail[end + 1..]
+        }
+        sb.append(rest)
+        return this.atText(sb.finish())
+    }
+
+    /// A new task-function local `<prefix><id>` (`%<id>%` in line texts); `isVar` prints its `%k<id>%` as `var`.
+    i64 tLocal(ref this, string prefix, bool isVar) uses alloc {
+        this.tnames.append($"{prefix}{this.tnames.length}")
+        this.tvars.append(isVar)
+        return this.tnames.length - 1
+    }
+
+    /// Appends a generated line (a reduction unit) at `depth`; `close` is "-" for a line that opens no block.
+    void tAdd(ref this, i64 depth, for string text, by string close) uses alloc {
+        this.tlines.append(TLine { depth: depth, text: text, open: close != "-", close: close == "-" ? "" : close, id: this.tids })
+        this.tids += 1
+    }
+
+    /// The lines of task function `f`'s sink at `depth`, its value `v` (a local's `%N%` when `local`, else an expression).
+    // Sources: return, assign: task-returned-from-scope.byn; tuple, struct, conditional, append, moved-box field:
+    // task-escape-forms.byn; nested scope store: spawn-borrows-nested-local.byn; send: channel-borrowed-item.byn.
+    List<TLine> escapeLines(ref this, TFunc f, from string v, bool local, at i64 depth) uses alloc {
+        var group = List<TLine>()
+        let mv = local ? $"move {v}" : v
+        let o = $"%{f.target}%"
+        switch f.sink {
+            case xNone:
+                let r = this.tLocal("r", isVar: false)
+                group.append(TLine { depth: depth, text: $"let %{r}% = {v}.join()" })
+                group.append(TLine { depth: depth, text: $"print($\"{{%{r}%}}\")" })
+            case xReturn: group.append(TLine { depth: depth, text: $"return {v}" })
+            case xReturnTuple: group.append(TLine { depth: depth, text: $"return ({mv}, 0)" })
+            case xReturnBox: group.append(TLine { depth: depth, text: $"return TBox@ {{ t: {mv} }}" })
+            case xReturnCond: group.append(TLine { depth: depth, text: $"return {v}" })
+            case xAssign: group.append(TLine { depth: depth, text: $"{o} = {mv}" })
+            case xAssignNested: group.append(TLine { depth: depth, text: $"{o} = {mv}" })
+            case xAssignTuple: group.append(TLine { depth: depth, text: $"{o} = ({mv}, 0)" })
+            case xAppend: group.append(TLine { depth: depth, text: $"{o}.append({mv})" })
+            case xFieldMove:
+                let lb = this.tLocal("lb", isVar: true)
+                group.append(TLine { depth: depth, text: $"var %{lb}% = TBox@ {{}}" })
+                group.append(TLine { depth: depth, text: $"%{lb}%.t = {mv}" })
+                group.append(TLine { depth: depth, text: $"{o} = move %{lb}%" })
+            case xSend: group.append(TLine { depth: depth, text: $"try {o}.sender.send({mv})" })
+        }
+        return group
+    }
+
+    /// One escape-free statement group at `depth` inside task function `f`'s scope.
+    // Sources: spawn and join: spawn-in-scope.byn; `ref` i64 arguments, void and i32 helpers: spawn-borrow-ends-at-join.byn;
+    // `is { } x`: style-optionals-bind.byn; a for loop over a list: spawn-in-loop-for-iterable.byn; `switch move` arm
+    // binding: switch-move-overlap.byn; `t = null`: task-reassigned-null.byn; nested scope: spawn-borrows-nested-local.byn.
+    void taskFiller(ref this, ref TFunc f, at i64 depth) uses alloc {
+        var kind = this.trng.next(f.n >= 0 ? 9 : 7)
+        if kind == 6 && f.keep >= 0 { kind = 0 }
+        let k = this.trng.range(1, to: 9)
+        let u = this.tLocal("u", isVar: false)
+        switch kind {
+            case 0:
+                let v = this.tLocal("v", isVar: false)
+                this.tAdd(depth, for: $"let %{u}% = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"let %{v}% = %{u}%.join()", by: "-")
+                this.tAdd(depth, for: $"print($\"{{%{v}%}}\")", by: "-")
+            case 1:
+                let x = this.tLocal("x", isVar: false)
+                this.tAdd(depth, for: $"let %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"if (%{u}% is {{ }} %{x}%) {{", by: "}")
+                this.tAdd(depth + 1, for: "print(\"bound\")", by: "-")
+            case 2:
+                let x = this.tLocal("x", isVar: false)
+                this.tAdd(depth, for: $"var %{u}% = List<Task<i32>>()", by: "-")
+                this.tAdd(depth, for: $"%{u}%.append(spawn work@({k}))", by: "-")
+                this.tAdd(depth, for: $"for %{x}% in %{u}% {{", by: "}")
+                this.tAdd(depth + 1, for: "print(\"item\")", by: "-")
+            case 3:
+                let x = this.tLocal("x", isVar: false)
+                let v = this.tLocal("v", isVar: false)
+                this.tAdd(depth, for: $"let %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"switch move %{u}% {{", by: "}")
+                this.tAdd(depth + 1, for: $"case {{ }} %{x}%:", by: "")
+                this.tAdd(depth + 2, for: $"let %{v}% = %{x}%.join()", by: "-")
+                this.tAdd(depth + 2, for: $"print($\"{{%{v}%}}\")", by: "-")
+                this.tAdd(depth + 1, for: "case null:", by: "")
+                this.tAdd(depth + 2, for: "print(\"none\")", by: "-")
+            case 4:
+                this.tAdd(depth, for: $"var %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: "if b {", by: "}")
+                this.tAdd(depth + 1, for: $"%{u}% = null", by: "-")
+            case 5:
+                this.tAdd(depth, for: "scope {", by: "}")
+                this.tAdd(depth + 1, for: $"let %{u}% = spawn work@({k})", by: "-")
+                this.tAdd(depth + 1, for: $"print($\"{{%{u}%.join()}}\")", by: "-")
+            case 6:
+                let kp = this.tLocal("kp", isVar: true)
+                this.tAdd(depth, for: $"let %{u}% = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"var %{kp}%: Task<i32>? = null", by: "-")
+                f.keep = this.tlines.length - f.start
+                this.tAdd(depth, for: $"%{kp}% = b ? move %{u}% : null", by: "-")
+                f.kept = kp
+                f.held = u
+            case 7:
+                this.tAdd(depth, for: $"let %{u}% = spawn bump@(ref %{f.n}%)", by: "-")
+                this.tAdd(depth, for: $"%{u}%.join()", by: "-")
+            case 8:
+                let v = this.tLocal("v", isVar: false)
+                this.tAdd(depth, for: $"let %{u}% = spawn add@(ref %{f.n}%)", by: "-")
+                this.tAdd(depth, for: $"let %{v}% = %{u}%.join()", by: "-")
+                this.tAdd(depth, for: $"print($\"{{%{v}%}}\")", by: "-")
+        }
+    }
+
+    /// Adds task function `k` (scopeA, scopeB, scopeC): `bool b`, outer locals, a `scope` (inside another for
+    /// xAssignNested) holding 0-2 fillers, the escape local (unless the sink takes a fresh `spawn`), 0-2 fillers, the sink.
+    void makeTask(ref this, i64 k) uses alloc {
+        let start = this.tlines.length
+        var f = TFunc { name: $"scope{k == 0 ? "A" : k == 1 ? "B" : "C"}", start: start }
+        f.sink = this.trng.next(11)
+        let sink = f.sink
+        let fresh = sink == xReturnCond || (sink != xNone && this.trng.odds(25))
+        f.opt = !fresh && (sink == xReturn || sink == xReturnBox || sink == xAssign || sink == xFieldMove) && this.trng.odds(50)
+        if sink == xReturn { f.ret = f.opt ? "Task<i32>?" : "Task<i32>" }
+        if sink == xReturnTuple { f.ret = "(Task<i32>, i32)" }
+        if sink == xReturnBox { f.ret = "TBox@" }
+        if sink == xReturnCond { f.ret = "Task<i32>" }
+        f.failing = sink == xSend
+        if this.trng.odds(40) {
+            f.n = this.tLocal("n", isVar: true)
+            f.nAt = this.tlines.length - start
+            this.tAdd(1, for: $"var %{f.n}%: i64 = 0", by: "-")
+            this.tAdd(1, for: $"bump@(ref %{f.n}%)", by: "-")
+        }
+        if sink == xAssign || sink == xAssignTuple || sink == xAppend || sink == xFieldMove || sink == xSend {
+            f.target = this.tLocal("o", isVar: sink != xSend)
+            var text = $"var %{f.target}%: Task<i32>? = null"
+            if sink == xAssignTuple { text = $"var %{f.target}%: (Task<i32>, i32)? = null" }
+            if sink == xAppend { text = $"var %{f.target}% = List<Task<i32>>()" }
+            if sink == xFieldMove { text = $"var %{f.target}%: TBox@? = null" }
+            if sink == xSend { text = $"let %{f.target}% = Channel<Task<i32>>.open(capacity: 1)" }
+            f.tdecl = this.tlines.length - start
+            this.tAdd(1, for: text, by: "-")
+        }
+        var depth: i64 = 2
+        if sink == xAssignNested {
+            this.tAdd(1, for: "scope {", by: "}")
+            f.target = this.tLocal("o", isVar: true)
+            f.tdecl = this.tlines.length - start
+            this.tAdd(2, for: $"var %{f.target}% = spawn work@({this.trng.range(1, to: 9)})", by: "-")
+            f.open = this.tlines.length - start
+            this.tAdd(2, for: "scope {", by: "}")
+            depth = 3
+        } else {
+            f.open = this.tlines.length - start
+            this.tAdd(1, for: "scope {", by: "}")
+        }
+        for _ in 0..this.trng.range(0, to: 2) { this.taskFiller(ref f, at: depth) }
+        let w = this.trng.range(1, to: 9)
+        f.spawn = sink == xReturnCond ? "b ? spawn work@(1) : spawn work@(2)" : $"spawn work@({w})"
+        if !fresh {
+            f.task = this.tLocal("t", isVar: false)
+            let ty = f.opt ? ": Task<i32>?" : ""
+            f.decl = this.tlines.length - start
+            this.tAdd(depth, for: $"%k{f.task}% %{f.task}%{ty} = {f.spawn}", by: "-")
+        }
+        for _ in 0..this.trng.range(0, to: 2) { this.taskFiller(ref f, at: depth) }
+        f.sinkAt = this.tlines.length - start
+        let lines = this.escapeLines(f, from: fresh ? f.spawn : $"%{f.task}%", local: !fresh, at: depth)
+        for l in lines { this.tAdd(l.depth, for: l.text, by: "-") }
+        f.sinkLen = lines.length
+        f.len = this.tlines.length - start
+        this.tfuncs.append(f)
+    }
+
+    /// Prints task function `f`: lines in order, each opened block closed before the first line not deeper than its
+    /// opener; a dropped line leaves out its block too.
+    void emitTask(ref this, TFunc f, to ref StrBuf sb) uses alloc {
+        let clause = f.failing ? " fails ChannelError" : ""
+        sb.append($"{this.atText(f.ret)} {f.name}{this.suffix}(bool b){clause} {{\n")
+        var open = List<i64>()
+        var skip: i64 = -1
+        var i = f.start
+        while i < f.start + f.len {
+            let l = this.tlines[i]
+            i += 1
+            if skip >= 0 && l.depth > skip { continue }
+            skip = -1
+            while open.length > 0 && this.tlines[open[open.length - 1]].depth >= l.depth {
+                let top = this.tlines[open[open.length - 1]]
+                if top.close != "" { sb.append($"{indent(top.depth)}{top.close}\n") }
+                let _ = open.removeLast()
+            }
+            if l.id >= 0 && holds(this.tdropped.span, for: l.id) {
+                skip = l.depth
+                continue
+            }
+            sb.append($"{indent(l.depth)}{this.tText(l.text)}\n")
+            if l.open { open.append(i - 1) }
+        }
+        while open.length > 0 {
+            let top = this.tlines[open[open.length - 1]]
+            if top.close != "" { sb.append($"{indent(top.depth)}{top.close}\n") }
+            let _ = open.removeLast()
+        }
+        sb.append("}\n")
+    }
+
+    string taskText(ref this, TFunc f) uses alloc {
+        var sb = StrBuf(capacity: 4096)
+        this.emitTask(f, to: ref sb)
+        return sb.finish()
+    }
+
+    /// The printed task functions (not dropped) after the fixed declarations they use: `(canonical name, text)` pairs,
+    /// as `names` and `texts`.
+    void taskParts(ref this, to ref List<string> names, by ref List<string> texts) uses alloc {
+        var funcNames = List<string>()
+        var funcTexts = List<string>()
+        var all = StrBuf(capacity: 8192)
+        var i: i64 = 0
+        while i < this.tfuncs.length {
+            if !holds(this.tdroppedFuncs.span, for: i) {
+                let text = this.taskText(this.tfuncs[i])
+                all.append(text)
+                funcNames.append(this.tfuncs[i].name)
+                funcTexts.append(text)
+            }
+            i += 1
+        }
+        let body = all.finish()
+        for name in tDeclNames.parts(by: ",") {
+            let needle = name == "TBox" ? $"TBox{this.suffix}" : $"{name}{this.suffix}("
+            if body.contains(needle) {
+                names.append(name)
+                texts.append(this.atText(tDeclText(name)))
+            }
+        }
+        i = 0
+        while i < funcNames.length {
+            names.append(funcNames[i])
+            texts.append(funcTexts[i])
+            i += 1
+        }
+    }
+
+    /// Replaces lines `pos`..`pos + count` of task function `fi` with `lines`; its offsets inside the range move by
+    /// `inner`, those after by the length change, and functions after it shift.
+    void tReplace(ref this, i64 fi, at i64 pos, for i64 count, to move List<TLine> lines, by i64 inner) uses alloc {
+        let f = this.tfuncs[fi]
+        let at = f.start + pos
+        var next = List<TLine>()
+        var i: i64 = 0
+        while i <= this.tlines.length {
+            if i == at {
+                for l in lines { next.append(l) }
+            }
+            if i < this.tlines.length && (i < at || i >= at + count) { next.append(this.tlines[i]) }
+            i += 1
+        }
+        this.tlines = move next
+        let delta = lines.length - count
+        i = 0
+        while i < this.tfuncs.length {
+            if this.tfuncs[i].start > f.start { this.tfuncs[i].start += delta }
+            i += 1
+        }
+        this.tfuncs[fi].len = f.len + delta
+        this.tfuncs[fi].nAt = movedOffset(f.nAt, at: pos, for: count, by: delta, from: inner)
+        this.tfuncs[fi].tdecl = movedOffset(f.tdecl, at: pos, for: count, by: delta, from: inner)
+        this.tfuncs[fi].open = movedOffset(f.open, at: pos, for: count, by: delta, from: inner)
+        this.tfuncs[fi].decl = movedOffset(f.decl, at: pos, for: count, by: delta, from: inner)
+        this.tfuncs[fi].sinkAt = movedOffset(f.sinkAt, at: pos, for: count, by: delta, from: inner)
+        this.tfuncs[fi].keep = movedOffset(f.keep, at: pos, for: count, by: delta, from: inner)
+    }
+
+    /// Lines `from`..`until` of task function `f`, each `by` deeper.
+    List<TLine> tCopy(ref this, TFunc f, from i64 lo, until i64 hi, by i64 deeper) uses alloc {
+        var group = List<TLine>()
+        var i = lo
+        while i < hi {
+            var l = this.tlines[f.start + i]
+            l.depth += deeper
+            group.append(l)
+            i += 1
+        }
+        return group
+    }
+
+    /// The task functions task relation `name` applies to.
+    List<i64> tPlaces(ref this, string name) uses alloc {
+        var found = List<i64>()
+        var i: i64 = 0
+        while i < this.tfuncs.length {
+            let f = this.tfuncs[i]
+            let ret = f.sink >= xReturn && f.sink <= xReturnCond
+            var ok = name == "refnoise"
+            if name == "nullguard" { ok = f.opt && f.task >= 0 }
+            if name == "loopwrap" { ok = !ret && f.sink != xNone }
+            if name == "rebind" { ok = f.task >= 0 && f.sink != xNone }
+            if name == "chanwrap" { ok = !f.opt && f.sink != xNone }
+            if name == "panicret" { ok = ret }
+            if name == "innerscope" { ok = f.keep >= 0 }
+            if ok { found.append(i) }
+            i += 1
+        }
+        return found
+    }
+
+    /// Applies task relation `name` to one task function; false when none has a place for it. Each keeps the escape
+    /// (or its absence) of the generated form:
+    /// nullguard: `if b { t = null }` before the sink of a `Task<i32>?` local; the escape still happens when `!b`.
+    /// loopwrap: the escape local and its sink in `for _ in 0..N` (N 1-3), or, for a `Task<i32>?` local, a `null`
+    ///   start and a loop of the sink then `t = spawn ...` (the back edge carries the task to the next sink).
+    /// rebind: the sink takes the local through a `switch move` arm binding (`case let x` / `case { } x`).
+    /// refnoise: a `ref` call (`bump(ref n)` outside the scope, `peek(ref n, by: spawn ...)` or `peekList(ref xs, ...)`
+    ///   before the sink) that escapes nothing.
+    /// chanwrap: the sink becomes a send over an outer channel, direct or through a `share()`d sender.
+    /// panicret: `if b { return panic("x") }` at the start of the scope or of the function, before a returning sink.
+    /// innerscope: the escape-free `kp = b ? move u : null` decided inside a nested scope that joins a task of its own.
+    bool taskRelate(ref this, string name) uses alloc {
+        let places = this.tPlaces(name)
+        if places.length == 0 { return false }
+        let fi = places[this.trng.next(places.length)]
+        let f = this.tfuncs[fi]
+        let depth = this.tlines[f.start + f.open].depth + 1
+        var lines = List<TLine>()
+        if name == "nullguard" {
+            this.tvars[f.task] = true
+            lines.append(TLine { depth: depth, text: "if b {", open: true, close: "}" })
+            lines.append(TLine { depth: depth + 1, text: $"%{f.task}% = null" })
+            this.tReplace(fi, at: f.sinkAt, for: 0, to: move lines, by: 0)
+        } else if name == "loopwrap" {
+            if f.opt && this.trng.odds(50) {
+                this.tvars[f.task] = true
+                this.tlines[f.start + f.decl].text = $"%k{f.task}% %{f.task}%: Task<i32>? = null"
+                lines.append(TLine { depth: depth, text: "for _ in 0..2 {", open: true, close: "}" })
+                for l in this.tCopy(f, from: f.sinkAt, until: f.sinkAt + f.sinkLen, by: 1) { lines.append(l) }
+                lines.append(TLine { depth: depth + 1, text: $"%{f.task}% = spawn work@(5)" })
+                this.tReplace(fi, at: f.sinkAt, for: f.sinkLen, to: move lines, by: 1)
+            } else {
+                let lo = f.task >= 0 ? f.decl : f.sinkAt
+                let hi = f.sinkAt + f.sinkLen
+                lines.append(TLine { depth: depth, text: $"for _ in 0..{this.trng.range(1, to: 3)} {{", open: true, close: "}" })
+                for l in this.tCopy(f, from: lo, until: hi, by: 1) { lines.append(l) }
+                this.tReplace(fi, at: lo, for: hi - lo, to: move lines, by: 1)
+            }
+        } else if name == "rebind" {
+            let x = this.tLocal("x", isVar: false)
+            lines.append(TLine { depth: depth, text: $"switch move %{f.task}% {{", open: true, close: "}" })
+            lines.append(TLine { depth: depth + 1, text: f.opt ? $"case {{ }} %{x}%:" : $"case let %{x}%:", open: true })
+            for l in this.escapeLines(f, from: $"%{x}%", local: true, at: depth + 2) { lines.append(l) }
+            if f.opt {
+                var alt = "print(\"none\")"
+                if f.sink == xReturn { alt = "return null" }
+                if f.sink == xReturnBox { alt = "return TBox@ {}" }
+                lines.append(TLine { depth: depth + 1, text: "case null:", open: true })
+                lines.append(TLine { depth: depth + 2, text: alt })
+            }
+            let count = lines.length
+            this.tReplace(fi, at: f.sinkAt, for: f.sinkLen, to: move lines, by: 0)
+            this.tfuncs[fi].sinkLen = count
+        } else if name == "refnoise" {
+            let form = this.trng.next(3)
+            if f.n < 0 && form < 2 {
+                let n = this.tLocal("n", isVar: true)
+                lines.append(TLine { depth: 1, text: $"var %{n}%: i64 = 0" })
+                this.tReplace(fi, at: 0, for: 0, to: move lines, by: 0)
+                this.tfuncs[fi].n = n
+                this.tfuncs[fi].nAt = 0
+                lines = List<TLine>()
+            }
+            let g = this.tfuncs[fi]
+            if form == 0 {
+                lines.append(TLine { depth: 1, text: $"bump@(ref %{g.n}%)" })
+                this.tReplace(fi, at: g.nAt + 1, for: 0, to: move lines, by: 0)
+            } else if form == 1 {
+                lines.append(TLine { depth: depth, text: $"peek@(ref %{g.n}%, by: spawn work@(7))" })
+                this.tReplace(fi, at: g.sinkAt, for: 0, to: move lines, by: 0)
+            } else {
+                let xs = this.tLocal("xs", isVar: true)
+                lines.append(TLine { depth: depth, text: $"peekList@(ref %{xs}%, by: spawn work@(7))" })
+                this.tReplace(fi, at: g.sinkAt, for: 0, to: move lines, by: 0)
+                lines = List<TLine>()
+                lines.append(TLine { depth: 1, text: $"var %{xs}% = List<i64>()" })
+                this.tReplace(fi, at: 0, for: 0, to: move lines, by: 0)
+            }
+        } else if name == "chanwrap" {
+            let e = this.tLocal("e", isVar: false)
+            var sender = $"%{e}%.sender"
+            var decls = List<TLine>()
+            let outer = f.tdecl >= 0 ? this.tlines[f.start + f.tdecl].depth : 1
+            decls.append(TLine { depth: outer, text: $"let %{e}% = Channel<Task<i32>>.open(capacity: 1)" })
+            if f.sink == xSend || this.trng.odds(50) {
+                let tx = this.tLocal("tx", isVar: false)
+                decls.append(TLine { depth: outer, text: $"let %{tx}% = %{e}%.sender.share()" })
+                sender = $"%{tx}%"
+            }
+            let v = f.task >= 0 ? $"move %{f.task}%" : f.spawn
+            lines.append(TLine { depth: depth, text: $"try {sender}.send({v})" })
+            this.tReplace(fi, at: f.sinkAt, for: f.sinkLen, to: move lines, by: 0)
+            this.tfuncs[fi].sinkLen = 1
+            if f.tdecl >= 0 {
+                this.tReplace(fi, at: f.tdecl, for: 1, to: move decls, by: 0)
+            } else {
+                this.tReplace(fi, at: 0, for: 0, to: move decls, by: 0)
+            }
+            this.tfuncs[fi].ret = "void"
+            this.tfuncs[fi].failing = true
+        } else if name == "panicret" {
+            let inside = this.trng.odds(50)
+            let d = inside ? depth : 1
+            lines.append(TLine { depth: d, text: "if b {", open: true, close: "}" })
+            lines.append(TLine { depth: d + 1, text: "return panic(\"x\")" })
+            this.tReplace(fi, at: inside ? f.open + 1 : 0, for: 0, to: move lines, by: 0)
+        } else {
+            let w = this.tLocal("w", isVar: false)
+            lines.append(TLine { depth: depth, text: "scope {", open: true, close: "}" })
+            lines.append(TLine { depth: depth + 1, text: $"let %{w}% = spawn work@(6)" })
+            lines.append(TLine { depth: depth + 1, text: $"%{f.kept}% = %{w}%.join() > 0 ? move %{f.held}% : null" })
+            this.tReplace(fi, at: f.keep, for: 1, to: move lines, by: 0)
+        }
+        return true
     }
 }
 
 // ---------- Case generator ----------
 
-/// Builds one case from its sub-seed: 1-3 helpers of distinct kinds in random order, then `main`.
-Gen buildCase(u64 sub) uses alloc {
+/// Builds one case from its sub-seed: 1-3 helpers of distinct kinds in random order, then `main`; with `tasks`, then
+/// 1-3 task functions from a second generator seeded from `sub`, so the rest of the case is the same without them.
+Gen buildCase(u64 sub, bool tasks) uses alloc {
     var g = Gen { rng: Rng { state: sub } }
     let helpers = g.rng.range(1, to: 3)
     var kinds = List<i64>()
@@ -1302,11 +1893,15 @@ Gen buildCase(u64 sub) uses alloc {
         g.funcs[i].lines = g.bodyLines(i)
         i += 1
     }
+    if tasks {
+        g.trng = Rng { state: sub ^ 0x5441534B }
+        for k in 0..g.trng.range(1, to: 3) { g.makeTask(k) }
+    }
     return g
 }
 
-string genCase(u64 sub) uses alloc {
-    var g = buildCase(sub)
+string genCase(u64 sub, bool tasks) uses alloc {
+    var g = buildCase(sub, tasks: tasks)
     return g.programText()
 }
 
@@ -1329,11 +1924,11 @@ void makeDirs(string path) uses fs, alloc {
     }
 }
 
-i32 genAll(u64 seed, for i64 count, to string outDir) uses fs, console, alloc {
+i32 genAll(u64 seed, for i64 count, to string outDir, bool tasks) uses fs, console, alloc {
     makeDirs(outDir)
     var idx: i64 = 0
     while idx < count {
-        let src = genCase(caseSeed(seed, for: idx))
+        let src = genCase(caseSeed(seed, for: idx), tasks: tasks)
         let dir = Path.combine(outDir, $"case-{pad4(idx)}")
         Io.createDirectory(dir) catch { }
         let path = Path.combine(dir, "main.byn")
@@ -1347,6 +1942,8 @@ i32 genAll(u64 seed, for i64 count, to string outDir) uses fs, console, alloc {
 }
 
 const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
+// Relations over the task functions (`--tasks`, see `Gen.taskRelate`); `all` includes them only with `--tasks`.
+const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
 
 /// The command line: `relation` "" writes one program per case (step 1); a relation name or `all` writes batches.
 struct Options {
@@ -1363,6 +1960,8 @@ struct Options {
     string drop     = ""
     bool   canon    = false
     bool   units    = false
+    // Step 5: `tasks` adds the task functions (`Gen.makeTask`) to every case.
+    bool   tasks    = false
 }
 
 /// The case indices of a comma-separated `list`.
@@ -1391,10 +1990,10 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
             idx += 1
             continue
         }
-        var g = buildCase(caseSeed(o.seed, for: idx))
+        var g = buildCase(caseSeed(o.seed, for: idx), tasks: o.tasks)
         if suffixed { g.suffix = $"{idx}" }
         if name == "orig" || g.relate(name) {
-            if name == "orig" && !g.drop(o.drop) { return "" }
+            if !g.drop(o.drop) { return "" }
             if o.canon { g.normalizeNames() }
             entries.append(idx)
             let text = g.programText()
@@ -1430,6 +2029,9 @@ i32 genBatches(Options o) uses fs, console, alloc {
     for r in relationNames.parts(by: ",") {
         if o.relation == "all" || o.relation == r { names.append(r) }
     }
+    for r in taskRelationNames.parts(by: ",") {
+        if (o.relation == "all" && o.tasks) || o.relation == r { names.append(r) }
+    }
     makeDirs(o.outDir)
     var lo = o.first
     while lo < o.first + o.count {
@@ -1464,12 +2066,12 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         let a = argv[i]
         if a == "-h" || a == "--help" {
             print("usage: region-gen --seed <u64> --count <n> --out <dir> [--relation <name|all|orig> [--batch <n>] [--first <n>]")
-            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]]")
-            print($"relations: {relationNames}")
+            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]] [--tasks]")
+            print($"relations: {relationNames}; with --tasks also {taskRelationNames}")
             return 0
         }
-        if a == "--canon" || a == "--units" {
-            if a == "--canon" { o.canon = true } else { o.units = true }
+        if a == "--canon" || a == "--units" || a == "--tasks" {
+            if a == "--canon" { o.canon = true } else if a == "--units" { o.units = true } else { o.tasks = true }
             i += 1
             continue
         }
@@ -1513,8 +2115,11 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             for r in relationNames.parts(by: ",") {
                 if r == v { known = true }
             }
+            for r in taskRelationNames.parts(by: ",") {
+                if r == v { known = true }
+            }
             if !known {
-                print($"region-gen: unknown relation {v} (one of {relationNames}, all or orig)", to: .stderr)
+                print($"region-gen: unknown relation {v} (one of {relationNames}, {taskRelationNames}, all or orig)", to: .stderr)
                 return 2
             }
             o.relation = v
@@ -1524,7 +2129,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         i += 2
     }
     if o.units || o.drop != "" {
-        var g = buildCase(caseSeed(o.seed, for: o.first))
+        var g = buildCase(caseSeed(o.seed, for: o.first), tasks: o.tasks)
         if !g.drop(o.drop) {
             print($"region-gen: unknown unit in --drop {o.drop}", to: .stderr)
             return 2
@@ -1535,7 +2140,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         }
     }
     if o.relation != "" { return genBatches(o) }
-    return genAll(o.seed, for: o.count, to: o.outDir)
+    return genAll(o.seed, for: o.count, to: o.outDir, tasks: o.tasks)
 }
 
 
@@ -1545,7 +2150,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
 string sampleWith(string needle) uses alloc {
     var k: i64 = 0
     while k < 300 {
-        let t = genCase(caseSeed(1, for: k))
+        let t = genCase(caseSeed(1, for: k), tasks: false)
         if t.contains(needle) { return t }
         k += 1
     }
@@ -1569,13 +2174,13 @@ test "sub-seed independent of count" {
         assert few[i] == many[i]
         i += 1
     }
-    assert genCase(few[2]) == genCase(many[2])
+    assert genCase(few[2], tasks: false) == genCase(many[2], tasks: false)
 }
 
 test "bounds: functions, structs, statements, locals" {
     var k: i64 = 0
     while k < 200 {
-        var g = buildCase(caseSeed(1, for: k))
+        var g = buildCase(caseSeed(1, for: k), tasks: false)
         assert g.funcs.length >= 2 && g.funcs.length <= 4
         for f in g.funcs {
             assert f.lines >= 8 && f.lines <= 20
@@ -1737,7 +2342,7 @@ test "relation rename" {
 }
 
 test "relation rename renames helpers" {
-    var g = buildCase(caseSeed(1, for: 0))
+    var g = buildCase(caseSeed(1, for: 0), tasks: false)
     let before = g.programText()
     assert g.relate("rename")
     let after = g.programText()
