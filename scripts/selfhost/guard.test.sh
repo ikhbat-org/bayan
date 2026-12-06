@@ -20,9 +20,9 @@
 # misformatted it fails the format check naming it, formatted it passes; covered it passes, a missed line of it fails by file:line.
 # A branch that does not touch lib/std gets no format item, even with a misformatted lib/std file or a failing pinned bayan.
 # A changed file whose name has a space is reported by its full name.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/guard-test"; aux="$root/tmp/guard-test-aux"  # stubs and logs live outside the fixture repo
 rm -rf "$r" "$aux" && mkdir -p "$r/src/semantics" "$r/docs" "$r/tests" "$r/scripts" "$aux/bin" "$aux/bin2" && cd "$r"
