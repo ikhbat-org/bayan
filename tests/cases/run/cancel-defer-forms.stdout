@@ -1,0 +1,7 @@
+failing: defer failing (e) broke
+failing: defer failing
+failing: defer
+canceled: defer canceling
+canceled: defer failing
+canceled: defer
+scope failed

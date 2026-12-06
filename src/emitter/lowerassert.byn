@@ -455,7 +455,9 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     let span = c.bCalls[i].span
     let type = c.bCalls[i].type
     let invoke = c.functions[function].kind == .invoke
-    let hasReceiver = c.bCalls[i].receiver != -1 && (semantics.functionHasThis(ref c, by: function) || invoke)
+    // Spec 027 T56: `task.join()` is a builtin that keeps its receiver, the task.
+    let hasReceiver = c.bCalls[i].receiver != -1
+        && (semantics.functionHasThis(ref c, by: function) || invoke || c.functions[function].builtin == .taskJoin)
     var ops = List<BExpr>()
     var lvalues = List<bool>()
     if hasReceiver {

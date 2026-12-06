@@ -1,0 +1,6 @@
+error BYN3220: `x` is used while the task `mutate` holds `ref` to it
+
+  12 │         print($"{x}")
+     │                  ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

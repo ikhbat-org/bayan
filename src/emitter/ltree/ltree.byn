@@ -268,11 +268,13 @@ public struct LCount {
 /// The value of a `void` expression whose effects were already emitted.
 /// What an `LFiber` does (spec 027 T55, T56).
 public enum LFiberOp {
-    /// `byn_scope sN; byn_scope_open(&sN, 0);`
+    /// `byn_scope sN; byn_scope_open(&sN, limit);` (`value` the `limit:`, -1 for none), and the list of its kept tasks
+    /// when `tasks`.
     scopeOpen
     /// `status = byn_scope_exit(&sN, early);`, or the status dropped when `status` is -1.
     scopeExit
-    /// Spawns `call` (a lowered call of a user function) into scope `slot`.
+    /// Spawns `call` (a lowered call of a user function) into scope `slot`; a kept task (`task` not -1) stores its
+    /// handle in local `task`, collecting a failure when `collect`.
     spawn
     /// The `bool` whether the running fiber has a pending cancel.
     pending
@@ -293,6 +295,10 @@ public struct LFiber {
     public BExpr    call   = -1
     public bool     early  = false
     public Type     type   = -1
+    public BExpr    value  = -1
+    public LocalId  task   = -1
+    public bool     collect = false
+    public bool     tasks  = false
 }
 
 public struct LVoid {
