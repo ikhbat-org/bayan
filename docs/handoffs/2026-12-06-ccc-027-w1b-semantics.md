@@ -119,13 +119,13 @@ one, or written up under *Questions* with the conservative option taken.
   dispatch removed -> case fails. Selectors: diag 1044/1044, typed 18/18, run 422 + 3 pending, `src/parser` 68/68,
   `src/semantics` 453/453, parse 934/935: **`parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails** (71 codes,
   not 70) until the driver change of Q-W1B-8.
-- T96, T97 done (b705a4e1e, 05f95dcc8): \`bindContext\` takes \`io:\` and checks its value against \`Io\` (BYN2202 on
-  another type), then drops it (Q-W1B-9); BYN6007's message ends "\`console\`, \`log\` or \`io\`", page updated; case
-  \`diag/provide-unknown-handler\` (new), \`diag/unknown-handler\` re-recorded for the message. Two in-source tests held the
-  old message (\`binder2-t29.test.byn\`, \`binder3-t29.test.byn\`: one string each). Break test: \`io\` test renamed -> case
-  fails. Selectors: diag 1045/1045, typed 18/18, run 422 + 3 pending, \`src/semantics\` 453/453.
-- Not run here: the full \`scripts/test.sh\` (CLI parity, script tests, runtime C tests), Windows, mutation, ddc.
-  \`gen-driver-files.sh --check\` will flag \`diagdocs.byn\` (new pages BYN1085, BYN6014; changed BYN3217, BYN6007).
+- T96, T97 done (b705a4e1e, 05f95dcc8): `bindContext` takes `io:` and checks its value against `Io` (BYN2202 on
+  another type), then drops it (Q-W1B-9); BYN6007's message ends "`console`, `log` or `io`", page updated; case
+  `diag/provide-unknown-handler` (new), `diag/unknown-handler` re-recorded for the message. Two in-source tests held the
+  old message (`binder2-t29.test.byn`, `binder3-t29.test.byn`: one string each). Break test: `io` test renamed -> case
+  fails. Selectors: diag 1045/1045, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453.
+- Not run here: the full `scripts/test.sh` (CLI parity, script tests, runtime C tests), Windows, mutation, ddc.
+  `gen-driver-files.sh --check` will flag `diagdocs.byn` (new pages BYN1085, BYN6014; changed BYN3217, BYN6007).
 - DONE 42c7cf1c5
 
 ## Questions
@@ -156,8 +156,8 @@ one, or written up under *Questions* with the conservative option taken.
 - **Q-W1B-8 (T160, needs `src/driver`).** `goldenProgramCodes` (src/driver/goldenprograms.byn:1787) skips the codes
   added after the C# reference (BYN1081-BYN1084) before counting 70. Add `|| line.startsWith("BYN1085\t")` to `post`
   (and the comment above it); until then `parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails on this branch.
-- **Q-W1B-9 (T96).** The bound tree has no place for the \`io:\` value (\`BContext\` holds only \`allocator\`; \`ctx.byn\` is
-  A's), so it is type-checked and dropped and the block runs on the enclosing \`Io\` until T95/T98 lower it. The
-  emitter needs it kept: a \`BContext.io: BExpr = -1\` (bound.byn) or a \`Ctx\` map keyed like \`scopeBodies\`.
-  Seen while writing the case, not fixed (\`builtins.byn\`/\`express2.byn\`): \`Io.Blocking()\` and \`Io.Simulated()\` report
-  BYN2220 "\`Io\` cannot be called" in any expression; \`Io.Evented(workers: 1)\` binds. The case uses only \`Evented\`.
+- **Q-W1B-9 (T96).** The bound tree has no place for the `io:` value (`BContext` holds only `allocator`; `ctx.byn` is
+  A's), so it is type-checked and dropped and the block runs on the enclosing `Io` until T95/T98 lower it. The
+  emitter needs it kept: a `BContext.io: BExpr = -1` (bound.byn) or a `Ctx` map keyed like `scopeBodies`.
+  Seen while writing the case, not fixed (`builtins.byn`/`express2.byn`): `Io.Blocking()` and `Io.Simulated()` report
+  BYN2220 "`Io` cannot be called" in any expression; `Io.Evented(workers: 1)` binds. The case uses only `Evented`.
