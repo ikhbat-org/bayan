@@ -6413,18 +6413,18 @@ void byn_kill_all_children(void) {
  * these signals still at SIG_DFL when the first child starts, a handler forwards a sent signal to every live child,
  * then re-raises it under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
  * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
-bool byn_child_signal_sent(int sig, int si_code, int si_pid) {
+bool byn_child_signal_sent(int sig, int code, int pid) {
     /* The terminal's SIGINT, SIGQUIT and SIGHUP come from the kernel to the whole foreground group (si_code SI_KERNEL
      * on Linux, 0 with si_pid 0 on macOS and the BSDs), so the children have theirs; a SIGTERM is always sent. On
      * macOS and the BSDs kill(2) delivers si_code=1 (not SI_USER=0x10001) with si_pid set, so si_pid != 0 marks a sent
      * signal there; Linux uses SI_USER or SI_QUEUE. */
     if (sig == SIGTERM) return true;
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
-    (void)si_code;
-    return si_pid != 0;
+    (void)code;
+    return pid != 0;
 #else
-    (void)si_pid;
-    return si_code == SI_USER || si_code == SI_QUEUE;
+    (void)pid;
+    return code == SI_USER || code == SI_QUEUE;
 #endif
 }
 
