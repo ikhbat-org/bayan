@@ -1,0 +1,40 @@
+// Spec 027 T56: a failing value task's join on a task a pending cancel never started writes a zero value, not the
+// previous iteration's result. Interim until T76: spec R7's implicit defer shield makes iteration 1 print 107.
+union error WorkError {
+    broke
+}
+
+i64 helper(i64 v) fails WorkError {
+    return v
+}
+
+void work() {
+    defer {
+        for i in 0..2 {
+            scope(policy: .collectAll) {
+                let t = spawn helper(7 + i * 100)
+                let x = t.join() catch 0
+                print($"defer {i}: {x}")
+            }
+            if i == 0 {
+                Fiber.sleep(for: 200ms)
+            }
+        }
+    }
+}
+
+void breaker() fails WorkError {
+    Fiber.sleep(for: 1ms)
+    fail WorkError.broke
+}
+
+void run() fails WorkError {
+    scope {
+        spawn work()
+        spawn breaker()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}
