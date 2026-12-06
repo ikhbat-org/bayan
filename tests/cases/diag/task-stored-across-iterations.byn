@@ -1,0 +1,44 @@
+// Spec 027 R3, §9.4 rule 8: a task spawned in one loop iteration is still held in the next, so storing it into a local
+// declared outside the `scope` there reports BYN3002, in a `for` and in a `while` loop.
+i32 work(i32 n) => n
+
+void forLoop() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+        }
+    }
+}
+
+void whileLoop() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        var i = 0
+        while i < 2 {
+            outer = move t
+            t = spawn work(2)
+            i += 1
+        }
+    }
+}
+
+void freshEachIteration() {
+    var outer: Task<i32>? = null
+    scope {
+        for i in 0..2 {
+            var t: Task<i32>? = null
+            outer = move t
+            t = spawn work(i)
+        }
+    }
+}
+
+void main() {
+    forLoop()
+    whileLoop()
+    freshEachIteration()
+}
