@@ -7,7 +7,7 @@ FX=$ROOT/tmp/check-authors-test
 export GIT_CEILING_DIRECTORIES=$ROOT/tmp
 fails=0
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-person() { GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@example.org GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@example.org "$@"; }
+person() { GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@mail.org GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org "$@"; }
 fresh() { rm -rf "$FX"; mkdir -p "$FX"; git -C "$FX" init -q -b fixture; git -C "$FX" config core.hooksPath /dev/null; person git -C "$FX" commit -q --allow-empty -m "feat: first"; }
 check() { OUT=$(cd "$FX" && bash "$HERE/check-authors.sh" "$@" 2>&1); RC=$?; }
 
@@ -15,12 +15,23 @@ fresh; check
 [ "$RC" -eq 0 ] || fail "clean: exit $RC: $OUT"
 case "$OUT" in *"clean (1 commits)"*) ;; *) fail "clean: $OUT" ;; esac
 
-fresh; GIT_AUTHOR_NAME=Claude GIT_AUTHOR_EMAIL=noreply@anthropic.com GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@example.org git -C "$FX" commit -q --allow-empty -m "fix: a"; check
+fresh; GIT_AUTHOR_NAME=Claude GIT_AUTHOR_EMAIL=noreply@anthropic.com GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: a"; check
 [ "$RC" -eq 1 ] || fail "author: exit $RC: $OUT"
 case "$OUT" in *"author Claude <noreply@anthropic.com>"*"1 offending"*) ;; *) fail "author: $OUT" ;; esac
 
-fresh; GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@example.org GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com git -C "$FX" commit -q --allow-empty -m "fix: b"; check
+fresh; GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@mail.org GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com git -C "$FX" commit -q --allow-empty -m "fix: b"; check
 [ "$RC" -eq 1 ] || fail "committer: exit $RC: $OUT"
+
+for id in 't <t@t>' 'Fixture <a@example.com>' 'Fixture <x@host.invalid>' 'Fixture <x@box.local>'; do
+  n=${id% <*}; e=${id##*<}; e=${e%>}
+  fresh; GIT_AUTHOR_NAME=$n GIT_AUTHOR_EMAIL=$e GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: p"; check
+  [ "$RC" -eq 1 ] || fail "placeholder author $id: exit $RC: $OUT"
+  case "$OUT" in *"author $id"*"1 offending"*) ;; *) fail "placeholder author $id: $OUT" ;; esac
+  fresh; GIT_COMMITTER_NAME=$n GIT_COMMITTER_EMAIL=$e GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: q"; check
+  [ "$RC" -eq 1 ] || fail "placeholder committer $id: exit $RC: $OUT"
+done
+fresh; GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@trusted.net GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: r"; check
+[ "$RC" -eq 0 ] || fail "a real address ending in t refused: $OUT"
 
 fresh; person git -C "$FX" commit -q --allow-empty -m "fix: c" -m "Co-Authored-By: Claude Opus <noreply@anthropic.com>"; check
 [ "$RC" -eq 1 ] || fail "trailer: exit $RC: $OUT"
