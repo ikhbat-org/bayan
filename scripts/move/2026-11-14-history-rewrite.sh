@@ -250,6 +250,8 @@ push_plan() {
     ob_var="ORIGIN_$b"; ob=${!ob_var}
     case " $NOTMOVED " in *" $b "*) say "  left out: $b was not moved by the run; not pushed"; continue ;; esac
     if awk -F'\t' -v b="$b" '$1 == b { f = 1 } END { exit !f }' "$WTB"; then
+      # no reset line exists for a branch the rewrite left unchanged, and nothing to push
+      [ "$(git -C "$CLONE" rev-parse "refs/heads/$b")" != "$(awk -v r="refs/heads/$b" '$1 == r { print $2 }' "$OLDREFS")" ] || continue
       say "  after the reset line for $b succeeds: GIT_ALLOW_PROTECTED=1 git -C $CLONE push --force-with-lease=refs/heads/$b:$ob $ORIGIN refs/heads/$b"; continue
     fi
     REFS="$REFS $b"; LEASES="$LEASES --force-with-lease=refs/heads/$b:$ob"
