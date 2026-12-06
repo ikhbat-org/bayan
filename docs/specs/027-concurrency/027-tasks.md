@@ -171,7 +171,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T41 `Io.start` is an untrusted sink — files: `src/semantics/calls.byn` (`b.sinkArgument`),
   `tests/cases/diag/start-untrusted-argument.{byn,diag}` (new) — covers: R10 — done when: an `Untrusted<string>`
   program or argument reports BYN2786 — after: T31
-- [ ] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
+- [x] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
   `tests/cases/diag/effect-start-undeclared.{byn,diag}` (new) — covers: R8b — done when: `suspend` on `scope`,
   `join`, channel operations, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, a `Child` drop, child and new stdin
   operations, `Fiber.checkCanceled()` and a suspending `defer` body; `process` on child operations, `console` on
@@ -563,7 +563,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `tests/cases/diag/spawn-block-operand.{byn,diag}` (new), its explain page (new) — covers: R3, R14 — done when:
   `spawn { work() }` reports the next free 1xxx code saying `spawn` takes a call, with a fix-it to `spawn work()`; the
   same-line operand rule is unchanged (owner, 2026-12-04, L18) — after: T36
-- [ ] T161 Note on `defer failing (e)` — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn`,
+- [x] T161 Note on `defer failing (e)` — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn`,
   `tests/cases/diag/defer-failing-binding-cancel.{byn,diag}` (new), its explain page (new) — covers: R6, R14 — done
   when: `defer failing (e) { … }` in a function with `suspend` gets a note that it runs on failure only, not on
   cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43
