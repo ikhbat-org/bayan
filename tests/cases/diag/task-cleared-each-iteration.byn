@@ -1,0 +1,17 @@
+// Spec 027 R3, §9.4 rule 8: a `t = null` written directly in the loop body runs before the next iteration, so it
+// clears the task for that iteration even though `t` is declared outside the loop.
+i32 work(i32 n) => n
+
+void f() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+            t = null
+        }
+    }
+}
+
+void main() { f() }
