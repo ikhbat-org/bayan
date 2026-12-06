@@ -1763,7 +1763,10 @@ struct Gen {
     /// nullguard: `if b { t = null }` before the sink of a `Task<i32>?` local; the escape still happens when `!b`.
     /// loopwrap: the escape local and its sink in `for _ in 0..N` (N 1-3), or, for a `Task<i32>?` local, a `null`
     ///   start and a loop of the sink then `t = spawn ...` (the back edge carries the task to the next sink).
-    /// rebind: the sink takes the local through a `switch move` arm binding (`case let x` / `case { } x`).
+    /// rebind: the sink takes the local through a `switch move` arm binding (`case let x` / `case { } x`). The only
+    ///   form: `if let` is deferred (spec §7.2), and `if (t is { } x)` and `for x in ts` (style-optionals-bind.byn,
+    ///   spawn-in-loop-for-iterable.byn) bind a borrow, so escaping `x` gives BYN2780/BYN2783, not the sink's
+    ///   BYN3002/BYN3003 (probed on the switch-form shapes); the exact check would fail by construction.
     /// refnoise: a `ref` call (`bump(ref n)` outside the scope, `peek(ref n, by: spawn ...)` or `peekList(ref xs, ...)`
     ///   before the sink) that escapes nothing.
     /// chanwrap: the sink becomes a send over an outer channel, direct or through a `share()`d sender.
@@ -2556,6 +2559,18 @@ test "relation rebind" {
     assert relatedTask(ref g, by: "rebind") == "Task<i32> scopeA(bool b) {\n    scope {\n        let t0 = spawn work(3)\n        switch move t0 {\n            case let x1:\n                return x1\n        }\n    }\n}\n"
     var h = taskModel(xAssign, opt: true, keep: false)
     assert relatedTask(ref h, by: "rebind") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1: Task<i32>? = spawn work(3)\n        switch move t1 {\n            case { } x2:\n                o0 = move x2\n            case null:\n                print(\"none\")\n        }\n    }\n}\n"
+}
+
+test "relation rebind keeps to switch bindings" {
+    var k: i64 = 0
+    while k < 100 {
+        var g = buildCase(caseSeed(1, for: k), tasks: true)
+        if g.relate("rebind") {
+            let t = g.programText()
+            assert t.contains("switch move t") && !t.contains("if let ")
+        }
+        k += 1
+    }
 }
 
 test "relation refnoise" {
