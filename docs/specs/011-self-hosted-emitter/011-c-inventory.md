@@ -23,6 +23,8 @@ R4. Every hit of the token regex in `csharp/tests/Bayan.Tests/CInventoryTests.cs
 | runtime/bayan-rt.c `__builtin_mul_overflow(n - 1, sep.len, &len)` | `__builtin_mul_overflow` | `joined` panics when its length overflows. C11 replacement: as the checked `*` row. |
 | runtime/bayan-rt.c `__builtin_add_overflow(len, xs[i].len, &len)` | `__builtin_add_overflow` | `joined` panics when its length overflows. C11 replacement: as the checked `+` row. |
 | runtime/bayan-rt.c `__builtin_mul_overflow(grown, elem_size, &bytes)` | `__builtin_mul_overflow` | `byn_list_reserve` panics when the byte size overflows. C11 replacement: as the checked `*` row. |
+| runtime/bayan-rt.c `BYN_ASM_FN(byn_fiber_swap) /* x86-64 */` | `__asm__` | The x86-64 fiber switch (spec 027 T25) saves and restores callee-saved registers and the stack pointer, which C cannot name. C11 replacement: none; a separate assembly file. |
+| runtime/bayan-rt.c `BYN_ASM_FN(byn_fiber_swap) /* AArch64 */` | `__asm__` | The AArch64 fiber switch (spec 027 T25), as the x86-64 row. C11 replacement: none; a separate assembly file. |
 | src/emitter/cprint/cctx.byn `"NULL", "asm",` | `asm` | Port of the `CEmitter.cs` reserved-identifier list; reserved word, not a use; no replacement needed. |
 | src/emitter/cprint/cctx.byn `"typeof",` | `typeof` | Port of the `CEmitter.cs` reserved-identifier list; reserved word, not a use; no replacement needed. |
 | src/emitter/cprint/program.byn `static __attribute__((unused)) void byn_w_error` | `__attribute__((unused))` | Port of the `CEmitter.cs` `__attribute__((unused))` on `byn_w_error`; same C11 replacement. |
