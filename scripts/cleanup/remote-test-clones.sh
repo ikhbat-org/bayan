@@ -70,7 +70,7 @@ nl='
 '
 mine="$nl$(find "$proc" -xdev -maxdepth 1 -name '[0-9]*' -uid "$uid" 2>/dev/null)$nl"
 hasr=0
-if [ -z "$noreadable" ] && find / -maxdepth 0 -readable >/dev/null 2>&1; then hasr=1; fi
+if [ -z "$noreadable" ] && find / -xdev -maxdepth 0 -readable >/dev/null 2>&1; then hasr=1; fi
 why=; who=
 # true (and sets why) when a process of this user has cwd, exe or an fd link at or under $1, or one of its cwd cannot be read
 busy() {
@@ -81,7 +81,12 @@ busy() {
     own=0
     case "$mine" in (*"$nl$p$nl"*) own=1 ;; esac
     if [ $own = 1 ] && { [ -e "$p/cwd" ] || [ -L "$p/cwd" ]; }; then
-      readlink "$p/cwd" >/dev/null 2>&1 || { why="cannot read process ${p##*/}"; return 0; }
+      if ! readlink "$p/cwd" >/dev/null 2>&1; then
+        # ENOENT (the pid vanished, or a zombie) is skipped; anything else, such as EACCES, keeps the clone
+        [ -d "$p" ] || continue
+        case "$(LC_ALL=C; cd "$p/cwd" 2>&1)" in (*"No such file"*) continue ;; esac
+        why="cannot read process ${p##*/}"; return 0
+      fi
     fi
     for l in "$p/cwd" "$p/exe" "$p"/fd/*; do
       t=$(readlink "$l" 2>/dev/null) || continue
