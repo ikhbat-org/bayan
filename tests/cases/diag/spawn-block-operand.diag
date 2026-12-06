@@ -1,0 +1,15 @@
+error BYN1085: `spawn` takes a call, not a block
+
+  7 │         spawn { work() }
+    │               ^^^^^^^^^^ a block
+    │
+  help: write the call after `spawn`, or move the block into a function and spawn a call of it
+    │ 7 │         spawn work()
+    │   │               ++++++
+
+error BYN1085: `spawn` takes a call, not a block
+
+  8 │         spawn {
+    │               ^ a block
+    │
+  help: write the call after `spawn`, or move the block into a function and spawn a call of it

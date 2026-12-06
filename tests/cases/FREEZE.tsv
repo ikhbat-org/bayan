@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1043
+cases	diag	1044
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14941,6 +14941,7 @@ file	fb50cc51cda4703e19ea60b7c1a1e3fbb5c5b427	tests/cases/diag/span-let-write.di
 file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-never-written.diag
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-bare-value.diag
+file	d87d885050128ec23f0cab8cf085b1cea2a80fe7	tests/cases/diag/spawn-block-operand.diag
 file	0dad9956aa8f05182f8fb129b0d0a7bf8fd893cc	tests/cases/diag/spawn-borrow-ends-at-join.diag
 file	4a606c3766e3b1fb4b2d8a9158b33e6e2b356736	tests/cases/diag/spawn-borrows-nested-local.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
