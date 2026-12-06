@@ -97,6 +97,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): result-record.byn header (:7) still says the part sees env rows "with this process's values", but BAYAN_EXE now goes in absolute; the L071 env test (:676) fails when the runner's BAYAN_EXE is relative.
 - MCP T4 writer LOW (feat/021-t4-mcp round 3): tests/tooling/mcp/bound.sh sends 2,201 requests with no overall timeout; a hung bayan-mcp stalls the release memory gate until the job timeout (fixing task: spec 021 T5 or the next MCP change).
 - MCP T4 gate note (round 4): tests/tooling/mcp/replay.sh pads every workspace path to 400 bytes so check-truncated's 64 KiB cut is path-independent; it exits 2 when the repo's tmp/mcp-replay.XXXXXX path exceeds ~394 bytes. Goes away when Io.run gains a working-directory option (server then passes relative paths).
+- BYN3004 LOW (feat/byn3004-arg-order): for an implicit-receiver call (`slotOf(key(uri))` inside a `ref this` method) the message says "`slotOf` is still passed to `slotOf`" where it should name `this` as the lent argument (fixing task: BYN3004 diagnostic wording follow-up, 0.5).
+- BYN3004 writer note: the two new DIVERGENCES.tsv rows (FeaturesMatchesTheCSharpCli-13, ExplainsEveryDocumentedCode-278) use `L072` in the question column, where older rows use Q-ids or commit hashes; confirm the column admits law ids (fixing task: BYN3004 diagnostic wording follow-up, 0.5).
 
 ## Later
 
