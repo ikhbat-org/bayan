@@ -186,6 +186,12 @@ fresh; git -C "$R" worktree add -q "$FX/wtmain" main; run --name t6
 grep -qE "^  after the reset line for main succeeds: GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/main:[0-9a-f]{40} .* refs/heads/main$" <<<"$OUT" || fail "main in worktree: no own push line: $OUT"
 grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push .* dev refs/tags/v0.2.0$' <<<"$OUT" || fail "main in worktree: protected line wrong: $OUT"
 
+# M. main checked out in a worktree but left unchanged by the rewrite (it predates the bad commit): no push line for it
+fresh; FIRST=$(git -C "$R" rev-parse side); git -C "$R" branch -f main "$FIRST"; git -C "$FX/origin.git" update-ref refs/heads/main "$FIRST"
+git -C "$R" fetch -q origin; git -C "$R" worktree add -q "$FX/wtmain" main; run --name t7
+[ "$RC" -eq 0 ] || fail "unchanged main in worktree: exit $RC: $OUT"
+case "$OUT" in *"after the reset line for main"*) fail "unchanged main in worktree: push line printed: $OUT" ;; esac
+
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
 GIT_ALLOW_PROTECTED=1 run --execute; [ "$RC" -eq 2 ] || fail "--execute alone: exit $RC"
