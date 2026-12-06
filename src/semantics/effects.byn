@@ -131,6 +131,8 @@ void analyzeEffects(ref Ctx c) {
         e.index[functions[k]] = k
         e.used.append(List<T23Use>())
     }
+    // Each type's answer once: the walk copies field lists, and every pass would copy them again for every local.
+    var holds = Map<Type, bool>()
     var changed = true
     while changed {
         changed = false
@@ -140,9 +142,8 @@ void analyzeEffects(ref Ctx c) {
             // A `move` parameter that holds a `Child` is dropped here unless it is moved on (spec 027 R8b).
             // A `ref` one may be dropped by an assignment, `clear` or a discarded `pop`; each is charged (conservative).
             for p in copyIds(in c.functions[fn].parameters) {
-                var seen = List<Type>()
                 continue if c.locals[p].modifier != .moveKeyword && c.locals[p].modifier != .refKeyword
-                continue if !t42HoldsChild(ref c, for: c.locals[p].type, through: ref seen)
+                continue if !t42Holds(ref c, for: c.locals[p].type, by: ref holds)
                 continue if t23UseIndex(e.used[k], by: "suspend") >= 0
                 e.used[k].append(T23Use { effect: "suspend", span: c.locals[p].span, direct: false })
                 changed = true
@@ -153,8 +154,7 @@ void analyzeEffects(ref Ctx c) {
                 thisSpan = c.functions[fn].refThis
             }
             if (thisSpan is { } r) && c.functions[fn].owner >= 0 && t23UseIndex(e.used[k], by: "suspend") < 0 {
-                var seen = List<Type>()
-                if t42HoldsChild(ref c, for: structTypeOf(c.functions[fn].owner), through: ref seen) {
+                if t42Holds(ref c, for: structTypeOf(c.functions[fn].owner), by: ref holds) {
                     e.used[k].append(T23Use { effect: "suspend", span: r, direct: false })
                     changed = true
                 }
@@ -226,8 +226,7 @@ void analyzeEffects(ref Ctx c) {
                 } else if kind == .localDecl {
                     // Dropping a running `Child` parks the fiber for the bounded wait (spec 027 Decision 4, R8b).
                     // Not direct, so a call that suspends (`Io.start`) names the use instead.
-                    var seen = List<Type>()
-                    if t42HoldsChild(ref c, for: c.locals[c.bLocalDecls[i].local].type, through: ref seen) {
+                    if t42Holds(ref c, for: c.locals[c.bLocalDecls[i].local].type, by: ref holds) {
                         sources.append("suspend")
                     }
                 }
@@ -866,6 +865,15 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
         end = decl.requiresEnd
     }
     return T23Fix { has: true, span: TextSpan { start: end, length: 0 }, text: $" uses {list}" }
+}
+
+/// `t42HoldsChild` of `t`, kept in `holds`.
+bool t42Holds(ref Ctx c, for Type t, by ref Map<Type, bool> holds) {
+    return holds[t] if holds.contains(t)
+    var seen = List<Type>()
+    let held = t42HoldsChild(ref c, for: t, through: ref seen)
+    holds[t] = held
+    return held
 }
 
 /// Whether a value of `t` holds a `Child` by value, so dropping it waits for the child (spec 027 Decision 4).
