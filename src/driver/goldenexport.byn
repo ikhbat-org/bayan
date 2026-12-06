@@ -1596,6 +1596,8 @@ string goldenCliT3Windows(string argv, for string target, at string host) uses a
     var first = true
     for part in argv.parts(by: "\n") {
         let line = $"{part}"
+        // A host build names its CPU (Q1322); the cross form it is masked to names a `-target` instead.
+        continue if target == host && line == "-mcpu=baseline"
         sb.append("\n") unless first
         first = false
         if target == "" && line == "program.exe" {
@@ -3528,6 +3530,9 @@ test "a Windows run reads the T3 argv of a host build as the macOS run made it, 
     ) == "zig\ncc\n-target\nx86_64-windows-gnu\n-std=c11\n-O2\nmain.c\nbayan-rt.o\n-o\nprogram.exe\n-lshell32")
     assert(goldenCliT3Windows(argv, for: "windows-arm64", at: "windows-x64") == argv)
     assert(goldenCliT3Windows(argv, for: "", at: "macos-arm64") == argv)
+    let cpu = "zig\ncc\n-mcpu=baseline\n-std=c11\n-O2\nmain.c"
+    assert(goldenCliT3Windows(cpu, for: "windows-x64", at: "windows-x64") == "zig\ncc\n-target\nx86_64-windows-gnu\n-std=c11\n-O2\nmain.c")
+    assert(goldenCliT3Windows(cpu, for: "", at: "windows-x64") == cpu)
 }
 
 test "on a Windows host a T3 PATH is joined with `;` and each /bin/sh fake gets the fake compiler as `.exe` with its `.mode` (SelfhostDriverT3Tests.cs:121-131, :566)" {
