@@ -28,7 +28,8 @@ elif command -v cc >/dev/null 2>&1; then cc=(cc)
 else echo "bootstrap-build.sh: no C compiler: set CC, or install cc or zig" >&2; exit 2
 fi
 # zig cc tunes for the build machine unless told otherwise; a compiler other machines run must not (Q1322, CI run 47534062117).
-case "${cc[0]##*/}" in (zig|zig.exe) cc+=(-mcpu=baseline) ;; esac
+ccname="${cc[0]##*/}"; ccname="$(printf '%s' "${ccname##*\\}" | tr 'A-Z' 'a-z')"
+case "${ccname%.exe}" in (zig) cc+=(-mcpu=baseline) ;; esac
 
 mkdir -p "$out" || exit 2
 s0="$out/bayan-stage0$exe"; s1="$out/bayan-stage1$exe"

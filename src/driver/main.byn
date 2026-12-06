@@ -116,6 +116,7 @@ Options:
   --cpu baseline|native
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
+                       (with zig cc; other C compilers get no -mcpu flag)
   --target <t>         build for target <t>
   --emit-c             write the C instead of an executable
   -v                   print each phase's time and the output path
@@ -141,6 +142,7 @@ Options:
   --cpu baseline|native
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
+                       (with zig cc; other C compilers get no -mcpu flag)
   -- <program args>    pass the rest to the program
 """
         case "test":
@@ -157,6 +159,7 @@ Options:
   --cpu baseline|native
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
+                       (with zig cc; other C compilers get no -mcpu flag)
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
@@ -297,6 +300,7 @@ Options:
   --cpu baseline|native
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
+                       (with zig cc; other C compilers get no -mcpu flag)
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
 """

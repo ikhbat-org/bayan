@@ -89,7 +89,7 @@ created app `local/my-app` in `my-app`
 <tr><th>Flag</th><th>Meaning</th></tr>
 <tr><td><code>-o &lt;file&gt;</code></td><td>Write the executable to this file instead of the default place.</td></tr>
 <tr><td><code>--mode</code></td><td><code>debug</code>, <code>safe</code> (the default) or <code>fast</code>. Bounds checks and region checks run in every mode; the mode only changes optimization and debug information.</td></tr>
-<tr><td><code>--cpu</code></td><td><code>baseline</code> (the default) builds for any CPU of the platform, so the binary runs on every x86-64 or arm64 machine of its kind. <code>native</code> tunes it for the machine you build on, and it may then crash with an illegal instruction on another. <code>native</code> with a <code>--target</code> other than the host is a usage error. Baseline and native builds are cached apart.</td></tr>
+<tr><td><code>--cpu</code></td><td><code>baseline</code> (the default) builds for any CPU of the platform, so the binary runs on every x86-64 or arm64 machine of its kind. <code>native</code> tunes it for the machine you build on (with <code>zig cc</code>; other C compilers get no <code>-mcpu</code> flag), and it may then crash with an illegal instruction on another. <code>native</code> with a <code>--target</code> other than the host is a usage error. Baseline and native builds are cached apart.</td></tr>
 <tr><td><code>--target</code></td><td>The platform to build for. See the list below.</td></tr>
 <tr><td><code>--emit-c</code></td><td>Print the generated C to stdout instead of building.</td></tr>
 <tr><td><code>--coverage</code></td><td>Build with the counters <code>bayan test --coverage</code> inserts. The program behaves as the plain build. When <code>BAYAN_COVERAGE</code> is set to a prefix, it writes its counts at exit, a panic included, to <code>&lt;prefix&gt;.&lt;pid&gt;</code>; when it is unset or empty, it writes nothing. Not with <code>--emit-c</code>.</td></tr>
@@ -153,7 +153,7 @@ running 1 test in 1 module
 <p>Builds release binaries for the targets listed in the manifest's <code>dist.targets</code>, or for <code>--target</code> (<code>all</code> means every target but <code>wasm32</code>, which it skips with a note; <code>bayan dist --target all</code> builds the native targets and prints the note for <code>wasm32</code>, while <code>bayan dist --target wasm32</code> fails with BYN4001), into <code>dist/&lt;version&gt;/&lt;target&gt;/</code>. It also writes:</p>
 <ul>
 <li><code>SHA256SUMS</code>, in <code>sha256sum</code> format.</li>
-<li><code>BUILDINFO.json</code>: package, version, compiler, mode, targets, source commit and whether the tree was dirty, and a hash of the inputs. It holds no timestamps, so the same inputs give the same file.</li>
+<li><code>BUILDINFO.json</code>: package, version, compiler, mode, targets, cpu, source commit and whether the tree was dirty, and a hash of the inputs. It holds no timestamps, so the same inputs give the same file.</li>
 <li><code>dist/latest/</code>: a copy (not a symlink) of the highest version present, plus a <code>VERSION</code> file.</li>
 </ul>
 <p>A version directory never changes. <code>dist</code> refuses to rebuild one unless you pass <code>--force</code>, and tells you to bump the version instead. It refuses a dirty git tree unless you pass <code>--allow-dirty</code>. Libraries and scripts have no distributions.</p>

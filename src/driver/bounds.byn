@@ -525,6 +525,81 @@ test "build-key: a project with a module of its own is a hit on the second build
     assert(text == want)
 }
 
+/// Q1322: `<command> <args> p` in `root` with a fake `zig` first on `PATH` that logs its arguments and fails; the log.
+string cpuArgv(string exe, at string root, by in List<string> command, as in List<string> args) uses alloc, console, fs, process {
+    let log = Path.combine(root, "bin1/argv.log")
+    Io.remove(log) catch {}
+    var cmd = boundList([exe])
+    for c in command {
+        cmd.append(c)
+    }
+    for a in args {
+        cmd.append(a)
+    }
+    cmd.append("p")
+    let _ = boundStart(cmd, at: root, as: in keyPath(root, by: "bin1"))
+    return Io.readText(log) catch ""
+}
+
+test "build-key: --cpu reaches the argv of the C compiler through build, run, test and dist (Q1322)" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-cpu")
+    boundSh("mkdir \"$1/bin1\"", at: root)
+    goldenWrite(root, for: "bin1/zig", as: "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/argv.log\"\nexit 1\n")
+    boundSh("chmod +x \"$1/bin1/zig\"", at: root)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    goldenWrite(root, for: "p/src/app/main.test.byn", as: "test \"t\" {\n    assert true\n}\n")
+    var got = List<string>()
+    for command in [boundList(["build"]), boundList(["run"]), boundList(["test"]), boundList(["dist", "--allow-dirty"])] {
+        for cpu in ["native", "baseline"] {
+            let log = cpuArgv(exe, at: root, by: command, as: in boundList(["--cpu", cpu]))
+            got.append($"{command[0]} {cpu} {log.contains($"-mcpu={cpu}")}")
+            let other = cpu == "native" ? "baseline" : "native"
+            got.append($"{command[0]} {cpu} not {other} {!log.contains($"-mcpu={other}")}")
+        }
+    }
+    deleteWorkDir(root)
+    let want = "build native true, build native not baseline true, build baseline true, build baseline not native true, run native true, run native not baseline true, run baseline true, run baseline not native true, test native true, test native not baseline true, test baseline true, test baseline not native true, dist native true, dist native not baseline true, dist baseline true, dist baseline not native true"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: dist records --cpu in BUILDINFO.json and the built line, and the native refusal names its target (Q1322)" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-dist-cpu")
+    keyTools(root, at: exe)
+    let other = targetHost() == "linux-x64" ? "macos-arm64" : "linux-x64"
+    let otherEnum = targetHost() == "linux-x64" ? ".macosArm64" : ".linuxX64"
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    goldenWrite(root, for: "q/package.byn", as: $"Package {{\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n    dist: Dist {{ targets: [{otherEnum}] }},\n}}\n")
+    goldenWrite(root, for: "q/src/app/main.byn", as: "print(\"x\")\n")
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    for cpu in ["native", "baseline"] {
+        let r = boundStart(boundList([exe, "dist", "--allow-dirty", "--force", "--cpu", cpu, "p"]), at: root, as: in env)
+        let info = Io.readText(Path.combine(root, "p/dist/0.1.0/BUILDINFO.json")) catch ""
+        got.append($"{cpu} exit {r.exit} info {info.contains($"\"cpu\": \"{cpu}\",")} line {r.stdout.contains("(safe, cpu native)")}")
+    }
+    let manifest = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "q"]), at: root, as: in env)
+    got.append($"manifest {manifest.exit} {manifest.stderr.contains($"the manifest's dist.targets lists {other}")}")
+    let flag = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "--target", other, "q"]), at: root, as: in env)
+    got.append($"flag {flag.exit} {flag.stderr.contains($"cannot be used with --target {other}")}")
+    deleteWorkDir(root)
+    let want = "native exit 0 info true line true, baseline exit 0 info true line false, manifest 2 true, flag 2 true"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
 test "build-key: a project build or run is remembered in builds/, so `cache stats` counts no script" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")

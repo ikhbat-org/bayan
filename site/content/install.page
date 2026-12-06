@@ -39,7 +39,7 @@ cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstr
 ./a.out --version</code></pre>
 <p>Warnings about the generated C do not stop the build. The result is <code>a.out</code>; copy it onto your <code>PATH</code> as <code>bayan</code>. To rebuild from the Bayan source in <code>src/</code> with that compiler:</p>
 <pre><code>bayan build --mode safe --package src -o tmp/bayan-selfhost src/driver</code></pre>
-<p>That build runs on any CPU of its platform. Add <code>--cpu native</code> to tune it for the machine you build on; the result may then fail with an illegal instruction on another machine.</p>
+<p>That build runs on any CPU of its platform. Add <code>--cpu native</code> to tune it for the machine you build on (with <code>zig cc</code>; other C compilers get no <code>-mcpu</code> flag); the result may then fail with an illegal instruction on another machine.</p>
 
 <h2 id="dist">Release binaries under dist/</h2>
 <p><code>scripts/dist.sh</code> builds the compiler from <code>src/</code>, starting from <code>bootstrap/bayan.c</code>, into <code>dist/</code>: one directory per target and version, plus a per-target <code>latest</code> that every build replaces:</p>
