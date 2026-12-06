@@ -1376,6 +1376,11 @@ struct Gen {
             this.locals[i].name = $"zq{i}zq"
             i += 1
         }
+        i = 0
+        while i < this.tnames.length {
+            this.tnames[i] = $"zt{i}zt"
+            i += 1
+        }
         let text = this.programText()
         var seen = List<i64>()
         var rest = text
@@ -2426,4 +2431,161 @@ test "batch module with --keep calls each kept case" {
     let t = batchText(o, from: 0, until: 3, for: "orig", to: ref map)
     assert t.contains("void main0() {") && !t.contains("void main1() {") && t.contains("void main2() {")
     assert t.endsWith("\nvoid main() {\n    print(\"@case 0\", to: .stderr)\n    main0()\n    print(\"@case 2\", to: .stderr)\n    main2()\n}\n")
+}
+
+/// A fixed task function `scopeA(bool b)`: for xAssign an outer `var o0`, then `scope { [keep filler] t = spawn
+/// work(3); <sink> }`; `opt` types `t` as `Task<i32>?`; `keep` adds `let u = spawn work(4)`, `var kp`, `kp = b ? move u :
+/// null` (filler kind 6) first.
+Gen taskModel(i64 sink, bool opt, bool keep) uses alloc {
+    var g = Gen { rng: Rng { state: 5 } }
+    g.trng = Rng { state: 5 }
+    var f = TFunc { name: "scopeA", start: 0, sink: sink, opt: opt }
+    if sink == xReturn { f.ret = opt ? "Task<i32>?" : "Task<i32>" }
+    if sink == xAssign {
+        f.target = g.tLocal("o", isVar: true)
+        f.tdecl = 0
+        g.tAdd(1, for: $"var %{f.target}%: Task<i32>? = null", by: "-")
+    }
+    f.open = g.tlines.length
+    g.tAdd(1, for: "scope {", by: "}")
+    if keep {
+        let u = g.tLocal("u", isVar: false)
+        let kp = g.tLocal("kp", isVar: true)
+        g.tAdd(2, for: $"let %{u}% = spawn work@(4)", by: "-")
+        g.tAdd(2, for: $"var %{kp}%: Task<i32>? = null", by: "-")
+        f.keep = g.tlines.length
+        g.tAdd(2, for: $"%{kp}% = b ? move %{u}% : null", by: "-")
+        f.kept = kp
+        f.held = u
+    }
+    f.spawn = "spawn work@(3)"
+    f.task = g.tLocal("t", isVar: false)
+    let ty = opt ? ": Task<i32>?" : ""
+    f.decl = g.tlines.length
+    g.tAdd(2, for: $"%k{f.task}% %{f.task}%{ty} = {f.spawn}", by: "-")
+    f.sinkAt = g.tlines.length
+    let lines = g.escapeLines(f, from: $"%{f.task}%", local: true, at: 2)
+    for l in lines { g.tAdd(l.depth, for: l.text, by: "-") }
+    f.sinkLen = lines.length
+    f.len = g.tlines.length
+    g.tfuncs.append(f)
+    return g
+}
+
+/// The first `--tasks` case of seed 1 (of 300) whose text contains `needle`, or "".
+string taskSampleWith(string needle) uses alloc {
+    var k: i64 = 0
+    while k < 300 {
+        let t = genCase(caseSeed(1, for: k), tasks: true)
+        if t.contains(needle) { return t }
+        k += 1
+    }
+    return ""
+}
+
+bool taskEmits(string needle) uses alloc => taskSampleWith(needle).length > 0
+
+/// Task function `scopeA` of `g` after task relation `name`, or "" when it does not apply.
+string relatedTask(ref Gen g, by string name) uses alloc {
+    if !g.relate(name) { return "" }
+    return g.taskText(g.tfuncs[0])
+}
+
+test "tasks: off by default, deterministic, and the old model unchanged" {
+    let plain = genCase(caseSeed(7, for: 3), tasks: false)
+    let tasks = genCase(caseSeed(7, for: 3), tasks: true)
+    assert !plain.contains(" scopeA(bool b)") && tasks.contains(" scopeA(bool b)")
+    assert tasks.startsWith(plain)
+    assert tasks == genCase(caseSeed(7, for: 3), tasks: true)
+}
+
+test "task model prints" {
+    var g = taskModel(xAssign, opt: false, keep: false)
+    let t = g.taskText(g.tfuncs[0])
+    assert t == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1 = spawn work(3)\n        o0 = move t1\n    }\n}\n"
+}
+
+test "task sinks" {
+    assert taskEmits("        return t")
+    assert taskEmits(", 0)\n") && taskEmits(": (Task<i32>, i32)? = null")
+    assert taskEmits("TBox { t: move t")
+    assert taskEmits("return b ? spawn work(1) : spawn work(2)")
+    assert taskEmits("    scope {\n        var o") && taskEmits("        scope {\n")
+    assert taskEmits(".append(move t") && taskEmits(" = List<Task<i32>>()\n")
+    assert taskEmits(".t = move t") && taskEmits(": TBox? = null")
+    assert taskEmits(" fails ChannelError {") && taskEmits(".sender.send(")
+}
+
+test "task fillers" {
+    assert taskEmits(".join()\n        print($\"{v")
+    assert taskEmits(": Task<i32>? = spawn work(") && taskEmits(" is { } x")
+    assert taskEmits("var u") && taskEmits("        for x")
+    assert taskEmits("switch move u") && taskEmits("case null:\n                print(\"none\")")
+    assert taskEmits("            u") && taskEmits(" = null\n")
+    assert taskEmits("        scope {\n            let u")
+    assert taskEmits(" = b ? move u")
+    assert taskEmits(" = spawn bump(ref n") && taskEmits(" = spawn add(ref n")
+}
+
+test "task fixed declarations, only when used" {
+    let t = taskSampleWith("TBox {")
+    assert t.contains("struct TBox {\n    Task<i32>? t\n}\n") || t.contains("struct TBox {")
+    assert taskEmits("i32 work(i32 n) => n")
+    let none = genCase(caseSeed(1, for: 0), tasks: false)
+    assert !none.contains("i32 work(") && !none.contains("struct TBox")
+}
+
+test "relation nullguard" {
+    var g = taskModel(xAssign, opt: true, keep: false)
+    assert relatedTask(ref g, by: "nullguard") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        var t1: Task<i32>? = spawn work(3)\n        if b {\n            t1 = null\n        }\n        o0 = move t1\n    }\n}\n"
+    var h = taskModel(xAssign, opt: false, keep: false)
+    assert !h.relate("nullguard")
+}
+
+test "relation loopwrap" {
+    var g = taskModel(xAssign, opt: false, keep: false)
+    assert relatedTask(ref g, by: "loopwrap") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        for _ in 0..2 {\n            let t1 = spawn work(3)\n            o0 = move t1\n        }\n    }\n}\n"
+    var h = taskModel(xAssign, opt: true, keep: false)
+    assert relatedTask(ref h, by: "loopwrap") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        var t1: Task<i32>? = null\n        for _ in 0..2 {\n            o0 = move t1\n            t1 = spawn work(5)\n        }\n    }\n}\n"
+    var r = taskModel(xReturn, opt: false, keep: false)
+    assert !r.relate("loopwrap")
+}
+
+test "relation rebind" {
+    var g = taskModel(xReturn, opt: false, keep: false)
+    assert relatedTask(ref g, by: "rebind") == "Task<i32> scopeA(bool b) {\n    scope {\n        let t0 = spawn work(3)\n        switch move t0 {\n            case let x1:\n                return x1\n        }\n    }\n}\n"
+    var h = taskModel(xAssign, opt: true, keep: false)
+    assert relatedTask(ref h, by: "rebind") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1: Task<i32>? = spawn work(3)\n        switch move t1 {\n            case { } x2:\n                o0 = move x2\n            case null:\n                print(\"none\")\n        }\n    }\n}\n"
+}
+
+test "relation refnoise" {
+    var g = taskModel(xAssign, opt: false, keep: false)
+    assert relatedTask(ref g, by: "refnoise") == "void scopeA(bool b) {\n    var n2: i64 = 0\n    var o0: Task<i32>? = null\n    scope {\n        let t1 = spawn work(3)\n        peek(ref n2, by: spawn work(7))\n        o0 = move t1\n    }\n}\n"
+}
+
+test "relation chanwrap" {
+    var g = taskModel(xReturn, opt: false, keep: false)
+    assert relatedTask(ref g, by: "chanwrap") == "void scopeA(bool b) fails ChannelError {\n    let e1 = Channel<Task<i32>>.open(capacity: 1)\n    let tx2 = e1.sender.share()\n    scope {\n        let t0 = spawn work(3)\n        try tx2.send(move t0)\n    }\n}\n"
+    var h = taskModel(xAssign, opt: true, keep: false)
+    assert !h.relate("chanwrap")
+}
+
+test "relation panicret" {
+    var g = taskModel(xReturn, opt: false, keep: false)
+    assert relatedTask(ref g, by: "panicret") == "Task<i32> scopeA(bool b) {\n    scope {\n        if b {\n            return panic(\"x\")\n        }\n        let t0 = spawn work(3)\n        return t0\n    }\n}\n"
+    var h = taskModel(xAssign, opt: false, keep: false)
+    assert !h.relate("panicret")
+}
+
+test "relation innerscope" {
+    var g = taskModel(xReturn, opt: false, keep: true)
+    assert relatedTask(ref g, by: "innerscope") == "Task<i32> scopeA(bool b) {\n    scope {\n        let u0 = spawn work(4)\n        var kp1: Task<i32>? = null\n        scope {\n            let w3 = spawn work(6)\n            kp1 = w3.join() > 0 ? move u0 : null\n        }\n        let t2 = spawn work(3)\n        return t2\n    }\n}\n"
+    var h = taskModel(xReturn, opt: false, keep: false)
+    assert !h.relate("innerscope")
+}
+
+test "canonical names cover task locals" {
+    var g = taskModel(xAssign, opt: false, keep: false)
+    g.normalizeNames()
+    assert g.taskText(g.tfuncs[0]) == "void scopeA(bool b) {\n    var v0: Task<i32>? = null\n    scope {\n        let v1 = spawn work(3)\n        v0 = move v1\n    }\n}\n"
 }
