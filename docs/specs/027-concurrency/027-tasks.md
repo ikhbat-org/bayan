@@ -248,13 +248,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   after: T56
 - [x] T64 Dynamic `limit:` trap — files: `tests/cases/run/scope-limit-dynamic-trap.{byn,stdout,stderr,exitcode}`
   (new) — covers: R4 — done when: a runtime `limit:` of 0 traps — after: T63
-- [ ] T65 Cancel cleanups — files: `src/emitter/lctx.byn` (`LCleanup`, line 28), `src/emitter/lowerstmt.byn` (lines
+- [x] T65 Cancel cleanups — files: `src/emitter/lctx.byn` (`LCleanup`, line 28), `src/emitter/lowerstmt.byn` (lines
   113–119) — covers: R6, R8, D3 — done when: cancel runs `defer`, bare `defer failing` and `defer canceling` in reverse
   order and skips `defer failing (e)`; cases T66, T67 pass — after: T61
-- [ ] T66 Defer and catch cases — files: `tests/cases/run/cancel-defer-forms.{byn,stdout}` (new),
+- [x] T66 Defer and catch cases — files: `tests/cases/run/cancel-defer-forms.{byn,stdout}` (new),
   `tests/cases/run/cancel-catch-passes.{byn,stdout}` (new) — covers: R6 — done when: `defer failing (e)` does not run
   and a bare `defer failing` does; `catch value` does not stop the unwind — after: T65
-- [ ] T67 `checkCanceled` and inferred-suspend cases — files: `tests/cases/run/fiber-check-canceled.{byn,stdout}`
+- [x] T67 `checkCanceled` and inferred-suspend cases — files: `tests/cases/run/fiber-check-canceled.{byn,stdout}`
   (new), `tests/cases/run/cancel-inferred-suspend.{byn,stdout}` (new, named here) — covers: R6, R8 — done when: a
   private function whose only suspend point is `Fiber.checkCanceled()` infers `suspend`, unwinds and runs its
   `defer canceling`; `Fiber.isCanceled()` before it returns `true` without unwinding; a private function that
