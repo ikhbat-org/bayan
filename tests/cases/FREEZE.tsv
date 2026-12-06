@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1042
+cases	diag	1043
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14238,6 +14238,7 @@ file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-misma
 file	af65d2aec8ad636aeaab8881b99062ecc58b7b1a	tests/cases/diag/builtin-type-argument.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
+file	79f0999e4388fda43681be8bc23607f32b9895f3	tests/cases/diag/cancel-source-copied.diag
 file	0a9a399f4dbedb76a1d70dd5b4b7dba6f03bb813	tests/cases/diag/cannot-infer-type.diag
 file	8c7b7c2e87ed49d69617e4b8ba76f7a2e9661141	tests/cases/diag/capability-direct-after-indirect/main.diag
 file	8c7b7c2e87ed49d69617e4b8ba76f7a2e9661141	tests/cases/diag/capability-direct-before-indirect/main.diag
