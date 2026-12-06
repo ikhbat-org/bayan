@@ -35,8 +35,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -52,17 +53,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 int64_t byn_main__apply(bynt_fn1_i64_i64 p_f);
 int64_t byn_main__twice(int64_t p_x, bynt_fn1_i64_i64 p_f);
@@ -79,13 +84,13 @@ int64_t byn_main__apply(bynt_fn1_i64_i64 p_f) {
 #line 1 "lambda-capture-copyable.byn"
     return p_f.fn(p_f.env, INT64_C(1));
 }
-#line 83 "main.c"
+#line 88 "main.c"
 
 int64_t byn_main__twice(int64_t p_x, bynt_fn1_i64_i64 p_f) {
 #line 3 "lambda-capture-copyable.byn"
     return p_f.fn(p_f.env, p_f.fn(p_f.env, p_x));
 }
-#line 89 "main.c"
+#line 94 "main.c"
 
 int64_t byn_main__scale(int64_t p_by) {
     int32_t l0_offset = {0};
@@ -103,7 +108,7 @@ int64_t byn_main__scale(int64_t p_by) {
 #line 8 "lambda-capture-copyable.byn"
     return byn_add_i64(t3, byn_main__twice(INT64_C(2), l1_f), byn_file_0, 8);
 }
-#line 107 "main.c"
+#line 112 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_k = {0};
@@ -176,38 +181,38 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 180 "main.c"
+#line 185 "main.c"
 
 int64_t byn_main__scale__lambda1(void* env, int64_t p_x) {
 #line 7 "lambda-capture-copyable.byn"
     return byn_add_i64(byn_mul_i64(p_x, ((bynt_tup2_i64_i32*)env)->item1, byn_file_0, 7), ((int64_t)((bynt_tup2_i64_i32*)env)->item2), byn_file_0, 7);
 }
-#line 186 "main.c"
+#line 191 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 13 "lambda-capture-copyable.byn"
     return p_x;
 }
-#line 193 "main.c"
+#line 198 "main.c"
 
 int64_t byn_main__main__lambda2(void* env, int64_t p_x) {
 #line 16 "lambda-capture-copyable.byn"
     return byn_add_i64(byn_add_i64(p_x, ((int64_t)((bynt_tup2_i32_i32*)env)->item1), byn_file_0, 16), ((int64_t)((bynt_tup2_i32_i32*)env)->item2), byn_file_0, 16);
 }
-#line 199 "main.c"
+#line 204 "main.c"
 
 int64_t byn_main__main__lambda3(void* env, int64_t p_x) {
 #line 20 "lambda-capture-copyable.byn"
     return byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 20);
 }
-#line 205 "main.c"
+#line 210 "main.c"
 
 int64_t byn_main__main__lambda4(void* env, int64_t p_x) {
 #line 21 "lambda-capture-copyable.byn"
     return byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 21);
 }
-#line 211 "main.c"
+#line 216 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

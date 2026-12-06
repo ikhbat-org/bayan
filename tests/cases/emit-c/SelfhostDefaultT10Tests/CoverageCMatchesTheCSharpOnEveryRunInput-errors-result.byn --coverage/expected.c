@@ -13,7 +13,8 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
     } p;
 };
@@ -35,19 +36,23 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("No entry has that key.", 22),
-    BYN_STR("The key was blank.", 18),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("No entry has that key.", 22),
+    BYN_STR("The key was blank.", 18),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 16) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -123,7 +128,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
     }
     return true;
@@ -140,7 +146,7 @@ bynt_res_i64 byn_main__lookup(byn_str p_key) {
 #line 9 "errors-result.byn"
     if (((p_key.len == 0) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
 #line 9 "errors-result.byn"
-        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(14) })});
+        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(20) })});
     }
 #line 10 "errors-result.byn"
     (void)byn_cov[3]++;
@@ -161,7 +167,7 @@ bynt_res_i64 byn_main__lookup(byn_str p_key) {
 #line 13 "errors-result.byn"
     if (true) {
 #line 13 "errors-result.byn"
-        t0 = ((bynt_res_i64){((byn_err){ .code = UINT32_C(13) })});
+        t0 = ((bynt_res_i64){((byn_err){ .code = UINT32_C(19) })});
 #line 13 "errors-result.byn"
         goto switch_end_1;
     }
@@ -171,13 +177,13 @@ switch_end_1:;
 #line 10 "errors-result.byn"
     return t0;
 }
-#line 175 "main.c"
+#line 181 "main.c"
 
 int64_t byn_main__orZero(bynt_res_i64 p_r) {
 #line 17 "errors-result.byn"
     return (((p_r.err.code == 0) ? (byn_cov[4]++, true) : (byn_cov[5]++, false)) ? bynh_value_res_i64(p_r, byn_file_0, 17) : INT64_C(0));
 }
-#line 181 "main.c"
+#line 187 "main.c"
 
 void byn_main__main(void) {
     bynt_res_i64 l0_a = {0};
@@ -239,7 +245,7 @@ void byn_main__main(void) {
 #line 24 "errors-result.byn"
     (void)byn_cov[11]++;
 #line 24 "errors-result.byn"
-    t6 = bynh_eq_err(bynh_error_res_i64(l1_b, byn_file_0, 24), ((byn_err){ .code = UINT32_C(13) }));
+    t6 = bynh_eq_err(bynh_error_res_i64(l1_b, byn_file_0, 24), ((byn_err){ .code = UINT32_C(19) }));
 #line 24 "errors-result.byn"
     {
         uint8_t wb[256];
@@ -287,7 +293,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 291 "main.c"
+#line 297 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
