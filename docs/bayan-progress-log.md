@@ -49,7 +49,7 @@ One entry per working session, added at the end of the session. Entries are kept
   - Binder: `NonNullPath` facts in `Binder.nonNullPaths` replace `nonNullLocals`; reads of a narrowed path become narrow conversions, written in place by `op=`, `++` and `--` and as the declared type by `=`, `??=` and `ref`/`out`. Endings: assignment to the path or a prefix, `ref`/`out` argument, `ref this`/`move this` receiver, `take()`, lambda capture, loop back edge (reads under a narrowing that ends in the body, reported after it). Each later type error carries a note naming the ending. Early-exit narrowing of field paths sits in `narrowPathsAfterExit` (`exitNarrowsFieldPaths`), for the open owner question.
   - Emitter: a narrowed place lowers as an lvalue (`lowerLvalue`, `isLvalueShape`).
   - Self-hosted source: three sites that relied on `var` locals and fields not narrowing now compile under both compilers (`express2.byn` `reportRenamed`, `parser/exprs.byn` catch binding; `t20Unhandled`'s `take()` keeps the optional's method).
-  - Cases: nine `diag/narrowing-*` and `run/narrowing-field-path`; `diag/var-not-narrowed` gains the assignment note. Gaps in Q1320.
+  - Cases: nine `diag/narrowing-*` and `run/narrowing-field-path`; `diag/var-not-narrowed` gains the assignment note. Gaps in Q1323.
 - **2026-12-04 — 027 compiler review fixes (`worker-bare-rv-compiler`).**
   - BYN1085 is withheld (and so not fixed) where a local, parameter or member of `this` named like the import's alias is in scope (`bareAliasShadowed`, `Ctx.bareLintOff`); `bareImportedType` now takes the binder.
   - Single-file `check` reads `imports.qualified` from the nearest `package.byn` through `importsQualifiedNear` (semantics/cli.byn), which `fix` uses too.
