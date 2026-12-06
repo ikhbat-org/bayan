@@ -68,7 +68,10 @@ case "$OUT" in *"[ \"\$(git -C $WT rev-parse HEAD)\" = $WTB0 ] && git -C $WT res
 case "$OUT" in *"reset --hard"*) fail "real run: prints a reset --hard" ;; esac
 [ "$(git -C "$FX/origin.git" for-each-ref)" = "$ORIGIN0" ] || fail "real run: origin changed"
 grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} --force-with-lease=refs/heads/main:[0-9a-f]{40} --force-with-lease=refs/tags/v0.2.0:[0-9a-f]{40} .* dev main refs/tags/v0.2.0$' <<<"$OUT" || fail "real run: no push line: $OUT"
-case "$OUT" in *"option: git push origin --delete feat/wt"*) ;; *) fail "real run: no delete option: $OUT" ;; esac
+grep -qE "^  git -C .* push --force-with-lease=refs/heads/feat/wt:$WTB0 .* refs/heads/feat/wt$" <<<"$OUT" || fail "real run: no feature-branch push line: $OUT"
+grep -qE '^  option: git push origin --delete remote-only   #' <<<"$OUT" || fail "real run: delete option not exactly the merged origin-only branch: $OUT"
+case "$OUT" in *"left out: origin/remote-only exists only on origin and reaches a rewritten commit"*) ;; *) fail "real run: origin-only branch not listed: $OUT" ;; esac
+case "$OUT" in *"origin/side"*) fail "real run: an unchanged branch listed: $OUT" ;; esac
 CMD=$(printf '%s\n' "$OUT" | grep -F "git -C $WT reset" | sed 's/   # .*//')
 printf 'dirty\n' >> "$WT/a.txt"
 (eval "$CMD") >/dev/null 2>&1 || fail "worktree command: failed"
@@ -107,6 +110,21 @@ GIT_ALLOW_PROTECTED=1 run --execute --rewrite-history
 [ "$(git -C "$R" rev-parse refs/remotes/origin/dev)" = "$LATER" ] || fail "mid-run fetch: the fixture hook did not move origin/dev"
 grep -q -- "--force-with-lease=refs/heads/dev:$OD0 " <<<"$OUT" || fail "mid-run fetch: the lease is not the checked value: $OUT"
 rm -f "$FX/hooks/reference-transaction"
+
+# G. a placeholder identity: the rehearsal fails without --map for it, passes with it; --name sets the work dir
+fresh; git -C "$R" checkout -q dev; printf 't\n' > "$R/t.txt"; git -C "$R" add -A
+GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git -C "$R" commit -q -m "test: fixture identity"
+git -C "$R" checkout -q side; S0=$(state)
+run; [ "$RC" -eq 1 ] || fail "t@t unmapped: exit $RC: $OUT"
+case "$OUT" in *"rehearsal failed"*) ;; *) fail "t@t unmapped: $OUT" ;; esac
+run --name t1 --map t@t --map noreply@anthropic.com
+[ "$RC" -eq 0 ] || fail "t@t mapped: exit $RC: $OUT"
+[ -d "$R/tmp/history-rewrite-t1/trial.git" ] || fail "--name: no tmp/history-rewrite-t1"
+git --git-dir="$R/tmp/history-rewrite-t1/trial.git" log --all --format='%ae %ce' | grep -qE 't@t|anthropic' && fail "t@t mapped: an old identity is left in the mirror"
+case "$OUT" in *"push plan (after the real run"*"push --force-with-lease=refs/heads/dev:"*) ;; *) fail "dry run: no push plan: $OUT" ;; esac
+[ "$(state)" = "$S0" ] || fail "--map dry run: the repository changed"
+run --map 'x <y>'; [ "$RC" -eq 2 ] || fail "--map bad email: exit $RC"
+run --name 'A/B'; [ "$RC" -eq 2 ] || fail "--name bad tag: exit $RC"
 
 # C. one flag only: exit 2; an existing backup: exit 1
 fresh; S0=$(state)
