@@ -509,6 +509,7 @@ test "build-key: a project with a module of its own is a hit on the second build
     got.append($"added {keyBuildHit(exe, at: root, by: [], as: in env)}")
     got.append($"mode {keyBuildHit(exe, at: root, by: ["--mode", "fast"], as: in env)}")
     got.append($"target {keyBuildHit(exe, at: root, by: ["--target", other], as: in env)}")
+    got.append($"cpu {keyBuildHit(exe, at: root, by: ["--cpu", "native"], as: in env)}")
     got.append($"cc {keyBuildHit(exe, at: root, by: [], as: in keyPath(root, by: "bin2"))}")
     got.append($"binary {keyBuildHit(Path.combine(root, "bayan2"), at: root, by: [], as: in env)}")
     got.append($"same {keyBuildHit(exe, at: root, by: [], as: in env)}")
@@ -518,7 +519,7 @@ test "build-key: a project with a module of its own is a hit on the second build
     got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
     got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
     deleteWorkDir(root)
-    let want = "first false, second true, edit false, edited true, add false, added true, mode false, target false, cc false, binary false, same true, coverage false, coverage false, warning false, warning false"
+    let want = "first false, second true, edit false, edited true, add false, added true, mode false, target false, cpu false, cc false, binary false, same true, coverage false, coverage false, warning false, warning false"
     let text = t5Join(in got)
     print(text) if text != want
     assert(text == want)
