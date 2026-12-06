@@ -97,6 +97,11 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-01 loop-3 LOW (fix/review-2026-12-01-2): result-record.byn header (:7) still says the part sees env rows "with this process's values", but BAYAN_EXE now goes in absolute; the L071 env test (:676) fails when the runner's BAYAN_EXE is relative.
 - MCP T4 writer LOW (feat/021-t4-mcp round 3): tests/tooling/mcp/bound.sh sends 2,201 requests with no overall timeout; a hung bayan-mcp stalls the release memory gate until the job timeout (fixing task: spec 021 T5 or the next MCP change).
 - MCP T4 gate note (round 4): tests/tooling/mcp/replay.sh pads every workspace path to 400 bytes so check-truncated's 64 KiB cut is path-independent; it exits 2 when the repo's tmp/mcp-replay.XXXXXX path exceeds ~394 bytes. Goes away when Io.run gains a working-directory option (server then passes relative paths).
+- Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): `windowsShaped` (tools/selfhost/result-cache.byn) no longer excuses `a\b` or `\\server\x`, while `inCheckout` refuses `\`; a backslash path from a Windows-hosted tool is reported instead of excused.
+- Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): the RENAME_EXCHANGE swap (tools/selfhost/result-cache.byn ~3235-3320) does not swap `judge.created`, `made` or `createdDirs`, so a file created then exchanged keeps its old created-ness.
+- Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): .github/workflows/result-cache-nightly.yml:387-389 sets `http.extraheader` without a URL scope and writes it to GITHUB_ENV, so later steps send the token to any host.
+- Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): the todo line for the nightly `|| true` is marked fixed by fix/020-t15-verifier, but dev already had `|| true` before that branch.
+- Gate 2026-12-06 note (t15-rvfix; fixing task: 020 nightly follow-up): the non-ASCII `windowsShaped` test (result-cache.byn ~7058) asserts only `UNDECLARED: golden`, not `missing` or the decoded path.
 
 ## Later
 
