@@ -1,5 +1,5 @@
 == x-jump
-BYN2610 9:13 `break` cannot leave a `defer` or `defer failing` body |||
+BYN2610 9:13 `break` cannot leave a `defer`, `defer failing` or `defer canceling` body |||
 BYN2407 16:22 `continue pick` refers to a `switch`, not a loop |||
 BYN2020 19:15 no enclosing loop is labeled `nowhere` |||
 BYN2406 21:5 `continue` outside a loop |||
