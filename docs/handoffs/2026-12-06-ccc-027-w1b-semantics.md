@@ -90,6 +90,16 @@ one, or written up under *Questions* with the conservative option taken.
   suspends (declared or inferred); page `docs/diagnostics/BYN6014.md` (diagdocs.byn not regenerated, Q-W1B-3); case
   `diag/defer-failing-binding-cancel`. Break test: call removed -> case fails.
   Selectors after T42+T161: diag 1039/1039, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453, `src/parser` 68/68.
+- T50 done (a46d9b7f3, 1828f83fa): BYN3004/BYN3002 already carried the help line (T51). New in `region2.byn`:
+  `checkTaskEscape` (T40 Q1 (a)): a task returned is BYN3003, stored in a local declared outside its scope body, a
+  parameter or `this` is BYN3002; `spawnJoinEnd` (Q1 (b)): a spawn's borrows end at `t.join()` when `t` is the `let`
+  the spawn initializes, the join is in a later statement of the same block (expression or `let` statement), and no
+  conditional, `??`, `switch`, lambda, `catch`, block expression or `&&`/`||` encloses it; a spawn inside a loop keeps
+  the scope end. Spawns are also found by their `Task` conversion, since `spawnCalls` (binder2) has only bare and
+  `let` spawns (Q-W1B-5). Case `diag/spawn-borrow-ends-at-join` (new). Break test: escape call removed and join end
+  reverted -> both cases fail.
+- T52 done (same commits): `diag/task-returned-from-scope` (BYN3003 twice, BYN3002 once, a joined task clean).
+  Selectors: diag 1041/1041, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453.
 
 ## Questions
 
@@ -103,3 +113,6 @@ one, or written up under *Questions* with the conservative option taken.
   `docs/diagnostics/*.md` pages; the main session runs `bash scripts/selfhost/gen-driver-files.sh --write` at merge.
 - **Q-W1B-4 (codes).** New codes taken from the ranges on this branch: BYN6014 (T161). Sessions A and C may take the
   same next code; renumber at merge if they collide.
+- **Q-W1B-5 (T50).** `spawnCalls` (binder2.byn, held by A) records only `let x = spawn …` and a bare `spawn`; an
+  assigned (`t = spawn …`) or returned spawn is missing, so the borrow check skipped it. `region2.byn` now also takes a
+  call under a `Task<T>` conversion as a spawn. Binder2 recording every spawn would make the second test redundant.

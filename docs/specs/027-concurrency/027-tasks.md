@@ -202,14 +202,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
   `tests/cases/diag/spawn-ref-moved.{byn,diag}` (new) — covers: R2 — done when: BYN3220 and BYN3006 with the help
   line — after: T48
-- [ ] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
+- [x] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
   `tests/cases/diag/spawn-readonly-borrow-mutated.{byn,diag}` (new) — covers: R2, R3 — done when: BYN3004 and
   BYN3002 carry the concurrency help line; a `Task<T>` stored or returned past its scope reports BYN3002 or BYN3003
   (§9.4 rule 8) — after: T48
 - [x] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
   `tests/cases/diag/spawn-borrows-nested-local.{byn,diag}` (new) — covers: R2 — done when: BYN3004 and BYN3002 with
   the help line — after: T50
-- [ ] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
+- [x] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
   done when: BYN3002 or BYN3003 — after: T50
 - [x] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
   `tests/cases/diag/scope-cancel-definite-assignment.{byn,diag}` (new) — covers: R2, R6b — done when: assignment
