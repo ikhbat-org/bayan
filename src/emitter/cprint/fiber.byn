@@ -328,13 +328,16 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
 
 /// Whether a value of `type` reaches a place the caller can see and the child can write: a mutable `Span<T>` or a
 /// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists, read-only spans, maps, results,
-/// `Owned`, `Untrusted` and struct fields. A kind not listed counts as writable (fail closed).
+/// `Owned`, `Untrusted` and struct fields, and a `Channel<T>` or `Sender<T>`, whose `send` copies the item
+/// shallowly into memory the parent reads (a `Task<T>`'s result is relocated at the join, a `Receiver<T>` only
+/// reads). A kind not listed counts as writable (fail closed).
 bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
     return true if depth > 16
     let i = i64(type & 0xFFFFFFFF)
     var parts = List<Type>()
     switch semantics.kindOf(type) {
-        case .primitive or .enumType or .textView or .range or .nullType or .handle: return false
+        case .primitive or .enumType or .textView or .range or .nullType: return false
+        case .handle: return c.handleTypes[i].kind == .channel || c.handleTypes[i].kind == .sender
         case .span:
             return true if !c.spanTypes[i].readOnly
             return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
