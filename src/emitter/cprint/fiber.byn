@@ -146,8 +146,10 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 }
 
 /// The rest of a child's body after its arguments are in `passed`: calls `fn`, storing its result through `result` (C
-/// text of a pointer, "" to drop it), and returns the status `byn_scope_fn` wants.
+/// text of a pointer, "" to drop it), and returns the status `byn_scope_fn` wants. A child that may run in its own
+/// arena (`t68OwnArena`) does (T68).
 string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result) uses alloc {
+    return t68ArenaBody(ref cc, from: ref c, for: fn, by: ref passed, to: result) if t68OwnArena(ref cc, from: ref c, for: fn)
     let callee = functionName(ref cc, from: ref c, for: fn)
     let returnType = c.functions[fn].returnType
     let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
@@ -171,6 +173,220 @@ string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string
         body.append($"    (void){callee}({t10Join(in passed)});\n    (void)payload;\n")
         body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
     }
+    return body.finish()
+}
+
+// ── T68: child arenas and relocation ──────────────────────────────────────────
+//
+// A child runs `f` with `context.allocator` (`byn_context`) set to an arena of its own, so its temporaries go when it
+// ends. What outlives it is relocated into the allocator it was spawned with (the parent's) before the arena is freed:
+// the result a task keeps, and a failure's payload fields. Relocation is a deep copy of every `string` and `List`
+// buffer the value holds, through structs, tuples, optionals and fixed arrays; its cost is one allocation and copy per
+// string and per list (elements relocated one by one when they hold such buffers), linear in the bytes the value
+// reaches. A value of any other kind (a map, a union, an `Owned`, a function value, a handle, a state type) cannot be
+// relocated, so a child whose result or error payload holds one runs in the parent's allocator, as does a child with
+// a `ref` argument (except a `ref` to a runtime handle) or a mutable `Span<T>`, which could store a buffer it
+// allocated into the parent's memory.
+
+/// 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when `t68Relocate` copies one it holds,
+/// -1 when it cannot be relocated.
+i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return -1 if depth > 16
+    let i = i64(type & 0xFFFFFFFF)
+    var parts = List<Type>()
+    switch semantics.kindOf(type) {
+        case .primitive: return semantics.primKindOf(i) == .string ? 1 : 0
+        case .enumType: return 0
+        case .unitType: return t68Shape(ref c, for: c.units[i].storage, at: depth + 1)
+        case .optional: return t68Shape(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t68Shape(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .list: return t68Shape(ref c, for: c.listTypes[i], at: depth + 1) < 0 ? -1 : 1
+        case .structType:
+            return -1 if c.states.contains(i)
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        default: return -1
+    }
+    var shape: i64 = 0
+    for p in parts {
+        let s = t68Shape(ref c, for: p, at: depth + 1)
+        return -1 if s < 0
+        if s > 0 {
+            shape = 1
+        }
+    }
+    return shape
+}
+
+/// The C expression of `v`, a value of `type` (`t68Shape` not -1), relocated into the allocator `a`.
+string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to string a) uses alloc {
+    return v if t68Shape(ref c, for: type, at: 0) == 0
+    let i = i64(type & 0xFFFFFFFF)
+    let kind = semantics.kindOf(type)
+    return $"byn_str_copy({v}, {a})" if kind == .primitive
+    return t68Relocate(ref cc, from: ref c, for: c.units[i].storage, as: v, to: a) if kind == .unitType
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_reloc_{key(ref c, for: type)}"
+    let proto = $"static {ct} {name}({ct} v, byn_alloc* a)"
+    return $"{name}({v}, {a})" if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append($"{{\n    {ct} r = v;\n")
+    switch kind {
+        case .optional:
+            let inner = c.optionalTypes[i]
+            body.append($"    if (v.has) r.value = {t68Relocate(ref cc, from: ref c, for: inner, as: "v.value", to: "a")};\n")
+        case .array:
+            let element = c.arrayTypes[i].element
+            let one = t68Relocate(ref cc, from: ref c, for: element, as: "v.v[k]", to: "a")
+            body.append($"    for (int64_t k = 0; k < {c.arrayTypes[i].length}; k++) r.v[k] = {one};\n")
+        case .list:
+            let element = c.listTypes[i]
+            let et = cType(ref cc, from: ref c, for: element)
+            body.append("    r.alloc = a;\n    r.cap = v.len;\n    r.ptr = NULL;\n    if (v.len > 0) {\n")
+            body.append($"        r.ptr = ({et}*)byn_copy_bytes(v.ptr, v.len * (int64_t)sizeof({et}), a);\n")
+            if t68Shape(ref c, for: element, at: 0) > 0 {
+                let one = t68Relocate(ref cc, from: ref c, for: element, as: "v.ptr[k]", to: "a")
+                body.append($"        for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+            }
+            body.append("    }\n")
+        case .structType:
+            let fields = t9Copy(c.structs[i].fields)
+            for f in fields {
+                let ft = c.fields[f].type
+                if t68Shape(ref c, for: ft, at: 0) > 0 {
+                    let n = fieldName(c.fields[f].name)
+                    body.append($"    r.{n} = {t68Relocate(ref cc, from: ref c, for: ft, as: $"v.{n}", to: "a")};\n")
+                }
+            }
+        default:
+            var types = List<Type>()
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+            for k in 0..types.length {
+                if t68Shape(ref c, for: types[k], at: 0) > 0 {
+                    let n = $"item{k + 1}"
+                    body.append($"    r.{n} = {t68Relocate(ref cc, from: ref c, for: types[k], as: $"v.{n}", to: "a")};\n")
+                }
+            }
+    }
+    body.append("    return r;\n}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return $"{name}({v}, {a})"
+}
+
+/// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
+/// of its error sets, -1 when one cannot be relocated.
+i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
+    var shape: i64 = 0
+    let sets = t9Copy(c.functions[fn].errorSets)
+    for set in sets {
+        let variants = t9Copy(c.errorSets[set].variants)
+        for v in variants {
+            let fields = t9Copy(c.errorVariants[v].fields)
+            for field in fields {
+                let s = t68Shape(ref c, for: c.locals[field].type, at: 0)
+                return -1 if s < 0
+                if s > 0 {
+                    shape = 1
+                }
+            }
+        }
+    }
+    return shape
+}
+
+/// The statements that relocate the payload of the error `e` that `fn` failed with into `a`.
+string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a) uses alloc {
+    var sb = StrBuf()
+    let sets = t9Copy(c.functions[fn].errorSets)
+    var done = Map<i64, bool>()
+    for set in sets {
+        let variants = t9Copy(c.errorSets[set].variants)
+        for v in variants {
+            let code = c.errorVariants[v].code
+            continue if done.contains(code)
+            done[code] = true
+            let fields = t9Copy(c.errorVariants[v].fields)
+            for field in fields {
+                let ft = c.locals[field].type
+                if t68Shape(ref c, for: ft, at: 0) > 0 {
+                    let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
+                    sb.append($"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n")
+                }
+            }
+        }
+    }
+    return sb.finish()
+}
+
+/// Whether a child running `fn` gets an arena of its own: every argument is by value (or a `ref` to a runtime
+/// handle) and no mutable `Span<T>`, and its result and error payloads can be relocated.
+bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for p in parameters {
+        let type = c.locals[p].type
+        let kind = semantics.kindOf(type)
+        return false if semantics.paramIsByRef(ref c, by: p) && kind != .handle
+        return false if kind == .span && !c.spanTypes[i64(type & 0xFFFFFFFF)].readOnly
+    }
+    let returnType = c.functions[fn].returnType
+    if !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
+        return false if t68Shape(ref c, for: returnType, at: 0) < 0
+    }
+    return !c.functions[fn].hasFails || t68ErrorShape(ref c, for: fn) >= 0
+}
+
+/// `t56RunBody` for a child with its own arena: the call runs with `byn_context` on the arena, then the result kept
+/// through `result` and a failure's payload are relocated into the allocator the child started with, and the arena
+/// is freed.
+string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let returnType = c.functions[fn].returnType
+    let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
+    let keep = value && result != ""
+    var body = StrBuf()
+    body.append("    byn_alloc* parent = byn_context;\n    byn_arena* arena = byn_arena_new();\n")
+    body.append("    byn_context = byn_arena_alloc(arena);\n")
+    let relocated = keep ? t68Relocate(ref cc, from: ref c, for: returnType, as: "r", to: "parent") : ""
+    if value {
+        body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
+    }
+    if c.functions[fn].hasFails {
+        if value {
+            passed.append("&r")
+        }
+        let err = errorCType(ref cc, from: ref c)
+        body.append($"    {err} e = {callee}({t10Join(in passed)});\n    byn_context = parent;\n")
+        body.append("    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n")
+        body.append("    if (e.code == 0) {\n")
+        if keep {
+            body.append($"        *{result} = {relocated};\n")
+        }
+        body.append("        byn_arena_free(arena);\n        return 0;\n    }\n")
+        body.append(t68RelocateError(ref cc, from: ref c, for: fn, to: "parent"))
+        body.append($"    byn_arena_free(arena);\n    {err}* q = malloc(sizeof *q);\n")
+        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
+        return body.finish()
+    }
+    if value {
+        body.append($"    r = {callee}({t10Join(in passed)});\n")
+    } else {
+        body.append($"    {callee}({t10Join(in passed)});\n")
+    }
+    body.append("    byn_context = parent;\n    (void)payload;\n")
+    body.append("    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n")
+    if keep {
+        body.append($"    *{result} = {relocated};\n")
+    } else if value {
+        body.append("    (void)r;\n")
+    }
+    body.append("    byn_arena_free(arena);\n    return 0;\n}\n")
     return body.finish()
 }
 
