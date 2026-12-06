@@ -288,6 +288,7 @@ enum SemaCode {
     countBelowOne // target: 6xxx concurrency
     suspendOnWasm // target: 6xxx concurrency
     workersNotOne // target: 6xxx concurrency
+    deferFailingSkipsCancel // target: 6xxx concurrency
     wrongState
     payloadNotInState
     becomeUndeclared
@@ -586,6 +587,7 @@ string codeText(SemaCode code) => code switch {
     .countBelowOne               => "BYN6011",
     .suspendOnWasm               => "BYN6012",
     .workersNotOne               => "BYN6013",
+    .deferFailingSkipsCancel     => "BYN6014",
     .wrongState                  => "BYN7001",
     .payloadNotInState           => "BYN7002",
     .becomeUndeclared            => "BYN7003",
@@ -884,6 +886,7 @@ string messageFormat(SemaCode code) => code switch {
     .countBelowOne => "`{0}` must be at least 1",
     .suspendOnWasm => "`{0}` suspends, and `wasm32` has no fibers",
     .workersNotOne => "phase 1 runs one worker; write `Io.Evented(workers: 1)`",
+    .deferFailingSkipsCancel => "`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled",
     .wrongState => "`{0}` needs `{1}` to be `.{2}`, but it is `{3}`",
     .payloadNotInState => "`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`",
     .becomeUndeclared => "`become` needs `becomes .{0}` on `{1}`",
@@ -913,7 +916,8 @@ bool isWarning(SemaCode code) => code switch {
         or .numberAgreementOne
         or .countName
         or
-        .doerWithoutVerb or .instrumentChangesThis => true,
+        .doerWithoutVerb or .instrumentChangesThis
+        or .deferFailingSkipsCancel => true,
     _ => false,
 }
 
