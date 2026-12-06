@@ -2500,7 +2500,7 @@ string normalized(string path) uses alloc {
 
 /// The call's first path argument (the one a `-1 ENOENT` names and the read calls observe): its index, with
 /// `dirfdIndex` set to the argument that is the directory fd it is relative to (-1 when it is absolute or against the
-/// working directory); -1 when the call names no path.
+/// working directory); -1 when the call names no path. A call added here needs its follow rule in `followsLast`.
 i64 firstPathIndex(string name, to ref i64 dirfdIndex) {
     dirfdIndex = 0
     if name == "openat" || name == "execveat" || name == "newfstatat" || name == "statx" || name == "faccessat" || name == "faccessat2" || name == "readlinkat" || name == "mkdirat" || name == "unlinkat" || name == "renameat" || name == "renameat2" || name == "linkat" {
@@ -3002,12 +3002,16 @@ bool scratchExcusable(string rel) {
     return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
 }
 
-/// Whether checkout path `rel` starts with a Windows-shaped name (`C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
+/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
 /// to a helper probes it as a relative name off Windows, and an `input` row cannot declare it (`inCheckout` refuses `\`
 /// and `:`, which leave the checkout on Windows). A failed lookup of one the run never makes is excused (020 T13a).
 bool windowsShaped(string rel) uses alloc {
+    let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     for segment in rel.parts(by: "/") {
-        return segment.contains("\\") || segment.contains(":")
+        for letter in letters {
+            return true if segment.startsWith($"{letter}:")
+        }
+        return false
     }
     return false
 }
@@ -3093,7 +3097,8 @@ bool outTestPath(ref TraceJudge judge, at string path) uses alloc {
 
 /// Whether call `name` follows a final symlink in its first path: an open without O_NOFOLLOW (or O_CREAT with
 /// O_EXCL), an exec, a `chdir`, and the stat family and `access` without AT_SYMLINK_NOFOLLOW (`lstat`, `readlink`,
-/// `unlink`, `mkdir`, `rename` and the links act on the link itself).
+/// `unlink`, `mkdir`, `rename` and `link` act on the link itself) and `linkat` with AT_SYMLINK_FOLLOW: only the calls
+/// `firstPathIndex` resolves.
 bool followsLast(string name, by List<string> args) {
     if name == "open" || name == "openat" {
         let flagIndex = name == "openat" ? 2 : 1
@@ -3103,6 +3108,10 @@ bool followsLast(string name, by List<string> args) {
     if name == "stat" || name == "newfstatat" || name == "statx" || name == "access" || name == "faccessat" || name == "faccessat2" {
         for arg in args { return false if arg.contains("AT_SYMLINK_NOFOLLOW") }
         return true
+    }
+    if name == "linkat" {
+        for arg in args { return true if arg.contains("AT_SYMLINK_FOLLOW") }
+        return false
     }
     return name == "execve" || name == "execveat" || name == "chdir"
 }
@@ -3226,7 +3235,32 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let toDirfd = name == "rename" ? -1 : 2
         let moved = tracedPath(args, at: toIndex, by: toDirfd, from: pid, through: judge.top, to: ref state)
         return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
+        // RENAME_EXCHANGE (renameat2's fifth argument) swaps the two names: what stood at `moved` ends at `path`
+        let exchange = name == "renameat2" && path != "" && args.length > 4 && (args[4].contains("RENAME_EXCHANGE") || args[4] == "2")
         if moved != "" {
+            var swappedLinks = List<string>()
+            var swappedTargets = List<string>()
+            var swappedSymlinks = List<string>()
+            var movedOwn = false
+            var movedHasDir = false
+            var movedDir = false
+            var swappedForeign = List<string>()
+            if exchange {
+                for (other, target) in state.links {
+                    if other == moved || within(other, at: moved) {
+                        swappedLinks.append($"{other[moved.length..other.length]}")
+                        swappedTargets.append(target)
+                    }
+                }
+                for (other, _) in judge.symlinks { swappedSymlinks.append($"{other[moved.length..other.length]}") if other == moved || within(other, at: moved) }
+                movedOwn = !judge.foreign.contains(moved) && createdByTree(ref judge, at: moved)
+                movedHasDir = judge.createdDirs.contains(moved)
+                movedDir = movedHasDir && judge.createdDirs[moved]
+                for (other, _) in judge.foreign { swappedForeign.append($"{other[moved.length..other.length]}") if within(other, at: moved) }
+                // what stood inside `moved` leaves it: only `path`'s content is left there (moved in below)
+                for suffix in swappedForeign { let _ = judge.foreign.remove($"{moved}{suffix}") }
+                let _ = judge.createdDirs.remove(moved)
+            }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
             // anything else moved in may hold what the trace never saw written, so it is foreign
@@ -3272,6 +3306,19 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             } else {
                 markForeign(ref judge, at: moved)
             }
+            if exchange {
+                for k in 0..swappedLinks.length { state.links[kept($"{path}{swappedLinks[k]}")] = swappedTargets[k] }
+                for suffix in swappedSymlinks { judge.symlinks[kept($"{path}{suffix}")] = true }
+                judge.created[kept(path)] = true
+                if movedOwn { let _ = judge.foreign.remove(path) } else { markForeign(ref judge, at: path) }
+                // the foreign paths and the directory flag that stood inside `moved` now stand inside `path`
+                var stale = List<string>()
+                for (other, _) in judge.foreign { stale.append(other) if within(other, at: path) }
+                for other in stale { let _ = judge.foreign.remove(other) }
+                for suffix in swappedForeign { markForeign(ref judge, at: $"{path}{suffix}") }
+                if movedHasDir { judge.createdDirs[kept(path)] = movedDir } else { let _ = judge.createdDirs.remove(path) }
+                observed(ref judge, for: "create", at: path, by: true)
+            }
             observed(ref judge, for: "create", at: moved, by: true)
         }
         return
@@ -3301,8 +3348,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             judge.created[kept(link)] = true
             markForeign(ref judge, at: link) if !own
             if hard {
-                let _ = judge.symlinks.remove(link)
-                let _ = state.links.remove(link)
+                // a hard link of a symlink the tree made is that symlink: it keeps the target
+                let held = path != "" ? (state.links.tryGet(at: path) ?? "") : ""
+                if held != "" {
+                    judge.symlinks[kept(link)] = true
+                    state.links[kept(link)] = kept(held)
+                } else {
+                    let _ = judge.symlinks.remove(link)
+                    let _ = state.links.remove(link)
+                }
             } else {
                 judge.symlinks[kept(link)] = true
                 // the target text as written (argument 0 of symlink and symlinkat), resolved by each later walk through it
@@ -6516,6 +6570,15 @@ test "a made directory excuses nothing below a link or a rename into it, nor a f
     assert(l.code == 1)
     // (docs/secret.md, a declared input, since the link's target is read at the call: 020 T13a follow-up V)
     assert(!l.text.contains("secret.md"))
+    // and the read through it is observed as that declared read, not dropped
+    let only = traceFixture("t13a-link-read", as: "mkdir(\"tmp/t13a-fresh\", 0755) = 0\nsymlink(\"../../docs\", \"tmp/t13a-fresh/d\") = 0\nopenat(AT_FDCWD, \"tmp/t13a-fresh/d/secret.md\", O_RDONLY) = 3\n")
+    let lo = verifyAt(only, at: ".")
+    print(lo.text)
+    assert(lo.code == 0)
+    assert(lo.text.contains("verify golden: 1 reads,"))
+    let oe = parseAt(only, at: ".")
+    print(oe.text)
+    assert(oe.text.contains("read docs/secret.md"))
     // `d/../sub/x.txt` is folded as text to this path, so a directory holding a link excuses nothing below it
     assert(l.text.contains("UNDECLARED: golden tmp/t13a-fresh/sub/x.txt"))
     // a tree renamed in keeps its old files
@@ -6952,4 +7015,63 @@ i32 main(ReadOnlySpan<string> argv) {
     for f in failures { print(f) }
     if failures.length > 0 { return 1 }
     return 0
+}
+
+test "a RENAME_EXCHANGE swaps the links of both names; a hard link of a symlink the tree made keeps its target (020 T15, R3)" {
+    let head = "mkdir(\"tmp/t15x\", 0755) = 0\nopenat(AT_FDCWD, \"tmp/t15x/a\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\n"
+    let swap = "renameat2(AT_FDCWD, \"tmp/t15x/a\", AT_FDCWD, \"tmp/t15x/b\", RENAME_EXCHANGE) = 0\nopenat(AT_FDCWD, \"tmp/t15x/a\", O_RDONLY) = 3\n"
+    let declared = traceFixture("t15-exchange-declared", as: $"{head}symlink(\"../../docs/secret.md\", \"tmp/t15x/b\") = 0\n{swap}")
+    let d = verifyAt(declared, at: ".")
+    print(d.text)
+    assert(d.code == 0)
+    assert(d.text.contains("verify golden: 1 reads,"))
+    let de = parseAt(declared, at: ".")
+    print(de.text)
+    assert(de.text.contains("read docs/secret.md"))
+    let undeclared = traceFixture("t15-exchange-undeclared", as: $"{head}symlink(\"../../notes/secret.md\", \"tmp/t15x/b\") = 0\n{swap}")
+    let u = verifyAt(undeclared, at: ".")
+    print(u.text)
+    assert(u.code == 1)
+    assert(u.text.contains("UNDECLARED: golden notes/secret.md read"))
+    // the foreign file that stood in b leaves with b's old content: the file the tree makes there afterwards is its own
+    let swapDirs = "mkdir(\"tmp/t15y\", 0755) = 0\nmkdir(\"tmp/t15y/a\", 0755) = 0\nmkdir(\"tmp/t15y/b\", 0755) = 0\nrename(\"notes/secret.md\", \"tmp/t15y/b/x\") = 0\nrenameat2(AT_FDCWD, \"tmp/t15y/a\", AT_FDCWD, \"tmp/t15y/b\", RENAME_EXCHANGE) = 0\nopenat(AT_FDCWD, \"tmp/t15y/b/x\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15y/b/x\", O_RDONLY) = 3\n"
+    let dirs = traceFixture("t15-exchange-dirs", as: swapDirs)
+    let e = verifyAt(dirs, at: ".")
+    print(e.text)
+    assert(e.code == 0)
+    let hard = traceFixture("t15-hard-symlink", as: "mkdir(\"tmp/t15h\", 0755) = 0\nsymlink(\"../../notes/secret.md\", \"tmp/t15h/s\") = 0\nlink(\"tmp/t15h/s\", \"tmp/t15h/h\") = 0\nopenat(AT_FDCWD, \"tmp/t15h/h\", O_RDONLY) = 3\n")
+    let h = verifyAt(hard, at: ".")
+    print(h.text)
+    assert(h.code == 1)
+    assert(h.text.contains("UNDECLARED: golden notes/secret.md read"))
+}
+
+test "only a drive-shaped first segment is Windows-shaped; linkat follows a symlink only with AT_SYMLINK_FOLLOW (020 T15)" {
+    let colon = traceFixture("t15-colon", as: "stat(\"foo:bar\", 0x7ffd0) = -1 ENOENT (No such file or directory)\n")
+    let c = verifyAt(colon, at: ".")
+    print(c.text)
+    assert(c.code == 1)
+    assert(c.text.contains("UNDECLARED: golden foo:bar missing"))
+    let arabic = traceFixture("t15-arabic", as: "stat(\"\\331\\205\\331\\204/x\", 0x7ffd0) = -1 ENOENT (No such file or directory)\n")
+    let a = verifyAt(arabic, at: ".")
+    print(a.text)
+    assert(a.code == 1)
+    assert(a.text.contains("UNDECLARED: golden"))
+    let quiet = traceFixture("t15-unfiltered", as: "statfs(\"/sys/fs/selinux\", 0x7ffd0) = -1 ENOENT (No such file or directory)\nutimensat(7, \"x\", NULL, 0) = 0\n")
+    let q = verifyAt(quiet, at: ".")
+    print(q.text)
+    assert(!q.text.contains("VOLATILE"))
+    assert(!q.text.contains("UNRESOLVED"))
+    let head = "mkdir(\"tmp/t15l\", 0755) = 0\nsymlink(\"../../notes/secret.md\", \"tmp/t15l/s\") = 0\n"
+    let tail = "openat(AT_FDCWD, \"tmp/t15l/h\", O_RDONLY) = 3\n"
+    let followed = traceFixture("t15-linkat-follow", as: $"{head}linkat(AT_FDCWD, \"tmp/t15l/s\", AT_FDCWD, \"tmp/t15l/h\", AT_SYMLINK_FOLLOW) = 0\n{tail}")
+    let f = verifyAt(followed, at: ".")
+    print(f.text)
+    assert(f.code == 1)
+    assert(f.text.contains("UNDECLARED: golden tmp/t15l/h read"))
+    assert(!f.text.contains("notes/secret.md"))
+    let plain = traceFixture("t15-linkat-plain", as: $"{head}linkat(AT_FDCWD, \"tmp/t15l/s\", AT_FDCWD, \"tmp/t15l/h\", 0) = 0\n{tail}")
+    let p = verifyAt(plain, at: ".")
+    print(p.text)
+    assert(p.text.contains("UNDECLARED: golden notes/secret.md read"))
 }

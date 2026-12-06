@@ -380,10 +380,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ needs.gate.outputs.sha }}
         run: |
+          # the token goes in git's environment (for this and the later steps), never in .git/config or the remote URL; the
+          # checkout is the commit the other jobs tested, and the bar script runs from it
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          { echo GIT_CONFIG_COUNT=1; echo GIT_CONFIG_KEY_0=http.extraheader; echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"; } >> "$GITHUB_ENV"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"
           git init -q .
-          git remote add origin "https://x-access-token:$GH_TOKEN@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY.git"
-          git fetch -q --no-tags origin dev
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags origin "$TESTED"
           git checkout -q --detach FETCH_HEAD
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -67,7 +67,7 @@ git -C "$R" rev-parse -q --verify refs/heads/remote-only >/dev/null && fail "rea
 case "$OUT" in *"[ \"\$(git -C $WT rev-parse HEAD)\" = $WTB0 ] && git -C $WT reset -q --keep "*) ;; *) fail "real run: no worktree command: $OUT" ;; esac
 case "$OUT" in *"reset --hard"*) fail "real run: prints a reset --hard" ;; esac
 [ "$(git -C "$FX/origin.git" for-each-ref)" = "$ORIGIN0" ] || fail "real run: origin changed"
-printf '%s\n' "$OUT" | grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} --force-with-lease=refs/heads/main:[0-9a-f]{40} --force-with-lease=refs/tags/v0.2.0:[0-9a-f]{40} .* dev main refs/tags/v0.2.0$' || fail "real run: no push line: $OUT"
+grep -qE '^  GIT_ALLOW_PROTECTED=1 git -C .* push --force-with-lease=refs/heads/dev:[0-9a-f]{40} --force-with-lease=refs/heads/main:[0-9a-f]{40} --force-with-lease=refs/tags/v0.2.0:[0-9a-f]{40} .* dev main refs/tags/v0.2.0$' <<<"$OUT" || fail "real run: no push line: $OUT"
 case "$OUT" in *"option: git push origin --delete feat/wt"*) ;; *) fail "real run: no delete option: $OUT" ;; esac
 CMD=$(printf '%s\n' "$OUT" | grep -F "git -C $WT reset" | sed 's/   # .*//')
 printf 'dirty\n' >> "$WT/a.txt"
@@ -105,7 +105,7 @@ printf '#!/bin/sh\n[ -e "%s/moved" ] && exit 0\n: > "%s/moved"\ngit update-ref r
 chmod +x "$FX/hooks/reference-transaction"
 GIT_ALLOW_PROTECTED=1 run --execute --rewrite-history
 [ "$(git -C "$R" rev-parse refs/remotes/origin/dev)" = "$LATER" ] || fail "mid-run fetch: the fixture hook did not move origin/dev"
-printf '%s\n' "$OUT" | grep -q -- "--force-with-lease=refs/heads/dev:$OD0 " || fail "mid-run fetch: the lease is not the checked value: $OUT"
+grep -q -- "--force-with-lease=refs/heads/dev:$OD0 " <<<"$OUT" || fail "mid-run fetch: the lease is not the checked value: $OUT"
 rm -f "$FX/hooks/reference-transaction"
 
 # C. one flag only: exit 2; an existing backup: exit 1

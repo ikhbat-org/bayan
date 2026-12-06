@@ -26,14 +26,14 @@ run() { set +e; out="$(bash "$s" "$@" 2>&1)"; rc=$?; set -e; }
 
 run
 [ "$rc" = 0 ] || fail "dry run exit $rc"
-echo "$out" | grep -q '^would remove tmp/route-replay' || fail "scratch not listed"
+grep -q '^would remove tmp/route-replay' <<<"$out" || fail "scratch not listed"
 [ -e tmp/route-replay/p2/a/f ] || fail "dry run deleted the scratch"
-echo "$out" | grep -q '^would: git worktree remove .worktrees/worker-q1190$' || fail "session worktree not listed"
-echo "$out" | grep -q 'worker-q1190-b' && fail "a longer worktree name matched"
+grep -q '^would: git worktree remove .worktrees/worker-q1190$' <<<"$out" || fail "session worktree not listed"
+grep -q 'worker-q1190-b' <<<"$out" && fail "a longer worktree name matched"
 
 (cd tmp/route-replay/p2/a && exec sleep 60) & sp=$!
 sleep 1
-run; [ "$rc" = 0 ] && echo "$out" | grep -q "^refuse: processes are using the replay scratch (pids .*$sp" || { kill "$sp"; fail "cwd gate (dry)"; }
+run; [ "$rc" = 0 ] && grep -q "^refuse: processes are using the replay scratch (pids .*$sp" <<<"$out" || { kill "$sp"; fail "cwd gate (dry)"; }
 run -e --delete-replay-scratch; [ "$rc" = 1 ] && [ -e tmp/route-replay/p2/a/f ] || { kill "$sp"; fail "cwd gate (-e)"; }
 kill "$sp"; wait "$sp" 2>/dev/null || true; sp=''
 
@@ -44,27 +44,27 @@ kill "$sp"; wait "$sp" 2>/dev/null || true; sp=''
 [ "$rc" = 1 ] && [ -e tmp/route-replay/p2/a/f ] || fail "replay-process gate"
 
 PATH=/nonexistent:$(dirname "$(command -v git)"):/bin run -e --delete-replay-scratch
-[ "$rc" = 1 ] && echo "$out" | grep -q '^refuse: lsof is not on PATH' && [ -e tmp/route-replay/p2/a/f ] || fail "lsof missing not refused"
+[ "$rc" = 1 ] && grep -q '^refuse: lsof is not on PATH' <<<"$out" && [ -e tmp/route-replay/p2/a/f ] || fail "lsof missing not refused"
 
 STUB_BACKLOG_FAIL=1 run -e
-[ "$rc" = 1 ] && echo "$out" | grep -q '^failed: merged-worktree-backlog.sh' || fail "backlog failure not reported"
-echo "$out" | grep -q "none of this session" && fail "backlog failure read as nothing to clean"
+[ "$rc" = 1 ] && grep -q '^failed: merged-worktree-backlog.sh' <<<"$out" || fail "backlog failure not reported"
+grep -q "none of this session" <<<"$out" && fail "backlog failure read as nothing to clean"
 
 run -e
-[ "$rc" = 0 ] && echo "$out" | grep -q 'held: deleting it also needs --delete-replay-scratch' && [ -e tmp/route-replay/p2/a/f ] || fail "-e alone deleted or failed"
+[ "$rc" = 0 ] && grep -q 'held: deleting it also needs --delete-replay-scratch' <<<"$out" && [ -e tmp/route-replay/p2/a/f ] || fail "-e alone deleted or failed"
 
 chmod 555 tmp/route-replay/p2/a
 run -e --delete-replay-scratch
 chmod 755 tmp/route-replay/p2/a
-[ "$rc" = 1 ] && echo "$out" | grep -q '^failed: rm -rf tmp/route-replay' || fail "a failed rm exited $rc"
+[ "$rc" = 1 ] && grep -q '^failed: rm -rf tmp/route-replay' <<<"$out" || fail "a failed rm exited $rc"
 
 run -e --delete-replay-scratch
-[ "$rc" = 0 ] && [ ! -e tmp/route-replay ] && echo "$out" | grep -q '^tmp/route-replay gone$' || fail "delete"
+[ "$rc" = 0 ] && [ ! -e tmp/route-replay ] && grep -q '^tmp/route-replay gone$' <<<"$out" || fail "delete"
 run -e --delete-replay-scratch
-[ "$rc" = 0 ] && echo "$out" | grep -q '^skip:  tmp/route-replay no longer exists' || fail "second run after success"
+[ "$rc" = 0 ] && grep -q '^skip:  tmp/route-replay no longer exists' <<<"$out" || fail "second run after success"
 
 git switch -q -c other
-run -e; [ "$rc" = 1 ] && echo "$out" | grep -q '^refuse: check out dev' || fail "branch gate"
+run -e; [ "$rc" = 1 ] && grep -q '^refuse: check out dev' <<<"$out" || fail "branch gate"
 
 cd "$root" && rm -rf "$r"
 echo PASS

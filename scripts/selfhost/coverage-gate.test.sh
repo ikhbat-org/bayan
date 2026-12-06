@@ -20,16 +20,16 @@ printf '{"version": 1, "files": {"%s": [{"span": [1, 3], "lines": [1, 1], "branc
 out=$(bash "$root/scripts/bayan-tool.sh" coverage-gate "$(git rev-parse HEAD)" cov.json fns.json)
 cd "$root"; rm -rf "$r"
 fail() { echo "FAIL: $1"; echo "$out"; exit 1; }
-echo "$out" | grep -qE '^- coverage: missed (line src/a.byn:(7|10)|branch src/a.byn:7:)' && fail "an exempted miss was a FAIL item"
-echo "$out" | grep -q '^- coverage: unknown line src/a.byn:9; ' || fail "an unknown line under a marker was exempted"
-echo "$out" | grep -q '^- coverage: missed line src/a.byn:12; ' || fail "a marker whose Question cites none of its span exempted its line"
-echo "$out" | grep -q '^- coverage: src/a.byn:11 exempts 12-12 for Q903, but Q903 in docs/bayan-questions.md or docs/decisions/2026-11-14-004-answered-questions.md cites no a.byn line' || fail "an uncited marker was not a FAIL item"
-echo "$out" | grep -q '^- coverage: missed line src/a.byn:13; ' || fail "a missed line outside every marker was not a FAIL item"
-echo "$out" | grep -q '^- coverage: src/a.byn:14 exempts through anchor `nope()`, which matches no line of the rest of its function; ' || fail "an anchor matching no line was not a FAIL item naming it"
-echo "$out" | grep -q '^- coverage: src/a.byn:16 exempts through anchor `v()`, which matches lines 17, 18 of the rest of its function; ' || fail "an anchor matching two lines was not a FAIL item naming it"
-echo "$out" | grep -q '^- coverage: src/a.byn:19 pins `through` to a line number; ' || fail "a through-N marker was not a FAIL item"
-echo "$out" | grep -qx 'coverage: src/a.byn: 3 missed lines and branches under coverage-exempt markers' || fail "no count line for the exempted misses"
-echo "$out" | grep -q '^- coverage: missed line .*src/gone.byn:2; ' || fail "a missed line in a source file absent from the work tree was not a FAIL item"
+grep -qE '^- coverage: missed (line src/a.byn:(7|10)|branch src/a.byn:7:)' <<<"$out" && fail "an exempted miss was a FAIL item"
+grep -q '^- coverage: unknown line src/a.byn:9; ' <<<"$out" || fail "an unknown line under a marker was exempted"
+grep -q '^- coverage: missed line src/a.byn:12; ' <<<"$out" || fail "a marker whose Question cites none of its span exempted its line"
+grep -q '^- coverage: src/a.byn:11 exempts 12-12 for Q903, but Q903 in docs/bayan-questions.md or docs/decisions/2026-11-14-004-answered-questions.md cites no a.byn line' <<<"$out" || fail "an uncited marker was not a FAIL item"
+grep -q '^- coverage: missed line src/a.byn:13; ' <<<"$out" || fail "a missed line outside every marker was not a FAIL item"
+grep -q '^- coverage: src/a.byn:14 exempts through anchor `nope()`, which matches no line of the rest of its function; ' <<<"$out" || fail "an anchor matching no line was not a FAIL item naming it"
+grep -q '^- coverage: src/a.byn:16 exempts through anchor `v()`, which matches lines 17, 18 of the rest of its function; ' <<<"$out" || fail "an anchor matching two lines was not a FAIL item naming it"
+grep -q '^- coverage: src/a.byn:19 pins `through` to a line number; ' <<<"$out" || fail "a through-N marker was not a FAIL item"
+grep -qx 'coverage: src/a.byn: 3 missed lines and branches under coverage-exempt markers' <<<"$out" || fail "no count line for the exempted misses"
+grep -q '^- coverage: missed line .*src/gone.byn:2; ' <<<"$out" || fail "a missed line in a source file absent from the work tree was not a FAIL item"
 
 rm -rf "$r" && mkdir -p "$r/src/x" "$r/docs" && cd "$r"
 git init -q -b fixture && git config user.email t@t && git config user.name t && git config core.hooksPath /dev/null
@@ -44,18 +44,18 @@ printf '{"version": 1, "files": {"%s": [{"span": [1, 3], "lines": [1, 1], "branc
 out=$(bash "$root/scripts/bayan-tool.sh" coverage-gate "$(git rev-parse HEAD)" cov.json fns.json docs/tasks.md T2 src)
 bare=$(bash "$root/scripts/bayan-tool.sh" coverage-gate "$(git rev-parse HEAD)" cov.json fns.json)
 cd "$root"; rm -rf "$r"
-echo "$out" | grep -qE '^- coverage: missed (line src/b.byn:7;|branch src/b.byn:7:)' && fail "a miss blocked on an open sibling task was a FAIL item"
-echo "$out" | grep -qx 'coverage: src/b.byn: 2 missed lines and branches under coverage-blocked markers' || fail "no count line for the blocked misses"
-echo "$out" | grep -q '^- coverage: src/b.byn:8 is coverage-blocked on T2 own, the task under guard; ' || fail "a marker naming the guarded task was not a FAIL item"
-echo "$out" | grep -q '^- coverage: missed line src/b.byn:9; ' || fail "a marker naming the guarded task exempted its line"
-echo "$out" | grep -q '^- coverage: src/b.byn:10 is coverage-blocked on T1 done, but T1 is ticked' || fail "a marker naming a ticked task was not a FAIL item"
-echo "$out" | grep -q '^- coverage: missed line src/b.byn:11; ' || fail "a marker naming a ticked task exempted its line"
-echo "$out" | grep -q '^- coverage: src/b.byn:13 has a coverage-blocked marker not of the form' || fail "a malformed marker was not a FAIL item"
-echo "$out" | grep -q '^- coverage: missed line src/b.byn:14; ' || fail "a malformed marker exempted its line"
-echo "$out" | grep -q '^- coverage: src/x/c.byn:2 is coverage-blocked on T2 own, the task under guard; ' || fail "a stale marker in a file outside the report was not a FAIL item"
+grep -qE '^- coverage: missed (line src/b.byn:7;|branch src/b.byn:7:)' <<<"$out" && fail "a miss blocked on an open sibling task was a FAIL item"
+grep -qx 'coverage: src/b.byn: 2 missed lines and branches under coverage-blocked markers' <<<"$out" || fail "no count line for the blocked misses"
+grep -q '^- coverage: src/b.byn:8 is coverage-blocked on T2 own, the task under guard; ' <<<"$out" || fail "a marker naming the guarded task was not a FAIL item"
+grep -q '^- coverage: missed line src/b.byn:9; ' <<<"$out" || fail "a marker naming the guarded task exempted its line"
+grep -q '^- coverage: src/b.byn:10 is coverage-blocked on T1 done, but T1 is ticked' <<<"$out" || fail "a marker naming a ticked task was not a FAIL item"
+grep -q '^- coverage: missed line src/b.byn:11; ' <<<"$out" || fail "a marker naming a ticked task exempted its line"
+grep -q '^- coverage: src/b.byn:13 has a coverage-blocked marker not of the form' <<<"$out" || fail "a malformed marker was not a FAIL item"
+grep -q '^- coverage: missed line src/b.byn:14; ' <<<"$out" || fail "a malformed marker exempted its line"
+grep -q '^- coverage: src/x/c.byn:2 is coverage-blocked on T2 own, the task under guard; ' <<<"$out" || fail "a stale marker in a file outside the report was not a FAIL item"
 out=$bare
-echo "$out" | grep -q '^- coverage: src/b.byn:6 is coverage-blocked on T4 lowerExpr, but the gate was given no tasks file' || fail "a marker without a tasks file was not a FAIL item"
-echo "$out" | grep -q '^- coverage: missed line src/b.byn:7; ' || fail "a marker without a tasks file exempted its line"
+grep -q '^- coverage: src/b.byn:6 is coverage-blocked on T4 lowerExpr, but the gate was given no tasks file' <<<"$out" || fail "a marker without a tasks file was not a FAIL item"
+grep -q '^- coverage: missed line src/b.byn:7; ' <<<"$out" || fail "a marker without a tasks file exempted its line"
 
 # (b) an 011 task editing src/semantics (another row's bydir in specs.tsv): only its changed lines are gated (Q871);
 # (c) its own src/emitter file keeps the touched-function rule
@@ -69,10 +69,10 @@ printf '{"version": 1, "kind": "coverage", "files": [{"path": "%s", "lines": {"c
 printf '{"version": 1, "files": {"%s": [{"span": [1, 4], "lines": [0, 2], "branches": [0, 1]}], "%s": [{"span": [1, 4], "lines": [0, 2], "branches": [0, 0]}]}}\n' "$d" "$e" > fns.json
 out=$(bash "$root/scripts/bayan-tool.sh" coverage-gate "$(git rev-parse HEAD)" cov.json fns.json docs/tasks.md T2 src/emitter)
 cd "$root"; rm -rf "$r"
-echo "$out" | grep -q '^- coverage: missed line src/semantics/d.byn:3; ' || fail "a changed line under another row's bydir was not gated"
-echo "$out" | grep -qE '^- coverage: missed (line src/semantics/d.byn:2;|branch src/semantics/d.byn:2:)' && fail "an unchanged line under another row's bydir was gated"
-echo "$out" | grep -qx 'coverage: src/semantics/d.byn: outside src/emitter, so only its changed lines are gated (Q871)' || fail "no info line for a file under another row's bydir"
-echo "$out" | grep -q '^- coverage: missed line src/emitter/e.byn:3; ' || fail "an unchanged line of a touched function inside <dir> was not gated"
+grep -q '^- coverage: missed line src/semantics/d.byn:3; ' <<<"$out" || fail "a changed line under another row's bydir was not gated"
+grep -qE '^- coverage: missed (line src/semantics/d.byn:2;|branch src/semantics/d.byn:2:)' <<<"$out" && fail "an unchanged line under another row's bydir was gated"
+grep -qx 'coverage: src/semantics/d.byn: outside src/emitter, so only its changed lines are gated (Q871)' <<<"$out" || fail "no info line for a file under another row's bydir"
+grep -q '^- coverage: missed line src/emitter/e.byn:3; ' <<<"$out" || fail "an unchanged line of a touched function inside <dir> was not gated"
 
 # (a) a 010 task (dir src/semantics) editing src/parser, in no row's bydir: the touched-function rule, an unchanged line fails
 rm -rf "$r" && mkdir -p "$r/src/parser" "$r/docs" && cd "$r"
@@ -85,7 +85,7 @@ printf '{"version": 1, "kind": "coverage", "files": [{"path": "%s", "lines": {"c
 printf '{"version": 1, "files": {"%s": [{"span": [1, 4], "lines": [0, 2], "branches": [0, 0]}]}}\n' "$p" > fns.json
 out=$(bash "$root/scripts/bayan-tool.sh" coverage-gate "$(git rev-parse HEAD)" cov.json fns.json docs/tasks.md T2 src/semantics)
 cd "$root"; rm -rf "$r"
-echo "$out" | grep -q '^- coverage: missed line src/parser/p.byn:2; ' || fail "an unchanged line of a touched function in src/parser was not gated for 010"
-echo "$out" | grep -q '^- coverage: missed line src/parser/p.byn:3; ' || fail "a changed line in src/parser was not gated for 010"
-echo "$out" | grep -q 'Q871' && fail "src/parser was called foreign"
+grep -q '^- coverage: missed line src/parser/p.byn:2; ' <<<"$out" || fail "an unchanged line of a touched function in src/parser was not gated for 010"
+grep -q '^- coverage: missed line src/parser/p.byn:3; ' <<<"$out" || fail "a changed line in src/parser was not gated for 010"
+grep -q 'Q871' <<<"$out" && fail "src/parser was called foreign"
 echo PASS
