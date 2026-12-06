@@ -548,13 +548,15 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
 /// Lowerer.cs:248 `Operands`: lowers operands so they are evaluated left to right: when a later operand needs
 /// statements first, or two operands have effects (C leaves their order unspecified), earlier operands are stored in
 /// temporaries. Operand `i` stays addressable when `lvalues[i]` is true (C#'s `lvalues?.Invoke(i) ?? false`; an
-/// empty list is C#'s null). Returns false for C#'s null, with `values` the lowered operands otherwise.
+/// empty list is C#'s null). Returns false for C#'s null, with `values` the lowered operands otherwise. `store`: the
+/// operands of an assignment, whose target is computed at the store (a map slot inserts there).
 bool operands(
     ref Ctx c,
     through ref LCtx l,
     for in List<BExpr> ops,
     as in List<bool> lvalues,
-    to ref List<BExpr> values
+    to ref List<BExpr> values,
+    bool store = false
 ) uses alloc {
     let n = ops.length
     var pres = List<List<BStmt>>()
@@ -587,7 +589,21 @@ bool operands(
     // An operand calling with a local or `this` by `ref`/`out`, as its `ref this` receiver or through a writable `dyn ref`,
     // or a builtin changing one (`m.slot(k)`, `xs.take()`), where a later operand reads it, is stored first, so the read sees
     // the change (L072). An addressable operand keeps its address: its operands are stored first instead (`hoistLvalue`).
+    // An operand reading a local a later operand changes (`o[k]` before `inc(ref k)`) reads it first: a plain value is
+    // stored, else its index and key operands are (`hoistLvalue` with `reads`). Not for an assignment (`store`).
     var movedFirst = List<bool>()
+    var readsWritten = List<bool>()
+    for i in 0..n {
+        var written = false
+        for j in i + 1..n {
+            written = anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(values[j]))
+            for s in pres[j] {
+                written = written || anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(s))
+            }
+            break if written
+        }
+        readsWritten.append(written && !store)
+    }
     for i in 0..n {
         let type = t2Type(in c, through: in l, for: values[i])
         let scalar = plainValue(ref c, for: type, at: 0)
@@ -622,12 +638,13 @@ bool operands(
         return false if isNeverExpr(values[i])
         let lvalue = i < lvalues.length && lvalues[i]
         // coverage-exempt: Q774
-        if (i < barrier && !isTrivial(in c, through: in l, for: values[i]) || movedFirst[i]) && !lvalue
+        let scalar = readsWritten[i] && plainValue(ref c, for: t2Type(in c, through: in l, for: values[i]), at: 0)
+        if (i < barrier && !isTrivial(in c, through: in l, for: values[i]) || movedFirst[i] || scalar) && !lvalue
                 // coverage-exempt: Q1286 a value `isTrivial` passes is never void here (also Q774, the marker above)
                 && !isVoidExpr(values[i]) {
             values[i] = spill(ref c, through: ref l, for: values[i])
-        } else if movedFirst[i] && lvalue {
-            values[i] = hoistLvalue(ref c, through: ref l, for: values[i])
+        } else if movedFirst[i] && lvalue || readsWritten[i] {
+            values[i] = hoistLvalue(ref c, through: ref l, for: values[i], reads: readsWritten[i], slots: !store)
         }
     }
     return true
@@ -635,13 +652,21 @@ bool operands(
 
 /// The lowered place `e` with the operands that compute it (an index, a map key, a receiver that is no place) stored in
 /// temporaries first, so their effects happen before a later operand reads what they change; the place stays addressable.
-BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+/// With `slots`, a map slot, which may insert and rehash, is computed first too, its address in a pointer temporary.
+/// With `reads`, an index or key that is no constant is stored as well, read before a later operand changes it (L072).
+BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
     if ltree.isLowered(e) {
         return e unless ltree.lKindOf(e) == .optionalValue
         let i = ltree.lIndexOf(e)
         let span = l.tree.optionalValues[i].span
         let type = l.tree.optionalValues[i].type
-        let optional = hoistLvalue(ref c, through: ref l, for: l.tree.optionalValues[i].optional)
+        let optional = hoistLvalue(
+            ref c,
+            through: ref l,
+            for: l.tree.optionalValues[i].optional,
+            reads: reads,
+            slots: slots,
+        )
         return ltree.addLOptionalValue(
             ref l.tree,
             from: T4LOptionalValue { span: span, optional: optional, type: type },
@@ -650,7 +675,7 @@ BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .field:
-            let receiver = hoistLvalue(ref c, through: ref l, for: c.bFields[i].receiver)
+            let receiver = hoistLvalue(ref c, through: ref l, for: c.bFields[i].receiver, reads: reads, slots: slots)
             return semantics.addField(
                 ref c,
                 from: BField {
@@ -661,7 +686,13 @@ BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 },
             )
         case .tupleElement:
-            let receiver = hoistLvalue(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+            let receiver = hoistLvalue(
+                ref c,
+                through: ref l,
+                for: c.bTupleElements[i].receiver,
+                reads: reads,
+                slots: slots,
+            )
             return semantics.addTupleElement(
                 ref c,
                 from: BTupleElement {
@@ -672,8 +703,8 @@ BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 },
             )
         case .index:
-            let target = hoistOperand(ref c, through: ref l, for: c.bIndexes[i].target)
-            let index = hoistOperand(ref c, through: ref l, for: c.bIndexes[i].index)
+            let target = hoistOperand(ref c, through: ref l, for: c.bIndexes[i].target, reads: reads, slots: slots)
+            let index = hoistKey(ref c, through: ref l, for: c.bIndexes[i].index, reads: reads, slots: slots)
             return semantics.addIndex(
                 ref c,
                 from: BIndex {
@@ -686,21 +717,42 @@ BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             )
         case .builtinCall:
             return e unless c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
-            let receiver = hoistOperand(ref c, through: ref l, for: c.bBuiltinCalls[i].receiver)
+            let receiver = hoistOperand(
+                ref c,
+                through: ref l,
+                for: c.bBuiltinCalls[i].receiver,
+                reads: reads,
+                slots: slots,
+            )
             var arguments = List<BExpr>()
             for a in t5Arguments(c, for: e) {
-                arguments.append(hoistOperand(ref c, through: ref l, for: a))
+                arguments.append(hoistKey(ref c, through: ref l, for: a, reads: reads, slots: slots))
             }
-            return t5Builtin(ref c, from: e, as: c.bBuiltinCalls[i].member, to: receiver, by: move arguments)
+            let slot = t5Builtin(ref c, from: e, as: c.bBuiltinCalls[i].member, to: receiver, by: move arguments)
+            return slot unless slots
+            let t = newTemp(ref c, through: ref l, for: t2Type(in c, through: in l, for: slot))
+            c.locals[t].modifier = .refKeyword
+            let span = t2Span(in c, through: in l, for: slot)
+            emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: t), as: slot)
+            return localExpr(ref c, at: span, for: t)
         default:
             return e
     }
 }
 
 /// An operand of a place for `hoistLvalue`: a place hoisted in turn, a trivial value as is, else stored in a temporary.
-BExpr hoistOperand(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
-    return hoistLvalue(ref c, through: ref l, for: e) if isLvalue(in c, through: in l, for: e)
+BExpr hoistOperand(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
+    if isLvalue(in c, through: in l, for: e) {
+        return hoistLvalue(ref c, through: ref l, for: e, reads: reads, slots: slots)
+    }
     return e if isTrivial(in c, through: in l, for: e)
+    return spill(ref c, through: ref l, for: e)
+}
+
+/// An index or key for `hoistLvalue`: with `reads`, stored in a temporary unless a constant, else as `hoistOperand`.
+BExpr hoistKey(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
+    return hoistOperand(ref c, through: ref l, for: e, reads: false, slots: slots) unless reads
+    return e if semantics.exprConstant(in c, for: e) is not null
     return spill(ref c, through: ref l, for: e)
 }
 
