@@ -22,12 +22,12 @@ bool t56IsSpawnCall(in Ctx c, through in LCtx l, for BExpr e) {
     return c.spawnCalls.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: e).start))
 }
 
-/// Whether the conversion `e` is a kept task: a `.identity` conversion of a call to `Task<T>`.
+/// Whether the conversion `e` is a kept task: a `.identity` conversion of a spawned call to `Task<T>`.
 bool t56IsTaskSpawn(in Ctx c, through in LCtx l, for BExpr e) {
     let i = i64(e & 0xFFFFFFFF)
     let operand = c.bConversions[i].operand
     let type = c.bConversions[i].type
-    return false if ltree.isLowered(operand) || semantics.boundKind(operand) != .call
+    return false if !t56IsSpawnCall(in c, through: in l, for: operand)
     return semantics.kindOf(type) == .handle && c.handleTypes[i64(type & 0xFFFFFFFF)].kind == .task
 }
 

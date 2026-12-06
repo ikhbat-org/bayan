@@ -22,6 +22,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
         case .scopeOpen:
             line(ref sb, by: in f, for: $"byn_scope {scope};")
             if n.tasks {
+                f.slotTasks[n.slot] = true
                 line(ref sb, by: in f, for: $"byn_task* {scope}_tasks = NULL;")
             }
             if n.value == -1 {
@@ -59,7 +60,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                     line(ref sb, by: in f, for: $"{drop}(&{scope});")
                 }
             }
-            if t56SlotHasTasks(t, at: n.slot) {
+            if f.slotTasks.contains(n.slot) {
                 line(ref sb, by: in f, for: $"byn_task_free_all(&{scope}_tasks);")
             }
         case .spawn:
@@ -185,8 +186,8 @@ string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string
 // string and per list (elements relocated one by one when they hold such buffers), linear in the bytes the value
 // reaches. A value of any other kind (a map, a union, an `Owned`, a function value, a handle, a state type) cannot be
 // relocated, so a child whose result or error payload holds one runs in the parent's allocator, as does a child with
-// a `ref` argument (except a `ref` to a runtime handle) or a mutable `Span<T>`, which could store a buffer it
-// allocated into the parent's memory.
+// a `ref` argument (except a `ref` to a runtime handle) or an argument that reaches a mutable `Span<T>` or a writable
+// `dyn ref I`, which could store a buffer it allocated into the parent's memory.
 
 /// 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when `t68Relocate` copies one it holds,
 /// -1 when it cannot be relocated.
@@ -325,15 +326,45 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
     return sb.finish()
 }
 
+/// Whether a value of `type` reaches a place the caller can see and the child can write: a mutable `Span<T>` or a
+/// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists and struct fields.
+bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return true if depth > 16
+    let i = i64(type & 0xFFFFFFFF)
+    var parts = List<Type>()
+    switch semantics.kindOf(type) {
+        case .span: return !c.spanTypes[i].readOnly
+        case .dynRef: return !c.dynRefTypes[i].readOnly
+        case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
+        case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .list: return t68Writable(ref c, for: c.listTypes[i], at: depth + 1)
+        case .structType:
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        default: return false
+    }
+    for p in parts {
+        return true if t68Writable(ref c, for: p, at: depth + 1)
+    }
+    return false
+}
+
 /// Whether a child running `fn` gets an arena of its own: every argument is by value (or a `ref` to a runtime
-/// handle) and no mutable `Span<T>`, and its result and error payloads can be relocated.
+/// handle) and reaches no mutable `Span<T>` or writable `dyn ref I` (`t68Writable`), and its result and error payloads
+/// can be relocated.
 bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for p in parameters {
         let type = c.locals[p].type
         let kind = semantics.kindOf(type)
         return false if semantics.paramIsByRef(ref c, by: p) && kind != .handle
-        return false if kind == .span && !c.spanTypes[i64(type & 0xFFFFFFFF)].readOnly
+        return false if t68Writable(ref c, for: type, at: 0)
     }
     let returnType = c.functions[fn].returnType
     if !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
@@ -390,14 +421,6 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
     return body.finish()
 }
 
-/// Whether scope `slot` of the function keeps tasks (its `scopeOpen` is marked).
-bool t56SlotHasTasks(ltree.LTree t, at i64 slot) {
-    for n in t.fibers {
-        return n.tasks if n.op == .scopeOpen && n.slot == slot
-    }
-    return false
-}
-
 /// `bynh_taskof_<T>`: a task's `byn_task` and its result of type `type` (just the `byn_task` for `void`); the name.
 string t56TaskOf(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     return "byn_task" if semantics.isVoid(type) || semantics.isNever(type)
@@ -449,8 +472,8 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 }
 
 /// `task.join()` of a `Task<T>` with `T` = `type` (`failing`: the join can fail, so it returns the error and writes the
-/// result through `out`); the helper's name. A collected failure's payload becomes the error; a cancel returns a zero
-/// value, and the cancel point after the call unwinds.
+/// result through `out`); the helper's name. A collected failure's payload becomes the error; a cancel, or a task a
+/// pending cancel never started (a NULL handle), returns a zero value, and the cancel point after the call unwinds.
 string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing) uses alloc {
     let head = t56TaskOf(ref cc, from: ref c, for: type)
     let value = head != "byn_task"
@@ -463,8 +486,8 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         let name = $"bynh_join_{suffix}_e"
         let outParam = value ? $", {ctype}* out" : ""
         var body = StrBuf()
-        body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    uint32_t st = byn_task_join({task});\n")
-        body.append("    if (st == BYN_STATUS_CANCELED) return e;\n")
+        body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) return e;\n")
+        body.append($"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) return e;\n")
         if value {
             body.append("    if (st == 0 && out) *out = k->r;\n")
         }
@@ -477,9 +500,9 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     var body = StrBuf()
     body.append($"{{\n    {head}* k = p;\n")
     if value {
-        body.append($"    {ctype} r = {{0}};\n    if (byn_task_join({task}) == 0) r = k->r;\n    byn_task_release({task});\n    return r;\n}}\n")
+        body.append($"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = k->r;\n    byn_task_release({task});\n    return r;\n}}\n")
     } else {
-        body.append($"    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
+        body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
     }
     return helper(ref cc, for: name, from: $"static {ctype} {name}(void* p)", as: body.finish())
 }

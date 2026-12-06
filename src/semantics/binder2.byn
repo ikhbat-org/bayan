@@ -908,14 +908,6 @@ BStmt bindLabeled(ref Binder b, through ref Ctx c, for in parser.LabeledStmt l) 
 }
 
 BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) {
-    switch d.init {
-        case .spawnExpr(let sp):
-            switch sp.value.operand {
-                case .callExpr(let call): c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
-                default: {}
-            }
-        default: {}
-    }
     var declared: Type = -1
     switch d.type {
         case .none:
@@ -1309,7 +1301,6 @@ BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e
         case .spawnExpr(let sp):
             switch sp.value.operand {
                 case .callExpr(let call):
-                    c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
                     let saved = b.handled
                     b.handled = call.value.span
                     let bound = bindStatementExpression(ref b, through: ref c, for: in e)
