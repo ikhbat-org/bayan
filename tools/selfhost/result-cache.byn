@@ -41,8 +41,8 @@
 // Admission and barring (T8, R10, R11): `<store>/v1/state.json` (staged in v1/tmp under a name of the process's own,
 // renamed in) has one line per (part, key), at most 8 a part: the key's pass count, `failed` when a run of it had
 // another outcome, and its entry id; a barred part has instead one bar line with reason and date. A stored pass of a key
-// adds one to that key's count, and a sound entry of the current key hits only at 3 or more passes of it, else
-// `miss <part>: not admitted (<n> of 3 passes)`. A ninth key drops the least recently used one (its entry's mtime, the
+// adds one to that key's count, and a sound entry of the current key hits only at 1 or more passes of it, else
+// `miss <part>: not admitted (<n> of 1 passes)`. A ninth key drops the least recently used one (its entry's mtime, the
 // entries' use; a key whose entry is gone first) with its entry. A non-pass sets its key's `failed`; a non-pass of a key
 // with a pass, or a pass of a key with `failed`, bars the part (`outcome differs for the same key`) and deletes its
 // entries; a barred part never hits and is never stored until `admit <part> [root]` drops its state lines. A `never` or
@@ -123,7 +123,7 @@ const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
 /// The lists rows that bar a part on lookup and store (R11).
 const barKinds: string[2] = ["never", "bar"]
 /// Passes with one key before a part is admitted (R10).
-const admitPasses: i64 = 3
+const admitPasses: i64 = 1
 /// Entries kept per part, least recently used out first (R22, plan Data / interfaces, Store layout).
 const partEntries: i64 = 8
 /// The size cap when `BAYAN_RESULT_CACHE_MAX_MB` is unset (R22).
@@ -2266,8 +2266,8 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
     return 0
 }
 
-/// `admit <part> [root]` (R10, R11): clears the part's state lines, its bar and its pass counts, so its next three
-/// passes of a key admit it again, under `<dir>/v1/state.lock`. A `never` or `bar` row is not cleared: it is
+/// `admit <part> [root]` (R10, R11): clears the part's state lines, its bar and its pass counts, so its next
+/// `admitPasses` passes of a key admit it again, under `<dir>/v1/state.lock`. A `never` or `bar` row is not cleared: it is
 /// human-kept and bars on every lookup and store.
 i32 admitPart(string part, at string root, as string dir, to ref List<string> lines) uses alloc, clock, fs, process, random {
     unless safePart(part) {
@@ -4448,7 +4448,7 @@ string storedId(string line) uses alloc {
     return $"{line[14..78]}"
 }
 
-/// Stores the pass of `part` from `units` three times (R10), so a lookup of the same key hits; the id of the last
+/// Stores the pass of `part` from `units` `admitPasses` times (R10), so a lookup of the same key hits; the id of the last
 /// `stored golden <id>` line.
 string admitted(string part, from string units, at string root, by string exe, as string dir) uses alloc, clock, env, fs, process, random {
     var lines = List<string>()
@@ -4493,7 +4493,7 @@ test "store: a pass is one entry under the part and lookup hits it" {
     for b in raw[at + mark.length..at + mark.length + 64].bytes {
         assert((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))
     }
-    // the hit needs three passes (R10)
+    // the hit needs one pass (R10)
     assert(admitted("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store) == id)
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
@@ -5288,7 +5288,7 @@ test "the cache never selects: a part the selection map does not name is still l
     assert(row != "")
     let lists = Path.combine(root, listsFile)
     Io.writeFile(lists, $"{read(lists)}{row}\n".bytes) catch { assert false }
-    // (a) a miss, three stores and a hit, the same answers for the unmapped bayan as for the mapped golden
+    // (a) a miss, `admitPasses` stores and a hit, the same answers for the unmapped bayan as for the mapped golden
     var answers = List<string>()
     let parts: List<string> = ["golden", "bayan"]
     for part in parts {
@@ -5363,22 +5363,16 @@ Time stamp(i64 hours) {
     return Time.fromNanos((1609459200 + hours * 3600) * 1000000000)
 }
 
-test "admission: three passes of one key admit, two do not, and a new key starts again (R10)" {
+test "admission: one pass of a key admits, and a new key starts again (R10)" {
     let shared = keyShared("t8-shared-admit")
     let fix = t7Fixture("t8-admit", at: shared, as: "golden\tpass\t3\t4\n")
     let units = Path.combine(fix.repo, "units.tsv")
-    var id = ""
-    for n in 1..3 {
-        var lines = List<string>()
-        assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-        id = storedId(lines[0])
-        lines = List<string>()
-        assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-        for line in lines { print(line) }
-        assert(lines.length == 1 && lines[0] == $"miss golden: not admitted ({n} of 3 passes)")
-    }
     var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: no entry")
+    lines = List<string>()
     assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
@@ -5386,7 +5380,7 @@ test "admission: three passes of one key admit, two do not, and a new key starts
     let state = read(Path.combine(Path.combine(fix.store, "v1"), "state.json"))
     print(state)
     assert(state.startsWith("{\"version\":1,\"parts\":[\n{\"part\":\"golden\",\"key\":\""))
-    assert(state.endsWith("\",\"passes\":3,\"barred\":false,\"reason\":\"\",\"date\":\"\"}\n]}\n"))
+    assert(state.endsWith("\",\"passes\":1,\"barred\":false,\"reason\":\"\",\"date\":\"\"}\n]}\n"))
     // a hit is a use: it sets the entry's mtime to now
     let path = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
     Fs.setModified(path, to: stamp(0)) catch { panic("stamp") }
@@ -5394,13 +5388,37 @@ test "admission: three passes of one key admit, two do not, and a new key starts
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines[0] == $"hit golden {id}")
     assert((Fs.modified(path) catch stamp(0)).nanos > stamp(24 * 365).nanos)
-    // a pass of another key starts the count again
+    // another key has its own count: no entry, no hit, until it has its own pass
     write(fix.repo, for: "tools/extra/a.txt", as: "changed\n")
     lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0].startsWith("miss golden"))
+    lines = List<string>()
     assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let other = storedId(lines[0])
+    assert(other != id)
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    assert(lines.length == 1 && lines[0] == "miss golden: not admitted (1 of 3 passes)")
+    assert(lines.length == 1 && lines[0] == $"hit golden {other}")
+}
+
+test "admission: a hit after one pass, a later differing outcome with the same key bars the unit (R10)" {
+    let shared = keyShared("t8-shared-one")
+    let fix = t7Fixture("t8-one", at: shared, as: "golden\tpass\t3\t4\n")
+    write(fix.repo, for: "units-fail.tsv", as: "golden\tfail\t3\t4\n")
+    let units = Path.combine(fix.repo, "units.tsv")
+    let failed = Path.combine(fix.repo, "units-fail.tsv")
+    var lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    let id = storedId(lines[0])
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+    lines = List<string>()
+    assert(storePart("golden", from: failed, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == "miss golden: barred: outcome differs for the same key")
 }
 
 test "barring: another outcome for the same key bars the part; a later pass does not unbar it, admit does (R10, R11)" {
@@ -5437,7 +5455,7 @@ test "barring: another outcome for the same key bars the part; a later pass does
     assert(lines[0].startsWith("stored golden "))
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    assert(lines.length == 1 && lines[0] == "miss golden: not admitted (1 of 3 passes)")
+    assert(lines.length == 1 && lines[0].startsWith("hit golden "))
     // a failure of another key bars nothing
     write(fix.repo, for: "tools/extra/a.txt", as: "changed\n")
     lines = List<string>()
@@ -5515,7 +5533,7 @@ test "L067: invariant: after a seeded sequence of store, lookup, admit, evict an
     let failed = Path.combine(fix.repo, "units-fail.tsv")
     barByOutcome("parity", from: units, as: failed, at: fix)
     let ops: List<string> = ["store", "lookup", "admit", "evict", "clean"]
-    // seed 19's 30 steps store every part, the control three times, admit parity and clean the store
+    // seed 19's 30 steps store every part, the control `admitPasses` times, admit parity and clean the store
     var seed: i64 = 19
     for step in 0..30 {
         seed = (seed * 1103515245 + 12345) % 2147483648
@@ -5555,7 +5573,7 @@ test "L067: invariant: after a seeded sequence of store, lookup, admit, evict an
             assert(got == want)
         }
     }
-    // the control is not barred: three passes hit
+    // the control is not barred: its pass hits
     var lines = List<string>()
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
     for i in 0..admitPasses {
@@ -5722,13 +5740,13 @@ test "stats prints one line per part and a total; clean empties v1 and refuses a
     assert(statsStore(fix.repo, as: fix.store, to: ref lines) == 0)
     for line in lines { print(line) }
     assert(lines.length == 7)
-    assert(lines[0] == $"golden: 1 entries, {g} bytes, admitted (3 passes)")
-    assert(lines[1] == $"bayan: 1 entries, {b} bytes, not admitted (1 of 3 passes)")
-    assert(lines[2] == "parity: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
+    assert(lines[0] == $"golden: 1 entries, {g} bytes, admitted (1 passes)")
+    assert(lines[1] == $"bayan: 1 entries, {b} bytes, admitted (1 passes)")
+    assert(lines[2] == "parity: 0 entries, 0 bytes, not admitted (0 of 1 passes)")
     assert(lines[3] == "scripts: 0 entries, 0 bytes, barred: never row: reads the clock")
-    assert(lines[4] == "repo: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
-    assert(lines[5] == "runtime: 0 entries, 0 bytes, not admitted (0 of 3 passes)")
-    assert(lines[6] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 1 admitted, 1 barred")
+    assert(lines[4] == "repo: 0 entries, 0 bytes, not admitted (0 of 1 passes)")
+    assert(lines[5] == "runtime: 0 entries, 0 bytes, not admitted (0 of 1 passes)")
+    assert(lines[6] == $"store {v1}: 2 parts, 2 entries, {g + b} bytes, 2 admitted, 1 barred")
     // clean empties v1 and says what it removed
     lines = List<string>()
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 0)
@@ -5788,7 +5806,7 @@ test "admission counts per key: a pass of another key keeps the first one hittin
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     for line in lines { print(line) }
     assert(lines.length == 1 && lines[0] == $"hit golden {a}")
-    // A, B, A, B, A, B: three passes of each key admit both
+    // A, B, A, B, A, B: one pass of each key admits both
     let alt = t7Fixture("t8-keys-alt", at: shared, as: "golden\tpass\t3\t4\n")
     let altUnits = Path.combine(alt.repo, "units.tsv")
     var ids = List<string>()
