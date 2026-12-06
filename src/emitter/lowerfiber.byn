@@ -22,6 +22,15 @@ bool t56IsSpawnCall(in Ctx c, through in LCtx l, for BExpr e) {
     return c.spawnCalls.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: e).start))
 }
 
+/// Whether the conversion `e` is a kept task: a `.identity` conversion of a call to `Task<T>`.
+bool t56IsTaskSpawn(in Ctx c, through in LCtx l, for BExpr e) {
+    let i = i64(e & 0xFFFFFFFF)
+    let operand = c.bConversions[i].operand
+    let type = c.bConversions[i].type
+    return false if ltree.isLowered(operand) || semantics.boundKind(operand) != .call
+    return semantics.kindOf(type) == .handle && c.handleTypes[i64(type & 0xFFFFFFFF)].kind == .task
+}
+
 /// Whether block `s` is the body of a `scope`, in the function being lowered.
 bool t56IsScopeBody(in Ctx c, through in LCtx l, for BStmt s) {
     return false if c.scopeBodies.length == 0

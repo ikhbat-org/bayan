@@ -119,6 +119,11 @@ public string key(ref Ctx c, for Type t) uses alloc {
         case .textView: return "textview"
         case .list: return $"list_{key(ref c, for: c.listTypes[i])}"
         case .owned: return $"own_{key(ref c, for: c.ownedTypes[i])}"
+        // Spec 027 T63: a `Task<T>` (`void*`) in a list or another generic type; other handles have no key yet.
+        case .handle:
+            return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task
+            // coverage-exempt: Q1286 `default: panic`
+            panic($"no C type for {semantics.typeDisplay(ref c, by: t)}")
         case .untrusted: return key(ref c, for: c.untrustedTypes[i])
         case .state: return key(ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .map: return $"map_{key(ref c, for: c.mapTypes[i].key)}_{key(ref c, for: c.mapTypes[i].value)}"
