@@ -180,6 +180,7 @@ void analyzeEffects(ref Ctx c) {
                 }
                 var sources = List<string>()
                 var direct = false
+                var useSpan = nodeSpan(in c, for: node)
                 if kind == .interpolated {
                     if !listContains(in sinks, by: node) {
                         sources.append("alloc")
@@ -221,6 +222,11 @@ void analyzeEffects(ref Ctx c) {
                         sources.append("alloc")
                         direct = true
                     }
+                } else if kind == .block && t42IsScopeBody(ref c, for: fn, by: node) {
+                    // A `scope` waits for its children (spec 027 R8b); at its body's opening brace.
+                    sources.append("suspend")
+                    direct = true
+                    useSpan = TextSpan { start: useSpan.start, length: 1 }
                 } else if kind == .forStmt {
                     sources = t23ForEffects(ref c, by: in e, for: i)
                 } else if kind == .localDecl {
@@ -236,11 +242,11 @@ void analyzeEffects(ref Ctx c) {
                     let at = t23UseIndex(e.used[k], by: effect)
                     if at >= 0 {
                         continue if !direct || e.used[k][at].direct
-                        e.used[k][at] = T23Use { effect: effect, span: nodeSpan(in c, for: node), direct: true }
+                        e.used[k][at] = T23Use { effect: effect, span: useSpan, direct: true }
                         changed = true
                         continue
                     }
-                    e.used[k].append(T23Use { effect: effect, span: nodeSpan(in c, for: node), direct: direct })
+                    e.used[k].append(T23Use { effect: effect, span: useSpan, direct: direct })
                     changed = true
                 }
             }
@@ -442,6 +448,7 @@ void analyzeEffects(ref Ctx c) {
         let fn = functions[k]
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
         t102EventedWorkers(ref c, for: fn)
+        t161DeferFailingBinding(ref c, for: fn)
         if wasm {
             t128SuspendOnWasm(ref c, by: e, for: k)
         }
@@ -468,6 +475,33 @@ void t102EventedWorkers(ref Ctx c, for FuncId fn) {
             )
         }
     }
+}
+
+/// Spec 027 R6, T161 (owner, 2026-12-04, L19): in a function that suspends, declared or inferred, `defer failing (e)`
+/// runs on failure only, never on cancellation; a warning at `e` says so and points to the bare `defer failing`.
+void t161DeferFailingBinding(ref Ctx c, for FuncId fn) {
+    return if fn >= c.usesSuspend.length || !c.usesSuspend[fn]
+    for node in descendants(in c, for: c.functions[fn].body) {
+        continue if boundKind(node) != .errdeferStmt
+        let i = boundIndex(node)
+        let err = c.bErrdefers[i].error
+        continue if err == -1 || c.cancelErrdefers.contains(i)
+        report(
+            ref c,
+            for: .deferFailingSkipsCancel,
+            from: c.functions[fn].file,
+            at: c.locals[err].span,
+            by: (c.locals[err].name, c.functions[fn].name, "", "", ""),
+            label: "not on cancellation",
+            help: "write a bare `defer failing` to run it on failure and on cancellation",
+        )
+    }
+}
+
+/// Spec 027 R8b: whether `node`, a block of `fn`'s body, is the body of a `scope` statement (binder2 records each in `scopeBodies`).
+bool t42IsScopeBody(ref Ctx c, for FuncId fn, by BNode node) {
+    let at = nodeSpan(in c, for: node)
+    return c.scopeBodies.contains(declKey(c.functions[fn].file, at: at.start))
 }
 
 /// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012, at its first suspending use or,
@@ -949,6 +983,8 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["console", "suspend", "alloc"] if f == .ioStdinReadLine
     return ["process", "suspend", "alloc"] if f == .childReaderReadLine
     return ["process", "suspend"] if f is .childWait or .childStdinWrite
+    // Taking a stream or closing stdin parks nothing (R10: reads and writes are the suspend points), but it is a child operation.
+    return ["process"] if f is .childTakeStdin or .childTakeStdout or .childTakeStderr or .childStdinClose
     return ["suspend", "alloc"] if f == .senderSend
     return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
