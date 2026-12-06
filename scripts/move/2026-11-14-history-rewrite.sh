@@ -255,15 +255,17 @@ push_plan() {
     REFS="$REFS $r"; LEASES="$LEASES --force-with-lease=$r:$o"
   done < <(git -C "$CLONE" for-each-ref --format='%(refname) %(objectname)' refs/tags)
   say "  GIT_ALLOW_PROTECTED=1 git -C $CLONE push$LEASES $ORIGIN$REFS"
-  # origin branches: pushed when the local branch was rewritten and equals the origin value; else listed
+  # origin branches: pushed when the local branch was rewritten and equals the origin value or is ahead of it (the
+  # push then carries the unpushed commits too); a branch whose origin has commits the local lacks is listed
   while read -r b s; do
     case "$b" in HEAD|dev|main) continue ;; esac
     o=$(awk -v r="refs/heads/$b" '$1 == r { print $2 }' "$OLDREFS")
     n=$(git -C "$CLONE" rev-parse -q --verify "refs/heads/$b" 2>/dev/null || true)
     if [ -n "$o" ]; then
       [ -n "$n" ] && [ "$n" != "$o" ] || continue
-      if [ "$o" = "$s" ]; then FREFS="$FREFS refs/heads/$b"; FLEASES="$FLEASES --force-with-lease=refs/heads/$b:$s"
-      else say "  left out: origin/$b ($s) differs from the local $b ($o); not pushed"; fi
+      if [ "$o" = "$s" ] || git merge-base --is-ancestor "$s" "$o" 2>/dev/null; then
+        FREFS="$FREFS refs/heads/$b"; FLEASES="$FLEASES --force-with-lease=refs/heads/$b:$s"
+      else say "  left out: origin/$b ($s) has commits the local $b ($o) lacks; not pushed"; fi
     elif git rev-list "$s" | grep -qFxf "$WORK/rewritten"; then
       say "  left out: origin/$b exists only on origin and reaches a rewritten commit; not pushed"
     fi
