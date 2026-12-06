@@ -139,17 +139,27 @@ echo "$out" | grep -q "^keep:  t-cp (changed in the last 2 h)$" || fail "cp -p c
 # F6/R5: a file with mode 000 keeps the clone, so does a directory without search permission; same verdicts with the
 # GNU -readable path (where find has it) and with the forced batched fallback
 ! grep -q -e '-exec test' "$script" || fail "a fork per file (-exec test) is back"
+# a find without -readable (macOS) gets a shim that maps -readable/-executable to owner permission bits (fixtures are
+# owned by the running user), so the GNU branch runs too; the shim leaves a marker when it is used
+real_find=$(command -v find); gpath=$PATH
+if ! "$real_find" / -xdev -maxdepth 0 -readable >/dev/null 2>&1; then
+  mkdir -p "$p0/bin"
+  printf '%s\n' "#!$BASH" 'a=(); for x in "$@"; do case "$x" in (-readable) touch "$SHIM_MARK"; a+=(-perm -400) ;; (-executable) a+=(-perm -100) ;; (*) a+=("$x") ;; esac; done' "exec $real_find \"\${a[@]}\"" > "$p0/bin/find"
+  chmod +x "$p0/bin/find"; gpath="$p0/bin:$PATH"
+fi
+export SHIM_MARK="$p0/shim-used"
 for nr in "" 1; do
   rm -rf "$r"/* && mkdir -p "$r/t-f" "$r/t-d/sub" "$r/t-ok"
   echo x > "$r/t-f/f"; echo x > "$r/t-d/sub/f"
   find "$r" -exec touch -t 202001010000 {} +
   chmod 000 "$r/t-f/f"; chmod 600 "$r/t-d/sub"
-  out="$(RTC_NO_READABLE=$nr run --execute)"
+  out="$(PATH="$gpath" RTC_NO_READABLE=$nr run --execute)"
   chmod 755 "$r/t-d/sub"; chmod 644 "$r/t-f/f"
   echo "$out" | grep -q "^keep:  t-f (unreadable, check by hand)$" || fail "unreadable file not kept ($nr)"
   echo "$out" | grep -q "^keep:  t-d (unreadable, check by hand)$" || fail "unenterable dir not kept ($nr)"
   [ -f "$r/t-f/f" ] && [ -d "$r/t-d" ] || fail "unreadable clone deleted ($nr)"
   [ ! -e "$r/t-ok" ] || fail "readable clone not deleted ($nr)"
+  if [ -z "$nr" ] && [ -d "$p0/bin" ]; then [ -e "$SHIM_MARK" ] || fail "GNU -readable branch did not run"; fi
 done
 
 # remote mode through a fake ssh: constant command string, same values and results. The fake ssh points the
@@ -208,6 +218,13 @@ echo "$out" | grep -q "^would delete: t-d " || fail "R1d vanished pid blocked"
 echo x > "$r/proc/70/cwd"
 out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c")"
 echo "$out" | grep -q "^keep:  t-a (cannot read process 70)$" || fail "R1a unreadable cwd"
+# a cwd whose readlink fails with ENOENT (zombie, vanished) does not block: fake readlink fails on it, cd into it sees ENOENT
+rm -f "$r/proc/70/cwd"; mkdir -p "$r/proc/90" "$r/bin"
+ln -s /nonexistent-rtc-zz "$r/proc/90/cwd"
+printf '%s\n' '#!/bin/sh' 'case "$1" in (*/90/cwd) exit 1 ;; esac' "exec $(command -v readlink) \"\$@\"" > "$r/bin/readlink"
+chmod +x "$r/bin/readlink"
+out="$(PATH="$r/bin:$PATH" RTC_PROC_ROOT="$r/proc" run --root "$r/c")"
+echo "$out" | grep -q "^would delete: t-a " || fail "R1 ENOENT cwd blocked"
 rm -rf "$r/proc"
 
 # R4: a process whose cwd is <clone>.rtc-deleting shows up only after the rename: the clone is renamed back and kept
