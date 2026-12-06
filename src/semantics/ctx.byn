@@ -454,6 +454,9 @@ public struct Ctx {
     public Map<i64, i64> cancelScopes        = []
     /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
     public Map<i64, i64> spawnCalls          = []
+    /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
+    /// inferred with it (`inferErrorSets`).
+    public Map<i64, i64> inferredJoins       = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
     public Map<i64, i64> scopeBodies         = []
     /// Each `scope` body's options, keyed like `scopeBodies`.
