@@ -126,6 +126,7 @@ rm -rf "$r/proc" "$r/clink"
 rm -rf "$r"/* && mkdir -p "$r/src" "$r/t-cp"
 echo x > "$r/src/f" && touch -t 202001010000 "$r/src/f"
 cp -p "$r/src/f" "$r/t-cp/f"
+touch -t 202001010000 "$r/t-cp"
 out="$(RTC_IGNORE_CTIME= run)"
 echo "$out" | grep -q "^keep:  t-cp (changed in the last 2 h)$" || fail "cp -p clone not kept"
 
