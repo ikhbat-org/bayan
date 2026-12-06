@@ -46,6 +46,8 @@ static int delay_one_waitpid;
 static volatile sig_atomic_t reap_signal_armed;
 static volatile sig_atomic_t reap_signal_reaped;
 static pid_t reap_signal_pid;
+static pid_t sched_reap_pid;
+static int sched_reaped;
 
 int kill(pid_t pid, int sig) {
     if (!real_kill)
@@ -75,6 +77,7 @@ pid_t waitpid(pid_t pid, int* status, int options) {
         return 0;
     }
     pid_t r = real_waitpid(pid, status, options);
+    if (sched_reap_pid && r == sched_reap_pid) sched_reaped = 1;
     if (reap_signal_armed && r == reap_signal_pid) {
         reap_signal_armed = 0;
         reap_signal_reaped = 1;
@@ -173,10 +176,15 @@ static bool test_reaped_signal(bool use_drop) {
 
 static void sched_case(void* p) {
     (void)p;
-    byn_child* c = sh("exit 0");
+    byn_child* c = sh("sleep 0.3; exit 0");
+    sched_reap_pid = (pid_t)byn_child_pid(c);
+    sched_reaped = 0;
     wp_calls = wp_unmasked = 0;
-    byn_sched_sleep(100000000); /* event loop reaps the exited child */
-    sched_reap_ok = wp_calls > 0 && wp_unmasked == 0 && fatal_clear();
+    int64_t deadline = byn_io_monotonic_nanos() + 5000000000LL;
+    while (!sched_reaped && byn_io_monotonic_nanos() < deadline)
+        byn_sched_sleep(10000000); /* wait until the event loop reaps the child */
+    sched_reap_pid = 0;
+    sched_reap_ok = sched_reaped && wp_calls > 0 && wp_unmasked == 0 && fatal_clear();
     block_calls = 0;
     int32_t code = -1;
     int64_t detail = 0;
