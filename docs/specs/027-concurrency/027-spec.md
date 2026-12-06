@@ -276,6 +276,10 @@ Per requirement:
   and SIGQUIT at SIG_DFL kill the children's trees and re-raise (`docs/bayan-questions.md` Q1311). The owner decided on 2026-12-04 to
   forward the same signal instead and keep children in the parent's process group; that conflicts with R10's
   process-group tree kill and needs a detached-child API, so R10 waits on the two points recorded in Q1311.
+  Answered by the owner on 2026-12-06: option (a), children stay in the parent's group and a drop or abort kills the
+  child alone (SIGKILL), so R10 and L061 promise "the child", not its process tree; terminal-generated signals are not
+  re-sent; the detached clause is dropped until a detached API exists; the runtime tells the user on stderr when a
+  child it ended may have left processes running (tasks T166, T167).
 
 Answered:
 - 2026-12-04 (owner, L15), cancel checks: `Fiber.checkCanceled()` uses `suspend` and is a suspend point; the pure

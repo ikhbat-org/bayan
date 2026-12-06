@@ -568,6 +568,32 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   when: `defer failing (e) { … }` in a function with `suspend` gets a note that it runs on failure only, not on
   cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43
 
+## 2026-12-06 decisions
+- [ ] T162 Chunk reads, shape (c) — files: `src/semantics/builtins.byn`, `runtime/bayan-rt.c`, `lib/std` stdin and
+  child readers — covers: R11 — done when: `Io.stdin`, `ChildReader` and `Child` offer
+  `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?` (`Child` returns `(ChildStream, chunk)?`), no
+  allocation per chunk, a `run/` case each (owner, 2026-12-06, Needs decision 2 (c)) — after: T11, T12
+- [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
+  done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
+  removed — after: T162
+- [ ] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
+  `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
+  outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
+  reports BYN3004, a chunk sent on a `Channel` reports BYN3217 — after: T163
+- [ ] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
+  R11 — done when: 100 MB streamed through `main` and through a long-lived child stay under a fixed RSS bound
+  (measured, peak + 5%) — after: T162
+- [ ] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
+  (`byn_child_kill`, the signal handler), `runtime/tests/child-signal.c`, `docs/specs/027-concurrency/027-spec.md`
+  (R10), `docs/laws/061-*.md` — covers: R10 — done when: streamed children no longer call `setpgid`; a drop or abort
+  sends SIGKILL to the child pid; the handler (SA_SIGINFO) skips terminal-generated SIGINT/SIGQUIT/SIGHUP and
+  forwards a sent signal to each live child, then re-raises; R10 and L061 say "the child", not "the process tree";
+  the detached clause is dropped until a detached API exists (owner, 2026-12-06) — after: T110
+- [ ] T167 Tell the user about children left running — files: `runtime/bayan-rt.c`, `runtime/tests/child-signal.c`,
+  R10 text, the book's process page — covers: R10 — done when: when a drop, abort or forwarded signal ends a child
+  under Q1311 (a), the runtime prints one stderr line naming the child (pid, program) and saying processes it started
+  may still be running; the book and R10 say so (owner, 2026-12-06) — after: T166
+
 ## Coverage
 | R# | Tasks |
 |---|---|
@@ -582,8 +608,8 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | R8 | T3, T4, T5, T6, T25, T26, T31, T55, T65, T67, T70, T71, T75, T93, T99 |
 | R8b | T3, T4, T5, T42, T112 |
 | R9 | T3, T4, T5, T6, T31, T32, T33, T34, T39, T85, T86, T87, T88, T89, T90, T91, T92 |
-| R10 | T3, T4, T5, T6, T27, T28, T31, T32, T33, T41, T110, T111, T112, T113, T114, T115, T116, T117, T118, T119, T120, T121, T122, T123, T124, T125, T135, T136, T140, T148, T149 |
-| R11 | T3, T4, T5, T27, T28, T31, T104, T105, T106, T107, T108, T109, T121, T122, T134 |
+| R10 | T3, T4, T5, T6, T27, T28, T31, T32, T33, T41, T110, T111, T112, T113, T114, T115, T116, T117, T118, T119, T120, T121, T122, T123, T124, T125, T135, T136, T140, T148, T149, T166, T167 |
+| R11 | T3, T4, T5, T27, T28, T31, T104, T105, T106, T107, T108, T109, T121, T122, T134, T162, T163, T164, T165 |
 | R12 | T3, T4, T5, T6, T7, T17, T19, T20, T21, T22, T23, T26, T31, T54, T93, T94, T98, T102, T103, T137 |
 | R12b | T3, T4, T95, T96, T97, T98, T99, T100, T101, T120 |
 | R12c | T3, T4, T24, T124, T125 |
