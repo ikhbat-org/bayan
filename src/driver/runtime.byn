@@ -5937,7 +5937,7 @@ void byn_fiber_entry(void);
 
 #if defined(__x86_64__)
 /* SysV: rbx, rbp, r12-r15 and rsp, the MXCSR control bits and the x87 control word are callee-saved. */
-__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap) /* x86-64 */
         "pushq %rbp\n"
         "pushq %rbx\n"
         "pushq %r12\n"
@@ -5966,7 +5966,7 @@ __asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
 #define BYN_FIBER_FRAME 80 /* the 64 bytes byn_fiber_swap pops, then 16 so the call in byn_fiber_entry is aligned */
 #else
 /* AAPCS64: x19-x28, fp (x29), lr (x30), sp and the low halves of v8-v15 (d8-d15) are callee-saved. */
-__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap)
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap) /* AArch64 */
         "sub sp, sp, #160\n"
         "stp x19, x20, [sp, #0]\n"
         "stp x21, x22, [sp, #16]\n"
