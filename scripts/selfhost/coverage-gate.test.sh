@@ -6,9 +6,9 @@
 # coverage-blocked markers (second fixture): one naming an open sibling task exempts its span and gets its own count line; one
 # naming the guarded task or a ticked task is a FAIL item (also in a file outside the report) and exempts nothing; a malformed one
 # is a FAIL item; without a tasks file every coverage-blocked marker is a FAIL item.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/coverage-gate-test"
 rm -rf "$r" && mkdir -p "$r/src" "$r/docs" && cd "$r"

@@ -4,8 +4,8 @@
 # count off by one, a duplicate row, an EXPORT.tsv count or missing class, a pending DIVERGENCES row and a run-c.sha256 edit are
 # refused; an edit with its --write row passes; a path with spaces and a CRLF file under eol=lf work; the frozen set is the
 # golden-commit-check.sh is_expected set plus run-c.sha256; the tag row is compared only when the tag resolves.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/freeze-check-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"

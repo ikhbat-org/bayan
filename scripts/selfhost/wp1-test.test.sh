@@ -4,9 +4,9 @@
 # (no dotnet); tmp/wp1/<sha>.out holds the header, the output and `exit <code>`; a run without `test: all passed` fails, a remote
 # failure keeps its code, and a failed scp skips ssh.
 # Then pwsh runs the remote command on a local stand-in for wp1's tmp/: a re-run replaces its own clone, never another directory.
+set -e
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/wp1-test-test"; aux="$root/tmp/wp1-test-test-aux"
 rm -rf "$r" "$aux" && mkdir -p "$r" "$aux/bin" && cd "$r"

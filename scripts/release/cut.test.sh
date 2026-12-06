@@ -2,8 +2,9 @@
 # cut.sh and next-dev.sh on a fixture git repo (scripts/docs/test-fixture.sh, tagged v1.0.0 and v1.2.2): the version
 # and headers set, the CHANGELOG section with the revisions added and the status rows changed since v1.2.2, check.sh
 # passing after each, no commit or tag made, refusals.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 t="$root/tmp/release-cut-test"
 rm -rf "$t" && mkdir -p "$t"
