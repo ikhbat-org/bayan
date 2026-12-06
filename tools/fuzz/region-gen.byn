@@ -214,7 +214,7 @@ struct TLine {
 
 /// One task function: lines `start`..`start + len` of `Gen.tlines`, its return type and `fails` clause, its sink, the
 /// sink's value (escape local `task`, `opt` when `Task<i32>?`, or the fresh `spawn` text), the sink's outer local
-/// `target`, whether it takes the `ref Sender<Task<i32>> s` parameter (`sends`), the `i64` local `n` (-1: none), and line offsets relations edit (-1 when absent): `n`'s declaration
+/// `target` (for xSend, the `Channel<Task<i32>>` ends opened outside the scope), the `i64` local `n` (-1: none), and line offsets relations edit (-1 when absent): `n`'s declaration
 /// `nAt`, `target`'s `tdecl`, the task `scope` opener `open`, the escape local's declaration `decl`, the sink group
 /// `sinkAt`..`sinkAt + sinkLen`, and the escape-free `keep` assignment (`kept` = b ? move `held` : null).
 struct TFunc {
@@ -223,7 +223,6 @@ struct TFunc {
     i64    len     = 0
     string ret     = "void"
     bool   failing = false
-    bool   sends   = false
     i64    sink    = 0
     i64    task    = -1
     bool   opt     = false
@@ -1474,9 +1473,10 @@ struct Gen {
     /// The lines of task function `f`'s sink at `depth`, its value `v` (a local's `%N%` when `local`, else an expression).
     // Sources: return, assign: task-returned-from-scope.byn; tuple, struct, conditional, append, moved-box field:
     // task-escape-forms.byn; nested scope store: spawn-borrows-nested-local.byn. Send (no one case has
-    // `Sender<Task<i32>>`; one per part, compiled together in test "channel of tasks"): a `ref Sender<T>` parameter
-    // and `try s.send(...)`: effect-concurrency-ops.byn; `share()`, `fails ChannelError`: unique-handle-moved-once.byn;
-    // `Task<i32>`: task-escape-forms.byn.
+    // `Channel<Task<i32>>`; one per part, compiled together in test "channel of tasks"): `let ends =
+    // Channel<T>.open(capacity: 1)`: channel-borrowed-item.byn; its sender `ends.item1` (a tuple's first element,
+    // `pair.item1`): map-copy-allowed.byn; `try s.send(...)`: effect-concurrency-ops.byn; `share()`, `fails
+    // ChannelError`: unique-handle-moved-once.byn; `Task<i32>`: task-escape-forms.byn.
     List<TLine> escapeLines(ref this, TFunc f, from string v, bool local, at i64 depth) uses alloc {
         var group = List<TLine>()
         let mv = local ? $"move {v}" : v
@@ -1499,7 +1499,7 @@ struct Gen {
                 group.append(TLine { depth: depth, text: $"var %{lb}% = TBox@ {{}}" })
                 group.append(TLine { depth: depth, text: $"%{lb}%.t = {mv}" })
                 group.append(TLine { depth: depth, text: $"{o} = move %{lb}%" })
-            case xSend: group.append(TLine { depth: depth, text: $"try s.send({mv})" })
+            case xSend: group.append(TLine { depth: depth, text: $"try {o}.item1.send({mv})" })
         }
         return group
     }
@@ -1581,7 +1581,6 @@ struct Gen {
         if sink == xReturnBox { f.ret = "TBox@" }
         if sink == xReturnCond { f.ret = "Task<i32>" }
         f.failing = sink == xSend
-        f.sends = sink == xSend
         if this.trng.odds(40) {
             f.n = this.tLocal("n", isVar: true)
             f.nAt = this.tlines.length - start
@@ -1596,6 +1595,11 @@ struct Gen {
             if sink == xFieldMove { text = $"var %{f.target}%: TBox@? = null" }
             f.tdecl = this.tlines.length - start
             this.tAdd(1, for: text, by: "-")
+        }
+        if sink == xSend {
+            f.target = this.tLocal("ch", isVar: false)
+            f.tdecl = this.tlines.length - start
+            this.tAdd(1, for: $"let %{f.target}% = Channel<Task<i32>>.open(capacity: 1)", by: "-")
         }
         var depth: i64 = 2
         if sink == xAssignNested {
@@ -1632,8 +1636,7 @@ struct Gen {
     /// opener; a dropped line leaves out its block too.
     void emitTask(ref this, TFunc f, to ref StrBuf sb) uses alloc {
         let clause = f.failing ? " fails ChannelError" : ""
-        let sender = f.sends ? ", ref Sender<Task<i32>> s" : ""
-        sb.append($"{this.atText(f.ret)} {f.name}{this.suffix}(bool b{sender}){clause} {{\n")
+        sb.append($"{this.atText(f.ret)} {f.name}{this.suffix}(bool b){clause} {{\n")
         var open = List<i64>()
         var skip: i64 = -1
         var i = f.start
@@ -1773,9 +1776,10 @@ struct Gen {
     ///   BYN2780/BYN2783 on any build instead of BYN3002/BYN3003; they stay in the base task statements, not here.
     /// refnoise: a `ref` call (`bump(ref n)` outside the scope, `peek(ref n, by: spawn ...)` or `peekList(ref xs, ...)`
     ///   before the sink) that escapes nothing.
-    /// chanwrap: a storing sink (BYN3002; not a return) becomes a send over the `ref Sender<Task<i32>> s` parameter,
-    ///   direct, through a sender `share()`d outside the scope, or through one shared inside it (`let tx = s.share()`
-    ///   before the send: the review's shape, w1b-rereview).
+    /// chanwrap: a storing sink (BYN3002; not a return) becomes a send over a `Channel<Task<i32>>` opened outside the
+    ///   scope (in place of the sink's outer local): over its sender `ch.item1` directly, through a sender `share()`d
+    ///   outside the scope, or through one shared inside it (`let tx = ch.item1.share()` before the send: the
+    ///   review's shape, w1b-rereview).
     /// panicret: `if b { return panic("x") }` at the start of the scope or of the function, before a returning sink.
     ///   No one case returns `panic(...)` from a Task-returning function; one per part, compiled together in test
     ///   "return panic in a task function": `panic(`: valid-control-flow.byn; `return` of a task-holding type:
@@ -1849,17 +1853,19 @@ struct Gen {
                 this.tReplace(fi, at: 0, for: 0, to: move lines, by: 0)
             }
         } else if name == "chanwrap" {
-            var sender = "s"
+            let ch = f.sink == xSend ? f.target : this.tLocal("ch", isVar: false)
+            var sender = $"%{ch}%.item1"
             var decls = List<TLine>()
             let outer = f.tdecl >= 0 ? this.tlines[f.start + f.tdecl].depth : 1
+            decls.append(TLine { depth: outer, text: $"let %{ch}% = Channel<Task<i32>>.open(capacity: 1)" })
             let form = this.trng.next(3)
             if form == 1 || (form == 0 && f.sink == xSend) {
                 let tx = this.tLocal("tx", isVar: false)
-                decls.append(TLine { depth: outer, text: $"let %{tx}% = s.share()" })
+                decls.append(TLine { depth: outer, text: $"let %{tx}% = %{ch}%.item1.share()" })
                 sender = $"%{tx}%"
             } else if form == 2 {
                 let tx = this.tLocal("tx", isVar: false)
-                lines.append(TLine { depth: depth, text: $"let %{tx}% = s.share()" })
+                lines.append(TLine { depth: depth, text: $"let %{tx}% = %{ch}%.item1.share()" })
                 sender = $"%{tx}%"
             }
             let v = f.task >= 0 ? $"move %{f.task}%" : f.spawn
@@ -1873,7 +1879,6 @@ struct Gen {
                 this.tReplace(fi, at: 0, for: 0, to: move decls, by: 0)
             }
             this.tfuncs[fi].failing = true
-            this.tfuncs[fi].sends = true
         } else if name == "panicret" {
             let inside = this.trng.odds(50)
             let d = inside ? depth : 1
@@ -2529,7 +2534,8 @@ test "task sinks" {
     assert taskEmits("    scope {\n        var o") && taskEmits("        scope {\n")
     assert taskEmits(".append(move t") && taskEmits(" = List<Task<i32>>()\n")
     assert taskEmits(".t = move t") && taskEmits(": TBox? = null")
-    assert taskEmits(", ref Sender<Task<i32>> s) fails ChannelError {") && taskEmits("try s.send(move t")
+    assert taskEmits("(bool b) fails ChannelError {\n    let ch") && taskEmits(" = Channel<Task<i32>>.open(capacity: 1)\n")
+    assert taskEmits(".item1.send(move t")
 }
 
 test "task fillers" {
@@ -2591,7 +2597,7 @@ test "relation refnoise" {
 
 test "relation chanwrap" {
     var g = taskModel(xAssign, opt: false, keep: false)
-    assert relatedTask(ref g, by: "chanwrap") == "void scopeA(bool b, ref Sender<Task<i32>> s) fails ChannelError {\n    let tx2 = s.share()\n    scope {\n        let t1 = spawn work(3)\n        try tx2.send(move t1)\n    }\n}\n"
+    assert relatedTask(ref g, by: "chanwrap") == "void scopeA(bool b) fails ChannelError {\n    let ch2 = Channel<Task<i32>>.open(capacity: 1)\n    let tx3 = ch2.item1.share()\n    scope {\n        let t1 = spawn work(3)\n        try tx3.send(move t1)\n    }\n}\n"
     var h = taskModel(xAssign, opt: true, keep: false)
     assert !h.relate("chanwrap")
     var r = taskModel(xReturn, opt: false, keep: false)
@@ -2656,11 +2662,11 @@ string otherCodes(string text, as string name) uses fs, process, env, alloc {
 }
 
 test "channel of tasks: generated send sink and chanwrap forms check with only region codes" {
-    let sink = taskSampleWith("try s.send(move t")
-    assert sink.contains(", ref Sender<Task<i32>> s) fails ChannelError {") && otherCodes(sink, as: "send") == ""
-    let inner = relatedSampleWith("chanwrap", for: " = s.share()\n        try ")
+    let sink = taskSampleWith(".item1.send(move t")
+    assert sink.contains(" = Channel<Task<i32>>.open(capacity: 1)\n") && otherCodes(sink, as: "send") == ""
+    let inner = relatedSampleWith("chanwrap", for: ".item1.share()\n        try ")
     assert inner.length > 0 && otherCodes(inner, as: "chanwrap-inner") == ""
-    let outer = relatedSampleWith("chanwrap", for: " = s.share()\n    scope {")
+    let outer = relatedSampleWith("chanwrap", for: ".item1.share()\n    scope {")
     assert outer.length > 0 && otherCodes(outer, as: "chanwrap-outer") == ""
 }
 
