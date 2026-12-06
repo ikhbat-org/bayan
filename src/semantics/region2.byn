@@ -2265,16 +2265,15 @@ void checkTaskStore(
     to BExpr target,
     by BExpr value,
     at i64 scope,
-    for ref Map<LocalId, i64> held,
-    from Map<LocalId, i64> declared,
+    for ref TaskWalk w,
     bool report = true
 ) {
     let local = rootLocal(ref c, for: target)
-    if local != -1 && (!held.contains(local) || scope > held[local]) {
-        held[local] = scope
+    if local != -1 && (!w.held.contains(local) || scope > w.held[local]) {
+        w.held[local] = scope
     }
-    let inside = local != -1 && declared.contains(local) && declared[local] >= scope
-        && declared[local] < c.scopeBodies[declKey(r.source, at: scope)]
+    let inside = local != -1 && w.declared.contains(local) && w.declared[local] >= scope
+        && w.declared[local] < c.scopeBodies[declKey(r.source, at: scope)]
     return if inside || !report
     regionReport(
         ref r,
@@ -2287,190 +2286,261 @@ void checkTaskStore(
     )
 }
 
+/// checkTaskEscape's state: the scope start of the task each local holds, where each local is declared, and the
+/// statements a non-task assignment can count on to clear a hold.
+struct TaskWalk {
+    Map<LocalId, i64>   held      = []
+    Map<LocalId, i64>   declared  = []
+    // The block each statement is a direct statement of, and the block each local is declared in: a non-task
+    // assignment clears a hold in the local's own block, where nothing can skip it.
+    Map<BNode, BNode>   stmtBlock = []
+    Map<LocalId, BNode> declBlock = []
+    // The direct statements of a loop body that no earlier `break` or `continue` in that body can skip: each one runs
+    // before the next iteration, so it clears a hold for that iteration too.
+    Map<BNode, bool>    everyIteration = []
+}
+
 /// Spec 027 R3: a `Task<T>` borrows its `scope`, so it cannot be stored in a place that outlives the scope body (a
 /// local declared outside it, a parameter, a field of `this`), BYN3002, or returned, BYN3003. A local that holds a task
-/// is followed to its later uses; a loop body is walked once without reports first, so a store sees what an earlier
-/// iteration left held.
+/// is followed to its later uses; a loop body is walked without reports until `held` stops changing first, so a store
+/// sees what any earlier iteration left held.
 void checkTaskEscape(ref Regions r, through ref Ctx c) {
-    var held: Map<LocalId, i64> = []
-    var declared: Map<LocalId, i64> = []
-    // The block each statement is a direct statement of, and the block each local is declared in: a non-task assignment
-    // clears a hold only in the local's own block, where nothing can skip it.
-    var stmtBlock: Map<BNode, BNode> = []
-    var declBlock: Map<LocalId, BNode> = []
-    var walk = List<BNode>()
-    var quiet = List<bool>()
+    var w = TaskWalk {}
     for node in descendants(in c, for: c.functions[r.fn].body) {
         if boundKind(node) == .block {
             for s in c.bBlocks[boundIndex(node)].statements {
-                stmtBlock[boundKind(s) == .exprStmt ? c.bExprStmts[boundIndex(s)].expr : s] = node
+                w.stmtBlock[boundKind(s) == .exprStmt ? c.bExprStmts[boundIndex(s)].expr : s] = node
                 if boundKind(s) == .localDecl {
-                    declBlock[c.bLocalDecls[boundIndex(s)].local] = node
+                    w.declBlock[c.bLocalDecls[boundIndex(s)].local] = node
                 }
             }
         }
-        if boundKind(node) is .whileStmt or .doWhile or .forStmt {
-            for inner in descendants(in c, for: node) {
-                walk.append(inner)
-                quiet.append(true)
-            }
+        var body: BStmt = -1
+        switch boundKind(node) {
+            case .whileStmt: body = c.bWhiles[boundIndex(node)].body
+            case .doWhile: body = c.bDoWhiles[boundIndex(node)].body
+            case .forStmt: body = c.bFors[boundIndex(node)].body
+            default: {}
         }
-        walk.append(node)
-        quiet.append(false)
+        continue if body == -1 || boundKind(body) != .block
+        for s in c.bBlocks[boundIndex(body)].statements {
+            w.everyIteration[boundKind(s) == .exprStmt ? c.bExprStmts[boundIndex(s)].expr : s] = true
+            // A `break` or `continue` skips the rest of this body unless it only leaves a loop or `switch` inside `s`.
+            var nested = List<i64>()
+            var jumps = List<i64>()
+            for inner in descendants(in c, for: s) {
+                let j = boundIndex(inner)
+                switch boundKind(inner) {
+                    case .whileStmt: nested.append(c.bWhiles[j].target)
+                    case .doWhile: nested.append(c.bDoWhiles[j].target)
+                    case .forStmt: nested.append(c.bFors[j].target)
+                    case .switchStmt: nested.append(c.bSwitches[j].target)
+                    case .breakStmt: jumps.append(c.bBreaks[j].target)
+                    case .continueStmt: jumps.append(c.bContinues[j].target)
+                    default: {}
+                }
+            }
+            var skips = false
+            for target in jumps {
+                skips = skips || !t37HasId(in nested, for: target)
+            }
+            break if skips
+        }
     }
-    for wi in 0..walk.length {
-        let node = walk[wi]
-        let report = !quiet[wi]
-        let k = boundKind(node)
-        let i = boundIndex(node)
-        if k == .localDecl {
-            let local = c.bLocalDecls[i].local
-            let at = nodeSpan(in c, for: node).start
-            declared[local] = at
-            let scope = taskScopeOf(ref c, for: r.source, by: c.bLocalDecls[i].initializer, from: held)
-            if scope == -1 {
-                let _ = held.remove(local)
-                continue
+    walkTaskEscape(ref r, through: ref c, for: c.functions[r.fn].body, by: ref w, report: true)
+}
+
+/// Walks `node` and what it contains in source order for checkTaskEscape, reporting only when `report`.
+void walkTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref TaskWalk w, bool report) {
+    stepTaskEscape(ref r, through: ref c, for: node, by: ref w, report: report)
+    if !(boundKind(node) is .whileStmt or .doWhile or .forStmt) {
+        for child in children(in c, for: node) {
+            walkTaskEscape(ref r, through: ref c, for: child, by: ref w, report: report)
+        }
+        return
+    }
+    // The holds at the loop head: what the loop starts with, joined with what each pass leaves, until a pass adds
+    // nothing. `held` only grows (a local is added or its scope start rises), so this ends after at most one pass per
+    // (local, scope start) pair plus one.
+    while true {
+        var before: Map<LocalId, i64> = []
+        for (k, v) in w.held {
+            before[k] = v
+        }
+        for child in children(in c, for: node) {
+            walkTaskEscape(ref r, through: ref c, for: child, by: ref w, report: false)
+        }
+        for (k, v) in before {
+            if !w.held.contains(k) || w.held[k] < v {
+                w.held[k] = v
             }
-            held[local] = scope
-            if report && (at < scope || at >= c.scopeBodies[declKey(r.source, at: scope)]) {
-                regionReport(
-                    ref r,
-                    through: ref c,
-                    for: .borrowOutlivesSource,
-                    at: nodeSpan(in c, for: c.bLocalDecls[i].initializer),
-                    by: ("the `scope` block", c.locals[local].name, "", "", ""),
-                    label: "the task borrows its `scope`",
-                    help: taskEscapeHelp,
-                )
-            }
-        } else if k == .assign {
-            let target = c.bAssigns[i].target
-            let value = c.bAssigns[i].value
-            let scope = taskScopeOf(ref c, for: r.source, by: value, from: held)
-            if scope == -1 {
-                let local = rootLocal(ref c, for: target)
-                if local != -1 && boundKind(target) == .local && declBlock.contains(local) && stmtBlock.contains(node)
-                    && stmtBlock[node] == declBlock[local] {
-                    let _ = held.remove(local)
-                }
-                continue
-            }
-            checkTaskStore(
-                ref r,
-                through: ref c,
-                to: target,
-                by: value,
-                at: scope,
-                for: ref held,
-                from: declared,
-                report: report,
-            )
-        } else if k == .builtinCall {
-            let receiver = c.bBuiltinCalls[i].receiver
-            let args = copyIds(in c.bBuiltinCalls[i].arguments)
-            for arg in args {
-                let scope = taskScopeOf(ref c, for: r.source, by: arg, from: held)
-                continue if scope == -1
-                checkTaskStore(
-                    ref r,
-                    through: ref c,
-                    to: receiver,
-                    by: arg,
-                    at: scope,
-                    for: ref held,
-                    from: declared,
-                    report: report,
-                )
-            }
-        } else if k == .call {
-            let fn = c.bCalls[i].function
-            let receiver = c.bCalls[i].receiver
-            let args = copyIds(in c.bCalls[i].arguments)
-            for ai in 0..args.length {
-                let scope = taskScopeOf(ref c, for: r.source, by: args[ai], from: held)
-                continue if scope == -1
-                // Only a place whose type can hold a task can keep one (a `ref i64` cannot).
-                var seen = List<Type>()
-                if receiver != -1 && c.functions[fn].refThis is not null
-                    && typeHoldsTask(ref c, for: exprType(in c, for: receiver), by: ref seen) {
-                    checkTaskStore(
-                        ref r,
-                        through: ref c,
-                        to: receiver,
-                        by: args[ai],
-                        at: scope,
-                        for: ref held,
-                        from: declared,
-                        report: report,
-                    )
-                }
-                for pi in 0..args.length {
-                    continue if pi == ai || pi >= c.functions[fn].parameters.length
-                    let modifier = c.locals[c.functions[fn].parameters[pi]].modifier
-                    continue if !(modifier is .refKeyword or .outKeyword)
-                    seen = []
-                    continue if !typeHoldsTask(ref c, for: exprType(in c, for: args[pi]), by: ref seen)
-                    checkTaskStore(
-                        ref r,
-                        through: ref c,
-                        to: args[pi],
-                        by: args[ai],
-                        at: scope,
-                        for: ref held,
-                        from: declared,
-                        report: report,
-                    )
-                }
-            }
-        } else if k == .switchStmt {
-            // An owning `switch move s` hands the task to its arm bindings, which hold it as `s` did.
-            let value = c.bSwitches[i].value
-            continue if boundKind(value) != .moveExpr
-            let scope = taskScopeOf(ref c, for: r.source, by: value, from: held)
-            continue if scope == -1
-            for section in c.bSwitches[i].sections {
-                continue if section.pattern == -1
-                for pn in descendants(in c, for: section.pattern) {
-                    var local: LocalId = -1
-                    switch boundKind(pn) {
-                        case .bindPattern: local = c.bBindPatterns[boundIndex(pn)].local
-                        case .propertyPattern: local = c.bPropertyPatterns[boundIndex(pn)].designation
-                        case .unionPattern: local = c.bUnionPatterns[boundIndex(pn)].designation
-                        default: {}
-                    }
-                    if local != -1 {
-                        held[local] = scope
-                    }
-                }
-            }
-        } else if k == .becomeStmt {
-            // A `become` payload is stored into `this`, which outlives every `scope` in the method.
-            for x in copyIds(in c.bBecomes[i].payload) {
-                continue if !report || taskScopeOf(ref c, for: r.source, by: x, from: held) == -1
-                regionReport(
-                    ref r,
-                    through: ref c,
-                    for: .borrowOutlivesSource,
-                    at: nodeSpan(in c, for: x),
-                    by: ("the `scope` block", "this", "", "", ""),
-                    label: "the task borrows its `scope`",
-                    help: taskEscapeHelp,
-                )
-            }
-        } else if k == .returnStmt {
-            let value = c.bReturns[i].value
-            continue if !report || taskScopeOf(ref c, for: r.source, by: value, from: held) == -1
+        }
+        var changed = w.held.length != before.length
+        for (k, v) in w.held {
+            changed = changed || !before.contains(k) || before[k] != v
+        }
+        break if !changed
+    }
+    return if !report
+    var head: Map<LocalId, i64> = []
+    for (k, v) in w.held {
+        head[k] = v
+    }
+    for child in children(in c, for: node) {
+        walkTaskEscape(ref r, through: ref c, for: child, by: ref w, report: true)
+    }
+    // After the loop, as at its head: no pass adds to those holds.
+    w.held = move head
+}
+
+/// One node of walkTaskEscape: records the holds `node` makes or clears, and reports a task that escapes its `scope`.
+void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref TaskWalk w, bool report) {
+    let k = boundKind(node)
+    let i = boundIndex(node)
+    if k == .localDecl {
+        let local = c.bLocalDecls[i].local
+        let at = nodeSpan(in c, for: node).start
+        w.declared[local] = at
+        let scope = taskScopeOf(ref c, for: r.source, by: c.bLocalDecls[i].initializer, from: w.held)
+        if scope == -1 {
+            let _ = w.held.remove(local)
+            return
+        }
+        w.held[local] = scope
+        if report && (at < scope || at >= c.scopeBodies[declKey(r.source, at: scope)]) {
             regionReport(
                 ref r,
                 through: ref c,
-                for: .borrowReturned,
-                at: nodeSpan(in c, for: value),
-                by: ("the `scope` block", c.functions[r.fn].name, "", "", ""),
+                for: .borrowOutlivesSource,
+                at: nodeSpan(in c, for: c.bLocalDecls[i].initializer),
+                by: ("the `scope` block", c.locals[local].name, "", "", ""),
                 label: "the task borrows its `scope`",
                 help: taskEscapeHelp,
             )
         }
+    } else if k == .assign {
+        let target = c.bAssigns[i].target
+        let value = c.bAssigns[i].value
+        let scope = taskScopeOf(ref c, for: r.source, by: value, from: w.held)
+        if scope == -1 {
+            let local = rootLocal(ref c, for: target)
+            if local != -1 && boundKind(target) == .local && w.stmtBlock.contains(node)
+                && (w.everyIteration.contains(node)
+                    || w.declBlock.contains(local) && w.stmtBlock[node] == w.declBlock[local]) {
+                let _ = w.held.remove(local)
+            }
+            return
+        }
+        checkTaskStore(
+            ref r,
+            through: ref c,
+            to: target,
+            by: value,
+            at: scope,
+            for: ref w,
+            report: report,
+        )
+    } else if k == .builtinCall {
+        let receiver = c.bBuiltinCalls[i].receiver
+        let args = copyIds(in c.bBuiltinCalls[i].arguments)
+        for arg in args {
+            let scope = taskScopeOf(ref c, for: r.source, by: arg, from: w.held)
+            continue if scope == -1
+            checkTaskStore(
+                ref r,
+                through: ref c,
+                to: receiver,
+                by: arg,
+                at: scope,
+                for: ref w,
+                report: report,
+            )
+        }
+    } else if k == .call {
+        let fn = c.bCalls[i].function
+        let receiver = c.bCalls[i].receiver
+        let args = copyIds(in c.bCalls[i].arguments)
+        for ai in 0..args.length {
+            let scope = taskScopeOf(ref c, for: r.source, by: args[ai], from: w.held)
+            continue if scope == -1
+            // Only a place whose type can hold a task can keep one (a `ref i64` cannot).
+            var seen = List<Type>()
+            if receiver != -1 && c.functions[fn].refThis is not null
+                && typeHoldsTask(ref c, for: exprType(in c, for: receiver), by: ref seen) {
+                checkTaskStore(
+                    ref r,
+                    through: ref c,
+                    to: receiver,
+                    by: args[ai],
+                    at: scope,
+                    for: ref w,
+                    report: report,
+                )
+            }
+            for pi in 0..args.length {
+                continue if pi == ai || pi >= c.functions[fn].parameters.length
+                let modifier = c.locals[c.functions[fn].parameters[pi]].modifier
+                continue if !(modifier is .refKeyword or .outKeyword)
+                seen = []
+                continue if !typeHoldsTask(ref c, for: exprType(in c, for: args[pi]), by: ref seen)
+                checkTaskStore(
+                    ref r,
+                    through: ref c,
+                    to: args[pi],
+                    by: args[ai],
+                    at: scope,
+                    for: ref w,
+                    report: report,
+                )
+            }
+        }
+    } else if k == .switchStmt {
+        // An owning `switch move s` hands the task to its arm bindings, which hold it as `s` did.
+        let value = c.bSwitches[i].value
+        return if boundKind(value) != .moveExpr
+        let scope = taskScopeOf(ref c, for: r.source, by: value, from: w.held)
+        return if scope == -1
+        for section in c.bSwitches[i].sections {
+            continue if section.pattern == -1
+            for pn in descendants(in c, for: section.pattern) {
+                var local: LocalId = -1
+                switch boundKind(pn) {
+                    case .bindPattern: local = c.bBindPatterns[boundIndex(pn)].local
+                    case .propertyPattern: local = c.bPropertyPatterns[boundIndex(pn)].designation
+                    case .unionPattern: local = c.bUnionPatterns[boundIndex(pn)].designation
+                    default: {}
+                }
+                if local != -1 {
+                    w.held[local] = scope
+                }
+            }
+        }
+    } else if k == .becomeStmt {
+        // A `become` payload is stored into `this`, which outlives every `scope` in the method.
+        for x in copyIds(in c.bBecomes[i].payload) {
+            continue if !report || taskScopeOf(ref c, for: r.source, by: x, from: w.held) == -1
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .borrowOutlivesSource,
+                at: nodeSpan(in c, for: x),
+                by: ("the `scope` block", "this", "", "", ""),
+                label: "the task borrows its `scope`",
+                help: taskEscapeHelp,
+            )
+        }
+    } else if k == .returnStmt {
+        let value = c.bReturns[i].value
+        return if !report || taskScopeOf(ref c, for: r.source, by: value, from: w.held) == -1
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .borrowReturned,
+            at: nodeSpan(in c, for: value),
+            by: ("the `scope` block", c.functions[r.fn].name, "", "", ""),
+            label: "the task borrows its `scope`",
+            help: taskEscapeHelp,
+        )
     }
 }
 
