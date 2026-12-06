@@ -721,7 +721,7 @@ BExpr bindParse(
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
 /// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
 void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
-    // `take` before a null check, so it stays the optional's (BYN2247); `b.covered.append` once the seed narrows fields.
+    // `take` before a null check; `b.covered.append` once the seed narrows fields.
     let collecting = b.covered is not null
     var covered = b.covered.take() ?? List<CoveredCall>()
     if collecting {

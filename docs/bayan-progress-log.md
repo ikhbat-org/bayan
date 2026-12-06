@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-06 — plan 028 W1fix follow-up: a narrowed `take()` returns the payload (`worker-take-payload`).**
+  - Owner rulings (work/todo.md, "Plan 028 W1fix follow-up (0.5)"): BYN2247 is dropped for `take()` on a narrowed optional everywhere. `t21BindValueMember` (express2.byn) marks the rebound `BBuiltinGroup` `narrowed`; the call (calls.byn) wraps the `T?` result in a `.narrow` conversion, so it has type `T` and lowers to `.value` with no check. Un-narrowed `take()` keeps `T?`; `xs.take() ?? []` on a narrowed `xs` warns BYN2248.
+  - BYN2247 retired through `docs/diagnostics-allocated.txt` (descriptor kept); page, diagdocs and `docs/DIAGNOSTICS.md` regenerated. Spec §7.2 and book chapter 13 say a narrowed `take()` returns the payload.
+  - LSP: hover on `take` on a receiver declared `T?` shows `T?.take() -> T` after an earlier null check on it, else `-> T?`, and says it empties the optional (session `hover-take-narrowed`).
+  - Cases: `diag/narrowing-take-payload`, `run/narrowing-take-payload`; four `diag/narrowing-*` expectations lose only their BYN2247 warning; `emit/run-c.sha256` rows for the run cases with a narrowed `take`.
 - **2026-12-04 — plan 028 W2: `if let` (`worker-iflet-w2`).**
   - Parser: `if let x = e { … }` with `else if` / `else` is an `IfStmt` with the new `variable` field (`parseIfLet`, stmts.byn), so every statement walker still visits value, then and else; dump prints `IfLet x = e`, spans add `ifStmt variable`.
   - Binder: `bindIfLet` (binder2.byn, next to `bindWhileLet`) binds it as `if (e is { } x)` with `x` in a scope that closes before `else`; a non-optional value is BYN2246 (new, `docs/diagnostics/BYN2246.md`, diagdocs and `docs/DIAGNOSTICS.md` regenerated). No emitter change: the bound tree is a `BIf` over a `BIs`, which the emitter already lowers.

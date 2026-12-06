@@ -51,6 +51,7 @@ request	-	completion	requests-tour deep-interpolation-and-chain deep-brackets-an
 request	-	definition	requests-tour closed-documents-definition resolve-prefers-same-document	open, closed and never-opened documents
 request	-	documentSymbol	requests-tour closed-documents-definition deep-brackets-and-blocks	open and never-opened documents
 request	-	hover	requests-tour	a function, a local, a keyword, a builtin and a blank line
+request	-	hover	hover-take-narrowed	`take` on a narrowed `List<string>?` field path and local shows `List<string>?.take() -> List<string>` and that it empties the optional; un-narrowed it shows `-> List<string>?`
 request	-	signatureHelp	requests-tour deep-brackets-and-blocks	a declared function and a builtin; null past the nesting cap
 request	-	workspace/symbol	requests-tour folder-delete-and-rename index-skips-dirs	a query and the empty query
 request	-	didChangeWatchedFiles	folder-delete-and-rename watcher-excluded-outside known-file-grown-past-size	created, changed and deleted
