@@ -4,13 +4,13 @@ cases	cli	4493
 cases	diag	1024
 cases	diag-json	2
 cases	emit	3
-cases	emit-c	7797
+cases	emit-c	7799
 cases	lex	20100
 cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	421
+cases	run	427
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -22437,6 +22437,8 @@ file	4c7c6ecc94935a35d97ea335bbcb34bc5979bba1	tests/cases/emit-c/SelfhostEmitter
 file	1c6cfd79bd3fb88c8ab37f7160295572b49f5419	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_io-stdin-invalid-utf8.byn/expected.c
 file	6f04b3e85560bbf77c1adea1db30a5bec74cc162	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_io-stdin.byn/expected.c
 file	02f4424b3ea1b6d43ef7f4a8ce89ce74cf0b77b8	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_io-stdout-stderr.byn/expected.c
+file	21d89fa6bc724529e5b47aa6a3fc6a198e9d45d0	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_l072-order-builtin-slot.byn/expected.c
+file	728de4397bdf86073362d4c1191eaee152afb3ec	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_l072-order-lvalue-index.byn/expected.c
 file	dafb7fd8927afb7c93ae58dcf04de50fcf1bfc24	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-alias-any.byn/expected.c
 file	66f1011a65e36f083247804cdf64d0ae8e24a850	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-block-body-loop.byn/expected.c
 file	41e7cafb7cc67a3f7e4a788994256300e017dcd5	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-block-body.byn/expected.c
@@ -48957,6 +48959,12 @@ file	83297c9d2ef3d427a617d3a775cb67c4d8557967	tests/cases/run/l072-catch-diverge
 file	cba3471eb57a36532843f61b9d1c3e9a8a577c4e	tests/cases/run/l072-catch-value-keeps-order.stdout
 file	5ca6a98d672b062d179c3cf70d46bc9055e0976d	tests/cases/run/l072-change-then-read.stdout
 file	f21f381b9e9abb37a1434a0c28005ff7168477ff	tests/cases/run/l072-effects.stdout
+file	63fb4bfee0ca18a0376cd02f146112e5eaef6b22	tests/cases/run/l072-order-builtin-slot.stdout
+file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-dyn-ref.stdout
+file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-index.stdout
+file	89066fc95dcfe0f8407aea4be9103c7a60135d33	tests/cases/run/l072-order-lvalue-index.stdout
+file	5c91fc456a55f62b231b0bb99a48540e5320a73b	tests/cases/run/l072-order-take.stdout
+file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-this-field.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path.stdout
 file	a6a0da9905e909f0a084ce1e62d8826c88060348	tests/cases/run/lambda-alias-any.stdout
