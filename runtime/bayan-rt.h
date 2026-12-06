@@ -889,11 +889,11 @@ void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code);
 
 /* ── Tasks (spec 027 T56, R3) ─────────────────────────────────────────────── */
 
-/* A kept `spawn` (`let t = spawn f(…)`): the child's end, on storage the owner keeps until the scope has exited. When
- * the child ends, done is set with its status: 0, an error code, or BYN_STATUS_CANCELED. Under the default policy a
- * failure goes to the scope as a bare spawn's does (first failure fails and cancels it, payload and all) and payload
- * stays NULL; with `collect` (`policy: .collectAll`) it stays here, payload included, and the scope does not see it.
- * next is free for the caller's list of its tasks (byn_task_free_all). */
+/* A kept `spawn` (`let t = spawn f(…)`): the child's end, at the start of a malloc'ed block the owner keeps on its
+ * scope's list of tasks. When the child ends, done is set with its status: 0, an error code, or BYN_STATUS_CANCELED.
+ * Under the default policy a failure goes to the scope as a bare spawn's does (the first failure fails and cancels it,
+ * payload and all) and payload stays NULL; with `collect` (`policy: .collectAll`) it stays here, payload included, and
+ * the scope does not see it. */
 typedef struct byn_task byn_task;
 struct byn_task {
     byn_scope* scope;
@@ -903,17 +903,23 @@ struct byn_task {
     bool done;
     uint32_t status;
     void* payload;
+    byn_task** list; /* the list's head, NULL until spawned */
+    byn_task* prev;
     byn_task* next;
 };
-/* byn_scope_spawn of fn(arg) into s that fills t (its next is kept) when the child ends. Returns 0, or
- * BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. */
-uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect);
+/* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
+ * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list);
 /* `t.join()`, called by the owner of t's scope: parks until the child has ended. Returns BYN_STATUS_CANCELED when a
  * cancel is pending on the owner (under the default policy a child failure cancels the owner first, so the scope's
  * exit reports it), else the child's status; a collected failure's payload is in t->payload. */
 uint32_t byn_task_join(byn_task* t);
-/* Frees each task of the list at *list (each a malloc'ed block that starts with its byn_task) and its payload, then
- * empties the list. Called after the tasks' scope has exited, when every child has ended. */
+/* After a join has read t: when its child has ended, unlinks t and frees it and its payload, so a loop that spawns and
+ * joins keeps no block per round; a child still running (a join that returned the cancel status) leaves t to
+ * byn_task_free_all. */
+void byn_task_release(byn_task* t);
+/* Frees each task left on the list at *list and its payload, then empties the list. Called after the tasks' scope has
+ * exited, when every child has ended. */
 void byn_task_free_all(byn_task** list);
 
 /* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
