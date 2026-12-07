@@ -52,10 +52,7 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 return
             }
             l.scopes.append(LScope {})
-            let statements = copyStmts(in c.bBlocks[i].statements)
-            for inner in statements {
-                lowerStatement(ref c, through: ref l, for: inner)
-            }
+            t95LowerStatements(ref c, through: ref l, at: i)
             emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
             l.scopes.remove(at: l.scopes.length - 1)
         case .localDecl:
@@ -176,10 +173,7 @@ void lowerProvide(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: arena, slot: slot }))
     l.scopes.append(LScope {})
     l.scopes[l.scopes.length - 1].cleanups.append(.restoreContext(span, slot))
-    let statements = copyStmts(in c.bBlocks[i64(c.bContexts[i].body & 0xFFFFFFFF)].statements)
-    for inner in statements {
-        lowerStatement(ref c, through: ref l, for: inner)
-    }
+    t95LowerStatements(ref c, through: ref l, at: i64(c.bContexts[i].body & 0xFFFFFFFF))
     emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
     l.scopes.remove(at: l.scopes.length - 1)
 }
