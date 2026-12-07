@@ -92,7 +92,7 @@ for br in "${branches[@]}"; do
     st=$(git -C "$wt" status --porcelain) || { keep "$wt" "git status failed"; continue; }
     [ -n "$st" ] && { keep "$wt" "modified or untracked files"; continue; }
     # git worktree remove stops at an unwritable dir halfway through, leaving a half-deleted unregistered checkout.
-    ro=$(find "$wt" -path "$wt/.git" -prune -o -type d ! -perm -u+w -print -quit 2>/dev/null)
+    ro=$(find "$wt" -path "$wt/.git" -prune -o -type d ! -perm -u+rwx -print -quit 2>/dev/null) || ro="${ro:-(find failed)}"
     [ -n "$ro" ] && { keep "$wt" "unwritable dir ${ro#$wt/}; chmod -R u+w it first"; continue; }
     if [ -n "$(find "$wt" -path "$wt/.git" -prune -o -type f -mmin -1440 -print -quit 2>/dev/null)" ]; then
       keep "$wt" "files changed in the last 24h"; continue
