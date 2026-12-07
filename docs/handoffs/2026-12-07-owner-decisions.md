@@ -167,3 +167,20 @@ recommendation first in each:
 
 Spec fix needed regardless: `bayan-spec.md` §13.7/§13.8 (lines 1811, 1816) say "process tree"; 027 R10 / Q1311 (a)
 say the child alone.
+
+## Fiber guide review, round 2 (every claim probed; conflicts resolved)
+
+Report: `tmp/fiber-guide/fiber-guide-review-2.md` (sent), with `realworld/real-world.md` (six published C# programs
+ported, both sides run) and `csharp/side-by-side.md`. 4 claims refuted (nested grace stacking at run time, tick-count
+variance, `provide` as a scope, Neon's §7 use-after-move), 4 partly right, the rest hold. New decisions, recommendation
+first:
+
+- **J** event loop: `poll(2)` for 0.5.0, kqueue/epoll in phase 2, fix plan Decision 2 text (vs your 12-02
+  "kqueue/epoll first").
+- **K** defer grace: spec R7 says one shared 5 s window per cancel, which is what the runtime does (two nested scopes
+  end at 5.45 s, not 10 s).
+- **L** `yield`: keep `Fiber.yieldNow()`; `yield` stays free for generators (spec 023 #15b, OQ8: unbuilt until the
+  return type and borrow rule exist; not in 027, no date). Fix BYN1012 to say the word is reserved.
+- **M** spec §13.6 `var (sender, receiver) = …` does not compile: fix the spec example now; G decides destructuring.
+
+No decision needed: §13.7/§13.8 → R10 wording; Ctrl-C vs timeout reaching different processes is by design (Q1311 (a)).

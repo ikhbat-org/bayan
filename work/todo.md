@@ -1851,3 +1851,11 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (L072 holes re-review 2026-12-07, 81cb93d9d1..726c7a7549): run/l072-order-ref-slot-rehash, -ref-index-key, -value-index-key pass without the fix under clang (left-to-right argument evaluation); only the emit-c snapshots catch a regression.
 - LOW (L072 holes re-review): `src/emitter/lower.byn:753-756` `hoistKey` spills every non-constant index or key along the place once `reads` is set, including keys no later operand writes (extra emitted C only; unverified).
 - LOW (L072 holes re-review, unverified, no reaching program found): `src/emitter/lower.byn:646` a non-plain, non-lvalue, unspilled value with `readsWritten[i]` set reaches `hoistLvalue`, which returns a non-place unchanged, so the read is not ordered.
+- LOW (fiber review 2026-12-07): `Fiber.yield()` gives BYN1012 "does nothing as a statement"; should say `yield` is reserved and suggest `Fiber.yieldNow()`.
+- LOW (fiber review 2026-12-07): `Io.start` fails BYN4001, emitted C calls undefined `byn_builtin__start` (runtime has `byn_child_start`, bayan-rt.c:6577).
+- LOW (fiber review 2026-12-07): `Io.stdin.readLine(max:)` fails BYN4001, undeclared `byn_builtin__readLine` (T106 not done; guide must not use it yet).
+- LOW (fiber review 2026-12-07): child-fiber stack overflow (1 MiB, bayan-rt.c:4911) dies rc 138 with no message.
+- LOW (fiber review 2026-12-07): spec 027 R7 says each defer gets its own 5 s grace; runtime shares one window (decision K pending).
+- LOW (fiber review 2026-12-07): bayan-spec.md §13.7/§13.8 (l.1811, 1816) say "process tree"; 027 R10 / Q1311 (a) say child only.
+- LOW (fiber review 2026-12-07): bayan-spec.md:1791 `var (sender, receiver) = …` is BYN1001 today (decision M pending).
+- LOW (fiber real-world port 2026-12-07): format `grouping:` rejected BYN2021; no `Duration` formatter (prints ns); `@derive(Display)` BYN2770.
