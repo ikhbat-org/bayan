@@ -91,6 +91,12 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             )
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
             line(ref sb, by: in f, for: $"{until}(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
+        case .shieldEnter:
+            // Spec 027 R7: a `defer` body's grace is 5 s, armed only while a cancel is pending.
+            line(ref sb, by: in f, for: $"byn_shield byn_sh{n.slot};")
+            line(ref sb, by: in f, for: $"byn_shield_enter(&byn_sh{n.slot}, INT64_C(5000000000), true);")
+        case .shieldExit:
+            line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
         default: panic("cannot emit this LFiber as a statement")
     }
 }

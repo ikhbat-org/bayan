@@ -288,6 +288,11 @@ public enum LFiberOp {
     scopeTimeout
     /// Spec 027 T71: arms scope `slot`'s deadline at `value` (an `Uptime`, `until:`).
     scopeUntil
+    /// Spec 027 T76: `byn_shield byn_shN; byn_shield_enter(&byn_shN, …)`, a `defer` body's implicit shield with the
+    /// 5 s grace.
+    shieldEnter
+    /// Spec 027 T76: `byn_shield_exit(&byn_shN, 0)`, its status dropped.
+    shieldExit
 }
 
 /// A `scope`/`spawn` operation, statement or expression by `op`.

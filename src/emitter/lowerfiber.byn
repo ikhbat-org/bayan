@@ -41,7 +41,7 @@ bool t56IsScopeBody(in Ctx c, through in LCtx l, for BStmt s) {
 /// `suspend` (spec 027 L15). A pure call takes none, so a pure callee runs to its end and the cancel lands at the next
 /// suspending call.
 bool t55NeedsCheck(ref Ctx c, through in LCtx l, for i64 call) uses alloc {
-    return false if l.unwinding > 0
+    return false if l.unwinding > 0 && !t76InShield(in l)
     return semantics.callSuspends(ref c, for: call)
 }
 
@@ -54,7 +54,14 @@ BExpr t55Bool(ref LCtx l, at TextSpan span, by ltree.LFiberOp op, for LocalId st
 /// returns (with no error and a zero value: its caller checks the cancel in turn).
 void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr condition) uses alloc {
     let returnType = c.functions[l.fn].returnType
-    return if l.unwinding > 0
+    if l.unwinding > 0 {
+        return if !t76InShield(in l)
+        let shield = l.shields[l.shields.length - 1]
+        if l.fiberScopes.length == 0 || l.fiberScopes[l.fiberScopes.length - 1].depth <= shield.depth {
+            t76CancelPoint(ref c, through: ref l, at: span, for: condition)
+            return
+        }
+    }
     return if l.fiberScopes.length == 0 && semantics.isNever(returnType) && !c.functions[l.fn].hasFails
     let skip = newLabel(ref l, for: "not_canceled")
     t3GotoIfNot(ref c, through: ref l, at: span, for: condition, to: skip)
@@ -227,4 +234,53 @@ void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> 
             for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] }),
         )
     }
+}
+
+/// T76: whether the code being lowered is a `defer` body's own, outside its cleanups: its suspend calls take cancel
+/// points, which end the body.
+bool t76InShield(LCtx l) => l.shields.length > 0 && l.shields[l.shields.length - 1].unwinding == l.unwinding
+
+/// T76: a cancel point in a `defer` body: when `condition` holds, the cleanups of the body's own blocks run and the
+/// body ends at its shield's exit (the grace ran out, or the shield's region was canceled).
+void t76CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr condition) uses alloc {
+    let at = l.shields.length - 1
+    if l.shields[at].done == "" {
+        l.shields[at].done = newLabel(ref l, for: "shield_done")
+    }
+    let shield = l.shields[at]
+    let skip = newLabel(ref l, for: "not_canceled")
+    t3GotoIfNot(ref c, through: ref l, at: span, for: condition, to: skip)
+    l.unwinding += 1
+    l.canceling = true
+    emitCleanups(ref c, through: ref l, at: shield.depth, for: -1)
+    emit(ref l, for: ltree.addLGoto(ref l.tree, from: T3LGoto { span: span, label: shield.done }))
+    l.canceling = false
+    l.unwinding -= 1
+    t3Label(ref l, at: span, for: skip)
+}
+
+/// T76 (R7): lowers a `defer` body, at cleanup level `l.unwinding`, as an implicit shield. Only a body that reaches a
+/// suspend call (it took a cancel point) is wrapped: `byn_shield_enter` with the 5 s grace, which the runtime arms only
+/// while a cancel is pending, the body, its `done` label, `byn_shield_exit`. Any other body is emitted as before.
+void t76LowerShielded(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStmt body) uses alloc {
+    l.shields.append(LShield { depth: scopeIndex, unwinding: l.unwinding })
+    captureBegin(ref l)
+    lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+    let lowered = captureEnd(ref l)
+    let shield = l.shields.removeLast()
+    if shield.done == "" {
+        for st in lowered {
+            emit(ref l, for: st)
+        }
+        return
+    }
+    let span = semantics.nodeSpan(in c, for: body)
+    let slot = l.shieldSlots
+    l.shieldSlots += 1
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .shieldEnter, slot: slot }))
+    for st in lowered {
+        emit(ref l, for: st)
+    }
+    t3Label(ref l, at: span, for: shield.done)
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .shieldExit, slot: slot }))
 }
