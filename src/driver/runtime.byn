@@ -967,13 +967,15 @@ uint32_t byn_fiber_check_canceled(void);
  * byn_shield_exit returns. While it is active, a cancel targeting a scope around it is held, not delivered: the
  * fiber's suspend points do not see it and its waits park as usual. `region` is the shield's region as a cancel
  * target: its depth is above every scope and shield the fiber had open, so the scopes opened inside it are deeper
- * still, and its deadline is the shield's time limit on the timer heap. When the limit passes, the shield and every
- * shield inside it stop holding: a held cancel is delivered and the region is canceled, so the body unwinds at its next
- * suspend point. A shield's limit is capped at the time left on the enclosing active shields' limits. */
+ * still, and its deadline is the shield's time limit on the timer heap. Each shield keeps its own budget (owner Q4):
+ * every active shield inside a cancel's target holds it, and a `defer` shield arms its grace when a cancel first
+ * reaches it, even one an enclosing shield holds already. When a limit passes, that shield stops holding: its held
+ * cancel goes on outward and its region is canceled, so the body unwinds at its next suspend point that no shield
+ * inside it still holds. An explicit shield's limit is capped at the time left on the enclosing armed shields. */
 struct byn_shield {
     byn_shield* outer; /* the fiber's enclosing shield, or NULL */
     byn_scope region;
-    byn_scope* held; /* the outermost cancel held while active, or NULL */
+    byn_scope* held; /* the outermost cancel it holds while active, or NULL */
     int64_t nanos; /* the time limit */
     bool grace; /* a `defer` shield: the limit is armed only once a cancel is held, with the full time */
     bool expired; /* the limit passed: the shield holds nothing more */
@@ -8339,53 +8341,50 @@ uint32_t byn_fiber_check_canceled(void) {
 
 /* ── Shields (spec 027 T76) ──────────────────────────────────────────────── */
 
-/* Arms sh's limit, nanos from now, capped at the earliest armed limit of the active shields around it; a limit already
- * passed expires sh at once. */
+/* Arms sh's limit, nanos from now; an explicit shield's is capped at the earliest armed limit of the active shields
+ * around it, a `defer` shield's grace is its own (Q4). A limit already passed expires sh at once. */
 static void byn_shield_arm(byn_shield* sh) {
     int64_t now = byn_sched_now();
     int64_t wake = sh->nanos <= 0 ? now : sh->nanos > INT64_MAX - now ? INT64_MAX : now + sh->nanos;
-    for (byn_shield* o = sh->outer; o; o = o->outer)
-        if (!o->expired && o->region.deadline.index >= 0 && o->region.deadline.wake < wake) wake = o->region.deadline.wake;
+    if (!sh->grace)
+        for (byn_shield* o = sh->outer; o; o = o->outer)
+            if (!o->expired && o->region.deadline.index >= 0 && o->region.deadline.wake < wake) wake = o->region.deadline.wake;
     sh->region.deadline = (byn_timer){.wake = wake, .seq = byn_sched_seq++, .index = -1, .shield = sh};
     if (wake <= now) byn_shield_expire(sh);
     else byn_sched_heap_push(&sh->region.deadline);
 }
 
-/* Holds a cancel of target on f when an active shield of f is inside the target: the outermost such shield keeps the
- * outermost target, and a `defer` shield arms its grace. The children of f's scopes outside that shield are canceled
- * now; those inside it are reached when the hold ends. Returns false when no shield holds it. */
+/* Holds a cancel of target on f when an active shield of f is inside the target. Each such shield keeps its own
+ * budget (owner Q4, 2026-12-07): it records the outermost target it holds, and a `defer` shield arms its grace when
+ * a cancel first reaches it, even one an enclosing shield already holds. The children of f's scopes outside the
+ * outermost holding shield are canceled now; those inside it are reached when the hold ends. Returns false when no
+ * shield holds it. */
 static bool byn_shield_hold(byn_fiber* f, byn_scope* target) {
-    byn_shield* hold = NULL;
-    for (byn_shield* sh = f->shield; sh; sh = sh->outer)
-        if (!sh->expired && target->depth < sh->region.depth) hold = sh;
-    if (!hold) return false;
-    if (hold->held && hold->held->depth <= target->depth) return true;
-    hold->held = target;
-    if (hold->grace && hold->region.deadline.index < 0) byn_shield_arm(hold);
-    if (hold->expired) { /* the grace was already past: the hold just ended */
-        hold->held = NULL;
-        return false;
+    byn_shield* outermost = NULL;
+    for (byn_shield* sh = f->shield; sh; sh = sh->outer) {
+        if (sh->expired || target->depth >= sh->region.depth) continue;
+        if (!sh->held || target->depth < sh->held->depth) sh->held = target;
+        if (sh->grace && sh->region.deadline.index < 0) byn_shield_arm(sh);
+        if (sh->expired) sh->held = NULL; /* the grace was already past: this hold just ended */
+        else outermost = sh;
     }
+    if (!outermost) return false;
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
-        if (s->depth < hold->region.depth)
+        if (s->depth < outermost->region.depth)
             for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
     return true;
 }
 
-/* sh's limit passed: sh and every shield inside it stop holding; the outermost cancel they held is delivered, then the
- * region is canceled, so the body unwinds at its next suspend point. */
+/* sh's limit passed: sh stops holding, while the shields inside it keep their own budgets (Q4). The cancel it held
+ * goes on outward, then its region is canceled, so the body unwinds at its next suspend point once no shield inside
+ * it holds that cancel. */
 static void byn_shield_expire(byn_shield* sh) {
     byn_fiber* f = sh->region.owner;
-    byn_scope* held = NULL;
-    for (byn_shield* s = f->shield; s; s = s->outer) {
-        if (!s->expired) {
-            s->expired = true;
-            if (s->region.deadline.index >= 0) byn_sched_heap_take(s->region.deadline.index);
-            if (s->held && (!held || s->held->depth < held->depth)) held = s->held;
-            s->held = NULL;
-        }
-        if (s == sh) break;
-    }
+    if (sh->expired) return;
+    sh->expired = true;
+    if (sh->region.deadline.index >= 0) byn_sched_heap_take(sh->region.deadline.index);
+    byn_scope* held = sh->held;
+    sh->held = NULL;
     if (held) {
         sh->outward = true;
         byn_fiber_cancel(f, held);
@@ -8408,6 +8407,10 @@ void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace) {
         f->cancel = NULL;
         if (!byn_shield_hold(f, pending)) f->cancel = pending;
     }
+    byn_scope* held = NULL; /* the outermost cancel the enclosing shields hold reaches sh too (Q4) */
+    for (byn_shield* o = sh->outer; o; o = o->outer)
+        if (!o->expired && o->held && (!held || o->held->depth < held->depth)) held = o->held;
+    if (held) byn_shield_hold(f, held);
     if (!grace && !sh->expired) byn_shield_arm(sh);
 }
 

@@ -96,11 +96,24 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
             line(ref sb, by: in f, for: $"{until}(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
         case .shieldEnter:
-            // Spec 027 R7: a `defer` body's grace is 5 s, armed only while a cancel is pending.
+            // Spec 027 R7: a `defer` body's grace is 5 s, armed only while a cancel is pending; an explicit shield's
+            // limit (5 s by default) is armed now.
             line(ref sb, by: in f, for: $"byn_shield byn_sh{n.slot};")
-            line(ref sb, by: in f, for: $"byn_shield_enter(&byn_sh{n.slot}, INT64_C(5000000000), true);")
+            if !n.explicitShield {
+                line(ref sb, by: in f, for: $"byn_shield_enter(&byn_sh{n.slot}, INT64_C(5000000000), true);")
+            } else if n.value == -1 {
+                line(ref sb, by: in f, for: $"byn_shield_enter(&byn_sh{n.slot}, INT64_C(5000000000), false);")
+            } else {
+                let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+                line(ref sb, by: in f, for: $"byn_shield_enter(&byn_sh{n.slot}, {value}, false);")
+            }
         case .shieldExit:
-            line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
+            if n.status == -1 {
+                line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
+            } else {
+                let code = t71DeadlineCode(ref c)
+                line(ref sb, by: in f, for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, UINT32_C({code}));")
+            }
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
         default: panic("cannot emit this LFiber as a statement")
     }
@@ -136,6 +149,15 @@ string t56FiberExpression(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    {err} e = {{0}};\n    if (s->payload) {{\n        e = *({err}*)s->payload;\n        free(s->payload);\n        s->payload = NULL;\n    }} else {{\n        e.code = code;\n    }}\n    return e;\n}}\n",
             )
             return $"{name}(&byn_s{n.slot}, {f.names[n.status]})"
+        case .shieldError:
+            let err = errorCType(ref cc, from: ref c)
+            let name = helper(
+                ref cc,
+                for: "bynh_shield_error",
+                from: $"static {err} bynh_shield_error(uint32_t code)",
+                as: $"{{\n    {err} e = {{0}};\n    e.code = code;\n    return e;\n}}\n",
+            )
+            return $"{name}({f.names[n.status]})"
         default: panic("cannot emit this LFiber as an expression")
     }
 }

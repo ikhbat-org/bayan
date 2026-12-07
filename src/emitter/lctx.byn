@@ -34,6 +34,9 @@ public union LCleanup {
     /// Spec 027 T61: leaving `scope` `slot` early (`return`, `break`, `continue`, a failure) cancels its children and
     /// waits for them.
     exitScope(TextSpan span, i64 slot)
+    /// Spec 027 T76: leaving explicit `shield` `slot` by `return`, `break`, `continue` or a failure exits it (its
+    /// status dropped: a held cancel is pending again, and the next cancel point sees it).
+    exitShield(TextSpan span, i64 slot)
     /// Spec 027 T65: a `defer canceling` body, run only by a cancel unwind.
     cancelCleanup(BStmt body)
     /// Spec 027 T81, T86: the drop of a `CancelSource`, `Sender<T>` or `Receiver<T>` local still owned (not moved).
@@ -53,9 +56,10 @@ public struct LFiberScope {
     public bool    collect = false
 }
 
-/// Spec 027 T76: a `defer` body being lowered as an implicit shield. Its cancel points (the suspend calls lowered at
-/// `unwinding`, its own level) run the cleanups of the body's own blocks (`depth` and deeper) and go to `done`, where
-/// the shield exits; `done` is made at the first one, so a body with none is not wrapped.
+/// Spec 027 T76: a `defer` body being lowered as an implicit shield, or an explicit `shield` body. Its cancel points
+/// (the suspend calls lowered at `unwinding`, its own level) run the cleanups of the body's own blocks (`depth` and
+/// deeper) and go to `done`, where the shield exits; `done` is made at the first one, so a `defer` body with none is
+/// not wrapped.
 public struct LShield {
     public i64    depth
     public i64    unwinding
