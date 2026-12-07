@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# patch-merged-worktrees on a fixture repo: a branch whose patch is cherry-picked into dev goes; one with a unique patch,
+# a locked one, a dirty one and a recent one stay; ignored scratch waits for --delete-worktree-scratch; a missing
+# feat/027-effects is refused; the dry run changes nothing.
+set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+script="$root/scripts/cleanup/patch-merged-worktrees-2026-12-08.sh"
+r="$root/tmp/cleanup-pmw-test"
+rm -rf "$r" && mkdir -p "$r" && cd "$r"
+export GIT_ALLOW_PROTECTED=1
+old="2020-01-01T00:00:00"
+g() { GIT_COMMITTER_DATE="$old" GIT_AUTHOR_DATE="$old" git -c user.email=t@t -c user.name=t "$@"; }
+fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
+git init -q -b dev && git config core.hooksPath /dev/null
+printf 'tmp/\n.worktrees/\n' > .gitignore && git add .gitignore && g commit -q -m base
+if out="$(bash "$script" 2>&1)"; then fail "a missing feat/027-effects accepted"; fi
+g branch feat/027-effects
+# picked: patch in dev under another sha. scratch: same, with ignored tmp/. uniq: a patch nowhere else.
+for b in chore/worker-bench-opus chore/worker-bench-sonnet chore/worker-p029-gate chore/worker-rev1203b chore/worker-w1c-fix3; do
+  g switch -q -c "$b" dev && echo "$b" > "${b##*/}.txt" && git add . && g commit -q -m "$b" && g switch -q dev
+  [ "$b" = chore/worker-bench-sonnet ] || g cherry-pick "$b" >/dev/null
+done
+for b in bench-opus bench-sonnet p029-gate rev1203b; do g worktree add -q ".worktrees/$b" "chore/worker-$b"; done
+git worktree lock .worktrees/p029-gate
+mkdir -p .worktrees/rev1203b/tmp && echo x > .worktrees/rev1203b/tmp/review.md
+find .worktrees -exec touch -t 202001010000 {} +
+out="$(bash "$script")"
+grep -q "^would remove: chore/worker-bench-opus .*/.worktrees/bench-opus$" <<<"$out" || fail "picked branch not listed"
+grep -q "^would remove: chore/worker-w1c-fix3 (no worktree)$" <<<"$out" || fail "picked branch without worktree not listed"
+grep -q "^keep:  chore/worker-bench-sonnet (1 patches not in dev, [0-9]* not in feat/027-effects)$" <<<"$out" || fail "unique not kept"
+grep -q "^keep:  .*/.worktrees/p029-gate (locked)$" <<<"$out" || fail "locked not kept"
+grep -q "^hold:  .*/.worktrees/rev1203b (ignored files: tmp/ ;" <<<"$out" || fail "scratch not held"
+grep -q "^gone:  chore/worker-fiber-csharp$" <<<"$out" || fail "missing branch not reported"
+[ "$(git worktree list | wc -l | tr -d ' ')" = 5 ] || fail "dry run changed something"
+out="$(bash "$script" -e)"
+[ ! -d .worktrees/bench-opus ] && ! git rev-parse -q --verify chore/worker-bench-opus >/dev/null || fail "picked not removed"
+! git rev-parse -q --verify chore/worker-w1c-fix3 >/dev/null || fail "picked without worktree not deleted"
+for w in bench-sonnet p029-gate rev1203b; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
+out="$(bash "$script" -e --delete-worktree-scratch)"
+[ ! -d .worktrees/rev1203b ] || fail "scratch not removed with its flag"
+[ -d .worktrees/p029-gate ] && [ -d .worktrees/bench-sonnet ] || fail "locked or unique removed"
+echo x > .worktrees/bench-sonnet/new.txt
+g switch -q -c chore/worker-bench2-opus dev && echo n > n.txt && git add . && git -c user.email=t@t -c user.name=t commit -q -m n
+g switch -q dev && g cherry-pick chore/worker-bench2-opus >/dev/null
+out="$(bash "$script")"
+grep -q "^keep:  chore/worker-bench2-opus (moved in the last 24h)$" <<<"$out" || fail "recent branch not kept"
+cd "$root"; echo ok
