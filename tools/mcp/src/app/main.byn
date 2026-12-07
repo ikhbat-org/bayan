@@ -2,7 +2,7 @@ import server
 import transport
 
 /// stdio MCP host: `bayan-mcp [--root <dir>] [--allow-write]`. Logs go to stderr.
-i32 main(ReadOnlySpan<string> argv) uses alloc, console, env, fs, process {
+i32 main(ReadOnlySpan<string> argv) uses alloc, console, env, fs, process, suspend {
     var root = "."
     var allowWrite = false
     var i: i64 = 0

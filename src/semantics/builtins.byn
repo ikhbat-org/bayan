@@ -379,14 +379,14 @@ ModId t9Create(ref Ctx c) {
         at: "Io.stdin.readAllBytes",
     )
     t9Fails(ref c, for: stdinBytes, by: ioError)
-    // `Io.stdin.read(to: buffer)`: one read into a buffer the caller owns; the count, 0 at end of input (spec 019 R20, OQ8).
+    // `Io.stdin.read(to: buffer)` (Q1326 (a)): one read into a buffer the caller owns; the filled part as an `Untrusted` view of it, `null` at end of input.
     let stdinRead = t9Make(
         ref c,
         by: m,
         for: "read",
         as: .ioStdinRead,
-        to: prim(.i64),
-        from: t9One("to", as: bufferSpan),
+        to: internOptional(ref c, by: t121Chunk(ref c)),
+        from: t9One("to", as: t121Buffer(ref c)),
         at: "Io.stdin.read",
     )
     t9Fails(ref c, for: stdinRead, by: ioError)

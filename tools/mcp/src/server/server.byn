@@ -216,7 +216,7 @@ public struct Server {
     }
 
     /// Answers lines until the end of input; returns the exit code.
-    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, process {
+    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, process, suspend {
         while true {
             // Each line is read, answered and dropped inside its own arena.
             using let arena = Arena()
@@ -229,7 +229,7 @@ public struct Server {
     }
 
     /// Reads and answers one line; false at the end of input.
-    bool step(ref this, ref transport.Transport rpc) uses alloc, console, fs, process {
+    bool step(ref this, ref transport.Transport rpc) uses alloc, console, fs, process, suspend {
         var line = rpc.read() ?? return false
         if line.tooLong {
             Io.stderr.write($"bayan-mcp: a line over 1 MiB dropped\n")
