@@ -431,7 +431,7 @@ ok
 # virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
 # converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
 # deadline firing inside a block, a cancel from a block's fiber arming an outer `defer` shield's grace on the outer
-# scheduler, shield limits on two clocks, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
+# scheduler, shield limits on two clocks, a `defer` shield's grace armed inside a block entered after it, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
 # under Io.Simulated (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
 thread_fiber=
 [ $windows = 1 ] && thread_fiber=" still-a-fiber:0"
@@ -445,6 +445,7 @@ spawn-into-outer block-end late-child-done after-block exit:0
 outer-deadline canceled @30 exit:77
 grace-cross graced-canceled@5001 graced-exit:canceled exit:42
 clock-cap slept @500 inner-exit:0 outer-exit:0
+defer-block block-slept@100 after-canceled@5010 defer-exit:canceled exit:77
 outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
 stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
 deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
