@@ -1011,25 +1011,29 @@ uint32_t byn_fiber_check_canceled(void);
  * byn_shield_exit returns. While it is active, a cancel targeting a scope around it is held, not delivered: the
  * fiber's suspend points do not see it and its waits park as usual. `region` is the shield's region as a cancel
  * target: its depth is above every scope and shield the fiber had open, so the scopes opened inside it are deeper
- * still, and its deadline is the shield's time limit on the timer heap. When the limit passes, the shield and every
- * shield inside it stop holding: a held cancel is delivered and the region is canceled, so the body unwinds at its next
- * suspend point. A shield's limit is capped at the time left on the enclosing active shields' limits. */
+ * still, and its deadline is the shield's time limit on the timer heap. Each shield keeps its own budget (owner Q4):
+ * every active shield inside a cancel's target holds it, and a `defer` shield arms its grace when a cancel first
+ * reaches it, even one an enclosing shield holds already. When a limit passes, that shield stops holding: its held
+ * cancel goes on outward and its region is canceled, so the body unwinds at its next suspend point that no shield
+ * inside it still holds. An explicit shield's limit is capped at the time left on the enclosing armed shields. */
 struct byn_shield {
     byn_shield* outer; /* the fiber's enclosing shield, or NULL */
     byn_scope region;
-    byn_scope* held; /* the outermost cancel held while active, or NULL */
+    byn_scope* held; /* the outermost cancel it holds while active, or NULL */
     int64_t nanos; /* the time limit */
     bool grace; /* a `defer` shield: the limit is armed only once a cancel is held, with the full time */
     bool expired; /* the limit passed: the shield holds nothing more */
     bool outward; /* it expired holding a cancel, which went on outward */
+    struct byn_sched_state* sched; /* the scheduler current at its entry, which its limit is armed on: it outlives sh */
 };
 /* Enters sh in the running scheduled fiber (outside one it does nothing, and byn_shield_exit returns 0). An explicit
  * shield (grace false) arms its limit now, nanos <= 0 expiring at once; a `defer` shield (grace true) arms it when it
  * first holds a cancel. A cancel already pending on the fiber is held from now on. */
 void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace);
 /* Leaves sh, the running fiber's innermost shield, and hands a held cancel on (an enclosing active shield may hold it
- * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber, so the unwind continues outward; when
- * the limit passed with no cancel held, `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
+ * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber or the limit passed while sh held one
+ * (an enclosing shield may hold it still), so the unwind continues outward; when the limit passed with no cancel held,
+ * `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
  * else 0. */
 uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 
