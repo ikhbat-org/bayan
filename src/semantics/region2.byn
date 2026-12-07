@@ -2323,6 +2323,13 @@ void checkTaskEscape(ref Regions r, through ref Ctx c) {
             default: {}
         }
         continue if body == -1 || boundKind(body) != .block
+        // `for (k, v) in e { ... }` binds as `[decl k, decl v, <user block>]`: the user's statements are in the last block.
+        let n = c.bBlocks[boundIndex(body)].statements.length
+        if n > 1 && boundKind(c.bBlocks[boundIndex(body)].statements[0]) == .localDecl
+                && c.locals[c.bLocalDecls[boundIndex(c.bBlocks[boundIndex(body)].statements[0])].local].kind == .forVariable
+                && boundKind(c.bBlocks[boundIndex(body)].statements[n - 1]) == .block {
+            body = c.bBlocks[boundIndex(body)].statements[n - 1]
+        }
         for s in c.bBlocks[boundIndex(body)].statements {
             w.everyIteration[boundKind(s) == .exprStmt ? c.bExprStmts[boundIndex(s)].expr : s] = true
             // A `break` or `continue` skips the rest of this body unless it only leaves a loop or `switch` inside `s`.
