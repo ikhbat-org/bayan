@@ -123,6 +123,7 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot, value: limit }),
     )
     t71ArmDeadlines(ref l, at: span, for: slot, by: deadlines)
+    t81LowerAttach(ref c, through: ref l, at: span, by: key, for: slot, from: open)
     var exit = LScope {}
     exit.cleanups.append(.exitScope(span, slot))
     l.scopes.append(move exit)

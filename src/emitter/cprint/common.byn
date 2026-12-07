@@ -49,6 +49,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .time: return "byn_time"
                 // `Uptime` is its signed 64-bit nanosecond count (spec 028 R14).
                 case .uptime: return "int64_t"
+                // Spec 027 T81: a pointer to the source's cell on the runtime heap.
+                case .cancelSource: return "byn_cancel_cell*"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
         case .textView: return "byn_text_view"
@@ -65,6 +67,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
         // Spec 027 T56: a `Task<T>` carries nothing until `join()` is lowered.
         case .handle:
             return "void*" if c.handleTypes[i].kind == .task
+            // T86: both ends point to the channel on the runtime heap.
+            return "byn_channel*" if c.handleTypes[i].kind is .sender or .receiver
             return named(ref cc, from: ref c, for: t, as: null)
         // A unit has no runtime representation: it is its storage type (spec 028 R1).
         case .unitType: return cType(ref cc, from: ref c, for: c.units[i].storage)
@@ -97,6 +101,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .symbol: return "sym"
                 case .time: return "time"
                 case .uptime: return "uptime"
+                case .cancelSource: return "cancelsource"
                 default: return "iostream"
             }
         case .structType:
@@ -122,6 +127,8 @@ public string key(ref Ctx c, for Type t) uses alloc {
         // Spec 027 T63: a `Task<T>` (`void*`) in a list or another generic type; other handles have no key yet.
         case .handle:
             return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task
+            return $"sender_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .sender
+            return $"receiver_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .receiver
             // coverage-exempt: Q1286 `default: panic`
             panic($"no C type for {semantics.typeDisplay(ref c, by: t)}")
         case .untrusted: return key(ref c, for: c.untrustedTypes[i])

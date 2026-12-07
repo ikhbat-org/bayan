@@ -68,6 +68,70 @@ passing, or written up under *Questions* with the conservative option taken.
    task's case fail, `git checkout -- <file>`. Make the break change the file's length. Record it in *Status*.
 5. You run Linux only; list Windows and macOS as "not run here" in *Status*.
 
+## Questions
+
+- W2B-1 (runtime, T80): T80's cell had no handle count and its header put it in `context.allocator`, which plan
+  Decision 8 (revised by L16) moved to the runtime heap with an atomic count; T84 exposes it (a cell made in a child
+  arena would die with the child). Added `byn_cancel_source_new`, `byn_cancel_source_share` (atomic increment;
+  `InterlockedIncrement64` under MSVC) and `byn_cancel_source_drop` (frees at 0), and a `handles` field; the T80
+  functions and `runtime/tests/fiber-cancel-cell.c` are unchanged. `src/driver/runtime.byn` regenerated.
+- W2B-2 (spec gap): the spec's own §13.6 example `var (sender, receiver) = Channel<Job>.open(capacity: 64)` does not
+  parse (BYN1001: tuple deconstruction in a declaration is not in 0.4), `move ends.sender` is BYN2782 and
+  `ends.sender` a BYN2780 copy. The cases own both ends through `switch move ends { case (let tx, let rx): … }`, whose
+  owning bindings now drop. Conservative: no parser change (not in this branch's scope). Declaration deconstruction
+  (or `Channel.open` returning a struct whose fields can be taken) needs a task.
+- W2B-3 (drops): the emitter had no drop of `unique` values at all (spec §3.11's derived cleanup is not implemented
+  for any type); this branch drops only `CancelSource`/`Sender<T>`/`Receiver<T>` held by a local, a `move` parameter or
+  an owning `switch move` binding. Not dropped: a handle in a struct field, a collection, an optional, a tuple local
+  never switched on, an `is`/`if` pattern binding, or a buffered item that is itself a handle (`Channel<Sender<T>>`).
+  Such a sender never closes its channel (`receive` parks; under `Io.Blocking` that is the Blocking panic) and such a
+  cell leaks. Full drop glue for `unique` types needs its own task.
+- W2B-4 (D8): an item whose type `t68Shape` cannot relocate (a map, a union, `Owned`, a function value, a `Task`) is
+  copied into the slot as is. Safe while a child with a `Sender<T>` argument runs in the parent's allocator
+  (`t68Writable` still treats a `Sender<T>` as writable, the w1a-fix4 guard, left as is) and main's allocator lives
+  to the end; an item built inside a user `using` arena that ends before the `receive` would dangle. Options:
+  BYN3217-style rejection at `Channel<T>.open`, or extending `t68Relocate` to those kinds.
+- W2B-5 (merge with w2a): files outside the brief's list that this branch touched, each with a small hook:
+  `src/emitter/lowerfiber.byn` (one line after the `scopeOpen` emit in `t56LowerScope`), `cprint/fiber.byn` (one
+  `if n.cell` block at `scopeOpen`, one `t81CellExit` line at `scopeExit`, one `case .attach or .drop`, and the
+  `CancelSource`/`Sender`/`Receiver` rows of `t68Shape`/`t68Writable`), `ltree/ltree.byn` (`LFiberOp.attach`/`.drop`
+  at the enum's end, `LFiber.cell`/`.local` at the struct's end), `lctx.byn` (`.dropHandle`), `lower.byn`
+  (parameter drops, the `.dropHandle` cleanup), `lowerassert.byn` (`lowerCallParts` keeps these builtins' receiver,
+  as for `taskJoin`), `cprint/cctx.byn` (`slotCells`), `cprint/common.byn` (C types and keys), `cprint/builtin.byn`
+  (`isCanceled`), `src/semantics/builtins.byn` and `symbols.byn` (`share()`). The rest is in two new files,
+  `src/emitter/lowerchannel.byn` and `src/emitter/cprint/channel.byn`.
+
 ## Status
 
 - 2026-12-07 brief written; waiting for the session to start.
+- 2026-12-07 ccc started on `feat/027-w2b-cancel-channels-ccc` (Linux); building stage1, reading spec/plan.
+- T159 done (e64974b9c, case 4d873388e): `CancelSource.share()` is a member (`.cancelSourceShare`,
+  `src/semantics/builtins.byn`, `symbols.byn`); `diag/cancel-source-copied` gained a `share()` function with no report,
+  its `.diag` unchanged. Break: dropping the `share` member makes the case fail with BYN2003.
+- T81 done (e64974b9c): `CancelSource` is `byn_cancel_cell*` on the runtime heap with an atomic handle count (runtime:
+  `byn_cancel_source_new/share/drop`, see *Questions* W2B-1); `scope(cancel: src)` takes a handle of its own
+  (`byn_sN_cell`), attaches it after the open and drops it after every `byn_scope_exit`. A child holding one keeps its
+  arena (`t68Writable` false for `CancelSource`; `t68Shape` 0, so a returned one moves its pointer). Handle drops: a
+  local, a `move` parameter or an owning `switch move` binding of `CancelSource`/`Sender<T>`/`Receiver<T>` drops at its
+  block's end on every exit; `move x`, `return x` and `close()` clear the local first. Break: skipping the attach
+  (`return if source != -1` in `t81LowerAttach`) fails all 5 `run/cancel-source-*`.
+- T82, T83, T84 done (cases 4d873388e, expected 50a7d82b5): `run/cancel-source-two-scopes`, `cancel-source-after`,
+  `cancel-source-outer-and-inner`, `cancel-source-attached-twice`, `cancel-source-returned-from-child`.
+- T86 done (e64974b9c): `Sender<T>`/`Receiver<T>` are `byn_channel*`; `send` relocates the item into a fresh arena held
+  in the slot (`bynh_slot_<T>`, only for items with heap buffers), `receive` relocates it into `context.allocator` and
+  frees the arena; the receiver's drop frees buffered slots' arenas. Break: `r.value = s.v;` in place of the relocation
+  in `t86Receive` passes plain but fails `run/spawn-channel-send-parent-memory` under ASan (crash, no stdout).
+- T87, T88, T89 done (cases 4d873388e, expected 50a7d82b5): `run/channel-three-senders`, `channel-closed`,
+  `spawn-channel-send-parent-memory`, `channel-cancel-parked`, `channel-sender-close`, `channel-streaming-bounded`,
+  `channel-capacity-dynamic-trap`. Break (drops): skipping the `move` parameter drop fails `channel-three-senders`
+  (`receive` never sees `null`).
+- ASan: all 12 new cases pass with `tmp/asan.sh tmp/ccc/bayan-new test tests/cases --only '<selector>'`, where
+  `tmp/asan.sh` sets `BAYAN_CC=scripts/hardening/cc-wrap.sh`, `HARDEN_CFLAGS="-fsanitize=address,undefined
+  -fno-omit-frame-pointer -g"`, `BAYAN_CACHE=tmp/asan-cache`, `ASAN_OPTIONS=detect_leaks=0`. Leak check is off because
+  every program, existing ones too (`run/scope-join-string`), leaks the 16 bytes of `byn_args` (`bayan-rt.c:2769`);
+  with leaks on, the new cases report that leak and nothing else.
+- Runs (Linux, `tmp/ccc/bayan-new` built from e64974b9c by stage1): `run/` 454 passed, 3 pending; `diag/` 1064;
+  `bash runtime/tests/run.sh` 35 ok, 0 failed, 15 skipped; test blocks `src/emitter` 567, `src/semantics` 453;
+  `emit-c/` 7797 passed.
+  Windows and macOS not run here.
+- DONE 6375ae2a1

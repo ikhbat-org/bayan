@@ -302,21 +302,21 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T80 Runtime cancel cell — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R6b, D2 — done when:
   `byn_cancel_cell` holds the flag and an intrusive list of attached scopes linked from `byn_scope` frames;
   `run/cancel-source-two-scopes` (T82) exercises it — after: T29
-- [ ] T81 Lower `CancelSource` and `scope(cancel:)` — files: `src/emitter/lowerexpr.byn`,
+- [x] T81 Lower `CancelSource` and `scope(cancel:)` — files: `src/emitter/lowerexpr.byn`,
   `src/emitter/lowerstmt.byn` — covers: R6b, D2 — done when: T82–T84 and T159 pass; `CancelSource` is `unique` with
   `share()` over the atomic count (Needs decision 1 answered (a), owner 2026-12-04, L16), so a child holding one keeps
   its arena — after: T68, T80
-- [ ] T159 `CancelSource` copy rejected — files: `src/semantics/conversions.byn` (`isUnique`, line 202),
+- [x] T159 `CancelSource` copy rejected — files: `src/semantics/conversions.byn` (`isUnique`, line 202),
   `tests/cases/diag/cancel-source-copied.{byn,diag}` (new) — covers: R6b — done when: `let s2 = src` on a
   `CancelSource` reports BYN2780 and `let s2 = src.share()` compiles — after: T33
-- [ ] T82 Two sources, late cancel — files: `tests/cases/run/cancel-source-two-scopes.{byn,stdout}` (new),
+- [x] T82 Two sources, late cancel — files: `tests/cases/run/cancel-source-two-scopes.{byn,stdout}` (new),
   `tests/cases/run/cancel-source-after.{byn,stdout}` (new) — covers: R6b — done when: only the canceled scope
   unwinds, control continues after it, `isCanceled` is `true`; a source canceled after its scope cancels a new scope
   before its first suspend point — after: T81
-- [ ] T83 Outer-and-inner and attached-twice — files: `tests/cases/run/cancel-source-outer-and-inner.{byn,stdout}`
+- [x] T83 Outer-and-inner and attached-twice — files: `tests/cases/run/cancel-source-outer-and-inner.{byn,stdout}`
   (new), `tests/cases/run/cancel-source-attached-twice.{byn,stdout}` (new) — covers: R6b — done when: the outer cancel
   continues outward; both attached scopes unwind — after: T81
-- [ ] T84 Source returned from a child — files: `tests/cases/run/cancel-source-returned-from-child.{byn,stdout}` (new)
+- [x] T84 Source returned from a child — files: `tests/cases/run/cancel-source-returned-from-child.{byn,stdout}` (new)
   — covers: R6b — done when: the cell survives the child — after: T81
 - [ ] T158 `cancel:` with a deadline — files: `tests/cases/run/scope-cancel-and-timeout.{byn,stdout}` (new, named
   here) — covers: R5, R6b — done when: `scope(cancel: s, timeout: 1s)` whose source is canceled first ends normally
@@ -327,18 +327,18 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T85 Runtime channels — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R9, D5 — done when:
   `byn_channel` on the runtime heap with slot buffers, a sender count, parking on full and empty, close;
   `run/channel-three-senders` (T87) exercises it — after: T29
-- [ ] T86 Lower channels — files: `src/emitter/lowerexpr.byn`, `src/emitter/cprint/expr.byn` — covers: R9, D8 — done
+- [x] T86 Lower channels — files: `src/emitter/lowerexpr.byn`, `src/emitter/cprint/expr.byn` — covers: R9, D8 — done
   when: `receive` relocates into the receiver's allocator and frees the slot buffer; T87–T89 pass — after: T65, T85
-- [ ] T87 Senders and closed — files: `tests/cases/run/channel-three-senders.{byn,stdout}` (new),
+- [x] T87 Senders and closed — files: `tests/cases/run/channel-three-senders.{byn,stdout}` (new),
   `tests/cases/run/channel-closed.{byn,stdout}` (new) — covers: R9 — done when: every item from three `share()`
   senders arrives once and `receive` returns `null` after all are dropped; `send` after the receiver is gone fails
   `ChannelError.closed`; a spawned child that sends a heap `string` (60+ chars) over a `Sender<string>` to the parent,
   received and printed after the child ends, prints intact and runs clean under ASan
   (`run/spawn-channel-send-parent-memory`, the w1a-fix4 regression for `t68Writable`) — after: T86
-- [ ] T88 Parked cancel and sender close — files: `tests/cases/run/channel-cancel-parked.{byn,stdout}` (new),
+- [x] T88 Parked cancel and sender close — files: `tests/cases/run/channel-cancel-parked.{byn,stdout}` (new),
   `tests/cases/run/channel-sender-close.{byn,stdout}` (new) — covers: R9 — done when: a parked `send`/`receive`
   unwinds on cancel; `close()` ends a sender — after: T86
-- [ ] T89 Bounded stream and capacity trap — files: `tests/cases/run/channel-streaming-bounded.{byn,stdout}` (new),
+- [x] T89 Bounded stream and capacity trap — files: `tests/cases/run/channel-streaming-bounded.{byn,stdout}` (new),
   `tests/cases/run/channel-capacity-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers: R9 — done when: the
   channel holds at most `capacity` items; a runtime capacity of 0 traps — after: T86
 - [x] T90 BYN3217 live — files: `src/semantics/region2.byn`, `tests/cases/diag/channel-borrowed-item.{byn,diag}`
