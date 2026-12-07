@@ -493,13 +493,29 @@ fi
 
 # stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
 # runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
-# fd 0's flags kept. Windows reads stdin blocking until T105.
-if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows stdin: T105)"
+# fd 0's flags kept. Windows: stdin-read-win.c.
+if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows: stdin-read-win.c)"
 else
     check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
 blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
 nonblock nb-block:[delayed] nb-sched:[async] nb-eagain:[retry]
 flags kept 1 nb-kept 1
+ok
+"
+fi
+
+# stdin-read-win.c (spec 027 T105): the Windows stdin reader thread: a line read parks while the thread reads and a
+# writer fiber runs, FIFO readers, a canceled waiter leaves the queue, a read canceled in flight consumes no stdin,
+# blocking reads right after a cancel go through the thread in order, the end for every later reader, exit while the
+# thread is alive, and a child inheriting stdin through Io.run while a fiber is parked on stdin.
+if [ $windows = 0 ]; then skip stdin-read-win.c "Windows only"
+else
+    check stdin-read-win "sched L:[one] L:[e] L:[four] C:0:[two/] D:0:[thre] Q:canceled order C D prompt:[prompt] parked:1
+cancel X:canceled unconsumed:5 Y:[late]
+blocking b1:[blk] some:0:[r] all:0:[esttail]
+end E1:null E2:null E3:0:[]
+exit exited
+f:child exited F:[after]
 ok
 "
 fi
