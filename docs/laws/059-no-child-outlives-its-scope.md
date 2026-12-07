@@ -1,7 +1,8 @@
 ---
 id: L059
 title: No child outlives its scope
-status: proposed
+status: enacted
+enacted: 2026-12-07
 release: unscheduled
 sources: spec 027 R2
 kind: invariant

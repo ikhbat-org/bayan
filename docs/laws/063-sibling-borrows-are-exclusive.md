@@ -1,7 +1,8 @@
 ---
 id: L063
 title: Sibling borrows are exclusive
-status: proposed
+status: enacted
+enacted: 2026-12-07
 release: unscheduled
 sources: spec 027 R2
 kind: guard
