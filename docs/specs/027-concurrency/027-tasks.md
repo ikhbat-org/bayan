@@ -295,7 +295,8 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T78 Nested and mid-cancel cases — files: `tests/cases/run/shield-nested.{byn,stdout}` (new),
   `tests/cases/run/defer-shield-mid-cancel.{byn,stdout}` (new) — covers: R7 — done when: a nested 1 s shield ends at
   the outer's 100 ms; a cancel mid-`defer` gets the full grace — after: T76
-- [ ] T79 Grace expiry case — files: `tests/cases/run/defer-shield-grace-expires.{byn,stdout}` (new) — covers: R7 —
+- [x] T79 Grace expiry case — files: `tests/cases/run/defer-shield-grace-expires.test.{byn,stdout}` (new; a `test`
+  block, so the 5 s grace runs on `Io.Simulated`'s virtual clock) — covers: R7 —
   done when: the rest of the body is abandoned and the next `defer` runs with its own grace — after: T76
 
 ## `CancelSource` (plan T8)
