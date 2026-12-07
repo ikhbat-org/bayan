@@ -186,56 +186,18 @@ string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string
 //
 // A child runs `f` with `context.allocator` (`byn_context`) set to an arena of its own, so its temporaries go when it
 // ends. What outlives it is relocated into the allocator it was spawned with (the parent's) before the arena is freed:
-// the result a task keeps, and a failure's payload fields. Relocation is a deep copy of every `string` and `List`
-// buffer the value holds, through structs, tuples, optionals and fixed arrays; its cost is one allocation and copy per
-// string and per list (elements relocated one by one when they hold such buffers), linear in the bytes the value
-// reaches. A value of any other kind (a map, a union, an `Owned`, a function value, a handle, a state type) cannot be
-// relocated, so a child whose result or error payload holds one runs in the parent's allocator, as does a child with
+// the result a task keeps, and a failure's payload fields. Relocation is a deep copy of every `string`, `List` and
+// `Map` buffer the value holds, through structs, tuples, optionals, fixed arrays and union payloads; its cost is one
+// allocation and copy per string and per list (elements relocated one by one when they hold such buffers) and five per
+// map (keys and values relocated one by one likewise), linear in the bytes the value reaches. A value of any other
+// kind (`semantics.t68Shape` -1: an `Owned`, a function value, a handle, a state type) cannot be relocated, so a child
+// whose result or error payload holds one runs in the parent's allocator, as does a child with
 // a `ref` argument (except a `ref` to a runtime handle) or an argument that reaches a mutable `Span<T>` or a writable
 // `dyn ref I`, which could store a buffer it allocated into the parent's memory.
 
-/// 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when `t68Relocate` copies one it holds,
-/// -1 when it cannot be relocated.
-i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
-    return -1 if depth > 16
-    let i = i64(type & 0xFFFFFFFF)
-    var parts = List<Type>()
-    switch semantics.kindOf(type) {
-        case .primitive: return semantics.primKindOf(i) == .string ? 1 : 0
-        case .enumType: return 0
-        // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
-        // moves the pointer.
-        case .builtin: return semantics.builtinKindOf(i) == .cancelSource ? 0 : -1
-        case .handle: return c.handleTypes[i].kind is .sender or .receiver ? 0 : -1
-        case .unitType: return t68Shape(ref c, for: c.units[i].storage, at: depth + 1)
-        case .optional: return t68Shape(ref c, for: c.optionalTypes[i], at: depth + 1)
-        case .array: return t68Shape(ref c, for: c.arrayTypes[i].element, at: depth + 1)
-        case .list: return t68Shape(ref c, for: c.listTypes[i], at: depth + 1) < 0 ? -1 : 1
-        case .structType:
-            return -1 if c.states.contains(i)
-            for f in c.structs[i].fields {
-                parts.append(c.fields[f].type)
-            }
-        case .tuple:
-            for f in c.tupleTypes[i] {
-                parts.append(f.type)
-            }
-        default: return -1
-    }
-    var shape: i64 = 0
-    for p in parts {
-        let s = t68Shape(ref c, for: p, at: depth + 1)
-        return -1 if s < 0
-        if s > 0 {
-            shape = 1
-        }
-    }
-    return shape
-}
-
 /// The C expression of `v`, a value of `type` (`t68Shape` not -1), relocated into the allocator `a`.
 string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to string a) uses alloc {
-    return v if t68Shape(ref c, for: type, at: 0) == 0
+    return v if semantics.t68Shape(ref c, for: type, at: 0) == 0
     let i = i64(type & 0xFFFFFFFF)
     let kind = semantics.kindOf(type)
     return $"byn_str_copy({v}, {a})" if kind == .primitive
@@ -259,16 +221,52 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
             let et = cType(ref cc, from: ref c, for: element)
             body.append("    r.alloc = a;\n    r.cap = v.len;\n    r.ptr = NULL;\n    if (v.len > 0) {\n")
             body.append($"        r.ptr = ({et}*)byn_copy_bytes(v.ptr, v.len * (int64_t)sizeof({et}), a);\n")
-            if t68Shape(ref c, for: element, at: 0) > 0 {
+            if semantics.t68Shape(ref c, for: element, at: 0) > 0 {
                 let one = t68Relocate(ref cc, from: ref c, for: element, as: "v.ptr[k]", to: "a")
                 body.append($"        for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
             }
             body.append("    }\n")
+        // The copy's allocator is `a`, so a later insert grows it there.
+        case .map:
+            let kt = c.mapTypes[i].key
+            let vt = c.mapTypes[i].value
+            let kct = cType(ref cc, from: ref c, for: kt)
+            let vct = cType(ref cc, from: ref c, for: vt)
+            body.append($"    byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, a);\n")
+            if semantics.t68Shape(ref c, for: kt, at: 0) > 0 {
+                let one = t68Relocate(ref cc, from: ref c, for: kt, as: "r.keys[k]", to: "a")
+                body.append($"    for (int64_t k = 0; k < r.h.len; k++) r.keys[k] = {one};\n")
+            }
+            if semantics.t68Shape(ref c, for: vt, at: 0) > 0 {
+                let one = t68Relocate(ref cc, from: ref c, for: vt, as: "r.vals[k]", to: "a")
+                body.append($"    for (int64_t k = 0; k < r.h.len; k++) r.vals[k] = {one};\n")
+            }
+        // The active case's payload; a case without fields, or whose fields hold no buffer, is copied.
+        case .unionType:
+            body.append("    switch (v.tag) {\n")
+            let variants = t9Copy(c.unions[i].variants)
+            for variant in variants {
+                let vname = fieldName(c.unionVariants[variant].name)
+                var moves = StrBuf()
+                let fields = t9Copy(c.unionVariants[variant].fields)
+                for f in fields {
+                    let ft = c.locals[f].type
+                    if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                        let place = $"u.{vname}.{fieldName(c.locals[f].name)}"
+                        moves.append($"            r.{place} = {t68Relocate(ref cc, from: ref c, for: ft, as: $"v.{place}", to: "a")};\n")
+                    }
+                }
+                let text = moves.finish()
+                if text.length > 0 {
+                    body.append($"        case {c.unionVariants[variant].tag}:\n{text}            break;\n")
+                }
+            }
+            body.append("        default:\n            break;\n    }\n")
         case .structType:
             let fields = t9Copy(c.structs[i].fields)
             for f in fields {
                 let ft = c.fields[f].type
-                if t68Shape(ref c, for: ft, at: 0) > 0 {
+                if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
                     let n = fieldName(c.fields[f].name)
                     body.append($"    r.{n} = {t68Relocate(ref cc, from: ref c, for: ft, as: $"v.{n}", to: "a")};\n")
                 }
@@ -279,7 +277,7 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
                 types.append(f.type)
             }
             for k in 0..types.length {
-                if t68Shape(ref c, for: types[k], at: 0) > 0 {
+                if semantics.t68Shape(ref c, for: types[k], at: 0) > 0 {
                     let n = $"item{k + 1}"
                     body.append($"    r.{n} = {t68Relocate(ref cc, from: ref c, for: types[k], as: $"v.{n}", to: "a")};\n")
                 }
@@ -300,7 +298,7 @@ i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
         for v in variants {
             let fields = t9Copy(c.errorVariants[v].fields)
             for field in fields {
-                let s = t68Shape(ref c, for: c.locals[field].type, at: 0)
+                let s = semantics.t68Shape(ref c, for: c.locals[field].type, at: 0)
                 return -1 if s < 0
                 if s > 0 {
                     shape = 1
@@ -325,7 +323,7 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
             let fields = t9Copy(c.errorVariants[v].fields)
             for field in fields {
                 let ft = c.locals[field].type
-                if t68Shape(ref c, for: ft, at: 0) > 0 {
+                if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
                     let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
                     sb.append($"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n")
                 }
@@ -394,7 +392,7 @@ bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     }
     let returnType = c.functions[fn].returnType
     if !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
-        return false if t68Shape(ref c, for: returnType, at: 0) < 0
+        return false if semantics.t68Shape(ref c, for: returnType, at: 0) < 0
     }
     return !c.functions[fn].hasFails || t68ErrorShape(ref c, for: fn) >= 0
 }

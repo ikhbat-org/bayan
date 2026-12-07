@@ -2648,8 +2648,61 @@ bool itemHoldsBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
     return false
 }
 
+/// Spec 027 T68, R9: 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when the emitter's
+/// `t68Relocate` copies one it holds (a `string`, `List`, `Map` or union payload, through structs, tuples, optionals
+/// and fixed arrays), -1 when it cannot be relocated (an `Owned`, a function value, a state type, any type holding
+/// one, a type nested deeper than 16).
+public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return -1 if depth > 16
+    let i = typeIndex(type)
+    var parts = List<Type>()
+    var buffer = false
+    switch kindOf(type) {
+        case .primitive: return primKindOf(i) == .string ? 1 : 0
+        case .enumType: return 0
+        // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
+        // moves the pointer.
+        case .builtin: return builtinKindOf(i) == .cancelSource ? 0 : -1
+        case .handle: return c.handleTypes[i].kind is .sender or .receiver ? 0 : -1
+        case .unitType: return t68Shape(ref c, for: c.units[i].storage, at: depth + 1)
+        case .optional: return t68Shape(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t68Shape(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .list: return t68Shape(ref c, for: c.listTypes[i], at: depth + 1) < 0 ? -1 : 1
+        case .map:
+            buffer = true
+            parts.append(c.mapTypes[i].key)
+            parts.append(c.mapTypes[i].value)
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
+        case .structType:
+            return -1 if c.states.contains(i)
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        default: return -1
+    }
+    var shape: i64 = buffer ? 1 : 0
+    for p in parts {
+        let s = t68Shape(ref c, for: p, at: depth + 1)
+        return -1 if s < 0
+        if s > 0 {
+            shape = 1
+        }
+    }
+    return shape
+}
+
 /// BYN3217 at each `Channel<T>.open` whose `T` holds a reference: phase 1 sends no borrow to another fiber, which may
-/// outlive what it points into (R9; phase 2's `ISendable` replaces the rule).
+/// outlive what it points into (R9; phase 2's `ISendable` replaces the rule). BYN3221 at one whose `T` holds no
+/// reference but cannot be relocated (`t68Shape` -1): `send` and `receive` could not move it between allocators.
 void checkChannelItems(ref Regions r, through ref Ctx c) {
     for node in descendants(in c, for: c.functions[r.fn].body) {
         continue if boundKind(node) != .call
@@ -2661,7 +2714,19 @@ void checkChannelItems(ref Regions r, through ref Ctx c) {
         continue if kindOf(sender) != .handle
         let item = c.handleTypes[typeIndex(sender)].item
         var seen = List<Type>()
-        continue if !itemHoldsBorrow(ref c, for: item, by: ref seen)
+        if !itemHoldsBorrow(ref c, for: item, by: ref seen) {
+            continue if t68Shape(ref c, for: item, at: 0) >= 0
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .channelItemNotRelocatable,
+                at: nodeSpan(in c, for: node),
+                by: (typeDisplay(ref c, by: item), "", "", "", ""),
+                label: "the item cannot be moved to another fiber's allocator",
+                help: "send the data as strings, lists, maps, structs, tuples or unions of them",
+            )
+            continue
+        }
         regionReport(
             ref r,
             through: ref c,
