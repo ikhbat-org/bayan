@@ -58,4 +58,11 @@ out="$(bash "$script" -e --pinned pins.txt)"
 git rev-parse -q --verify chore/pin-b >/dev/null || fail "moved pin deleted"
 printf 'chore/pin-b %s\n' "$(git rev-parse --short chore/pin-b)" > short.txt
 if out="$(bash "$script" --pinned short.txt 2>&1)"; then fail "short sha accepted"; fi
+printf 'feat/027-effects %s\n' "$(git rev-parse feat/027-effects)" > long.txt
+if out="$(bash "$script" --pinned long.txt 2>&1)"; then fail "long-lived branch accepted"; fi
+git rev-parse -q --verify feat/027-effects >/dev/null || fail "long-lived branch deleted"
+g branch chore/pin-c dev~1
+printf 'chore/pin-c %s' "$(git rev-parse chore/pin-c)" > nonl.txt
+out="$(bash "$script" --pinned nonl.txt)"
+grep -q "^would remove: chore/pin-c (no worktree)$" <<<"$out" || fail "last line without newline dropped"
 cd "$root"; echo ok
