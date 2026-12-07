@@ -430,7 +430,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   R2, R10 — done when: an `IoError.signaled` read in a child is intact after its arena is freed — after: T112
 - [ ] T116 Child lifetime — files: `src/emitter/cprint/expr.byn`, `src/emitter/lowerstmt.byn` (the `Child` drop as a
   suspend point) — covers: R10 — done when: T117–T120 pass — after: T112
-- [ ] T117 Drop and signal cases — files: `tests/cases/run/child-drop-kills.{byn,stdout}` (new),
+- [x] T117 Drop and signal cases — files: `tests/cases/run/child-drop-kills.{byn,stdout}` (new),
   `tests/cases/run/child-signaled.{byn,stdout}` (new) — covers: R10 — done when: an owner returning without `wait()`
   leaves no child before its caller resumes; a killed child fails `IoError.signaled` — after: T116
 - [ ] T118 Split handles and early-closed pipes — files: `tests/cases/run/child-split-handles-after-wait.{byn,stdout}`
