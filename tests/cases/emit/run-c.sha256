@@ -193,6 +193,7 @@ ebc39048d38bb8d28ba7dfc75b0fc0a46e4aae871ef7c554c7629a1378d1b84b  run/l072-order
 60bd674209a60141f8bd7c3b52b8c64f6bfa49e796432c958ce5118b701b0998  run/l072-order-this-field.byn
 e0371b60a41a56c5f83d6a2e5640f2458658933a15f29d60abf1967b6b6c02bd  run/l072-order-value-index-key.byn
 58c5b3ccec157cd58546224561d1b73c1c5645647e60359d6cdb13fddec8b7c4  run/l072-read-before-take.byn
+378c6fda9e30b60d06eb43b443cd4c3629262a958c368db996a0cc1d944446cd  run/l072-receiver-changed-by-arg.byn
 1bf85b5fe2e23fcc31ac2c47acf8cf410b18d317e3344e4fb78470e72255d7a6  run/l072-ref-same-path.byn
 c0f218e693055e3cbffd39cb8034bdcd7c172351123fdeb1df257fea1b972b13  run/lambda-alias-any.byn
 eb3afefb8d00b895cc7693f9cbffbe5278b99cf4ceb524eb61e0362eadfc4987  run/lambda-block-body-loop.byn
