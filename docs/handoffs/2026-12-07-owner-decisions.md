@@ -54,6 +54,13 @@ The branch implemented the option named first in each item. Its handoff
   (function values moved from BYN3217 to BYN3221); regenerated from the compiler at the w2b merge.
 - The VM's 4-job suite kills `sem/SelfhostSemanticsT17Tests` builds for memory (exit 137, 8 GB VM); these classes are
   rerun at 1 job before a merge.
+- `scripts/docs/check.sh` rejected `Release: 0.5.0` in five 027 ccc handoffs (VERSION is 0.4.4-dev). They now read
+  `Release: unscheduled (planned for 0.5.0)`, as the 027 spec does (dbd058013e on `chore/027-w2b-merge`).
+- The Linux bound of the driver's `check` (590 MB) fails at 636–637 MB on the VM, already on the base before w2b. Being
+  remeasured on wp1 (3 runs, base driver vs w2b driver); the bound moves to peak + 5% as the macOS row did on
+  2026-12-07, with the measurement in the comment.
+- Both FIX1 rounds landed: laws 54ac86d16b (left open: only stale `bootstrap/`, which the regen at the merge fixes),
+  w3a 446a5e3692 (left open: see FIX2 below). T95's Windows half is being run on wlt1.
 
 ## Fix rounds sent to ccc chats (about 16:25 local)
 
@@ -87,3 +94,15 @@ MEDIUM | docs/laws/060-*.md:10, 062-*.md:10, 063-*.md:10 | These `check:` comman
 LOW | docs/laws/060-cancel-caught-only-by-its-scope.md:21-35 | Known issue confirmed: the counterexample does not compile as written. No test or source in the repo uses `var (a, b) = ...` tuple destructuring; channel ends are always split with `switch move` (e.g. run/channel-three-senders.byn:12), and the parser's BYN1001 is `.expected`. The snippet also has top-level statements outside any function. I did not verify the BYN2783 claim for `spawn sendBlocked(ref sender)`. Impact is small because the section is prose and the gate never runs it. But the proof switched to `move Sender<i32>`, so the exact shape the owner described (a child parked while holding `ref Sender`) is untested. | The owner should rewrite the counterexample; the agent is not allowed to edit it. Until then a reader cannot reproduce the counterexample, and the `ref`-holding variant has no coverage.
 LOW | docs/laws/059-no-child-outlives-its-scope.md:36 | The recorded mutation output was captured at f467f2ba69. 061d77615c later changed the driver's violation printing (cap of 5 plus a total), and the mutation was not rerun. The run aborts on `panic: switch to a finished fiber` anyway, so the driver still fails. | The cosmetic output in Proof notes may no longer match the current driver exactly.
 ```
+
+### w3a FIX2 (sent about 16:40 local; 0 HIGH, 1 MEDIUM)
+
+If the branch has no `FIX2 DONE` line when you read this, paste into the w3a chat:
+
+> w3a FIX2: under Io.Simulated, `byn_sched_os_parks` (runtime/bayan-rt.c:6255, used at 6567, 7349, 7363) makes the
+> suspending OS forms block the thread. Plan Decision 7 chose `IoError.unsupported` instead; this is a fallback for the
+> unported T120 refusal. Implement the refusal for the suspending stdin reads under Simulated (or the plan's panic if no
+> error path exists yet; say which in *Questions*), keep `Io.start` from blocking, add a run/ case and a fiber-io.c
+> case, push, and end with `FIX2 DONE <sha>`.
+
+This also answers W3A-4 for the stdin reads; `Io.start`'s refusal stays T120.
