@@ -779,6 +779,21 @@ public string call(
             return "INT32_C(2)"
         case .ioStdin:
             return "INT32_C(0)"
+        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
+        // that no constant check caught (BYN6013) traps (R12, T102).
+        case .ioEvented:
+            let name = helper(
+                ref cc,
+                for: "bynh_io_evented",
+                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
+                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
+            )
+            let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .ioBlocking:
+            return "INT32_C(BYN_IO_BLOCKING)"
+        case .ioSimulated:
+            return "INT32_C(BYN_IO_SIMULATED)"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]
