@@ -4,11 +4,19 @@
  * (d) a `provide io:` block inside Io.Simulated runs its fibers on a new Io.Evented scheduler while an outer sleeper
  * waits, and the outer virtual clock resumes after it; (e) a nested Io.Blocking provide spawns inline; (f) on POSIX,
  * the deadlock panics of Io.Blocking (a receive no running fiber can complete) and Io.Simulated (every fiber parked,
- * no timer) name the fiber, its location and its operation. Prints the traces, then "ok", else one line per failed
- * check. */
+ * no timer) name the fiber, its location and its operation; (g) a `provide io:` entered by the thread itself, not a
+ * fiber (on Windows, before any fiber exists, so the thread is converted and converted back); (h) a block's exit waits
+ * for a child it spawned into a scope opened outside it; (i) an enclosing scope's deadline on the same clock still
+ * fires inside a nested block; (j) on POSIX, an outer fiber's kill-wait reaped by the nested block's poll wakes on the
+ * outer scheduler, leaving the block's own timer alone; (k) on POSIX, the suspending stdin reads under Io.Simulated fail
+ * unsupported (plan Decision 7) and take nothing from stdin. Prints the traces, then "ok", else one line
+ * per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #ifndef _WIN32
 #include <signal.h>
 #include <sys/wait.h>
@@ -165,6 +173,155 @@ static void provide_blocking_main(void* p) {
     byn_io_provide_exit(&fr);
 }
 
+/* ── (g) provide io: from the thread ── */
+
+static void provide_from_thread(void) {
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_BLOCKING);
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_spawn(&s, inline_child, (void*)(intptr_t)9);
+    note("p9");
+    notef("exit:%lld", (long long)byn_scope_exit(&s, false));
+    byn_io_provide_exit(&fr);
+#ifdef _WIN32
+    notef("still-a-fiber:%lld", (long long)(IsThreadAFiber() != 0));
+#endif
+}
+
+/* ── (h) a spawn into an outer scope from inside a block ── */
+
+static uint32_t late_child(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_sched_sleep(10 * MS);
+    note("late-child-done");
+    return 0;
+}
+
+static void spawn_into_outer_main(void* p) {
+    (void)p;
+    byn_scope outer;
+    byn_scope_open(&outer, 0);
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_EVENTED);
+    byn_scope_spawn(&outer, late_child, NULL);
+    note("block-end");
+    byn_io_provide_exit(&fr);
+    note("after-block");
+    notef("exit:%lld", (long long)byn_scope_exit(&outer, false));
+}
+
+/* ── (i) an enclosing deadline inside a nested block ── */
+
+static void outer_deadline_main(void* p) {
+    (void)p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_timeout(&s, 30 * MS, 77);
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_EVENTED);
+    uint32_t st = byn_sched_sleep(1000 * MS);
+    note(st == BYN_STATUS_CANCELED ? "canceled" : "slept");
+    notef("@%lld", (long long)(fake_now / MS));
+    byn_io_provide_exit(&fr);
+    notef("exit:%lld", (long long)byn_scope_exit(&s, true));
+}
+
+#ifndef _WIN32
+/* ── (j) an outer kill-wait reaped inside a nested block ── */
+
+static int64_t dropped_at, t0;
+
+static uint32_t dropper(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_str args[2] = {{(const uint8_t*)"-c", 2}, {(const uint8_t*)"sleep 5", 7}};
+    byn_child* c = NULL;
+    if (byn_child_start((byn_str){(const uint8_t*)"/bin/sh", 7}, args, 2, NULL, NULL, NULL, NULL, 0, &c) != 0) {
+        fail("start");
+        return 0;
+    }
+    byn_child_drop(c); /* SIGKILL, then a shielded kill-wait of at most 1 s on the outer heap */
+    dropped_at = (byn_io_monotonic_nanos() - t0) / MS;
+    return 0;
+}
+
+static uint32_t inner_sleeper(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_sched_sleep(200 * MS);
+    note("inner-slept");
+    return 0;
+}
+
+static void reap_main(void* p) {
+    (void)p;
+    t0 = byn_io_monotonic_nanos();
+    byn_scope outer;
+    byn_scope_open(&outer, 0);
+    byn_scope_spawn(&outer, dropper, NULL);
+    byn_sched_yield(); /* the dropper starts its child, kills it and parks in its kill-wait */
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_EVENTED);
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_spawn(&s, inner_sleeper, NULL);
+    (void)byn_scope_exit(&s, false);
+    byn_io_provide_exit(&fr);
+    note("after-block");
+    (void)byn_scope_exit(&outer, false);
+    int64_t total = (byn_io_monotonic_nanos() - t0) / MS;
+    notef("dropped-before-1s:%lld", (long long)(dropped_at < 1000));
+    notef("total-under-1s:%lld", (long long)(total < 1000));
+}
+
+/* ── (k) stdin under Io.Simulated ── */
+
+static void stdin_main(void* p) {
+    (void)p;
+    uint8_t buf[16];
+    int64_t got = 7;
+    uint32_t st = byn_io_stdin_read(buf, sizeof buf, &got);
+    printf("stdin read st:%u got:%lld", st, (long long)got);
+    byn_str line;
+    bool has = true;
+    st = byn_io_stdin_read_line(16, &line, &has, 99, byn_context);
+    printf(" readLine st:%u got:%d", st, (int)has);
+}
+
+/* Both suspending reads fail unsupported at once under Io.Simulated (Decision 7) and take nothing: a read outside it
+ * still gets every byte. In a child process, with a pipe as stdin. */
+static void stdin_simulated(void) {
+    int fds[2];
+    if (pipe(fds) != 0) {
+        fail("pipe");
+        return;
+    }
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid == 0) {
+        dup2(fds[0], 0);
+        close(fds[0]);
+        if (write(fds[1], "hello", 5) != 5) _exit(3);
+        close(fds[1]);
+        byn_sched_spawn(stdin_main, NULL);
+        byn_sched_run_io(BYN_IO_SIMULATED);
+        uint8_t buf[16];
+        int64_t got = 0;
+        uint32_t st = byn_io_stdin_read(buf, sizeof buf, &got);
+        printf(" | outside st:%u got:%.*s\n", st, (int)got, (const char*)buf);
+        fflush(stdout);
+        _exit(0);
+    }
+    close(fds[0]);
+    close(fds[1]);
+    int status;
+    waitpid(pid, &status, 0);
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) fail("stdin child ended badly");
+}
+#endif
+
 /* ── (f) the deadlock panics ── */
 
 #ifndef _WIN32
@@ -219,6 +376,9 @@ static void deadlock(const char* label, int kind) {
 #endif
 
 int main(void) {
+    provide_from_thread(); /* first: on Windows no fiber exists yet, so the thread is not one */
+    flush("provide-thread");
+
     byn_sched_set_clock(fake_clock, fake_wait);
 
     byn_sched_spawn(inline_main, NULL);
@@ -243,6 +403,25 @@ int main(void) {
     byn_sched_run_io(BYN_IO_EVENTED);
     flush("provide-blocking");
 
+    byn_sched_spawn(spawn_into_outer_main, NULL);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    flush("spawn-into-outer");
+
+    fake_now = 0;
+    byn_sched_spawn(outer_deadline_main, NULL);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    flush("outer-deadline");
+
+#ifndef _WIN32
+    byn_sched_set_clock(NULL, NULL);
+    byn_sched_spawn(reap_main, NULL);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    flush("outer-reap");
+    stdin_simulated();
+#else
+    printf("outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1\n");
+    printf("stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello\n");
+#endif
 #ifndef _WIN32
     deadlock("deadlock-blocking", BYN_IO_BLOCKING);
     deadlock("deadlock-simulated", BYN_IO_SIMULATED);

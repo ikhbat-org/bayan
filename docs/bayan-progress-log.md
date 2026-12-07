@@ -893,3 +893,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T111: combined chunk read over both untaken streams; reader chunk and line reads (a line buffer of at most `max + 2` bytes, `lineTooLong` consuming `max` bytes, `invalidUtf8` consuming the line); stdin writes parking on back-pressure with SIGPIPE ignored around each `write(2)` only and `EPIPE` failing `closed`; wait closing an untaken stdin, a canceled wait dropping the child; drop = SIGKILL to group and pid, a shielded park of at most 1 s, then one stderr line naming the pid. `closed` and `lineTooLong` codes are the caller's (T1 numbers them). Under `Io.Blocking` the same calls block the thread. Windows reads/writes refuse with `unsupported` until T123. Driver `runtime/tests/child-io.c`.
 - T124: `byn_kill_all_children()` before both `abort()` sites. Driver `runtime/tests/child-abort.c`.
 - `runtime/tests/run.sh`: 28 ok, 0 failed, 15 skipped on Linux x86-64 (cloud session); ASan+UBSan same output; libc inventory ok (`memmove`, `posix_spawnattr_setsigdefault`, `posix_spawnattr_setsigmask`, `sigfillset`, `sigprocmask` added); stage-1 compiler built from the branch passes the 25 `run/io-run*`, `run/io-stdin*` and `run/script-run-moved-panic` cases. Windows code is unverified (no zig or mingw here); breaks and open points are in `docs/handoffs/2026-12-04-ccc-027-t110-runtime.md`. `BYN_RUNTIME_VERSION` not bumped.
+
+## 2026-12-07 — 027 wave 3 A: `Io.Blocking`, `Io.Simulated`, `#:io`, `provide io:` (ccc)
+
+- T93, T95 runtime: `byn_sched_state` per scheduler (nested `provide io:` swaps it), `byn_sched_run_io(kind)`, Blocking
+  inline spawn and at-once deadlock panic, Simulated virtual clock (also `Uptime.now()`) and all-parked panic, the
+  D7 text naming fiber, spawn site and operation. Driver `runtime/tests/fiber-io.c`.
+- T98, T102: `#:io blocking` chooses Blocking; test blocks of a fiber program run under Simulated; `Io` values lower to
+  their kind, a run-time `workers:` other than 1 traps; `provide io:` lowers through `Ctx.provideIo` with an `exitIo`
+  cleanup; spawns, main and test fibers are named for the panic.
+- T94, T99–T101 cases; `run-c.sha256` 9 new and 55 changed fiber lines; one `Synth_MatchesCSharp` row (Io's C type).
+- Linux: `run/` 476 + 3 pending, `diag/` 1065, `emit-c/` 7797, emitter/semantics blocks 567/453, runtime 37 ok.
+  Questions W3A-1…9 in `docs/handoffs/2026-12-07-ccc-027-w3a-io-impls.md`. Not run: Windows, macOS, full suites.
