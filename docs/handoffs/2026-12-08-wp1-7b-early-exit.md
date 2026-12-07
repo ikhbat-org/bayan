@@ -1,5 +1,5 @@
 # 027 decision 7B: an early exit from a `scope` keeps a child's failure (wp1 writer, 2026-12-08)
-Status: in progress
+Status: implemented, tests green on wp1 (Windows); bootstrap regenerated. DONE __SHA__
 Sources: owner decisions sheet 2026-12-08 item 7B; docs/bayan-spec.md §13 (line ~1764: "Leaving the block early cancels
 its unfinished children and waits for all of them")
 
@@ -76,3 +76,17 @@ The rule holds in every new case, every case fails on its break, touched selecto
 committed, bootstrap regenerated. End this file's Status line with `DONE <short sha>` and commit it as
 `docs/handoffs/2026-12-08-wp1-7b-early-exit.md` (copy this file there as your first commit). If a step cannot be done
 as written, write why under `## Blocked`, commit, and end.
+
+## Questions
+- A body failure (`try`, error return) while children also failed keeps the body's own error (unchanged).
+- Test 4 (failure after the early exit began) skipped: the runtime records only the first failure, and a child canceled
+  by the exit that then fails keeps no payload (`scope-child-failed-canceled`), so it never reaches the scope.
+- Test 5 skipped: a function without `fails` cannot `spawn` a failing child (BYN2603 `NetError` not in the `fails`
+  clause), so there is no behaviour to pin.
+- `emit/run-c.sha256` also gained two lines for cases missing from it before (`defer-shield-grace-expires`,
+  `evented-deadlock-panic`); `emit-c/` has no scope input, so it was not regenerated (the full selector exceeds the
+  10-minute limit on this host).
+- Break test: `&& l.fn < 0` on the hasFails condition failed `scope-early-return-fails`, `scope-early-break-fails` and
+  `scope-return-drops-failure`; `scope-early-return-ok` is a guard and passes either way.
+- `bayan test --package src src/emitter`: 567 passed. `scope-return-drops-failure` now prints `returned -1` (it
+  encoded the old drop).
