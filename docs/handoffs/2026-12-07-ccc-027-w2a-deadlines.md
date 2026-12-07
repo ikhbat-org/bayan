@@ -69,3 +69,4 @@ conservative option taken.
 ## Status
 
 - 2026-12-07 brief written; waiting for the session to start.
+- 2026-12-07 ccc started: reading the spec, plan, T70 and w1a handoffs; building the stage1.
