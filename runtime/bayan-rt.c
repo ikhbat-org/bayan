@@ -5527,27 +5527,35 @@ static void byn_sched_fiber_label(char* text, size_t cap, size_t* len, const byn
 }
 
 /* The deadlock panic (spec 027 D7, §13.1): f waits on its operation and no running fiber can complete it. Below that
- * line, every other parked fiber of the scheduler and where it waits, oldest first, at most 16 (decision 7A). */
+ * line, every other parked fiber of the scheduler and where it waits, oldest first, at most 16 (decision 7A). The
+ * text is sized to the panic buffer: a line that would not fit, and every one after it, counts toward the `more` line,
+ * for which room is kept. */
 static BYN_NORETURN void byn_sched_deadlock(const byn_fiber* f) {
-    char text[4096];
+    char text[sizeof byn_panic_text];
+    enum { more_room = 48 };
     size_t len = 0;
-    byn_sched_fiber_label(text, sizeof text, &len, f);
-    int n = snprintf(text + len, sizeof text - len, " waits on `%s`, which no running fiber can complete",
+    byn_sched_fiber_label(text, sizeof text - more_room, &len, f);
+    int n = snprintf(text + len, sizeof text - more_room - len, " waits on `%s`, which no running fiber can complete",
                      f->waits_on ? f->waits_on : "?");
-    if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
+    if (n > 0) len += (size_t)n < sizeof text - more_room - len ? (size_t)n : sizeof text - more_room - len - 1;
     int shown = 0, more = 0;
     for (const byn_fiber* p = byn_sched_state_now()->live_first; p; p = p->live_next) {
         if (p == f || p->parked == BYN_PARK_NONE) continue;
-        if (shown == 16) {
+        char line[sizeof byn_panic_text];
+        size_t ll = 0;
+        n = snprintf(line, sizeof line, "\n  also parked: ");
+        if (n > 0) ll = (size_t)n;
+        byn_sched_fiber_label(line, sizeof line, &ll, p);
+        n = snprintf(line + ll, sizeof line - ll, " on `%s`", p->waits_on ? p->waits_on : "?");
+        if (n > 0) ll += (size_t)n < sizeof line - ll ? (size_t)n : sizeof line - ll - 1;
+        if (more > 0 || shown == 16 || len + ll + more_room >= sizeof text) {
             more++;
             continue;
         }
+        memcpy(text + len, line, ll);
+        len += ll;
+        text[len] = '\0';
         shown++;
-        n = snprintf(text + len, sizeof text - len, "\n  also parked: ");
-        if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
-        byn_sched_fiber_label(text, sizeof text, &len, p);
-        n = p->waits_on ? snprintf(text + len, sizeof text - len, " on `%s`", p->waits_on) : 0;
-        if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
     }
     if (more > 0) snprintf(text + len, sizeof text - len, "\n  and %d more parked", more);
     byn_panic(text, NULL, 0);
