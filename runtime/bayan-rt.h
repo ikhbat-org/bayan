@@ -860,6 +860,7 @@ void byn_child_set_kill(int sig, int64_t wait_ms);
 typedef struct byn_scope byn_scope;
 typedef struct byn_scope_child byn_scope_child;
 typedef struct byn_cancel_cell byn_cancel_cell;
+typedef struct byn_shield byn_shield;
 /* An entry of the scheduler's timer heap: a sleeping fiber's wake, or a scope's deadline (spec 027 T70). index is its
  * place in the heap, -1 while it is not there. */
 typedef struct byn_timer {
@@ -868,6 +869,7 @@ typedef struct byn_timer {
     int64_t index;
     byn_fiber* fiber; /* the sleeper, or NULL for a deadline */
     byn_scope* scope; /* the scope whose deadline this is */
+    byn_shield* shield; /* or the shield whose time limit this is (T76), else NULL */
 } byn_timer;
 /* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
 typedef uint32_t byn_scope_fn(void* arg, void** payload);
@@ -956,6 +958,34 @@ void byn_task_free_all(byn_task** list);
  * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
  * cancel, else 0, without suspending (0 outside a scheduled fiber). */
 uint32_t byn_fiber_check_canceled(void);
+
+/* ── Shields (spec 027 T76, R7) ───────────────────────────────────────────── */
+
+/* A `shield(timeout: d) { }` or a `defer` body that reaches a suspend call, on storage the running fiber keeps until
+ * byn_shield_exit returns. While it is active, a cancel targeting a scope around it is held, not delivered: the
+ * fiber's suspend points do not see it and its waits park as usual. `region` is the shield's region as a cancel
+ * target: its depth is above every scope and shield the fiber had open, so the scopes opened inside it are deeper
+ * still, and its deadline is the shield's time limit on the timer heap. When the limit passes, the shield and every
+ * shield inside it stop holding: a held cancel is delivered and the region is canceled, so the body unwinds at its next
+ * suspend point. A shield's limit is capped at the time left on the enclosing active shields' limits. */
+struct byn_shield {
+    byn_shield* outer; /* the fiber's enclosing shield, or NULL */
+    byn_scope region;
+    byn_scope* held; /* the outermost cancel held while active, or NULL */
+    int64_t nanos; /* the time limit */
+    bool grace; /* a `defer` shield: the limit is armed only once a cancel is held, with the full time */
+    bool expired; /* the limit passed: the shield holds nothing more */
+    bool outward; /* it expired holding a cancel, which went on outward */
+};
+/* Enters sh in the running scheduled fiber (outside one it does nothing, and byn_shield_exit returns 0). An explicit
+ * shield (grace false) arms its limit now, nanos <= 0 expiring at once; a `defer` shield (grace true) arms it when it
+ * first holds a cancel. A cancel already pending on the fiber is held from now on. */
+void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace);
+/* Leaves sh, the running fiber's innermost shield, and hands a held cancel on (an enclosing active shield may hold it
+ * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber, so the unwind continues outward; when
+ * the limit passed with no cancel held, `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
+ * else 0. */
+uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 
 /* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
 
