@@ -1831,3 +1831,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 w3a review): the `provide io:` panic texts (`a fiber of a \`provide io:\` block outlived it`, `exit of a \`provide io:\` block from another fiber`, `the fibers of a \`provide io:\` block stopped before the block ended`) have no run/ case.
 - LOW (027 w3a review): tests/cases/run/blocking-sleep.byn:29,35 assert wall-clock `< 500ms`, which can fail on a loaded host.
 - LOW (027 w3a review): tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp's `Io` row (`int32_t`) now differs from C#, while the test name claims parity (handoff W3A-7).
+- LOW (027 w3b review 2): no `diag/` case for a chunk read into a temporary buffer (`r.read(to: Untrusted(stackalloc u8[64]))`) through the non-local `lendBorrow` (`src/semantics/region2.byn` ~332).

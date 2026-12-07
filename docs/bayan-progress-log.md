@@ -922,3 +922,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Linux: touched `run/` selectors, `diag/` 1066, `typed/` 18, `emit/`, `emit-c/` 7797, emitter/semantics blocks
   567/453, runtime 37 ok, ASan+UBSan with leak checks on the child cases. Not run: `sem/` (stopped after 30 min), Windows, macOS, full
   suites. Questions W3B-1…5 in `docs/handoffs/2026-12-07-ccc-027-w3b.md`.
+- Review rounds 1 and 2: child and stdin builtins set `cc.runsFibers`; Evented drop cases; a chunk read lends its
+  buffer (BYN3004, BYN3217 cases; T164 ticked, T163 open: its break does not fail T164's cases);
+  `byn_sched_child_count` lets `child-io.c` see the forget -> orphan -> sweep path. Each fix has its break test in the
+  handoff and commit messages.
