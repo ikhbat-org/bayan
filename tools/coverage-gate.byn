@@ -35,12 +35,6 @@ import std.fs
 import std.json
 import std.regex
 
-type JsonValue = json.JsonValue
-type JsonMember = json.JsonMember
-type JsonError = json.JsonError
-type Json = json.Json
-type Regex = regex.Regex
-
 union error GateError {
     /// The message after `coverage-gate.py: `.
     failed(string message)

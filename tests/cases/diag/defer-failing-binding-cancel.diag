@@ -1,4 +1,4 @@
-warning BYN6014: `defer failing (e)` in `save` runs on failure only, not when `save` is canceled
+warning BYN6015: `defer failing (e)` in `save` runs on failure only, not when `save` is canceled
 
   5 │     defer failing (e) {
     │                    ^ not on cancellation

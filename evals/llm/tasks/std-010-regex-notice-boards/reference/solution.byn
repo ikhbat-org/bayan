@@ -2,8 +2,8 @@ import std.regex
 
 /// A rule that compiled: the board it sends a notice to and the pattern it looks for.
 struct Rule {
-    string      board
-    regex.Regex pattern
+    string board
+    Regex  pattern
 }
 
 /// A board and the number of notices sent to it.
@@ -13,7 +13,7 @@ struct Board {
 }
 
 /// What `rule <n>:` reports for a pattern `Regex.parse` refused.
-string refusal(regex.RegexError error) {
+string refusal(RegexError error) {
     return error switch {
         .syntax(_, let offset)      => $"syntax at {offset}",
         .unsupported(_, let offset) => $"unsupported at {offset}",
@@ -55,7 +55,7 @@ void main() {
                 print($"rule {number}: malformed")
                 continue
             }
-            let pattern = regex.Regex.parse(text[space + 1..]) catch switch {
+            let pattern = Regex.parse(text[space + 1..]) catch switch {
                 let error => {
                     print($"rule {number}: {refusal(error)}")
                     continue

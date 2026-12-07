@@ -1,0 +1,6 @@
+// Plan 027: `import … as` brings in no bare types; only the qualified `re.Regex` names the type.
+import std.regex as re
+
+bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)
+let p = Regex.parse("a") catch return
+let q = re.Regex.parse("a") catch return

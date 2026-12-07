@@ -5,6 +5,7 @@
 # Fresh bootstrap: pass; a src/ or runtime/ change without regenerating: fail naming the file; a previous bootstrap that
 # cannot build the new src/: fail; land.sh regenerates bootstrap/ from the base's bootstrap with no dotnet call.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 check="$root/scripts/ci/bootstrap-check.sh"
@@ -151,7 +152,7 @@ printf '# T99 review\nCommit: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)" > "$r
 git checkout -q base
 sed 's/^CAP=.*/CAP=yes/' "$aux/bayan.in" > "$aux/bayan"; chmod +x "$aux/bayan"
 landed=$(PINNED_BAYAN="$aux/bayan" /bin/bash "$root/scripts/selfhost/land.sh" T99 feat 2>&1) || fail "land.sh failed" "$landed"
-echo "$landed" | grep -q '^LANDED T99$' || fail "land.sh did not land" "$landed"
+grep -q '^LANDED T99$' <<<"$landed" || fail "land.sh did not land" "$landed"
 [ ! -e "$aux/dotnet-calls.txt" ] || fail "land.sh called dotnet: $(cat "$aux/dotnet-calls.txt")"
 [ "$(cat bootstrap/bayan.c)" = "$(printf '#line 1 "driver/main.byn"\nC:v2')" ] && [ "$(cat bootstrap/bayan-rt.h)" = h2 ] \
   || fail "land.sh did not regenerate bootstrap/ (bayan.c: $(cat bootstrap/bayan.c); bayan-rt.h: $(cat bootstrap/bayan-rt.h))" "$landed"

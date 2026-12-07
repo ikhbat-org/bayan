@@ -5,6 +5,7 @@
 # A source-only commit runs no freeze write; a commit of expected files gets FREEZE.tsv staged into it; a commit mixing expected
 # and other files is refused, naming the other file, and nothing is committed.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-commit-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/hooks"; cd "$t/repo"
@@ -25,7 +26,7 @@ git commit -qm "feat: source" > /dev/null 2> "$t/err" || fail "a source commit w
 
 echo t > tests/cases/lex/a.tokens; git add -A
 git commit -qm "test: expected of T1" > /dev/null 2> "$t/err" || fail "a golden commit was refused: $(cat "$t/err")"
-git show --name-only --format= HEAD | grep -qx tests/cases/FREEZE.tsv || fail "FREEZE.tsv is not in the golden commit"
+git show --name-only --format= HEAD | grep -x tests/cases/FREEZE.tsv >/dev/null || fail "FREEZE.tsv is not in the golden commit"
 git show HEAD:tests/cases/FREEZE.tsv | grep -q '^row a.tokens' || fail "the committed FREEZE.tsv lacks the new row"
 git diff --quiet HEAD -- tests/cases/FREEZE.tsv || fail "FREEZE.tsv differs from the commit after it"
 

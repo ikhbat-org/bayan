@@ -15,8 +15,6 @@
 
 import std.regex
 
-type Regex = regex.Regex
-
 /// The regex of `pattern`, which this tool knows to be valid.
 Regex compiled(string pattern) uses alloc => Regex.parse(pattern) catch panic($"guard-checks: bad pattern {pattern}")
 

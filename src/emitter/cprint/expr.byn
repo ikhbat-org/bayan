@@ -249,7 +249,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 let shown = cString(semantics.typeDisplay(ref c, by: c.bLocals[i].type))
                 return $"(*(byn_own_read(&{slotName}, {shown}, {loc(in c, by: in f, at: c.bLocals[i].span)}), &{f.names[l]}))"
             }
-            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l)
+            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
             return f.names[l]
         case .thisRef:
             return "(*self)"

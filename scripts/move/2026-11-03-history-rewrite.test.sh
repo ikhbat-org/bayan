@@ -2,6 +2,8 @@
 # Tests 2026-11-03-history-rewrite.sh on throwaway repos under tmp/: the real run end to end, the printed undo,
 # and a refusal after the rewrite began (exit 3 with the undo). Prints PASS or the failures.
 set -u
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 ROOT=$(cd "$HERE/../.." && pwd -P)
 FX=$ROOT/tmp/history-rewrite-test
@@ -36,8 +38,8 @@ git -C "$R" log --all -p | grep -q oldword && fail "real run: phrase left in the
 grep -q "$OLD1" "$R/docs/x.md" && fail "real run: docs/x.md still cites the old SHA"
 [ "$(git -C "$R" remote get-url origin)" = git@example.invalid:fixture/repo.git ] || fail "real run: origin not restored"
 case "$OUT" in *"undo (before pushing): "*--prune*) ;; *) fail "real run: undo without --prune: $OUT" ;; esac
-printf '%s\n' "$OUT" | grep 'git push' | grep -qv '^  GIT_ALLOW_PROTECTED=1 git push --force' && fail "real run: a printed push line lacks GIT_ALLOW_PROTECTED=1: $OUT"
-printf '%s\n' "$OUT" | grep -q '^  GIT_ALLOW_PROTECTED=1 git push --force' || fail "real run: no push line printed: $OUT"
+grep 'git push' <<<"$OUT" | grep -v '^  GIT_ALLOW_PROTECTED=1 git push --force' >/dev/null && fail "real run: a printed push line lacks GIT_ALLOW_PROTECTED=1: $OUT"
+grep -q '^  GIT_ALLOW_PROTECTED=1 git push --force' <<<"$OUT" || fail "real run: no push line printed: $OUT"
 UNDO=$(printf '%s\n' "$OUT" | sed -n 's/^undo (before pushing): //p')
 (cd "$R" && eval "$UNDO") >/dev/null 2>&1 || fail "undo: failed"
 [ "$(git -C "$R" rev-parse dev)" = "$OLDDEV" ] || fail "undo: dev not restored"

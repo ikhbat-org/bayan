@@ -1,5 +1,5 @@
 # Handoff: std call shape `module.Type.verb` (2026-12-04)
-Status: owner decision pending (Neon picked the owner's implicit type import, 2026-12-04)
+Status: decided 2026-12-04 (owner approved Neon's five rules; plan docs/plans/2026-12-04-027-bare-imported-types.md)
 Release: unscheduled
 Sources: the owner, Neon (agy gem-think, two rounds), dev ac9c1f7d2
 

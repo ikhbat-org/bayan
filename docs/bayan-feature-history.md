@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0027
+Revisions applied: 0001–0028
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -196,6 +196,8 @@ Design sources:
 - Changes:
   - `0025-extensible-error-sets.md`: `IoError` is extensible, `ParseError` is 13 and 14, user variants are numbered from 15, and what is and is not promised about error code numbers.
     Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 11b3ca88).
+  - `0028-approvals-2026-12-04.md`: `try` is a prefix operator over its postfix chain (each failing operand needs its own `try`; BYN1054 narrows), `never f() fails E` (Q1287 (b)), and the float-to-integer conversion traps (`saturatingFrom` saturates, §6.2); also §3.3 and §19.1 (your module wins over `core`), §10 (particle or the parameter's own name as label), §14 (`uses E` on a function parameter), §9.2 (`Arena` is `unique`).
+    Why: the owner approved these on 2026-12-04; two Appendix A settlements (particles, `try` scope) were reopened.
 
 ### §9. Memory
 

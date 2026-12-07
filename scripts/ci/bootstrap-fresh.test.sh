@@ -6,6 +6,7 @@
 # a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails;
 # a main-line trailer does not cover a stale side line merged by hand, nor a side-line trailer a later main-line change; a trailer naming no commit fails; bad args exit 2.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/bootstrap-fresh-test"; rm -rf "$t"; mkdir -p "$t"; cd "$t"

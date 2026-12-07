@@ -1,4 +1,4 @@
-error BYN1085: `spawn` takes a call, not a block
+error BYN1086: `spawn` takes a call, not a block
 
   7 │         spawn { work() }
     │               ^^^^^^^^^^ a block
@@ -7,7 +7,7 @@ error BYN1085: `spawn` takes a call, not a block
     │ 7 │         spawn work()
     │   │               ++++++
 
-error BYN1085: `spawn` takes a call, not a block
+error BYN1086: `spawn` takes a call, not a block
 
   8 │         spawn {
     │               ^ a block

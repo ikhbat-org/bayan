@@ -1,5 +1,7 @@
 // Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.
 
+import std.path
+
 /// Writes `rel` (and its parent directories) under `root`, empty.
 void touch(string root, at string rel) uses fs, alloc {
     var dir = $"{root}"
@@ -87,37 +89,35 @@ bool link(string target, at string path) uses fs, alloc, process {
 }
 
 test "glob lists each file once through a link back up the tree" {
-    let root = "tmp/glob-loop"
+    let root = scratch("glob-loop")
     touch(root, at: "a/f.byn")
     touch(root, at: "a/g.byn")
-    if !link("..", at: "tmp/glob-loop/a/loop") {
+    if !link("..", at: $"{root}/a/loop") {
         return
     }
-    assert joined(glob("tmp/glob-loop/**/*.byn")) == "tmp/glob-loop/a/f.byn tmp/glob-loop/a/g.byn"
+    assert joined(glob($"{root}/**/*.byn")) == $"{root}/a/f.byn {root}/a/g.byn"
 }
 
 test "glob lists each file once through two links into each other's trees" {
-    let root = "tmp/glob-cross"
+    let root = scratch("glob-cross")
     touch(root, at: "a/f.byn")
     touch(root, at: "b/g.byn")
-    if !link("../b", at: "tmp/glob-cross/a/x") {
+    if !link("../b", at: $"{root}/a/x") {
         return
     }
-    if !link("../a", at: "tmp/glob-cross/b/y") {
+    if !link("../a", at: $"{root}/b/y") {
         return
     }
-    assert joined(
-        glob("tmp/glob-cross/**/*.byn"),
-    ) == "tmp/glob-cross/a/f.byn tmp/glob-cross/a/x/g.byn tmp/glob-cross/b/g.byn tmp/glob-cross/b/y/f.byn"
+    assert joined(glob($"{root}/**/*.byn")) == $"{root}/a/f.byn {root}/a/x/g.byn {root}/b/g.byn {root}/b/y/f.byn"
 }
 
 test "glob finds a file through a link that a first visit by another path would hide" {
-    let root = "tmp/glob-twice"
+    let root = scratch("glob-twice")
     touch(root, at: "a/f.byn")
-    if !link("a", at: "tmp/glob-twice/b") {
+    if !link("a", at: $"{root}/b") {
         return
     }
-    assert joined(glob("tmp/glob-twice/[b]/*.byn")) == "tmp/glob-twice/b/f.byn"
+    assert joined(glob($"{root}/[b]/*.byn")) == $"{root}/b/f.byn"
 }
 
 test "glob walks each `{…}` alternative from its own base, an absolute one included" {

@@ -4,6 +4,7 @@
 # fails for the id in $FAIL_LAW. Usage: exit 2; a bootstrap/bayan.c that differs: exit 1 naming the line; equal: exit 0;
 # the empty laws list passes; a listed law runs in the frozen tree and its failure fails the run.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/ddc-test.XXXXXX")"

@@ -312,7 +312,7 @@ Expr parseUnary(ref Parser p) {
 bool atSpawn(ref Parser p) =>
     atContextual(ref p, as: "spawn") && isName(p.peek(1)) && !breaksLine(ref p, at: p.pos + 1)
 
-/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1085. A block holding one call
+/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1086. A block holding one call
 /// statement gets a fix-it to `spawn` that call. The block is parsed and dropped; the operand is an error expression.
 Expr parseSpawnBlock(ref Parser p) {
     let start = p.current().start
@@ -429,7 +429,8 @@ Expr parsePrefixed(ref Parser p) {
         let typeStart = p.current().start
         let castType = parseType(ref p)
         // The C# `type.Span`: a type's span runs from its first token to the last one parsed.
-        let typeText = p.lexed.source.getText(p.spanFrom(typeStart))
+        let castSpan = p.spanFrom(typeStart)
+        let typeText = p.lexed.source.getText(castSpan)
         let _ = p.expect(.closeParen)
         let typeSpan = p.spanFrom(start)
         let operand = parsePrefixed(ref p)

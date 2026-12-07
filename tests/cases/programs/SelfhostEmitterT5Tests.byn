@@ -304,7 +304,8 @@ string t5Case(ref Ctx c, through ref LCtx l, for string spec) uses alloc {
         result = lowerWriteParts(ref c, through: ref l, for: e, by: .log, to: -1, as: c.bCalls[e & 0xFFFFFFFF].arguments[0], at: level)
     }
     if kind == "levelCall" {
-        let level = t5Pick(c, at: t5Func(ref c, for: "calls"), for: 0)
+        let calls = t5Func(ref c, for: "calls")
+        let level = t5Pick(c, at: calls, for: 0)
         result = lowerWriteParts(ref c, through: ref l, for: e, by: .log, to: -1, as: c.bCalls[e & 0xFFFFFFFF].arguments[0], at: level)
     }
     return t5Report(ref c, through: ref l, for: spec, at: result)

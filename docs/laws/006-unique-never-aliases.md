@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: Q68
 kind: guard
-scope: csharp/Bayan.Semantics/Binding/OwnershipAnalysis.cs
+scope: src/semantics/ownership.byn
 proof: src/driver/goldenexport.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only '/l006-'
 enacted: 2026-10-21
