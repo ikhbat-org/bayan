@@ -520,28 +520,31 @@ void argLaterChanges(ref Regions r, through ref Ctx c, for BExpr holder, by List
 }
 
 /// Records the storage the span local `local` views once it holds `value` (`argSpanPath`), or forgets it (L072).
+/// The path is resolved through span locals' recorded storage before `local`'s old entry goes, so `a = b` after
+/// `b = a` records the storage `a` viewed, and no recorded path leads back to a span local through itself.
 void argSpanBind(ref Regions r, through ref Ctx c, for LocalId local, by BExpr value) {
     return if kindOf(c.locals[local].type) != .span
+    var path = List<i64>()
+    let found = argSpanPath(ref c, for: value, to: ref path) && argSpanResolve(ref r, at: ref path)
     if r.spanPaths.contains(local) {
         let _ = r.spanPaths.remove(local)
     }
-    var path = List<i64>()
-    if argSpanPath(ref c, for: value, to: ref path) && path[0] != local && !argSpanLeadsTo(ref r, from: path, to: local) {
+    if found && path[0] != local {
         r.spanPaths[local] = move path
     }
 }
 
-/// Whether following span locals' recorded storage from `path` reaches the span local `local` again (a cycle).
-bool argSpanLeadsTo(ref Regions r, from List<i64> path, to LocalId local) {
-    return false if path.length < 2 || path[1] != argPathHandle
-    var root = path[0]
+/// Re-roots `path` while it steps through a span local with recorded storage; false when the chain does not end.
+bool argSpanResolve(ref Regions r, at ref List<i64> path) {
     for _ in 0..r.spanPaths.length + 1 {
-        return true if root == local
-        return false if root < 0 || !r.spanPaths.contains(root)
-        return false if r.spanPaths[root].length < 2 || r.spanPaths[root][1] != argPathHandle
-        root = r.spanPaths[root][0]
+        return true if path.length < 2 || path[1] != argPathHandle || path[0] < 0 || !r.spanPaths.contains(path[0])
+        var next = copyIds(r.spanPaths[path[0]])
+        for i in 2..path.length {
+            next.append(path[i])
+        }
+        path = move next
     }
-    return true
+    return false
 }
 
 /// The storage the span value `e` views: the viewed place's `argPath`, then the step to its elements.
