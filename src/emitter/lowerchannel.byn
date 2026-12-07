@@ -13,11 +13,12 @@ import emitter.ltree
 type T81LFiber  = ltree.LFiber
 type T81BDefault = semantics.BDefault
 
-/// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`.
+/// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`, and
+/// (T112) a `ChildReader` or `ChildStdin`. A `Child`'s drop is a suspend point, T116.
 public bool t81Droppable(Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) == .cancelSource
+        case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .childReader or .childStdin
         case .handle: return c.handleTypes[i].kind is .sender or .receiver
         default: return false
     }
@@ -26,6 +27,8 @@ public bool t81Droppable(Ctx c, for Type type) {
 /// Whether the builtin member `kind` keeps its receiver in the lowered call (the source or the channel end it uses).
 bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderShare or .senderClose or .receiverReceive
+        or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
+        or .childStdinWrite or .childStdinClose
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
