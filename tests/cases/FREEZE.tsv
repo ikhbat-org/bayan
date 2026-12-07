@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1028
+cases	diag	1029
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14529,6 +14529,7 @@ file	673d16ab0fd2de2c5d0c664ece2099b40f50ecb0	tests/cases/diag/invalid-map-key.d
 file	897473aaf45e68b9e2d8a8e317901468b4891651	tests/cases/diag/io-create-directory-needs-fs.diag
 file	aeb6b1b84399efc42420fd061354df8872a6e630	tests/cases/diag/io-directive-duplicate.diag
 file	1146bc15d7d8134ab4551222cbb896da1af364cb	tests/cases/diag/io-directive-in-library/main.diag
+file	29fdd0752db3d72fa470ff958d34052a66e6983c	tests/cases/diag/io-directive-invalid-utf8.diag
 file	3676523040bd9ca0e44bccbb101a9535db8a35c9	tests/cases/diag/io-directive-unknown.diag
 file	49a2f6f0f984f0dee3830d3837e3fc834e1b6417	tests/cases/diag/io-read-escapes-context.diag
 file	f73c2e8468ff2e9341cba9e1917c6787a9ea7e6a	tests/cases/diag/io-remove-directory-needs-fs.diag
