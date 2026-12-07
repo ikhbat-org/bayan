@@ -535,6 +535,7 @@ public string call(
         // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
         // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
         case .ioStdinReadLine:
+            cc.runsFibers = true
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             var tooLong: i64 = 0
             for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
