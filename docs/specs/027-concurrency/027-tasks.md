@@ -423,7 +423,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
   `tests/cases/run/child-readline-invalid-utf8.{byn,stdout}` (new) — covers: R10 — done when: an over-cap line fails
   rather than buffering; after `invalidUtf8` the next line reads — after: T112
-- [ ] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
+- [x] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
   `tests/cases/run/child-sigpipe.{byn,stdout}` (new) — covers: R10 — done when: a write after the child closed stdin
   fails `IoError.closed`; a child writing to a closed pipe dies of `SIGPIPE` — after: T112
 - [ ] T115 Error payload after the arena — files: `tests/cases/run/child-error-payload.{byn,stdout}` (new) — covers:
