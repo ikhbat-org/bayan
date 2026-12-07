@@ -493,8 +493,12 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             b.scopeFn = outerScopeFn
             return body
         case .shieldStmt(let sh):
-            let _ = bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
-            return bindBody(ref b, through: ref c, for: in sh.value.body)
+            // Spec 027 R7, owner Q1 (a): the options are kept, keyed by the body's start (as `scopeOptions`), so the
+            // emitter lowers the body as a shield; `timeout` stays -1 when not given (the 5 s default is the lowering's).
+            let options = bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
+            let body = bindBody(ref b, through: ref c, for: in sh.value.body)
+            c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options
+            return body
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
         case .assertStmt(let a):

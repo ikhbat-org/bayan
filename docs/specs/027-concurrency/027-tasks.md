@@ -286,13 +286,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T75 `Fiber` cases — files: `tests/cases/run/fiber-yield-interleave.{byn,stdout}` (new),
   `tests/cases/run/fiber-sleep.{byn,stdout}` (new) — covers: R8 — done when: two yielding fibers interleave; a sleep
   suspends for its `Duration` — after: T71
-- [ ] T76 `shield` and the implicit `defer` shield — files: `src/emitter/lowerstmt.byn`, `runtime/bayan-rt.c` —
+- [x] T76 `shield` and the implicit `defer` shield — files: `src/emitter/lowerstmt.byn`, `runtime/bayan-rt.c` —
   covers: R7 — done when: only defer bodies that reach a `suspend` call are wrapped; the grace arms only while a cancel is pending,
   each `defer` gets its own, a panic unwind arms none; T77–T79 pass — after: T71
-- [ ] T77 Shield cases — files: `tests/cases/run/shield-delays.{byn,stdout}` (new),
+- [x] T77 Shield cases — files: `tests/cases/run/shield-delays.{byn,stdout}` (new),
   `tests/cases/run/shield-timeout.{byn,stdout}` (new) — covers: R7 — done when: a cancel inside `shield(timeout: 1s)`
   over a 200 ms body unwinds after it; a 2 s body with no cancel fails `DeadlineError.exceeded` — after: T76
-- [ ] T78 Nested and mid-cancel cases — files: `tests/cases/run/shield-nested.{byn,stdout}` (new),
+- [x] T78 Nested and mid-cancel cases — files: `tests/cases/run/shield-nested.{byn,stdout}` (new),
   `tests/cases/run/defer-shield-mid-cancel.{byn,stdout}` (new) — covers: R7 — done when: a nested 1 s shield ends at
   the outer's 100 ms; a cancel mid-`defer` gets the full grace — after: T76
 - [ ] T79 Grace expiry case — files: `tests/cases/run/defer-shield-grace-expires.{byn,stdout}` (new) — covers: R7 —
@@ -318,7 +318,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   continues outward; both attached scopes unwind — after: T81
 - [x] T84 Source returned from a child — files: `tests/cases/run/cancel-source-returned-from-child.{byn,stdout}` (new)
   — covers: R6b — done when: the cell survives the child — after: T81
-- [ ] T158 `cancel:` with a deadline — files: `tests/cases/run/scope-cancel-and-timeout.{byn,stdout}` (new, named
+- [x] T158 `cancel:` with a deadline — files: `tests/cases/run/scope-cancel-and-timeout.{byn,stdout}` (new, named
   here) — covers: R5, R6b — done when: `scope(cancel: s, timeout: 1s)` whose source is canceled first ends normally
   and control continues after it; with `timeout: 50ms` and no cancel it fails `DeadlineError.exceeded`; the same
   holds with `until:` — after: T71, T81

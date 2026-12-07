@@ -379,7 +379,7 @@ ok
 
 # fiber-shield.c (spec 027 T76): shields hold a cancel of an enclosing scope; a `defer` shield's grace arms only once a
 # cancel is held, and when it runs out the next `defer` shield gets its own; explicit shields, nested limits, a zero
-# limit, and a scope opened inside a shield.
+# limit, a scope opened inside a shield, and each shield's own budget (owner Q4).
 check fiber-shield "pending owner-canceled@10 defer1-sleep:0@210 defer1-exit:canceled@210 scope-exit:42@210
 mid-cancel defer-sleep:0@300 defer-exit:canceled@300 scope-exit:42@300
 mid-late defer-sleep:0@5050 defer-exit:canceled@5050 scope-exit:42@5050
@@ -390,6 +390,8 @@ explicit-timeout shield-sleep:canceled@1000 shield-exit:7@1000 scope-exit:0@1000
 nested inner-sleep:canceled@100 inner-exit:canceled@100 outer-exit:7@100
 zero shield-sleep:canceled@0 shield-exit:7@0
 scope-inside inner-child:0@50 shield-exit:canceled@60 inner-child-again:canceled@60 inner-scope-exit:canceled@60 scope-exit:42@60
+own-grace-unwind shield-sleep:canceled@2000 defer-sleep:0@5000 defer-exit:canceled@5000 shield-exit:canceled@5000 scope-exit:42@5000
+own-grace-held shield-sleep:0@100 defer-sleep:0@3100 defer-exit:canceled@3100 shield-exit:canceled@3100 scope-exit:42@3100
 ok
 "
 
