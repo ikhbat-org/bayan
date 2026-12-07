@@ -3,6 +3,7 @@ running 1 test in 1 module
   ✗ run_simulated-all-parked.test: every fiber parked
       test: waiting for the scope
       fiber `waiter` (simulated-all-parked.test.byn:15) waits on `receive`, which no running fiber can complete
+        also parked: fiber `every fiber parked` (simulated-all-parked.test.byn:10) on `scope`
 
 ◆ 0 passed · ✗ 1 failed · 0 pending · Ts
   rerun the failure: bayan test --only "every fiber parked"

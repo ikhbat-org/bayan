@@ -450,6 +450,8 @@ outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
 stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
 deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
 deadlock-simulated panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-evented panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-many shown:4 more:26 total:30 under-1024:1 aborted:1
 ok
 "
 

@@ -449,6 +449,63 @@ static void deadlock(const char* label, int kind) {
     waitpid(pid, &status, 0);
     printf("%s %s aborted:%d\n", label, buf, WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
 }
+
+#define MANY_FILE "a/long/path/to/a/module/that/makes/each/also/parked/line/of/the/deadlock/panic/long/enough/to/fill/the/panic/buffer/before/sixteen/lines/main.byn"
+
+static byn_channel* many_ch[30];
+
+static uint32_t many_receiver(void* arg, void** payload) {
+    (void)payload;
+    int64_t v;
+    bool got;
+    return byn_channel_receive(*(byn_channel**)arg, &v, &got);
+}
+
+static void deadlock_many_main(void* p) {
+    (void)p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    for (int i = 0; i < 30; i++) {
+        many_ch[i] = byn_channel_open(1, (int64_t)sizeof(int64_t), NULL, 0);
+        byn_scope_site(&s, "receiver", MANY_FILE, 100 + i);
+        byn_scope_spawn(&s, many_receiver, &many_ch[i]);
+    }
+    (void)byn_scope_exit(&s, false);
+}
+
+/* 30 parked fibers with long sites under Io.Evented: the panic text stays within the panic buffer, and every fiber
+ * left out of the `also parked` lines is counted in the `and N more parked` line. */
+static void deadlock_many(void) {
+    int fds[2];
+    if (pipe(fds) != 0) {
+        fail("pipe");
+        return;
+    }
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid == 0) {
+        dup2(fds[1], 2);
+        close(fds[0]);
+        byn_sched_spawn(deadlock_many_main, NULL);
+        byn_sched_run_io(BYN_IO_EVENTED);
+        _exit(0);
+    }
+    close(fds[1]);
+    char buf[4096];
+    size_t n = 0;
+    ssize_t m;
+    while (n < sizeof buf - 1 && (m = read(fds[0], buf + n, sizeof buf - 1 - n)) > 0) n += (size_t)m;
+    close(fds[0]);
+    buf[n] = 0;
+    int shown = 0, more = -1;
+    for (char* at = buf; (at = strstr(at, "\n  also parked: ")) != NULL; at++) shown++;
+    char* tail = strstr(buf, "\n  and ");
+    if (tail) sscanf(tail, "\n  and %d more parked", &more);
+    int status;
+    waitpid(pid, &status, 0);
+    printf("deadlock-many shown:%d more:%d total:%d under-1024:%d aborted:%d\n", shown, more, shown + more, n < 1024,
+           WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+}
 #endif
 
 int main(void) {
@@ -515,9 +572,13 @@ int main(void) {
 #ifndef _WIN32
     deadlock("deadlock-blocking", BYN_IO_BLOCKING);
     deadlock("deadlock-simulated", BYN_IO_SIMULATED);
+    deadlock("deadlock-evented", BYN_IO_EVENTED);
+    deadlock_many();
 #else
     printf("deadlock-blocking panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
     printf("deadlock-simulated panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
+    printf("deadlock-evented panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
+    printf("deadlock-many shown:4 more:26 total:30 under-1024:1 aborted:1\n");
 #endif
     if (!failed) printf("ok\n");
     return failed;

@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	507
+cases	run	508
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -48855,7 +48855,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-values.stdo
 file	0fe41e8344a4fc98d9353be59d9af133c2b88cb8	tests/cases/run/bare-imported-error-cases/main.stdout
 file	a572196cdae1f633d7b90c44c3d359c7a25ecabd	tests/cases/run/bare-imported-types.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-panic.exitcode
-file	607c69d7fdc09446f8ac89fe1494c96d09c7cd78	tests/cases/run/blocking-deadlock-panic.stderr
+file	462de43a715f8454e115b3fc70941e74133af28a	tests/cases/run/blocking-deadlock-panic.stderr
 file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout
 file	110ba266efa4a38d08dcc3e540d5a9d0242aede3	tests/cases/run/blocking-sleep.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
@@ -48959,6 +48959,9 @@ file	c1bc2f969c8d3c3c6ef9261d8bac3df754722d7e	tests/cases/run/errors-payload.std
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/errors-result.exitcode
 file	18d19083b6f7058686fe1e68602b007ce34b7c0d	tests/cases/run/errors-result.stderr
 file	702955f6f7c0161f19c8fd57943379375db37297	tests/cases/run/errors-result.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/evented-deadlock-panic.exitcode
+file	1db6668d8113b1586159ed0a56d3c312548e565d	tests/cases/run/evented-deadlock-panic.stderr
+file	fe0b6a1c99ccc55efc481558bde1d530f4ad7683	tests/cases/run/evented-deadlock-panic.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
@@ -49333,7 +49336,7 @@ file	e8ddfa7457c52e78ac640953b67cc089c19ae34c	tests/cases/run/shield-nested-inne
 file	5abe939f0ff56bc79c5d8d856e3b720f283a107d	tests/cases/run/shield-nested.stdout
 file	a0afc47a46e65b76f19f9233f2a34e4130f10910	tests/cases/run/shield-timeout.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
-file	421bc3a44c8b8c58e9ae4733b0fde286a243ff9e	tests/cases/run/simulated-all-parked.test.stdout
+file	d0286d0fa1b79282087cc1d15cabe576dd0590fb	tests/cases/run/simulated-all-parked.test.stdout
 file	ac2afcd42622bd90942b52019415ca67d23d7b55	tests/cases/run/simulated-interleave.test.stdout
 file	b45e72ed66d1730ecf56a02105c5aa1e0a3fb71e	tests/cases/run/simulated-provide-nested.test.stdout
 file	596495b086e149c504eba14e23ec8a59d0634b6a	tests/cases/run/simulated-until.test.stdout

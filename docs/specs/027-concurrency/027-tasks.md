@@ -604,7 +604,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   example: ffmpeg left running after Ctrl-C) — after: T166
 
 ## 2026-12-07 decisions
-- [ ] T168 `Io.Evented` reports a deadlock — files: `runtime/bayan-rt.c` (the Evented event loop), a new
+- [x] T168 `Io.Evented` reports a deadlock — files: `runtime/bayan-rt.c` (the Evented event loop), a new
   `tests/cases/run/evented-deadlock-panic.{byn,stdout,stderr,exitcode}` — covers: R12, D7 — done when: under
   `Io.Evented(workers: 1)`, when no fiber is runnable, no timer is pending, no stdin or child wait is registered and a
   fiber is still parked, the program panics with the deadlock text Blocking and Simulated print (naming the oldest
