@@ -98,6 +98,8 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
     else fputc('\n', stderr);
 }
 
+static void byn_shield_drop_all(void);
+
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
     if (byn_panicking) {
         byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
@@ -110,6 +112,7 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
     }
     byn_stdout_flush();
     byn_panicking = true;
+    byn_shield_drop_all();
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
         len = sizeof byn_panic_text;
@@ -4909,6 +4912,7 @@ typedef struct byn_fiber_saved {
     int parked; \
     byn_scope* cancel; \
     byn_scope* scope; \
+    byn_shield* shield; \
     byn_channel* chan; \
     void* chan_wait;
 
@@ -5262,6 +5266,8 @@ static int64_t (*byn_sched_now)(void) = byn_io_monotonic_nanos;
 static void byn_loop_poll(int timeout_ms);
 static bool byn_loop_busy(void);
 static void byn_scope_expire(byn_scope* s);
+static void byn_shield_expire(byn_shield* sh);
+static bool byn_shield_hold(byn_fiber* f, byn_scope* target);
 static void byn_channel_unpark(byn_fiber* f);
 static void byn_loop_unpark(byn_fiber* f);
 static void byn_stdin_unpark(byn_fiber* f);
@@ -6016,6 +6022,7 @@ void byn_sched_run(void) {
                 byn_timer* t = byn_sched_heap_pop();
                 if (t->fiber && t->fiber->parked == BYN_PARK_SHIELD) byn_loop_unpark(t->fiber); /* off the live list */
                 if (t->fiber) byn_sched_push(t->fiber);
+                else if (t->shield) byn_shield_expire(t->shield);
                 else byn_scope_expire(t->scope);
             }
         }
@@ -7080,6 +7087,7 @@ static void byn_sched_unpark(byn_fiber* f) {
  * the unfinished children of every scope f opened inside the target. */
 static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
     if (f->cancel && f->cancel->depth <= target->depth) return;
+    if (byn_shield_hold(f, target)) return;
     f->cancel = target;
     byn_sched_unpark(f);
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
@@ -7112,10 +7120,18 @@ static void byn_scope_child_main(void* p) {
     }
 }
 
+/* The depth of the running fiber's innermost scope or shield region, 0 when it has none: a scope or shield opened now
+ * is one deeper, so a cancel of anything opened before it is outside it (T76). */
+static int64_t byn_fiber_depth(const byn_fiber* f) {
+    int64_t d = f->scope ? f->scope->depth : 0;
+    if (f->shield && f->shield->region.depth > d) d = f->shield->region.depth;
+    return d;
+}
+
 void byn_scope_open(byn_scope* s, int64_t limit) {
     byn_sched_check("scope outside a scheduled fiber");
     byn_fiber* f = byn_fiber_self();
-    *s = (byn_scope){.owner = f, .outer = f->scope, .depth = (f->scope ? f->scope->depth : 0) + 1, .limit = limit};
+    *s = (byn_scope){.owner = f, .outer = f->scope, .depth = byn_fiber_depth(f) + 1, .limit = limit};
     s->deadline.index = -1;
     f->scope = s;
 }
@@ -7268,6 +7284,111 @@ void byn_task_free_all(byn_task** list) {
 uint32_t byn_fiber_check_canceled(void) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
     return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+/* ── Shields (spec 027 T76) ──────────────────────────────────────────────── */
+
+/* Arms sh's limit, nanos from now, capped at the earliest armed limit of the active shields around it; a limit already
+ * passed expires sh at once. */
+static void byn_shield_arm(byn_shield* sh) {
+    int64_t now = byn_sched_now();
+    int64_t wake = sh->nanos <= 0 ? now : sh->nanos > INT64_MAX - now ? INT64_MAX : now + sh->nanos;
+    for (byn_shield* o = sh->outer; o; o = o->outer)
+        if (!o->expired && o->region.deadline.index >= 0 && o->region.deadline.wake < wake) wake = o->region.deadline.wake;
+    sh->region.deadline = (byn_timer){.wake = wake, .seq = byn_sched_seq++, .index = -1, .shield = sh};
+    if (wake <= now) byn_shield_expire(sh);
+    else byn_sched_heap_push(&sh->region.deadline);
+}
+
+/* Holds a cancel of target on f when an active shield of f is inside the target: the outermost such shield keeps the
+ * outermost target, and a `defer` shield arms its grace. The children of f's scopes outside that shield are canceled
+ * now; those inside it are reached when the hold ends. Returns false when no shield holds it. */
+static bool byn_shield_hold(byn_fiber* f, byn_scope* target) {
+    byn_shield* hold = NULL;
+    for (byn_shield* sh = f->shield; sh; sh = sh->outer)
+        if (!sh->expired && target->depth < sh->region.depth) hold = sh;
+    if (!hold) return false;
+    if (hold->held && hold->held->depth <= target->depth) return true;
+    hold->held = target;
+    if (hold->grace && hold->region.deadline.index < 0) byn_shield_arm(hold);
+    if (hold->expired) { /* the grace was already past: the hold just ended */
+        hold->held = NULL;
+        return false;
+    }
+    for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
+        if (s->depth < hold->region.depth)
+            for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+    return true;
+}
+
+/* sh's limit passed: sh and every shield inside it stop holding; the outermost cancel they held is delivered, then the
+ * region is canceled, so the body unwinds at its next suspend point. */
+static void byn_shield_expire(byn_shield* sh) {
+    byn_fiber* f = sh->region.owner;
+    byn_scope* held = NULL;
+    for (byn_shield* s = f->shield; s; s = s->outer) {
+        if (!s->expired) {
+            s->expired = true;
+            if (s->region.deadline.index >= 0) byn_sched_heap_take(s->region.deadline.index);
+            if (s->held && (!held || s->held->depth < held->depth)) held = s->held;
+            s->held = NULL;
+        }
+        if (s == sh) break;
+    }
+    if (held) {
+        sh->outward = true;
+        byn_fiber_cancel(f, held);
+    }
+    byn_fiber_cancel(f, &sh->region);
+}
+
+void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace) {
+    *sh = (byn_shield){.nanos = nanos, .grace = grace};
+    sh->region.deadline.index = -1;
+    if (!byn_sched_in_fiber()) return;
+    byn_fiber* f = byn_fiber_self();
+    sh->outer = f->shield;
+    sh->region.owner = f;
+    sh->region.outer = f->scope;
+    sh->region.depth = byn_fiber_depth(f) + 1;
+    f->shield = sh;
+    byn_scope* pending = f->cancel;
+    if (pending) {
+        f->cancel = NULL;
+        if (!byn_shield_hold(f, pending)) f->cancel = pending;
+    }
+    if (!grace && !sh->expired) byn_shield_arm(sh);
+}
+
+uint32_t byn_shield_exit(byn_shield* sh, uint32_t code) {
+    byn_fiber* f = sh->region.owner;
+    if (!f) return 0;
+    if (f != byn_fiber_self() || f->shield != sh) byn_panic("exit of a shield that is not the running fiber's innermost", NULL, 0);
+    if (sh->region.deadline.index >= 0) byn_sched_heap_take(sh->region.deadline.index);
+    f->shield = sh->outer;
+    if (sh->expired) {
+        if (f->cancel == &sh->region) f->cancel = NULL;
+        if (f->cancel) return BYN_STATUS_CANCELED;
+        return sh->outward ? 0 : code;
+    }
+    if (sh->held) byn_fiber_cancel(f, sh->held);
+    sh->held = NULL;
+    return f->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+/* A panic unwinds past the fiber's shields without their grace (R7): their limits are disarmed, the outermost held
+ * cancel is pending again, and the `defer panicking` handlers run unshielded. */
+static void byn_shield_drop_all(void) {
+    if (!byn_sched_in_fiber()) return;
+    byn_fiber* f = byn_fiber_self();
+    byn_scope* held = NULL;
+    for (byn_shield* sh = f->shield; sh; sh = sh->outer) {
+        if (sh->region.deadline.index >= 0) byn_sched_heap_take(sh->region.deadline.index);
+        if (sh->held && (!held || sh->held->depth < held->depth)) held = sh->held;
+        if (f->cancel == &sh->region) f->cancel = NULL; /* the region's frame is being unwound */
+    }
+    if (held && (!f->cancel || held->depth < f->cancel->depth)) f->cancel = held;
+    f->shield = NULL;
 }
 
 /* ── Cancel cells (spec 027 T80) ─────────────────────────────────────────── */
