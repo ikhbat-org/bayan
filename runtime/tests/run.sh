@@ -340,6 +340,16 @@ ${parked}cache after 21 fibers 16
 ok
 "
 
+# fiber-l059.c (law L059, spec 027 R2): seeded random scope trees left by every exit form; after each exit every child
+# has ended and the live-child count is 0. Its per-form counts go to stderr.
+check fiber-l059 "ok
+"
+
+# fiber-l062.c (law L062, spec 027 R4): seeded random spawn and finish sequences under `limit: n` for several n; the
+# children alive never exceed n at a spawn entry, a spawn return or a child start. Its per-limit counts go to stderr.
+check fiber-l062 "ok
+"
+
 # fiber-task.c (spec 027 T56): byn_task joins in either order, a default-policy failure cancels the joiner and fails the
 # scope, a collected failure stays in its task, a join with a cancel pending returns at once.
 check fiber-task "order B-done@10 A-done@30 join-A:0@30 join-B:0@30 exit:0@30
