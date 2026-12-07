@@ -1959,3 +1959,9 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (laws rework, 2026-12-07): L004/L014 still use proof: scripts/ci/bootstrap-check.sh; give each a dedicated .test.byn proof under src/semantics/ so laws-nightly can drop them from BAYAN_LAWS_LEFT.
 - LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
 - LOW (027 w3b review 2): no `diag/` case for a chunk read into a temporary buffer (`r.read(to: Untrusted(stackalloc u8[64]))`) through the non-local `lendBorrow` (`src/semantics/region2.byn` ~332).
+- LOW (Q1326 stdin, 2026-12-08): wasm32: BYN6012 now fires on stdin chunk reads (`effects.byn:508-525`); WASI keeps only `readAll*`.
+- LOW (Q1326 stdin, 2026-12-08): `Untrusted(list.mutableSpan())` leaves the backing `List<u8>` readable untainted.
+- LOW (Q1326 stdin, 2026-12-08): `.length`/`.isEmpty` are not forwarded through `Untrusted<T>` (`builtins.byn:1455-1551`), so callers `trustUnchecked` a chunk only to read its length.
+- LOW (Q1326 stdin, 2026-12-08): `Io.Simulated`: stdin chunk read returns `IoError.unsupported` (027 plan Decision 7); test blocks need `provide io:`.
+- LOW (Q1326 stdin, 2026-12-08): LSP bounds block "realPath of a path with thousands of missing parts returns in bounded depth and keeps the path" fails on Windows (workspace.byn:1535); unrelated to stdin, not checked against the base.
+- LOW (Q1326 stdin, 2026-12-08): `tests/tooling/mcp/replay.sh` cannot run on Windows (400-byte working directory, "path longer than allowed"); the MCP and LSP servers were checked by piping one request into the built exe instead.
