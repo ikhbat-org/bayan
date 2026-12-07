@@ -70,3 +70,16 @@ conservative option taken.
 
 - 2026-12-07 brief written; waiting for the session to start.
 - 2026-12-07 ccc started: reading the spec, plan, T70 and w1a handoffs; building the stage1.
+- T71 source in 58eaa4bf4 (`timeout:`/`until:` spilled before `byn_scope_open`, armed after it; `Fiber.*` were already
+  lowered by T55/T67); cases and expected files follow. Explicit `shield` blocked (*Questions* 1).
+
+## Questions
+
+1. **Explicit `shield` cannot be lowered without a semantics change (blocks T77, and T78's `shield-nested`).**
+   `binder2.byn` binds `shield(timeout: d) { … }` as `let _ = bindScopeOptions(…, shield: true)` followed by a plain
+   `bindBody`: the bound `timeout:` value is dropped and nothing marks the block as a shield (`bound.byn` records its
+   syntax as `.errorStmt`), so the emitter sees an ordinary block. `src/semantics/**` is not this branch's. Proposed
+   (for the main session or a semantics owner): in the `.shieldStmt` arm, keep the options and record
+   `c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options` (a `Map<i64, ScopeOptions>` beside
+   `c.scopeOptions`, `timeout` -1 when not given). Conservative meanwhile: explicit `shield` lowers as today (a plain
+   block), the runtime shield frame (T76) is written for both kinds, and only the implicit `defer` shield is lowered.
