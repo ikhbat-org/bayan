@@ -905,3 +905,20 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T94, T99–T101 cases; `run-c.sha256` 9 new and 55 changed fiber lines; one `Synth_MatchesCSharp` row (Io's C type).
 - Linux: `run/` 476 + 3 pending, `diag/` 1065, `emit-c/` 7797, emitter/semantics blocks 567/453, runtime 37 ok.
   Questions W3A-1…9 in `docs/handoffs/2026-12-07-ccc-027-w3a-io-impls.md`. Not run: Windows, macOS, full suites.
+
+## 2026-12-07 — 027 wave 3 B: stdin `readLine`, POSIX child streaming and lifetime, abort cases (ccc)
+
+- Merged w3a FIX1+FIX2 (22c9da68d) into w3b with `--no-ff`.
+- T106–T109: `Io.stdin.readLine(max:)` lowered (`.lineTooLong(limit)` through the detail slot, `max < 1` traps at the
+  call); a `.test.byn` expects `IoError.unsupported` under `Io.Simulated` (W3A-4); `readAll` after `readLine`, two
+  concurrent line readers; `scripts/stdin-flags.test.sh` (fd 0 flags unchanged, pipe and pty; `slow` group).
+- T112–T120: `src/emitter/cprint/child.byn` lowers `Io.start` and the `Child`, `ChildReader`, `ChildStdin` members;
+  pipes and (T116) `Child` locals are dropped at their block's end; `Io.start` refused under Simulated (T120).
+  Cases: streaming and split handles, line cap, invalid UTF-8, closed stdin, SIGPIPE, error payload after the arena,
+  drop kills, signaled, reader after `wait()`, early-closed pipes, grandchild holding the pipe, `directory:` signals.
+- T125: `run/panic-kills-children`; `scripts/oom-kills-children.test.sh` instead of a `run/` case (no memory cap in
+  the harness). T121/T122 partly: `ChildReader.read(to:)` and `Child.read(to:)` in shape (c); `Io.stdin`'s chunk read
+  waits on Q1312 (label collision with the shipped `read(to: Span<u8>)`).
+- Linux: touched `run/` selectors, `diag/` 1066, `typed/` 18, `emit/`, emitter/semantics blocks 567/453, runtime 37
+  ok, ASan+UBSan with leak checks on the child cases. Not run: `sem/` (stopped after 30 min), Windows, macOS, full
+  suites. Questions W3B-1…5 in `docs/handoffs/2026-12-07-ccc-027-w3b.md`.
