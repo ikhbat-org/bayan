@@ -1,4 +1,4 @@
-// Spec 027 D6: `spawn` is a name in bare conditions where `{` starts the body, not a `spawn {` block (BYN1086).
+// Spec 027 D6: `spawn` is a name in bare conditions where `{` starts the body, not a `spawn {` block (BYN1089).
 void work() {}
 
 void conditions() {
