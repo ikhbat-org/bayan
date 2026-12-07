@@ -71,3 +71,49 @@ buffer and wakes the waiters through the I/O completion port (`PostQueuedComplet
 
 - 2026-12-07 brief written; waiting for the session to start.
 - 2026-12-07 ccc started: reading spec R11, plan *Runtime*, memory-leaks, w1c *Status*.
+- T105 runtime done (48fbd838e, regen 1d4cdb27c). `_WIN32` stdin in `runtime/bayan-rt.c`: one reader thread per
+  process (`byn_stdin_thread`), started by the first suspending stdin read (`byn_stdin_win_start`; 64 KiB stack
+  reservation, never joined, its handle closed at once). It reads only when asked (state IDLE → READING → DONE under
+  an `SRWLOCK`, never held across `ReadFile`), at most `min(want, 64 KiB)` into its own buffer, then posts
+  `BYN_LOOP_KEY_STDIN` to the completion port. The worker (dispatch, or a blocking reader) moves the bytes into
+  T104's `byn_stdin_ahead` and wakes the one parked reader (`BYN_PARK_STDIN`; FIFO stays T104's acquire queue).
+  0 bytes or `ERROR_BROKEN_PIPE`: stdin ends for every later read and the thread returns (buffer freed); another
+  error fails the waiting read through `byn_win_error`. A fiber canceled while the read is in flight leaves the wait
+  at once; the read's bytes land in the read-ahead for the next reader. Once the thread runs, every stdin read
+  (`readLine`, the chunk read, `read(to:)`, `readAll`/`readAllBytes`) goes through it, so it is the only `ReadFile`
+  caller; before that, blocking reads are the old `_read`/`fread`. No console-mode change. Loop hooks (T28 code, one
+  line each): `byn_loop_busy` counts the parked stdin reader, `byn_loop_dispatch` routes the new key.
+- Checks run here (Linux): `zig cc -target x86_64-windows-gnu -std=c11 -Wall -Wextra -c runtime/bayan-rt.c` 0
+  warnings; same for `runtime/tests/stdin-read-win.c`, and it links to an `.exe`. `runtime/tests/run.sh` 34 ok, 0
+  failed, 16 skipped (POSIX unchanged; `stdin-read.c` passes). Stage1 rebuilt with this runtime: `run/` 423 passed,
+  3 pending. `gen-driver-files.sh --check` clean; `freeze-check` ok.
+- New `runtime/tests/stdin-read-win.c` (run.sh, Windows only; expected text written from the design, **not run
+  here**): (a) a line read parks while the thread reads and a writer fiber runs; prompt flushed first; C before D
+  (FIFO); a queued waiter canceled; (b) a read canceled in flight, then `late\n` written: the next reader gets it;
+  (c) blocking line read and `read(to:)` through the thread; (d) `readAllBytes` to the end, then two line readers and
+  a chunk reader all see the end; (e) a child of the driver exits from `main` while its reader thread sits in
+  `ReadFile` on a pipe nobody writes.
+- Windows checks, **all not run here**: `bash runtime/tests/run.sh` (`stdin-read-win.c`, `fiber-iocp.c`),
+  `bayan test tests/cases --only 'run/io-stdin'` and the full `run/` on `windows-latest`.
+- Break tests for the main session (Windows): (1) in `byn_stdin_win_wait`, drop the `sched` branch so a fiber blocks
+  on the condition variable: `stdin-read-win.c` hangs in (a) (the writer fiber never runs) and the watchdog prints
+  `timeout`; (2) in `byn_stdin_win_collect`, drop the `got` bytes when `byn_stdin_win.waiter` is NULL (the
+  canceled read's bytes): (b) loses `late` and hangs until the watchdog's `timeout`, no `Y:[late]`; (3) remove `|| byn_stdin_win_busy()` from `byn_loop_busy`: (a)'s run ends
+  with L parked (`L:` result empty, mismatch); (4) make the thread `WaitForSingleObject` a never-signaled event
+  before returning: (e) still prints `exit exited` (exit does not join it) — a break that should NOT fail.
+- Not ticked: T105's done-when names `windows-latest` and `run/stdin-two-readers` (T107, wave 2): that half waits.
+  The main session ticks T105 after the Windows run.
+
+## Questions
+
+- Q-D1 "the thread writes into [the read-ahead] under the same lock the POSIX path uses": the POSIX path has no lock
+  (one worker touches `byn_stdin_ahead`, unlocked, in drain and the line read). Taken (conservative): the thread
+  writes only its own buffer; the worker copies it into the read-ahead on the packet, so the read-ahead stays
+  worker-only and no POSIX code gains a lock. The `SRWLOCK` guards only the request state.
+- Q-D2 Sticky end: per the brief, 0 bytes ends stdin for every later read. On a console a `Ctrl-Z` line gives 0
+  bytes, so after it no fiber read sees more input; POSIX clears its end per call (a terminal's `Ctrl-D` ends one
+  read). Taken: the brief's sticky end. Say if the console should match POSIX.
+- Q-D3 Risk to check on Windows: with a synchronous handle, another call on the same file object (`GetFileType`,
+  `NtQueryInformationFile`) can block while the thread sits in `ReadFile`. `byn_loop_associate` would do that if
+  anything waited on fd 0 through `byn_sched_wait_fd`; nothing in the runtime does today. Children started with our
+  stdin (`GetStdHandle`, line ~4182) only inherit the handle.
