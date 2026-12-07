@@ -1,4 +1,4 @@
-// Spec 027 R3 (owner, 2026-12-04, L18): `spawn` takes a call; a block is BYN1086, with a fix-it when it holds one call.
+// Spec 027 R3 (owner, 2026-12-04, L18): `spawn` takes a call; a block is BYN1089, with a fix-it when it holds one call.
 void work() {
 }
 
