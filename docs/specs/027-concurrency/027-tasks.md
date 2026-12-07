@@ -395,7 +395,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T105 Windows stdin reader thread — files: `runtime/bayan-rt.c` — covers: R11 — done when: a reader thread feeds
   the port and fills T104's buffer; `windows-latest` passes `run/stdin-two-readers` (T107) and the existing
   `io-stdin*` cases — after: T28, T104
-- [ ] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
+- [x] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
   `tests/cases/run/stdin-readline-cap.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readLine` strips
   `\n`/`\r\n`, returns a last unterminated line then `null`, fails `lineTooLong` past `max:` — after: T32, T98, T104
 - [ ] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
