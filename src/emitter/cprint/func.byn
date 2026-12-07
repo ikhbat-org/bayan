@@ -456,7 +456,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                         by: in f,
                         for: $"{error} = {call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)};",
                     )
-                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse {
+                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse
+                    && builtin != .ioStdinReadLine {
                     // A built-in failing call returns the runtime's bare code.
                     line(
                         ref sb,
@@ -519,6 +520,20 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                                     ref sb,
                                     by: in f,
                                     for: $"if ({error}.code == UINT32_C({code})) {{ {error}.p.e{code}.{outField} = proc.out; {error}.p.e{code}.{errField} = proc.err; }}",
+                                )
+                            }
+                        }
+                    }
+                    // Spec 027 T106: `.lineTooLong(limit)` is filled for `readLine(max:)` only, so `Io.run`'s C is unchanged.
+                    if builtin == .ioStdinReadLine {
+                        for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
+                            if c.errorVariants[v].name == "lineTooLong" {
+                                let code = c.errorVariants[v].code
+                                let field = c.errorVariants[v].fields[0]
+                                line(
+                                    ref sb,
+                                    by: in f,
+                                    for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = detail;",
                                 )
                             }
                         }
