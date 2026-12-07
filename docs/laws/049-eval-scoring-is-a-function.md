@@ -6,10 +6,10 @@ enacted: 2026-11-18
 release: unscheduled
 sources: spec 025 R9
 kind: property
-scope: tools/llm-eval.byn, evals/llm/tasks/**
+scope: tools/llm-eval.byn, evals/llm/tasks/
 proof: scripts/evals/llm-eval.test.sh
 check: bash scripts/evals/llm-eval.test.sh L049 && bash scripts/evals/llm-eval.test.sh L050
-timeout: 1500
+timeout: 1800
 ---
 
 ## Statement

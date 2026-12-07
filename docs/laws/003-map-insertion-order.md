@@ -5,9 +5,9 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: invariant
-scope: src/semantics/builtins.byn, src/emitter/cprint/expr.byn, runtime/bayan-rt.c
+scope: src/semantics/builtins.byn, src/emitter/cprint/helpers.byn, src/emitter/cprint/builtin.byn, runtime/bayan-rt.c
 proof: src/driver/mapmodel.byn
-check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'run/map-' && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test --package src src/driver --only 'map model: ' && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only '/l016-' --only 'run/map-'
+check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'run/map-' && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test --package src src/driver --only 'map model: ' && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only '/l016-'
 enacted: 2026-10-20
 ---
 

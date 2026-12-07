@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: property
-scope: src/driver/mutate.byn
+scope: src/emitter/schemata.byn, src/driver/mutate.byn
 proof: src/driver/mutate.test.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test --package src src/driver --only 'mutator: a mutant that would not type-check'
 enacted: 2026-10-31
