@@ -426,7 +426,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
   `tests/cases/run/child-sigpipe.{byn,stdout}` (new) — covers: R10 — done when: a write after the child closed stdin
   fails `IoError.closed`; a child writing to a closed pipe dies of `SIGPIPE` — after: T112
-- [ ] T115 Error payload after the arena — files: `tests/cases/run/child-error-payload.{byn,stdout}` (new) — covers:
+- [x] T115 Error payload after the arena — files: `tests/cases/run/child-error-payload.{byn,stdout}` (new) — covers:
   R2, R10 — done when: an `IoError.signaled` read in a child is intact after its arena is freed — after: T112
 - [ ] T116 Child lifetime — files: `src/emitter/cprint/expr.byn`, `src/emitter/lowerstmt.byn` (the `Child` drop as a
   suspend point) — covers: R10 — done when: T117–T120 pass — after: T112
