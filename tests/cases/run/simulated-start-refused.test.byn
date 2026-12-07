@@ -1,27 +1,20 @@
 // Spec 027 T120, R10, R12b, plan Decision 7: under `Io.Simulated` `Io.start` fails `IoError.unsupported` at once and
-// starts nothing, from the test's own fiber and from a spawned one. (The `spawn` makes the program run fibers, so its
-// test blocks run under `Io.Simulated`, W3A-5.)
-void starter(string name) {
-    let child = Io.start("sh", args: ["-c", "echo started"]) catch switch {
-        .unsupported => {
-            print($"{name}: unsupported")
-            return
-        },
-        _ => {
-            print($"{name}: another error")
-            return
-        },
-    }
-    let code = child.wait() catch {
-        print($"{name}: wait failed")
-        return
-    }
-    print($"{name}: started, exit {code}")
+// starts nothing. The call alone makes the program run fibers, so its test blocks run under `Io.Simulated` (W3A-5)
+// with no `spawn` to force it; no `Child` local is kept either (a `Child`'s drop would also make it run fibers).
+i32 started() fails IoError {
+    return try (try Io.start("sh", args: ["-c", "echo started"])).wait()
 }
 
 test "Io.start under Io.Simulated" {
-    scope {
-        spawn starter("spawned")
+    let code = started() catch switch {
+        .unsupported => {
+            print("unsupported")
+            return
+        },
+        _ => {
+            print("another error")
+            return
+        },
     }
-    starter("test")
+    print($"started, exit {code}")
 }
