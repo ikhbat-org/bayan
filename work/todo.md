@@ -1864,3 +1864,19 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review a2f313767e..6ba78823d6): retired L048's coverage is weaker on PRs (ci.yml smoke runs 12 tasks plus touched ones; the full set only in llm-eval-nightly, measure-only).
 - LOW (review a2f313767e..6ba78823d6): merged checks L040, L066, L070 now run 2-3 invocations under one 600 s default timeout; measure and set `timeout:` if needed.
 - LOW (review a2f313767e..6ba78823d6): docs/laws/README.md does not document the `timeout:` key that laws-check.js honours (L049 uses it).
+||||||| 2de9210d11
+- LOW (fiber review 2026-12-07): `Fiber.yield()` gives BYN1012 "does nothing as a statement"; should say `yield` is reserved and suggest `Fiber.yieldNow()`.
+- LOW (fiber review 2026-12-07): `Io.start` fails BYN4001, emitted C calls undefined `byn_builtin__start` (runtime has `byn_child_start`, bayan-rt.c:6577).
+- LOW (fiber review 2026-12-07): `Io.stdin.readLine(max:)` fails BYN4001, undeclared `byn_builtin__readLine` (T106 not done; guide must not use it yet).
+- LOW (fiber review 2026-12-07): child-fiber stack overflow (1 MiB, bayan-rt.c:4911) dies rc 138 with no message.
+- LOW (fiber review 2026-12-07): spec 027 R7 says each defer gets its own 5 s grace; runtime shares one window (decision K pending).
+- LOW (fiber review 2026-12-07): bayan-spec.md §13.7/§13.8 (l.1811, 1816) say "process tree"; 027 R10 / Q1311 (a) say child only.
+- LOW (fiber review 2026-12-07): bayan-spec.md:1791 `var (sender, receiver) = …` is BYN1001 today (decision M pending).
+- LOW (fiber real-world port 2026-12-07): format `grouping:` rejected BYN2021; no `Duration` formatter (prints ns); `@derive(Display)` BYN2770.
+- LOW (remote-test-clones 2026-12-07): on wp1 the systemd user helper `(sd-pam)` (started by any ssh login while a run is live) has an unreadable cwd, so the fail-closed process check keeps every clone; prune only works with no live login. Consider skipping root-owned-cwd helpers of the same user by name.
+- MEDIUM (laws gate on feat/027-effects ddebaea3d6, 2026-12-07): L058 fails: T93/T95 (752b71a3fa) defines `byn_uptime_now` under one combined `#if linux || APPLE || _WIN32` (bayan-rt.c ~4884), which `uptime-guard-check.sh` refuses; split it per platform or teach the check the virtual-clock wrapper. Fix on feat/027-effects before it merges to dev.
+- Note (same run): L025/L046/L047 fail because the pinned bayan is dev's tip (stricter BYN3004 rule c) and feat/027-effects is 383 commits behind dev (`cprint/func.byn:164` etc.); they clear when dev is merged into feat/027-effects. L001/L043 timed out on the loaded Mac; rerun them on wp1.
+- LOW (laws rework LW5, 2026-12-07): strengthen weak proofs: L054, L058, L011, L038, L021, L004 positive half, L008/L012/L013 under ASan and -Werror.
+- LOW (laws rework LW7, 2026-12-07): laws runtime: merge gate at most 30 s per law, nightly tiering, build stage 1 once per laws-check --run (laws-check.js is control-plane: inline work).
+- LOW (laws rework, 2026-12-07): L004/L014 still use proof: scripts/ci/bootstrap-check.sh; give each a dedicated .test.byn proof under src/semantics/ so laws-nightly can drop them from BAYAN_LAWS_LEFT.
+- LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
