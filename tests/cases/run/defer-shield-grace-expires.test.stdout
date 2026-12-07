@@ -1,0 +1,9 @@
+running 1 test in 1 module
+  ◆ run_defer-shield-grace-expires.test: an expired defer grace abandons that body and the next defer gets its own
+      sibling fails
+      second defer start at 10 ms
+      first defer start at 5010 ms
+      first defer end at 6010 ms
+      scope failed at 6010 ms
+
+◆ 1 passed · Ts
