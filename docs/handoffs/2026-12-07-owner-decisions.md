@@ -283,3 +283,11 @@ I update `scripts/ci/uptime-guard-check.sh` and its test on feat/027-effects. Un
 
 The shield merge ticked T76–T78 and T158, but no `defer-shield-grace-expires` case exists. T79 stays `[ ]`; it goes to
 the next 027 writer wave.
+
+### 027: dev sync queued (no action needed)
+
+feat/027-effects needs dev merged in to clear L025/L046/L047. 15 conflicts, resolutions written
+(`tmp/027/dev-sync-criteria.md`, run with `bash tmp/027/dev-sync-launch.sh`). Both branches had claimed BYN1085: dev
+keeps it (bare imported type lint); 027's "`spawn` takes a call" moves to BYN1086 before 027 is released, so no user
+ever sees the old number. The writer waits because the Mac is at <1% idle CPU from other work (Android emulator,
+hushtalk tests). The watchdog starts it once idle CPU is ≥25%.
