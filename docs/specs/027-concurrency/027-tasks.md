@@ -417,7 +417,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   on drop, a shielded park of at most 1 s, then one stderr line naming the pid; `wait` closes an untaken stdin;
   `SIGPIPE` ignored around stdin writes; `IoError.closed`, `lineTooLong`, `invalidUtf8` raised; `signaled` with empty
   strings; `run/child-drop-kills` (T117) and `run/child-stdin-closed` (T114) exercise it — after: T110
-- [ ] T112 Lower child streaming — files: `src/emitter/cprint/expr.byn` (line 551),
+- [x] T112 Lower child streaming — files: `src/emitter/cprint/expr.byn` (line 551),
   `tests/cases/run/child-stream-lines.{byn,stdout}` (new) — covers: R8b, R10, D4 — done when: lines stream from a
   running child; split handles work from separate fibers — after: T68, T106, T111
 - [ ] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
