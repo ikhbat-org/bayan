@@ -5,3 +5,12 @@ void main() {
     scope(cancel: src) {
     }
 }
+
+// `share()` makes the second handle: no report.
+void shared() {
+    let src = CancelSource()
+    let s2 = src.share()
+    scope(cancel: src) {
+    }
+    print($"{s2.isCanceled}")
+}
