@@ -468,6 +468,7 @@ signaled:10:9
 drop fast:yes child-gone:yes live:0
 drop child-only:yes grandchild-runs:yes
 expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
+orphan reaped:yes next-wait:0:7 loop-children:0
 wait canceled:yes fast:yes gone:yes live:0
 max-zero panics:yes
 ok

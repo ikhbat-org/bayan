@@ -349,6 +349,17 @@ static void expiry(void* p) {
            st == BYN_STATUS_CANCELED ? 0 : st, (long long)byn_child_live_count());
     kill(-expiry_pid, SIGKILL); /* the orphan; the loop reaps it once it runs again */
     kill(expiry_pid, SIGKILL);
+    /* The orphan path (byn_sched_child_forget): the drop gave the child up, so the loop's sweep reaps it with no fiber
+     * waiting and takes it off the loop's list (loop-children:0). Without forget the reaped entry stays on that list,
+     * since no wait will ever take it off. */
+    byn_sched_sleep(100000000);
+    bool reaped = kill(expiry_pid, 0) != 0;
+    byn_child* next = sh("exit 7");
+    int32_t code = -1;
+    int64_t detail = 0;
+    uint32_t wst = byn_child_wait(next, &code, &detail);
+    printf("orphan reaped:%s next-wait:%u:%d loop-children:%lld\n", reaped ? "yes" : "no", wst, code,
+           (long long)byn_sched_child_count());
 }
 
 /* ── a cancel during wait drops the child ── */
