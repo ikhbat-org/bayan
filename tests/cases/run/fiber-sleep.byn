@@ -1,0 +1,22 @@
+// Spec 027 R8 (T75): `Fiber.sleep(for:)` suspends for its `Duration`: no earlier than it and well before 500 ms; a
+// shorter sleeper wakes first, and the parent runs while both sleep.
+import std.time
+
+void sleeper(string name, for Duration d) {
+    Fiber.sleep(for: d)
+    print($"{name} woke")
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    Fiber.sleep(for: 30ms)
+    let slept = Uptime.now() - start
+    print($"main: slept at least 30 ms {slept >= 30ms}, under 500 ms {slept < 500ms}")
+    scope {
+        spawn sleeper("long", for: 60ms)
+        spawn sleeper("short", for: 20ms)
+        print("main: both sleeping")
+    }
+    let total = Uptime.now() - start
+    print($"main: at least 90 ms {total >= 90ms}, under 500 ms {total < 500ms}")
+}

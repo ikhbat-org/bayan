@@ -93,6 +93,8 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     l.fiberScopes = List<LFiberScope>()
     l.scopeSlots = 0
     l.unwinding = 0
+    l.shields = List<LShield>()
+    l.shieldSlots = 0
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
@@ -815,7 +817,7 @@ void emitCleanups(ref Ctx c, through ref LCtx l, at i64 depth, for LocalId error
 void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup cleanup, by LocalId error) uses alloc {
     switch cleanup {
         case .deferCleanup(let body):
-            // Spec 027 R7: a `defer` body is an implicit shield, so it takes no cancel point (`t55CancelPoint`).
+            // Spec 027 R7: a `defer` body is an implicit shield (`t76LowerShielded`).
             t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .cancelCleanup(let body):
             return if !l.canceling
@@ -852,13 +854,14 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
     }
 }
 
-/// A `defer` body of any form, as a cleanup: it takes no cancel point (R7, an implicit shield), and a cancel unwind
-/// in progress does not reach the cleanups of its own inner blocks, which leave normally.
+/// A `defer` body of any form, as a cleanup: an implicit shield (R7, `t76LowerShielded`), whose cancel points end
+/// only the body, and a cancel unwind in progress does not reach the cleanups of its own inner blocks, which leave
+/// normally.
 void t65LowerCleanupBody(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStmt body) uses alloc {
     let canceling = l.canceling
     l.canceling = false
     l.unwinding += 1
-    lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+    t76LowerShielded(ref c, through: ref l, at: scopeIndex, for: body)
     l.unwinding -= 1
     l.canceling = canceling
 }
