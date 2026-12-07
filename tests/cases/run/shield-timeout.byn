@@ -1,0 +1,22 @@
+// Spec 027 R7 (T77): with no cancel, `shield(timeout: 100ms)` over a body that suspends 2 s is canceled at its limit:
+// the sleep unwinds, the body's `defer` runs, the rest of the body and the code after the shield are not reached, and
+// the shield fails with `DeadlineError.exceeded` no earlier than 100 ms and before 1 s.
+import std.time
+
+void run() fails DeadlineError {
+    shield(timeout: 100ms) {
+        defer { print("shield: defer") }
+        Fiber.sleep(for: 2000ms)
+        print("shield: not reached")
+    }
+    print("run: not reached")
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch switch {
+        .exceeded => print("main: deadline exceeded"),
+    }
+    let elapsed = Uptime.now() - start
+    print($"main: at least 100 ms {elapsed >= 100ms}, under 1 s {elapsed < 1000ms}")
+}
