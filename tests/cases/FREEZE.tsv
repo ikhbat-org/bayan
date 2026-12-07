@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	453
+cases	run	454
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -48809,7 +48809,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-pl
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
-file	eaa852968ed8fcfb5dcebe1d3c1158486fb9e8ce	tests/cases/run/cancel-defer-spawn.stdout
+file	c30c54d094ad680cf6c628ca61eeea1941a36710	tests/cases/run/cancel-defer-spawn.stdout
 file	66f04661077dd12991ccadc89cbcd523e416faa5	tests/cases/run/cancel-dyn-ref-call.stdout
 file	954d6bed46f7e23a76a8b0284d5faad582e0fc4f	tests/cases/run/cancel-inferred-suspend.stdout
 file	5aa3fee8f837f64336963ac70a576d6f208711da	tests/cases/run/cancel-is-canceled.stdout
@@ -48846,6 +48846,7 @@ file	cc9c7704c8842c5e121f03626ce57c674c173da8	tests/cases/run/data-enums.stdout
 file	681fcdf0ab3123625ba4c8cc6ac4f01ee7a1bb4b	tests/cases/run/defer-call-named-failing.stdout
 file	f982cf711b50ad16ae6f4c043152f1bde028ed99	tests/cases/run/defer-modifier-errdefer.stdout
 file	eee688ec9be51a3548dd7ed697af19a6169a4bfa	tests/cases/run/defer-modifier-registration.stdout
+file	8b6f910d7defbae2822156b38bcf62bbcc39ca73	tests/cases/run/defer-shield-mid-cancel.stdout
 file	3a2e3f4984a0ee55900f8c7894844c563d2c2744	tests/cases/run/distinct-field-assign.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/distinct-field-method-write.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/distinct-field-ref-write.stdout
@@ -49004,7 +49005,7 @@ file	ffebcd57f5ae11280c6749eef98df1fe1b1864a1	tests/cases/run/io-stdin-read.stdo
 file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
-file	7578efb166fe76098e33c89e70a60fcebb4aecf9	tests/cases/run/join-failing-canceled-zero.stdout
+file	e25fb2167a568077b6f72ece4e0f88a865702f93	tests/cases/run/join-failing-canceled-zero.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
 file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
