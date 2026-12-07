@@ -284,6 +284,10 @@ public enum LFiberOp {
     failed
     /// The scope `slot`'s first failure, of the error type `type`, from `status` and the scope's payload.
     scopeError
+    /// Spec 027 T71: arms scope `slot`'s deadline, `value` (a `Duration`) from now (`timeout:`).
+    scopeTimeout
+    /// Spec 027 T71: arms scope `slot`'s deadline at `value` (an `Uptime`, `until:`).
+    scopeUntil
 }
 
 /// A `scope`/`spawn` operation, statement or expression by `op`.
