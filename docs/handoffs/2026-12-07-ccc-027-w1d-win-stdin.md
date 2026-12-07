@@ -103,6 +103,7 @@ buffer and wakes the waiters through the I/O completion port (`PostQueuedComplet
   before returning: (e) still prints `exit exited` (exit does not join it) — a break that should NOT fail.
 - Not ticked: T105's done-when names `windows-latest` and `run/stdin-two-readers` (T107, wave 2): that half waits.
   The main session ticks T105 after the Windows run.
+- DONE 7db3df88f
 
 ## Questions
 
