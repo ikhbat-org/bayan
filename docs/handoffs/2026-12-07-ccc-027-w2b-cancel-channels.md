@@ -71,3 +71,4 @@ passing, or written up under *Questions* with the conservative option taken.
 ## Status
 
 - 2026-12-07 brief written; waiting for the session to start.
+- 2026-12-07 ccc started on `feat/027-w2b-cancel-channels-ccc` (Linux); building stage1, reading spec/plan.
