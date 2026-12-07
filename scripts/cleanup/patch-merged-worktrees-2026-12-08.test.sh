@@ -73,4 +73,41 @@ out="$(bash "$script" -e --delete-worktree-scratch --pinned ro.txt)"
 chmod u+w .worktrees/pin-d/tmp/locked
 grep -q "^keep:  .*/.worktrees/pin-d (unwritable dir tmp/locked; chmod -R u+w it first)$" <<<"$out" || fail "unwritable dir not kept"
 [ -f .worktrees/pin-d/.git ] || fail "worktree with unwritable dir half-removed"
+if out="$(bash "$script" --save-dirty saved 2>&1)"; then fail "--save-dirty without --pinned accepted"; fi
+for b in pin-e pin-f; do
+  g switch -q -c "chore/$b" dev~1 && g switch -q dev && g worktree add -q ".worktrees/$b" "chore/$b"
+  echo changed >> ".worktrees/$b/.gitignore"; echo new > ".worktrees/$b/new.txt"
+  mkdir -p ".worktrees/$b/tmp" && echo scratch > ".worktrees/$b/tmp/s.txt"
+  find ".worktrees/$b" -exec touch -h -t 202001010000 {} +
+done
+git -C .worktrees/pin-e rm -q --cached .gitignore
+printf 'chore/pin-e %s\nchore/pin-f %s\n' "$(git rev-parse chore/pin-e)" "$(git rev-parse chore/pin-f)" > dirty.txt
+out="$(bash "$script" --delete-worktree-scratch --pinned dirty.txt)"
+grep -q "^keep:  .*/.worktrees/pin-e (modified or untracked files)$" <<<"$out" || fail "dirty kept without --save-dirty"
+out="$(bash "$script" --delete-worktree-scratch --pinned dirty.txt --save-dirty saved)"
+grep -q "^would remove: chore/pin-e .*/.worktrees/pin-e (dirty, saved first)$" <<<"$out" || fail "dirty not listed with --save-dirty"
+[ ! -e saved ] || fail "dry run created the save dir"
+mkdir -p saved && echo old > saved/pin-f.patch
+out="$(bash "$script" -e --delete-worktree-scratch --pinned dirty.txt --save-dirty saved 2>&1)"
+grep -q "^keep:  .*/.worktrees/pin-f (saving its changes failed)$" <<<"$out" || fail "existing patch overwritten or not kept"
+[ "$(cat saved/pin-f.patch)" = old ] && [ -d .worktrees/pin-f ] || fail "pin-f touched"
+[ ! -d .worktrees/pin-e ] && ! git rev-parse -q --verify chore/pin-e >/dev/null || fail "dirty pinned not removed"
+grep -q '^ D .gitignore\|^D  .gitignore' saved/pin-e.status && [ ! -e saved/.pin-e.index ] || fail "status not saved or scratch index left"
+g worktree add -q --detach .worktrees/restore "$(git rev-parse chore/pin-f)"
+git -C .worktrees/restore apply "$r/saved/pin-e.patch" || fail "saved patch does not apply"
+[ "$(tail -1 .worktrees/restore/.gitignore)" = changed ] && [ "$(cat .worktrees/restore/new.txt)" = new ] || fail "patch lost a change"
+[ ! -e .worktrees/restore/tmp/s.txt ] || fail "ignored file in the patch"
+for b in pin-g pin-h; do
+  g switch -q -c "chore/$b" dev~1 && g switch -q dev && g worktree add -q ".worktrees/$b" "chore/$b"
+done
+echo staged >> .worktrees/pin-g/.gitignore; git -C .worktrees/pin-g add .gitignore; echo edited >> .worktrees/pin-g/.gitignore
+git init -q .worktrees/pin-h/nested && echo inner > .worktrees/pin-h/nested/f.txt
+git -C .worktrees/pin-h/nested add f.txt && git -C .worktrees/pin-h/nested -c user.name=t -c user.email=t@t commit -q -m i
+find .worktrees/pin-g .worktrees/pin-h -exec touch -h -t 202001010000 {} +
+printf 'chore/pin-g %s\nchore/pin-h %s\n' "$(git rev-parse chore/pin-g)" "$(git rev-parse chore/pin-h)" > dirty2.txt
+out="$(bash "$script" -e --pinned dirty2.txt --save-dirty saved 2>&1)"
+grep -q "staged changes that differ" <<<"$out" && [ -d .worktrees/pin-g ] && [ ! -e saved/pin-g.patch ] \
+  && [ ! -e saved/pin-g.status ] || fail "staged-then-edited worktree removed"
+grep -q "nested repository" <<<"$out" && [ -f .worktrees/pin-h/nested/f.txt ] && [ ! -e saved/pin-h.patch ] \
+  && [ ! -e saved/pin-h.patch.raw ] || fail "nested repository removed"
 cd "$root"; echo ok
