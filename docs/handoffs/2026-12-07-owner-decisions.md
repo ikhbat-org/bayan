@@ -56,9 +56,13 @@ The branch implemented the option named first in each item. Its handoff
   rerun at 1 job before a merge.
 - `scripts/docs/check.sh` rejected `Release: 0.5.0` in five 027 ccc handoffs (VERSION is 0.4.4-dev). They now read
   `Release: unscheduled (planned for 0.5.0)`, as the 027 spec does (dbd058013e on `chore/027-w2b-merge`).
-- The Linux bound of the driver's `check` (590 MB) fails at 636–637 MB on the VM, already on the base before w2b. Being
-  remeasured on wp1 (3 runs, base driver vs w2b driver); the bound moves to peak + 5% as the macOS row did on
-  2026-12-07, with the measurement in the comment.
+- The Linux bound of the driver's `check` (590 MB) failed at 636–637 MB. On wp1 the base driver (7902e09820) and the
+  w2b driver (dbd058013e) both peak at 637 MB (3 runs each), so the growth predates w2b. Bound now 670 (637 + 5%,
+  rounded up), d50198f4af. w2b is on `feat/027-effects` (wp1 T17 118/118, explain 372/372; regen 213dd77be6).
+- The dev review's wp1 suite found an L023 panic (slice out of range) in every driver back to w1a: a `#:io` line
+  followed by an invalid UTF-8 byte. `ioModeOf` (src/parser/decls.byn) took offsets in the decoded text, where the bad
+  byte is 3 bytes long, and used them on the source. Fixed on `fix/review-2026-12-07-1` (40c5ea41f6, diag case
+  `io-directive-invalid-utf8`, regen fe506bc6c3); full wp1 suite rerunning before the merge to dev.
 - Both FIX1 rounds landed: laws 54ac86d16b (left open: only stale `bootstrap/`, which the regen at the merge fixes),
   w3a 446a5e3692 (left open: see FIX2 below). T95's Windows half is being run on wlt1.
 
