@@ -1,7 +1,8 @@
 ---
 id: L062
 title: Live children never exceed the limit
-status: proposed
+status: enacted
+enacted: 2026-12-07
 release: unscheduled
 sources: spec 027 R4
 kind: invariant
