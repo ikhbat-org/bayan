@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: property
-scope: src/emitter/coverage.byn, src/emitter/schemata.byn (coverage counters, mutant schemata)
+scope: src/emitter/coverage.byn, src/emitter/schemata.byn
 proof: src/driver/l019.test.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test --package src src/driver --only 'L019:'
 enacted: 2026-10-31
