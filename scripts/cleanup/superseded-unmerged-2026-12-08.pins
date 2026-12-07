@@ -10,6 +10,12 @@ chore/worker-byn3007-merge 609e3814f9edebe28e70e4324a0c678184f67e27
 chore/worker-prebuild-balance 00439f90ada01df657c7952b84affb0d51b80b5f
 chore/worker-p027-t90regen 38ab93c1b3e7a9879149065b6e9ad746973cfe73
 docs/027-t24-fiber-inventory 38ccc7f4e6330b0ceeb35a5a31f62a2f2d81bb7b
+# Second triage (tmp/027/triage-unmerged-2.txt): every added line already on dev (w020-lows: 038b999a23) or on
+# feat/027-effects in revised form (w1c-fix, w1c-fix2, w1d-fix1: fc17361d66, 4c458c8ec2).
+chore/worker-w020-lows d43e3d608e79625c91f41d9b05bb5ede73aa8b75
+chore/worker-w1c-fix 64eae2409a12f33680bff0a3c1f6f32ceea8aada
+chore/worker-w1c-fix2 acd8b50ffad54596857bb94aff05abb2095868fa
+chore/worker-w1d-fix1 6edd2696c643983c5d2a8f7ec5c2b93dbdedcc77
 # Scratch: probe/break-test branches and a stale 12-04 cleanup script never run.
 chore/worker-b2311 204eecdea654cc4fe8a0107c2be57a9a9ac83c2d
 test/027-w1d-break-f 75eacd59297a4c21c7d2a337de21c0fa9fc63dee
