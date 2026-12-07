@@ -41,7 +41,7 @@ test "builtins 027: `Channel<T>.open`, `Sender<T>`, `Receiver<T>`, `Task<T>`, `C
     assert c.functions[send].isMutating && c.functions[send].refThis is not null
     assert c.functions[t9Member(ref c, for: sender, by: "close")].moveThis is not null
     assert t9IsUnique(ref c, for: sender) && t9IsUnique(ref c, for: internHandle(ref c, by: .task, for: prim(.i64)))
-    assert !t9IsUnique(ref c, for: builtinType(.cancelSource))
+    assert t9IsUnique(ref c, for: builtinType(.cancelSource))
 }
 
 test "builtins 027: `Io.start`, `Child`, `ChildReader`, `ChildStdin`, `ChildChunk` and the `Io` values bind" {

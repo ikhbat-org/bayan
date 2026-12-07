@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1039
+cases	diag	1064
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -14238,6 +14238,7 @@ file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-misma
 file	af65d2aec8ad636aeaab8881b99062ecc58b7b1a	tests/cases/diag/builtin-type-argument.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
+file	79f0999e4388fda43681be8bc23607f32b9895f3	tests/cases/diag/cancel-source-copied.diag
 file	0a9a399f4dbedb76a1d70dd5b4b7dba6f03bb813	tests/cases/diag/cannot-infer-type.diag
 file	8c7b7c2e87ed49d69617e4b8ba76f7a2e9661141	tests/cases/diag/capability-direct-after-indirect/main.diag
 file	8c7b7c2e87ed49d69617e4b8ba76f7a2e9661141	tests/cases/diag/capability-direct-before-indirect/main.diag
@@ -14250,8 +14251,11 @@ file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
+file	458547c4adbb38f4cff9d0ac6109791425c48dc9	tests/cases/diag/channel-borrowed-containers.diag
+file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
+file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
@@ -14298,6 +14302,7 @@ file	49cc1dcd4eab7c2cf8e40fb3b83f8ad1b9a4ad3d	tests/cases/diag/defer-canceling-t
 file	6bd8c033f74f3d4cfcc1bd51dde3cfdee373e48b	tests/cases/diag/defer-canceling-unassigned.diag
 file	6e5b66590e35d4572d6617fe67b28d217b8ef976	tests/cases/diag/defer-canceling-use-after-move.diag
 file	2dba2faeea85a1a9e293c6668c3a723956e8087a	tests/cases/diag/defer-declaration-body.diag
+file	07381b2f691ccefed40d2748ee997e4edd58ecc5	tests/cases/diag/defer-failing-binding-cancel.diag
 file	6708d3a1683b67ab26bf8c5eac1c1c17dcb72da5	tests/cases/diag/defer-failing-no-fails-help.diag
 file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/defer-failing-without-fails.diag
 file	559a5a05c0fd2112a4477c151b256eff1173e348	tests/cases/diag/distinct-bare-literal.diag
@@ -14344,7 +14349,7 @@ file	2f134012f19df7ba3ac4d5d670c282072df8e89d	tests/cases/diag/effect-move-this-
 file	82fb6d1990e0bf1cce0db031daea7a6340ca51d6	tests/cases/diag/effect-not-declared.diag
 file	51211aa364fb3775fe80b4f630af43cd61d77f17	tests/cases/diag/effect-random-not-declared.diag
 file	9c96f92f47762c72054623013826347078b01ea8	tests/cases/diag/effect-ref-child-drop.diag
-file	e25c952d063f70cd06738f99617d67b93cc435cf	tests/cases/diag/effect-start-undeclared.diag
+file	f4e5bdb602c5ee323d89cd37b5e08752ace01cd8	tests/cases/diag/effect-start-undeclared.diag
 file	0daaa00382f09125dd7c1184e47acbda3c6bfcb3	tests/cases/diag/else-on-new-line.diag
 file	02a9c1a387f2abeca32f4d9ec937d2055c070492	tests/cases/diag/empty-enum.diag
 file	f7591df1adfa064fd9574c6d2ef83e9ddaf528de	tests/cases/diag/empty-error-set.diag
@@ -14707,6 +14712,8 @@ file	9a8710c939a1ac6e89a6523d6d926e331ebccb6b	tests/cases/diag/postfix-not-simpl
 file	c3d438c7f6223e3dd0a1493974ad172ace360dcf	tests/cases/diag/postfix-on-new-line.diag
 file	13c6e792dec8de618e12181cc8ec8223234611ee	tests/cases/diag/prefix-pointer-input.diag
 file	e0af1b21ac4b8ae40277a1e09a5deb0276a3ca29	tests/cases/diag/propagate-from-infallible.diag
+file	c19ec17ebcefd7e7720298f6c12c926439027fdb	tests/cases/diag/provide-io-checked.diag
+file	8c2bd36e17898eb5def198e294592f4da3cfe31e	tests/cases/diag/provide-unknown-handler.diag
 file	c2a4c6dbecdb45952b976cc751771986599d006a	tests/cases/diag/public-inferred-fails.diag
 file	d491381a0a3043e333aa0b99b0a284ae52500892	tests/cases/diag/range-bound-invalid-utf8/main.diag
 file	8c578c719098194586474727f5fcb298a0464e88	tests/cases/diag/readonly-field.diag
@@ -14939,6 +14946,8 @@ file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-ne
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-bare-value.diag
 file	b0a13d4a8ebf98be9cca25c85d7c475692715334	tests/cases/diag/spawn-borrows-argument.diag
+file	d87d885050128ec23f0cab8cf085b1cea2a80fe7	tests/cases/diag/spawn-block-operand.diag
+file	0cf1a2de2f69475e01c2c01b44a411db0e1c3463	tests/cases/diag/spawn-borrow-ends-at-join.diag
 file	4a606c3766e3b1fb4b2d8a9158b33e6e2b356736	tests/cases/diag/spawn-borrows-nested-local.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-collectall-kept-task.diag
@@ -14951,7 +14960,8 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-in-scope.di
 file	5d35a114fdbe488f1f4492150d62bb71e6791e6b	tests/cases/diag/spawn-join-fails.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-join-reassigned-task.diag
 file	d8aede0ef5b2fbf3e302f2b55cf980caafef986f	tests/cases/diag/spawn-lambda-in-collectall.diag
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-offset-other-file/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-name-in-condition.diag
+file	a506aa2075ad5c1168847f4bbce30f26ef4c6790	tests/cases/diag/spawn-offset-other-file/main.diag
 file	6c35a375efa22db5f4d58abc27ff53ebc8595d6e	tests/cases/diag/spawn-outside-scope.diag
 file	9303beaa0bfe509e384eb2b471bf9833f12bbe60	tests/cases/diag/spawn-readonly-borrow-mutated.diag
 file	5dcbb9ca3c761fb6b77214554ac4688a8aa78fb7	tests/cases/diag/spawn-receiver-used-by-parent.diag
@@ -15067,6 +15077,21 @@ file	8d7847f2bdb98a376b3d8da4ed56b7dd8a87dc1f	tests/cases/diag/take-immutable.di
 file	1a162833bdfa35001bf391aea2ffa0ce8991c498	tests/cases/diag/take-unsupported.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/target-os-arch.diag
 file	248ecc7d4274324409466e16fe4bfaec1299e741	tests/cases/diag/target-unknown-member.diag
+file	2bf2407aeb10f7ba4e95b64085019568740e2664	tests/cases/diag/task-become-payload.diag
+file	1f572278a8e43a4c8ca13386000399cc0dcf1132	tests/cases/diag/task-chain-across-iterations.diag
+file	bfe43e4b9a125fa1c07244168893e3bc4a62c608	tests/cases/diag/task-cleared-after-continue.diag
+file	e2cba3225d797ed9af5e8232d1f48d451b0c9108	tests/cases/diag/task-cleared-destructuring-for.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/task-cleared-each-iteration.diag
+file	796f24d1e0e38067062f847a3c82d3bdb5200fce	tests/cases/diag/task-cleared-in-branch.diag
+file	e2cba3225d797ed9af5e8232d1f48d451b0c9108	tests/cases/diag/task-cleared-in-loop-branch.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/task-conditional-operand.diag
+file	da8dfa4d83a82c332229b3da85945355fff37498	tests/cases/diag/task-escape-forms.diag
+file	e0875f7e60b0f169d9dc956d4064422ca54d78e1	tests/cases/diag/task-panic-return.diag
+file	aec91a4fcac3797d948453645a302bd75507c625	tests/cases/diag/task-reassigned-null.diag
+file	4af5a256c5f4904e8e14c8749fe67bbd96dfecb7	tests/cases/diag/task-ref-argument-type.diag
+file	a83c49a3dc06179f080c9a76ab31f8ec4a23fb72	tests/cases/diag/task-returned-from-scope.diag
+file	9352bd69e2894ade9aefe946668971e7dba158c5	tests/cases/diag/task-stored-across-iterations.diag
+file	5b046073007f6b6bf16bc39db301c69cc77ecd62	tests/cases/diag/task-switch-move-binding.diag
 file	5ac7a51be39ea0d6dd116f0fdcce73060ddf7b10	tests/cases/diag/ternary-in-collection.diag
 file	c8b203b81c3535938dc54723981bca18935dc33d	tests/cases/diag/this-narrowing.diag
 file	ab616716ce6fc2f56fc7a2f73d4c0e348aa0ad48	tests/cases/diag/this-outside-method.diag
@@ -15173,7 +15198,7 @@ file	37506a0f508b4099c1247a6e2dc4920684ba492d	tests/cases/diag/unit-wrap-finer.d
 file	20e8bffebe4581c30ba7b8504301ff6bfbbe2241	tests/cases/diag/unknown-attribute.diag
 file	3d18b86780bacd0fb9ff2717559ee41af10b74c6	tests/cases/diag/unknown-effect.diag
 file	b1df213eca1f906f92d1dfd8392f67a241193c87	tests/cases/diag/unknown-enum-member.diag
-file	9c1c733cbf43d37f092f14add3554fbd0e562c3a	tests/cases/diag/unknown-handler.diag
+file	bbf6f914f276c4dbfab77e3a6c87066035a6e580	tests/cases/diag/unknown-handler.diag
 file	5cafc7a9ba2c2dc9d4294bdfd50d6f45427f34d7	tests/cases/diag/unknown-label.diag
 file	fed3a21c1fa6732c1c9292c683c1557e9dd6df93	tests/cases/diag/unknown-member.diag
 file	63379da2624c0809480e2babe37c13a77bad0a0c	tests/cases/diag/unknown-module.diag

@@ -1,0 +1,25 @@
+// Spec 027 R9: in phase 1 a channel item may not hold a reference (BYN3217).
+void spans() {
+    let ends = Channel<ReadOnlySpan<u8>>.open(capacity: 1)
+}
+
+void chunks() {
+    let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
+}
+
+void views() {
+    let ends = Channel<(i32, Span<u8>)>.open(capacity: 1)
+}
+
+// Owned items: no report.
+void owned() {
+    let texts = Channel<string>.open(capacity: 1)
+    let lists = Channel<List<i32>>.open(capacity: 1)
+}
+
+void main() {
+    spans()
+    chunks()
+    views()
+    owned()
+}

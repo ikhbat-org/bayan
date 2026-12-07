@@ -1812,3 +1812,9 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 base suite, base-fix-b, 2026-12-07): `tests/cases/cli/SelfhostDriverT5Tests/OutputNamesAsCliApp-2/expected.stdout` was re-recorded on wp1 as `linux-x64` (70cbcf2c4c); macOS prints `macos-arm64`, so `the T5 cases pass in their C# directories` fails on macOS only.
 - LOW (027 base suite, base-fix-b): src/driver `the 17 CLI style shapes ...` block hits its 60 s timeout under load (load average 10-16); 67.8 s at a 600 s timeout.
 - LOW (027 base suite, base-fix-b): src/driver pending count 2 on macOS vs 1 in the wp1 base log (`build frees the frontend before the C compiler starts`, `a run over tests/cases keeps the runner and each worker under 15 MB`); compare on the next wp1 run to find which is new.
+- LOW (027 w1b refute2 #7): `provide io:` evaluates its argument in an order the task-escape check does not model (src/semantics/region2.byn).
+- LOW (027 w1b-fix2): a `fail` payload that holds a task is not checked for escape (src/semantics/region2.byn).
+- LOW (027 w1b-fix2): `if ((move t) is { } x)` reports BYN2783 instead of binding the moved task.
+- LOW (027 w1b-fix2): `tools/fuzz/region-meta.byn:41-45` has a stale comment, and its allowedCodes lacks BYN3217.
+- LOW (027 w1b-fix3): a `t = null` inside a plain nested `{ }` of a loop body counts as conditional, so it does not clear `t` for the next iteration (src/semantics/region2.byn, loop fixpoint).
+- LOW (027 w1b-fix3 gate): each nested loop runs its own fixpoint inside every pass of the loop around it, so check cost grows with nesting depth (src/semantics/region2.byn).

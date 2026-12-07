@@ -1,0 +1,36 @@
+error BYN3217: `List<Span<u8>>` holds a reference and cannot be a channel item
+
+  3 │     let ends = Channel<List<Span<u8>>>.open(capacity: 1)
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+    │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
+
+error BYN3217: `Map<string, Span<u8>>` holds a reference and cannot be a channel item
+
+  7 │     let ends = Channel<Map<string, Span<u8>>>.open(capacity: 1)
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+    │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
+
+error BYN3217: `Owned<Span<u8>>` holds a reference and cannot be a channel item
+
+  11 │     let ends = Channel<Owned<Span<u8>>>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+     │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
+
+error BYN3217: `Result<Untrusted<ReadOnlySpan<u8>>, IoError>` holds a reference and cannot be a
+channel item
+
+  15 │     let ends = Channel<Result<Untrusted<ReadOnlySpan<u8>>, IoError>>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the
+     │                                                                                        item
+     │                                                                                        holds
+     │                                                                                        a
+     │                                                                                        reference
+     │
+  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
+        it points into
