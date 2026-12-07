@@ -12,6 +12,8 @@
  * unsupported (plan Decision 7) and take nothing from stdin; (l) a cancel delivered from a nested block's fiber arms an
  * outer fiber's `defer` shield grace on the outer (virtual) clock and heap, so it fires there after the block ends;
  * (m) an explicit shield inside an Io.Simulated block is not capped by an enclosing shield's limit on another clock.
+ * (n) a `defer` shield whose grace is armed while its fiber runs in a block entered after it (an enclosing deadline on
+ * the same clock fires at 10) arms it on the scheduler current at its entry, so it still fires after the block ends.
  * Prints the traces, then "ok", else one line per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -281,6 +283,27 @@ static void clock_cap_main(void* p) {
     notef("outer-exit:%lld", (long long)byn_shield_exit(&outer, 7));
 }
 
+/* ── (n) a `defer` shield armed inside a block entered after it ── */
+
+static void defer_block_main(void* p) {
+    (void)p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_timeout(&s, 10 * MS, 77);
+    byn_shield d;
+    byn_shield_enter(&d, 5000 * (int64_t)MS, true);
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_EVENTED);
+    uint32_t st = byn_sched_sleep(100 * MS);
+    notef(st == BYN_STATUS_CANCELED ? "block-canceled@%lld" : "block-slept@%lld", (long long)(fake_now / MS));
+    byn_io_provide_exit(&fr);
+    st = byn_sched_sleep(10000 * (int64_t)MS);
+    notef(st == BYN_STATUS_CANCELED ? "after-canceled@%lld" : "after-slept@%lld", (long long)(fake_now / MS));
+    st = byn_shield_exit(&d, 0);
+    note(st == BYN_STATUS_CANCELED ? "defer-exit:canceled" : "defer-exit:0");
+    notef("exit:%lld", (long long)byn_scope_exit(&s, true));
+}
+
 #ifndef _WIN32
 /* ── (j) an outer kill-wait reaped inside a nested block ── */
 
@@ -473,6 +496,11 @@ int main(void) {
     byn_sched_spawn(clock_cap_main, NULL);
     byn_sched_run_io(BYN_IO_EVENTED);
     flush("clock-cap");
+
+    fake_now = 0;
+    byn_sched_spawn(defer_block_main, NULL);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    flush("defer-block");
 
 #ifndef _WIN32
     byn_sched_set_clock(NULL, NULL);
