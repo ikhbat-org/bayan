@@ -1,0 +1,31 @@
+// Spec 027 T114, R10: a child writing to a pipe whose read end the parent closed dies of `SIGPIPE` (signal 13): the
+// child starts with default signal dispositions, so `yes` does not loop on `EPIPE`, and `wait()` fails
+// `IoError.signaled`.
+void discard(move ChildReader r) {
+    print("stdout dropped")
+}
+
+void main() {
+    let child = Io.start("yes", args: []) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    print(line is null ? "no line" : "a line")
+    discard(move output)
+    let code = child.wait() catch switch {
+        .signaled(let signal, _, _) => {
+            print($"signaled {signal}")
+            return
+        },
+        _ => {
+            print("wait failed")
+            return
+        },
+    }
+    print($"exit {code}")
+}

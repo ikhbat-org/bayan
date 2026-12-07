@@ -449,6 +449,10 @@ public string call(
         case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
             or .senderClose or .receiverReceive:
             return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
+        case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
+            or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
+            return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
             let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
@@ -527,6 +531,26 @@ public string call(
                 as: "{\n    return byn_io_read_stdin_some(buffer.ptr, buffer.len, out);\n}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+        // Spec 027 T106: `Io.stdin.readLine(max:)`. The line is `Untrusted<string>?`; `.lineTooLong` takes `max` as its
+        // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
+        // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
+        case .ioStdinReadLine:
+            cc.runsFibers = true
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            var tooLong: i64 = 0
+            for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
+                if c.errorVariants[v].name == "lineTooLong" {
+                    tooLong = c.errorVariants[v].code
+                }
+            }
+            let name = helper(
+                ref cc,
+                for: "bynh_io_stdin_read_line",
+                from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+            )
+            let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .ioReadText:
             return $"byn_io_read_text({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
         case .ioWriteFile:

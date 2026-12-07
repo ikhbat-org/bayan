@@ -1,0 +1,5 @@
+churned true
+signaled 9: stdout 15 bytes [partial output], stderr [partial error]
+after the first join: 0
+signaled 15: stdout 0 bytes [], stderr []
+after the second join: 0

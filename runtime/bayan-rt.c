@@ -6462,6 +6462,10 @@ int64_t byn_child_live_count(void) {
     return n;
 }
 
+int64_t byn_sched_child_count(void) {
+    return byn_loop_nchildren;
+}
+
 int64_t byn_child_pid(const byn_child* c) {
     return c->pid;
 }
@@ -6578,6 +6582,7 @@ uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, co
                          const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          byn_child** out) {
     *out = NULL;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7, T120: nothing started */
     bool sched = byn_sched_in_fiber();
     if (sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
     uint32_t err = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);

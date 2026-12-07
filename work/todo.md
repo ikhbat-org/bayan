@@ -1943,7 +1943,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review a2f313767e..6ba78823d6): retired L048's coverage is weaker on PRs (ci.yml smoke runs 12 tasks plus touched ones; the full set only in llm-eval-nightly, measure-only).
 - LOW (review a2f313767e..6ba78823d6): merged checks L040, L066, L070 now run 2-3 invocations under one 600 s default timeout; measure and set `timeout:` if needed.
 - LOW (review a2f313767e..6ba78823d6): docs/laws/README.md does not document the `timeout:` key that laws-check.js honours (L049 uses it).
-||||||| 2de9210d11
 - LOW (fiber review 2026-12-07): `Fiber.yield()` gives BYN1012 "does nothing as a statement"; should say `yield` is reserved and suggest `Fiber.yieldNow()`.
 - LOW (fiber review 2026-12-07): `Io.start` fails BYN4001, emitted C calls undefined `byn_builtin__start` (runtime has `byn_child_start`, bayan-rt.c:6577).
 - LOW (fiber review 2026-12-07): `Io.stdin.readLine(max:)` fails BYN4001, undeclared `byn_builtin__readLine` (T106 not done; guide must not use it yet).
@@ -1959,3 +1958,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (laws rework LW7, 2026-12-07): laws runtime: merge gate at most 30 s per law, nightly tiering, build stage 1 once per laws-check --run (laws-check.js is control-plane: inline work).
 - LOW (laws rework, 2026-12-07): L004/L014 still use proof: scripts/ci/bootstrap-check.sh; give each a dedicated .test.byn proof under src/semantics/ so laws-nightly can drop them from BAYAN_LAWS_LEFT.
 - LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
+- LOW (027 w3b review 2): no `diag/` case for a chunk read into a temporary buffer (`r.read(to: Untrusted(stackalloc u8[64]))`) through the non-local `lendBorrow` (`src/semantics/region2.byn` ~332).
