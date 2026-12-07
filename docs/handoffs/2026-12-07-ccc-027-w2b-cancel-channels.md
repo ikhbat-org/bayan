@@ -68,6 +68,39 @@ passing, or written up under *Questions* with the conservative option taken.
    task's case fail, `git checkout -- <file>`. Make the break change the file's length. Record it in *Status*.
 5. You run Linux only; list Windows and macOS as "not run here" in *Status*.
 
+## Questions
+
+- W2B-1 (runtime, T80): T80's cell had no handle count and its header put it in `context.allocator`, which plan
+  Decision 8 (revised by L16) moved to the runtime heap with an atomic count; T84 exposes it (a cell made in a child
+  arena would die with the child). Added `byn_cancel_source_new`, `byn_cancel_source_share` (atomic increment;
+  `InterlockedIncrement64` under MSVC) and `byn_cancel_source_drop` (frees at 0), and a `handles` field; the T80
+  functions and `runtime/tests/fiber-cancel-cell.c` are unchanged. `src/driver/runtime.byn` regenerated.
+- W2B-2 (spec gap): the spec's own §13.6 example `var (sender, receiver) = Channel<Job>.open(capacity: 64)` does not
+  parse (BYN1001: tuple deconstruction in a declaration is not in 0.4), `move ends.sender` is BYN2782 and
+  `ends.sender` a BYN2780 copy. The cases own both ends through `switch move ends { case (let tx, let rx): … }`, whose
+  owning bindings now drop. Conservative: no parser change (not in this branch's scope). Declaration deconstruction
+  (or `Channel.open` returning a struct whose fields can be taken) needs a task.
+- W2B-3 (drops): the emitter had no drop of `unique` values at all (spec §3.11's derived cleanup is not implemented
+  for any type); this branch drops only `CancelSource`/`Sender<T>`/`Receiver<T>` held by a local, a `move` parameter or
+  an owning `switch move` binding. Not dropped: a handle in a struct field, a collection, an optional, a tuple local
+  never switched on, an `is`/`if` pattern binding, or a buffered item that is itself a handle (`Channel<Sender<T>>`).
+  Such a sender never closes its channel (`receive` parks; under `Io.Blocking` that is the Blocking panic) and such a
+  cell leaks. Full drop glue for `unique` types needs its own task.
+- W2B-4 (D8): an item whose type `t68Shape` cannot relocate (a map, a union, `Owned`, a function value, a `Task`) is
+  copied into the slot as is. Safe while a child with a `Sender<T>` argument runs in the parent's allocator
+  (`t68Writable` still treats a `Sender<T>` as writable, the w1a-fix4 guard, left as is) and main's allocator lives
+  to the end; an item built inside a user `using` arena that ends before the `receive` would dangle. Options:
+  BYN3217-style rejection at `Channel<T>.open`, or extending `t68Relocate` to those kinds.
+- W2B-5 (merge with w2a): files outside the brief's list that this branch touched, each with a small hook:
+  `src/emitter/lowerfiber.byn` (one line after the `scopeOpen` emit in `t56LowerScope`), `cprint/fiber.byn` (one
+  `if n.cell` block at `scopeOpen`, one `t81CellExit` line at `scopeExit`, one `case .attach or .drop`, and the
+  `CancelSource`/`Sender`/`Receiver` rows of `t68Shape`/`t68Writable`), `ltree/ltree.byn` (`LFiberOp.attach`/`.drop`
+  at the enum's end, `LFiber.cell`/`.local` at the struct's end), `lctx.byn` (`.dropHandle`), `lower.byn`
+  (parameter drops, the `.dropHandle` cleanup), `lowerassert.byn` (`lowerCallParts` keeps these builtins' receiver,
+  as for `taskJoin`), `cprint/cctx.byn` (`slotCells`), `cprint/common.byn` (C types and keys), `cprint/builtin.byn`
+  (`isCanceled`), `src/semantics/builtins.byn` and `symbols.byn` (`share()`). The rest is in two new files,
+  `src/emitter/lowerchannel.byn` and `src/emitter/cprint/channel.byn`.
+
 ## Status
 
 - 2026-12-07 brief written; waiting for the session to start.
