@@ -32,7 +32,7 @@ fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 
 out="$(bash "$script")"
 for w in merged build detached; do grep -q "^would: git worktree remove .worktrees/$w$" <<<"$out" || fail "$w not listed"; done
-grep -q "^would: git branch -d merged$" <<<"$out" || fail "merged branch not listed"
+grep -q "^would: git branch -d merged (in dev)$" <<<"$out" || fail "merged branch not listed"
 grep -q "^would: git worktree remove .worktrees/with space$" <<<"$out" || fail "a path with spaces not listed"
 grep -q "^keep:  .worktrees/nohead (HEAD unreadable)$" <<<"$out" || fail "a detached worktree with an unreadable HEAD not kept"
 grep -q "^keep:  .worktrees/unmerged (unmerged not in dev)$" <<<"$out" || fail "unmerged not kept"
@@ -55,6 +55,20 @@ out="$(bash "$script" -e --delete-worktree-scratch)"
 for w in unmerged dirty recent; do [ -d ".worktrees/$w" ] || fail "$w removed on the second run"; done
 for w in locked readded broken nohead; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
 out="$(bash "$script" -e)" || fail "a run with nothing left to do failed (a locked worktree is not a failure)"
+# --into: a branch held only by a feature branch stays without the flag, goes with it (with -D, which -d would refuse);
+# the feature branch's own worktree stays; an unknown target is refused.
+g switch -q dev && g branch feat && g branch task
+g switch -q task && g commit -q --allow-empty -m t && g switch -q feat && g merge -q --no-ff task -m mt && g switch -q dev
+g worktree add -q .worktrees/task task && g worktree add -q .worktrees/feat feat
+out="$(bash "$script" -e)"
+[ -d .worktrees/task ] || fail "a branch held only by feat removed without --into"
+grep -q "^keep:  .worktrees/task (task not in dev)$" <<<"$out" || fail "task not kept without --into"
+out="$(bash "$script" --into feat)"
+grep -q "^would: git branch -D task (in feat)$" <<<"$out" || fail "task not listed for -D with --into feat"
+out="$(bash "$script" -e --into feat)"
+[ ! -d .worktrees/task ] && ! git rev-parse -q --verify task >/dev/null || fail "task not removed with --into feat"
+[ -d .worktrees/feat ] && git rev-parse -q --verify feat >/dev/null || fail "the --into target's worktree or branch removed"
+if bash "$script" --into nosuch >/dev/null; then fail "an unknown --into branch accepted"; fi
 # Run from a linked worktree holding dev (the main one on another branch): neither it nor dev is a target.
 g switch -q -c side && g worktree add -q .worktrees/devwt dev
 out="$(cd .worktrees/devwt && bash "$script" -e)" || fail "run from a linked dev worktree failed"
