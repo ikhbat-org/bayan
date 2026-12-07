@@ -379,7 +379,8 @@ ok
 
 # fiber-shield.c (spec 027 T76): shields hold a cancel of an enclosing scope; a `defer` shield's grace arms only once a
 # cancel is held, and when it runs out the next `defer` shield gets its own; explicit shields, nested limits, a zero
-# limit, a scope opened inside a shield, and each shield's own budget (owner Q4).
+# limit, a scope opened inside a shield, each shield's own budget (owner Q4), and an inner shield expiring under an
+# outer one that still holds the cancel.
 check fiber-shield "pending owner-canceled@10 defer1-sleep:0@210 defer1-exit:canceled@210 scope-exit:42@210
 mid-cancel defer-sleep:0@300 defer-exit:canceled@300 scope-exit:42@300
 mid-late defer-sleep:0@5050 defer-exit:canceled@5050 scope-exit:42@5050
@@ -392,6 +393,7 @@ zero shield-sleep:canceled@0 shield-exit:7@0
 scope-inside inner-child:0@50 shield-exit:canceled@60 inner-child-again:canceled@60 inner-scope-exit:canceled@60 scope-exit:42@60
 own-grace-unwind shield-sleep:canceled@2000 defer-sleep:0@5000 defer-exit:canceled@5000 shield-exit:canceled@5000 scope-exit:42@5000
 own-grace-held shield-sleep:0@100 defer-sleep:0@3100 defer-exit:canceled@3100 shield-exit:canceled@3100 scope-exit:42@3100
+nested-inner-expires outer-sleep:0@100 inner-sleep:canceled@1100 inner-exit:canceled@1100 outer-exit:canceled@1100 scope-exit:42@1100
 ok
 "
 
@@ -428,7 +430,8 @@ ok
 # fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
 # virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
 # converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
-# deadline firing inside a block, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
+# deadline firing inside a block, a cancel from a block's fiber arming an outer `defer` shield's grace on the outer
+# scheduler, shield limits on two clocks, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
 # under Io.Simulated (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
 thread_fiber=
 [ $windows = 1 ] && thread_fiber=" still-a-fiber:0"
@@ -440,6 +443,8 @@ provide block inner1 inner2 inner1-again inner2-again inner-exit:0 after-block o
 provide-blocking c7-start c7-end p7 exit:0
 spawn-into-outer block-end late-child-done after-block exit:0
 outer-deadline canceled @30 exit:77
+grace-cross graced-canceled@5001 graced-exit:canceled exit:42
+clock-cap slept @500 inner-exit:0 outer-exit:0
 outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
 stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
 deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1

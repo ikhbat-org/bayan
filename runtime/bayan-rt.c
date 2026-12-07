@@ -7863,17 +7863,25 @@ uint32_t byn_fiber_check_canceled(void) {
 
 /* ── Shields (spec 027 T76) ──────────────────────────────────────────────── */
 
-/* Arms sh's limit, nanos from now; an explicit shield's is capped at the earliest armed limit of the active shields
- * around it, a `defer` shield's grace is its own (Q4). A limit already passed expires sh at once. */
+/* Arms sh's limit, nanos from now on its fiber's own scheduler (a cancel may reach the fiber from a `provide io:`
+ * block's); an explicit shield's is capped at the earliest armed limit of the active shields around it on the same
+ * clock, a `defer` shield's grace is its own (Q4). A limit already passed expires sh at once. */
 static void byn_shield_arm(byn_shield* sh) {
+    byn_sched_state* cur = byn_sched_current;
+    if (sh->region.owner->sched) byn_sched_current = sh->region.owner->sched;
+    byn_sched_state* st = byn_sched_state_now();
     int64_t now = byn_sched_now();
     int64_t wake = sh->nanos <= 0 ? now : sh->nanos > INT64_MAX - now ? INT64_MAX : now + sh->nanos;
     if (!sh->grace)
-        for (byn_shield* o = sh->outer; o; o = o->outer)
-            if (!o->expired && o->region.deadline.index >= 0 && o->region.deadline.wake < wake) wake = o->region.deadline.wake;
+        for (byn_shield* o = sh->outer; o; o = o->outer) {
+            byn_timer* t = &o->region.deadline;
+            if (!o->expired && t->index >= 0 && (t->heap == st || byn_sched_shares_clock(t->heap, st)) && t->wake < wake)
+                wake = t->wake;
+        }
     sh->region.deadline = (byn_timer){.wake = wake, .seq = byn_sched_seq++, .index = -1, .shield = sh};
+    if (wake > now) byn_sched_heap_push(&sh->region.deadline);
+    byn_sched_current = cur;
     if (wake <= now) byn_shield_expire(sh);
-    else byn_sched_heap_push(&sh->region.deadline);
 }
 
 /* Holds a cancel of target on f when an active shield of f is inside the target. Each such shield keeps its own
@@ -7944,8 +7952,9 @@ uint32_t byn_shield_exit(byn_shield* sh, uint32_t code) {
     f->shield = sh->outer;
     if (sh->expired) {
         if (f->cancel == &sh->region) f->cancel = NULL;
-        if (f->cancel) return BYN_STATUS_CANCELED;
-        return sh->outward ? 0 : code;
+        /* a cancel it held went on outward: the body was cut short even when an enclosing shield holds that cancel */
+        if (f->cancel || sh->outward) return BYN_STATUS_CANCELED;
+        return code;
     }
     if (sh->held) byn_fiber_cancel(f, sh->held);
     sh->held = NULL;

@@ -1030,8 +1030,9 @@ struct byn_shield {
  * first holds a cancel. A cancel already pending on the fiber is held from now on. */
 void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace);
 /* Leaves sh, the running fiber's innermost shield, and hands a held cancel on (an enclosing active shield may hold it
- * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber, so the unwind continues outward; when
- * the limit passed with no cancel held, `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
+ * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber or the limit passed while sh held one
+ * (an enclosing shield may hold it still), so the unwind continues outward; when the limit passed with no cancel held,
+ * `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
  * else 0. */
 uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 
