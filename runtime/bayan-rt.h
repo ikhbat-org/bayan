@@ -740,8 +740,9 @@ void byn_sched_run(void);
  *   at once (byn_uptime_now reads it too), and the event loop is not polled while fibers are ready. When no fiber is
  *   runnable and no timer is pending while a fiber is still parked, it panics with the deadlock text, naming the oldest
  *   fiber parked on a channel or stdin's turn, else the oldest parked.
- * The deadlock text: `fiber `{name}` ({file}:{line}) waits on `{operation}`, which no running fiber can complete`, with
- * the name and location of byn_sched_site; the operation is `receive`, `send`, `join`, `limit:`, `scope` or `Io.stdin`. */
+ * The deadlock text names the fiber, its location in parentheses and the operation, for example
+ * `fiber `main` (main.byn:1) waits on `receive`, which no running fiber can complete`, with the name and location of
+ * byn_sched_site; the operation is `receive`, `send`, `join`, `limit:`, `scope` or `Io.stdin`. */
 void byn_sched_run_io(int kind);
 /* Whether the running scheduler is Io.Simulated. */
 bool byn_sched_simulated(void);
