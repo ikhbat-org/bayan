@@ -1,0 +1,20 @@
+// Spec 027 R9 (T88): `close()` ends a sender as dropping it does; once every sender is closed and the buffer is
+// drained, `receive` returns `null`.
+void main() fails ChannelError {
+    let ends = Channel<string>.open(capacity: 4)
+    switch move ends {
+        case (let tx, let rx):
+            let extra = tx.share()
+            try tx.send("a")
+            try extra.send("b")
+            tx.close()
+            print("first sender closed")
+            try extra.send("c")
+            extra.close()
+            print("second sender closed")
+            while let item = rx.receive() {
+                print($"got {item}")
+            }
+            print("receive returned null")
+    }
+}
