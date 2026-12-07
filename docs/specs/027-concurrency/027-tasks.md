@@ -615,6 +615,14 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   fiber parked on a channel or stdin's turn, else the oldest parked) instead of ending quietly; the case above shows
   it (owner, 2026-12-07, D1 "crash"; review finding W3A-9) — after: T95
 
+## 2026-12-08 decisions
+- [x] T169 An early exit from a `scope` keeps a child's failure (decision 7B) — files: `src/emitter/lower.byn`
+  (`t94EarlyScopeExit`), `tests/cases/run/scope-early-return-fails`, `scope-early-break-fails`,
+  `scope-early-return-ok`, `scope-return-drops-failure` — covers: R3 — done when: a `return`, `break` or `continue`
+  that leaves a `scope` whose child failed fails the function with the first child failure after the outer cleanups;
+  a function that cannot fail keeps nothing to fail with (it cannot `spawn` a failing child, BYN2603), a body failure
+  keeps its own error and a cancel unwind is unchanged — after: T168
+
 ## Coverage
 | R# | Tasks |
 |---|---|
