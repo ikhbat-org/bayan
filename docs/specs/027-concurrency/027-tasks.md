@@ -603,6 +603,14 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `runtime/tests/` case with a child that ignores SIGINT checks the lines; the book and R10 say so (owner, 2026-12-06,
   example: ffmpeg left running after Ctrl-C) — after: T166
 
+## 2026-12-07 decisions
+- [ ] T168 `Io.Evented` reports a deadlock — files: `runtime/bayan-rt.c` (the Evented event loop), a new
+  `tests/cases/run/evented-deadlock-panic.{byn,stdout,stderr,exitcode}` — covers: R12, D7 — done when: under
+  `Io.Evented(workers: 1)`, when no fiber is runnable, no timer is pending, no stdin or child wait is registered and a
+  fiber is still parked, the program panics with the deadlock text Blocking and Simulated print (naming the oldest
+  fiber parked on a channel or stdin's turn, else the oldest parked) instead of ending quietly; the case above shows
+  it (owner, 2026-12-07, D1 "crash"; review finding W3A-9) — after: T95
+
 ## Coverage
 | R# | Tasks |
 |---|---|
@@ -619,7 +627,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | R9 | T3, T4, T5, T6, T31, T32, T33, T34, T39, T85, T86, T87, T88, T89, T90, T91, T92 |
 | R10 | T3, T4, T5, T6, T27, T28, T31, T32, T33, T41, T110, T111, T112, T113, T114, T115, T116, T117, T118, T119, T120, T121, T122, T123, T124, T125, T135, T136, T140, T148, T149, T166, T167 |
 | R11 | T3, T4, T5, T27, T28, T31, T104, T105, T106, T107, T108, T109, T121, T122, T134, T162, T163, T164, T165 |
-| R12 | T3, T4, T5, T6, T7, T17, T19, T20, T21, T22, T23, T26, T31, T54, T93, T94, T98, T102, T103, T137 |
+| R12 | T3, T4, T5, T6, T7, T17, T19, T20, T21, T22, T23, T26, T31, T54, T93, T94, T98, T102, T103, T137, T168 |
 | R12b | T3, T4, T95, T96, T97, T98, T99, T100, T101, T120 |
 | R12c | T3, T4, T24, T124, T125 |
 | R13 | T3, T30, T54, T130, T140 |
@@ -638,7 +646,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | D4 | T3, T5, T31, T33, T110, T112 |
 | D5 | T3, T4, T31, T33, T85 |
 | D6 | T3, T5, T10, T12, T13, T15, T16 |
-| D7 | T3, T6, T93 |
+| D7 | T3, T6, T93, T168 |
 | D8 | T3, T5, T31, T86 |
 | P1 | T134, T138 |
 | P2 | T135 |
