@@ -6,7 +6,7 @@ enacted: 2026-12-01
 release: unscheduled
 sources: spec 020 R13
 kind: guard
-scope: tools/selfhost/result-cache.byn, .github/workflows/, scripts/release/, scripts/selfhost/pre-push-laws.sh, docs/laws/, scripts/test.sh, tools/selfhost/result-record.byn
+scope: tools/selfhost/result-cache.byn, .github/workflows/, scripts/release/, scripts/selfhost/pre-push-laws.sh, docs/laws/, scripts/test.sh, scripts/test.test.sh, tools/selfhost/result-record.byn
 proof: tools/selfhost/result-cache.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tools/selfhost/result-cache.byn --only 'L070:' && bash scripts/test.test.sh && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tools/selfhost/result-record.byn --only 'L071:'
 ---
