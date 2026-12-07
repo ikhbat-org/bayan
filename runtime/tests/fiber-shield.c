@@ -12,7 +12,9 @@
  * owner Q4, each shield frame keeps its own budget: (j) an explicit 2 s shield over a 10 s sleep with a cancel at 10:
  * the sleep unwinds at its limit, and the `defer` shield that runs in that unwind gets its own grace (its 3 s sleep
  * completes); (k) a `defer` shield entered at 100 inside an explicit 2 s shield that already holds the cancel arms its
- * own grace: its 3 s sleep outlives the explicit limit and completes.
+ * own grace: its 3 s sleep outlives the explicit limit and completes; (l) an inner explicit 1 s shield entered at 100
+ * inside an explicit 5 s shield that holds a cancel from 10: its 3 s sleep unwinds at 1100 and its exit passes the
+ * cancel on, though the outer shield holds it still, so the code after the inner shield is not reached.
  * Prints the traces, then "ok", else one line per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -194,6 +196,25 @@ static void own_budget_main(void* p) {
     note_status("scope-exit", byn_scope_exit(&s, true));
 }
 
+/* (l) */
+static void inner_expires_main(void* p) {
+    (void)p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_spawn(&s, failer, (void*)(intptr_t)10);
+    byn_shield outer;
+    byn_shield_enter(&outer, 5000 * (int64_t)MS, false);
+    sleep_noted("outer-sleep", 100);
+    byn_shield inner;
+    byn_shield_enter(&inner, 1000 * MS, false);
+    sleep_noted("inner-sleep", 3000);
+    uint32_t st = byn_shield_exit(&inner, DEADLINE + 1);
+    note_status("inner-exit", st);
+    if (st == 0) sleep_noted("after-inner", 100);
+    note_status("outer-exit", byn_shield_exit(&outer, DEADLINE));
+    note_status("scope-exit", byn_scope_exit(&s, true));
+}
+
 static void run(const char* label, byn_fiber_fn* fn, void* arg) {
     fake_now = 0;
     byn_sched_spawn(fn, arg);
@@ -215,6 +236,7 @@ int main(void) {
     run("scope-inside", inside_main, NULL);
     run("own-grace-unwind", own_budget_main, NULL);
     run("own-grace-held", own_budget_main, (void*)1);
+    run("nested-inner-expires", inner_expires_main, NULL);
     byn_shield outside;
     byn_shield_enter(&outside, 0, false);
     if (byn_shield_exit(&outside, DEADLINE) != 0) fail("a shield outside a fiber did something");

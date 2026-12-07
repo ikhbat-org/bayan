@@ -1,0 +1,5 @@
+sibling fails
+outer: inner shield entered
+inner: defer
+scope failed: late
+at least 250 ms true, under 1 s true

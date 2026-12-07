@@ -9,8 +9,10 @@
  * for a child it spawned into a scope opened outside it; (i) an enclosing scope's deadline on the same clock still
  * fires inside a nested block; (j) on POSIX, an outer fiber's kill-wait reaped by the nested block's poll wakes on the
  * outer scheduler, leaving the block's own timer alone; (k) on POSIX, the suspending stdin reads under Io.Simulated fail
- * unsupported (plan Decision 7) and take nothing from stdin. Prints the traces, then "ok", else one line
- * per failed check. */
+ * unsupported (plan Decision 7) and take nothing from stdin; (l) a cancel delivered from a nested block's fiber arms an
+ * outer fiber's `defer` shield grace on the outer (virtual) clock and heap, so it fires there after the block ends;
+ * (m) an explicit shield inside an Io.Simulated block is not capped by an enclosing shield's limit on another clock.
+ * Prints the traces, then "ok", else one line per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <string.h>
@@ -228,6 +230,57 @@ static void outer_deadline_main(void* p) {
     notef("exit:%lld", (long long)byn_scope_exit(&s, true));
 }
 
+/* ── (l) a cancel from a block's fiber reaches a `defer` shield on the outer scheduler ── */
+
+static uint32_t graced(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    byn_shield d;
+    byn_shield_enter(&d, 5000 * (int64_t)MS, true);
+    uint32_t st = byn_sched_sleep(10000 * (int64_t)MS);
+    notef(st == BYN_STATUS_CANCELED ? "graced-canceled@%lld" : "graced-slept@%lld", (long long)(byn_uptime_now() / MS));
+    st = byn_shield_exit(&d, 0);
+    note(st == BYN_STATUS_CANCELED ? "graced-exit:canceled" : "graced-exit:0");
+    return st;
+}
+
+static uint32_t fails_now(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    return 42;
+}
+
+static void grace_cross_main(void* p) {
+    (void)p;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_spawn(&s, graced, NULL);
+    byn_sched_sleep(1 * MS);
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_EVENTED);
+    byn_scope_spawn(&s, fails_now, NULL);
+    byn_io_provide_exit(&fr);
+    notef("exit:%lld", (long long)byn_scope_exit(&s, true));
+}
+
+/* ── (m) shield limits on two clocks ── */
+
+static void clock_cap_main(void* p) {
+    (void)p;
+    byn_shield outer;
+    byn_shield_enter(&outer, 100 * MS, false);
+    byn_io_frame fr;
+    byn_io_provide_enter(&fr, BYN_IO_SIMULATED);
+    byn_shield inner;
+    byn_shield_enter(&inner, 1000 * MS, false);
+    uint32_t st = byn_sched_sleep(500 * MS);
+    note(st == BYN_STATUS_CANCELED ? "canceled" : "slept");
+    notef("@%lld", (long long)(byn_uptime_now() / MS));
+    notef("inner-exit:%lld", (long long)byn_shield_exit(&inner, 7));
+    byn_io_provide_exit(&fr);
+    notef("outer-exit:%lld", (long long)byn_shield_exit(&outer, 7));
+}
+
 #ifndef _WIN32
 /* ── (j) an outer kill-wait reaped inside a nested block ── */
 
@@ -411,6 +464,15 @@ int main(void) {
     byn_sched_spawn(outer_deadline_main, NULL);
     byn_sched_run_io(BYN_IO_EVENTED);
     flush("outer-deadline");
+
+    byn_sched_spawn(grace_cross_main, NULL);
+    byn_sched_run_io(BYN_IO_SIMULATED);
+    flush("grace-cross");
+
+    fake_now = 0;
+    byn_sched_spawn(clock_cap_main, NULL);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    flush("clock-cap");
 
 #ifndef _WIN32
     byn_sched_set_clock(NULL, NULL);
