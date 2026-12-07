@@ -919,6 +919,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T125: `run/panic-kills-children`; `scripts/oom-kills-children.test.sh` instead of a `run/` case (no memory cap in
   the harness). T121/T122 partly: `ChildReader.read(to:)` and `Child.read(to:)` in shape (c); `Io.stdin`'s chunk read
   waits on Q1312 (label collision with the shipped `read(to: Span<u8>)`).
-- Linux: touched `run/` selectors, `diag/` 1066, `typed/` 18, `emit/`, emitter/semantics blocks 567/453, runtime 37
-  ok, ASan+UBSan with leak checks on the child cases. Not run: `sem/` (stopped after 30 min), Windows, macOS, full
+- Linux: touched `run/` selectors, `diag/` 1066, `typed/` 18, `emit/`, `emit-c/` 7797, emitter/semantics blocks
+  567/453, runtime 37 ok, ASan+UBSan with leak checks on the child cases. Not run: `sem/` (stopped after 30 min), Windows, macOS, full
   suites. Questions W3B-1…5 in `docs/handoffs/2026-12-07-ccc-027-w3b.md`.
