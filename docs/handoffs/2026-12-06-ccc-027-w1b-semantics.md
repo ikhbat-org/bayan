@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): spec 027 wave 1 B, semantics (T42, T102, T161, T50, T52, T90, T91, T159, T160, T96)
 Status: open
-Release: 0.5.0
+Release: unscheduled (planned for 0.5.0)
 Sources: docs/specs/027-concurrency/027-tasks.md, docs/handoffs/2026-12-04-ccc-027-t40-emitter.md (*Questions* 1, 2, 15)
 
 Written 2026-12-06 by the main session on the owner's Mac. You are a Claude Code cloud session on branch
