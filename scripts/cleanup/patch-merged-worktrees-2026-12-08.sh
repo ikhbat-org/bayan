@@ -38,8 +38,9 @@ branches=(
 pin_shas=()
 if [ -n "$pinned" ]; then
   branches=()
-  while read -r b s _; do
+  while read -r b s _ || [ -n "${b:-}" ]; do
     case "$b" in ''|'#'*) continue ;; esac
+    case "$b" in dev|main|master|feat/027-effects) printf 'refuse: %s in %s is long-lived.\n' "$b" "$pinned"; exit 2 ;; esac
     case "$s" in *[!0-9a-f]*|'') s=x ;; esac
     [ ${#s} -eq 40 ] || { printf 'refuse: bad sha for %s in %s (need 40 hex).\n' "$b" "$pinned"; exit 2; }
     branches+=("$b"); pin_shas+=("$s")
@@ -102,7 +103,9 @@ for br in "${branches[@]}"; do
   fi
   if [ "$exec_" -eq 1 ]; then
     if [ -n "$wt" ] && ! git worktree remove "$wt"; then keep "$wt" "git worktree remove refused"; continue; fi
-    git branch -D "$br" || { keep "$br" "git branch -D refused after the worktree went"; continue; }
+    if [ -n "$pinned" ]; then  # delete only while the ref still holds the pinned sha
+      git update-ref -d "refs/heads/$br" "${pin_shas[$i]}" || { keep "$br" "tip moved before the delete"; continue; }
+    else git branch -D "$br"; fi || { keep "$br" "git branch -D refused after the worktree went"; continue; }
   else
     printf 'would remove: %s %s\n' "$br" "${wt:-(no worktree)}"
   fi
