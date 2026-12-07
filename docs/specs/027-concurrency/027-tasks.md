@@ -420,7 +420,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T112 Lower child streaming — files: `src/emitter/cprint/expr.byn` (line 551),
   `tests/cases/run/child-stream-lines.{byn,stdout}` (new) — covers: R8b, R10, D4 — done when: lines stream from a
   running child; split handles work from separate fibers — after: T68, T106, T111
-- [ ] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
+- [x] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
   `tests/cases/run/child-readline-invalid-utf8.{byn,stdout}` (new) — covers: R10 — done when: an over-cap line fails
   rather than buffering; after `invalidUtf8` the next line reads — after: T112
 - [ ] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
