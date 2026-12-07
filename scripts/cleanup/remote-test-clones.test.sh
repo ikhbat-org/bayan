@@ -274,6 +274,11 @@ if [ "$(id -u)" != 0 ]; then
   out="$(RTC_MOUNTINFO="$r/mi" run --root "$r/c")"
   chmod 644 "$r/c/repo/.git/objects/info/alternates"
   echo "$out" | grepq "^keep:  t-free (objects borrowed by repo (alternates unreadable))$" || fail "R8 unreadable alternates"
+  chmod 000 "$r/c/repo/.git/objects/info"
+  out="$(RTC_MOUNTINFO="$r/mi" run --root "$r/c" --execute)"
+  chmod 755 "$r/c/repo/.git/objects/info"
+  echo "$out" | grepq "^keep:  t-free (objects borrowed by repo (objects/info unreadable))$" || fail "R8 unsearchable objects/info"
+  [ -d "$r/c/t-free" ] || fail "R8 deleted with an unsearchable objects/info"
 fi
 
 # R6: local mode runs the body with "$BASH", not the bash first on PATH
