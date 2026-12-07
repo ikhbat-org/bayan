@@ -64,6 +64,14 @@ void cancelLater(move CancelSource src) {
     src.cancel()
 }
 
+// Cancels the inner source, then the outer one, with no suspend point between, so both are pending together.
+void cancelBothLater(move CancelSource outer, by move CancelSource inner) {
+    Fiber.sleep(for: 10ms)
+    print("canceling both")
+    inner.cancel()
+    outer.cancel()
+}
+
 void failLater() fails StopError {
     Fiber.sleep(for: 10ms)
     print("failing")
@@ -76,8 +84,11 @@ void bySource(string name, bool plain, bool both) {
     let inner = CancelSource()
     scope(cancel: outer) {
         spawn middle(name, by: inner.share(), plain: plain)
-        spawn cancelLater(inner.share()) if both
-        spawn cancelLater(outer.share())
+        if both {
+            spawn cancelBothLater(outer.share(), by: inner.share())
+        } else {
+            spawn cancelLater(outer.share())
+        }
         let n = slowRead() catch 0
         print($"{name} outer body: caught {n}, must not print")
     }
