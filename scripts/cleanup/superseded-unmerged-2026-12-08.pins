@@ -1,0 +1,16 @@
+# 12-08 triage of unmerged worktree branches (worker triage-unmerged-1208, tmp/027/triage-unmerged.txt): superseded or
+# scratch. Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> [--delete-worktree-scratch] [-e]
+# Superseded: plan 028 replaced the a1lite plan; 020 T13b re-planned on feat/020-followups; BYN3007 replaced by the
+# L072 left-to-right fix (owner 12-07, keep L072 not BYN3007); prebuild balance folded into the prebuild cache (0c323af968);
+# 027 T90 regen and T24 inventory redone on feat/027-effects after later waves.
+chore/worker-hover-a1lite-plan d1eb83d20dfd3660361e0c65f608cae519ae22ee
+chore/worker-020-t13b 9fabe8f634a578f49c2a885d08cf525a4eebe8d0
+feat/byn3007-call-exclusivity 9294899f6d5443a7c7f606da82647d5c240de4ed
+chore/worker-byn3007-merge 609e3814f9edebe28e70e4324a0c678184f67e27
+chore/worker-prebuild-balance 00439f90ada01df657c7952b84affb0d51b80b5f
+chore/worker-p027-t90regen 38ab93c1b3e7a9879149065b6e9ad746973cfe73
+docs/027-t24-fiber-inventory 38ccc7f4e6330b0ceeb35a5a31f62a2f2d81bb7b
+# Scratch: probe/break-test branches and a stale 12-04 cleanup script never run.
+chore/worker-b2311 204eecdea654cc4fe8a0107c2be57a9a9ac83c2d
+test/027-w1d-break-f 75eacd59297a4c21c7d2a337de21c0fa9fc63dee
+docs/session-2026-12-04 1bffdfc1bf68a08b6fbc2a57e8a1221612a4984d
