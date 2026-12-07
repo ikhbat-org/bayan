@@ -23,4 +23,4 @@ Proof 2026-11-01: broke it by adding a space to the generated C header comment i
 Proof 2026-11-19 (spec 019 T31b): the proof is the `emit/run-c` case, emit/run-c.sha256 checked by `goldenEmit` in src/driver/golden.byn, the port of `PlainBuildEmitsTheSameC`. Broke it by adding a space to the emitted C header comment (src/emitter/cprint/program.byn); `emit/run-c` failed at `expected line 1` (run/alias-field-default-import/main.byn). `--only 'emit/zzz-nomatch'` exits 2.
 
 ## History
-retired 2026-12-07: the C#/.NET oracle is gone since spec 019b; the frozen goldens it replayed (tests/cases emit/) are gated by the ci.yml golden shards
+retired 2026-12-07: a normal build's C is pinned by the `tests/cases/emit/run-c.sha256` golden, which the ci.yml golden shards check on every pull request into dev, so tooling that changes it fails there
