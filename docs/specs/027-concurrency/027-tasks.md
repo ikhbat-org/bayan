@@ -583,7 +583,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 - [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
   done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
   removed — after: T162
-- [ ] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
+- [x] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
   `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
   outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
   reports BYN3004, a chunk sent on a `Channel` reports BYN3217 — after: T163
