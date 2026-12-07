@@ -131,5 +131,6 @@ passing, or written up under *Questions* with the conservative option taken.
   every program, existing ones too (`run/scope-join-string`), leaks the 16 bytes of `byn_args` (`bayan-rt.c:2769`);
   with leaks on, the new cases report that leak and nothing else.
 - Runs (Linux, `tmp/ccc/bayan-new` built from e64974b9c by stage1): `run/` 454 passed, 3 pending; `diag/` 1064;
-  `bash runtime/tests/run.sh` 35 ok, 0 failed, 15 skipped; test blocks `src/emitter` 567, `src/semantics` 453.
+  `bash runtime/tests/run.sh` 35 ok, 0 failed, 15 skipped; test blocks `src/emitter` 567, `src/semantics` 453;
+  `emit-c/` 7797 passed.
   Windows and macOS not run here.
