@@ -272,18 +272,18 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T70 Runtime deadlines and `Fiber` — files: `runtime/bayan-rt.c` — covers: R5, R8 — done when: scope deadlines
   on the timer heap cancel and fail with `DeadlineError.exceeded`; a child's earlier failure wins; `Fiber.yieldNow`
   and `Fiber.sleep(for:)` park; `run/scope-timeout` (T72) and `run/fiber-sleep` (T75) exercise it — after: T29
-- [ ] T71 Lower `timeout:`, `until:`, `Fiber.*` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` —
+- [x] T71 Lower `timeout:`, `until:`, `Fiber.*` — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn` —
   covers: R5, R8 — done when: T72–T75 pass — after: T65, T70
-- [ ] T72 Timeout and until cases — files: `tests/cases/run/scope-timeout.{byn,stdout}` (new),
+- [x] T72 Timeout and until cases — files: `tests/cases/run/scope-timeout.{byn,stdout}` (new),
   `tests/cases/run/scope-until.{byn,stdout}` (new) — covers: R5 — done when: `scope(timeout: 50ms)` around a 1 s
   sleep fails with `DeadlineError.exceeded` no earlier than 50 ms and before 500 ms and the child's `defer` ran —
   after: T71
-- [ ] T73 Zero and past deadlines — files: `tests/cases/run/scope-timeout-zero.{byn,stdout}` (new),
+- [x] T73 Zero and past deadlines — files: `tests/cases/run/scope-timeout-zero.{byn,stdout}` (new),
   `tests/cases/run/scope-until-past.{byn,stdout}` (new) — covers: R5 — done when: both cancel at once — after: T71
-- [ ] T74 Deadline precedence — files: `tests/cases/run/scope-timeout-and-until.{byn,stdout}` (new),
+- [x] T74 Deadline precedence — files: `tests/cases/run/scope-timeout-and-until.{byn,stdout}` (new),
   `tests/cases/run/scope-failure-beats-timeout.{byn,stdout}` (new) — covers: R5 — done when: the earlier deadline
   wins; an earlier child failure beats the deadline — after: T71
-- [ ] T75 `Fiber` cases — files: `tests/cases/run/fiber-yield-interleave.{byn,stdout}` (new),
+- [x] T75 `Fiber` cases — files: `tests/cases/run/fiber-yield-interleave.{byn,stdout}` (new),
   `tests/cases/run/fiber-sleep.{byn,stdout}` (new) — covers: R8 — done when: two yielding fibers interleave; a sleep
   suspends for its `Duration` — after: T71
 - [ ] T76 `shield` and the implicit `defer` shield — files: `src/emitter/lowerstmt.byn`, `runtime/bayan-rt.c` —

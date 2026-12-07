@@ -1,6 +1,6 @@
-// Spec 027 R6, T56: a kept `spawn` inside a `defer canceling` body while the cancel is pending starts no child; its
-// `join()` sees the cancel and returns a zero value instead of reading a task that does not exist. Interim until
-// T76: spec R7's implicit defer shield makes this spawn start and print `joined 7`; T76 updates the expected output.
+// Spec 027 R6, R7 (T56, T76): a kept `spawn` inside a `defer canceling` body runs under the body's implicit shield,
+// which holds the pending cancel: the child starts and its `join()` reads `7`. (Before T76 the spawn started no child
+// and the join returned a zero value.)
 union error WorkError {
     broke
 }

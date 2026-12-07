@@ -1,0 +1,3 @@
+sleeper: defer
+main: child failure wins
+main: before the deadline true

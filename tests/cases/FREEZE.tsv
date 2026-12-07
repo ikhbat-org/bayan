@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	445
+cases	run	454
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27326,7 +27326,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3837bed42901565778b86179a5e6dcd5f3d746ba	tests/cases/emit/run-c.sha256
+file	05fa1f6e62e12f175dbafe672a4f7a89e6577681	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48809,7 +48809,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-pl
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
-file	eaa852968ed8fcfb5dcebe1d3c1158486fb9e8ce	tests/cases/run/cancel-defer-spawn.stdout
+file	c30c54d094ad680cf6c628ca61eeea1941a36710	tests/cases/run/cancel-defer-spawn.stdout
 file	66f04661077dd12991ccadc89cbcd523e416faa5	tests/cases/run/cancel-dyn-ref-call.stdout
 file	954d6bed46f7e23a76a8b0284d5faad582e0fc4f	tests/cases/run/cancel-inferred-suspend.stdout
 file	5aa3fee8f837f64336963ac70a576d6f208711da	tests/cases/run/cancel-is-canceled.stdout
@@ -48846,6 +48846,7 @@ file	cc9c7704c8842c5e121f03626ce57c674c173da8	tests/cases/run/data-enums.stdout
 file	681fcdf0ab3123625ba4c8cc6ac4f01ee7a1bb4b	tests/cases/run/defer-call-named-failing.stdout
 file	f982cf711b50ad16ae6f4c043152f1bde028ed99	tests/cases/run/defer-modifier-errdefer.stdout
 file	eee688ec9be51a3548dd7ed697af19a6169a4bfa	tests/cases/run/defer-modifier-registration.stdout
+file	8b6f910d7defbae2822156b38bcf62bbcc39ca73	tests/cases/run/defer-shield-mid-cancel.stdout
 file	3a2e3f4984a0ee55900f8c7894844c563d2c2744	tests/cases/run/distinct-field-assign.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/distinct-field-method-write.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/distinct-field-ref-write.stdout
@@ -48894,6 +48895,8 @@ file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.std
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
+file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
+file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
 file	06871cf6593b5e66f49c478892160547cb73b477	tests/cases/run/float-format.stdout
 file	b1258bb27d396648eb5082f27c451f785557fd37	tests/cases/run/float-try-parse.stdout
@@ -49002,7 +49005,7 @@ file	ffebcd57f5ae11280c6749eef98df1fe1b1864a1	tests/cases/run/io-stdin-read.stdo
 file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
-file	7578efb166fe76098e33c89e70a60fcebb4aecf9	tests/cases/run/join-failing-canceled-zero.stdout
+file	e25fb2167a568077b6f72ece4e0f88a865702f93	tests/cases/run/join-failing-canceled-zero.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
 file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
@@ -49208,6 +49211,7 @@ file	fffbc3c80044bbc41505d9342aded4fa81bcd1ff	tests/cases/run/scope-break-contin
 file	62cc6ffe0d2575beeb5109afacb499265b839fd5	tests/cases/run/scope-child-failed-canceled.stdout
 file	dc1941734ccfe2b9ee00d81acc57377dfc375c66	tests/cases/run/scope-collectall-error-set.stdout
 file	9f6a4404ed6ba49b9b97dc3fe228c5f9b714027e	tests/cases/run/scope-collectall.stdout
+file	feb9089805f83d86d8c22223c78a6a9804562262	tests/cases/run/scope-failure-beats-timeout.stdout
 file	ef82ce5366c1024b802c1cc846990f60c3567d17	tests/cases/run/scope-first-failure.stdout
 file	444326d435c5d2ce23cb9e9b6b64c3cbb6b9046c	tests/cases/run/scope-join-inferred-fails.stdout
 file	0cadec13960fffb63da889726efb6b8b35b0777a	tests/cases/run/scope-join-string.stdout
@@ -49219,6 +49223,11 @@ file	d9e34ae7c71f2198286c90a72d57b99ebbee649a	tests/cases/run/scope-return-cance
 file	4259d555df438f04e5559ab07578c68d2d365778	tests/cases/run/scope-return-drops-failure.stdout
 file	748100d45689d3e6d8387fbed3c0518339d03e88	tests/cases/run/scope-task-dropped.stdout
 file	27fa4c55d265f5d74536e7b6f0ec5697ef1a9d88	tests/cases/run/scope-tasks-per-function.stdout
+file	e39fcb3705697b7083b255e730a87199a1d3541d	tests/cases/run/scope-timeout-and-until.stdout
+file	3d27b6c45fe72cdac97b03b67f114cba848cf8c4	tests/cases/run/scope-timeout-zero.stdout
+file	a0bbc26148d2ab22272acf4753cc478a1cc78520	tests/cases/run/scope-timeout.stdout
+file	d3fe117cc3e80f177ea3d685144821557ad88b73	tests/cases/run/scope-until-past.stdout
+file	a0bbc26148d2ab22272acf4753cc478a1cc78520	tests/cases/run/scope-until.stdout
 file	86e5677f9995eb1c03431c0724ef98143bd378ec	tests/cases/run/script-run-moved-panic.stdout
 file	99930eaa6748cc8c91e5ca9deab802f2616d271e	tests/cases/run/self-hosting-lambdas.stdout
 file	af07cc12f23f14ae5257758129a8814b0245c8fe	tests/cases/run/self-hosting-shape.stdout
