@@ -24,7 +24,13 @@ struct (Bayān has no `goto`, so loops with a `yield` inside cannot be rebuilt i
   `current T`, parameters, locals) and its `IEnumerator` conformance with `type Item = T` (binder3 already resolves
   `moveNext`/`current` for `for`); check R4–R11 with new codes in the next free 2000–3999 slots; effects (R9) through
   the existing `uses` inference (`src/semantics/effects.byn`).
-- **Lowering** — `src/emitter/`: (1) the call lowers to a struct literal `{ state: 0, params… }`; (2) a synthesized
+- **Lowering details (Neon review)** — hoisted fields are index-prefixed (`l0_x`, `t1`) so sibling-scope locals
+  with one name do not collide; `void`/`never` locals get no field; temps whose live range does not cross a `yield`
+  (expression temps, `hoistLvalue` pointer temps, interpolation `StrBuf`s) stay C locals of `moveNext`, declared at
+  its top, so a goto skips no initialisation; `moveNext` emits no `f.locals` C declarations for hoisted ones; the
+  compiler fields (`state`, temps) are left out of `debug()` output; the call goes through a synthesized constructor
+  function, not a call-site struct literal (positional literals break when lowering adds fields).
+- **Lowering** — `src/emitter/`: (1) the call lowers to a constructor setting `{ state: 0, params… }`; (2) a synthesized
   `moveNext` lowers the body with every local and temp redirected to `this` fields (the capture/env path), prologue
   `switch state { 0 → start, k → resume_k, done → return false }`; `yield e` → `this.current = e; this.state = k;
   return true; resume_k:`; end of body and bare `return` → `this.state = done; return false`.
@@ -38,8 +44,12 @@ struct (Bayān has no `goto`, so loops with a `yield` inside cannot be rebuilt i
 ## Risks & mitigations
 - **Goto into a block skips a C initialisation** → every local and temp is a struct field (checked by an `--emit-c`
   inspection in one run case and by `-Werror` in the C build).
-- **Lambda-in-generator captures a hoisted local** → R8 forbids `yield` in lambdas but not lambdas in generators; a
-  lambda capturing a local copies it into its env (value capture), so it is safe; one run case covers it.
+- **Lambda-in-generator** → a capturing lambda's value points at its env inside the generator struct
+  (`cprint/expr.byn:214`, `&self->t_env`), so R6 rejects one live across a `yield`; a non-capturing lambda is fine.
+- **Neon round (2026-12-07, `tmp/fiber-guide/gen-neon.out`)** found 8 HIGH holes in the first draft (effects via
+  generic `IEnumerator`, hidden spans, `string`/`dyn ref`/function borrows, `defer panicking`, lambda env, mutual
+  recursion, pointer/void hoisting, field-name collisions); R1, R1b, R5, R6, R8, R10–R12 and this plan were
+  tightened to close each one, and each counterexample becomes a `diag/` or `run/` case.
 - **Size growth** → the struct holds every local, not only the live ones; acceptable in v1 (cost is visible in the
   type), liveness packing is v1.1.
 - **Effects of `moveNext` mis-attributed** → a `diag/` case where a pure caller iterates a `uses alloc` generator.
