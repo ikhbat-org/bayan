@@ -216,3 +216,24 @@ No decision needed: §13.7/§13.8 → R10 wording; Ctrl-C vs timeout reaching di
   - W3B-4 `Child` in an optional/field/collection never dropped: needs its own task (breaks "a child never outlives
     its owner").
   - W3B-5 slow-group tests need the driver: fine; CI must set `BAYAN_EXE`.
+
+### LAWS: register review (Neon, 2026-12-07, `tmp/laws-review/neon.out`)
+
+Neon's verdict: too many for what they guard. 54 enacted laws, many of them re-run CI goldens or C#-era parity, while
+effects, borrows and deep-input recursion have no law. Neon's target: 33 enacted now, 42 once 027 and the new ones
+enact. Checked by me: 17 laws still name deleted `csharp/…` paths in `scope:` (so "run touched laws" misses them);
+L004/L011/L014 name `bootstrap-check.sh` as their proof; L018's child-in-parent clause is printed, not asserted; L023's
+`random/07899.byn` SIGSEGV is recorded in the law file.
+
+| # | Change | Neon | Me |
+|---|---|---|---|
+| LW1 | Fix `scope:`/`proof:` paths on 17 laws (mechanical, no statement change) | do | do; I will unless you object |
+| LW2 | Retire C#/.NET-oracle laws L001, L017, L022, L024, L026, L044, L020 (CI goldens and editor-gate already cover them) | retire | retire; L043 to weekly ddc only |
+| LW3 | Merge same-file families: L040+41+42, L066+67+68, L070+71, L053→54, L055+56, L049+50; L048 retire; L016→L003 | merge | merge these |
+| LW4 | Merge the no-panic family L002/L018/L023/L025 into one with a stage selector | merge | **keep separate**: one law per stage keeps "touched laws" cheap and a failure names the stage |
+| LW5 | Strengthen weak proofs: L054 (floor passes as rounded), L058 (check the clock call, not only the `#if`), L011, L038, L021, L004 positive half, L008/L012/L013 lost ASan/-Werror | do | do, as one task per law |
+| LW6 | New laws: L073 effect soundness, L074 memory bounds (memory-gate), L075 borrow soundness, L076 deep-input recursion, L077 `fails`/`requires` | add all 5 | add L073, L075, L076 now; L074 is the release gate already (law = nightly), L077 after 027 |
+| LW7 | Merge gate ≤ 30 s/law; L027, L046 sweep, L049, L069, full fuzz tiers nightly; build stage 1 once per laws run | do | do; the stage-1-once fix is the biggest win |
+| LW8 | L025/L046/L047 test with `HEAD` not `dev`'s pinned bayan | change default | keep `dev` pinned (decision T2: a broken compiler cannot disable its own gate); set `PINNED_BAYAN_REF=HEAD` only when gating a long-lived branch like `feat/027-effects` |
+
+Statements are yours: rewording, retiring and merging are owner edits; I draft them on a branch once you pick.
