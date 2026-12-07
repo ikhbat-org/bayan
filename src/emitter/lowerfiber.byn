@@ -54,7 +54,7 @@ BExpr t55Bool(ref LCtx l, at TextSpan span, by ltree.LFiberOp op, for LocalId st
 /// returns (with no error and a zero value: its caller checks the cancel in turn).
 void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr condition) uses alloc {
     let returnType = c.functions[l.fn].returnType
-    if l.unwinding > 0 {
+    if l.unwinding > 0 || t76InShield(in l) {
         return if !t76InShield(in l)
         let shield = l.shields[l.shields.length - 1]
         if l.fiberScopes.length == 0 || l.fiberScopes[l.fiberScopes.length - 1].depth <= shield.depth {
@@ -235,6 +235,77 @@ void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> 
             for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] }),
         )
     }
+}
+
+/// T76: whether block `s` is the body of an explicit `shield`, in the function being lowered.
+bool t76IsShieldBody(in Ctx c, through in LCtx l, for BStmt s) {
+    return false if c.shieldOptions.length == 0
+    return c.shieldOptions.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: s).start))
+}
+
+/// T76 (R7, owner Q1 (a)): `shield(timeout: d) { … }`. Its limit is lowered and spilled first, then
+/// `byn_shield_enter(…, d, false)` (5 s when not given); the body is lowered with its cancel points ending at the
+/// shield's exit (an outer cancel is held by the runtime, so they see only the shield's own region canceled at its
+/// limit) and with an early exit (`return`, `break`, `continue`, a failure) leaving the shield first. The exit's status
+/// then passes a cancel on (a cancel point), or fails with `DeadlineError.exceeded` when the limit passed with no
+/// cancel held.
+void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
+    let span = semantics.nodeSpan(in c, for: s)
+    let key = t56Key(c.functions[l.fn].file, at: span.start)
+    var limit: BExpr = -1
+    let timeout = c.shieldOptions[key].timeout
+    if timeout != -1 {
+        limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
+    }
+    let slot = l.shieldSlots
+    l.shieldSlots += 1
+    let status = newTemp(ref c, through: ref l, for: semantics.prim(.u32))
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: T55LFiber { span: span, op: .shieldEnter, slot: slot, value: limit, explicitShield: true },
+        ),
+    )
+    var exit = LScope {}
+    exit.cleanups.append(.exitShield(span, slot))
+    l.scopes.append(move exit)
+    l.shields.append(LShield { depth: l.scopes.length, unwinding: l.unwinding })
+    l.scopes.append(LScope {})
+    let statements = copyStmts(in c.bBlocks[i64(s & 0xFFFFFFFF)].statements)
+    for inner in statements {
+        lowerStatement(ref c, through: ref l, for: inner)
+    }
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+    l.scopes.remove(at: l.scopes.length - 1)
+    l.scopes.remove(at: l.scopes.length - 1)
+    let shield = l.shields.removeLast()
+    if shield.done != "" {
+        t3Label(ref l, at: span, for: shield.done)
+    }
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .shieldExit, slot: slot, status: status }),
+    )
+    t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status))
+    // coverage-exempt: an explicit shield needs `DeadlineError` in its function's error set (BYN checkCanFailWith)
+    return if !c.functions[l.fn].hasFails
+    let skip = newLabel(ref l, for: "shield_ok")
+    t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .failed, for: status), to: skip)
+    let sets = t4Copy(in c.functions[l.fn].errorSets)
+    let errorType = semantics.errorUnionOf(ref c, for: in sets, as: in List<VariantId>())
+    let error = newTemp(ref c, through: ref l, for: errorType)
+    let value = ltree.addLFiber(
+        ref l.tree,
+        from: T55LFiber { span: span, op: .shieldError, slot: slot, status: status, type: errorType },
+    )
+    emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: error), as: value)
+    emitCleanups(ref c, through: ref l, at: 0, for: error)
+    emit(
+        ref l,
+        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+    )
+    t3Label(ref l, at: span, for: skip)
 }
 
 /// T76: whether the code being lowered is a `defer` body's own, outside its cleanups: its suspend calls take cancel

@@ -289,10 +289,13 @@ public enum LFiberOp {
     /// Spec 027 T71: arms scope `slot`'s deadline at `value` (an `Uptime`, `until:`).
     scopeUntil
     /// Spec 027 T76: `byn_shield byn_shN; byn_shield_enter(&byn_shN, …)`, a `defer` body's implicit shield with the
-    /// 5 s grace.
+    /// 5 s grace, or with `explicitShield` a `shield` statement's, its limit `value` (-1 for the 5 s default).
     shieldEnter
-    /// Spec 027 T76: `byn_shield_exit(&byn_shN, 0)`, its status dropped.
+    /// Spec 027 T76: `byn_shield_exit(&byn_shN, 0)`, its status dropped when `status` is -1; else (an explicit shield)
+    /// `status = byn_shield_exit(&byn_shN, code)` with the code of `DeadlineError.exceeded`.
     shieldExit
+    /// Spec 027 T76: the `DeadlineError.exceeded` error, of the error type `type`, from an explicit shield's `status`.
+    shieldError
     /// T81: `scope(cancel: value)`: scope `slot` takes a handle of its own to the source `value` and attaches it.
     attach
     /// T81, T86: drops the runtime handle in local `local` (of type `type`) unless it was moved, then clears it.
@@ -316,6 +319,8 @@ public struct LFiber {
     /// T81, T86: the local a `drop` drops.
     public LocalId  local   = -1
     public bool     tasks  = false
+    /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
+    public bool     explicitShield = false
 }
 
 public struct LVoid {

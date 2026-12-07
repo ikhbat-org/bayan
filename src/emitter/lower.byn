@@ -854,6 +854,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                 ref l,
                 for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, early: true }),
             )
+        case .exitShield(let span, let slot):
+            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .shieldExit, slot: slot }))
     }
 }
 

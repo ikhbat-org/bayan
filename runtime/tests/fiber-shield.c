@@ -8,7 +8,11 @@
  * cancel on; (f) an explicit 1 s shield with no cancel over a 2 s sleep is canceled at 1000 and fails with the
  * deadline code; (g) a nested 1 s shield with 100 ms left on the outer ends at the outer's limit: the inner exit
  * passes the cancel on, the outer fails with the deadline code; (h) a zero explicit shield cancels at once; (i) a
- * scope opened inside a shield: a cancel of the enclosing scope waits for the shield, then reaches the inner child.
+ * scope opened inside a shield: a cancel of the enclosing scope waits for the shield, then reaches the inner child;
+ * owner Q4, each shield frame keeps its own budget: (j) an explicit 2 s shield over a 10 s sleep with a cancel at 10:
+ * the sleep unwinds at its limit, and the `defer` shield that runs in that unwind gets its own grace (its 3 s sleep
+ * completes); (k) a `defer` shield entered at 100 inside an explicit 2 s shield that already holds the cancel arms its
+ * own grace: its 3 s sleep outlives the explicit limit and completes.
  * Prints the traces, then "ok", else one line per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -172,6 +176,24 @@ static void inside_main(void* p) {
     note_status("scope-exit", byn_scope_exit(&s, true));
 }
 
+/* (j) and (k): an explicit 2 s shield, a cancel at 10; the `defer` shield runs in the unwind (j) or at 100 (k). */
+static void own_budget_main(void* p) {
+    bool early = p != NULL;
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    byn_scope_spawn(&s, failer, (void*)(intptr_t)10);
+    byn_shield sh;
+    byn_shield_enter(&sh, 2000 * MS, false);
+    if (early) sleep_noted("shield-sleep", 100);
+    else sleep_noted("shield-sleep", 10000);
+    byn_shield d;
+    byn_shield_enter(&d, GRACE, true);
+    sleep_noted("defer-sleep", 3000);
+    note_status("defer-exit", byn_shield_exit(&d, 0));
+    note_status("shield-exit", byn_shield_exit(&sh, DEADLINE));
+    note_status("scope-exit", byn_scope_exit(&s, true));
+}
+
 static void run(const char* label, byn_fiber_fn* fn, void* arg) {
     fake_now = 0;
     byn_sched_spawn(fn, arg);
@@ -191,6 +213,8 @@ int main(void) {
     run("nested", nested_main, NULL);
     run("zero", zero_main, NULL);
     run("scope-inside", inside_main, NULL);
+    run("own-grace-unwind", own_budget_main, NULL);
+    run("own-grace-held", own_budget_main, (void*)1);
     byn_shield outside;
     byn_shield_enter(&outside, 0, false);
     if (byn_shield_exit(&outside, DEADLINE) != 0) fail("a shield outside a fiber did something");
