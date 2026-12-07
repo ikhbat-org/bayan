@@ -398,7 +398,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
   `tests/cases/run/stdin-readline-cap.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readLine` strips
   `\n`/`\r\n`, returns a last unterminated line then `null`, fails `lineTooLong` past `max:` — after: T32, T98, T104
-- [ ] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
+- [x] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
   (new), `tests/cases/run/stdin-two-readers.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readAll` after
   `readLine` loses no bytes; two readers each get whole lines — after: T106
 - [ ] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
