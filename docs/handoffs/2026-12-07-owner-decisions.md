@@ -197,3 +197,22 @@ No decision needed: §13.7/§13.8 → R10 wording; Ctrl-C vs timeout reaching di
   (c) no date; mine (a) spec revision right after 0.5.0. Needs: (a)/(c) and a return-type lean.
 - **M/G** destructuring: probe shows `move channel.sender` is BYN2782 too, so today channel code must nest in a
   `switch move` case. Neon and mine: build `let/var (a, b) = e` for 0.5.0; typed form `let (a, b): (i32, string)`.
+
+### After round 3 (owner 12-07: "spec out the generators … build today"; yield research)
+
+- **Y** closed unless you object: Fable and Neon (separately, web prior art) both keep `Fiber.yieldNow()`. Runners-up:
+  `Fiber.yield()` (only if keywords become legal after `.` for another reason, e.g. C interop), `Fiber.reschedule()`
+  (cleanest non-yield verb, weak familiarity). Both reject merging with `checkCanceled` (Trio had to add
+  `checkpoint_if_cancelled` back) and `sleep(for: 0s)` (magic zero). Follow-ups: a spec line that `yieldNow` observes
+  cancel; BYN1012 on `Fiber.yield()` to suggest `Fiber.yieldNow()`.
+- **GEN** specced as `docs/specs/030-generators/` (state-machine struct, no fiber, no allocation). Needs: D1 return
+  type spelling `Seq<T>` (mine) / `Iter<T>` / `Yields<T>`; D2 build now off `dev` vs after 0.5.0; D3 fallible
+  generators deferred to v1.1 (mine). Neon review: `tmp/fiber-guide/gen-neon.out`.
+- **w3b** review (0 HIGH, 3 MEDIUM, 3 LOW): fix criteria pushed to `feat/027-w3b-stdin-child-ccc`
+  (`docs/handoffs/2026-12-07-w3b-fix-criteria.md`). Its open questions, with the reviewer's view:
+  - W3B-1 (Q1312) `Io.stdin.read(to: Untrusted<Span<u8>>)` label clash: reviewer (c) new label `read(into:)`.
+  - W3B-2 T108 trap checked in the emitter: keep.
+  - W3B-3 no cancel point after a `Child` drop: add one on the normal exit path.
+  - W3B-4 `Child` in an optional/field/collection never dropped: needs its own task (breaks "a child never outlives
+    its owner").
+  - W3B-5 slow-group tests need the driver: fine; CI must set `BAYAN_EXE`.
