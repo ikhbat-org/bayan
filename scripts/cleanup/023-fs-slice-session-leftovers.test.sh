@@ -5,6 +5,8 @@
 # with --delete-scratch, tmp/sanitizer-debug is never a target; a worker key's worktree is removed before the key is
 # retired, held for scratch, kept when off its branch; a key outside dev is kept; the dry run changes nothing.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/023-fs-slice-session-leftovers.sh"
 r="$root/tmp/cleanup-023-test"
@@ -46,7 +48,7 @@ mkdir -p tmp/zig-dl && echo x > tmp/zig-dl/z && git add -f tmp/zig-dl/z && g com
 printf 'console.log("retired " + Deno.args.slice(1).join(" "));\n' > "$r/worker.js"
 export CLEANUP_WORKER_JS="$r/worker.js" TMPDIR="$r/tmpdir" WORKER_STATE_DIR="$r"  # locks then live in $r/logs
 fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
-has() { printf '%s\n' "$out" | grep -qF -- "$1" || fail "missing: $1"; }
+has() { grep -qF -- "$1" <<<"$out" || fail "missing: $1"; }
 
 out="$(bash "$script" 2>&1 || true)"; has 'refuse: run from a checkout of dev'
 cd .worktrees/dev-merge
@@ -59,7 +61,7 @@ has 'hold:  .worktrees/fix-review-2026-11-08-3'; has 'keep:  .worktrees/dev-merg
 has 'keep:  .worktrees/017-into-dev (holds a nested worktree)'; has 'refuse: tmp/zig-dl is tracked by git'
 has 'would: git worktree remove tmp/wt-acba'
 has "would (with --execute --delete-scratch): rm -rf $r/tmpdir/tmp.qhKsq0vwnC"
-printf '%s\n' "$out" | grep -q 'sanitizer-debug' && fail 'tmp/sanitizer-debug is a target'
+grep -q 'sanitizer-debug' <<<"$out" && fail 'tmp/sanitizer-debug is a target'
 has 'hold:  q1100 (ignored files beyond build output in .worktrees/worker-q1100'
 has 'keep:  json-i64 (.worktrees/worker-json-i64 not on chore/worker-json-i64)'
 has 'keep:  015-t7 (chore/worker-015-t7 not in dev)'; has 'skip:  diag-examples'
@@ -71,7 +73,7 @@ has 'would: worker.js retire test-time-scale'; has 'refuse: .worktrees/worker-l0
 st=0; out="$(bash "$script" --execute 2>&1)" || st=$?
 [ $st -eq 1 ] || fail "--execute with a refused tracked path exited $st, not 1"
 has 'removed: .worktrees/fix-zig-pin-message'; has 'removed: tmp/wt-acba'
-printf '%s\n' "$out" | grep -q 'retired q1100' && fail 'q1100 retired while its worktree was held'
+grep -q 'retired q1100' <<<"$out" && fail 'q1100 retired while its worktree was held'
 [ ! -d "$r/repo/.worktrees/fix-zig-pin-message" ] || fail 'merged worktree still there'
 git -C "$r/repo" show-ref -q --verify refs/heads/fix/zig-pin-message && fail 'merged branch still there'
 [ -d "$r/repo/.worktrees/fix-review-2026-11-08-3" ] || fail 'scratch worktree removed without --delete-scratch'

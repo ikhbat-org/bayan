@@ -33,6 +33,24 @@ test "driver t29: t5ParseBuildOptions reads --coverage and --counters and refuse
     t29Same(t29BuildParse(["--schemata-files", "f"], by: false), as: "null")
 }
 
+/// `t5ParseBuildOptions` of `args` for `build`: `null`, or `--cpu`.
+string t29CpuParse(List<string> args) uses alloc, console, fs {
+    let o = t5ParseBuildOptions(in args, by: true, for: true) ?? return "null"
+    return o.cpu
+}
+
+test "driver t29: t5ParseBuildOptions reads --cpu, baseline by default, and refuses a bad value and native for another target" {
+    let other = targetHost() == "linux-x64" ? "linux-arm64" : "linux-x64"
+    t29Same(t29CpuParse(["src/driver/build.byn"]), as: "baseline")
+    t29Same(t29CpuParse(["--cpu", "native", "src/driver/build.byn"]), as: "native")
+    t29Same(t29CpuParse(["--cpu", "baseline", "src/driver/build.byn"]), as: "baseline")
+    t29Same(t29CpuParse(["--cpu", "x86-64-v3", "src/driver/build.byn"]), as: "null")
+    t29Same(t29CpuParse(["--cpu", "native", "--target", other, "src/driver/build.byn"]), as: "null")
+    t29Same(t29CpuParse(["--target", other, "--cpu", "native", "src/driver/build.byn"]), as: "null")
+    t29Same(t29CpuParse(["--cpu", "baseline", "--target", other, "src/driver/build.byn"]), as: "baseline")
+    t29Same(t29CpuParse(["--cpu", "native", "--target", "host", "src/driver/build.byn"]), as: "native")
+}
+
 test "driver t29: t5Compile runs the style lints of a --package compile only when it compiled" {
     let dir = t29BuildDir("lints")
     goldenWrite(dir, for: "good.byn", as: "print(\"hi\")\n")

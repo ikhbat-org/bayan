@@ -5,6 +5,8 @@
 # its arguments, so a recheck that ran is seen; a good list with the stub shows the stub is reached. For --changed-since
 # a `git` stub on PATH answers rev-parse and prints a fixed diff, so no commit is needed.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 script="$root/scripts/ci/llm-eval-smoke.sh"
 list="$root/evals/llm/smoke.txt"

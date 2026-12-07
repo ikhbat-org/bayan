@@ -56,20 +56,20 @@ fixture "$(rep a/a.byn 0 4 '1, 2, 3, 4' 0 "$twice" | sed 's|@/src/||')" "$(rep b
 
 base 0.75 ''
 out=$(run) || fail "all at or above their figure exited non-zero" "$out$(cat "$d/err.txt")"
-echo "$out" | grep -qx 'coverage: 2 files measured, 0 below their figure' || fail "no count line" "$out"
+grep -qx 'coverage: 2 files measured, 0 below their figure' <<<"$out" || fail "no count line" "$out"
 [ "$(python3 -I -c 'import json, sys; print([(f["path"], f["lines"]["covered"], f["branches"]["covered"]) for f in json.load(open(sys.argv[1]))["files"]])' "$d/out.json")" \
   = "[('src/a/a.byn', 4, 2), ('src/b/b.byn', 3, 0)]" ] || fail "the merged report is not a.byn 4/4 2/2 and b.byn 3/4 0/2" "$(cat "$d/out.json")"
 [ ! -e "$t/src/out" ] || fail "src/out is left in the tree" "$(ls -R "$t/src/out")"
-echo "$out" | grep -q 'ran src/c' && fail "src/c, with no test block, was run" "$out"
+grep -q 'ran src/c' <<<"$out" && fail "src/c, with no test block, was run" "$out"
 
 base 0.7501 ''
 out=$(run) && fail "a file below its figure exited 0" "$out"
-echo "$out" | grep -qx 'coverage: src/b/b.byn: lines 0.75 < 0.7501' || fail "the file below is not named" "$out"
+grep -qx 'coverage: src/b/b.byn: lines 0.75 < 0.7501' <<<"$out" || fail "the file below is not named" "$out"
 [ "$(echo "$out" | grep -c '^coverage: src/')" = 1 ] || fail "more than the one file below is named" "$out"
 
 base 0.75 ', "src/a/new.byn": {"mutation": null, "coverage": 0.5, "branches": null}'
 out=$(run) && fail "a file missing from the report exited 0" "$out"
-echo "$out" | grep -qx 'coverage: src/a/new.byn: in the baseline, not in the report' || fail "the missing file is not named" "$out"
+grep -qx 'coverage: src/a/new.byn: in the baseline, not in the report' <<<"$out" || fail "the missing file is not named" "$out"
 
 base 0.75 ''
 out=$(EXIT=1 run) && fail "a failing test run exited 0" "$out"
@@ -94,7 +94,7 @@ grep -qx "counters $d/cr/counters/c: 2 files" "$d/corpus.log" || fail "the count
   = "[('src/a/a.byn', 4, 2), ('src/b/b.byn', 4, 1)]" ] || fail "the merged report is not a.byn 4/4 2/2 and b.byn 4/4 1/2" "$(cat "$d/out.json")"
 [ ! -e "$t/src/out" ] || fail "src/out is left in the tree after the corpus report" "$(ls -R "$t/src/out")"
 out=$(CORPUS=still run --corpus "$d/cr/counters") && fail "a file below its figure with the corpus exited 0" "$out"
-echo "$out" | grep -qx 'coverage: src/b/b.byn: lines 0.75 < 1.0' || fail "the file below with the corpus is not named" "$out"
+grep -qx 'coverage: src/b/b.byn: lines 0.75 < 1.0' <<<"$out" || fail "the file below with the corpus is not named" "$out"
 
 # a missing counter directory, and one with no counter file
 out=$(CORPUS=lift run --corpus "$d/none") && fail "a missing counter directory exited 0" "$out"
@@ -112,7 +112,7 @@ mkdir -p "$t/docs"; printf '900. **fixture** b.byn:2 is dead.\n901. **fixture** 
 printf '// coverage-exempt: Q900 dead in the fixture\ntest "y" {}\n' > "$t/src/b/b.byn"
 base 1.0 ''
 out=$(run) || fail "an exempted missed line did not raise b.byn to its figure" "$out$(cat "$d/err.txt")"
-echo "$out" | grep -qx 'coverage: 2 files measured, 0 below their figure' || fail "no count line with an exempted line" "$out"
+grep -qx 'coverage: 2 files measured, 0 below their figure' <<<"$out" || fail "no count line with an exempted line" "$out"
 [ "$(python3 -I -c 'import json, sys; print([(f["path"], f["lines"]["covered"], f["lines"]["total"]) for f in json.load(open(sys.argv[1]))["files"]])' "$d/out.json")" \
   = "[('src/a/a.byn', 4, 4), ('src/b/b.byn', 3, 4)]" ] || fail "the report does not keep b.byn's raw 3/4" "$(cat "$d/out.json")"
 # at a figure b.byn meets without the marker, so only the marker fails it

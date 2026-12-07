@@ -130,6 +130,145 @@ string goldenProgramText(string path, through ref string failure) uses alloc, fs
     return text
 }
 
+/// `text` with each statement `<receiver>.append(<call>(ref <root>, ...))` whose `<receiver>` is rooted at `<root>`, which BYN3004 rejects
+/// (Q1321 (a)), split into `let <fresh> = <call>(ref <root>, ...)` and `<receiver>.append(<fresh>)` at its indentation; the frozen
+/// inputs/files keep their bytes. `<fresh>` takes a prefix `text` does not hold.
+string goldenProgramSplitAppends(string text) uses alloc {
+    var prefix = "byn3004Arg"
+    while text.contains(prefix) {
+        prefix = $"{prefix}_"
+    }
+    var sb = StrBuf()
+    var n = 0
+    var i = 0
+    while i < text.length {
+        var dot = -1
+        let close = goldenProgramAppendClose(text, at: i, to: ref dot)
+        if close >= 0 {
+            var head = i
+            while text.bytes[head] is 0x20 or 0x09 {
+                head += 1
+            }
+            let indent = text[i..head]
+            sb.append($"{indent}let {prefix}{n} = {text[dot + 8..close]}\n{indent}{text[head..dot]}.append({prefix}{n})")
+            n += 1
+            i = close + 1
+            continue
+        }
+        var eol = i
+        while eol < text.length && text.bytes[eol] != 0x0a {
+            eol += 1
+        }
+        let stop = eol < text.length ? eol + 1 : eol
+        sb.append(text[i..stop])
+        i = stop
+    }
+    return sb.finish()
+}
+
+/// The offset of the `)` that ends the statement `<receiver>.append(<call>(ref <root>, ...))` on the line starting at `start`, `<receiver>`
+/// rooted at `<root>` and only blanks after it on its line, `dot` set to the offset of its `.append(`; -1 when the line is not one.
+i64 goldenProgramAppendClose(string text, at i64 start, to ref i64 dot) {
+    var p = start
+    while p < text.length && text.bytes[p] is 0x20 or 0x09 {
+        p += 1
+    }
+    let head = p
+    var depth = 0
+    while true {
+        return -1 if p >= text.length || text.bytes[p] == 0x0a
+        let b = text.bytes[p]
+        if b == 0x5b {
+            depth += 1
+        } else if b == 0x5d {
+            return -1 if depth == 0
+            depth -= 1
+        } else if depth == 0 && goldenProgramBytesAt(text, at: p, for: ".append(") {
+            break
+        } else if depth == 0 && !goldenProgramNameByte(b) && b != 0x2e {
+            return -1
+        }
+        p += 1
+    }
+    return -1 if p == head
+    let call = p + 8
+    var q = call
+    while q < text.length && goldenProgramNameByte(text.bytes[q]) {
+        q += 1
+    }
+    return -1 if q == call || !goldenProgramBytesAt(text, at: q, for: "(ref ")
+    let open = q
+    let root = q + 5
+    q = root
+    while q < text.length && goldenProgramNameByte(text.bytes[q]) {
+        q += 1
+    }
+    return -1 if q == root || q >= text.length || text.bytes[q] != 0x2c && text.bytes[q] != 0x29
+    let name = text[root..q]
+    let receiver = text[head..p]
+    let after = receiver.length > name.length ? receiver.bytes[name.length] : 0x2e
+    return -1 if !receiver.startsWith(name) || after != 0x2e && after != 0x5b
+    let close = goldenProgramParenClose(text, at: p + 7)
+    return -1 if close < 0 || goldenProgramParenClose(text, at: open) != close - 1
+    var e = close + 1
+    while e < text.length && text.bytes[e] != 0x0a {
+        return -1 if text.bytes[e] != 0x20 && text.bytes[e] != 0x09 && text.bytes[e] != 0x0d
+        e += 1
+    }
+    dot = p
+    return close
+}
+
+/// Whether `text` holds `word` at offset `at`.
+bool goldenProgramBytesAt(string text, at i64 at, for string word) {
+    return false if at + word.length > text.length
+    for k in 0..word.length {
+        return false if text.bytes[at + k] != word.bytes[k]
+    }
+    return true
+}
+
+/// Whether `c` is an ASCII letter, digit or `_`.
+bool goldenProgramNameByte(u8 c) {
+    return c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5a || c >= 0x61 && c <= 0x7a || c == 0x5f
+}
+
+/// The offset of the `)` matching the `(` at `at`, over string literals and lines; -1 when none does.
+i64 goldenProgramParenClose(string text, at i64 at) {
+    var depth = 0
+    var quoted = false
+    var p = at
+    while p < text.length {
+        let b = text.bytes[p]
+        if quoted {
+            if b == 0x5c {
+                p += 1
+            } else if b == 0x22 {
+                quoted = false
+            }
+        } else if b == 0x22 {
+            quoted = true
+        } else if b == 0x28 {
+            depth += 1
+        } else if b == 0x29 {
+            depth -= 1
+            return p if depth == 0
+        }
+        p += 1
+    }
+    return -1
+}
+
+test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is split at its indentation, another receiver's kept (Q1321 (a))" {
+    let one = "void f() {\n    c.structs[s].fields.append(newField(ref c, by: FieldSymbol { name: \"a)\" }))\n"
+    let other = "    d.items.append(newField(ref c, by: 1))\n"
+    let lines = "\tc.fns[f].ps.append(newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t}))\n}\n"
+    let oneSplit = "void f() {\n    let byn3004Arg0 = newField(ref c, by: FieldSymbol { name: \"a)\" })\n    c.structs[s].fields.append(byn3004Arg0)\n"
+    let linesSplit = "\tlet byn3004Arg1 = newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t})\n\tc.fns[f].ps.append(byn3004Arg1)\n}\n"
+    assert(goldenProgramSplitAppends($"{one}{other}{lines}") == $"{oneSplit}{other}{linesSplit}")
+    assert(goldenProgramSplitAppends("let byn3004Arg = 1\nc.x.append(g(ref c))\n").contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
+}
+
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
 /// (`main` empty), dropped (`-`) or replaced by the file `main`, and the file `add` added as src/<`addAs`>; the build target is src/<pkg>, or
 /// src/<`addAs`> when `file`. Built once through `exe` within `buildMs` and kept (see the head of this file), a build past it kept as a `failed`
@@ -137,7 +276,7 @@ string goldenProgramText(string path, through ref string failure) uses alloc, fs
 /// that finds its program unbuilt (`--golden-case`, a test block) builds it here. Its file is named for `host` (the host's target when null).
 /// With `plan` nothing is built: what comes back is the plan key, the parts of the cache key below that vary between the cases of one run (the
 /// driver's bytes, the package sources and a recording's kept files are the same for all of them), so two cases whose plan keys are equal name
-/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) groups its cases by it.
+/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) picks one case per shared program by it.
 string goldenProgram(
     string pkg,
     by string exe,
@@ -156,8 +295,8 @@ string goldenProgram(
     for p in goldenProgramPackages(pkg) {
         goldenProgramFiles(Path.combine(src, p), at: p, to: ref files)
     }
-    let mainText = main == "-" ? "" : goldenProgramText(main, through: ref failure)
-    let addText = goldenProgramText(add, through: ref failure)
+    let mainText = main == "-" ? "" : goldenProgramSplitAppends(goldenProgramText(main, through: ref failure))
+    let addText = goldenProgramSplitAppends(goldenProgramText(add, through: ref failure))
     return "" if failure != ""
     // the plan key: the cache key's varying parts (the doc above says why they are enough), not the key itself
     return $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}" if plan
@@ -2010,7 +2149,8 @@ string? goldenProgramsCase(
 
 /// The programs the exported cases of `cases` need, built through `exe` within `buildMs` before any case clock starts (T17b2c): a case never
 /// waits on a build. Under `--jobs N` (020 T2) the builds are not this one process but N `--golden-prebuild` ones, each over its own slice of
-/// the cases, grouped by the programs each case names (`goldenWritePrebuildSlices`, golden.byn, which says why no program lands in two slices).
+/// the cases, in two phases: one case per shared program, then every case (`goldenWritePrebuildSlices`, golden.byn, which says when a program
+/// can be built twice).
 /// What fails is each case's to report.
 void goldenPrebuild(ref List<GoldenCase> cases, by string exe, i64 buildMs = goldenBuildLimitMs)
         uses alloc, clock, env, fs, process {
