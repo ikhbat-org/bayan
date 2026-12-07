@@ -885,11 +885,13 @@ bool byn_child_signal_sent(int sig, int code, int pid);
  * process leads its group (T167). For tests. */
 void byn_child_set_notice_wait(int64_t ms);
 #endif
-/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
- * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, the number of children this
+ * thread's event loop has registered and not yet given back (a reaped orphan leaves it; w3b review B), and the drop's
+ * signal (0: SIGKILL; on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
 int64_t byn_child_pid(const byn_child* c);
 int byn_child_pipe_fd(const byn_child_pipe* p);
 int64_t byn_child_live_count(void);
+int64_t byn_sched_child_count(void);
 void byn_child_set_kill(int sig, int64_t wait_ms);
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
