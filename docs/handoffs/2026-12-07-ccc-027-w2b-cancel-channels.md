@@ -72,3 +72,31 @@ passing, or written up under *Questions* with the conservative option taken.
 
 - 2026-12-07 brief written; waiting for the session to start.
 - 2026-12-07 ccc started on `feat/027-w2b-cancel-channels-ccc` (Linux); building stage1, reading spec/plan.
+- T159 done (e64974b9c, case 4d873388e): `CancelSource.share()` is a member (`.cancelSourceShare`,
+  `src/semantics/builtins.byn`, `symbols.byn`); `diag/cancel-source-copied` gained a `share()` function with no report,
+  its `.diag` unchanged. Break: dropping the `share` member makes the case fail with BYN2003.
+- T81 done (e64974b9c): `CancelSource` is `byn_cancel_cell*` on the runtime heap with an atomic handle count (runtime:
+  `byn_cancel_source_new/share/drop`, see *Questions* W2B-1); `scope(cancel: src)` takes a handle of its own
+  (`byn_sN_cell`), attaches it after the open and drops it after every `byn_scope_exit`. A child holding one keeps its
+  arena (`t68Writable` false for `CancelSource`; `t68Shape` 0, so a returned one moves its pointer). Handle drops: a
+  local, a `move` parameter or an owning `switch move` binding of `CancelSource`/`Sender<T>`/`Receiver<T>` drops at its
+  block's end on every exit; `move x`, `return x` and `close()` clear the local first. Break: skipping the attach
+  (`return if source != -1` in `t81LowerAttach`) fails all 5 `run/cancel-source-*`.
+- T82, T83, T84 done (cases 4d873388e, expected 50a7d82b5): `run/cancel-source-two-scopes`, `cancel-source-after`,
+  `cancel-source-outer-and-inner`, `cancel-source-attached-twice`, `cancel-source-returned-from-child`.
+- T86 done (e64974b9c): `Sender<T>`/`Receiver<T>` are `byn_channel*`; `send` relocates the item into a fresh arena held
+  in the slot (`bynh_slot_<T>`, only for items with heap buffers), `receive` relocates it into `context.allocator` and
+  frees the arena; the receiver's drop frees buffered slots' arenas. Break: `r.value = s.v;` in place of the relocation
+  in `t86Receive` passes plain but fails `run/spawn-channel-send-parent-memory` under ASan (crash, no stdout).
+- T87, T88, T89 done (cases 4d873388e, expected 50a7d82b5): `run/channel-three-senders`, `channel-closed`,
+  `spawn-channel-send-parent-memory`, `channel-cancel-parked`, `channel-sender-close`, `channel-streaming-bounded`,
+  `channel-capacity-dynamic-trap`. Break (drops): skipping the `move` parameter drop fails `channel-three-senders`
+  (`receive` never sees `null`).
+- ASan: all 12 new cases pass with `tmp/asan.sh tmp/ccc/bayan-new test tests/cases --only '<selector>'`, where
+  `tmp/asan.sh` sets `BAYAN_CC=scripts/hardening/cc-wrap.sh`, `HARDEN_CFLAGS="-fsanitize=address,undefined
+  -fno-omit-frame-pointer -g"`, `BAYAN_CACHE=tmp/asan-cache`, `ASAN_OPTIONS=detect_leaks=0`. Leak check is off because
+  every program, existing ones too (`run/scope-join-string`), leaks the 16 bytes of `byn_args` (`bayan-rt.c:2769`);
+  with leaks on, the new cases report that leak and nothing else.
+- Runs (Linux, `tmp/ccc/bayan-new` built from e64974b9c by stage1): `run/` 454 passed, 3 pending; `diag/` 1064;
+  `bash runtime/tests/run.sh` 35 ok, 0 failed, 15 skipped; test blocks `src/emitter` 567, `src/semantics` 453.
+  Windows and macOS not run here.
