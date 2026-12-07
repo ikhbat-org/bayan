@@ -8,8 +8,8 @@
  * fiber (on Windows, before any fiber exists, so the thread is converted and converted back); (h) a block's exit waits
  * for a child it spawned into a scope opened outside it; (i) an enclosing scope's deadline on the same clock still
  * fires inside a nested block; (j) on POSIX, an outer fiber's kill-wait reaped by the nested block's poll wakes on the
- * outer scheduler, leaving the block's own timer alone; (k) on POSIX, a stdin read under Io.Simulated blocks the thread
- * instead of parking on the event loop, which that scheduler never polls. Prints the traces, then "ok", else one line
+ * outer scheduler, leaving the block's own timer alone; (k) on POSIX, the suspending stdin reads under Io.Simulated fail
+ * unsupported (plan Decision 7) and take nothing from stdin. Prints the traces, then "ok", else one line
  * per failed check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -281,11 +281,17 @@ static void reap_main(void* p) {
 static void stdin_main(void* p) {
     (void)p;
     uint8_t buf[16];
-    int64_t got = 0;
+    int64_t got = 7;
     uint32_t st = byn_io_stdin_read(buf, sizeof buf, &got);
-    printf("stdin st:%u got:%.*s\n", st, (int)got, (const char*)buf);
+    printf("stdin read st:%u got:%lld", st, (long long)got);
+    byn_str line;
+    bool has = true;
+    st = byn_io_stdin_read_line(16, &line, &has, 99, byn_context);
+    printf(" readLine st:%u got:%d", st, (int)has);
 }
 
+/* Both suspending reads fail unsupported at once under Io.Simulated (Decision 7) and take nothing: a read outside it
+ * still gets every byte. In a child process, with a pipe as stdin. */
 static void stdin_simulated(void) {
     int fds[2];
     if (pipe(fds) != 0) {
@@ -298,8 +304,13 @@ static void stdin_simulated(void) {
         dup2(fds[0], 0);
         close(fds[0]);
         if (write(fds[1], "hello", 5) != 5) _exit(3);
+        close(fds[1]);
         byn_sched_spawn(stdin_main, NULL);
         byn_sched_run_io(BYN_IO_SIMULATED);
+        uint8_t buf[16];
+        int64_t got = 0;
+        uint32_t st = byn_io_stdin_read(buf, sizeof buf, &got);
+        printf(" | outside st:%u got:%.*s\n", st, (int)got, (const char*)buf);
         fflush(stdout);
         _exit(0);
     }
@@ -409,7 +420,7 @@ int main(void) {
     stdin_simulated();
 #else
     printf("outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1\n");
-    printf("stdin st:0 got:hello\n");
+    printf("stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello\n");
 #endif
 #ifndef _WIN32
     deadlock("deadlock-blocking", BYN_IO_BLOCKING);

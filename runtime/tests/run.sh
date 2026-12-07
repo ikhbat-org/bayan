@@ -426,8 +426,8 @@ ok
 # fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
 # virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
 # converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
-# deadline firing inside a block, an outer kill-wait reaped inside one (POSIX), a stdin read under Io.Simulated
-# (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
+# deadline firing inside a block, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
+# under Io.Simulated (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
 thread_fiber=
 [ $windows = 1 ] && thread_fiber=" still-a-fiber:0"
 check fiber-io "provide-thread c9-start c9-end p9 exit:0$thread_fiber
@@ -439,7 +439,7 @@ provide-blocking c7-start c7-end p7 exit:0
 spawn-into-outer block-end late-child-done after-block exit:0
 outer-deadline canceled @30 exit:77
 outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
-stdin st:0 got:hello
+stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
 deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
 deadlock-simulated panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
 ok
