@@ -80,13 +80,12 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
 3. **Method names.** Chosen: `Io.start(…)` returns a `unique` `Child`. `child.read(max:)` is spec 023 R14's
    combined next-chunk read (stdout or stderr, whichever is ready). `child.takeStdin()`, `child.takeStdout()` and
    `child.takeStderr()` split off `unique` `ChildStdin` and `ChildReader` handles, once each (a second call returns
-   `null`). `ChildReader` and `Io.stdin` get `read(max:)` and `readLine(max:)`. `ChildStdin` gets `write(_)` and
-   `close(move this)`. `child.wait(move this)` returns the exit code. The existing `Io.stdin.read(to:)`, `readAll()`
-   and `readAllBytes()` keep their names and their blocking behavior. Rejected: `Io.spawn` for the child, which
+   `null`). `ChildReader` and `Io.stdin` get `readLine(max:)`, and `ChildReader` gets `read(to:)`; `Io.stdin.read(to:)` becomes the same suspending chunk read (Needs decision 2, Q1326). `ChildStdin` gets `write(_)` and
+   `close(move this)`. `child.wait(move this)` returns the exit code. `readAll()` and `readAllBytes()` keep their
+   names and their blocking behavior. Rejected: `Io.spawn` for the child, which
    reuses the fiber keyword for a different thing; and spec 023 R14's `read(into:)` spelling, which would rename the
    shipped `Io.stdin.read(to:)` (§15.1). The new reads differ from it by particle (`max:` against `to:`), which
-   overloads already allow. Whether the chunk reads allocate (`read(max:)`) or fill a caller's buffer, the shape R11
-   names, is Needs decision 2.
+   overloads already allow. The chunk reads fill a caller's buffer (Needs decision 2, answered (c), Q1326).
 4. **Kill-wait and per-line cap defaults.** Chosen: dropping a running `Child` sends `SIGKILL` to its process group
    (POSIX) or calls `TerminateJobObject` (Windows), then parks the dropping fiber for at most 1 s while the event loop
    waits for the exit; past that it writes one line to stderr naming the pid and continues, and the event loop reaps
@@ -127,8 +126,8 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
    `invalidInput` for the two new failures (`invalidInput` means "nothing was done", and a line read has consumed
    bytes). After `lineTooLong`, the next read continues inside the same line.
 7. **`Io.Simulated` with real stdin and children.** Chosen: refuse the suspending forms. Under `Io.Simulated`,
-   `Io.start`, `Io.stdin.read(max:)` and `Io.stdin.readLine(max:)` fail `IoError.unsupported`; the blocking `Io.run`,
-   `Io.runBatch`, `readAll`, `readAllBytes` and `read(to:)` keep working as today, so the existing `test` blocks that
+   `Io.start`, `Io.stdin.read(to:)` and `Io.stdin.readLine(max:)` fail `IoError.unsupported`; the blocking `Io.run`,
+   `Io.runBatch`, `readAll` and `readAllBytes` keep working as today, so the existing `test` blocks that
    call them do not change. A test that needs a real child writes `provide io: Io.Evented(workers: 1) { … }`.
    Rejected: passing OS waits through, which makes the simulated schedule depend on when the OS delivers bytes and
    deadlocks P2's shape (one fiber writes a child's stdin while another reads it) on a scheduler that blocks.
@@ -287,8 +286,8 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
   `byn_panic("out of memory", …)` (for example line 1413), which raises through `byn_panic_resume` (line 107) —
   R12c, R10
 - `runtime/bayan-rt.c` (`byn_io_read_stdin_some`, line 2848) — the suspending reads on fd 0 through `poll`, never
-  `O_NONBLOCK` on 0–2. On every OS one stdin read-ahead buffer, which `read(max:)`, `readLine(max:)`, `readAll`,
-  `readAllBytes` and `read(to:)` all drain first, so `readLine` makes no one-byte reads and bytes it read ahead are
+  `O_NONBLOCK` on 0–2. On every OS one stdin read-ahead buffer, which `read(to:)`, `readLine(max:)`, `readAll`
+  and `readAllBytes` all drain first, so `readLine` makes no one-byte reads and bytes it read ahead are
   not lost to a later `readAll`. One stdin reader at a time: another fiber reading stdin parks in a FIFO waiter
   queue, so one `POLLIN` wakes one reader and no second blocking `read(0, …)` stalls the worker. On Windows a reader
   thread feeding the port fills the same buffer — R11
@@ -557,7 +556,7 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
   memory.
 - The fiber stack overflow is a plain crash, as on the thread stack today, and live children survive it on POSIX.
   Mitigation: the guard page makes it a crash, not corruption; an overflow handler is noted for phase 2.
-- `Io.stdin.read(to:)` (blocking) and `read(max:)` (suspending) look alike, and the blocking one stalls every fiber.
+- `Io.stdin.read(to:)` (suspending) and `readAll()` (blocking) look alike, and the blocking one stalls every fiber.
   Mitigation: the explain page of BYN6002 and the §15.1 text name the difference; a style note can follow later.
 - Another plan claims BYN6009–6013, BYN1081–1084 or BYN3220 first. Mitigation: T1 adds them to
   `docs/diagnostics-allocated.txt` as `plan` rows, and `scripts/docs/check.sh` fails on a duplicate.
