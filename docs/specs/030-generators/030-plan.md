@@ -1,4 +1,7 @@
 # 030 — Plan
+Status: draft
+Release: unscheduled
+Sources: ./030-spec.md
 Spec: ./030-spec.md
 
 ## Approach

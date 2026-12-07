@@ -1,4 +1,7 @@
 # 030 — Tasks
+Status: draft
+Release: unscheduled
+Sources: ./030-plan.md
 Plan: ./030-plan.md
 
 Branch `feat/030-generators` off `dev`. Source, tests, expected files and the bootstrap regen in separate commits.

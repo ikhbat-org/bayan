@@ -1,4 +1,7 @@
 # Owner decisions and actions, 2026-12-07 (unattended session)
+Status: open
+Release: 0.5.0
+Sources: docs/bayan-progress-log.md, docs/laws/, docs/specs/027-concurrency/027-tasks.md
 
 Each item says what was done meanwhile (the conservative option) and what you pick. Nothing here blocks the work in
 flight.
