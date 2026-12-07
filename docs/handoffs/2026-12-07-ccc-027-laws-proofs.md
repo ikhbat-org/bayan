@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): spec 027 law proofs L059, L060, L062, L063
 Status: open
-Release: 0.5.0
+Release: unscheduled (planned for 0.5.0)
 Sources: docs/laws/README.md (format, tags, `proof:`/`check:` fields), docs/laws/059–063, spec 027 R2, R4, R6, R6b
 
 Written 2026-12-07 by the main session on the owner's Mac. You are a Claude Code cloud session on branch
