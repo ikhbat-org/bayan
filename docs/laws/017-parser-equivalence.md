@@ -1,7 +1,7 @@
 ---
 id: L017
 title: Parser equivalence
-status: enacted
+status: retired
 release: 0.1.0
 sources: Q486, Q505, Q506
 enacted: 2026-10-26
@@ -41,3 +41,6 @@ Mutation: `src/parser/dump2.byn:33`, the `.add` arm of `binaryText`. `.add => "+
 
 ## Proof since 019b
 Since spec 019b (2026-11-24) the proof is the `check:` command, which runs with no .NET (spec 019 R18). The C# test `src/tests/SelfhostParserEquivalenceLawTests.cs` this law cited before is at the tag `csharp-final`.
+
+## History
+retired 2026-12-07: the C#/.NET oracle is gone since spec 019b; the frozen goldens it replayed (tests/cases parse/) are gated by the ci.yml golden shards

@@ -556,19 +556,18 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         access: .publicKeyword,
         isStatic: true,
     })
-    c.functions[fromOrdinal].parameters.append(
-        newLocal(
-            ref c,
-            by: LocalSymbol {
-                name: "ordinal",
-                type: prim(.i64),
-                kind: .parameter,
-                isParameter: true,
-                modifier: .none,
-                ordinal: 0,
-            },
-        ),
+    let ordinal = newLocal(
+        ref c,
+        by: LocalSymbol {
+            name: "ordinal",
+            type: prim(.i64),
+            kind: .parameter,
+            isParameter: true,
+            modifier: .none,
+            ordinal: 0,
+        },
     )
+    c.functions[fromOrdinal].parameters.append(ordinal)
     c.enums[e].fromOrdinal = fromOrdinal
     let parse = newFunction(ref c, by: FunctionSymbol {
         name: "parse",
@@ -582,19 +581,18 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         access: .publicKeyword,
         isStatic: true,
     })
-    c.functions[parse].parameters.append(
-        newLocal(
-            ref c,
-            by: LocalSymbol {
-                name: "name",
-                type: prim(.string),
-                kind: .parameter,
-                isParameter: true,
-                modifier: .none,
-                ordinal: 0,
-            },
-        ),
+    let name = newLocal(
+        ref c,
+        by: LocalSymbol {
+            name: "name",
+            type: prim(.string),
+            kind: .parameter,
+            isParameter: true,
+            modifier: .none,
+            ordinal: 0,
+        },
     )
+    c.functions[parse].parameters.append(name)
     c.enums[e].parse = parse
 }
 
@@ -668,35 +666,33 @@ void declareEnumFields(ref Ctx c, for EnumId e) {
                             help: "rename the parameter",
                         )
                     } else {
-                        c.enums[e].fields.append(
-                            newEnumField(
-                                ref c,
-                                by: EnumFieldSymbol {
-                                    name: text,
-                                    nameSpan: pName,
-                                    span: pName,
-                                    owner: e,
-                                    type: type,
-                                    index: c.enums[e].fields.length,
-                                },
-                            ),
-                        )
-                        continue
-                    }
-                    // Kept with an error type so the arguments still line up and report nothing more.
-                    c.enums[e].fields.append(
-                        newEnumField(
+                        let field = newEnumField(
                             ref c,
                             by: EnumFieldSymbol {
                                 name: text,
                                 nameSpan: pName,
                                 span: pName,
                                 owner: e,
-                                type: errorType(),
+                                type: type,
                                 index: c.enums[e].fields.length,
                             },
-                        ),
+                        )
+                        c.enums[e].fields.append(field)
+                        continue
+                    }
+                    // Kept with an error type so the arguments still line up and report nothing more.
+                    let field = newEnumField(
+                        ref c,
+                        by: EnumFieldSymbol {
+                            name: text,
+                            nameSpan: pName,
+                            span: pName,
+                            owner: e,
+                            type: errorType(),
+                            index: c.enums[e].fields.length,
+                        },
                     )
+                    c.enums[e].fields.append(field)
                 }
             }
         case .structDecl(_):

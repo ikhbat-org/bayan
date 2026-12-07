@@ -4,6 +4,7 @@
 # A pass exits 0 and records the tree; the same tree again skips; a failure exits non-zero; the temp checkout is gone after
 # either; it runs from a copy elsewhere under tmp/; a bad sha or no argument exits 2.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-push-test"; rm -rf "$t"; mkdir -p "$t/scripts/ci"; cd "$t"

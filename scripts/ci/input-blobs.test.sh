@@ -6,6 +6,8 @@
 # First a self-check on a fixture repository under tmp/: a listed mismatch passes, an unlisted one and a listed match fail.
 #   bash scripts/ci/input-blobs.test.sh
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 if command -v sha256sum > /dev/null 2>&1; then h() { sha256sum | cut -c1-64; }; else h() { shasum -a 256 | cut -c1-64; }; fi
 
@@ -36,7 +38,7 @@ check() {
 t="$root/tmp/input-blobs-test"; rm -rf "$t"; mkdir -p "$t/w" "$t/repo/tests/cases/inputs/files"
 fail() { echo "FAIL $1"; exit 1; }
 (
-  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
   cd "$t/repo"; git init -q .
   printf 'tests/cases/inputs/files/** -text\n' > .gitattributes
   f=tests/cases/inputs/files

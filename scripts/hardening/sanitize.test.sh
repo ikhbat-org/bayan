@@ -32,7 +32,7 @@ export BAYAN_EXE="$tmp/bayan"
 
 pass=0; failed=0
 check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1)); echo "FAIL: $1"; fi; }
-has() { printf '%s\n' "$1" | grep -qxF -- "$2"; }
+has() { grep -qxF -- "$2" <<<"$1"; }
 
 out=$(HARDEN_SETARCH="$tmp/bin/setarch" HARDEN_FSIZE=12345 bash "$san" --asan 2>&1); rc=$?
 [ $rc = 0 ]; check "--asan exits 0" $?
