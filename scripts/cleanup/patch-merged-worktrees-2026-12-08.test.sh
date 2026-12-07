@@ -45,4 +45,17 @@ g switch -q -c chore/worker-bench2-opus dev && echo n > n.txt && git add . && gi
 g switch -q dev && g cherry-pick chore/worker-bench2-opus >/dev/null
 out="$(bash "$script")"
 grep -q "^keep:  chore/worker-bench2-opus (moved in the last 24h)$" <<<"$out" || fail "recent branch not kept"
+for b in chore/pin-a chore/pin-b; do
+  g switch -q -c "$b" dev && echo "$b" > "${b##*/}.txt" && git add . && g commit -q -m "$b" && g switch -q dev
+done
+printf '# triaged\nchore/pin-a %s\nchore/pin-b %s\n' "$(git rev-parse chore/pin-a)" "$(git rev-parse dev)" > pins.txt
+out="$(bash "$script" --pinned pins.txt)"
+grep -q "^would remove: chore/pin-a (no worktree)$" <<<"$out" || fail "pinned branch with unique patch not listed"
+grep -q "^keep:  chore/pin-b (tip [0-9a-f]* is not the pinned [0-9a-f]*)$" <<<"$out" || fail "moved pin not kept"
+! grep -q bench-sonnet <<<"$out" || fail "pinned run looked past the pin file"
+out="$(bash "$script" -e --pinned pins.txt)"
+! git rev-parse -q --verify chore/pin-a >/dev/null || fail "pinned branch not deleted"
+git rev-parse -q --verify chore/pin-b >/dev/null || fail "moved pin deleted"
+printf 'chore/pin-b %s\n' "$(git rev-parse --short chore/pin-b)" > short.txt
+if out="$(bash "$script" --pinned short.txt 2>&1)"; then fail "short sha accepted"; fi
 cd "$root"; echo ok

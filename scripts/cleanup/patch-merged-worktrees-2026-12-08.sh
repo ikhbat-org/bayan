@@ -7,17 +7,23 @@
 # Rechecked at run time, per branch: both upstreams resolve and `git cherry` succeeds; still 0 unique patches against
 #   dev or feat/027-effects; worktree not locked; no modified or untracked files; branch, HEAD and files not moved in
 #   the last 24h; ignored files beyond build output held unless --delete-worktree-scratch. Any miss keeps the pair.
+# --pinned FILE: take the branches from FILE instead, one "<branch> <sha>" per line ('#' comments allowed): branches
+#   classified by hand as landed another way or superseded, which still have unique patches. Each goes only while its
+#   tip is still <sha> (the patch check is skipped; the triage is the evidence); every other check above still applies.
 # usage: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh [--execute|-e] [--delete-worktree-scratch]
+#          [--pinned FILE]
 #   Dry run by default. Run from any checkout of the repo.
 set -euo pipefail
 
-exec_=0; scratch=0
-for a in "$@"; do
-  case "$a" in
+exec_=0; scratch=0; pinned=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --execute|-e) exec_=1 ;;
     --delete-worktree-scratch) scratch=1 ;;
-    *) printf 'unknown flag: %s\n' "$a"; exit 2 ;;
+    --pinned) [ $# -ge 2 ] && [ -f "$2" ] || { printf 'refuse: --pinned needs a readable file.\n'; exit 2; }; pinned=$2; shift ;;
+    *) printf 'unknown flag: %s\n' "$1"; exit 2 ;;
   esac
+  shift
 done
 for up in dev feat/027-effects; do
   git rev-parse -q --verify "refs/heads/$up" >/dev/null || { printf 'refuse: branch %s not found.\n' "$up"; exit 1; }
@@ -29,6 +35,17 @@ branches=(
   chore/worker-p027-t17 chore/worker-p029-gate chore/worker-rev1203b chore/worker-p020-t31 trial/027-wlt1
   chore/worker-laws-rework chore/worker-rv1207-span-cycle2 chore/worker-w1c-fix3 chore/worker-w1c-fix4
 )
+pin_shas=()
+if [ -n "$pinned" ]; then
+  branches=()
+  while read -r b s _; do
+    case "$b" in ''|'#'*) continue ;; esac
+    case "$s" in *[!0-9a-f]*|'') s=x ;; esac
+    [ ${#s} -eq 40 ] || { printf 'refuse: bad sha for %s in %s (need 40 hex).\n' "$b" "$pinned"; exit 2; }
+    branches+=("$b"); pin_shas+=("$s")
+  done < "$pinned"
+  [ ${#branches[@]} -gt 0 ] || { printf 'refuse: %s lists no branches.\n' "$pinned"; exit 2; }
+fi
 recent=$(( $(date +%s) - 24 * 3600 ))
 
 # wt_of BRANCH: "<path>\t<0|1 locked>" of the worktree holding BRANCH; the locked line follows the branch line.
@@ -54,10 +71,17 @@ newest() {  # newest of the branch reflog, the worktree HEAD reflog and the tip 
 
 removed=0; kept=0; held=0
 keep() { printf 'keep:  %s (%s)\n' "$1" "$2"; kept=$((kept+1)); }
+i=-1
 for br in "${branches[@]}"; do
+  i=$((i+1))
   if ! git show-ref --verify --quiet "refs/heads/$br"; then printf 'gone:  %s\n' "$br"; continue; fi
-  a=$(unique dev "$br"); b=$(unique feat/027-effects "$br")
-  if [ "$a" -ne 0 ] && [ "$b" -ne 0 ]; then keep "$br" "$a patches not in dev, $b not in feat/027-effects"; continue; fi
+  if [ -n "$pinned" ]; then
+    tip=$(git rev-parse "refs/heads/$br")
+    [ "$tip" = "${pin_shas[$i]}" ] || { keep "$br" "tip ${tip:0:10} is not the pinned ${pin_shas[$i]:0:10}"; continue; }
+  else
+    a=$(unique dev "$br"); b=$(unique feat/027-effects "$br")
+    if [ "$a" -ne 0 ] && [ "$b" -ne 0 ]; then keep "$br" "$a patches not in dev, $b not in feat/027-effects"; continue; fi
+  fi
   line=$(wt_of "$br"); wt=${line%$'\t'*}; locked=${line##*$'\t'}
   moved=$(newest "$br" "$wt" 2>/dev/null || true)
   case "$moved" in ''|*[!0-9]*) keep "$br" "when it last moved is unreadable"; continue ;; esac
