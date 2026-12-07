@@ -17,6 +17,7 @@ static const int64_t limits[] = {1, 2, 3, 5, 8};
 #define NLIMITS (sizeof limits / sizeof limits[0])
 
 static int failed;
+static long violations; /* printed: the first 5, then the total */
 static uint64_t rng;
 static unsigned seed;
 static int64_t fake_now;
@@ -47,8 +48,9 @@ static void check(tracker* t, const char* where) {
     if (t->li >= 0) checks[t->li]++;
     if (t->alive > t->peak) t->peak = t->alive;
     if (t->alive > t->n || t->s.live > t->n) {
-        printf("L062 violated: seed %u, limit %lld, depth %d, %s: alive %lld, live %lld\n", seed, (long long)t->n,
-               t->depth, where, (long long)t->alive, (long long)t->s.live);
+        if (++violations <= 5)
+            printf("L062 violated: seed %u, limit %lld, depth %d, %s: alive %lld, live %lld\n", seed,
+                   (long long)t->n, t->depth, where, (long long)t->alive, (long long)t->s.live);
         failed = 1;
     }
 }
@@ -134,6 +136,7 @@ int main(void) {
         }
     }
     byn_sched_set_clock(NULL, NULL);
+    if (violations) printf("L062 violated %ld times\n", violations);
     if (!failed) printf("ok\n");
     return failed;
 }
