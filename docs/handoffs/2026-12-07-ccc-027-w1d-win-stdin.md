@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): spec 027 wave 1 D, Windows stdin reader thread (T105)
 Status: open
-Release: 0.5.0
+Release: unscheduled (planned for 0.5.0)
 Sources: docs/specs/027-concurrency/027-tasks.md (T104, T105), docs/handoffs/2026-12-06-ccc-027-w1c-runtime.md (*Status*:
 how T104 was built)
 
