@@ -134,3 +134,4 @@ passing, or written up under *Questions* with the conservative option taken.
   `bash runtime/tests/run.sh` 35 ok, 0 failed, 15 skipped; test blocks `src/emitter` 567, `src/semantics` 453;
   `emit-c/` 7797 passed.
   Windows and macOS not run here.
+- DONE 6375ae2a1
