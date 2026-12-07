@@ -1,0 +1,16 @@
+// Spec 027 T125, R10, R12c: a panic kills every running child before the process aborts. The child opens the
+// parent's stdout (where `/proc` has it), says it is ready and becomes `sleep 30`, so a child that outlived the abort
+// would hold the run's stdout open for 30 s and the run would time out instead of passing.
+void main() {
+    let child = Io.start("sh", args: ["-c", "[ -e /proc/$PPID/fd/1 ] && exec 3>/proc/$PPID/fd/1; echo ready; exec sleep 30"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 32) catch {
+        print("read failed")
+        return
+    }
+    print(line is null ? "no line" : "the child is ready")
+    panic("stop here")
+}

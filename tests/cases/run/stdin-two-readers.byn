@@ -1,0 +1,43 @@
+// Spec 027 T107, R11: two fibers read stdin with `readLine(max:)` at once. Each read takes stdin in FIFO order, so a
+// line is never split between the readers: every line a reader gets is whole, every line is read once, and the
+// readers' counts and sums add up to the input's. (Which reader gets which line depends on the scheduler, so only
+// the totals are printed.) The input is larger than one 64 KiB read, so lines straddle reads.
+struct Tally {
+    i64 lines
+    i64 sum
+    i64 broken
+}
+
+Tally reader() {
+    var t = Tally { lines: 0, sum: 0, broken: 0 }
+    while true {
+        let line = Io.stdin.readLine(max: 64) catch {
+            t.broken += 1
+            return t
+        }
+        if line is null { return t }
+        let s: string = line.trustUnchecked() because "the test's own input"
+        // A whole line is `line NNNNN ` and 40 dots.
+        if s.length != 51 || !s.startsWith("line ") {
+            t.broken += 1
+        } else {
+            var n: i64 = 0
+            for i in 5..10 {
+                n = n * 10 + i64(s.bytes[i]) - 48
+            }
+            t.lines += 1
+            t.sum += n
+        }
+        Fiber.yieldNow()
+    }
+}
+
+void main() {
+    scope {
+        let a = spawn reader()
+        let b = spawn reader()
+        let ta = a.join()
+        let tb = b.join()
+        print($"lines {ta.lines + tb.lines}, sum {ta.sum + tb.sum}, broken {ta.broken + tb.broken}")
+    }
+}

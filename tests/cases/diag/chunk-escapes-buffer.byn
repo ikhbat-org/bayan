@@ -1,0 +1,19 @@
+// Spec 027 T121, T164 (Needs decision 2 (c), the safety net): a chunk read with `read(to:)` borrows the caller's
+// buffer, so returning it past the `stackalloc` buffer it borrows is BYN3003, for a `ChildReader` and a `Child` read.
+// (A chunk held across the next read of the same buffer is `diag/chunk-alias-next-read`, BYN3004; a channel of chunks
+// is `diag/chunk-crosses-channel`, BYN3217.)
+Untrusted<ReadOnlySpan<u8>>? escapes(ref ChildReader r) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let chunk = r.read(to: buffer) catch {
+        return null
+    }
+    return chunk
+}
+
+(ChildStream, Untrusted<ReadOnlySpan<u8>>)? escapesWithStream(ref Child child) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let chunk = child.read(to: buffer) catch {
+        return null
+    }
+    return chunk
+}
