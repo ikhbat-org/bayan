@@ -964,9 +964,18 @@ uint32_t byn_fiber_check_canceled(void);
 struct byn_cancel_cell {
     bool canceled;
     byn_scope* scopes;
+    int64_t handles; /* the live handles of a byn_cancel_source_new cell; unused by an init'ed one */
 };
 /* A source not yet canceled and attached to no scope. */
 void byn_cancel_cell_init(byn_cancel_cell* c);
+/* `CancelSource()` (T81, plan Decision 8): a cell made by byn_cancel_cell_init on the runtime heap, not
+ * context.allocator, with a handle count of 1, so a child arena that made or holds it may end before it. */
+byn_cancel_cell* byn_cancel_source_new(void);
+/* `src.share()`: one more handle to the same cell, counted atomically. */
+byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c);
+/* A handle's drop: one handle fewer; the last frees the cell. NULL (a moved handle) does nothing. An attached scope
+ * holds its own handle until its exit, so the cell outlives every scope on its list. */
+void byn_cancel_source_drop(byn_cancel_cell* c);
 /* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
  * calls, and calls after every attached scope ended, change nothing more. */
 void byn_cancel_cell_cancel(byn_cancel_cell* c);

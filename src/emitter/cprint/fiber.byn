@@ -25,6 +25,9 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 f.slotTasks[n.slot] = true
                 line(ref sb, by: in f, for: $"byn_task* {scope}_tasks = NULL;")
             }
+            if n.cell {
+                t81CellOpen(ref f, for: n.slot, to: ref sb)
+            }
             if n.value == -1 {
                 line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, 0);")
             } else {
@@ -63,6 +66,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             if f.slotTasks.contains(n.slot) {
                 line(ref sb, by: in f, for: $"byn_task_free_all(&{scope}_tasks);")
             }
+            t81CellExit(f, for: n.slot, to: ref sb)
         case .spawn:
             let fn = c.bCalls[n.call & 0xFFFFFFFF].function
             let callee = functionName(ref cc, from: ref c, for: fn)
@@ -77,6 +81,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 let collect = n.collect ? "true" : "false"
                 line(ref sb, by: in f, for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});")
             }
+        case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
         default: panic("cannot emit this LFiber as a statement")
     }
 }
@@ -198,6 +203,10 @@ i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
     switch semantics.kindOf(type) {
         case .primitive: return semantics.primKindOf(i) == .string ? 1 : 0
         case .enumType: return 0
+        // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
+        // moves the pointer.
+        case .builtin: return semantics.builtinKindOf(i) == .cancelSource ? 0 : -1
+        case .handle: return c.handleTypes[i].kind is .sender or .receiver ? 0 : -1
         case .unitType: return t68Shape(ref c, for: c.units[i].storage, at: depth + 1)
         case .optional: return t68Shape(ref c, for: c.optionalTypes[i], at: depth + 1)
         case .array: return t68Shape(ref c, for: c.arrayTypes[i].element, at: depth + 1)
@@ -337,6 +346,8 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
     var parts = List<Type>()
     switch semantics.kindOf(type) {
         case .primitive or .enumType or .textView or .range or .nullType: return false
+        // T81: a `CancelSource` writes only its runtime-heap cell, so a child holding one keeps its arena.
+        case .builtin: return semantics.builtinKindOf(i) != .cancelSource
         case .handle: return c.handleTypes[i].kind == .channel || c.handleTypes[i].kind == .sender
         case .span:
             return true if !c.spanTypes[i].readOnly

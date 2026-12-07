@@ -67,6 +67,7 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
+            t81NoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
@@ -207,7 +208,8 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             through: in l,
             for: parts[1],
         ) ? parts[1] : spill(ref c, through: ref l, for: parts[1])
-        emitAssign(ref c, through: ref l, to: parts[0], as: assigned)
+        let value = t81BeforeAssign(ref c, through: ref l, to: parts[0], as: assigned, at: span)
+        emitAssign(ref c, through: ref l, to: parts[0], as: value)
         return
     }
     // `t op= v`: the target is evaluated once, so its index (if any) must be stable.
@@ -278,7 +280,11 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let result = c.bReturns[i].value
     var value: BExpr = -1
     if result != -1 {
-        value = lowerExpr(ref c, through: ref l, for: result)
+        // T81, T86: a returned handle local moves out, so its drop among the cleanups finds it cleared.
+        value = t81LowerMove(ref c, through: ref l, for: result, at: span)
+        if value == -1 {
+            value = lowerExpr(ref c, through: ref l, for: result)
+        }
         return if isNeverExpr(value)
         // coverage-exempt: Q777 through `value = -1`
         if semantics.isVoid(t2Type(in c, through: in l, for: value)) || isVoidExpr(value) {
@@ -915,6 +921,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         captureBegin(ref l)
         lowerClaim(ref c, through: ref l, for: pattern)
         l.scopes.append(LScope {})
+        t81NoteBindingDrops(ref c, through: ref l, for: pattern)
         let statements = copyStmts(in c.bSwitches[si].sections[k].body)
         for inner in statements {
             lowerStatement(ref c, through: ref l, for: inner)
