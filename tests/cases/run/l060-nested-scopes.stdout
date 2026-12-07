@@ -6,8 +6,7 @@ canceling
 source leaf: unwound
 source middle: unwound
 source: after outer scope (canceled true)
-canceling
-canceling
+canceling both
 both leaf: unwound
 both middle: unwound
 both: after outer scope (canceled true)
