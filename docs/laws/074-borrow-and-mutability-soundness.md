@@ -7,7 +7,7 @@ scope: src/semantics/region.byn, src/semantics/region2.byn, src/semantics/owners
 ---
 
 ## Statement
-Outside `unsafe`, no program the checker accepts writes through a `let` or read-only binding, or reads or writes through a `ref`, `Span` or slice after its owner has moved, grown, rehashed, switched variant or left scope. Each such program is rejected: a write to a read-only binding or field with BYN2104 or BYN2105, a borrow that escapes its owner's scope with BYN3001 or BYN3002, an owner modified while borrowed with BYN3004, an owner moved while borrowed with BYN3006.
+Outside `unsafe`, no program the checker accepts writes through a `let` or read-only binding, or reads or writes through a `ref`, `Span` or slice after its owner has moved, grown, rehashed, switched variant or left scope. Each such program is rejected: a write to a read-only binding or field with BYN2104 or BYN2105, a borrow stored in a struct field with BYN3001, a borrow that outlives its source with BYN3002, a borrow of a local returned with BYN3003, an owner modified while borrowed with BYN3004, an owner moved while borrowed with BYN3006.
 
 ## Counterexample looks like
 A span read after its list grew, accepted:
@@ -21,4 +21,4 @@ void main() {
 }
 ```
 
-or a view of a `StrBuf` read after the buffer was appended to; or `Map.slot` reference still used after an insert rehashed the map; or `let n = 1` followed by `n = 2` accepted instead of BYN2104.
+or a view of a `StrBuf` read after the buffer was cleared or inserted into (an append while borrowed is allowed, Q745); or `Map.slot` reference still used after an insert rehashed the map; or `let n = 1` followed by `n = 2` accepted instead of BYN2104.
