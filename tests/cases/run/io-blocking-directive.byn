@@ -1,0 +1,20 @@
+#:io blocking
+// Spec 027 R12 (T98): `#:io blocking` in the entry file chooses `Io.Blocking`: each `spawn` runs its child inline to
+// the end before the parent continues, and `Fiber.yieldNow()` does nothing, so the two workers do not interleave
+// (under the default `Io.Evented(workers: 1)` they do, as `run/fiber-yield-interleave` shows).
+void worker(string name) {
+    for i in 0..3 {
+        print($"{name} {i}")
+        Fiber.yieldNow()
+    }
+}
+
+void main() {
+    scope {
+        spawn worker("a")
+        print("main: a ended")
+        spawn worker("b")
+        print("main: b ended")
+    }
+    print("main: done")
+}
