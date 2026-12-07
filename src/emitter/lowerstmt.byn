@@ -51,6 +51,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 t56LowerScope(ref c, through: ref l, for: s)
                 return
             }
+            if t76IsShieldBody(in c, through: in l, for: s) {
+                t76LowerShield(ref c, through: ref l, for: s)
+                return
+            }
             l.scopes.append(LScope {})
             t95LowerStatements(ref c, through: ref l, at: i)
             emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)

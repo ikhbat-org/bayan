@@ -916,3 +916,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T94, T99–T101 cases; `run-c.sha256` 9 new and 55 changed fiber lines; one `Synth_MatchesCSharp` row (Io's C type).
 - Linux: `run/` 476 + 3 pending, `diag/` 1065, `emit-c/` 7797, emitter/semantics blocks 567/453, runtime 37 ok.
   Questions W3A-1…9 in `docs/handoffs/2026-12-07-ccc-027-w3a-io-impls.md`. Not run: Windows, macOS, full suites.
+
+## 2026-12-07 — 027 T76 rest, T77, T78, T158: explicit `shield`, per-frame shield budgets (ccc)
+
+- Owner Q1 (a): `binder2.byn` keeps a `shield`'s options in `Ctx.shieldOptions`; `lowerfiber.byn` `t76LowerShield` lowers it through `byn_shield_enter(…, d, false)`/`byn_shield_exit` (5 s default), cancel points ending at the shield's exit, an `exitShield` cleanup for early exits, and `DeadlineError.exceeded` on an expired limit with no cancel held.
+- Owner Q4 (a): `bayan-rt.c` shields keep their own budgets; a `defer` shield arms its own grace even inside an explicit shield holding the cancel, uncapped by it; `fiber-shield.c` gains `own-grace-unwind`, `own-grace-held`.
+- Cases `run/shield-delays`, `shield-timeout`, `shield-nested`, `shield-defer-own-grace`, `scope-cancel-and-timeout`. Counts, breaks and what was not run: `docs/handoffs/2026-12-07-ccc-027-shield.md` *Status*.
+>>>>>>> origin/feat/027-shield-ccc
