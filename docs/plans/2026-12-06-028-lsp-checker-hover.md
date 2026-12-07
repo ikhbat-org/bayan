@@ -1,4 +1,5 @@
 # Plan 028: bayan-lsp hover from the checker (A1-lite)
+Release: unscheduled
 
 Status: draft, revised 2026-12-06 after Neon's review; no code changed
 Sources: owner decision 2026-12-06; Neon `tmp/iflet/hover-a-neon.out`, review `tmp/iflet/hover-asks-neon.out`; gate log
