@@ -451,7 +451,7 @@ public string call(
             return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
-            or .childStdinWrite or .childStdinClose:
+            or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:

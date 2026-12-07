@@ -83,6 +83,34 @@ string t112Call(
             )
             let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({receiver}, {limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        // T121, Needs decision 2 (c): one chunk into the caller's buffer; the chunk is the buffer's first `got` bytes,
+        // null at the end. A buffer of no bytes traps at the call, as `readLine`'s `max:` does.
+        case .childReaderRead or .childRead:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let combined = builtin == .childRead
+            var name = "bynh_child_pipe_read_into"
+            var proto = $"static uint32_t {name}(byn_child_pipe* p, {span} buffer, {opt}* out, const char* file, int line)"
+            var body = StrBuf()
+            body.append("{\n    if (buffer.len < 1) byn_panic(\"a read buffer must hold at least 1 byte\", file, line);\n    int64_t got = 0;\n")
+            if combined {
+                let pair = c.optionalTypes[i64(c.functions[fn].returnType & 0xFFFFFFFF)]
+                let stream = cType(ref cc, from: ref c, for: c.tupleTypes[i64(pair & 0xFFFFFFFF)][0].type)
+                name = "bynh_child_read_into"
+                proto = $"static uint32_t {name}(byn_child* c, {span} buffer, {opt}* out, const char* file, int line)"
+                body.append("    int32_t from = 0;\n    uint32_t err = byn_child_read_into(c, buffer.ptr, buffer.len, &from, &got);\n")
+                body.append("    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n")
+                body.append("    if (err == 0 && out) {\n        out->has = got > 0;\n")
+                body.append($"        out->value.item1 = ({stream})from;\n        out->value.item2.ptr = buffer.ptr;\n        out->value.item2.len = got;\n    }}\n")
+            } else {
+                body.append("    uint32_t err = byn_child_pipe_read_into(p, buffer.ptr, buffer.len, &got);\n")
+                body.append("    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n")
+                body.append("    if (err == 0 && out) {\n        out->has = got > 0;\n        out->value.ptr = buffer.ptr;\n        out->value.len = got;\n    }\n")
+            }
+            body.append("    return err;\n}\n")
+            let _ = helper(ref cc, for: name, from: proto, as: body.finish())
+            let buffer = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({receiver}, {buffer}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .childStdinWrite:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let closed = t112Code(ref c, for: fn, by: "closed")
