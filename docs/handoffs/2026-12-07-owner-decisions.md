@@ -292,5 +292,16 @@ the next 027 writer wave.
 feat/027-effects needs dev merged in to clear L025/L046/L047. 15 conflicts, resolutions written
 (`tmp/027/dev-sync-criteria.md`, run with `bash tmp/027/dev-sync-launch.sh`). Both branches had claimed BYN1085: dev
 keeps it (bare imported type lint); 027's "`spawn` takes a call" moves to BYN1086 before 027 is released, so no user
-ever sees the old number. The writer waits because the Mac is at <1% idle CPU from other work (Android emulator,
-hushtalk tests). The watchdog starts it once idle CPU is ≥25%.
+ever sees the old number. Running now as a remote Claude on wp1 (the local writer could not run `git merge`).
+
+The merge hit a second clash: dev's revision 0028 reserves BYN6014 (`ParameterEffectNotDeclared`), which 027 uses for
+"`defer failing` skips cancel". I kept dev's reservation and moved 027's code to the next free 60xx (expected BYN6015),
+again before release. Your fiber-review decision **C** (split `defer failing` / `defer canceling`) would delete that
+diagnostic; if you pick C, the renumbered code goes with it.
+
+### Worktree cap (needs your number)
+
+You asked for a per-project limit. Worktrees are created in four places (`git worktree add`, `worker.js`, the
+EnterWorktree tool, ccc), so the cap needs two checks: the git guard refuses `git worktree add` and `worker.js` refuses a
+new writer worktree once a repo has N, each printing the cleanup command. Proposed N = 40. **Your action:** reply with
+N; it is a change to `~/.claude` (global), so it waits for you.

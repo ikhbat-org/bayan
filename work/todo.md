@@ -1885,3 +1885,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (cleanup review r2, 2026-12-08): patch-merged-worktrees-2026-12-08.test.sh never covers a branch held only by feat/027-effects (a≠0, b=0).
 - LOW (cleanup review r3, 2026-12-08): patch-merged --pinned is tested only on branches without a worktree; lock/dirty/24h/scratch in pinned mode are untested.
 - LOW (cleanup review r4, 2026-12-08): half-removed-worktrees-2026-12-08.sh checks only top-level entries; contents of src/ and tmp/ are trusted from the earlier clean git status.
+- LOW (VM prune, 2026-12-08): scripts/remote-test-clones.sh exempts only (sd-pam); on bayan-test01 the `systemd --user` of bt (cwd unreadable) makes every clone "kept: cannot read process"; exempt systemd --user too, then prune by script instead of by hand.
