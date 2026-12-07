@@ -102,6 +102,7 @@ borrowed() {
     [ -f "$a" ] || continue
     repo=${a%/.git/objects/info/alternates}
     [ "$repo" != "$1" ] || continue
+    [ -r "$a" ] || { who="${repo##*/} (alternates unreadable)"; return 0; }
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in ('#'*|'') continue ;; (/*) ;; (*) line=$repo/.git/objects/$line ;; esac
       t=$(cd "$line" 2>/dev/null && pwd -P) || t=$line
@@ -110,14 +111,18 @@ borrowed() {
   done
   return 1
 }
-# true when the mount table lists a mount point at or under $1
+# 0 when the mount table lists a mount point at or under $1, 1 when it does not (or the system has no such table,
+# as on macOS), 2 when the table exists but cannot be read
 mounted() {
   local dm
-  [ -r "$mountinfo" ] || return 1
+  [ -e "$mountinfo" ] || return 1
+  [ -r "$mountinfo" ] || return 2
   dm=$(printf '%s' "$1" | sed 's/ /\\040/g')
   DM=$dm awk 'index($5, ENVIRON["DM"] "/") == 1 || $5 == ENVIRON["DM"] { f = 1 } END { exit !f }' "$mountinfo"
 }
 freed=0; n=0; rc=0
+# GNU rm stops at mount points with --one-file-system; BSD rm (macOS) has no such flag
+onefs=(); if rm --one-file-system -f -- "$base/.rtc-onefs-probe" 2>/dev/null; then onefs=(--one-file-system); fi
 for d in "$base"/*/; do
   d=${d%/}
   [ -d "$d" ] || continue
@@ -132,7 +137,9 @@ for d in "$base"/*/; do
   if [ -f "$d/.git" ]; then echo "keep:  $name (a worktree of another repo)"; continue; fi
   if [ -d "$d/.git/worktrees" ] && [ -n "$(ls -A "$d/.git/worktrees" 2>/dev/null)" ]; then echo "keep:  $name (has linked worktrees)"; continue; fi
   if borrowed "$d"; then echo "keep:  $name (objects borrowed by $who)"; continue; fi
-  if mounted "$d"; then echo "keep:  $name (has a mount inside)"; continue; fi
+  mounted "$d" && m=0 || m=$?
+  if [ $m = 0 ]; then echo "keep:  $name (has a mount inside)"; continue; fi
+  if [ $m != 1 ]; then echo "keep:  $name (could not read the mount table)"; continue; fi
   if busy "$d"; then echo "keep:  $name ($why)"; continue; fi
   if [ $hasr = 1 ]; then
     bad=$(find "$d" -xdev ! -type l \( ! -readable -o \( -type d ! -executable \) \) -print -quit 2>/dev/null) || bad=error
@@ -155,7 +162,7 @@ for d in "$base"/*/; do
       if mv "$q" "$d"; then echo "keep:  $name (busy after rename)"; else echo "failed: $name (busy, left as $q)"; rc=1; fi
       continue
     fi
-    if rm -rf -- "$q"; then echo "deleted: $name $((kb / 1024)) MB"; freed=$((freed + kb)); n=$((n + 1)); else echo "failed: $name"; rc=1; fi
+    if rm "${onefs[@]+"${onefs[@]}"}" -rf -- "$q"; then echo "deleted: $name $((kb / 1024)) MB"; freed=$((freed + kb)); n=$((n + 1)); else echo "failed: $name"; rc=1; fi
   else
     echo "would delete: $name $((kb / 1024)) MB"; freed=$((freed + kb)); n=$((n + 1))
   fi

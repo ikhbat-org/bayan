@@ -261,6 +261,20 @@ echo "$out" | grepq "^keep:  t-lend (objects borrowed by repo)$" || fail "R8 alt
 echo "$out" | grepq "^keep:  t-rel (objects borrowed by repo2)$" || fail "R8 relative alternates"
 echo "$out" | grepq "^keep:  t-m (has a mount inside)$" || fail "R8 mount"
 echo "$out" | grepq "^would delete: t-free " || fail "R8 free clone not listed"
+# review 2026-12-07: an unreadable mount table or alternates file keeps the clone, even with --execute
+if [ "$(id -u)" != 0 ]; then
+  chmod 000 "$r/mi"
+  out="$(RTC_MOUNTINFO="$r/mi" run --root "$r/c" --execute)"
+  chmod 644 "$r/mi"
+  echo "$out" | grepq "^keep:  t-m (could not read the mount table)$" || fail "R8 unreadable mount table"
+  echo "$out" | grepq "^keep:  t-free (could not read the mount table)$" || fail "R8 unreadable mount table, free clone"
+  [ -d "$r/c/t-m/mnt" ] && [ -d "$r/c/t-free" ] || fail "R8 deleted with an unreadable mount table"
+  echo "36 35 0:30 / /nowhere rw - tmpfs tmpfs rw" > "$r/mi"
+  chmod 000 "$r/c/repo/.git/objects/info/alternates"
+  out="$(RTC_MOUNTINFO="$r/mi" run --root "$r/c")"
+  chmod 644 "$r/c/repo/.git/objects/info/alternates"
+  echo "$out" | grepq "^keep:  t-free (objects borrowed by repo (alternates unreadable))$" || fail "R8 unreadable alternates"
+fi
 
 # R6: local mode runs the body with "$BASH", not the bash first on PATH
 rm -rf "$r"/* && mkdir -p "$r/bin" "$r/c/t-x"
