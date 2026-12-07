@@ -70,3 +70,4 @@ buffer and wakes the waiters through the I/O completion port (`PostQueuedComplet
 ## Status
 
 - 2026-12-07 brief written; waiting for the session to start.
+- 2026-12-07 ccc started: reading spec R11, plan *Runtime*, memory-leaks, w1c *Status*.
