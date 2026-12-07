@@ -458,8 +458,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T124 Kill children on abort — files: `runtime/bayan-rt.c` (lines 70, 95, 112, 127) — covers: R10, R12c — done
   when: `defer panicking` and `Panic.handler` are per fiber; an allocation-free `byn_kill_all_children()` runs before
   both `abort()` sites; T125 passes — after: T116
-- [ ] T125 Abort cases — files: `tests/cases/run/panic-kills-children.{byn,stdout,stderr,exitcode}` (new),
-  `tests/cases/run/oom-kills-children.{byn,stdout,stderr,exitcode}` (new) — covers: R10, R12c — done when: the child's
+- [x] T125 Abort cases — files: `tests/cases/run/panic-kills-children.{byn,stdout,stderr,exitcode}` (new),
+  `scripts/oom-kills-children.test.sh` (new; the `run/` harness cannot cap memory, so the planned
+  `run/oom-kills-children` became this script test, `slow` group) — covers: R10, R12c — done when: the child's
   process tree is gone after the abort; if the `run/` harness cannot cap memory, the second becomes a script test and
   this task says so — after: T124
 
