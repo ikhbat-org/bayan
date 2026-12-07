@@ -9,17 +9,30 @@
 #   - it is not locked, not the worktree this runs from, not on dev, and has no modified or untracked files.
 # `git worktree remove` also deletes ignored files. Build output (bin/, obj/, TestResults/, __pycache__/, .DS_Store) goes
 # with --execute; any other ignored content (a tmp/ of test runs, say) also needs --delete-worktree-scratch.
+# --into <branch> (repeatable) counts work held by that branch as merged too (e.g. a feature branch that collects task
+# branches before it reaches dev); dev is always a target. A branch held only by a non-dev target is deleted with -D,
+# since -d checks dev alone; the ancestry check above has already proven the target holds every commit. A target's own
+# worktree is never removed.
 # Dry run by default. --execute / -e acts.
 set -euo pipefail
 
-execute=0; scratch=0
-for a in "$@"; do
-  case "$a" in
+execute=0; scratch=0; targets=(dev)
+while [ $# -gt 0 ]; do
+  case "$1" in
     --execute|-e) execute=1 ;;
     --delete-worktree-scratch) scratch=1 ;;
-    *) printf 'unknown flag: %s\n' "$a"; exit 2 ;;
+    --into)
+      [ $# -ge 2 ] || { printf -- '--into needs a branch\n'; exit 2; }
+      git rev-parse -q --verify "refs/heads/$2" >/dev/null || { printf 'no such branch: %s\n' "$2"; exit 2; }
+      targets+=("$2"); shift ;;
+    *) printf 'unknown flag: %s\n' "$1"; exit 2 ;;
   esac
+  shift
 done
+is_target() { local t; for t in "${targets[@]}"; do [ "$t" = "$1" ] && return 0; done; return 1; }
+# held_by TIP: the first target whose tip holds TIP, empty when none does.
+held_by() { local t; for t in "${targets[@]}"; do
+  git merge-base --is-ancestor "$1" "refs/heads/$t" 2>/dev/null && { printf '%s' "$t"; return 0; }; done; return 0; }
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 failed=0; removed=0; kept=0; held=0
@@ -44,10 +57,10 @@ last_moved() {
   printf '%s' "$best"
 }
 
-printf '== worktrees whose work dev holds\n'
+printf '== worktrees whose work %s holds\n' "${targets[*]}"
 while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges an empty branch away
   # The main worktree, the one this runs from and dev itself are never targets.
-  [ "$wt" = "$main" ] || [ "$wt" = "$repo" ] || [ "$br" = dev ] && continue
+  [ "$wt" = "$main" ] || [ "$wt" = "$repo" ] || { [ -n "$br" ] && is_target "$br"; } && continue
   rel="${wt#"$repo"/}"; label="${br:-detached}"
   if [ ! -d "$wt" ]; then printf 'skip:  %s is gone (git worktree prune drops it)\n' "$rel"; continue; fi
   if [ "$locked" = 1 ]; then printf 'keep:  %s (locked)\n' "$rel"; kept=$((kept+1)); continue; fi
@@ -55,9 +68,11 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
   elif ! tip="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"; then
     printf 'keep:  %s (HEAD unreadable)\n' "$rel"; kept=$((kept+1)); continue
   fi
-  if ! git merge-base --is-ancestor "$tip" refs/heads/dev 2>/dev/null; then
-    printf 'keep:  %s (%s not in dev)\n' "$rel" "$label"; kept=$((kept+1)); continue
+  into="$(held_by "$tip")"
+  if [ -z "$into" ]; then
+    printf 'keep:  %s (%s not in %s)\n' "$rel" "$label" "${targets[*]}"; kept=$((kept+1)); continue
   fi
+  del=-d; [ "$into" = dev ] || del=-D
   moved="$(last_moved "$wt" "$br")"
   if [ -z "$moved" ]; then printf 'keep:  %s (when it last moved is unreadable)\n' "$rel"; kept=$((kept+1)); continue; fi
   if [ "$moved" -gt "$recent" ]; then
@@ -74,12 +89,19 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
     continue
   fi
   if [ $execute -eq 0 ]; then
-    printf 'would: git worktree remove %s\n' "$rel"; [ -n "$br" ] && printf 'would: git branch -d %s\n' "$br"
+    printf 'would: git worktree remove %s\n' "$rel"; [ -n "$br" ] && printf 'would: git branch %s %s (in %s)\n' "$del" "$br" "$into"
     continue
   fi
   if ! git worktree remove "$wt"; then printf '  refused: %s (git said why above). Left alone.\n' "$rel"; failed=1; continue; fi
   printf 'removed: %s\n' "$rel"; removed=$((removed+1))
-  if [ -n "$br" ]; then git branch -d "$br" || { printf '  refused: branch %s. Left alone.\n' "$br"; failed=1; }; fi
+  if [ -n "$br" ]; then
+    # Re-check right before a forced delete: the target could have been reset since the first check.
+    if [ "$del" = -D ] && ! git merge-base --is-ancestor "refs/heads/$br" "refs/heads/$into"; then
+      printf '  refused: branch %s no longer in %s. Left alone.\n' "$br" "$into"; failed=1
+    else
+      git branch "$del" "$br" || { printf '  refused: branch %s. Left alone.\n' "$br"; failed=1; }
+    fi
+  fi
 done < <(git worktree list --porcelain | awk '
   function out() { if (w != "") print w "\037" b "\037" l; w = ""; b = ""; l = 0 }
   /^worktree /{out(); w = substr($0, 10)} /^branch /{b = substr($0, 19)} /^locked/{l = 1} END{out()}')
