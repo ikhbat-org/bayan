@@ -515,9 +515,11 @@ int main(void) {
 #ifndef _WIN32
     deadlock("deadlock-blocking", BYN_IO_BLOCKING);
     deadlock("deadlock-simulated", BYN_IO_SIMULATED);
+    deadlock("deadlock-evented", BYN_IO_EVENTED);
 #else
     printf("deadlock-blocking panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
     printf("deadlock-simulated panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
+    printf("deadlock-evented panic: fiber `first` (main.byn:12) waits on `receive`, which no running fiber can complete aborted:1\n");
 #endif
     if (!failed) printf("ok\n");
     return failed;
