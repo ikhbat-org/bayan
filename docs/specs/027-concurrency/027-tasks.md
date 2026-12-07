@@ -445,9 +445,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T121 Chunk reads (waits on Needs decision 2) — files: `src/semantics/builtins.byn`,
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
   and `Child` chunk reads binds and lowers; T122 passes — after: T116
+  (`ChildReader` and `Child` done in w3b; `Io.stdin` waits on Q1312)
 - [ ] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
   `tests/cases/run/child-combined-read.{byn,stdout}` (new) — covers: R10, R11 — done when: a stdin that sends one
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
+  (`child-combined-read` done in w3b; `stdin-read-message` waits on Q1312)
 
 ## Windows children (plan T13)
 - [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
