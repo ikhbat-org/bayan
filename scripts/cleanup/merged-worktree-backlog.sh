@@ -64,6 +64,8 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
   rel="${wt#"$repo"/}"; label="${br:-detached}"
   if [ ! -d "$wt" ]; then printf 'skip:  %s is gone (git worktree prune drops it)\n' "$rel"; continue; fi
   if [ "$locked" = 1 ]; then printf 'keep:  %s (locked)\n' "$rel"; kept=$((kept+1)); continue; fi
+  # main is an ancestor of dev, so a release checkout looks merged; it and its branch are never removed.
+  case "$br" in main|master) printf 'keep:  %s (%s is long-lived)\n' "$rel" "$br"; kept=$((kept+1)); continue ;; esac
   if [ -n "$br" ]; then tip="refs/heads/$br"
   elif ! tip="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"; then
     printf 'keep:  %s (HEAD unreadable)\n' "$rel"; kept=$((kept+1)); continue
