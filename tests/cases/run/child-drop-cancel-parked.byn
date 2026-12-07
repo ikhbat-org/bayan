@@ -1,0 +1,60 @@
+// Spec 027 review fix 2 (b), R10, plan Decision 4: a cancel that arrives while a fiber is parked in a `Child`'s drop
+// does not cut the drop short: the drop's wait runs shielded, so the child is still killed and reaped. `dropper`
+// sends the child's pid and returns, so its `Child` is dropped and it parks; `failer` wakes on the pid and fails,
+// which cancels the scope, `dropper` included, while it is parked.
+union error StopError {
+    stop(string pid)
+}
+
+void dropper(move Sender<string> pids) {
+    let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let pid = output.readLine(max: 32) catch {
+        print("read failed")
+        return
+    }
+    if pid is null { return }
+    let s: string = pid.trustUnchecked() because "the test's own child"
+    pids.send(s) catch {
+        print("send failed")
+        return
+    }
+    print("dropper: leaving without wait()")
+}
+
+void failer(move Receiver<string> pids) fails StopError {
+    let pid = pids.receive() ?? ""
+    print("failer: failing the scope")
+    fail .stop(pid)
+}
+
+void run() fails StopError {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn dropper(move tx)
+                spawn failer(move rx)
+            }
+    }
+}
+
+string probe(string pid) {
+    let result = Io.run("sh", args: ["-c", $"kill -0 {pid} 2>/dev/null && echo alive || echo gone"]) catch {
+        return "probe failed"
+    }
+    return result.stdout.trimmed()
+}
+
+void main() {
+    run() catch switch {
+        .stop(let pid) => {
+            print($"scope failed; the dropped child is {probe(pid)}")
+            return
+        },
+    }
+    print("not reached")
+}
