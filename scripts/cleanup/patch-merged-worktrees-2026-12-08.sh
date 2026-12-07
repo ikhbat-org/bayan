@@ -14,7 +14,9 @@
 #   saved first to DIR/<worktree name>.status and DIR/<worktree name>.patch: the working tree against HEAD, untracked
 #   files included and ignored ones not, built in a scratch index (the worktree's own index may be broken), then it goes
 #   with `git worktree remove --force`. Restore: `git apply DIR/<name>.patch` in a checkout of the pinned sha. A failed
-#   save keeps the pair; an existing DIR/<name>.patch is never overwritten. DIR is created only with -e.
+#   save keeps the pair; an existing DIR/<name>.patch is never overwritten. DIR is created only with -e. The save is
+#   refused (pair kept) when staged content differs again in the working tree, or when the worktree holds a nested
+#   repository (it would be saved as a bare gitlink): the patch could not hold either.
 # usage: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh [--execute|-e] [--delete-worktree-scratch]
 #          [--pinned FILE [--save-dirty DIR]]
 #   Dry run by default. Run from any checkout of the repo.
@@ -40,11 +42,22 @@ save_dirty() {
   local n p ix
   n=$(basename "$1"); p="$save/$n.patch"; ix="$save/.$n.index"
   [ ! -e "$p" ] || { printf 'save:  %s exists\n' "$p" >&2; return 1; }
-  git -C "$1" status --porcelain > "$save/$n.status" || return 1
+  local st; st=$(git -C "$1" status --porcelain) || return 1
+  # staged content that differs again in the working tree would be lost: the patch holds the working tree only.
+  if printf '%s\n' "$st" | grep -qE '^[MADRCTU][^ ]'; then
+    printf 'save:  %s has staged changes that differ from its working tree\n' "$1" >&2; return 1
+  fi
   rm -f "$ix"
   GIT_INDEX_FILE="$ix" git -C "$1" read-tree HEAD && GIT_INDEX_FILE="$ix" git -C "$1" add -A . \
-    && GIT_INDEX_FILE="$ix" git -C "$1" diff --cached --binary HEAD > "$p.part" && mv "$p.part" "$p" || { rm -f "$p.part" "$ix"; return 1; }
+    && GIT_INDEX_FILE="$ix" git -C "$1" diff --cached --raw HEAD > "$p.raw" || { rm -f "$p.raw" "$ix"; return 1; }
+  # a nested repository is recorded as a gitlink (mode 160000) without its files: refuse rather than lose them.
+  if grep -qE '^:[0-7]{6} 160000 ' "$p.raw"; then
+    rm -f "$p.raw" "$ix"; printf 'save:  %s holds a nested repository\n' "$1" >&2; return 1
+  fi
+  rm -f "$p.raw"
+  GIT_INDEX_FILE="$ix" git -C "$1" diff --cached --binary HEAD > "$p.part" && mv "$p.part" "$p" || { rm -f "$p.part" "$ix"; return 1; }
   rm -f "$ix"
+  printf '%s\n' "$st" > "$save/$n.status"
 }
 for up in dev feat/027-effects; do
   git rev-parse -q --verify "refs/heads/$up" >/dev/null || { printf 'refuse: branch %s not found.\n' "$up"; exit 1; }

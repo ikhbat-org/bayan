@@ -97,4 +97,17 @@ g worktree add -q --detach .worktrees/restore "$(git rev-parse chore/pin-f)"
 git -C .worktrees/restore apply "$r/saved/pin-e.patch" || fail "saved patch does not apply"
 [ "$(tail -1 .worktrees/restore/.gitignore)" = changed ] && [ "$(cat .worktrees/restore/new.txt)" = new ] || fail "patch lost a change"
 [ ! -e .worktrees/restore/tmp/s.txt ] || fail "ignored file in the patch"
+for b in pin-g pin-h; do
+  g switch -q -c "chore/$b" dev~1 && g switch -q dev && g worktree add -q ".worktrees/$b" "chore/$b"
+done
+echo staged >> .worktrees/pin-g/.gitignore; git -C .worktrees/pin-g add .gitignore; echo edited >> .worktrees/pin-g/.gitignore
+git init -q .worktrees/pin-h/nested && echo inner > .worktrees/pin-h/nested/f.txt
+git -C .worktrees/pin-h/nested add f.txt && git -C .worktrees/pin-h/nested -c user.name=t -c user.email=t@t commit -q -m i
+find .worktrees/pin-g .worktrees/pin-h -exec touch -h -t 202001010000 {} +
+printf 'chore/pin-g %s\nchore/pin-h %s\n' "$(git rev-parse chore/pin-g)" "$(git rev-parse chore/pin-h)" > dirty2.txt
+out="$(bash "$script" -e --pinned dirty2.txt --save-dirty saved 2>&1)"
+grep -q "staged changes that differ" <<<"$out" && [ -d .worktrees/pin-g ] && [ ! -e saved/pin-g.patch ] \
+  && [ ! -e saved/pin-g.status ] || fail "staged-then-edited worktree removed"
+grep -q "nested repository" <<<"$out" && [ -f .worktrees/pin-h/nested/f.txt ] && [ ! -e saved/pin-h.patch ] \
+  && [ ! -e saved/pin-h.patch.raw ] || fail "nested repository removed"
 cd "$root"; echo ok
