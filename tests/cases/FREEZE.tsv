@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1064
+cases	diag	1065
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	457
+cases	run	461
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14256,6 +14256,7 @@ file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
+file	3314143dcbb881d9784b5d1a40a08b5ce09536fc	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
@@ -27326,7 +27327,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3837bed42901565778b86179a5e6dcd5f3d746ba	tests/cases/emit/run-c.sha256
+file	17c23f0974db861a41f9cf28e1d941f17cdde219	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48829,9 +48830,12 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/channel-capacity-d
 file	09f3ae8763fac95f5107fe5e75c482fb8e21ce3c	tests/cases/run/channel-capacity-dynamic-trap.stderr
 file	e0d310b05ca7fca271fa851ad533e4bb9335d1b3	tests/cases/run/channel-capacity-dynamic-trap.stdout
 file	21e643ce3a960ea04034c6dd7115b061793c54cd	tests/cases/run/channel-closed.stdout
+file	5c1624862a2953547835412f6e8e44f7613140b8	tests/cases/run/channel-map-arena-reset.stdout
+file	8ff485e820c539827aba4897cb249ab7ba66f331	tests/cases/run/channel-map-from-child.stdout
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
 file	e68771f06d3ff06363ca9e3c07c988f06b0f7fbe	tests/cases/run/channel-streaming-bounded.stdout
 file	93d6a1a7e1d0cb36f59b9cbaec7dc6bdf9425cac	tests/cases/run/channel-three-senders.stdout
+file	4629e36e72b736adc9b0817f0585afb7137340b8	tests/cases/run/channel-union-payload.stdout
 file	ae336fce54b3d6f0bc93488894ee632c411157bc	tests/cases/run/child-unique-result.stdout
 file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.stdout
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
@@ -49246,6 +49250,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-ma
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	c1c96eca37c42e2cf6482c4029e87a526800d826	tests/cases/run/spawn-channel-send-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
+file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
