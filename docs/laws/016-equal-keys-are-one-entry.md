@@ -1,7 +1,7 @@
 ---
 id: L016
 title: Equal keys are one entry
-status: enacted
+status: retired
 release: 0.1.0
 sources: Q415
 kind: property
@@ -33,3 +33,6 @@ Mutations (`CEmitter`, restored after each run, `git diff` empty):
 Measured 2026-10-25 on macOS arm64: 61 tests under the L003|L016 filter, about 30 s.
 
 Proof 2026-11-19 (spec 019 T31b): the proof is the 26 exported cases cli/MapKeyLawTests/l016-* (seeds 1..12 and the padded keys, both modes), expected output from the v0.3.2 C# export, run by `goldenCli` in src/driver/goldenexport.byn (the L006–L016 comment block); `run/map-` stays in the check. Lost in the export: the standalone `-Wall -Werror` compile. Broke it by making the struct equality and key hash helpers skip the last field (src/emitter/cprint/helpers.byn): 8 of 26 failed, e.g. `l016-seed-12-debug`.
+
+## History
+retired 2026-12-07: merged into L003
