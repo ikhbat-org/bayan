@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	508
+cases	run	517
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27373,7 +27373,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	ec1bdf3e6c1dd4950847654f5d9f10681d3b5aee	tests/cases/emit/run-c.sha256
+file	b55e5c3a92d1edc97d9455eba68f9eb23ef60275	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49309,6 +49309,13 @@ file	859ebab98cc7fd3f88add56e683fd7f4b192fbfe	tests/cases/run/scope-cancel-and-t
 file	62cc6ffe0d2575beeb5109afacb499265b839fd5	tests/cases/run/scope-child-failed-canceled.stdout
 file	dc1941734ccfe2b9ee00d81acc57377dfc375c66	tests/cases/run/scope-collectall-error-set.stdout
 file	9f6a4404ed6ba49b9b97dc3fe228c5f9b714027e	tests/cases/run/scope-collectall.stdout
+file	d44608017d525b03f99db9102f5583b681f08b77	tests/cases/run/scope-early-break-fails.stdout
+file	d44608017d525b03f99db9102f5583b681f08b77	tests/cases/run/scope-early-continue-fails.stdout
+file	8d5be298b682e97436a8500e58974a8fcb5aa358	tests/cases/run/scope-early-return-defer-order.stdout
+file	d44608017d525b03f99db9102f5583b681f08b77	tests/cases/run/scope-early-return-fails.stdout
+file	86037740c0ed3cbfe8e3c6b8234edade2e1e5248	tests/cases/run/scope-early-return-handle-canceled.stdout
+file	d44608017d525b03f99db9102f5583b681f08b77	tests/cases/run/scope-early-return-nested-cancel.stdout
+file	98fdf44a1f11d247c694ad0bb14bab5a45126b99	tests/cases/run/scope-early-return-ok.stdout
 file	feb9089805f83d86d8c22223c78a6a9804562262	tests/cases/run/scope-failure-beats-timeout.stdout
 file	ef82ce5366c1024b802c1cc846990f60c3567d17	tests/cases/run/scope-first-failure.stdout
 file	444326d435c5d2ce23cb9e9b6b64c3cbb6b9046c	tests/cases/run/scope-join-inferred-fails.stdout
@@ -49318,7 +49325,8 @@ file	0c17565266ad2eb4f97fe94db4e022c47fa7f99a	tests/cases/run/scope-limit-dynami
 file	82cd598ed84ac33dd6bddda424396e7468e81e90	tests/cases/run/scope-limit-dynamic-trap.stdout
 file	8c1912ef0965b92f23e81b5192682e8fead6fd75	tests/cases/run/scope-limit.stdout
 file	d9e34ae7c71f2198286c90a72d57b99ebbee649a	tests/cases/run/scope-return-cancels.stdout
-file	4259d555df438f04e5559ab07578c68d2d365778	tests/cases/run/scope-return-drops-failure.stdout
+file	86037740c0ed3cbfe8e3c6b8234edade2e1e5248	tests/cases/run/scope-return-handle-fails.stdout
+file	fc44078477f1ee20203bdd03eab485690047bede	tests/cases/run/scope-return-keeps-failure.stdout
 file	748100d45689d3e6d8387fbed3c0518339d03e88	tests/cases/run/scope-task-dropped.stdout
 file	27fa4c55d265f5d74536e7b6f0ec5697ef1a9d88	tests/cases/run/scope-tasks-per-function.stdout
 file	e39fcb3705697b7083b255e730a87199a1d3541d	tests/cases/run/scope-timeout-and-until.stdout
