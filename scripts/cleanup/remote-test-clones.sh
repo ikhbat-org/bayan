@@ -97,7 +97,17 @@ busy() {
 }
 # true (and sets who) when another repo under the root lists a path in or under $1 in its objects/info/alternates
 borrowed() {
-  local a repo line t
+  local a g repo line t
+  # a repo whose objects/info cannot be searched hides its alternates from the glob below: count it as borrowing
+  for g in "$base"/*/.git; do
+    [ -d "$g" ] || continue
+    repo=${g%/.git}
+    [ "$repo" != "$1" ] || continue
+    if [ ! -x "$g" ] || { [ -d "$g/objects" ] && [ ! -x "$g/objects" ]; } ||
+      { [ -d "$g/objects/info" ] && [ ! -x "$g/objects/info" ]; }; then
+      who="${repo##*/} (objects/info unreadable)"; return 0
+    fi
+  done
   for a in "$base"/*/.git/objects/info/alternates; do
     [ -f "$a" ] || continue
     repo=${a%/.git/objects/info/alternates}
