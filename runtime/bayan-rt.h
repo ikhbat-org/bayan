@@ -1024,6 +1024,7 @@ struct byn_shield {
     bool grace; /* a `defer` shield: the limit is armed only once a cancel is held, with the full time */
     bool expired; /* the limit passed: the shield holds nothing more */
     bool outward; /* it expired holding a cancel, which went on outward */
+    struct byn_sched_state* sched; /* the scheduler current at its entry, which its limit is armed on: it outlives sh */
 };
 /* Enters sh in the running scheduled fiber (outside one it does nothing, and byn_shield_exit returns 0). An explicit
  * shield (grace false) arms its limit now, nanos <= 0 expiring at once; a `defer` shield (grace true) arms it when it
