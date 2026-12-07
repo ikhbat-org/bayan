@@ -340,6 +340,16 @@ ${parked}cache after 21 fibers 16
 ok
 "
 
+# fiber-l059.c (law L059, spec 027 R2): seeded random scope trees left by every exit form; after each exit every child
+# has ended and the live-child count is 0. Its per-form counts go to stderr.
+check fiber-l059 "ok
+"
+
+# fiber-l062.c (law L062, spec 027 R4): seeded random spawn and finish sequences under `limit: n` for several n; the
+# children alive never exceed n at a spawn entry, a spawn return or a child start. Its per-limit counts go to stderr.
+check fiber-l062 "ok
+"
+
 # fiber-task.c (spec 027 T56): byn_task joins in either order, a default-policy failure cancels the joiner and fails the
 # scope, a collected failure stays in its task, a join with a cancel pending returns at once.
 check fiber-task "order B-done@10 A-done@30 join-A:0@30 join-B:0@30 exit:0@30
@@ -410,6 +420,28 @@ close-one close-first second-sends got:11@20 second-drops null@30
 fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
 handoff-then-cancel race-recv:21 race-send:0
 destructor-drops-last-sender destructor-dropped:1
+ok
+"
+
+# fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
+# virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
+# converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
+# deadline firing inside a block, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
+# under Io.Simulated (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
+thread_fiber=
+[ $windows = 1 ] && thread_fiber=" still-a-fiber:0"
+check fiber-io "provide-thread c9-start c9-end p9 exit:0$thread_fiber
+blocking c1-start c1-end p1 c2-start c2-end p2 c3-start c3-end p3 exit:0
+blocking-deadline child-woke@30 parent@30 exit:77
+simulated start@0 t20 @20 t30 @30 t20 @40 t30 @60 t20 @60 t30 @90 exit:0
+provide block inner1 inner2 inner1-again inner2-again inner-exit:0 after-block outer-woke@5 outer-exit:0
+provide-blocking c7-start c7-end p7 exit:0
+spawn-into-outer block-end late-child-done after-block exit:0
+outer-deadline canceled @30 exit:77
+outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
+stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
+deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-simulated panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
 ok
 "
 
@@ -493,13 +525,29 @@ fi
 
 # stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
 # runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
-# fd 0's flags kept. Windows reads stdin blocking until T105.
-if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows stdin: T105)"
+# fd 0's flags kept. Windows: stdin-read-win.c.
+if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows: stdin-read-win.c)"
 else
     check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
 blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
 nonblock nb-block:[delayed] nb-sched:[async] nb-eagain:[retry]
 flags kept 1 nb-kept 1
+ok
+"
+fi
+
+# stdin-read-win.c (spec 027 T105): the Windows stdin reader thread: a line read parks while the thread reads and a
+# writer fiber runs, FIFO readers, a canceled waiter leaves the queue, a read canceled in flight consumes no stdin,
+# blocking reads right after a cancel go through the thread in order, the end for every later reader, exit while the
+# thread is alive, and a child inheriting stdin through Io.run while a fiber is parked on stdin.
+if [ $windows = 0 ]; then skip stdin-read-win.c "Windows only"
+else
+    check stdin-read-win "sched L:[one] L:[e] L:[four] C:0:[two/] D:0:[thre] Q:canceled order C D prompt:[prompt] parked:1
+cancel X:canceled unconsumed:5 Y:[late]
+blocking b1:[blk] some:0:[r] all:0:[esttail]
+end E1:null E2:null E3:0:[]
+exit exited
+f:child exited F:[after]
 ok
 "
 fi

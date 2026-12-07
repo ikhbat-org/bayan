@@ -285,3 +285,27 @@ void t76LowerShielded(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStm
     t3Label(ref l, at: span, for: shield.done)
     emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .shieldExit, slot: slot }))
 }
+
+// ── Spec 027 T95: `provide io:` ──────────────────────────────────────────────
+
+/// Lowers the statements of block `block` in the innermost `LScope`. The body of a `provide io:` (`Ctx.provideIo`)
+/// lowers its last `io:` value, enters a new scheduler of that kind (`ioEnter`) and leaves it as a cleanup of that
+/// scope, so every exit of the block runs it after the block's own cleanups; its leading `io:` statements are not
+/// lowered again.
+void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc {
+    var skip: i64 = 0
+    if c.provideIo.contains(block) {
+        skip = c.provideIo[block]
+        let statement = c.bBlocks[block].statements[skip - 1]
+        let span = semantics.nodeSpan(in c, for: statement)
+        let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i64(statement & 0xFFFFFFFF)].expr)
+        let slot = l.contextSlots
+        l.contextSlots += 1
+        emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value }))
+        l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot))
+    }
+    let statements = copyStmts(in c.bBlocks[block].statements)
+    for k in skip..statements.length {
+        lowerStatement(ref c, through: ref l, for: statements[k])
+    }
+}

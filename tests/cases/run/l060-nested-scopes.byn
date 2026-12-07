@@ -1,0 +1,141 @@
+// Law=L060: Cancellation is caught only by its own scope
+// Spec 027 R6, R6b, R5, R2: a cancel unwind passes through every inner scope, after that scope has joined its own
+// children, and through every `catch` on the way, until it reaches the outermost canceled scope's boundary, where it
+// ends. Each round nests a child's `scope` (plain or with its own `cancel:` source) inside the canceled one; the leaf
+// under the inner scope unwinds before the middle fiber does, and no line after the inner block or a `catch` prints.
+// The rounds cancel the outer scope by a source (with and without the inner source canceled too), by a first
+// failure, and by a `timeout:`; and one round cancels only the inner source, whose scope continues after its block.
+import std.time
+
+union error ReadError {
+    empty
+}
+
+union error StopError {
+    stop
+}
+
+i32 slowRead() fails ReadError {
+    Fiber.sleep(for: 2000ms)
+    fail ReadError.empty
+}
+
+void leaf(string name) {
+    defer { print($"{name} leaf: unwound") }
+    let n = slowRead() catch 0
+    print($"{name} leaf: caught {n}, must not print")
+}
+
+// A plain inner scope: the canceled scope is an enclosing one.
+void innerPlain(string name) fails ReadError {
+    scope {
+        spawn leaf(name)
+        let n = slowRead() catch switch {
+            ReadError e => -1,
+        }
+        print($"{name} inner body: caught {n}, must not print")
+    }
+    print($"{name}: after inner, must not print")
+}
+
+// An inner scope with its own source, canceled or not.
+void innerWithSource(string name, by move CancelSource src) fails ReadError {
+    scope(cancel: src) {
+        spawn leaf(name)
+        let n = slowRead() catch return
+        print($"{name} inner body: read {n}, must not print")
+    }
+    print($"{name}: after inner scope (canceled {src.isCanceled})")
+}
+
+void middle(string name, by move CancelSource inner, bool plain) {
+    defer { print($"{name} middle: unwound") }
+    if plain {
+        innerPlain(name) catch { print($"{name} middle: caught, must not print") }
+    } else {
+        innerWithSource(name, by: move inner) catch { print($"{name} middle: caught, must not print") }
+    }
+    print($"{name} middle: continued")
+}
+
+void cancelLater(move CancelSource src) {
+    Fiber.sleep(for: 10ms)
+    print("canceling")
+    src.cancel()
+}
+
+// Cancels the inner source, then the outer one, with no suspend point between, so both are pending together.
+void cancelBothLater(move CancelSource outer, by move CancelSource inner) {
+    Fiber.sleep(for: 10ms)
+    print("canceling both")
+    inner.cancel()
+    outer.cancel()
+}
+
+void failLater() fails StopError {
+    Fiber.sleep(for: 10ms)
+    print("failing")
+    fail StopError.stop
+}
+
+// The outer source is canceled; the inner scope is plain, or has a source that is canceled too.
+void bySource(string name, bool plain, bool both) {
+    let outer = CancelSource()
+    let inner = CancelSource()
+    scope(cancel: outer) {
+        spawn middle(name, by: inner.share(), plain: plain)
+        if both {
+            spawn cancelBothLater(outer.share(), by: inner.share())
+        } else {
+            spawn cancelLater(outer.share())
+        }
+        let n = slowRead() catch 0
+        print($"{name} outer body: caught {n}, must not print")
+    }
+    print($"{name}: after outer scope (canceled {outer.isCanceled})")
+}
+
+// Only the inner source is canceled: its scope continues after the block, the outer scope runs to its end.
+void innerOnly() {
+    let outer = CancelSource()
+    let inner = CancelSource()
+    scope(cancel: outer) {
+        spawn middle("inner-only", by: inner.share(), plain: false)
+        spawn cancelLater(inner.share())
+    }
+    print($"inner-only: after outer scope (canceled {outer.isCanceled})")
+}
+
+// A sibling's failure cancels the enclosing plain scope, which fails.
+void byFailure() fails StopError {
+    let inner = CancelSource()
+    scope {
+        spawn middle("failure", by: inner.share(), plain: false)
+        spawn failLater()
+        let n = slowRead() catch 0
+        print($"failure outer body: caught {n}, must not print")
+    }
+    print("failure: after outer scope, must not print")
+}
+
+// A deadline cancels the enclosing scope, which fails with DeadlineError.exceeded.
+void byDeadline() fails DeadlineError {
+    let inner = CancelSource()
+    scope(timeout: 10ms) {
+        spawn middle("deadline", by: inner.share(), plain: true)
+        let n = slowRead() catch 0
+        print($"deadline outer body: caught {n}, must not print")
+    }
+    print("deadline: after outer scope, must not print")
+}
+
+void main() {
+    bySource("plain", plain: true, both: false)
+    bySource("source", plain: false, both: false)
+    bySource("both", plain: false, both: true)
+    innerOnly()
+    byFailure() catch { print("failure: outer scope failed") }
+    byDeadline() catch switch {
+        .exceeded => print("deadline: outer scope exceeded"),
+    }
+}

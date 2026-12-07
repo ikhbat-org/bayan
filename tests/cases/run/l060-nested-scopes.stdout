@@ -1,0 +1,25 @@
+canceling
+plain leaf: unwound
+plain middle: unwound
+plain: after outer scope (canceled true)
+canceling
+source leaf: unwound
+source middle: unwound
+source: after outer scope (canceled true)
+canceling both
+both leaf: unwound
+both middle: unwound
+both: after outer scope (canceled true)
+canceling
+inner-only leaf: unwound
+inner-only: after inner scope (canceled true)
+inner-only middle: continued
+inner-only middle: unwound
+inner-only: after outer scope (canceled false)
+failing
+failure leaf: unwound
+failure middle: unwound
+failure: outer scope failed
+deadline leaf: unwound
+deadline middle: unwound
+deadline: outer scope exceeded

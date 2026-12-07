@@ -17,6 +17,9 @@ One entry per working session, added at the end of the session. Entries are kept
   - Drops: the emitter now drops these three handle types when a local, a `move` parameter or an owning `switch move` binding goes out of its block; `move`, `return` and `close()` clear the local. Other `unique` drops (§3.11) are still not emitted (handoff W2B-3).
   - Spec gap: `var (tx, rx) = Channel<T>.open(…)` (the spec's §13.6 example) does not parse; cases use `switch move` (W2B-2).
   - Tests: 12 new `run/` cases, all also clean under ASan (leak check off for the baseline `byn_args` leak); `run/` 454 passed, 3 pending; `diag/` 1064; runtime C 35 ok; test blocks `src/emitter` 567, `src/semantics` 453; a break test per task in the handoff's *Status*. Windows and macOS not run.
+- **2026-12-07 — 027 wave 1 D: T105 Windows stdin reader thread (ccc session, `feat/027-w1d-win-stdin-ccc`).**
+  - `runtime/bayan-rt.c` `_WIN32`: one stdin reader thread per process, started by the first suspending stdin read, does the blocking `ReadFile` on request (at most one 64 KiB chunk into its own buffer) and posts `BYN_LOOP_KEY_STDIN`; the worker moves the bytes into T104's read-ahead and wakes the parked reader. 0 bytes or `ERROR_BROKEN_PIPE` end stdin for every later read; other errors fail the waiting read; a read canceled in flight keeps its bytes for the next reader; the thread is never joined. Once it runs, every stdin read goes through it. `byn_loop_busy` and `byn_loop_dispatch` gain one line each.
+  - `runtime/tests/stdin-read-win.c` (Windows only), compile-checked with `zig cc -target x86_64-windows-gnu`, not run. Linux: `runtime/tests/run.sh` 34 ok, 16 skipped; `run/` 423 passed, 3 pending. Questions Q-D1–Q-D3 in the handoff. T105 not ticked (Windows run and T107 pending).
 
 - **2026-12-06 — 027 wave 1 C: T104, T162 (runtime), T163, T165 (stdin), T166, T167, T130 check (ccc session, `feat/027-w1c-runtime-ccc`).**
   - Stdin (T104): one process-wide read-ahead drained first by every stdin read, `readAll`/`readAllBytes`/`read(to:)` included; in a scheduled fiber readers take stdin in FIFO order (`BYN_PARK_STDIN`) and park on fd 0 through the poll loop; fd 0 never gets `O_NONBLOCK`; stdout flushed first. New `byn_io_stdin_read` and `byn_io_stdin_read_line`; the line logic is one helper shared with `ChildReader.readLine`. Driver `runtime/tests/stdin-read.c`. Windows still reads blocking in a fiber (T105).
@@ -893,3 +896,23 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T111: combined chunk read over both untaken streams; reader chunk and line reads (a line buffer of at most `max + 2` bytes, `lineTooLong` consuming `max` bytes, `invalidUtf8` consuming the line); stdin writes parking on back-pressure with SIGPIPE ignored around each `write(2)` only and `EPIPE` failing `closed`; wait closing an untaken stdin, a canceled wait dropping the child; drop = SIGKILL to group and pid, a shielded park of at most 1 s, then one stderr line naming the pid. `closed` and `lineTooLong` codes are the caller's (T1 numbers them). Under `Io.Blocking` the same calls block the thread. Windows reads/writes refuse with `unsupported` until T123. Driver `runtime/tests/child-io.c`.
 - T124: `byn_kill_all_children()` before both `abort()` sites. Driver `runtime/tests/child-abort.c`.
 - `runtime/tests/run.sh`: 28 ok, 0 failed, 15 skipped on Linux x86-64 (cloud session); ASan+UBSan same output; libc inventory ok (`memmove`, `posix_spawnattr_setsigdefault`, `posix_spawnattr_setsigmask`, `sigfillset`, `sigprocmask` added); stage-1 compiler built from the branch passes the 25 `run/io-run*`, `run/io-stdin*` and `run/script-run-moved-panic` cases. Windows code is unverified (no zig or mingw here); breaks and open points are in `docs/handoffs/2026-12-04-ccc-027-t110-runtime.md`. `BYN_RUNTIME_VERSION` not bumped.
+
+## 2026-12-07 — 027 law proofs L059, L060, L062, L063 (ccc)
+
+- L063 (guard): `diag/l063-sibling-borrows-rejected` has 22 rows: the parent or a sibling uses a local a child holds by `ref` (BYN3220, BYN3004, BYN3006), or mutates or moves one a child reads (BYN3004, BYN3006). `diag/l063-sibling-borrows-accepted` has none: read-while-read, distinct locals, and a use after `join()` or after the scope. Mutation: `region2.byn:2161` `borrow.exclusive` negated; both cases failed.
+- L059 (invariant): `runtime/tests/fiber-l059.c` runs 400 seeds of nested random scopes, each left by one of nine exit forms. After every exit all spawned children have ended, `live == 0`, and the child list is empty. Mutation: `byn_scope_exit` skips the wait on an early exit; the driver failed at seed 1.
+- L062 (invariant): `runtime/tests/fiber-l062.c` runs random spawns, tasks, failures and nested scopes under `limit:` 1, 2, 3, 5 and 8. It checks both its own alive count and `live` against n at every spawn entry, spawn return and child start. Mutation: `live >= limit` became `>`; the driver failed at seed 1.
+- L060 (property): `run/l060-catch-forms` covers every catch form; `run/l060-nested-scopes` covers inner scopes under a source cancel, both sources, an inner-only cancel, a first failure and a deadline. Mutation: the cancel point after a failing call (`lowerexpr.byn:1454`) removed; both cases failed at line 2.
+- `runtime/tests/run.sh`: 38 ok, 0 failed, 15 skipped (Linux). Selectors run: `diag/l063-`, `run/l060-`, `run/scope-limit`. Open points: a stale `bootstrap/` makes `bootstrap-check.sh` fail on this branch, and L060's counterexample does not compile (handoff *Questions*).
+
+## 2026-12-07 — 027 wave 3 A: `Io.Blocking`, `Io.Simulated`, `#:io`, `provide io:` (ccc)
+
+- T93, T95 runtime: `byn_sched_state` per scheduler (nested `provide io:` swaps it), `byn_sched_run_io(kind)`, Blocking
+  inline spawn and at-once deadlock panic, Simulated virtual clock (also `Uptime.now()`) and all-parked panic, the
+  D7 text naming fiber, spawn site and operation. Driver `runtime/tests/fiber-io.c`.
+- T98, T102: `#:io blocking` chooses Blocking; test blocks of a fiber program run under Simulated; `Io` values lower to
+  their kind, a run-time `workers:` other than 1 traps; `provide io:` lowers through `Ctx.provideIo` with an `exitIo`
+  cleanup; spawns, main and test fibers are named for the panic.
+- T94, T99–T101 cases; `run-c.sha256` 9 new and 55 changed fiber lines; one `Synth_MatchesCSharp` row (Io's C type).
+- Linux: `run/` 476 + 3 pending, `diag/` 1065, `emit-c/` 7797, emitter/semantics blocks 567/453, runtime 37 ok.
+  Questions W3A-1…9 in `docs/handoffs/2026-12-07-ccc-027-w3a-io-impls.md`. Not run: Windows, macOS, full suites.

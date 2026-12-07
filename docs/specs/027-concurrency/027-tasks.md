@@ -351,35 +351,37 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   after: T31
 
 ## `Io` implementations (plan T10)
-- [ ] T93 `Io.Blocking` — files: `runtime/bayan-rt.c` — covers: R5, R8, R12, D7 — done when: `spawn` runs inline; a
+- [x] T93 `Io.Blocking` — files: `runtime/bayan-rt.c` — covers: R5, R8, R12, D7 — done when: `spawn` runs inline; a
   fiber wait no running fiber can complete panics with the plan's text; deadlines bound every OS wait; T94 passes —
   after: T86
-- [ ] T94 Blocking cases — files: `tests/cases/run/blocking-deadlock-panic.{byn,stdout,stderr,exitcode}` (new),
+- [x] T94 Blocking cases — files: `tests/cases/run/blocking-deadlock-panic.{byn,stdout,stderr,exitcode}` (new),
   `tests/cases/run/blocking-sleep.{byn,stdout}` (new) — covers: R12 — done when: the panic names the first fiber and
   its `receive` — after: T93, T98
-- [ ] T95 `Io.Simulated` and nested `provide io:` — files: `runtime/bayan-rt.c` — covers: R12b — done when: a
+- [x] T95 `Io.Simulated` and nested `provide io:` — files: `runtime/bayan-rt.c` — covers: R12b — done when: a
   deterministic scheduler on a virtual clock behind the clock hook; all parked with no timer panics with the Blocking
   text; `provide io: X { }` runs its block on a new scheduler and resumes the outer one after it; Windows converts the
-  thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93
+  thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93 — status: POSIX done; the Windows half
+  (thread conversion) is compiled and run on no Windows host yet: wlt1 runs `bash runtime/tests/run.sh` (its
+  `fiber-io.c` line `provide-thread … still-a-fiber:0`) and `run/simulated-provide-nested.test`
 - [x] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
   `tests/cases/diag/provide-unknown-handler.{byn,diag}` (new) — covers: R12b — done when: `provide io:` takes an `Io`
   value; BYN6007's message lists `io` — after: T31
 - [x] T97 BYN6007 message and page — files: `src/semantics/codes.byn` (`.unknownHandler`),
   `docs/diagnostics/BYN6007.md` — covers: R12b, R14 — done when: both name `io`; case `diag/provide-unknown-handler`
   (T96) — lands with: T96
-- [ ] T98 `#:io` choice and the test runner's `Io.Simulated` — files: `src/emitter/cprint/program.byn`,
+- [x] T98 `#:io` choice and the test runner's `Io.Simulated` — files: `src/emitter/cprint/program.byn`,
   `tests/cases/run/io-blocking-directive.{byn,stdout}` (new) — covers: R12, R12b — done when: `#:io blocking` selects
   `Io.Blocking`; `test` blocks run under `Io.Simulated` — after: T19, T95, T96
-- [ ] T99 Simulated interleaving and time — files: `tests/cases/run/simulated-interleave.test.{byn,stdout}` (new,
+- [x] T99 Simulated interleaving and time — files: `tests/cases/run/simulated-interleave.test.{byn,stdout}` (new,
   named here), `tests/cases/run/simulated-virtual-time.test.{byn,stdout}` (new, named here) — covers: R12b, R5, R8 —
   done when: output is the same on every run; `Fiber.sleep` and deadlines use virtual time — after: T98
-- [ ] T100 Simulated `until:` and all-parked — files: `tests/cases/run/simulated-until.test.{byn,stdout}` (new, named
+- [x] T100 Simulated `until:` and all-parked — files: `tests/cases/run/simulated-until.test.{byn,stdout}` (new, named
   here), `tests/cases/run/simulated-all-parked.test.{byn,stdout}` (new, named here) — covers: R12b, R5 — done when:
   `Uptime.now()` and `scope(until:)` share the virtual clock; all fibers parked panics — after: T98
-- [ ] T101 Nested `provide io:` — files: `tests/cases/run/simulated-provide-nested.test.{byn,stdout}` (new, named
+- [x] T101 Nested `provide io:` — files: `tests/cases/run/simulated-provide-nested.test.{byn,stdout}` (new, named
   here) — covers: R12b — done when: `provide io: Io.Evented(workers: 1)` nested in a test resumes the outer scheduler
   after its block — after: T98
-- [ ] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
+- [x] T102 BYN6013 — files: `src/semantics/effects.byn`, `tests/cases/diag/io-evented-workers.{byn,diag}` (new) —
   covers: R12 — done when: a constant `workers:` other than 1 reports BYN6013; another value traps — after: T42
   (BYN6013 done; run-time trap waits for the emitter)
 - [x] T103 Register BYN6013 — files: `src/semantics/codes.byn`, `docs/diagnostics/BYN6013.md` (new) — covers: R12,
@@ -601,6 +603,14 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `runtime/tests/` case with a child that ignores SIGINT checks the lines; the book and R10 say so (owner, 2026-12-06,
   example: ffmpeg left running after Ctrl-C) — after: T166
 
+## 2026-12-07 decisions
+- [ ] T168 `Io.Evented` reports a deadlock — files: `runtime/bayan-rt.c` (the Evented event loop), a new
+  `tests/cases/run/evented-deadlock-panic.{byn,stdout,stderr,exitcode}` — covers: R12, D7 — done when: under
+  `Io.Evented(workers: 1)`, when no fiber is runnable, no timer is pending, no stdin or child wait is registered and a
+  fiber is still parked, the program panics with the deadlock text Blocking and Simulated print (naming the oldest
+  fiber parked on a channel or stdin's turn, else the oldest parked) instead of ending quietly; the case above shows
+  it (owner, 2026-12-07, D1 "crash"; review finding W3A-9) — after: T95
+
 ## Coverage
 | R# | Tasks |
 |---|---|
@@ -617,7 +627,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | R9 | T3, T4, T5, T6, T31, T32, T33, T34, T39, T85, T86, T87, T88, T89, T90, T91, T92 |
 | R10 | T3, T4, T5, T6, T27, T28, T31, T32, T33, T41, T110, T111, T112, T113, T114, T115, T116, T117, T118, T119, T120, T121, T122, T123, T124, T125, T135, T136, T140, T148, T149, T166, T167 |
 | R11 | T3, T4, T5, T27, T28, T31, T104, T105, T106, T107, T108, T109, T121, T122, T134, T162, T163, T164, T165 |
-| R12 | T3, T4, T5, T6, T7, T17, T19, T20, T21, T22, T23, T26, T31, T54, T93, T94, T98, T102, T103, T137 |
+| R12 | T3, T4, T5, T6, T7, T17, T19, T20, T21, T22, T23, T26, T31, T54, T93, T94, T98, T102, T103, T137, T168 |
 | R12b | T3, T4, T95, T96, T97, T98, T99, T100, T101, T120 |
 | R12c | T3, T4, T24, T124, T125 |
 | R13 | T3, T30, T54, T130, T140 |
@@ -636,7 +646,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 | D4 | T3, T5, T31, T33, T110, T112 |
 | D5 | T3, T4, T31, T33, T85 |
 | D6 | T3, T5, T10, T12, T13, T15, T16 |
-| D7 | T3, T6, T93 |
+| D7 | T3, T6, T93, T168 |
 | D8 | T3, T5, T31, T86 |
 | P1 | T134, T138 |
 | P2 | T135 |
