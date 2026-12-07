@@ -724,6 +724,43 @@ uint32_t byn_sched_yield(void);
 uint32_t byn_sched_sleep(int64_t nanos);
 /* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
 void byn_sched_run(void);
+/* The `Io` implementations (spec 027 §13.1): `Io.Evented(workers: 1)`, `Io.Blocking`, `Io.Simulated`. */
+#define BYN_IO_EVENTED 0
+#define BYN_IO_BLOCKING 1
+#define BYN_IO_SIMULATED 2
+/* byn_sched_run as `Io` kind:
+ * - BYN_IO_EVENTED is byn_sched_run.
+ * - BYN_IO_BLOCKING (R12): byn_scope_spawn runs the child inline to its end before the parent continues;
+ *   byn_sched_yield does nothing; a wait on another fiber (a channel, `join`, the `limit:` cap, a scope's end, another
+ *   stdin reader) panics at once with the deadlock text below; a sleep or an OS wait blocks the thread, bounded by the
+ *   armed deadlines, which fire and cancel as under Io.Evented.
+ * - BYN_IO_SIMULATED (R12b): the clock hook is a virtual clock starting at 0, which a wait moves to the earliest wake
+ *   at once (byn_uptime_now reads it too), and the event loop is not polled while fibers are ready. When no fiber is
+ *   runnable and no timer is pending while a fiber is still parked, it panics with the deadlock text, naming the oldest
+ *   fiber parked on a channel or stdin's turn, else the oldest parked.
+ * The deadlock text: `fiber `{name}` ({file}:{line}) waits on `{operation}`, which no running fiber can complete`, with
+ * the name and location of byn_sched_site; the operation is `receive`, `send`, `join`, `limit:`, `scope` or `Io.stdin`. */
+void byn_sched_run_io(int kind);
+/* Whether the running scheduler is Io.Simulated. */
+bool byn_sched_simulated(void);
+/* Names f and its source location for the deadlock panic (spec 027 D7); the strings must outlive f. */
+void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line);
+/* `provide io: X { … }` (R12b): byn_io_provide_enter makes a new scheduler of kind X current on this thread; the running
+ * fiber (or the thread) becomes its fiber and runs the block, and the scheduler's loop runs on a fiber of its own
+ * whenever the block's fibers park. The outer scheduler's fibers, timers and clock wait meanwhile: a fiber of it woken
+ * during the block is made ready on its own queue. byn_io_provide_exit, on every exit of the block, after every fiber
+ * the block started has ended, frees that scheduler and makes the outer one current again. On Windows the thread is
+ * converted to a fiber only when IsThreadAFiber() is false, and back at the exit only if it was converted. The frame
+ * lives in the caller's frame from enter to exit. */
+typedef struct byn_io_frame {
+    struct byn_sched_state* outer;
+    struct byn_sched_state* state;
+    byn_fiber* entering;
+    struct byn_sched_state* entering_sched;
+    bool converted;
+} byn_io_frame;
+void byn_io_provide_enter(byn_io_frame* fr, int kind);
+void byn_io_provide_exit(byn_io_frame* fr);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
  * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
@@ -870,6 +907,7 @@ typedef struct byn_timer {
     byn_fiber* fiber; /* the sleeper, or NULL for a deadline */
     byn_scope* scope; /* the scope whose deadline this is */
     byn_shield* shield; /* or the shield whose time limit this is (T76), else NULL */
+    struct byn_sched_state* heap; /* the scheduler whose heap it was pushed on (`provide io:` nests schedulers, T95) */
 } byn_timer;
 /* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
 typedef uint32_t byn_scope_fn(void* arg, void** payload);
@@ -892,6 +930,9 @@ struct byn_scope {
     byn_cancel_cell* cell; /* the attached CancelSource's cell (T80), or NULL */
     byn_scope* cell_prev; /* the cell's other attached scopes */
     byn_scope* cell_next;
+    const char* site_name; /* the next spawn's name and location for the deadlock panic (byn_scope_site), else NULL */
+    const char* site_file;
+    int site_line;
 };
 /* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
 void byn_scope_open(byn_scope* s, int64_t limit);
@@ -899,6 +940,8 @@ void byn_scope_open(byn_scope* s, int64_t limit);
  * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
  * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
 uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* Names the next child spawned into s, and its source location, for the deadlock panic (spec 027 D7). */
+void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
 /* Requests cancel of s: its owner and every unfinished child, with s as target. */
 void byn_scope_cancel(byn_scope* s);
 /* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */

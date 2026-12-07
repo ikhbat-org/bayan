@@ -41,7 +41,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             switch semantics.builtinKindOf(i) {
                 case .arena: return "byn_arena*"
                 case .strBuf: return "byn_writer"
-                case .ioStream or .ioInput: return "int32_t"
+                // Spec 027 §13.1: an `Io` is its runtime kind, `BYN_IO_EVENTED`, `BYN_IO_BLOCKING` or `BYN_IO_SIMULATED`.
+                case .ioStream or .ioInput or .io: return "int32_t"
                 case .processResult: return "byn_process"
                 case .panic: return "byn_panic_info"
                 case .formatSpec: return "byn_format_spec"

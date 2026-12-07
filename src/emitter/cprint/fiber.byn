@@ -73,6 +73,12 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             let text = call(ref cc, for: ref f, from: ref c, through: t, at: n.call, to: null)
             let arguments = text[callee.length + 1..text.length - 1]
             let rest = arguments.length > 0 ? $", {arguments}" : ""
+            // Spec 027 D7: the child's name and the spawn's location, for the deadlock panic.
+            line(
+                ref sb,
+                by: in f,
+                for: $"byn_scope_site(&{scope}, {cString(c.functions[fn].name)}, {loc(in c, by: in f, at: n.span)});",
+            )
             if n.task == -1 {
                 let launcher = t56SpawnHelpers(ref cc, from: ref c, for: fn)
                 line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{rest});")
@@ -102,6 +108,13 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
         case .shieldExit:
             line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
+        case .ioEnter:
+            // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`.
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+            line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
+            line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{n.slot}, {value});")
+        case .ioExit:
+            line(ref sb, by: in f, for: $"byn_io_provide_exit(&byn_io{n.slot});")
         default: panic("cannot emit this LFiber as a statement")
     }
 }

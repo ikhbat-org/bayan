@@ -1,0 +1,1 @@
+panic: fiber `first` (blocking-deadlock-panic.byn:21) waits on `receive`, which no running fiber can complete

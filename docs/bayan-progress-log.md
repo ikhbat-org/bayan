@@ -904,3 +904,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - L062 (invariant): `runtime/tests/fiber-l062.c` runs random spawns, tasks, failures and nested scopes under `limit:` 1, 2, 3, 5 and 8. It checks both its own alive count and `live` against n at every spawn entry, spawn return and child start. Mutation: `live >= limit` became `>`; the driver failed at seed 1.
 - L060 (property): `run/l060-catch-forms` covers every catch form; `run/l060-nested-scopes` covers inner scopes under a source cancel, both sources, an inner-only cancel, a first failure and a deadline. Mutation: the cancel point after a failing call (`lowerexpr.byn:1454`) removed; both cases failed at line 2.
 - `runtime/tests/run.sh`: 38 ok, 0 failed, 15 skipped (Linux). Selectors run: `diag/l063-`, `run/l060-`, `run/scope-limit`. Open points: a stale `bootstrap/` makes `bootstrap-check.sh` fail on this branch, and L060's counterexample does not compile (handoff *Questions*).
+
+## 2026-12-07 — 027 wave 3 A: `Io.Blocking`, `Io.Simulated`, `#:io`, `provide io:` (ccc)
+
+- T93, T95 runtime: `byn_sched_state` per scheduler (nested `provide io:` swaps it), `byn_sched_run_io(kind)`, Blocking
+  inline spawn and at-once deadlock panic, Simulated virtual clock (also `Uptime.now()`) and all-parked panic, the
+  D7 text naming fiber, spawn site and operation. Driver `runtime/tests/fiber-io.c`.
+- T98, T102: `#:io blocking` chooses Blocking; test blocks of a fiber program run under Simulated; `Io` values lower to
+  their kind, a run-time `workers:` other than 1 traps; `provide io:` lowers through `Ctx.provideIo` with an `exitIo`
+  cleanup; spawns, main and test fibers are named for the panic.
+- T94, T99–T101 cases; `run-c.sha256` 9 new and 55 changed fiber lines; one `Synth_MatchesCSharp` row (Io's C type).
+- Linux: `run/` 476 + 3 pending, `diag/` 1065, `emit-c/` 7797, emitter/semantics blocks 567/453, runtime 37 ok.
+  Questions W3A-1…9 in `docs/handoffs/2026-12-07-ccc-027-w3a-io-impls.md`. Not run: Windows, macOS, full suites.

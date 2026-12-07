@@ -1,0 +1,37 @@
+#:io blocking
+// Spec 027 R5, R8, R12 (T94): under `Io.Blocking` `Fiber.sleep` blocks the thread and each spawned sleeper runs
+// inline, so the longer first one still wakes first and the sleeps add up; a deadline bounds the wait, so a child
+// sleeping past `scope(timeout:)` wakes at the deadline, unwinds through its `defer canceling` and the scope fails
+// `DeadlineError.exceeded` well before the 1 s sleep would end.
+import std.time
+
+void sleeper(string name, for Duration d) {
+    defer canceling { print($"{name}: canceled") }
+    Fiber.sleep(for: d)
+    print($"{name} woke")
+}
+
+void run() fails DeadlineError {
+    scope(timeout: 50ms) {
+        spawn sleeper("late", for: 1000ms)
+        Fiber.sleep(for: 1000ms)
+        print("run: not reached")
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    scope {
+        spawn sleeper("long", for: 30ms)
+        spawn sleeper("short", for: 20ms)
+        print("main: both woke")
+    }
+    let slept = Uptime.now() - start
+    print($"main: at least 50 ms {slept >= 50ms}, under 500 ms {slept < 500ms}")
+    let again = Uptime.now()
+    run() catch switch {
+        .exceeded => print("main: deadline exceeded"),
+    }
+    let bounded = Uptime.now() - again
+    print($"main: at least 50 ms {bounded >= 50ms}, under 500 ms {bounded < 500ms}")
+}
