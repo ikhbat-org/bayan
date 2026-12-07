@@ -237,3 +237,20 @@ L004/L011/L014 name `bootstrap-check.sh` as their proof; L018's child-in-parent 
 | LW8 | L025/L046/L047 test with `HEAD` not `dev`'s pinned bayan | change default | keep `dev` pinned (decision T2: a broken compiler cannot disable its own gate); set `PINNED_BAYAN_REF=HEAD` only when gating a long-lived branch like `feat/027-effects` |
 
 Statements are yours: rewording, retiring and merging are owner edits; I draft them on a branch once you pick.
+
+### LAWS: applied (owner 12-07: "reword and retire the ones necessary and then have Neon double check")
+
+Merged to dev at 6ba78823d6 (`docs/laws-register-1207`). Register now: 37 enacted, 3 proposed, static check holds.
+
+- Retired (17), each folded into the law named in its file or covered by CI goldens: L001 L016 L017 L020 L022 L024
+  L026 L041 L042 L044 L048 L050 L053 L056 L067 L068 L071.
+- Reworded to carry the merged families: L003 (+L016), L040 (+41, 42), L049 (+50), L054 (+53), L055 (+56), L066
+  (+67, 68), L070 (+71). LW1 paths fixed on 17 laws. LW4 kept separate, LW8 kept `dev` pinned, per my picks above.
+- Neon re-check: 3 fixes asked (L070 scope, L074 StrBuf example, L074 codes), all applied.
+- The merged laws' `check:` lines all pass on wp1 at 60b50347b1: L003 154 s, L040 29 s, L049 186 s, L054 1 s,
+  L055 14 s, L066 147 s, L070 36 s. BAYAN_LAWS_LEFT ids L043 L004 L011 L014 are enacted.
+- **Your action:** read and enact (`status: enacted`) or edit L073 effect soundness, L074 borrow and mutability
+  soundness, L075 bounded input nesting (`docs/laws/073-075`). L075 has no depth cap in the code yet; enacting it
+  makes it an open law until the cap lands.
+- Left as todo lines: LW5 weak proofs, LW7 runtime split, L004/L014 dedicated proofs, the stale L001/L017 comment
+  in laws-nightly.yml.
