@@ -1,0 +1,23 @@
+// Spec 027 T106, plan Decision 7 (W3A-4): under `Io.Simulated` the suspending `Io.stdin.readLine(max:)` fails
+// `IoError.unsupported` at once and reads nothing, from the test's own fiber and from a spawned one. (A test block
+// runs under `Io.Simulated` only in a program that runs fibers, W3A-5: the `spawn` makes this one do so.)
+void reader(string name) {
+    let line = Io.stdin.readLine(max: 16) catch switch {
+        .unsupported => {
+            print($"{name}: unsupported")
+            return
+        },
+        _ => {
+            print($"{name}: another error")
+            return
+        },
+    }
+    print(line is null ? $"{name}: null" : $"{name}: a line")
+}
+
+test "readLine under Io.Simulated" {
+    scope {
+        spawn reader("spawned")
+    }
+    reader("test")
+}
