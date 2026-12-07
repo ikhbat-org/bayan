@@ -1,0 +1,9 @@
+canceling
+body: unwound
+some: unwound
+return: unwound
+switch: unwound
+value: unwound
+block: unwound
+send: unwound
+after scope: canceled true

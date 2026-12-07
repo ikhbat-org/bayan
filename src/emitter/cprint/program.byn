@@ -245,16 +245,35 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     if cc.symbols {
         sb.append("    byn_sym_init(byn_symtab, (uint32_t)(sizeof byn_symtab / sizeof byn_symtab[0]));\n")
     }
+    var testFiber = StrBuf()
     if program.tests.length > 0 {
-        sb.append("    if (argc == 3 && strcmp(argv[1], \"--test\") == 0) {\n        switch (atoi(argv[2])) {\n")
+        sb.append("    if (argc == 3 && strcmp(argv[1], \"--test\") == 0) {\n")
+        var cases = StrBuf()
+        var sites = StrBuf()
         for i in 0..program.tests.length {
             let fn = program.testFunctions[i].symbol
             // coverage-exempt: Q787
-            sb.append(
+            cases.append(
                 $"        case {i}: {c.functions[fn].hasFails ? "err = " : ""}{functionName(ref cc, from: ref c, for: fn)}(); break;\n",
             )
+            let title = c.tests[program.tests[i]].title
+            let span = c.tests[program.tests[i]].span
+            sites.append($"        case {i}: byn_sched_site(f, {t95Site(ref cc, from: ref c, for: fn, as: title, at: span)}); break;\n")
         }
-        sb.append("        default: return 2;\n        }\n")
+        if cc.runsFibers {
+            // Spec 027 R12, R12b (T98): a program that suspends runs each test as the one fiber of `Io.Simulated`.
+            let errType = errorCType(ref cc, from: ref c)
+            testFiber.append($"static int bynh_test_index;\nstatic {errType} bynh_test_err;\n\n")
+            testFiber.append($"static void bynh_test_fiber(void* p) {{\n    (void)p;\n    {errType} err = {{0}};\n")
+            testFiber.append($"    switch (bynh_test_index) {{\n{cases.finish()}    }}\n    bynh_test_err = err;\n}}\n\n")
+            sb.append("        bynh_test_index = atoi(argv[2]);\n")
+            sb.append($"        if (bynh_test_index < 0 || bynh_test_index >= {program.tests.length}) return 2;\n")
+            sb.append("        byn_fiber* f = byn_sched_spawn(bynh_test_fiber, NULL);\n        switch (bynh_test_index) {\n")
+            sb.append($"{sites.finish()}        }}\n")
+            sb.append("        byn_sched_run_io(BYN_IO_SIMULATED);\n        err = bynh_test_err;\n")
+        } else {
+            sb.append($"        switch (atoi(argv[2])) {{\n{cases.finish()}        default: return 2;\n        }}\n")
+        }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
         sb.append("        byn_stdout_flush();\n        return 0;\n    }\n")
     } else {
@@ -300,17 +319,37 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             fiber.append($"    {errType} err = {{0}};\n    int32_t code = 0;\n    (void)argc;\n    (void)byn_argv;\n")
             fiber.append($"    {stmt}\n    bynh_main_err = err;\n    bynh_main_code = code;\n}}\n\n")
             sb.append("    bynh_main_argc = argc;\n    bynh_main_argv = byn_argv;\n")
-            sb.append("    byn_sched_spawn(bynh_main_fiber, NULL);\n    byn_sched_run();\n    err = bynh_main_err;\n")
+            // Spec 027 R12 (T98): `#:io blocking` in the entry file chooses `Io.Blocking`.
+            let file = c.functions[main].file
+            let blocking = file != -1 && c.files[file].unit.ioMode is .blocking
+            let mainSpan = c.functions[main].nameSpan
+            sb.append($"    byn_sched_site(byn_sched_spawn(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
+            sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
             }
-            return $"{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+            return $"{testFiber.finish()}{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
         }
         sb.append($"    {stmt}\n")
     } else {
         sb.append("    (void)argc;\n")
     }
-    return $"{sb.finish()}{t6MainExit(exit)}"
+    return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+}
+
+/// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
+string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span) uses alloc {
+    let file = c.functions[fn].file
+    var line: i64 = 0
+    if file != -1 {
+        let at = span.start
+        for start in lineStartsOf(in c, for: file) {
+            if start <= at {
+                line += 1
+            }
+        }
+    }
+    return $"{cString(name)}, {fileName(ref cc, from: ref c, for: fn)}, {line}"
 }
 
 /// The end of `main`: report a failure, else flush and return `exit` (C text).

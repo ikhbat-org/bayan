@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1065
+cases	diag	1067
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7797
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	470
+cases	run	483
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14552,6 +14552,8 @@ file	8d3eade33c8028d8677cd64ad09a2b2d83143733	tests/cases/diag/jump-out-of-defer
 file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop.diag
 file	afdafecbc9d23b08d8e7d58964f73809dd00971a	tests/cases/diag/l052-bare-literal-positions.diag
 file	a974e6e5e5f23fa263d3a5236a673ca5a26f22ee	tests/cases/diag/l057-uptime-no-clock.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/l063-sibling-borrows-accepted.diag
+file	8a39c09b7bca84534f729499a2fb1f16dfcd3e0c	tests/cases/diag/l063-sibling-borrows-rejected.diag
 file	0a9569b8bbd97316c42865e53901d274323b9fc0	tests/cases/diag/label-not-on-loop.diag
 file	29edb746a191bd84ddb33f1ca0bc1aceb654b068	tests/cases/diag/lambda-arity.diag
 file	da180f6f91b392d909256e9b7974abecc4b79fc2	tests/cases/diag/lambda-break-outside-loop.diag
@@ -25823,7 +25825,7 @@ file	ff4936f9bd9a93158ca51327fbf03b163e6152b9	tests/cases/emit-c/SelfhostEmitter
 file	007f25582dbc4d697ddaae152ae466ad5cb9580f	tests/cases/emit-c/SelfhostEmitterT2Tests/Helper_RegistersOnceLikeCSharp/expected.sections
 file	0eb505dbeb32ef6874e2f99ba297c24865779d5e	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_ProgramShapeMatchesCSharp/expected.sections
 file	5dda456277678b2e9600859c811ffb2b6bda8197	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_WithWarningsLowersLikeCSharp/expected.sections
-file	58723e7223f216e244ed1a3c846b7fc578791144	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
+file	3560d116c9707a55495b6a807de426e17b6bd7b1	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
 file	2b5995962b7eb2bff846e6cad3238f20ec7509d5	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-10/expected.sections
 file	fc714bfe629bc90f24d7dcd9aa4dc2c0b9bbaad8	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-2/expected.sections
 file	25b195376fb8c0a17521dc3f119d854ae049df69	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-3/expected.sections
@@ -27327,7 +27329,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3d2fb18b946ae5470067428a98eb3e1d9fdda5f3	tests/cases/emit/run-c.sha256
+file	a1e44313799b9eb199cd5937f811f38c5abfbfeb	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48806,6 +48808,10 @@ file	b0aad4deb5bb3fb6b422e222ec14bf5e4b99babe	tests/cases/run/assert-values-type
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-values.exitcode
 file	084a35e72de73b2ebfff4c0ac62621f4b54bebb7	tests/cases/run/assert-values.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-values.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-panic.exitcode
+file	607c69d7fdc09446f8ac89fe1494c96d09c7cd78	tests/cases/run/blocking-deadlock-panic.stderr
+file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout
+file	110ba266efa4a38d08dcc3e540d5a9d0242aede3	tests/cases/run/blocking-sleep.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
@@ -48983,9 +48989,13 @@ file	7ae02cf39508eb6875647d795ca4f5aa766431ad	tests/cases/run/interface-direct-c
 file	2bd0443bd7e0e74c567e262f6389e38c2ba8cae5	tests/cases/run/interface-field-witness-dyn.stdout
 file	e2e8ea0904b0fdd2d02ac80f08d60c82e199e8a5	tests/cases/run/interface-field-witness.stdout
 file	7bc9100753192f00e2f8dbe4b7beb13ae457f2c6	tests/cases/run/interpolation-expression.stdout
+file	2b5084f8365e05b91ece7c905491cd8fd0ad198d	tests/cases/run/io-blocking-directive.stdout
 file	9e31139999785c5d0c6cf7e7802b1f03a7b5edd3	tests/cases/run/io-copy-file.stdout
 file	b91be1f507390030e1043871c00a7d1795c9955a	tests/cases/run/io-create-directory.stdout
 file	7300e7cce5f5392d72c922c1924b95dfa0898647	tests/cases/run/io-error-signaled-timeout.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-workers-dynamic-trap.exitcode
+file	3e05bc1e493bfb6e375cf0457daab7d21224598b	tests/cases/run/io-evented-workers-dynamic-trap.stderr
+file	025b96c4e386008a34202c71b7e549244322f619	tests/cases/run/io-evented-workers-dynamic-trap.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/io-invalid-utf8.exitcode
 file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.stderr
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout
@@ -49028,6 +49038,8 @@ file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-brac
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
 file	8234e2df1ac4da62399b382124a6c2c05763c3ed	tests/cases/run/l056-uptime-inverse.stdout
 file	eda7ee2eee4c4b5c94b9ff1bf4418101d52e61ee	tests/cases/run/l057-effect-boundary.stdout
+file	37286c4c8650926d0325bfb505092e4d60397347	tests/cases/run/l060-catch-forms.stdout
+file	ab2dcf02a4eec97d8c7ff03b2e9cfad34f092425	tests/cases/run/l060-nested-scopes.stdout
 file	a6a0da9905e909f0a084ce1e62d8826c88060348	tests/cases/run/lambda-alias-any.stdout
 file	16e41cb0098e3a75a79b617de292e63a5779d137	tests/cases/run/lambda-block-body-loop.stdout
 file	677a6c5026177a3d7dea951cb7474401a78e9d12	tests/cases/run/lambda-block-body.stdout
@@ -49201,6 +49213,8 @@ file	751196ff80dc9e05dc88becd3d467d9b21271831	tests/cases/run/print-stderr.stder
 file	7b46182c8cd500214f6cb4a6cf68c77ed96a13ce	tests/cases/run/print-stderr.stdout
 file	5d737c73be4cb3412b0523fe3eb1e51236019e56	tests/cases/run/property-block.stdout
 file	9290688fa7995d643a841e69083fc3f1316a0ef8	tests/cases/run/provide-alloc.stdout
+file	8a7c7997a028e6e70608e36515be98432c8b548e	tests/cases/run/provide-io-outer-deadline.stdout
+file	da386bf67821f2e64bb6d83ccac28cb65e948ccf	tests/cases/run/provide-io-spawn-outer.stdout
 file	649642ab9ba1734620cce1452bf762078f943afa	tests/cases/run/radix-hole-once.stdout
 file	5b366e494ad1988f2c827479d10f71d04838566b	tests/cases/run/range-binds-looser-than-arithmetic.stdout
 file	4cc014ec3b882d454abc1b83663ea2c16d664770	tests/cases/run/raw-string-closing-line.stdout
@@ -49250,6 +49264,12 @@ file	99930eaa6748cc8c91e5ca9deab802f2616d271e	tests/cases/run/self-hosting-lambd
 file	af07cc12f23f14ae5257758129a8814b0245c8fe	tests/cases/run/self-hosting-shape.stdout
 file	4b70aed92b2a2a31aacd11cbb93908c4c0a63775	tests/cases/run/selfhost-symbol-tables.stdout
 file	9653b590526b77a19c5757f59be3da463227c1ca	tests/cases/run/shadowing-type-change.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
+file	421bc3a44c8b8c58e9ae4733b0fde286a243ff9e	tests/cases/run/simulated-all-parked.test.stdout
+file	ac2afcd42622bd90942b52019415ca67d23d7b55	tests/cases/run/simulated-interleave.test.stdout
+file	b45e72ed66d1730ecf56a02105c5aa1e0a3fb71e	tests/cases/run/simulated-provide-nested.test.stdout
+file	596495b086e149c504eba14e23ec8a59d0634b6a	tests/cases/run/simulated-until.test.stdout
+file	0d49f820f2e90a16494e80343f850d049014ff80	tests/cases/run/simulated-virtual-time.test.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/slice-from-end-min.exitcode
 file	39b270c50db1ef9e9cc913d772c65218a90b69a7	tests/cases/run/slice-from-end-min.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-from-end-min.stdout

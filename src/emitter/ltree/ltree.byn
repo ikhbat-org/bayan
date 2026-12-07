@@ -297,6 +297,11 @@ public enum LFiberOp {
     attach
     /// T81, T86: drops the runtime handle in local `local` (of type `type`) unless it was moved, then clears it.
     drop
+    /// Spec 027 T95: `provide io:`: `byn_io_frame byn_ioN; byn_io_provide_enter(&byn_ioN, value);` (`slot` N, `value`
+    /// the `Io`), a new scheduler for the block.
+    ioEnter
+    /// Spec 027 T95: `byn_io_provide_exit(&byn_ioN);`, the outer scheduler back on every exit of the block.
+    ioExit
 }
 
 /// A `scope`/`spawn` operation, statement or expression by `op`.

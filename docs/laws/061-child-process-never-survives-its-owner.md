@@ -9,7 +9,7 @@ scope:
 ---
 
 ## Statement
-For every exit of a fiber that owns a running streamed child — normal return, failure or cancel — and for every process abort, the child has exited, or the bounded kill-wait has expired and been reported, before the owner continues, and every live child is gone before the process exits (R10). The child is the process `Io.start` started; on POSIX it shares the parent's process group, and processes it started itself are not tracked (Q1311 (a), 2026-12-06). There is no detached child until a detached API exists.
+For every exit of a fiber that owns a running streamed child — normal return, failure, cancel, or controlled runtime abort — the child has exited, or the bounded kill-wait has expired and been reported, before the owner continues (R10). An abort the runtime cannot observe (`SIGKILL`, a crash) is outside this law. The child is the process `Io.start` started; on POSIX it shares the parent's process group, and processes it started itself are not tracked (Q1311 (a), 2026-12-06). There is no detached child until a detached API exists.
 
 ## Counterexample looks like
 An owner returns without waiting while its child runs:

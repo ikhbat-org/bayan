@@ -48,7 +48,7 @@ operands true BoundAssign temps=1 true false
 operands true BoundAssign temps=1 false true false
 operands true temps=0 false false
 operands true BoundAssign temps=1 false true false
-type iostream bynt_iostream
+type iostream int32_t
 type iostream bynt_iostream
 type iostream bynt_iostream
 type iostream int32_t

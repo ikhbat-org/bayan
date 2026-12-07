@@ -1,0 +1,9 @@
+running 2 tests in 1 module
+  ◆ run_simulated-virtual-time.test: sleeps take virtual time
+      minute woke after 60000 ms
+      hour woke after 3600000 ms
+      scope ended after 3600 s
+  ◆ run_simulated-virtual-time.test: a timeout fires on the virtual clock
+      exceeded after 1000 ms
+
+◆ 2 passed · Ts
