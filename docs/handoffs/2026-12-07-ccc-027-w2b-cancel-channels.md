@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): spec 027 wave 2 B, `CancelSource` and channels (T81–T84, T159, T86–T89)
 Status: open
-Release: 0.5.0
+Release: unscheduled (planned for 0.5.0)
 Sources: docs/specs/027-concurrency/027-tasks.md (T80–T89, T159), docs/handoffs/2026-12-06-ccc-027-w1a-scope.md
 (*Status*: the scope, spawn and cancel lowering this wave builds on, and the w1a-fix4 `t68Writable` fix T87 guards)
 

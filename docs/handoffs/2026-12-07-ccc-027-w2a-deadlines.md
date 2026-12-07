@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): spec 027 wave 2 A, deadlines, `Fiber` and `shield` (T71–T79)
 Status: open
-Release: 0.5.0
+Release: unscheduled (planned for 0.5.0)
 Sources: docs/specs/027-concurrency/027-tasks.md (T70–T79), docs/handoffs/2026-12-04-ccc-027-t70-runtime.md (how T70,
 the runtime deadlines and `Fiber`, was built), docs/handoffs/2026-12-06-ccc-027-w1a-scope.md (*Status*: the scope and
 cancel lowering this wave builds on)
