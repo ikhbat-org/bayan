@@ -1884,3 +1884,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (cleanup review, 2026-12-08): merged-worktree-backlog.test.sh and patch-merged-worktrees-2026-12-08.test.sh call `bash` from PATH (Homebrew 5.x), so bash 3.2 is never exercised; the -D re-check refusal (backlog script) has no test case.
 - LOW (cleanup review r2, 2026-12-08): --delete-worktree-scratch (backlog and patch-merged scripts) also deletes nested .claude/worktrees/ checkouts inside a removed worktree; hold those separately.
 - LOW (cleanup review r2, 2026-12-08): patch-merged-worktrees-2026-12-08.test.sh never covers a branch held only by feat/027-effects (a≠0, b=0).
+- LOW (cleanup review r3, 2026-12-08): patch-merged --pinned is tested only on branches without a worktree; lock/dirty/24h/scratch in pinned mode are untested.
