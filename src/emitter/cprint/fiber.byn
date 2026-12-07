@@ -77,8 +77,36 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 let collect = n.collect ? "true" : "false"
                 line(ref sb, by: in f, for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});")
             }
+        case .scopeTimeout:
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+            line(ref sb, by: in f, for: $"byn_scope_timeout(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
+        case .scopeUntil:
+            // Spec 027 R5: `until:` is an `Uptime`; the runtime's deadline is on the scheduler's clock, so the time left
+            // is measured on the uptime clock and armed from now (a past `until:` fires at once).
+            let until = helper(
+                ref cc,
+                for: "bynh_scope_until",
+                from: "static void bynh_scope_until(byn_scope* s, int64_t until, uint32_t code)",
+                as: "{\n    int64_t now = byn_uptime_now();\n    int64_t left = until <= now ? 0 : (now < 0 && until > INT64_MAX + now) ? INT64_MAX : until - now;\n    byn_scope_timeout(s, left, code);\n}\n",
+            )
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+            line(ref sb, by: in f, for: $"{until}(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
         default: panic("cannot emit this LFiber as a statement")
     }
+}
+
+/// The code of the builtin `DeadlineError.exceeded` (spec 027 R5), which a scope deadline fails the scope with.
+i64 t71DeadlineCode(ref Ctx c) {
+    for m in 0..c.modules.length {
+        continue if c.modules[m].name != "builtin" || c.modules[m].cName != "builtin" || c.modules[m].directory != ""
+        let set = c.modules[m].types.tryGet(at: "DeadlineError") ?? -1
+        break if set == -1
+        for v in c.errorSets[i64(set & 0xFFFFFFFF)].variants {
+            return c.errorVariants[v].code if c.errorVariants[v].name == "exceeded"
+        }
+    }
+    // coverage-exempt: the builtin module always declares `DeadlineError`
+    panic("no builtin DeadlineError.exceeded")
 }
 
 /// The expression `LFiber` `i`.

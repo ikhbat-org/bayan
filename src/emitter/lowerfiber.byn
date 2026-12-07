@@ -109,11 +109,13 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: bound))
         }
     }
+    let deadlines = t71Deadlines(ref c, through: ref l, by: key)
     let open = l.tree.fibers.length
     emit(
         ref l,
         for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot, value: limit }),
     )
+    t71ArmDeadlines(ref l, at: span, for: slot, by: deadlines)
     var exit = LScope {}
     exit.cleanups.append(.exitScope(span, slot))
     l.scopes.append(move exit)
@@ -190,4 +192,39 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
     )
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
     return task == -1 ? -1 : localExpr(ref c, at: span, for: task)
+}
+
+/// T71 `timeout:` and `until:` of the scope at `key`, lowered and spilled before the scope opens (as `limit:` is), so
+/// the operands run in the parent: `[timeout, until]`, -1 for an option not given.
+List<BExpr> t71Deadlines(ref Ctx c, through ref LCtx l, by i64 key) uses alloc {
+    var arms: List<BExpr> = [-1, -1]
+    return arms if !c.scopeOptions.contains(key)
+    let timeout = c.scopeOptions[key].timeout
+    let until = c.scopeOptions[key].until
+    if timeout != -1 {
+        arms[0] = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
+    }
+    if until != -1 {
+        arms[1] = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: until))
+    }
+    return arms
+}
+
+/// T71: arms the deadlines `t71Deadlines` gave on scope `slot`, just opened; the runtime keeps the earlier of two.
+void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> deadlines) uses alloc {
+    if deadlines[0] != -1 {
+        emit(
+            ref l,
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .scopeTimeout, slot: slot, value: deadlines[0] },
+            ),
+        )
+    }
+    if deadlines[1] != -1 {
+        emit(
+            ref l,
+            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] }),
+        )
+    }
 }
