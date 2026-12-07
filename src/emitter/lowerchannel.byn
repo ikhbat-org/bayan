@@ -14,11 +14,13 @@ type T81LFiber  = ltree.LFiber
 type T81BDefault = semantics.BDefault
 
 /// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`, and
-/// (T112) a `ChildReader` or `ChildStdin`. A `Child`'s drop is a suspend point, T116.
+/// (T112, T116) a `Child`, `ChildReader` or `ChildStdin`. A `Child`'s drop is a suspend point (plan Decision 4): it
+/// kills the child and parks for at most 1 s inside the runtime's own shield (`byn_child_drop`), so a cancel pending
+/// meanwhile waits for the next cancel point; the function that drops one infers `suspend` (semantics/effects.byn).
 public bool t81Droppable(Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .childReader or .childStdin
+        case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin
         case .handle: return c.handleTypes[i].kind is .sender or .receiver
         default: return false
     }
