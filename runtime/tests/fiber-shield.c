@@ -1,6 +1,7 @@
 /* Shields (spec 027 T76, R7), on a fake clock: (a) a `defer` shield entered with a cancel pending holds it: the body's
  * 200 ms sleep completes, and the exit hands the cancel on; (b) a cancel arriving 100 ms into a `defer` shield's
- * 300 ms sleep gets the full grace: the sleep completes at 300; (c) a `defer` shield whose 5 s grace runs out with
+ * 300 ms sleep gets the full grace: the sleep completes at 300, and a 5050 ms sleep completes too, since the grace
+ * counts from the cancel (100 + 5000), not from the shield's entry; (c) a `defer` shield whose 5 s grace runs out with
  * its 10 s sleep: the sleep wakes canceled at 5000, the exit passes the cancel on, and the next `defer` shield gets its
  * own grace (its 1 s sleep completes at 6000); (d) a `defer` shield with no cancel arms nothing: a 10 s sleep
  * completes; (e) an explicit 1 s shield with a cancel at 50 over a 200 ms sleep finishes it, then the exit passes the
@@ -87,15 +88,15 @@ static void pending_main(void* p) {
     note_status("scope-exit", byn_scope_exit(&s, true));
 }
 
-/* (b): the `defer` shield starts with no cancel; the child fails 100 ms into its sleep. */
+/* (b): the `defer` shield starts with no cancel; the child fails 100 ms into its sleep of arg ms. */
 static void mid_main(void* p) {
-    (void)p;
+    int64_t body = (int64_t)(intptr_t)p;
     byn_scope s;
     byn_scope_open(&s, 0);
     byn_scope_spawn(&s, failer, (void*)(intptr_t)100);
     byn_shield d;
     byn_shield_enter(&d, GRACE, true);
-    sleep_noted("defer-sleep", 300);
+    sleep_noted("defer-sleep", body);
     note_status("defer-exit", byn_shield_exit(&d, 0));
     note_status("scope-exit", byn_scope_exit(&s, true));
 }
@@ -181,7 +182,8 @@ static void run(const char* label, byn_fiber_fn* fn, void* arg) {
 int main(void) {
     byn_sched_set_clock(fake_clock, fake_wait);
     run("pending", pending_main, (void*)(intptr_t)200);
-    run("mid-cancel", mid_main, NULL);
+    run("mid-cancel", mid_main, (void*)(intptr_t)300);
+    run("mid-late", mid_main, (void*)(intptr_t)5050);
     run("grace-expires", pending_main, (void*)(intptr_t)10000);
     run("no-cancel", quiet_main, NULL);
     run("explicit-cancel", explicit_main, (void*)(intptr_t)200);

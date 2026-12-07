@@ -372,6 +372,7 @@ ok
 # limit, and a scope opened inside a shield.
 check fiber-shield "pending owner-canceled@10 defer1-sleep:0@210 defer1-exit:canceled@210 scope-exit:42@210
 mid-cancel defer-sleep:0@300 defer-exit:canceled@300 scope-exit:42@300
+mid-late defer-sleep:0@5050 defer-exit:canceled@5050 scope-exit:42@5050
 grace-expires owner-canceled@10 defer1-sleep:canceled@5010 defer1-exit:canceled@5010 defer2-sleep:0@6010 defer2-exit:canceled@6010 scope-exit:42@6010
 no-cancel defer-sleep:0@10000 defer-exit:0@10000
 explicit-cancel shield-sleep:0@200 shield-exit:canceled@200 scope-exit:42@200
