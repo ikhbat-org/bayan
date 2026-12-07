@@ -20,6 +20,7 @@ static const char* const form_name[FORMS] = {"normal",  "return", "break", "cont
                                              "failure", "timeout", "until", "cancel"};
 
 static int failed;
+static long violations; /* printed: the first 5, then the total */
 static uint64_t rng;
 static unsigned seed;
 static int64_t fake_now;
@@ -126,8 +127,9 @@ static uint32_t run_scope(int depth) {
     runs[t.form]++;
     children[t.form] += t.spawned;
     if (t.ended != t.spawned || t.s.live != 0 || t.s.children != NULL) {
-        printf("L059 violated: seed %u, form %s, depth %d: spawned %ld, ended %ld, live %lld\n", seed,
-               form_name[t.form], depth, t.spawned, t.ended, (long long)t.s.live);
+        if (++violations <= 5)
+            printf("L059 violated: seed %u, form %s, depth %d: spawned %ld, ended %ld, live %lld\n", seed,
+                   form_name[t.form], depth, t.spawned, t.ended, (long long)t.s.live);
         failed = 1;
     }
     return st;
@@ -159,6 +161,7 @@ int main(void) {
         printf("L059 nesting never reached depth 2\n");
         failed = 1;
     }
+    if (violations) printf("L059 violated %ld times\n", violations);
     if (!failed) printf("ok\n");
     return failed;
 }
