@@ -1743,10 +1743,13 @@ Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and t
 
   ```text
   panic: fiber `{name}` ({file}:{line}) waits on `{operation}`, which no running fiber can complete
+    also parked: fiber `{name}` ({file}:{line}) on `{operation}`
   ```
 
+  One `also parked:` line follows for every other parked fiber of the scheduler, oldest first, at most 16, then `and {n} more parked` when there are more.
+
   A wait on the operating system (stdin, a child's pipes) blocks the thread; a deadlock through one is not detected.
-- **`Io.Simulated`** panics with the same text when every fiber is parked and no timer is pending. `Uptime.now()`, deadlines and `Fiber.sleep` read its virtual clock. It refuses `Io.start`, `Io.stdin.read(max:)` and `Io.stdin.readLine(max:)` with `IoError.unsupported`; the blocking `Io.run`, `Io.runBatch` and stdin reads of §15.1 work as without it.
+- **`Io.Simulated`** panics with the same text when every fiber is parked and no timer is pending. **`Io.Evented`** does too when, in addition, no stdin or child wait is registered with its event loop. `Uptime.now()`, deadlines and `Fiber.sleep` read its virtual clock. It refuses `Io.start`, `Io.stdin.read(max:)` and `Io.stdin.readLine(max:)` with `IoError.unsupported`; the blocking `Io.run`, `Io.runBatch` and stdin reads of §15.1 work as without it.
 
 ### 13.2 `scope`, `spawn` and `join`
 
