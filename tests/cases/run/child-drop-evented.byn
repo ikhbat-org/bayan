@@ -1,0 +1,33 @@
+// Spec 027 review fix 2 (a), R10, plan Decision 4: under `Io.Evented`, a spawned fiber that starts a child and returns
+// without `wait()` drops it on the event loop's path (SIGKILL, then a park until the loop reaps it): the child is
+// killed and reaped, not left a zombie, before `join()` returns, so `kill -0` on its pid finds no process.
+string owner(string name) {
+    let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+        return "start failed"
+    }
+    let output = child.takeStdout() ?? return "no stdout"
+    let pid = output.readLine(max: 32) catch {
+        return "read failed"
+    }
+    if pid is null { return "no pid" }
+    print($"{name}: started, leaving without wait()")
+    let s: string = pid.trustUnchecked() because "the test's own child"
+    return s
+}
+
+string probe(string pid) {
+    let result = Io.run("sh", args: ["-c", $"kill -0 {pid} 2>/dev/null && echo alive || echo gone"]) catch {
+        return "probe failed"
+    }
+    return result.stdout.trimmed()
+}
+
+void main() {
+    scope {
+        let a = spawn owner("first")
+        let b = spawn owner("second")
+        let pa = a.join()
+        let pb = b.join()
+        print($"after the joins: first {probe(pa)}, second {probe(pb)}")
+    }
+}

@@ -1,0 +1,50 @@
+// Spec 027 review fix 2 (c), R10: under `Io.Evented`, `wait()` in one spawned fiber while the split handles are used
+// from others: a writer feeds the child's stdin and closes it, two readers drain stdout and stderr, and the waiter's
+// `wait()` returns the exit code once the child exits; each fiber's result is printed after the joins.
+void writer(move ChildStdin input) {
+    for i in 0..3 {
+        input.write($"line {i}\n".bytes) catch {
+            print("write failed")
+            return
+        }
+        Fiber.yieldNow()
+    }
+    input.close()
+}
+
+i64 reader(move ChildReader source) {
+    var r = move source
+    var lines: i64 = 0
+    while true {
+        let line = r.readLine(max: 64) catch {
+            return -1
+        }
+        if line is null { return lines }
+        lines += 1
+    }
+}
+
+i64 waiter(move Child child) {
+    let code = child.wait() catch {
+        return -1
+    }
+    return i64(code)
+}
+
+void main() {
+    let child = Io.start("sh", args: ["-c", "while read l; do echo \"out $l\"; echo \"err $l\" >&2; done; exit 5"]) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    let output = child.takeStdout() ?? return
+    let errors = child.takeStderr() ?? return
+    scope {
+        let w = spawn waiter(move child)
+        spawn writer(move input)
+        let o = spawn reader(move output)
+        let e = spawn reader(move errors)
+        let code = w.join()
+        print($"stdout {o.join()} lines, stderr {e.join()} lines, exit {code}")
+    }
+}

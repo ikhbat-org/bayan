@@ -961,3 +961,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - feat/027-effects: wave 3 and the shield work merged (ff 88f1350510, bootstrap regen 728ba48468, 2 LOWs in todo). T79 (shield grace-expiry case) still open. L058 fails there: the Io.Simulated clock wrapper breaks the per-OS `byn_uptime_now` rule; Neon picks amending the statement (a), owner's call (`docs/handoffs/2026-12-07-owner-decisions.md`).
 - dev → feat/027-effects sync (clears L025/L046/L047 drift): trial merge on `chore/027-dev-sync` hit 15 conflicts; resolutions in `tmp/027/dev-sync-criteria.md` (027's spawn-block BYN1085 renumbered to BYN1086, dev owns BYN1085). Writer not started: the Mac sat at <1% idle CPU (other workloads), under the writer gate.
 - Cleanup: `scripts/cleanup/unattended-2026-12-07.sh` (not run).
+
+## 2026-12-07 — 027 wave 3 B: stdin `readLine`, POSIX child streaming and lifetime, abort cases (ccc)
+
+- Merged w3a FIX1+FIX2 (22c9da68d) into w3b with `--no-ff`.
+- T106–T109: `Io.stdin.readLine(max:)` lowered (`.lineTooLong(limit)` through the detail slot, `max < 1` traps at the
+  call); a `.test.byn` expects `IoError.unsupported` under `Io.Simulated` (W3A-4); `readAll` after `readLine`, two
+  concurrent line readers; `scripts/stdin-flags.test.sh` (fd 0 flags unchanged, pipe and pty; `slow` group).
+- T112–T120: `src/emitter/cprint/child.byn` lowers `Io.start` and the `Child`, `ChildReader`, `ChildStdin` members;
+  pipes and (T116) `Child` locals are dropped at their block's end; `Io.start` refused under Simulated (T120).
+  Cases: streaming and split handles, line cap, invalid UTF-8, closed stdin, SIGPIPE, error payload after the arena,
+  drop kills, signaled, reader after `wait()`, early-closed pipes, grandchild holding the pipe, `directory:` signals.
+- T125: `run/panic-kills-children`; `scripts/oom-kills-children.test.sh` instead of a `run/` case (no memory cap in
+  the harness). T121/T122 partly: `ChildReader.read(to:)` and `Child.read(to:)` in shape (c); `Io.stdin`'s chunk read
+  waits on Q1326 (label collision with the shipped `read(to: Span<u8>)`).
+- Linux: touched `run/` selectors, `diag/` 1066, `typed/` 18, `emit/`, `emit-c/` 7797, emitter/semantics blocks
+  567/453, runtime 37 ok, ASan+UBSan with leak checks on the child cases. Not run: `sem/` (stopped after 30 min), Windows, macOS, full
+  suites. Questions W3B-1…5 in `docs/handoffs/2026-12-07-ccc-027-w3b.md`.
+- Review rounds 1 and 2: child and stdin builtins set `cc.runsFibers`; Evented drop cases; a chunk read lends its
+  buffer (BYN3004, BYN3217 cases; T164 ticked, T163 open: its break does not fail T164's cases);
+  `byn_sched_child_count` lets `child-io.c` see the forget -> orphan -> sweep path. Each fix has its break test in the
+  handoff and commit messages.

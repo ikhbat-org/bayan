@@ -42,7 +42,11 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
-    return $"byn_cancel_source_drop({v})" if semantics.kindOf(type) == .builtin
+    if semantics.kindOf(type) == .builtin {
+        return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
+        return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
+        return $"byn_child_pipe_drop({v})"
+    }
     let item = c.handleTypes[i].item
     if c.handleTypes[i].kind == .sender {
         let name = helper(
