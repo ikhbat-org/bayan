@@ -312,7 +312,7 @@ Expr parseUnary(ref Parser p) {
 bool atSpawn(ref Parser p) =>
     atContextual(ref p, as: "spawn") && isName(p.peek(1)) && !breaksLine(ref p, at: p.pos + 1)
 
-/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1086. A block holding one call
+/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1089. A block holding one call
 /// statement gets a fix-it to `spawn` that call. The block is parsed and dropped; the operand is an error expression.
 Expr parseSpawnBlock(ref Parser p) {
     let start = p.current().start
