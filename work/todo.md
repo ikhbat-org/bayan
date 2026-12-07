@@ -1866,3 +1866,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (laws rework LW7, 2026-12-07): laws runtime: merge gate at most 30 s per law, nightly tiering, build stage 1 once per laws-check --run (laws-check.js is control-plane: inline work).
 - LOW (laws rework, 2026-12-07): L004/L014 still use proof: scripts/ci/bootstrap-check.sh; give each a dedicated .test.byn proof under src/semantics/ so laws-nightly can drop them from BAYAN_LAWS_LEFT.
 - LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
+- LOW (VM prune, 2026-12-08): scripts/remote-test-clones.sh exempts only (sd-pam); on bayan-test01 the `systemd --user` of bt (cwd unreadable) makes every clone "kept: cannot read process"; exempt systemd --user too, then prune by script instead of by hand.
