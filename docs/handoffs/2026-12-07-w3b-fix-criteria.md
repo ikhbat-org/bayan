@@ -1,4 +1,7 @@
 # w3b fix criteria (review of 22c9da68df..accec9f293, 2026-12-07)
+Status: done
+Release: unscheduled (planned for 0.5.0)
+Sources: docs/handoffs/2026-12-07-ccc-027-w3b.md
 
 Verdict: 0 HIGH, 3 MEDIUM, 3 LOW. Fix the three MEDIUMs on `feat/027-w3b`; the LOWs go to `work/todo.md` at merge.
 Source, tests and expected files in separate commits. Run only the touched selectors and `bash runtime/tests/run.sh`.
