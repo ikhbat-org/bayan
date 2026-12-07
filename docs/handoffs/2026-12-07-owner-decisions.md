@@ -149,3 +149,21 @@ If the branch has no `FIX2 DONE` line when you read this, paste into the w3a cha
 > case, push, and end with `FIX2 DONE <sha>`.
 
 This also answers W3A-4 for the stdin reads; `Io.start`'s refusal stays T120.
+
+## Fiber guide review (Neon + Fable, claims checked by probes)
+
+Report: `tmp/fiber-guide/fiber-guide-review.md` (sent to you; probes in `tmp/fiber-guide/probe/`). Nine decisions,
+recommendation first in each:
+
+- **A** silent exit/hang under Evented: T168 + per-scope deadlock check and fiber dump in phase 1 debug builds.
+- **B** early `return` from a scope drops a child failure (ran: `got 7`): fix as a bug.
+- **C** `defer failing` split (D3): `defer failing [(e)]` failure only, `defer canceling` cancel only; drop BYN6014.
+- **D** `spawn` under `#:io blocking`: compile error.
+- **E** 5 s `defer` cut-off (R7): never cut a body in half.
+- **F** cancel at the boundary: keep today's rule for 0.5.0.
+- **G** channels before 0.5.0: `let (tx, rx)` destructuring + `tryReceive`/`trySend`.
+- **H** SIGINT/SIGTERM cancel the root scope; dropped child gets SIGTERM, short wait, SIGKILL.
+- **I** named unjoined task under `.collectAll` (ran: failure lost): compile error, as for bare `spawn`.
+
+Spec fix needed regardless: `bayan-spec.md` §13.7/§13.8 (lines 1811, 1816) say "process tree"; 027 R10 / Q1311 (a)
+say the child alone.
