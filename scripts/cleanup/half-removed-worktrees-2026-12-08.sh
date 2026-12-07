@@ -19,7 +19,8 @@ for name in zig-trim-test worker-excl; do
   extra=$(ls -A "$d" | grep -vx -e CLAUDE.md -e NOTICE.md -e src -e tmp || true)
   [ -n "$extra" ] && { printf 'keep:  %s (unexpected entries: %s)\n' "$d" "$(printf '%s ' $extra)"; continue; }
   if [ "$exec_" -eq 1 ]; then
-    chmod -R u+w "$d" && rm -rf "$d" && printf 'removed: %s\n' "$d"
+    chmod -R u+rwx "$d" || { printf 'keep:  %s (chmod failed)\n' "$d"; continue; }
+    rm -rf "$d" && printf 'removed: %s\n' "$d"
   else
     printf 'would remove: %s (%s)\n' "$d" "$(du -sh "$d" | cut -f1)"
   fi
