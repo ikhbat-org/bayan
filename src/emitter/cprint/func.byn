@@ -153,7 +153,8 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
     for l in f.locals {
         let lt = c.locals[l].type
         continue if semantics.isVoid(lt) || semantics.isNever(lt)
-        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)} {fe.names[l]} = {{0}};")
+        let star = isPointerTemp(c, for: l) ? "*" : ""
+        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {{0}};")
     }
     var owned = t9Copy(c.functions[fn].parameters)
     for l in f.locals {
@@ -217,6 +218,9 @@ bool isOwner(Ctx c, for LocalId l) {
         || (c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword)
 }
 
+/// A temporary holding the address of a place (`hoistLvalue`): declared `T*`, set to `&place`, read as `(*t)`.
+public bool isPointerTemp(Ctx c, for LocalId l) => c.locals[l].kind == .temp && c.locals[l].modifier == .refKeyword
+
 /// CEmitter.cs:1261 `HasSlot` (Q845): whether local `l` has a moved slot (ownership checks on, an owned local of a unique type).
 public bool hasSlot(ref CCtx cc, for ref CFunc f, from ref Ctx c, at semantics.LocalId l) uses alloc {
     return cc.ownershipChecks && isOwner(c, for: l) && semantics.isUnique(ref c, for: c.locals[l].type)
@@ -258,7 +262,8 @@ string placeOf(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
         switch semantics.boundKind(e) {
             case .local:
                 let l = c.bLocals[i].local
-                return c.locals[l].isParameter && semantics.paramIsByRef(ref c, by: l) ? $"(*{f.names[l]})" : f.names[l]
+                let pointer = semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
+                return pointer ? $"(*{f.names[l]})" : f.names[l]
             case .field:
                 let receiver = placeOf(ref cc, for: ref f, from: ref c, through: t, at: c.bFields[i].receiver)
                 return $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
@@ -579,6 +584,11 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 }
                 if (store is { } stored) {
                     line(ref sb, by: in f, for: $"(void){stored};")
+                } else if !ltree.isLowered(target)
+                        && semantics.boundKind(target) == .local
+                        && isPointerTemp(c, for: c.bLocals[target & 0xFFFFFFFF].local) {
+                    let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+                    line(ref sb, by: in f, for: $"{f.names[c.bLocals[target & 0xFFFFFFFF].local]} = &{vx};")
                 } else {
                     let tx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
                     let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
