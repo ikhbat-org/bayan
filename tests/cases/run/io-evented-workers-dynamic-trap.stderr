@@ -1,0 +1,2 @@
+panic: phase 1 runs one worker; Io.Evented(workers:) must be 1
+  at io-evented-workers-dynamic-trap.byn:9
