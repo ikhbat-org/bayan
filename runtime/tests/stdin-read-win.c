@@ -3,12 +3,14 @@
  * (a) Scheduled: a line reader parks while the thread reads, so a writer fiber runs meanwhile; stdout's buffered prompt
  *     is in its pipe before the first read parks; a chunk reader C and D wait their turn in FIFO order; a waiter whose
  *     scope is canceled leaves the queue; the chunk reads take the line read's read-ahead first.
- * (b) A fiber canceled while the thread's read is in flight: the run ends (the scheduler does not wait for it), and the
- *     bytes that read gets later land in the read-ahead, where the next reader finds them.
- * (c) Blocking (no fiber) once the thread runs: a line read and read(to:) go through the thread.
+ * (b) A fiber canceled while the thread's read is in flight: CancelSynchronousIo aborts ReadFile so no stdin is
+ *     consumed (bytes written after the cancel stay in the pipe until a later read restarts the thread).
+ * (c) Blocking (no fiber) right after a canceled read: a line read and read(to:) go through the thread in order.
  * (d) readAllBytes goes through the thread to the end of stdin; then two line readers and a chunk reader all see the
  *     end (0 bytes ends stdin for every later read).
- * (e) A child of this driver whose reader thread is still in ReadFile on a pipe nobody writes exits when main returns.
+ * (e) A child of this driver whose reader thread is still alive exits when main returns (never joined at exit).
+ * (f) A fiber parks on a stdin line read while another fiber spawns a child that inherits stdin through Io.run
+ *     (calling GetFileType on STD_INPUT_HANDLE); the child exits within 5 s and a line written after completes the read.
  * Prints one line per part, then "ok", else one line per failed check. A watchdog thread ends a hung wait after 20 s. */
 #include "bayan-rt.h"
 #include <windows.h>
@@ -124,19 +126,19 @@ static void writer(void* p) {
 static char res_x[64], res_y[64];
 
 static uint32_t cancel_reader(void* p, void** payload) {
-    (void)p, (void)payload;
+    (void)payload;
     byn_str s;
     bool got;
     uint32_t st = byn_io_stdin_read_line(16, &s, &got, TOO_LONG, &byn_general);
-    line_text(res_x, sizeof res_x, "X", st, s, got);
+    if (p) line_text((char*)p, 64, "X", st, s, got);
+    else if (!st && got) byn_release(&byn_general, (void*)s.ptr);
     return st;
 }
 
 static void cancel_owner(void* p) {
-    (void)p;
     byn_scope s;
     byn_scope_open(&s, 0);
-    byn_scope_spawn(&s, cancel_reader, NULL);
+    byn_scope_spawn(&s, cancel_reader, p);
     byn_sched_yield(); /* X asks the thread and parks */
     byn_scope_cancel(&s);
     byn_scope_exit(&s, false);
@@ -238,8 +240,50 @@ static const char* child_exit(void) {
     return code == 7 ? "exited" : "bad-code";
 }
 
+/* ── (f) ── */
+
+static char res_f_child[64], res_f_line[64];
+
+static void inherit_reader(void* p) {
+    (void)p;
+    byn_str s;
+    bool got;
+    uint32_t st = byn_io_stdin_read_line(16, &s, &got, TOO_LONG, &byn_general);
+    line_text(res_f_line, sizeof res_f_line, "F", st, s, got);
+}
+
+static void inherit_spawner(void* p) {
+    (void)p;
+    byn_sched_sleep(20000000); /* let inherit_reader's thread enter ReadFile */
+    byn_str self = {0};
+    if (!byn_rt_executable_path(&self, &byn_general)) {
+        snprintf(res_f_child, sizeof res_f_child, "f:no-exe");
+        put("after\n");
+        return;
+    }
+    byn_str arg = BYN_STR("inherit", 7);
+    byn_process proc = {0};
+    int64_t t0 = byn_io_monotonic_nanos();
+    uint32_t st = byn_io_run(self, &arg, 1, &proc, NULL, &byn_general);
+    int64_t dt_ms = (byn_io_monotonic_nanos() - t0) / 1000000;
+    byn_release(&byn_general, (void*)self.ptr);
+    byn_release(&byn_general, (void*)proc.out.ptr);
+    byn_release(&byn_general, (void*)proc.err.ptr);
+    if (st == 0 && proc.exit_code == 0 && dt_ms <= 5000)
+        snprintf(res_f_child, sizeof res_f_child, "f:child exited");
+    else if (st == 0 && proc.exit_code == 0)
+        snprintf(res_f_child, sizeof res_f_child, "f:child slow:%lldms", (long long)dt_ms);
+    else
+        snprintf(res_f_child, sizeof res_f_child, "f:child err:%u code:%d", st, proc.exit_code);
+    put("after\n");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && strcmp(argv[1], "exit") == 0) return child_main();
+    if (argc > 1 && strcmp(argv[1], "inherit") == 0) {
+        (void)GetFileType(GetStdHandle(STD_INPUT_HANDLE));
+        return 0;
+    }
     CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
 
     HANDLE in_r, out_w;
@@ -266,13 +310,24 @@ int main(int argc, char** argv) {
     trace[0] = 0;
 
     /* ── (b) ── */
-    byn_sched_spawn(cancel_owner, NULL);
+    byn_sched_spawn(cancel_owner, res_x);
     byn_sched_run();
+    Sleep(30); /* let CancelSynchronousIo finish returning the thread to IDLE */
     put("late\n");
+    Sleep(30); /* an un-canceled ReadFile would consume "late\n" here */
+    DWORD unconsumed = 0;
+    PeekNamedPipe((HANDLE)_get_osfhandle(0), NULL, 0, NULL, &unconsumed, NULL);
     byn_sched_spawn(late_reader, NULL);
     byn_sched_run();
 
+    /* ── (f) ── (runs before (d) closes stdin) */
+    byn_sched_spawn(inherit_reader, NULL);
+    byn_sched_spawn(inherit_spawner, NULL);
+    byn_sched_run();
+
     /* ── (c) ── */
+    byn_sched_spawn(cancel_owner, NULL); /* right before the blocking read, so it must share the thread path */
+    byn_sched_run();
     HANDLE t = CreateThread(NULL, 0, delayed_write, "blk\nrest", 0, NULL);
     byn_str s;
     bool got;
@@ -308,10 +363,11 @@ int main(int argc, char** argv) {
     _dup2(saved, 1);
     _close(saved);
     printf("%s\n", line_a);
-    printf("cancel %s %s\n", res_x, res_y);
+    printf("cancel %s unconsumed:%lu %s\n", res_x, (unsigned long)unconsumed, res_y);
     printf("blocking %s %s %s\n", blk, some, alls);
     printf("end %s %s %s\n", res_e1, res_e2, res_e3);
     printf("exit %s\n", ex);
+    printf("%s %s\n", res_f_child, res_f_line);
     if (!failed) printf("ok\n");
     return failed;
 }

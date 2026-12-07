@@ -480,15 +480,17 @@ ok
 fi
 
 # stdin-read-win.c (spec 027 T105): the Windows stdin reader thread: a line read parks while the thread reads and a
-# writer fiber runs, FIFO readers, a canceled waiter leaves the queue, a read canceled in flight leaves its bytes in the
-# read-ahead, blocking reads through the thread, the end for every later reader, exit while the thread is in ReadFile.
+# writer fiber runs, FIFO readers, a canceled waiter leaves the queue, a read canceled in flight consumes no stdin,
+# blocking reads right after a cancel go through the thread in order, the end for every later reader, exit while the
+# thread is alive, and a child inheriting stdin through Io.run while a fiber is parked on stdin.
 if [ $windows = 0 ]; then skip stdin-read-win.c "Windows only"
 else
     check stdin-read-win "sched L:[one] L:[e] L:[four] C:0:[two/] D:0:[thre] Q:canceled order C D prompt:[prompt] parked:1
-cancel X:canceled Y:[late]
+cancel X:canceled unconsumed:5 Y:[late]
 blocking b1:[blk] some:0:[r] all:0:[esttail]
 end E1:null E2:null E3:0:[]
 exit exited
+f:child exited F:[after]
 ok
 "
 fi
