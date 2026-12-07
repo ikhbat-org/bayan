@@ -24,7 +24,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/quality/converters.test.sh scripts/ci/input-blobs.test.sh
   scripts/dotnet-env.test.sh scripts/ci/llm-eval-smoke.test.sh
   scripts/sabk/record-encodings.test.sh scripts/sabk/record-macho.test.sh scripts/sabk/record-skip.test.sh)
-slow=(scripts/evals/llm-eval.test.sh scripts/evals/llm-sandbox.test.sh scripts/sabk/sabk.test.sh)  # minutes each or builds the driver: CI only, not before a push
+slow=(scripts/evals/llm-eval.test.sh scripts/evals/llm-sandbox.test.sh scripts/sabk/sabk.test.sh scripts/stdin-flags.test.sh)  # minutes each or builds the driver: CI only, not before a push
 docs=(scripts/release/set-version.test.sh scripts/release/cut.test.sh scripts/docs/*.test.sh scripts/docs/check.sh)
 # The tests that read the checkout's own .git (spec 020 T13c, class 2 decision (d)): they run scripts/pinned-bayan.sh, a git
 # command on the checkout (or on a scratch repo under tmp/ without GIT_CEILING_DIRECTORIES), or a script that does. Each is
