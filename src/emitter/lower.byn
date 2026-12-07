@@ -995,13 +995,52 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
         case .exitIo(let span, let slot):
             emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot }))
         case .exitScope(let span, let slot):
-            emit(
-                ref l,
-                for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, early: true }),
-            )
+            t94EarlyScopeExit(ref c, through: ref l, at: scopeIndex, by: span, for: slot, as: error)
         case .exitShield(let span, let slot):
             emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .shieldExit, slot: slot }))
     }
+}
+
+/// Spec 027 decision 7B: a `return`, `break` or `continue` that leaves a `scope` fails with the first child failure,
+/// as its normal exit does: the remaining outer cleanups run and the function returns that error (the value is
+/// dropped). A failure exit, a cancel unwind and a function that cannot fail keep the plain early exit.
+void t94EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by TextSpan span, for i64 slot, as LocalId error) uses alloc {
+    var status: LocalId = -1
+    if error == -1 && !l.canceling && c.functions[l.fn].hasFails {
+        for entry in l.fiberScopes {
+            if entry.slot == slot {
+                status = entry.status
+            }
+        }
+    }
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, status: status, early: true }),
+    )
+    return if status == -1
+    let skip = newLabel(ref l, for: "scope_early_ok")
+    t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .failed, for: status), to: skip)
+    let sets = t4Copy(in c.functions[l.fn].errorSets)
+    let errorType = semantics.errorUnionOf(ref c, for: in sets, as: in List<VariantId>())
+    let failure = newTemp(ref c, through: ref l, for: errorType)
+    let value = ltree.addLFiber(
+        ref l.tree,
+        from: T55LFiber { span: span, op: .scopeError, slot: slot, status: status, type: errorType },
+    )
+    emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: failure), as: value)
+    var saved = List<LScope>()
+    while l.scopes.length > scopeIndex {
+        saved.append(l.scopes.removeLast())
+    }
+    emitCleanups(ref c, through: ref l, at: 0, for: failure)
+    while saved.length > 0 {
+        l.scopes.append(saved.removeLast())
+    }
+    emit(
+        ref l,
+        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: failure) }),
+    )
+    t3Label(ref l, at: span, for: skip)
 }
 
 /// A `defer` body of any form, as a cleanup: an implicit shield (R7, `t76LowerShielded`), whose cancel points end
