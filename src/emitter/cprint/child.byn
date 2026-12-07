@@ -34,6 +34,11 @@ string t112Call(
     let n = e & 0xFFFFFFFF
     let fn = c.bCalls[n].function
     let builtin = c.functions[fn].builtin
+    // A suspending child operation makes the program run its fibers, as `send` and `receive` do (channel.byn): `main`
+    // under `Io.Evented`, `test` blocks under `Io.Simulated` (where `Io.start` is refused, T120).
+    if builtin is .ioStart or .childWait or .childReaderReadLine or .childStdinWrite or .childReaderRead or .childRead {
+        cc.runsFibers = true
+    }
     if builtin == .ioStart {
         let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
         let dir = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[2]].type)
