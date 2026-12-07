@@ -413,6 +413,18 @@ destructor-drops-last-sender destructor-dropped:1
 ok
 "
 
+# fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
+# virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking, and the deadlock panic of both (POSIX: fork).
+check fiber-io "blocking c1-start c1-end p1 c2-start c2-end p2 c3-start c3-end p3 exit:0
+blocking-deadline child-woke@30 parent@30 exit:77
+simulated start@0 t20 @20 t30 @30 t20 @40 t30 @60 t20 @60 t30 @90 exit:0
+provide block inner1 inner2 inner1-again inner2-again inner-exit:0 after-block outer-woke@5 outer-exit:0
+provide-blocking c7-start c7-end p7 exit:0
+deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-simulated panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+ok
+"
+
 # child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
 # paths, the parent's process group (T166), non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
 if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
