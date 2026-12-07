@@ -99,10 +99,13 @@ conservative option taken.
   `scope-child-failed-canceled`, `scope-return-drops-failure`); no other line changes.
 - T77, T78 `shield-nested`: blocked (*Questions* 1). T79: no `run/` case (*Questions* 2); its behaviour is
   `fiber-shield.c`'s `grace-expires` line.
-- Selectors (Linux x86-64): `run/` 451 passed + 3 pending, 0 failed; `emit/` 1/1. Break test (one build): without
+- Selectors (Linux x86-64): `run/` 451 passed + 3 pending, 0 failed; `emit/` 1/1; `emit-c/` 7797/7797; `src/emitter` 567/567;
+  `gen-driver-files.sh --check` clean. Break test (one build): without
   the `t71ArmDeadlines` call `scope-timeout`/`scope-until` run the child to its end (`under 500 ms false`); with
   `t55NeedsCheck` back to no check in any `defer` body, `defer-shield-mid-cancel` prints `defer middle, canceled true`;
   restored. Windows and macOS: not run here.
+- Progress-log entry added. Not run: full suite, Windows, macOS, mutation runs.
+- DONE b679522c8
 
 ## Questions
 
