@@ -529,7 +529,7 @@ public string call(
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         // Spec 027 T106: `Io.stdin.readLine(max:)`. The line is `Untrusted<string>?`; `.lineTooLong` takes `max` as its
         // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
-        // unwinds, as `receive()` (channel.byn).
+        // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
         case .ioStdinReadLine:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             var tooLong: i64 = 0
@@ -541,10 +541,11 @@ public string call(
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read_line",
-                from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail)",
-                as: $"{{\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+                from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
             )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {detail})"
+            let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .ioReadText:
             return $"byn_io_read_text({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
         case .ioWriteFile:
