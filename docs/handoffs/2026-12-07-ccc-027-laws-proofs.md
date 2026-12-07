@@ -44,10 +44,16 @@ docs/laws/04*.md and 05*.md (built compiler via `scripts/ci/bootstrap-check.sh`)
 
 Status line (edit in place, newest state only): `done, pushed to feat/027-laws-enact`. Each of the four laws holds, has a test and a
 mutation that the test catches, and has `proof:`, `check:` and *Proof notes* filled in; no law was found violated. L063 `diag/l063-sibling-borrows-{rejected,accepted}`
-(22 rejected rows, 6 accepted); L059 `runtime/tests/fiber-l059.c`; L062 `runtime/tests/fiber-l062.c` plus the existing
-`run/scope-limit*`; L060 `run/l060-{catch-forms,nested-scopes}`. Both drivers are registered in `runtime/tests/run.sh`, with 38 ok,
-0 failed and 15 skipped on Linux x86-64. Windows and macOS were not run. Full suites were not run: the selectors run were `diag/l063-`, `run/l060-`
-and `run/scope-limit`.
+(22 rejected rows, 6 accepted); L059 `runtime/tests/fiber-l059.c` plus the exit-form run/ cases; L062 `runtime/tests/fiber-l062.c`
+plus the existing `run/scope-limit*`; L060 `run/l060-{catch-forms,nested-scopes}`. `runtime/tests/run.sh`: 38 ok, 0 failed, 15 skipped on
+Linux x86-64; Windows and macOS were not run.
+FIX1 (review of 4e79a4b6e8..bf543dddf5): (1) the `both` round of `run/l060-nested-scopes` now cancels the inner and then the outer
+source from one fiber with no suspend point between; `.stdout` rewritten by `BAYAN_UPDATE=1`. (2) The L060 mutation was redone in
+scope, in `byn_scope_exit`: `!byn_scope_cancel_is_mine(s)` became `false`, applied to the runtime copy the compiler embeds,
+src/driver/runtime.byn:8269. Editing runtime/bayan-rt.c alone leaves the compiled programs unchanged. nested-scopes fails at line 3;
+catch-forms passes (it has no inner scope). The emitter mutation is kept as a second line. (3) L059 `check:` also runs the
+exit-form run/ cases (11 cases, all passing). LOWs: L060's counterexample prose (Question 2) is for the owner; L059's Proof notes
+now quote the current driver's output (five lines, then the panic). FIX1 DONE d7f0ea7f0b
 
 ## Questions
 
