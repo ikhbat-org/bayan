@@ -1,5 +1,7 @@
-// Spec 027 T56: a failing value task's join on a task a pending cancel never started writes a zero value, not the
-// previous iteration's result. Interim until T76: spec R7's implicit defer shield makes iteration 1 print 107.
+// Spec 027 T56, R7 (T76): the sibling's failure cancels the child 1 ms into its `defer` body, which then sleeps
+// 200 ms; the cancel arrived mid-body, so the body's implicit shield holds it with the full grace and iteration 1
+// spawns and joins its task (107). (Before T76 the cancel reached the body: the task never started and its join wrote
+// a zero value, not the previous iteration's result.)
 union error WorkError {
     broke
 }
