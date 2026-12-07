@@ -7863,19 +7863,20 @@ uint32_t byn_fiber_check_canceled(void) {
 
 /* ── Shields (spec 027 T76) ──────────────────────────────────────────────── */
 
-/* Arms sh's limit, nanos from now on its fiber's own scheduler (a cancel may reach the fiber from a `provide io:`
- * block's); an explicit shield's is capped at the earliest armed limit of the active shields around it on the same
- * clock, a `defer` shield's grace is its own (Q4). A limit already passed expires sh at once. */
+/* Arms sh's limit, nanos from now on the scheduler current at its entry (a cancel may reach the fiber from a
+ * `provide io:` block's, or while it runs in a block entered after sh, which ends before sh does); an explicit
+ * shield's is capped at the earliest armed limit of the active shields around it on the same clock, a `defer`
+ * shield's grace is its own (Q4). A limit already passed expires sh at once. */
 static void byn_shield_arm(byn_shield* sh) {
     byn_sched_state* cur = byn_sched_current;
-    if (sh->region.owner->sched) byn_sched_current = sh->region.owner->sched;
-    byn_sched_state* st = byn_sched_state_now();
+    byn_sched_state* st = sh->sched;
+    byn_sched_current = st;
     int64_t now = byn_sched_now();
     int64_t wake = sh->nanos <= 0 ? now : sh->nanos > INT64_MAX - now ? INT64_MAX : now + sh->nanos;
     if (!sh->grace)
         for (byn_shield* o = sh->outer; o; o = o->outer) {
             byn_timer* t = &o->region.deadline;
-            if (!o->expired && t->index >= 0 && (t->heap == st || byn_sched_shares_clock(t->heap, st)) && t->wake < wake)
+            if (!o->expired && t->index >= 0 && (o->sched == st || byn_sched_shares_clock(o->sched, st)) && t->wake < wake)
                 wake = t->wake;
         }
     sh->region.deadline = (byn_timer){.wake = wake, .seq = byn_sched_seq++, .index = -1, .shield = sh};
@@ -7931,6 +7932,7 @@ void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace) {
     sh->region.owner = f;
     sh->region.outer = f->scope;
     sh->region.depth = byn_fiber_depth(f) + 1;
+    sh->sched = byn_sched_state_now();
     f->shield = sh;
     byn_scope* pending = f->cancel;
     if (pending) {
