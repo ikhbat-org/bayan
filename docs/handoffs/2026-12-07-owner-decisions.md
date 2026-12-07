@@ -189,10 +189,11 @@ No decision needed: §13.7/§13.8 → R10 wording; Ctrl-C vs timeout reaching di
 
 - **J** reopened: the 12-02 answer had two halves (kqueue/epoll; completion-shaped inner API). Built: `poll(2)` with a
   readiness API on POSIX, IOCP on Windows, so neither half holds on POSIX. Options (a) accept as built, (b) keep
-  `poll` but reshape the POSIX inner API to completion before 0.5.0, (c) kqueue/epoll now. Mine (b).
+  `poll` but reshape the POSIX inner API to completion before 0.5.0, (c) kqueue/epoll now. Neon and mine: (a).
 - **Y** (was L): keep `Fiber.yieldNow()`; `Fiber.yield()` and bare `yield` checked and rejected for confusion with
   generator `yield x`.
 - **GEN** generators before 0.5.0: possible via ccc on the fiber runtime once OQ8 is answered (return type; borrow
-  rule = 027 suspend rule). Mine: design now, build in ccc, merge only if gated in time. Needs: return type.
+  rule = 027 suspend rule). The cheap fiber-backed form hides a stack allocation per loop (Principle 1). Neon
+  (c) no date; mine (a) spec revision right after 0.5.0. Needs: (a)/(c) and a return-type lean.
 - **M/G** destructuring: probe shows `move channel.sender` is BYN2782 too, so today channel code must nest in a
-  `switch move` case. Mine changed to: build `let/var (a, b) = e` for 0.5.0.
+  `switch move` case. Neon and mine: build `let/var (a, b) = e` for 0.5.0; typed form `let (a, b): (i32, string)`.
