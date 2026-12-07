@@ -1859,3 +1859,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (fiber review 2026-12-07): bayan-spec.md §13.7/§13.8 (l.1811, 1816) say "process tree"; 027 R10 / Q1311 (a) say child only.
 - LOW (fiber review 2026-12-07): bayan-spec.md:1791 `var (sender, receiver) = …` is BYN1001 today (decision M pending).
 - LOW (fiber real-world port 2026-12-07): format `grouping:` rejected BYN2021; no `Duration` formatter (prints ns); `@derive(Display)` BYN2770.
+- LOW (remote-test-clones 2026-12-07): on wp1 the systemd user helper `(sd-pam)` (started by any ssh login while a run is live) has an unreadable cwd, so the fail-closed process check keeps every clone; prune only works with no live login. Consider skipping root-owned-cwd helpers of the same user by name.
