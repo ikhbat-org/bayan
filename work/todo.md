@@ -1960,3 +1960,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
 - LOW (dev-sync review, 2026-12-08): docs/bayan-progress-log.md entries for 027 still name BYN6014 and BYN1085 where the renumber made them BYN6015 and BYN1089; add a note line, do not rewrite old entries.
 - LOW (dev-sync review, 2026-12-08): src/driver/bounds.byn:929 bound comment should state the measured peak it was set from.
+- LOW (027 w3b review 2): no `diag/` case for a chunk read into a temporary buffer (`r.read(to: Untrusted(stackalloc u8[64]))`) through the non-local `lendBorrow` (`src/semantics/region2.byn` ~332).

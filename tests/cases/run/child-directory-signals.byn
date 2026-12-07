@@ -1,0 +1,33 @@
+// Spec 027 T119, R10: a child started with `directory:` goes through the fork path, and starts there with default
+// signal dispositions too: it runs in that directory, and `yes`, writing to a pipe whose reader the parent dropped,
+// dies of `SIGPIPE` (signal 13) instead of ignoring it.
+void discard(move ChildReader r) {
+    print("stdout dropped")
+}
+
+void main() {
+    let child = Io.start("sh", args: ["-c", "pwd; exec yes"], directory: "/") catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    if line is null { return }
+    let s: string = line.trustUnchecked() because "the test's own child"
+    print($"directory: {s}")
+    discard(move output)
+    let code = child.wait() catch switch {
+        .signaled(let signal, _, _) => {
+            print($"signaled {signal}")
+            return
+        },
+        _ => {
+            print("wait failed")
+            return
+        },
+    }
+    print($"exit {code}")
+}

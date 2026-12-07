@@ -61,6 +61,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1316 | Approvals 2026-12-04 L22: `List.sort()` ordering and stability, module-level `const` with `let` | see the entry | `sort()` unstable-by-contract; needs `<`; `public const` only | the user (designer) |
 | Q1317 | Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move? | answered (a) | `Arena` follows §3.11: `let b = a` is BYN2780 | the user (designer) |
 | Q1319 | Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints | see the entry | only BYN5001 becomes a public-API lint | the user (designer) |
+| Q1326 | 027 ND2 (c): `Io.stdin.read(to: Untrusted<Span<u8>>)` has the label of the shipped `read(to: Span<u8>)` | (a), answered 2026-12-08 | replace `Io.stdin.read(to: Span<u8>)` with the chunk shape | the owner (answered) |
 
 ### Q60
 
@@ -273,6 +274,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q1319
 
 1319. **Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints.** *Open:* L9 says the English naming rules ("the BYN5001 family") apply only to public package API, as lints. §5.2 lists BYN5001 (`-ed`), BYN5002 (`isX`), BYN5003 (`tryX`), BYN5007, BYN5009 and BYN5010 as errors that apply to all code (O15), and lints are `BYN51xx` (never block builds). It does not say which of these move, or whether they get new `BYN51xx` numbers. *Conservative option:* only the `-ed` rule (BYN5001) is reported as a lint, only for public declarations, and keeps its number until the compiler change decides; BYN5002, BYN5003, BYN5007, BYN5009 and BYN5010 are unchanged because derived forms depend on them. *Options:* (a) that; (b) every BYN5001-family naming check moves to a new `BYN51xx` lint. Status: open.
+
+### Q1326
+
+1326. **027 Needs decision 2 (c): `Io.stdin.read(to: Untrusted<Span<u8>>)` has the label of the shipped `Io.stdin.read(to: Span<u8>)`.** The answered shape gives `Io.stdin`, `ChildReader` and `Child` a `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?` (`Child`: `(ChildStream, chunk)?`). `Io.stdin` already has `read(to: Span<u8>) -> i64` (spec 019 R20, `run/io-stdin-read`, `run/stdin-stream`), and an overload is chosen by its labels only (J65, `t20Overload`), so the two cannot both bind; `run/stdin-stream`'s comment says the new read "replaces `read(to:)`", which would change a shipped member. *Conservative option in force* (w3b, T121): `ChildReader.read(to:)` and `Child.read(to:)` bind and lower (`run/child-combined-read`); `Io.stdin` keeps only the shipped `read(to: Span<u8>)`, and its suspending chunk read (`byn_io_stdin_read`) has no Bayān form yet, so T121, T122's `run/stdin-read-message` and T162's stdin half stay open. *Options:* (a) replace `Io.stdin.read(to: Span<u8>)` with the (c) shape, updating its cases and §15.1; (b) choose by the argument's type for this one builtin (a plain span keeps the count, an `Untrusted` one gets the chunk); (c) another label for the chunk read (`read(into:)`, spec 023 R14's spelling). Who decides: the owner. *Answered 2026-12-08 (owner, after Neon also picked it): (a).* `Io.stdin.read(to: Span<u8>) -> i64` is replaced by the chunk shape; the LSP and MCP transports, the BYN3004 lend in `src/semantics/region2.byn` (`.ioStdinRead`), §15.1 and the stdin cases move with it.
 
 ## Self-hosting ports (specs 009 and 010)
 

@@ -396,15 +396,15 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T105 Windows stdin reader thread — files: `runtime/bayan-rt.c` — covers: R11 — done when: a reader thread feeds
   the port and fills T104's buffer; `windows-latest` passes `run/stdin-two-readers` (T107) and the existing
   `io-stdin*` cases — after: T28, T104
-- [ ] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
+- [x] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
   `tests/cases/run/stdin-readline-cap.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readLine` strips
   `\n`/`\r\n`, returns a last unterminated line then `null`, fails `lineTooLong` past `max:` — after: T32, T98, T104
-- [ ] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
+- [x] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
   (new), `tests/cases/run/stdin-two-readers.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readAll` after
   `readLine` loses no bytes; two readers each get whole lines — after: T106
-- [ ] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
+- [x] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
   R11 — done when: a runtime `max:` of 0 traps — after: T106
-- [ ] T109 Stdin flags script test — files: `scripts/stdin-flags.test.sh` (new, named here) — covers: R11 — done when:
+- [x] T109 Stdin flags script test — files: `scripts/stdin-flags.test.sh` (new, named here) — covers: R11 — done when:
   `fcntl F_GETFL` on stdin is the same before and after the program, for a pipe and, where a pty exists, a terminal;
   `bash scripts/test.sh --only scripts` runs it — after: T106
 
@@ -418,37 +418,39 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   on drop, a shielded park of at most 1 s, then one stderr line naming the pid; `wait` closes an untaken stdin;
   `SIGPIPE` ignored around stdin writes; `IoError.closed`, `lineTooLong`, `invalidUtf8` raised; `signaled` with empty
   strings; `run/child-drop-kills` (T117) and `run/child-stdin-closed` (T114) exercise it — after: T110
-- [ ] T112 Lower child streaming — files: `src/emitter/cprint/expr.byn` (line 551),
+- [x] T112 Lower child streaming — files: `src/emitter/cprint/expr.byn` (line 551),
   `tests/cases/run/child-stream-lines.{byn,stdout}` (new) — covers: R8b, R10, D4 — done when: lines stream from a
   running child; split handles work from separate fibers — after: T68, T106, T111
-- [ ] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
+- [x] T113 Line cap and UTF-8 — files: `tests/cases/run/child-line-too-long.{byn,stdout}` (new),
   `tests/cases/run/child-readline-invalid-utf8.{byn,stdout}` (new) — covers: R10 — done when: an over-cap line fails
   rather than buffering; after `invalidUtf8` the next line reads — after: T112
-- [ ] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
+- [x] T114 Stdin closed and `SIGPIPE` — files: `tests/cases/run/child-stdin-closed.{byn,stdout}` (new),
   `tests/cases/run/child-sigpipe.{byn,stdout}` (new) — covers: R10 — done when: a write after the child closed stdin
   fails `IoError.closed`; a child writing to a closed pipe dies of `SIGPIPE` — after: T112
-- [ ] T115 Error payload after the arena — files: `tests/cases/run/child-error-payload.{byn,stdout}` (new) — covers:
+- [x] T115 Error payload after the arena — files: `tests/cases/run/child-error-payload.{byn,stdout}` (new) — covers:
   R2, R10 — done when: an `IoError.signaled` read in a child is intact after its arena is freed — after: T112
-- [ ] T116 Child lifetime — files: `src/emitter/cprint/expr.byn`, `src/emitter/lowerstmt.byn` (the `Child` drop as a
+- [x] T116 Child lifetime — files: `src/emitter/cprint/expr.byn`, `src/emitter/lowerstmt.byn` (the `Child` drop as a
   suspend point) — covers: R10 — done when: T117–T120 pass — after: T112
-- [ ] T117 Drop and signal cases — files: `tests/cases/run/child-drop-kills.{byn,stdout}` (new),
+- [x] T117 Drop and signal cases — files: `tests/cases/run/child-drop-kills.{byn,stdout}` (new),
   `tests/cases/run/child-signaled.{byn,stdout}` (new) — covers: R10 — done when: an owner returning without `wait()`
   leaves no child before its caller resumes; a killed child fails `IoError.signaled` — after: T116
-- [ ] T118 Split handles and early-closed pipes — files: `tests/cases/run/child-split-handles-after-wait.{byn,stdout}`
+- [x] T118 Split handles and early-closed pipes — files: `tests/cases/run/child-split-handles-after-wait.{byn,stdout}`
   (new), `tests/cases/run/child-wait-pipes-closed-early.{byn,stdout}` (new) — covers: R10 — done when: a taken reader
   drains after `wait()`; a child that closes stdout and keeps running is still waited for — after: T116
-- [ ] T119 Grandchild and fork-path signals — files:
+- [x] T119 Grandchild and fork-path signals — files:
   `tests/cases/run/child-wait-grandchild-holds-pipe.{byn,stdout}` (new),
   `tests/cases/run/child-directory-signals.{byn,stdout}` (new) — covers: R10 — done when: `wait` returns while a
   grandchild holds the pipe; a child started with `directory:` has default signals — after: T116
-- [ ] T120 `Io.start` under `Io.Simulated` — files: `tests/cases/run/simulated-start-refused.test.{byn,stdout}` (new,
+- [x] T120 `Io.start` under `Io.Simulated` — files: `tests/cases/run/simulated-start-refused.test.{byn,stdout}` (new,
   named here) — covers: R10, R12b — done when: `Io.start` fails `IoError.unsupported` — after: T116
 - [ ] T121 Chunk reads (waits on Needs decision 2) — files: `src/semantics/builtins.byn`,
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
   and `Child` chunk reads binds and lowers; T122 passes — after: T116
+  (`ChildReader` and `Child` done in w3b; `Io.stdin` waits on Q1326)
 - [ ] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
   `tests/cases/run/child-combined-read.{byn,stdout}` (new) — covers: R10, R11 — done when: a stdin that sends one
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
+  (`child-combined-read` done in w3b; `stdin-read-message` waits on Q1326)
 
 ## Windows children (plan T13)
 - [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
@@ -459,8 +461,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T124 Kill children on abort — files: `runtime/bayan-rt.c` (lines 70, 95, 112, 127) — covers: R10, R12c — done
   when: `defer panicking` and `Panic.handler` are per fiber; an allocation-free `byn_kill_all_children()` runs before
   both `abort()` sites; T125 passes — after: T116
-- [ ] T125 Abort cases — files: `tests/cases/run/panic-kills-children.{byn,stdout,stderr,exitcode}` (new),
-  `tests/cases/run/oom-kills-children.{byn,stdout,stderr,exitcode}` (new) — covers: R10, R12c — done when: the child's
+- [x] T125 Abort cases — files: `tests/cases/run/panic-kills-children.{byn,stdout,stderr,exitcode}` (new),
+  `scripts/oom-kills-children.test.sh` (new; the `run/` harness cannot cap memory, so the planned
+  `run/oom-kills-children` became this script test, `slow` group) — covers: R10, R12c — done when: the child's
   process tree is gone after the abort; if the `run/` harness cannot cap memory, the second becomes a script test and
   this task says so — after: T124
 
@@ -581,7 +584,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
 - [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
   done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
   removed — after: T162
-- [ ] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
+- [x] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
   `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
   outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
   reports BYN3004, a chunk sent on a `Channel` reports BYN3217 — after: T163

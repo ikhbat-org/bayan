@@ -820,12 +820,15 @@ typedef struct byn_child_pipe byn_child_pipe;
 #define BYN_CHILD_STDIN 0
 #define BYN_CHILD_STDOUT 1
 #define BYN_CHILD_STDERR 2
+/* std.process's `ChildStream` (stdout 0, stderr 1), the stream a `Child.read(to:)` chunk came from (027 T121). */
+typedef int32_t byn_builtin_ChildStream;
 /* `Io.start(program, args:, directory:, env:)`: byn_io_run_with's refusals and lookup (no shell, `.bat`/`.cmd`
  * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN2786). The
  * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
  * included) and an empty signal mask on both the posix_spawn and the fork (`directory:`) path, and gets three pipes
  * whose parent ends are close-on-exec and non-blocking. Returns 0 with *out set, an IoError code, or
- * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. */
+ * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. Under Io.Simulated it fails
+ * BYN_IO_UNSUPPORTED at once and starts nothing (027 plan Decision 7, T120). */
 uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
                          const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          byn_child** out);
@@ -885,11 +888,13 @@ bool byn_child_signal_sent(int sig, int code, int pid);
  * process leads its group (T167). For tests. */
 void byn_child_set_notice_wait(int64_t ms);
 #endif
-/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, and the drop's signal (0: SIGKILL;
- * on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, the number of children this
+ * thread's event loop has registered and not yet given back (a reaped orphan leaves it; w3b review B), and the drop's
+ * signal (0: SIGKILL; on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
 int64_t byn_child_pid(const byn_child* c);
 int byn_child_pipe_fd(const byn_child_pipe* p);
 int64_t byn_child_live_count(void);
+int64_t byn_sched_child_count(void);
 void byn_child_set_kill(int sig, int64_t wait_ms);
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
@@ -7595,6 +7600,10 @@ int64_t byn_child_live_count(void) {
     return n;
 }
 
+int64_t byn_sched_child_count(void) {
+    return byn_loop_nchildren;
+}
+
 int64_t byn_child_pid(const byn_child* c) {
     return c->pid;
 }
@@ -7711,6 +7720,7 @@ uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, co
                          const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          byn_child** out) {
     *out = NULL;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7, T120: nothing started */
     bool sched = byn_sched_in_fiber();
     if (sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
     uint32_t err = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);

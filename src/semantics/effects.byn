@@ -991,6 +991,8 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["console", "suspend", "alloc"] if f == .ioStdinReadLine
     return ["process", "suspend", "alloc"] if f == .childReaderReadLine
     return ["process", "suspend"] if f is .childWait or .childStdinWrite
+    // T121: the chunk reads fill the caller's buffer, so they allocate nothing.
+    return ["process", "suspend"] if f is .childReaderRead or .childRead
     // Taking a stream or closing stdin parks nothing (R10: reads and writes are the suspend points), but it is a child operation.
     return ["process"] if f is .childTakeStdin or .childTakeStdout or .childTakeStderr or .childStdinClose
     return ["suspend", "alloc"] if f == .senderSend

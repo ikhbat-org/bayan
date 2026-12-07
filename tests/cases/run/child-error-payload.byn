@@ -1,0 +1,52 @@
+// Spec 027 T115, R2, R10: a spawned child fails with an `IoError.signaled` whose `stdout` and `stderr` strings it read
+// into its own arena; the failure is relocated into the parent's allocator before the arena is freed, so the strings
+// read intact after the join, also after later children have reused the freed memory. A `Child`'s `wait()` in a
+// spawned child fails `.signaled` the same way, with empty strings.
+i64 killed() fails IoError {
+    let result = try Io.run("sh", args: ["-c", "echo partial output; echo partial error >&2; kill -9 $$"])
+    return i64(result.exitCode)
+}
+
+i64 waited() fails IoError {
+    let child = try Io.start("sh", args: ["-c", "kill -15 $$"])
+    return i64(try child.wait())
+}
+
+i64 churn(i64 n) {
+    var total: i64 = 0
+    for i in 0..n {
+        let s = $"churn {i} {i * 7} {i * 13} padding padding padding"
+        total += s.length
+    }
+    Fiber.yieldNow()
+    return total
+}
+
+string describe(i64 signal, from string output, by string errors) =>
+    $"signaled {signal}: stdout {output.length} bytes [{output.trimmed()}], stderr [{errors.trimmed()}]"
+
+// Prints `text` and gives 0.
+i64 shown(string text) {
+    print(text)
+    return 0
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let t = spawn killed()
+        let w = spawn waited()
+        let a = spawn churn(1000)
+        let b = spawn churn(1000)
+        print($"churned {a.join() + b.join() > 0}")
+        let n = t.join() catch switch {
+            .signaled(let signal, let output, let errors) => shown(describe(i64(signal), from: output, by: errors)),
+            _ => -1,
+        }
+        print($"after the first join: {n}")
+        let code = w.join() catch switch {
+            .signaled(let signal, let output, let errors) => shown(describe(i64(signal), from: output, by: errors)),
+            _ => -1,
+        }
+        print($"after the second join: {code}")
+    }
+}
