@@ -2602,10 +2602,13 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
     return end
 }
 
-/// Spec 027 R9, §9.4 rule 8: whether a channel item of type `t` holds a reference: a borrow (`isBorrow`), a `Task<T>`
-/// (which borrows its `scope`), or one in a field, variant, element or `Untrusted` value.
+/// Spec 027 R9, §9.4 rule 8: whether a channel item of type `t` holds a reference: a borrow (`isBorrow`) other than a
+/// function value (BYN3221 rejects that one: it cannot be relocated), a `Task<T>` (which borrows its `scope`), or one in
+/// a field, variant, element or `Untrusted` value.
 bool itemHoldsBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
-    return true if isBorrow(ref c, by: t)
+    return false if kindOf(t) == .function
+    return true if kindOf(t) is .span or .textView or .dynRef
+    return true if kindOf(t) == .builtin && builtinKindOf(typeIndex(t)) == .strBuf
     let i = typeIndex(t)
     var parts = List<Type>()
     switch kindOf(t) {
