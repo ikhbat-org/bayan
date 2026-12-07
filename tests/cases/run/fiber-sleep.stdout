@@ -1,0 +1,5 @@
+main: slept at least 30 ms true, under 500 ms true
+main: both sleeping
+short woke
+long woke
+main: at least 90 ms true, under 500 ms true
