@@ -2,6 +2,8 @@
 id: L074
 title: No accepted program writes through a read-only binding or uses a dangling reference
 status: proposed
+release: unscheduled
+sources: laws register review 2026-12-07; BYN2104 BYN2105 BYN3001-3004 BYN3006, Q745
 kind: guard
 scope: src/semantics/region.byn, src/semantics/region2.byn, src/semantics/ownership.byn, src/semantics/calls4.byn
 ---
