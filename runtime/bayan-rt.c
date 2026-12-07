@@ -5459,11 +5459,6 @@ static bool byn_sched_in_fiber(void) {
     return byn_sched_home && byn_fiber_self() != byn_sched_home;
 }
 
-/* Whether an OS wait (a descriptor, a child, stdin) parks the running fiber on the event loop: in a scheduled fiber,
- * except under Io.Simulated, where it blocks the thread instead so the simulated schedule never depends on when the
- * OS delivers (027 plan Decision 7: the blocking forms keep working as without it). */
-static bool byn_sched_os_parks(void);
-
 static void byn_sched_check(const char* what) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
 }
@@ -6161,8 +6156,6 @@ static byn_fiber* byn_sched_stuck(void) {
     return any;
 }
 
-/* The scheduler loop: runs the ready fibers, fires the timers due and waits for the earliest, until no fiber is
- * runnable, sleeping or parked on the event loop. */
 /* Fires the due timers of st's heap on st's clock, with st current while they fire. */
 static void byn_sched_fire(byn_sched_state* st) {
     if (st->ntimers == 0) return;
@@ -6250,10 +6243,6 @@ static void byn_sched_kind_set(int kind) {
         st->wait = byn_sched_virtual_wait;
         st->virtual_now = 0;
     }
-}
-
-static bool byn_sched_os_parks(void) {
-    return byn_sched_in_fiber() && byn_sched_state_now()->kind != BYN_IO_SIMULATED;
 }
 
 bool byn_sched_simulated(void) {
@@ -6564,7 +6553,7 @@ uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, co
                          const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          byn_child** out) {
     *out = NULL;
-    bool sched = byn_sched_os_parks();
+    bool sched = byn_sched_in_fiber();
     if (sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
     uint32_t err = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
     if (err != 0) return err;
@@ -7345,8 +7334,9 @@ static uint32_t byn_stdin_fill(void* ctx, int64_t want) {
 uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got) {
     if (len < 1) byn_panic("a read buffer must hold at least 1 byte", NULL, 0);
     *got = 0;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7 */
     byn_stdout_flush(); /* a prompt written before the read must not wait in the buffer while it parks */
-    bool sched = byn_sched_os_parks();
+    bool sched = byn_sched_in_fiber();
     if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
     uint32_t st = 0;
     int64_t n = byn_stdin_drain(ptr, len);
@@ -7359,8 +7349,9 @@ uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got) {
 uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
     if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
     *out = (byn_str){NULL, 0}, *got = false;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7 */
     byn_stdout_flush();
-    bool sched = byn_sched_os_parks();
+    bool sched = byn_sched_in_fiber();
     if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
     byn_stdin_eof = false;
     uint32_t st = byn_line_read(&byn_stdin_ahead, &byn_stdin_eof, max, out, got, too_long_code, alloc, byn_stdin_fill, &sched);
