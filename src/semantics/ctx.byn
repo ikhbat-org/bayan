@@ -529,6 +529,9 @@ public struct Ctx {
     public List<BPanicDefer>        bPanicDefers        = []
     public List<BSetOnPanic>        bSetOnPanics        = []
     public List<BContext>           bContexts           = []
+    /// Spec 027 R12b (T95): a `provide io:` body block's index and how many leading expression statements of it hold
+    /// the `io:` values (bound there so every pass sees them); the last is the block's `Io`.
+    public Map<i64, i64>            provideIo           = []
     public List<BErrorStmt>         bErrorStmts         = []
     public List<BConstantPattern>   bConstantPatterns   = []
     public List<BRelationalPattern> bRelationalPatterns = []

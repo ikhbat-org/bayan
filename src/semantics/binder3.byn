@@ -1162,8 +1162,8 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
     var ioExprs = List<BExpr>()
     for v in s.values {
         let name = t15Text(in c, from: b.file, at: v.name)
-        // Spec 027 R12b: `io` takes an `Io` value. Keep it as a leading expression statement in the body so effect
-        // analysis and worker-count checks visit it until the emitter lowers `provide io:` (T95, T98).
+        // Spec 027 R12b: `io` takes an `Io` value. It is kept as a leading expression statement of the body, so effect
+        // analysis and worker-count checks visit it, and `Ctx.provideIo` marks the body for the emitter (T95).
         if name == "io" {
             ioExprs.append(bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.io)))
             continue
@@ -1223,6 +1223,7 @@ BStmt contextBody(ref Binder b, through ref Ctx c, for in parser.ContextStmt s, 
                     statements.append(st)
                 }
                 c.bBlocks[i].statements = move statements
+                c.provideIo[i] = leading.length
             }
             return body
         default: return -1
