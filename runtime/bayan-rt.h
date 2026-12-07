@@ -907,6 +907,7 @@ typedef struct byn_timer {
     byn_fiber* fiber; /* the sleeper, or NULL for a deadline */
     byn_scope* scope; /* the scope whose deadline this is */
     byn_shield* shield; /* or the shield whose time limit this is (T76), else NULL */
+    struct byn_sched_state* heap; /* the scheduler whose heap it was pushed on (`provide io:` nests schedulers, T95) */
 } byn_timer;
 /* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
 typedef uint32_t byn_scope_fn(void* arg, void** payload);
