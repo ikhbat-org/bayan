@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1024
+cases	diag	1025
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	430
+cases	run	431
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14545,6 +14545,7 @@ file	1f5ffafd594d0adb55cfd5067431fa4082943e2b	tests/cases/diag/l072-coalesce-ref
 file	7d82c1353543a0c98cc7aab89cc2cb18a5529f19	tests/cases/diag/l072-map-ref.diag
 file	1d5e404b5630ae407dcc199d96285b688394d117	tests/cases/diag/l072-owned-ref.diag
 file	14c8551a4ec9c126ae675e60eb1fdba2351814a7	tests/cases/diag/l072-owned-value.diag
+file	24ab01b95e742dc1dfb2f0940ea2aabdcfa72bfe	tests/cases/diag/l072-receiver-ref-again.diag
 file	21f1bbe976586f283e045b1ee7cb286e0f6d5f6c	tests/cases/diag/l072-ref-element.diag
 file	fa2e7f5734098224561b307f17a3af8cab8664a4	tests/cases/diag/l072-ref-handle.diag
 file	c79af00b9135abc1e02c6adfb549089136541f7e	tests/cases/diag/l072-ref-overlap.diag
@@ -27294,7 +27295,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	b5a8db072155b234de60d6acb00556287152ffef	tests/cases/emit/run-c.sha256
+file	3cd11279e38e7d41520df614e36242f9b27289db	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48975,6 +48976,7 @@ file	5c91fc456a55f62b231b0bb99a48540e5320a73b	tests/cases/run/l072-order-take.st
 file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-this-field.stdout
 file	f599e28b8ab0d8c9c57a486c89c4a5132dcbd3b2	tests/cases/run/l072-order-value-index-key.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
+file	aac0998210682881a0702affeb13ce9f5209f5a9	tests/cases/run/l072-receiver-changed-by-arg.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path.stdout
 file	a6a0da9905e909f0a084ce1e62d8826c88060348	tests/cases/run/lambda-alias-any.stdout
 file	16e41cb0098e3a75a79b617de292e63a5779d137	tests/cases/run/lambda-block-body-loop.stdout
