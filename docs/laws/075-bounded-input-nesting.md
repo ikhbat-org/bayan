@@ -2,6 +2,8 @@
 id: L075
 title: Input nested past the depth cap is rejected, not a stack overflow
 status: proposed
+release: unscheduled
+sources: laws register review 2026-12-07; docs/memory-leaks.md
 kind: guard
 scope: src/lexer/lexer.byn, src/parser/, src/semantics/
 ---

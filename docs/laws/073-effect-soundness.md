@@ -2,6 +2,8 @@
 id: L073
 title: A public function performing an effect declares it
 status: proposed
+release: unscheduled
+sources: laws register review 2026-12-07; BYN6002
 kind: property
 scope: src/semantics/effects.byn
 ---
