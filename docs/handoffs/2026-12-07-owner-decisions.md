@@ -254,3 +254,32 @@ Merged to dev at 6ba78823d6 (`docs/laws-register-1207`). Register now: 37 enacte
   makes it an open law until the cap lands.
 - Left as todo lines: LW5 weak proofs, LW7 runtime split, L004/L014 dedicated proofs, the stale L001/L017 comment
   in laws-nightly.yml.
+
+### L058: the clock law and simulated time collide (feat/027-effects)
+
+**What happens.** L058 says `byn_uptime_now` reads exactly one OS clock per platform. Spec 027 R12b needs
+`Uptime.now()` to read the scheduler's fake clock when a test runs under `Io.Simulated`, so `scope(until: Uptime.now()
++ d)` and `Fiber.sleep` agree. The 027 runtime now has three per-OS `byn_uptime_os` (same clocks as the law) and one
+`byn_uptime_now` that returns the fake clock under `Io.Simulated`, else `byn_uptime_os()`. The L058 check fails on
+feat/027-effects.
+
+| Option | What it means | Cost |
+|---|---|---|
+| (a) amend L058 | the per-OS rule moves to `byn_uptime_os`; `byn_uptime_now` may return the simulated clock or `byn_uptime_os()`, nothing else | your statement edit; check script counts both functions |
+| (b) keep text, emitter picks the symbol | compiler calls a different function under `Io.Simulated` | breaks for indirect calls (`provide io:` is dynamic), so it needs a runtime check anyway |
+| (c) keep text, copy the check 3× | three `byn_uptime_now`, each with the fake-clock branch inline | passes the script but breaks "reads one clock and no other" |
+
+**Neon: (a).** Mine: **(a)**. Neon's replacement for the statement's second sentence:
+
+> On the allowlisted targets `byn_uptime_os` reads exactly one clock each and no other (`clock_gettime(CLOCK_BOOTTIME,
+> …)` under `__linux__`, `mach_continuous_time` under `__APPLE__`, `QueryInterruptTimePrecise` under `_WIN32`), and
+> `byn_uptime_now` returns either the scheduler's virtual clock under `Io.Simulated` or `byn_uptime_os()`; neither has
+> a definition outside those three guards.
+
+The Counterexample section names `byn_uptime_now` too and changes with it. **Your action:** pick (a)/(b)/(c); on (a)
+I update `scripts/ci/uptime-guard-check.sh` and its test on feat/027-effects. Until then L058 fails there (not on dev).
+
+### 027: T79 still open
+
+The shield merge ticked T76–T78 and T158, but no `defer-shield-grace-expires` case exists. T79 stays `[ ]`; it goes to
+the next 027 writer wave.
