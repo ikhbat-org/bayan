@@ -3,6 +3,45 @@
 Each item says what was done meanwhile (the conservative option) and what you pick. Nothing here blocks the work in
 flight.
 
+## Answered (owner, 2026-12-07 evening)
+
+- **D1 (W3A-9): crash.** `Io.Evented` panics like `Io.Simulated` when every fiber is parked with nothing to wake one.
+  A new task in `027-tasks.md`, added at the wave-3 merge into `feat/027-effects`.
+- **D2 (L060 counterexample): agent proposes, owner approves.** Proposal below; it compiles and runs with the wave-3
+  driver (stage1 at 1812ef1bf3), and neither "must not print" line prints. It replaces the section once you approve
+  it.
+- **D3 (W3A-1–8, W3A-10): approved as built.**
+- **D4 (w1d `ReadFile` cancel line): keep.**
+
+Proposed L060 *Counterexample looks like* (the shape of `run/l060-catch-forms`: `switch move` splits the channel, the
+sender moves into the child, the code sits in `main`):
+
+```bayan
+void sendBlocked(move Sender<i32> sender) {
+    sender.send(0) catch { panic("the buffer has room") }   // fills the buffer, so the next send parks
+    sender.send(1) catch {
+        print("caught")       // must not print: a cancel is not an error value
+    }
+    print("continued")        // must not print: the unwind ends only at the scope
+}
+
+void main() {
+    let src = CancelSource()
+    let channel = Channel<i32>.open(capacity: 1)
+    switch move channel {
+        case (let sender, let receiver):
+            scope(cancel: src) {
+                spawn sendBlocked(move sender)
+                Fiber.yieldNow()  // let the child reach the parked send
+                src.cancel()
+            }
+    }
+}
+```
+
+The `ref Sender` shape of the old text is not used: a child holding `ref` to a sender owned by the parent is not how
+the proofs or any case split a channel. If you want that shape tested too, say so and it becomes a task.
+
 ## Start these ccc chats
 
 | Branch | Handoff | Covers |
