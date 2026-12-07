@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-07 — 027 wave 2 B: T81–T84, T86–T89, T159, `CancelSource` and channels (ccc session, `feat/027-w2b-cancel-channels-ccc`).**
+  - `CancelSource` is a runtime-heap cell with an atomic handle count (new `byn_cancel_source_new/share/drop`, the T80 cell gained `handles`); `share()` is a member; `scope(cancel:)` holds its own handle from the attach to its exit. A child holding a source keeps its arena; a returned one moves its pointer.
+  - Channels: `Sender<T>`/`Receiver<T>` are `byn_channel*`; `send` relocates the item into an arena kept in its slot, `receive` relocates it into `context.allocator` and frees the arena (D8), so a channel holds at most `capacity` items.
+  - Drops: the emitter now drops these three handle types when a local, a `move` parameter or an owning `switch move` binding goes out of its block; `move`, `return` and `close()` clear the local. Other `unique` drops (§3.11) are still not emitted (handoff W2B-3).
+  - Spec gap: `var (tx, rx) = Channel<T>.open(…)` (the spec's §13.6 example) does not parse; cases use `switch move` (W2B-2).
+  - Tests: 12 new `run/` cases, all also clean under ASan (leak check off for the baseline `byn_args` leak); `run/` 454 passed, 3 pending; `diag/` 1064; runtime C 35 ok; test blocks `src/emitter` 567, `src/semantics` 453; a break test per task in the handoff's *Status*. Windows and macOS not run.
+
 - **2026-12-06 — 027 wave 1 C: T104, T162 (runtime), T163, T165 (stdin), T166, T167, T130 check (ccc session, `feat/027-w1c-runtime-ccc`).**
   - Stdin (T104): one process-wide read-ahead drained first by every stdin read, `readAll`/`readAllBytes`/`read(to:)` included; in a scheduled fiber readers take stdin in FIFO order (`BYN_PARK_STDIN`) and park on fd 0 through the poll loop; fd 0 never gets `O_NONBLOCK`; stdout flushed first. New `byn_io_stdin_read` and `byn_io_stdin_read_line`; the line logic is one helper shared with `ChildReader.readLine`. Driver `runtime/tests/stdin-read.c`. Windows still reads blocking in a fiber (T105).
   - Chunk reads (T162, runtime only): `byn_child_read_into`, `byn_child_pipe_read_into` into a caller buffer, no allocation per chunk (4 MiB through 64 KiB: glibc heap +0). The Bayān surface needs new builtin kinds with effects in `effects.byn` (session B's) and a binder overload by `Untrusted<Span<u8>>`; stopped there (handoff Q-C1). `isBorrow` sees through `Untrusted` (T163).
