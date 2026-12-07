@@ -1034,7 +1034,14 @@ void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by Tex
             index += 1
         }
     }
-    // The normal exit's order: a cancel of an enclosing scope first, then the failure check.
+    // The normal exit's order: a cancel of an enclosing scope first, then the failure check. A cancel discards
+    // the moved-out return value as a failure does, so a returned handle is dropped on that route too.
+    if l.returnTemp != -1 {
+        let kept = newLabel(ref l, for: "scope_early_keep")
+        t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status), to: kept)
+        t81Drop(ref c, through: ref l, at: span, for: l.returnTemp)
+        t3Label(ref l, at: span, for: kept)
+    }
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status))
     while heldScopes.length > 0 {
         l.fiberScopes.append(heldScopes.removeLast())
