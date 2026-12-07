@@ -14256,7 +14256,7 @@ file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
-file	8c33594033c93ecaf7bec6ef9d3ecd44d99405d1	tests/cases/diag/channel-unrelocatable-item.diag
+file	3314143dcbb881d9784b5d1a40a08b5ce09536fc	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
