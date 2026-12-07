@@ -526,9 +526,22 @@ void argSpanBind(ref Regions r, through ref Ctx c, for LocalId local, by BExpr v
         let _ = r.spanPaths.remove(local)
     }
     var path = List<i64>()
-    if argSpanPath(ref c, for: value, to: ref path) && path[0] != local {
+    if argSpanPath(ref c, for: value, to: ref path) && path[0] != local && !argSpanLeadsTo(ref r, from: path, to: local) {
         r.spanPaths[local] = move path
     }
+}
+
+/// Whether following span locals' recorded storage from `path` reaches the span local `local` again (a cycle).
+bool argSpanLeadsTo(ref Regions r, from List<i64> path, to LocalId local) {
+    return false if path.length < 2 || path[1] != argPathHandle
+    var root = path[0]
+    for _ in 0..r.spanPaths.length + 1 {
+        return true if root == local
+        return false if root < 0 || !r.spanPaths.contains(root)
+        return false if r.spanPaths[root].length < 2 || r.spanPaths[root][1] != argPathHandle
+        root = r.spanPaths[root][0]
+    }
+    return true
 }
 
 /// The storage the span value `e` views: the viewed place's `argPath`, then the step to its elements.
