@@ -1,5 +1,6 @@
 # 027 decision 7B: an early exit from a `scope` keeps a child's failure (wp1 writer, 2026-12-08)
-Status: implemented, review round 1 fixed, tests green on wp1 (Windows); bootstrap not regenerated in round 2 (redo on Linux at merge). DONE 416dcc58f
+Release: unscheduled (planned for 0.5.0)
+Status: merged into feat/027-effects 2026-12-08 after review round 3 (0 HIGH/0 MEDIUM; round-2 MEDIUM fixed in 906260dac1); bootstrap regenerated on Linux at merge. DONE
 Sources: owner decisions sheet 2026-12-08 item 7B; docs/bayan-spec.md §13 (line ~1764: "Leaving the block early cancels
 its unfinished children and waits for all of them")
 
