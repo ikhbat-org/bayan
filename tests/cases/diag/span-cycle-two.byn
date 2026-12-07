@@ -1,0 +1,9 @@
+void set(ref i64 x) { x = 1 }
+
+void main() {
+    var xs: List<i64> = [1, 2]
+    var a = xs.mutableSpan()
+    var b = a
+    a = b
+    set(ref a[0])
+}

@@ -678,8 +678,13 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     }
     let errorSpan = parser.exprSpan(in f.error)
     if !c.functions[fn].hasFails && !entry {
-        let named = targetSpan is not null ? $".{t15Text(in c, from: b.file, at: member)}"
-            : typeDisplay(ref c, by: exprType(in c, for: bindExprOrType(ref b, through: ref c, for: in f.error)))
+        var named = ""
+        if targetSpan is not null {
+            named = $".{t15Text(in c, from: b.file, at: member)}"
+        } else {
+            let error = bindExprOrType(ref b, through: ref c, for: in f.error)
+            named = typeDisplay(ref c, by: exprType(in c, for: error))
+        }
         report(
             ref b,
             through: ref c,

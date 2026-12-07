@@ -1,0 +1,6 @@
+import orders
+
+void run() {
+    let a: Order
+    let d: Deep
+}

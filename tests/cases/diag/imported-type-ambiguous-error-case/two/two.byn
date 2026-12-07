@@ -1,0 +1,3 @@
+public union error Fault {
+    bad
+}

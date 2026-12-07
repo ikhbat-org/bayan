@@ -706,11 +706,9 @@ BPattern bindPattern(ref Binder b, through ref Ctx c, for in parser.Pattern p, a
                     if path.length == 2
                             && nt.value.args.length == 0
                             && (kindOf(target) == .errorSet || kindOf(target) == .errorUnion) {
-                        if (c.modules[mod].types.tryGet(
-                            at: t15Text(in c, from: b.file, at: path[0]),
-                        ) is { } named) && kindOf(
-                            named,
-                        ) == .errorSet {
+                        let head = t15Text(in c, from: b.file, at: path[0])
+                        let named = c.modules[mod].types.tryGet(at: head) ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
+                        if named is not null && kindOf(named) == .errorSet {
                             let bound = errorCase(ref b, through: ref c, for: in p, from: typeIndex(named), at: path[1])
                             return bindErrorCasePattern(
                                 ref b,
@@ -727,11 +725,10 @@ BPattern bindPattern(ref Binder b, through ref Ctx c, for in parser.Pattern p, a
                         // `Option2.Some(let v)` on an `Option2<i64>` names the generic union without its type arguments.
                         var owner: Type = -1
                         if path.length == 2 && kindOf(target) == .unionType {
-                            if (c.modules[mod].types.tryGet(
-                                at: t15Text(in c, from: b.file, at: path[0]),
-                            ) is { } named) && kindOf(
-                                named,
-                            ) == .unionType
+                            let head = t15Text(in c, from: b.file, at: path[0])
+                            let named = c.modules[mod].types.tryGet(at: head) ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
+                            if named is not null
+                                    && kindOf(named) == .unionType
                                     && c.unions[typeIndex(named)].typeParams.length > 0 {
                                 let template = c.unions[typeIndex(target)].template
                                 if target == named || (template != -1 && unionTypeOf(template) == named) {

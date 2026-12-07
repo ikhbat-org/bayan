@@ -109,3 +109,6 @@ df031e2922bce3cd2936dc2b0ab949ed70a71f34  # 026 review: expected .diag of extens
 12b6665831784884c065296a3b57381ed00fa370  # 028 T5f: expected parse/unit-decl.ast; message lacked the task id T5f (owner allowed 2026-11-30)
 97640ad5d8e925ae6987c8ccd6e585e86e3fbb0b  # 028 T13/T15 LOWs: expected-only, cause 5c23cb5cc not named
 6c6db862f2545a7bcbc837cfc30cd7026d174c37  # 028 option C: expected-only, cause 846f4f007 not named
+bc4af6dd7c82432aa722ed4d1988adb75e4c54a9  # plan 027 bare imported types review: expected-only, cause 28de4f521 not named
+61020cb5f29a5bec16c48d6658a5490b2978b1f2  # plan 027 bare imported types re-review: expected-only, cause 05a2924b9 not named
+63c0195a9449ed516535fcb209cf26f821de7cb5  # BYN3004 ExplainsEveryDocumentedCode-278: expected-only, cause 4c4cf0bb74 (BYN3004 doc fix) not named

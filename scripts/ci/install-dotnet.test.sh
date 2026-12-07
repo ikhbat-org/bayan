@@ -16,24 +16,24 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) rid=osx-arm64 ;;
   *) echo "SKIP: no fake archive for $(uname -s)-$(uname -m)"; exit 0 ;;
 esac
-name="dotnet-sdk-10.0.403-$rid"
+name="dotnet-sdk-10.0.404-$rid"
 
 # A fake SDK: a tarball whose dotnet prints its version, unpacked at the archive root like the real one.
-mkdir -p "$tmp/src" "$tmp/site/10.0.403"
-printf '#!/bin/sh\necho 10.0.403\n' > "$tmp/src/dotnet"; chmod +x "$tmp/src/dotnet"
-tar -czf "$tmp/site/10.0.403/$name.tar.gz" -C "$tmp/src" dotnet
-good="$(sha "$tmp/site/10.0.403/$name.tar.gz")"
+mkdir -p "$tmp/src" "$tmp/site/10.0.404"
+printf '#!/bin/sh\necho 10.0.404\n' > "$tmp/src/dotnet"; chmod +x "$tmp/src/dotnet"
+tar -czf "$tmp/site/10.0.404/$name.tar.gz" -C "$tmp/src" dotnet
+good="$(sha "$tmp/site/10.0.404/$name.tar.gz")"
 
 # The pinned sum does not match the fake archive: refused, archive removed, nothing unpacked.
 if out="$(DOTNET_BASE_URL="file://$tmp/site" "$script" "$tmp/bad" 2>&1)"; then fail "a mismatched archive was installed"; fi
-echo "$out" | grep -q "sha512 mismatch for $name.tar.gz" || fail "no mismatch message: $out"
+grep -q "sha512 mismatch for $name.tar.gz" <<<"$out" || fail "no mismatch message: $out"
 [ ! -e "$tmp/bad/$name.tar.gz" ] && [ ! -e "$tmp/bad/dotnet" ] || fail "a mismatched archive was left or unpacked"
 
 # The matching sum: unpacked, its dotnet runs, stdout is the dotnet root only.
 dir="$(DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/good" 2>"$tmp/err")" || fail "matching archive refused: $(cat "$tmp/err")"
 [ "$dir" = "$tmp/good" ] || fail "stdout was '$dir'"
-[ "$("$dir/dotnet" --version)" = 10.0.403 ] || fail "installed dotnet does not run"
-grep -qx 10.0.403 "$tmp/err" || fail "dotnet version not reported on stderr"
+[ "$("$dir/dotnet" --version)" = 10.0.404 ] || fail "installed dotnet does not run"
+grep -qx 10.0.404 "$tmp/err" || fail "dotnet version not reported on stderr"
 [ ! -e "$tmp/good/$name.tar.gz" ] || fail "archive not removed after unpacking"
 
 # A destination path holding a backslash, as Windows runners' RUNNER_TEMP does.
@@ -42,22 +42,22 @@ DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/back\\s
 # A host with no pinned SDK is refused by name.
 mkdir -p "$tmp/shim"; printf '#!/bin/sh\ncase "$1" in -s) echo Plan9;; -m) echo mips;; esac\n' > "$tmp/shim/uname"; chmod +x "$tmp/shim/uname"
 if out="$(PATH="$tmp/shim:$PATH" "$script" "$tmp/none" 2>&1)"; then fail "an unknown host was accepted"; fi
-echo "$out" | grep -q "no pinned SDK 10.0.403 for Plan9-mips" || fail "no unknown-host message: $out"
+grep -q "no pinned SDK 10.0.404 for Plan9-mips" <<<"$out" || fail "no unknown-host message: $out"
 
 # DOTNET_RID picks another target's archive (release.yml on windows-11-arm); an unknown one is refused by name.
-cp "$tmp/site/10.0.403/$name.tar.gz" "$tmp/site/10.0.403/dotnet-sdk-10.0.403-linux-arm64.tar.gz"
+cp "$tmp/site/10.0.404/$name.tar.gz" "$tmp/site/10.0.404/dotnet-sdk-10.0.404-linux-arm64.tar.gz"
 DOTNET_RID=linux-arm64 DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/rid" >/dev/null 2>"$tmp/err" || fail "DOTNET_RID archive refused: $(cat "$tmp/err")"
 [ -x "$tmp/rid/dotnet" ] || fail "DOTNET_RID archive not unpacked"
-rm -f "$tmp/site/10.0.403/dotnet-sdk-10.0.403-linux-arm64.tar.gz"
+rm -f "$tmp/site/10.0.404/dotnet-sdk-10.0.404-linux-arm64.tar.gz"
 if out="$(DOTNET_RID=linux-arm64 DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/rid2" 2>&1)"; then fail "DOTNET_RID ignored: the host archive was installed"; fi
 if out="$(DOTNET_RID=plan9-x64 "$script" "$tmp/rid3" 2>&1)"; then fail "an unknown DOTNET_RID was accepted"; fi
-echo "$out" | grep -q "no pinned SDK 10.0.403 for plan9-x64" || fail "no unknown-rid message: $out"
+grep -q "no pinned SDK 10.0.404 for plan9-x64" <<<"$out" || fail "no unknown-rid message: $out"
 
 # A global.json for another release line is refused before anything is downloaded.
 mkdir -p "$tmp/repo/scripts/ci"; cp "$script" "$tmp/repo/scripts/ci/"
 printf '{\n  "sdk": {\n    "version": "11.0.100",\n    "rollForward": "latestFeature"\n  }\n}\n' > "$tmp/repo/global.json"
 if out="$(DOTNET_BASE_URL="file://$tmp/site" "$tmp/repo/scripts/ci/install-dotnet.sh" "$tmp/other" 2>&1)"; then fail "a global.json without sums was installed"; fi
-echo "$out" | grep -q "global.json asks for 11.0.x but the sums here are for 10.0.403" || fail "no version-mismatch message: $out"
+grep -q "global.json asks for 11.0.x but the sums here are for 10.0.404" <<<"$out" || fail "no version-mismatch message: $out"
 [ ! -e "$tmp/other" ] || fail "something was downloaded for an unpinned release line"
 
 # Wiring: checkout and the SDK are shell steps; only the artifact actions remain.
@@ -69,7 +69,7 @@ done
 for wf in "$root/.github/workflows/ci.yml" "$root/.github/workflows/mutation.yml" "$root/.github/workflows/release.yml"; do
   ! grep -qE "uses: actions/(checkout|setup-dotnet)@" "$wf" || fail "$wf still uses actions/checkout or actions/setup-dotnet"
   grep -q 'git fetch .*"\$GITHUB_SHA"' "$wf" || fail "$wf does not fetch GITHUB_SHA"
-  ! grep -E "uses: " "$wf" | grep -vqE "uses: (actions/(upload|download)-artifact@|\./\.github/workflows/)" || fail "$wf uses an action other than the artifact ones and the repo's own workflows"
+  ! grep -E "uses: " "$wf" | grep -vE "uses: (actions/(upload|download)-artifact@|\./\.github/workflows/)" >/dev/null || fail "$wf uses an action other than the artifact ones and the repo's own workflows"
 done
 ! grep -q "dotnet" "$root/.github/workflows/ci.yml" || fail "ci.yml still installs or runs .NET (spec 019 T41)"
 ! grep -qi "dotnet" "$root/.github/workflows/mutation.yml" || fail "mutation.yml still installs or runs .NET (spec 019 T44b)"

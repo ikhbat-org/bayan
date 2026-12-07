@@ -1,0 +1,3 @@
+public struct Open {
+    public i64 side
+}

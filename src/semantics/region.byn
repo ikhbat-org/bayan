@@ -52,6 +52,22 @@ struct Mutation {
     LocalId  through = -1
 }
 
+/// A change of a place, whatever its type, by its `argPath` (L072).
+struct ArgChange {
+    List<i64> path
+    TextSpan  span
+}
+
+/// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
+/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
+/// of a tuple or union field's index (`argPathTuple - index`).
+const argPathElement: i64 = -1
+const argPathFixed: i64 = -2
+const argPathPayload: i64 = -3
+const argPathThis: i64 = -4
+const argPathHandle: i64 = -5
+const argPathTuple: i64 = -1000
+
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
 struct WholeStore {
     LocalId  holder
@@ -77,6 +93,8 @@ struct Regions {
     Map<LocalId, i64>      declaredAt        = []
     List<Loan>             loans             = []
     List<Mutation>         mutations         = []
+    /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
+    List<ArgChange>        changes           = []
     Map<LocalId, bool>     referentMayBorrow = []
     List<Borrow>           contexts          = []
     List<(i64, i64)>       reported          = []
@@ -100,6 +118,8 @@ struct Regions {
     bool                   dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
     Map<BExpr, Borrow>     viewBases         = []
+    /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
+    Map<LocalId, List<i64>> spanPaths        = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -541,6 +561,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let value = exprRegions(ref r, through: ref c, for: init)
                 storeBorrow(ref r, through: ref c, for: local, by: in value, at: nodeSpan(in c, for: init))
                 referBorrow(ref r, through: ref c, for: local, by: init)
+                argSpanBind(ref r, through: ref c, for: local, by: init)
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
@@ -557,6 +578,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             storeIntoBorrow(ref r, through: ref c, for: target, by: in value, at: nodeSpan(in c, for: valueExpr))
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
+                argSpanBind(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
             }
         case .returnStmt:
             let valueExpr = c.bReturns[i].value
@@ -908,7 +930,15 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
             }
+            let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)
+            // A handler that never completes normally (§8, BYN2611): no enclosing call runs after its changes (L072).
+            // One that yields a value feeds the enclosing call, so its changes count.
+            if isNever(exprType(in c, for: handler)) {
+                while r.changes.length > mark {
+                    let _ = r.changes.removeLast()
+                }
+            }
             return unionBorrow(in operand, by: in handled)
         case .lambda:
             // A lambda borrows what its captures borrow, and its captures live in this frame,
@@ -948,9 +978,30 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     let member = c.bBuiltinCalls[i].member
     let span = c.bBuiltinCalls[i].span
     let receiver = exprRegions(ref r, through: ref c, for: receiverExpr)
+    // Where each argument's changes start in `r.changes` (L072).
+    var changeStarts = List<i64>()
     var args = List<Borrow>()
     for a in argExprs {
+        changeStarts.append(r.changes.length)
         args.append(exprRegions(ref r, through: ref c, for: a))
+    }
+    changeStarts.append(r.changes.length)
+    // L072, as in `callBorrow`: the receiver of a member that changes it is lent by `ref`, the rest by value.
+    if r.reporting {
+        let writes = member is .listReplace or .listAdd or .mapIndexSet or .mapSlot or .listTake or .mapTake
+            or .strBufTake or .optionalTake or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
+            or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
+            or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
+        let callee = $"{getText(c.files[r.source].text.span, at: span)}"
+        for k in -1..argExprs.length {
+            let holder = k == -1 ? receiverExpr : argExprs[k]
+            continue if holder == -1
+            let byRef = k == -1 && writes
+            continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
+            var path = List<i64>()
+            continue if !argPath(ref c, for: holder, to: ref path)
+            argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[argExprs.length], as: (byRef, callee))
+        }
     }
     let stored = t41BuiltinStore(member)
     // coverage-exempt: Q746

@@ -26,5 +26,5 @@ template: docs
 <pre><code class="other" data-lang="Go">i := strings.Index(s, "one") // -1 when missing</code></pre>
 
 <h2 id="regex">Match a regular expression</h2>
-<p><code>import std.regex</code>; <code>regex.Regex.parse</code> compiles a pattern and fails <code>RegexError</code> on one it refuses (backreferences, lookaround, named groups). <code>matches</code> tests the whole text; <code>find</code> and <code>findAll</code> return matches, <code>group(0)</code> the matched text. <code>replaced(text, by:)</code> is literal; <code>Regex.escaped</code> builds a pattern from outside input. Matching is linear in the text length.</p>
+<p><code>import std.regex</code>; <code>Regex.parse</code> compiles a pattern and fails <code>RegexError</code> on one it refuses (backreferences, lookaround, named groups). <code>matches</code> tests the whole text; <code>find</code> and <code>findAll</code> return matches, <code>group(0)</code> the matched text. <code>replaced(text, by:)</code> is literal; <code>Regex.escaped</code> builds a pattern from outside input. Matching is linear in the text length.</p>
 <example name="cookbook-regex"/>

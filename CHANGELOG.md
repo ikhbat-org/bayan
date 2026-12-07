@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off, and a nightly job verifies the declared inputs under `strace`. `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
+
+### Changed
+- Host builds with `zig cc` ask for the baseline CPU of the platform (`-mcpu=baseline`), so a binary runs on any x86-64 or arm64 machine of its kind; zig had tuned for the build machine, and a compiler built once in CI died with `Illegal instruction` on other runners. `--cpu native` on `build`, `run`, `test` and `dist` asks for the tuning; it is an error with a `--target` other than the host, and baseline and native builds are cached apart. `scripts/bootstrap-build.sh` passes `-mcpu=baseline` when it compiles stage 0 with zig (Q1322).
+- A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
+
 ## [0.4.3] - 2026-12-02
 
 ### Added
@@ -12,10 +19,11 @@
 - Law L051 (unit erasure) is enacted and proven.
 
 ### Changed
+- `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
 - `Millis` is removed (spec 028 R17, breaking): `Io.run(timeout:)` takes a `Duration?` and `IoError.timeout` carries `Duration after`, and a program that names `Millis` gets BYN2002 (unknown type). Write `Milliseconds(n)` or `n ms` (or any `Duration`, such as `5s`) where `Millis(n)` was.
 
 ### Revisions
-- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`)
+- 0025 — Extensible error sets (`docs/revisions/0025-extensible-error-sets.md`): `IoError` is extensible (BYN2412); the user-declared `extensible` marker is still partial (spec 026)
 - 0026 — Units, `Duration` and `Uptime` (`docs/revisions/0026-units-duration-uptime.md`)
 
 ### Status changes
@@ -36,7 +44,6 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - Laws L031 (no exit code on a failed wait) and L038 (format is idempotent and meaning-preserving) are enacted.
 
 ### Changed
-- `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
 - A writable `Span` argument must be a writable place (Q1289, breaking). A function result or a map value passed as `Span<T>` is BYN2106 (`fill(make())`, `fill(m["a"])`); before, a temporary was accepted.
 - A slice of a value that is not a writable place (a `let`, a parameter, a readonly field, a temporary, a map value) is a `ReadOnlySpan`: writing through it is BYN2106, passing it as `Span<T>` is BYN2202 (audit 07 #3). A slice of a `var` stays writable.
 - A `let` list or array passed as `Span<T>` is BYN2104, as a direct element write is (audit 07 #3).

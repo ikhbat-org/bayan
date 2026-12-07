@@ -1050,6 +1050,7 @@ FileId t9Parse(ref Ctx c, for string text, by ModId m) {
         unit: move unit,
         module: m,
         imports: Map<string, i64>(),
+        plainImports: List<string>(),
     })
     return c.files.length - 1
 }

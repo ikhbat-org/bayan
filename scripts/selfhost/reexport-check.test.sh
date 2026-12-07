@@ -14,6 +14,7 @@
 # class it does not run under --class; the emit lines (through freeze-csharp.sh) and a golden case (a stub runner, REEXPORT_RUNNER,
 # with BAYAN_EXE the C# CLI) pass, and a changed emit line and a failed golden case are named; no dotnet fails without a pass; usage errors exit 2.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/reexport-check-test.XXXXXX")"

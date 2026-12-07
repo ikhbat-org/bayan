@@ -414,18 +414,21 @@ string styleLintName(string code) => code switch {
     "BYN1078" => "conditions.patterns",
     "BYN1079" => "literals.empty",
     "BYN1080" => "optionals.bind",
+    "BYN1085" => "imports.qualified",
     _         => "",
 }
 
 /// Compilation.cs: StyleLintsAt, the style lints at the severity of `manifest`'s `lints` (the defaults without one): `.none`
 /// drops a lint, `.suggestion` is a note.
-public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest) uses alloc {
+public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? qualified = null) uses alloc {
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        var severity = name == "functions.length" ? LintSeverity.none : LintSeverity.suggestion
+        var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
+        } else if name == "imports.qualified" && (qualified is { } set) {
+            severity = set
         }
         var copy = t10CopyDiag(in d)
         switch severity {
@@ -570,6 +573,7 @@ ModId loadModule(
             module: module,
             isTestFile: path.endsWith(".test.byn"),
             imports: Map<string, ModId>(),
+            plainImports: List<string>(),
         })
         c.modules[module].files.append(fileId)
         broken.append(hasError)
@@ -803,6 +807,9 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         report(ref c, for: .duplicateDeclaration, from: file, at: span, by: (alias, "", "", "", ""))
     } else {
         c.files[file].imports[alias] = module
+        if decl.alias is null {
+            c.files[file].plainImports.append(alias)
+        }
     }
 }
 
@@ -846,6 +853,10 @@ void declare(ref Ctx c) {
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
+        }
+        // `Uptime` is a compiler built-in that `std.time` declares (spec 028 D-U1), so `import std.time` brings it in bare.
+        if c.modules[m].directory == "<std>/time" && !c.modules[m].types.contains("Uptime") {
+            c.modules[m].types["Uptime"] = builtinType(.uptime)
         }
         declareUnits(ref c, for: m)
         t11LoadCoreUnits(ref c, from: coreFile, by: m)

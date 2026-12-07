@@ -55,14 +55,14 @@ land in separate commits.
   2026-12-03-017 item 5). No other Windows runtime change.
 
 ## Parallel runner
-- [ ] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
+- [x] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
   `test.byn:268-271`; default `min(cpuCount, 8)`; help text — files: `src/driver/test.byn` — covers: R1, R2, R4,
   R10 — done when: the report of `--jobs 4` equals `--jobs 1` (a pool of one) on macOS and Linux, and equals the
   in-process loop's report on wp1 (Windows), on a package with pass/fail/pending/timeout blocks; `--changed`,
   `--only`, `--json` and the coverage merge match a serial run; a worker killed mid-block still writes `done-<k>`,
   and its claimed block is reported failed with the exit status. A worker killed with SIGKILL on macOS leaves its
   timed children until their timeouts end (plan Risks, outside R6); not tested.
-- [ ] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
+- [x] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
 - [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
@@ -75,7 +75,7 @@ land in separate commits.
   nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
   down ended too, decision 2026-12-03-017); the harness starts the driver through
   `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
-- [ ] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
+- [x] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
   `diag/` case for misuse — covers: R8 — done when: serial blocks never overlap another block (timestamps) and run
@@ -86,19 +86,39 @@ land in separate commits.
   block's dir survives until the next run, and a concurrent run's dirs stay.
 - [ ] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
   done when: the std suite passes under the default `--jobs` three times in a row on wp1.
+  R9 note (rv-029-wp1): landing this flips the `test` default worker count to `min(cpuCount, 8)` (`src/driver/test.byn` `testWorkers`, `cpuDefault`; 1 until then).
 - [ ] T14 Docs: §20 and §21.2 of `docs/bayan-spec.md`, `work/tasklist.md` T6 — covers: spec *Spec changes* — done
   when: docs-check passes and each listed item is present.
 
 ## Diff on a failed `==`
-- [ ] T15 `powerAssertDiff`: line diff (Myers, bounded), header with source labels, 40-line cap — files:
-  `src/emitter/powerassert.byn`, `src/emitter/lowerassert.byn`, `bootstrap/` — covers: R11, R12, R16, R18 — done
-  when: `run/` cases for the receipt example and a non-qualifying pair (unchanged output) pass.
-- [ ] T16 Element-wise forms: lists, maps sorted by printed key, structs by field — files: `powerassert.byn` —
-  covers: R13 — done when: `run/` cases show one `-`/`+` pair per changed element or field, and two map keys with equal printed forms keep left-then-right order.
-- [ ] T17 Escapes, caret by display column, right-to-left fallback — files: `powerassert.byn` — covers: R14, R15 —
-  done when: `run/` cases with `\r`, tab, trailing space, a wide character and Arabic text pass.
-- [ ] T18 Head/tail cut over 128 KiB and the bounded cost — files: `powerassert.byn` — covers: R17 — done when: the
-  two-1-MiB-strings case prints the header, the note, 40 lines and `… N more lines` (N exact) within the case time limit and under 64 MiB RSS; a pair whose ends agree prints the "difference lies in the omitted middle" note.
+Re-split 2026-12-04: the diff runs in the compiled program (plan *Diff*; wp1 finding 13a1e1e89). Runtime tasks
+T15a–T15c prove themselves with C drivers under `runtime/tests/`; the `run/` cases land with T16–T18 once the
+lowering and printing exist. `runtime/bayan-rt.c` and `src/emitter/cprint/**` are held by the spec 027 streams
+until they land on dev: start T15a–T15c after the 027 runtime stream (T110/T111/T124) lands, T16 after 027's
+emitter stream (T40, T54–T61).
+- [ ] T15a `byn_assert_diff`: Myers line diff (bounded, D > 1,000 → one replaced block), header with the two labels,
+  40-line cap with an exact `… N more lines` — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h`,
+  `runtime/tests/assert-diff.c`, `src/driver/runtime.byn` (regen, own commit), `bootstrap/` — covers: R12, R16 —
+  done when: the driver checks the receipt example's text, the 40-line cap and N, and the result is freed on every
+  path (ASan clean).
+- [ ] T15b Escapes, caret by display column, right-to-left fallback — files: `runtime/bayan-rt.c`,
+  `runtime/tests/assert-diff.c` — covers: R14, R15 — after: T15a — done when: driver rows with `\r`, tab, trailing
+  space, a wide character and Arabic text give the spec's lines.
+- [ ] T15c Head/tail cut over 128 KiB and the bounded cost — files: `runtime/bayan-rt.c`,
+  `runtime/tests/assert-diff.c` — covers: R17 — after: T15a — done when: two 1 MiB strings give the header, the
+  note, 40 lines and an exact N under 64 MiB RSS; a pair whose ends agree gives the "difference lies in the omitted
+  middle" note.
+- [ ] T16 Printing and the call: a `T5LWrite` part printing each side to a heap string (one element or field per
+  line; maps sorted by printed key, equal keys left-then-right), calling `byn_assert_diff`, and a heap-sized panic
+  message — files: `src/emitter/cprint/` (`func.byn:713`, the write-part printer), `bootstrap/` — covers: R13 —
+  after: T15a — done when: a `run/` case shows one `-`/`+` pair per changed element or field, and two map keys with
+  equal printed forms keep left-then-right order.
+- [ ] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
+  `src/emitter/lowerassert.byn`, `src/emitter/powerassert.byn`, `bootstrap/` — covers: R11, R18 — after: T16 —
+  done when: `run/` cases for the receipt example and a non-qualifying pair (unchanged output) pass.
+- [ ] T18 End-to-end `run/` cases for T15b and T15c — files: `tests/cases/run/` — covers: R14, R15, R17 — after:
+  T17 — done when: `run/` cases with `\r`, tab, trailing space, a wide character, Arabic text and the two-1-MiB-strings
+  pair pass within the case time limit.
 
 ## Laws
 - [ ] T19 enact L### parallel-report-equals-serial — done when: the owner sets `status: enacted` (drafted with `/laws
