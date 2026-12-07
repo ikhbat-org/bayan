@@ -1,0 +1,42 @@
+// Spec 027 R7 (T79), spec §13.4: on the virtual clock of `Io.Simulated`, a sibling fails at 10 ms and cancels the
+// child mid-body. The later `defer` runs first with its own 5 s grace; its 10 s sleep outlasts it, so at 5010 ms the
+// rest of that body is abandoned. The earlier `defer` then runs with a fresh 5 s grace: its 1 s sleep ends normally at
+// 6010 ms. The scope fails with the sibling's error.
+import std.time
+
+union error StepError {
+    late
+}
+
+void child(Uptime start) {
+    defer {
+        print($"first defer start at {(Uptime.now() - start).floor<Milliseconds>()}")
+        Fiber.sleep(for: 1s)
+        print($"first defer end at {(Uptime.now() - start).floor<Milliseconds>()}")
+    }
+    defer {
+        print($"second defer start at {(Uptime.now() - start).floor<Milliseconds>()}")
+        Fiber.sleep(for: 10s)
+        print("second defer end: not reached")
+    }
+    Fiber.sleep(for: 3600s)
+    print("child body end: not reached")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 10ms)
+    print("sibling fails")
+    fail StepError.late
+}
+
+void run(Uptime start) fails StepError {
+    scope {
+        spawn child(start)
+        spawn failing()
+    }
+}
+
+test "an expired defer grace abandons that body and the next defer gets its own" {
+    let start = Uptime.now()
+    run(start) catch { print($"scope failed at {(Uptime.now() - start).floor<Milliseconds>()}") }
+}
