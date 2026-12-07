@@ -1818,3 +1818,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (027 w1b-fix2): `tools/fuzz/region-meta.byn:41-45` has a stale comment, and its allowedCodes lacks BYN3217.
 - LOW (027 w1b-fix3): a `t = null` inside a plain nested `{ }` of a loop body counts as conditional, so it does not clear `t` for the next iteration (src/semantics/region2.byn, loop fixpoint).
 - LOW (027 w1b-fix3 gate): each nested loop runs its own fixpoint inside every pass of the loop around it, so check cost grows with nesting depth (src/semantics/region2.byn).
+- LOW (027 w1b merge, VM suite 74924e26f0): the driver bound test fails on Linux, check of src/driver peaked at 636 MB against 590 MB (also failing on the base suite e942db5acd); remeasure on wp1 and cut memory or rebase the bound (src/driver/bounds.byn:843-856).
+- LOW (027 w1b merge): scripts/docs/check.sh rejects `Release: 0.5.0` in the three 2026-12-06 ccc-027 handoffs while VERSION is 0.4.4-dev (also failing on the base suite).
+- LOW (027 w1b merge): the golden semantics program build peaks at about 4.6 GB, so 4 golden workers on the 8 GB VM (bayan-test01, no swap) OOM-killed it (exit 137) and the runner cached the failure for all 118 T17 cases; alone they pass in 123 s.
+- LOW (027 w1b merge): docs/DIAGNOSTICS.md lists BYN3217 as `reserved` though T90/T91 (873c28b392) made it live; the message table status was not updated.
