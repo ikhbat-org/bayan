@@ -2,11 +2,11 @@
 //
 // A `CancelSource` is a `byn_cancel_cell*` and a `Sender<T>`/`Receiver<T>` a `byn_channel*`, both on the runtime heap.
 // A scope with `cancel:` keeps a handle of its own in `byn_sN_cell`, taken at the attach and dropped at its exit.
-// A channel slot holds the item: as is when it reaches no heap buffer (`t68Shape` 0); else as `bynh_slot_<T>`, the
-// item relocated into a fresh arena and the arena, so `send` copies what the sender built out of the sender's
+// A channel slot holds the item: as is when it reaches no heap buffer (`t68Shape` 0); else as `bynh_chan_slot_<T>`,
+// the item relocated into a fresh arena and the arena, so `send` copies what the sender built out of the sender's
 // allocator, and `receive` relocates it into the receiver's `context.allocator` and frees the arena (D8). A channel
 // therefore holds at most `capacity` items' memory, and the receiver's drop frees what is still buffered. An item
-// that cannot be relocated (`t68Shape` -1: a map, a union, …) is copied as is (docs/handoffs Questions).
+// that cannot be relocated (`semantics.t68Shape` -1) is BYN3221 at `Channel<T>.open`, so none reaches the emitter.
 
 import semantics
 import emitter.ltree
@@ -63,11 +63,14 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
     return $"{name}({v})"
 }
 
-/// The C type of a channel slot of `item`: the item itself, or `bynh_slot_<T>` when the item reaches a heap buffer.
+/// The C type of a channel slot of `item`: the item itself, or `bynh_chan_slot_<T>` when the item reaches a heap buffer.
 string t86SlotType(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
     let it = cType(ref cc, from: ref c, for: item)
-    return it if t68Shape(ref c, for: item, at: 0) <= 0
-    let name = $"bynh_slot_{key(ref c, for: item)}"
+    let shape = semantics.t68Shape(ref c, for: item, at: 0)
+    // coverage-exempt: unreachable, BYN3221 rejects the item
+    panic("internal compiler error: a channel item that cannot be relocated reached the emitter") if shape < 0
+    return it if shape == 0
+    let name = $"bynh_chan_slot_{key(ref c, for: item)}"
     if !cc.statics.contains(name) {
         cc.statics[name] = $"typedef struct {{ {it} v; byn_arena* a; }} {name};\n"
         cc.staticOrder.append(name)
@@ -77,7 +80,7 @@ string t86SlotType(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
 
 /// The function the receiver's drop runs on each buffered slot of `item` (frees its arena), or `NULL`.
 string t86ItemDrop(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
-    return "NULL" if t68Shape(ref c, for: item, at: 0) <= 0
+    return "NULL" if semantics.t68Shape(ref c, for: item, at: 0) <= 0
     let slot = t86SlotType(ref cc, from: ref c, for: item)
     return helper(
         ref cc,
@@ -167,9 +170,9 @@ string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by i64 closed) uses a
     let name = $"bynh_chan_send_{key(ref c, for: item)}"
     let proto = $"static uint32_t {name}(byn_channel* ch, {it} v)"
     return name if !helperReserve(ref cc, for: name, from: proto)
+    let slot = t86SlotType(ref cc, from: ref c, for: item)
     var body = StrBuf()
-    if t68Shape(ref c, for: item, at: 0) > 0 {
-        let slot = t86SlotType(ref cc, from: ref c, for: item)
+    if slot != it {
         body.append($"{{\n    {slot} s;\n    s.a = byn_arena_new();\n")
         body.append($"    s.v = {t68Relocate(ref cc, from: ref c, for: item, as: "v", to: "byn_arena_alloc(s.a)")};\n")
         body.append($"    uint32_t st = byn_channel_send(ch, &s, UINT32_C({closed}));\n")
@@ -193,7 +196,7 @@ string t86Receive(ref CCtx cc, from ref Ctx c, for Type item, as Type optional) 
     var body = StrBuf()
     body.append($"{{\n    {ot} r = {{0}};\n    {slot} s;\n    bool got = false;\n")
     body.append("    (void)byn_channel_receive(ch, &s, &got);\n    if (!got) return r;\n    r.has = true;\n")
-    if t68Shape(ref c, for: item, at: 0) > 0 {
+    if semantics.t68Shape(ref c, for: item, at: 0) > 0 {
         body.append($"    r.value = {t68Relocate(ref cc, from: ref c, for: item, as: "s.v", to: "byn_context")};\n")
         body.append("    byn_arena_free(s.a);\n")
     } else {
