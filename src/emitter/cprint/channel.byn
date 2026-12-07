@@ -44,6 +44,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
     let i = i64(type & 0xFFFFFFFF)
     if semantics.kindOf(type) == .builtin {
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
+        return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_child_pipe_drop({v})"
     }
     let item = c.handleTypes[i].item

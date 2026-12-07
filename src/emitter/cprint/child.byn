@@ -4,8 +4,9 @@
 // Decision 5). `take*()` moves a pipe out of the child (`byn_child_take`, null when taken before). `wait(move this)` and
 // `close(move this)` clear their receiver, as `Sender<T>.close` does (channel.byn), so the drop at its block's end does
 // nothing. A cancel returns 0 and a zero result from every suspending call here, as `receive()` does: the cancel point
-// after the call unwinds (a cancel inside `wait()` has already dropped the child). The `Child`'s own drop, a suspend
-// point, is T116; a `ChildReader` or `ChildStdin` local is dropped with `byn_child_pipe_drop` (lowerchannel.byn).
+// after the call unwinds (a cancel inside `wait()` has already dropped the child). A `Child` local is dropped with
+// `byn_child_drop` (T116, a suspend point), a `ChildReader` or `ChildStdin` one with `byn_child_pipe_drop`
+// (lowerchannel.byn).
 
 import semantics
 import emitter.ltree

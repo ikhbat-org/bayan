@@ -822,7 +822,8 @@ typedef struct byn_child_pipe byn_child_pipe;
  * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
  * included) and an empty signal mask on both the posix_spawn and the fork (`directory:`) path, and gets three pipes
  * whose parent ends are close-on-exec and non-blocking. Returns 0 with *out set, an IoError code, or
- * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. */
+ * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. Under Io.Simulated it fails
+ * BYN_IO_UNSUPPORTED at once and starts nothing (027 plan Decision 7, T120). */
 uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
                          const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          byn_child** out);
