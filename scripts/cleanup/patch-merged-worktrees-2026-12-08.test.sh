@@ -65,4 +65,12 @@ g branch chore/pin-c dev~1
 printf 'chore/pin-c %s' "$(git rev-parse chore/pin-c)" > nonl.txt
 out="$(bash "$script" --pinned nonl.txt)"
 grep -q "^would remove: chore/pin-c (no worktree)$" <<<"$out" || fail "last line without newline dropped"
+g switch -q -c chore/pin-d dev~1 && g switch -q dev && g worktree add -q .worktrees/pin-d chore/pin-d
+mkdir -p .worktrees/pin-d/tmp/locked/x && chmod a-w .worktrees/pin-d/tmp/locked
+find .worktrees/pin-d -exec touch -h -t 202001010000 {} +
+printf 'chore/pin-d %s\n' "$(git rev-parse chore/pin-d)" > ro.txt
+out="$(bash "$script" -e --delete-worktree-scratch --pinned ro.txt)"
+chmod u+w .worktrees/pin-d/tmp/locked
+grep -q "^keep:  .*/.worktrees/pin-d (unwritable dir tmp/locked; chmod -R u+w it first)$" <<<"$out" || fail "unwritable dir not kept"
+[ -f .worktrees/pin-d/.git ] || fail "worktree with unwritable dir half-removed"
 cd "$root"; echo ok
