@@ -5517,16 +5517,39 @@ void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line) 
     f->site_line = line;
 }
 
-/* The deadlock panic (spec 027 D7, §13.1): f waits on its operation and no running fiber can complete it. */
-static BYN_NORETURN void byn_sched_deadlock(const byn_fiber* f) {
-    char text[512];
+/* Appends `fiber `name` (file:line)` for f to text at *len, never past cap. */
+static void byn_sched_fiber_label(char* text, size_t cap, size_t* len, const byn_fiber* f) {
+    if (*len >= cap) return;
     const char* name = f->site_name ? f->site_name : "?";
-    const char* op = f->waits_on ? f->waits_on : "?";
-    if (f->site_file)
-        snprintf(text, sizeof text, "fiber `%s` (%s:%d) waits on `%s`, which no running fiber can complete", name,
-                 f->site_file, f->site_line, op);
-    else
-        snprintf(text, sizeof text, "fiber `%s` waits on `%s`, which no running fiber can complete", name, op);
+    int n = f->site_file ? snprintf(text + *len, cap - *len, "fiber `%s` (%s:%d)", name, f->site_file, f->site_line)
+                         : snprintf(text + *len, cap - *len, "fiber `%s`", name);
+    if (n > 0) *len += (size_t)n < cap - *len ? (size_t)n : cap - *len - 1;
+}
+
+/* The deadlock panic (spec 027 D7, §13.1): f waits on its operation and no running fiber can complete it. Below that
+ * line, every other parked fiber of the scheduler and where it waits, oldest first, at most 16 (decision 7A). */
+static BYN_NORETURN void byn_sched_deadlock(const byn_fiber* f) {
+    char text[4096];
+    size_t len = 0;
+    byn_sched_fiber_label(text, sizeof text, &len, f);
+    int n = snprintf(text + len, sizeof text - len, " waits on `%s`, which no running fiber can complete",
+                     f->waits_on ? f->waits_on : "?");
+    if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
+    int shown = 0, more = 0;
+    for (const byn_fiber* p = byn_sched_state_now()->live_first; p; p = p->live_next) {
+        if (p == f || p->parked == BYN_PARK_NONE) continue;
+        if (shown == 16) {
+            more++;
+            continue;
+        }
+        shown++;
+        n = snprintf(text + len, sizeof text - len, "\n  also parked: ");
+        if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
+        byn_sched_fiber_label(text, sizeof text, &len, p);
+        n = p->waits_on ? snprintf(text + len, sizeof text - len, " on `%s`", p->waits_on) : 0;
+        if (n > 0) len += (size_t)n < sizeof text - len ? (size_t)n : sizeof text - len - 1;
+    }
+    if (more > 0) snprintf(text + len, sizeof text - len, "\n  and %d more parked", more);
     byn_panic(text, NULL, 0);
 }
 
@@ -6227,8 +6250,9 @@ static void byn_sched_loop(void) {
             int64_t next = byn_sched_next_wake(st);
             bool os = st->kind != BYN_IO_SIMULATED && byn_loop_busy();
             if (next == INT64_MAX && !os) {
-                /* Io.Blocking and Io.Simulated: a fiber still parked can never wake (R12, R12b). */
-                byn_fiber* stuck = st->kind != BYN_IO_EVENTED ? byn_sched_stuck() : NULL;
+                /* A fiber still parked can never wake: no fiber runs, no timer is pending and no stdin or child wait
+                 * is registered with the event loop (R12, R12b; T168 for Io.Evented). */
+                byn_fiber* stuck = byn_sched_stuck();
                 if (stuck) byn_sched_deadlock(stuck);
                 break;
             }
