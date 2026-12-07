@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1025
+cases	diag	1027
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14944,6 +14944,8 @@ file	3e6f6c72777a9db972ced631669dc4fb995bdd26	tests/cases/diag/single-state-loca
 file	43a0771097789fc92d8b06100c4c2b1e7339e47a	tests/cases/diag/slice-readonly-span-argument-still-lint.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/slice-span-argument-writes-var.diag
 file	59f04b0ca29afd6bcf88ee4e3e41e86293f2273e	tests/cases/diag/span-arg-not-a-place.diag
+file	2348a2724e733cd0c2ad0963b4bab987c54db84c	tests/cases/diag/span-cycle-three.diag
+file	68a37a57d7b6169e6c52bb57c9812c2d5eac43b3	tests/cases/diag/span-cycle-two.diag
 file	fb50cc51cda4703e19ea60b7c1a1e3fbb5c5b427	tests/cases/diag/span-let-write.diag
 file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-never-written.diag
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
