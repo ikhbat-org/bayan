@@ -436,7 +436,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T118 Split handles and early-closed pipes — files: `tests/cases/run/child-split-handles-after-wait.{byn,stdout}`
   (new), `tests/cases/run/child-wait-pipes-closed-early.{byn,stdout}` (new) — covers: R10 — done when: a taken reader
   drains after `wait()`; a child that closes stdout and keeps running is still waited for — after: T116
-- [ ] T119 Grandchild and fork-path signals — files:
+- [x] T119 Grandchild and fork-path signals — files:
   `tests/cases/run/child-wait-grandchild-holds-pipe.{byn,stdout}` (new),
   `tests/cases/run/child-directory-signals.{byn,stdout}` (new) — covers: R10 — done when: `wait` returns while a
   grandchild holds the pipe; a child started with `directory:` has default signals — after: T116
