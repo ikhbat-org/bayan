@@ -1159,8 +1159,15 @@ bool inPanicHandler(ref Binder b, through ref Ctx c, at TextSpan span, for strin
 
 BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) {
     var allocator: BExpr = -1
+    var ioExprs = List<BExpr>()
     for v in s.values {
         let name = t15Text(in c, from: b.file, at: v.name)
+        // Spec 027 R12b: `io` takes an `Io` value. Keep it as a leading expression statement in the body so effect
+        // analysis and worker-count checks visit it until the emitter lowers `provide io:` (T95, T98).
+        if name == "io" {
+            ioExprs.append(bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.io)))
+            continue
+        }
         // `alloc` is the handler's name; `allocator` is still accepted for it.
         if !(name is "alloc" or "allocator") {
             if name is "net" or "fs" or "clock" or "random" or "env" or "process" or "console" or "log" {
@@ -1186,13 +1193,13 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
         }
         allocator = bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.arena))
     }
-    // Every handler was reported: the body still runs, with the handlers it already has.
-    return contextBody(ref b, through: ref c, for: in s) if allocator == -1 && s.values.length > 0
+    // Every handler was reported (or only `io:` was given): the body still runs, with the handlers it already has.
+    return contextBody(ref b, through: ref c, for: in s, by: ioExprs) if allocator == -1 && s.values.length > 0
     if allocator == -1 {
         report(ref b, through: ref c, for: .missingArgument, at: s.span, by: ("allocator", "context", "", "", ""))
         allocator = addErrorExpr(ref c, from: BErrorExpr { span: s.span })
     }
-    let body = contextBody(ref b, through: ref c, for: in s)
+    let body = contextBody(ref b, through: ref c, for: in s, by: ioExprs)
     return recordNodeSyntax(
         ref c,
         for: addContext(ref c, from: BContext { span: s.span, allocator: allocator, body: body }),
@@ -1202,9 +1209,22 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
 }
 
 /// The C# `BindBlock(c.Body)`: the parser always gives `context` a block body (C# `BlockStmt Body`), so the default is unreachable.
-BStmt contextBody(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) {
+BStmt contextBody(ref Binder b, through ref Ctx c, for in parser.ContextStmt s, by List<BExpr> leading) {
     switch s.body {
-        case .blockStmt(let block): return bindBlock(ref b, through: ref c, for: in block.value)
+        case .blockStmt(let block):
+            let body = bindBlock(ref b, through: ref c, for: in block.value)
+            if leading.length > 0 && body != -1 && boundKind(body) == .block {
+                let i = boundIndex(body)
+                var statements = List<BStmt>()
+                for e in leading {
+                    statements.append(addExprStmt(ref c, from: BExprStmt { span: nodeSpan(in c, for: e), expr: e }))
+                }
+                for st in c.bBlocks[i].statements {
+                    statements.append(st)
+                }
+                c.bBlocks[i].statements = move statements
+            }
+            return body
         default: return -1
     }
 }

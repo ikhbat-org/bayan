@@ -171,7 +171,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T41 `Io.start` is an untrusted sink — files: `src/semantics/calls.byn` (`b.sinkArgument`),
   `tests/cases/diag/start-untrusted-argument.{byn,diag}` (new) — covers: R10 — done when: an `Untrusted<string>`
   program or argument reports BYN2786 — after: T31
-- [ ] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
+- [x] T42 Effects — files: `src/semantics/effects.byn` (`t23Primitives`, line 77; `analyzeEffects`, line 107),
   `tests/cases/diag/effect-start-undeclared.{byn,diag}` (new) — covers: R8b — done when: `suspend` on `scope`,
   `join`, channel operations, `Fiber.yieldNow`, `Fiber.sleep`, `Io.start`, a `Child` drop, child and new stdin
   operations, `Fiber.checkCanceled()` and a suspending `defer` body; `process` on child operations, `console` on
@@ -202,14 +202,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T49 Receiver and move cases — files: `tests/cases/diag/spawn-receiver-used-by-parent.{byn,diag}` (new),
   `tests/cases/diag/spawn-ref-moved.{byn,diag}` (new) — covers: R2 — done when: BYN3220 and BYN3006 with the help
   line — after: T48
-- [ ] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
+- [x] T50 Read-only borrows, nested locals, `Task` escape — files: `src/semantics/region2.byn`,
   `tests/cases/diag/spawn-readonly-borrow-mutated.{byn,diag}` (new) — covers: R2, R3 — done when: BYN3004 and
   BYN3002 carry the concurrency help line; a `Task<T>` stored or returned past its scope reports BYN3002 or BYN3003
   (§9.4 rule 8) — after: T48
 - [x] T51 Sibling and nested-local cases — files: `tests/cases/diag/spawn-ref-modified-by-sibling.{byn,diag}` (new),
   `tests/cases/diag/spawn-borrows-nested-local.{byn,diag}` (new) — covers: R2 — done when: BYN3004 and BYN3002 with
   the help line — after: T50
-- [ ] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
+- [x] T52 `Task` escape case — files: `tests/cases/diag/task-returned-from-scope.{byn,diag}` (new) — covers: R3 —
   done when: BYN3002 or BYN3003 — after: T50
 - [x] T53 Definite assignment out of `scope` — files: `src/semantics/flow.byn` (`t23Assign`, line 62),
   `tests/cases/diag/scope-cancel-definite-assignment.{byn,diag}` (new) — covers: R2, R6b — done when: assignment
@@ -341,9 +341,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [ ] T89 Bounded stream and capacity trap — files: `tests/cases/run/channel-streaming-bounded.{byn,stdout}` (new),
   `tests/cases/run/channel-capacity-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers: R9 — done when: the
   channel holds at most `capacity` items; a runtime capacity of 0 traps — after: T86
-- [ ] T90 BYN3217 live — files: `src/semantics/region2.byn`, `tests/cases/diag/channel-borrowed-item.{byn,diag}`
+- [x] T90 BYN3217 live — files: `src/semantics/region2.byn`, `tests/cases/diag/channel-borrowed-item.{byn,diag}`
   (new) — covers: R1, R9 — done when: a borrowed `T` in `Channel<T>` reports BYN3217 — after: T50
-- [ ] T91 BYN3217 message and page — files: `src/semantics/codes.byn` (`.borrowCrossesFiber`, line 499),
+- [x] T91 BYN3217 message and page — files: `src/semantics/codes.byn` (`.borrowCrossesFiber`, line 499),
   `docs/diagnostics/BYN3217.md` — covers: R9, R14 — done when: a channel message; the page's reserved text replaced
   with the live rule; case `diag/channel-borrowed-item` (T90) — lands with: T90
 - [x] T92 No optional channel item — files: `src/semantics/typeresolve.byn` (`.nestedOptional`),
@@ -361,10 +361,10 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   deterministic scheduler on a virtual clock behind the clock hook; all parked with no timer panics with the Blocking
   text; `provide io: X { }` runs its block on a new scheduler and resumes the outer one after it; Windows converts the
   thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93
-- [ ] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
+- [x] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
   `tests/cases/diag/provide-unknown-handler.{byn,diag}` (new) — covers: R12b — done when: `provide io:` takes an `Io`
   value; BYN6007's message lists `io` — after: T31
-- [ ] T97 BYN6007 message and page — files: `src/semantics/codes.byn` (`.unknownHandler`),
+- [x] T97 BYN6007 message and page — files: `src/semantics/codes.byn` (`.unknownHandler`),
   `docs/diagnostics/BYN6007.md` — covers: R12b, R14 — done when: both name `io`; case `diag/provide-unknown-handler`
   (T96) — lands with: T96
 - [ ] T98 `#:io` choice and the test runner's `Io.Simulated` — files: `src/emitter/cprint/program.byn`,
@@ -560,12 +560,12 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   T142, T156
 
 ## 2026-12-04 decisions
-- [ ] T160 `spawn { … }` teaching diagnostic — files: `src/parser/exprs.byn` (the `spawn` test, line 313),
+- [x] T160 `spawn { … }` teaching diagnostic — files: `src/parser/exprs.byn` (the `spawn` test, line 313),
   `src/parser/codes.byn`,
   `tests/cases/diag/spawn-block-operand.{byn,diag}` (new), its explain page (new) — covers: R3, R14 — done when:
   `spawn { work() }` reports the next free 1xxx code saying `spawn` takes a call, with a fix-it to `spawn work()`; the
   same-line operand rule is unchanged (owner, 2026-12-04, L18) — after: T36
-- [ ] T161 Note on `defer failing (e)` — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn`,
+- [x] T161 Note on `defer failing (e)` — files: `src/semantics/binder3.byn`, `src/semantics/codes.byn`,
   `tests/cases/diag/defer-failing-binding-cancel.{byn,diag}` (new), its explain page (new) — covers: R6, R14 — done
   when: `defer failing (e) { … }` in a function with `suspend` gets a note that it runs on failure only, not on
   cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43

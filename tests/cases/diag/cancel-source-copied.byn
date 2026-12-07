@@ -1,0 +1,7 @@
+// Spec 027 R6b: a `CancelSource` is `unique`; a second handle comes only from `share()`.
+void main() {
+    let src = CancelSource()
+    let s2 = src
+    scope(cancel: src) {
+    }
+}

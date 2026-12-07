@@ -73,6 +73,7 @@ public enum ParseCode {
     ioThreadedInput // target: 19xx input form
     unknownIoDirective // target: 0xxx project
     ioDirectiveMisplaced // target: 0xxx project
+    spawnBlockOperand // target: 19xx input form
     duplicateDeclaration
     refThisNotFirst
     requiresMixesFields
@@ -150,6 +151,7 @@ string codeText(ParseCode code) => code switch {
     .ioThreadedInput            => "BYN1082",
     .unknownIoDirective         => "BYN1083",
     .ioDirectiveMisplaced       => "BYN1084",
+    .spawnBlockOperand          => "BYN1085",
     .duplicateDeclaration       => "BYN2006",
     .refThisNotFirst            => "BYN2117",
     .requiresMixesFields        => "BYN3218",
@@ -228,6 +230,7 @@ string messageFormat(ParseCode code) => code switch {
     .ioThreadedInput => "`#:io threaded` is now `#:io evented`",
     .unknownIoDirective => "`#:io {0}` is not an `Io` choice; write `evented` or `blocking`",
     .ioDirectiveMisplaced => "`#:io` chooses the program's `Io`, so it belongs once, in the entry file",
+    .spawnBlockOperand => "`spawn` takes a call, not a block",
     .duplicateDeclaration => "`{0}` is declared twice",
     .refThisNotFirst => "`ref this` must be the first parameter",
     .requiresMixesFields => "this `requires` reads `it` and other fields",

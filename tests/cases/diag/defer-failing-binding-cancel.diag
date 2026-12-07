@@ -1,0 +1,6 @@
+warning BYN6014: `defer failing (e)` in `save` runs on failure only, not when `save` is canceled
+
+  5 │     defer failing (e) {
+    │                    ^ not on cancellation
+    │
+  help: write a bare `defer failing` to run it on failure and on cancellation

@@ -1,0 +1,44 @@
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `returnTuple`
+returns
+
+  11 │         return (spawn work(1), 0)
+     │                ^^^^^^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `returnStruct`
+returns
+
+  17 │         return Box { t: spawn work(1) }
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `returnConditional`
+returns
+
+  23 │         return b ? spawn work(1) : spawn work(2)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `outerList`, which borrows it
+
+  30 │         outerList.append(spawn work(1))
+     │                          ^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `outer`, which borrows it
+
+  37 │         outer = (spawn work(1), 0)
+     │                 ^^^^^^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `outer`, which borrows it
+
+  46 │         outer = move localBox
+     │                 ^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

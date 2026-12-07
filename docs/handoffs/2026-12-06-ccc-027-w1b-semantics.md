@@ -77,4 +77,87 @@ one, or written up under *Questions* with the conservative option taken.
 
 ## Status
 
+- 2026-12-06: ccc started.
+- T42 done (367623b86, f9f2fa1b2): every item was in `effects.byn` except `scope` itself (now `suspend`, at the body's
+  `{`) and `process` on `takeStdin`/`takeStdout`/`takeStderr`/`ChildStdin.close` (Q-W1B-1); `Fiber.isCanceled()` shows
+  no effect. Case `diag/effect-start-undeclared` extended. `diag/spawn-offset-other-file` re-recorded: its `other.mian()`
+  is public and holds a `scope`, so it now gets BYN6002 (correct under R8b; the cross-file borrow check it tests still
+  reports nothing). Pre-existing failure fixed: `effects-027.test.byn` wasm32 test expected only `pause`, but
+  `check()` suspends through `Fiber.checkCanceled()` since a637afe09. Break test: `scope` rule off -> case fails.
+- T102: BYN6013 was already live (`t102EventedWorkers`, `diag/io-evented-workers` passes); the run-time trap waits for
+  the emitter, left unticked, `src/emitter` not touched.
+- T161 done (same commits): BYN6014 (`// target: 6xxx concurrency`), a warning (Q-W1B-2), at `e` in a function that
+  suspends (declared or inferred); page `docs/diagnostics/BYN6014.md` (diagdocs.byn not regenerated, Q-W1B-3); case
+  `diag/defer-failing-binding-cancel`. Break test: call removed -> case fails.
+  Selectors after T42+T161: diag 1039/1039, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453, `src/parser` 68/68.
+- T50 done (a46d9b7f3, 1828f83fa): BYN3004/BYN3002 already carried the help line (T51). New in `region2.byn`:
+  `checkTaskEscape` (T40 Q1 (a)): a task returned is BYN3003, stored in a local declared outside its scope body, a
+  parameter or `this` is BYN3002; `spawnJoinEnd` (Q1 (b)): a spawn's borrows end at `t.join()` when `t` is the `let`
+  the spawn initializes, the join is in a later statement of the same block (expression or `let` statement), and no
+  conditional, `??`, `switch`, lambda, `catch`, block expression or `&&`/`||` encloses it; a spawn inside a loop keeps
+  the scope end. Spawns are also found by their `Task` conversion, since `spawnCalls` (binder2) has only bare and
+  `let` spawns (Q-W1B-5). Case `diag/spawn-borrow-ends-at-join` (new). Break test: escape call removed and join end
+  reverted -> both cases fail.
+- T52 done (same commits): `diag/task-returned-from-scope` (BYN3003 twice, BYN3002 once, a joined task clean).
+  Selectors: diag 1041/1041, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453.
+- T90, T91 done (873c28b39 and the next commit): `checkChannelItems` (region2.byn, run from `checkSpawnBorrows` before its
+  scope test) reports BYN3217 at each `Channel<T>.open` whose `T` holds a reference: `isBorrow` (span, text view,
+  `dyn ref`, function, `StrBuf`), or one inside a tuple, optional, array, `Untrusted`, struct field or union variant.
+  `string` and `List<T>` are owned here (Q-W1B-6). Message "`{0}` holds a reference and cannot be a channel item";
+  page rewritten; case `diag/channel-borrowed-item` (span, `Untrusted<ReadOnlySpan<u8>>`, tuple; string and list
+  clean). Break test: call removed -> case fails. Selectors: diag 1042/1042, typed 18/18, run 422 + 3 pending,
+  `src/semantics` 453/453.
+- T159 half done (559baab0c and the next commit): `CancelSource` added to `isUniqueHandle` (conversions.byn), so
+  `let s2 = src` reports BYN2780 (`diag/cancel-source-copied`); `scope(cancel: src)` is not a copy. The
+  `builtins-027.test.byn` assertion `!t9IsUnique(cancelSource)` flipped. **Blocked:** `src.share()` does not exist
+  and needs `builtins.byn` (session C), Q-W1B-7; left unticked. Break test: kind removed -> case fails. Selectors:
+  diag 1043/1043, typed 18/18, run 422 + 3 pending, parse 935/935, `src/semantics` 453/453.
+- T160 done (d5e8993d9 and the next commit): `parseSpawnBlock` (exprs.byn) takes `spawn` followed by `{` on the same
+  line, parses the block, reports BYN1085 (`// target: 19xx input form`, an error, not an input form) at it, and
+  gives a fix-it to `spawn <call>` when the block is one call statement; the operand becomes an error expression.
+  `spawn` then a line break is unchanged (`atSpawn`). Page `BYN1085.md`; case `diag/spawn-block-operand`. Break test:
+  dispatch removed -> case fails. Selectors: diag 1044/1044, typed 18/18, run 422 + 3 pending, `src/parser` 68/68,
+  `src/semantics` 453/453, parse 934/935: **`parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails** (71 codes,
+  not 70) until the driver change of Q-W1B-8.
+- T96, T97 done (b705a4e1e, 05f95dcc8): `bindContext` takes `io:` and checks its value against `Io` (BYN2202 on
+  another type), then drops it (Q-W1B-9); BYN6007's message ends "`console`, `log` or `io`", page updated; case
+  `diag/provide-unknown-handler` (new), `diag/unknown-handler` re-recorded for the message. Two in-source tests held the
+  old message (`binder2-t29.test.byn`, `binder3-t29.test.byn`: one string each). Break test: `io` test renamed -> case
+  fails. Selectors: diag 1045/1045, typed 18/18, run 422 + 3 pending, `src/semantics` 453/453.
+- Not run here: the full `scripts/test.sh` (CLI parity, script tests, runtime C tests), Windows, mutation, ddc.
+  `gen-driver-files.sh --check` will flag `diagdocs.byn` (new pages BYN1085, BYN6014; changed BYN3217, BYN6007).
+- DONE 81a34be18
+
 ## Questions
+
+- **Q-W1B-1 (T42).** R8b/R10 say child operations have `process` and reads/writes suspend. `take*` and
+  `ChildStdin.close` neither read nor write, so they got `process` only, not `suspend`. If close should count as a
+  suspend point (it may wait for the pipe), add `suspend` to that line of `t23Builtin`.
+- **Q-W1B-2 (T161).** The task asks for a *note*. A `Diag` with `isNote` counts as an error in `compile.byn`
+  `t11HasErrors` (not in my scope), so BYN6014 is a warning (`isWarning` in `codes.byn`). Make it a real note when
+  `t11HasErrors` skips `isNote`.
+- **Q-W1B-3 (all pages).** Explain pages are embedded in `src/driver/diagdocs.byn` (held by session C). I add only the
+  `docs/diagnostics/*.md` pages; the main session runs `bash scripts/selfhost/gen-driver-files.sh --write` at merge.
+- **Q-W1B-4 (codes).** New codes taken from the ranges on this branch: BYN6014 (T161). Sessions A and C may take the
+  same next code; renumber at merge if they collide.
+- **Q-W1B-5 (T50).** `spawnCalls` (binder2.byn, held by A) records only `let x = spawn …` and a bare `spawn`; an
+  assigned (`t = spawn …`) or returned spawn is missing, so the borrow check skipped it. `region2.byn` now also takes a
+  call under a `Task<T>` conversion as a spawn. Binder2 recording every spawn would make the second test redundant.
+- **Q-W1B-6 (T90).** "Holds a borrowed reference" read as `isBorrow` (types.byn) through fields, elements and
+  `Untrusted` (so T164's chunk-on-a-channel case already reports). `string` and `List<T>` are not borrows to
+  `isBorrow`, though region analysis (`mayBorrow`) treats them as possibly arena-backed; R2 has the runtime keep a
+  child's sent values out of its arena (T68). Checked only at `Channel<T>.open`, where `T` is fixed; a
+  `Sender<Span<u8>>` parameter alone is not reported (no channel can produce one).
+- **Q-W1B-7 (T159, needs `builtins.byn`).** `CancelSource.share()` is missing: `t9Member`'s `.cancelSource` case
+  (builtins.byn:878) needs `case "share": return T9Member { kind: .cancelSourceShare, returns:
+  builtinType(.cancelSource) }` (read-only `this`), a `cancelSourceShare` in `BuiltinFunction` (symbols.byn), and the
+  emitter's lowering (T81, atomic count). With it, add `let s3 = src.share()` to `diag/cancel-source-copied` (no
+  report) and tick T159.
+- **Q-W1B-8 (T160, needs `src/driver`).** `goldenProgramCodes` (src/driver/goldenprograms.byn:1787) skips the codes
+  added after the C# reference (BYN1081-BYN1084) before counting 70. Add `|| line.startsWith("BYN1085\t")` to `post`
+  (and the comment above it); until then `parse/SelfhostParserTests/CodesMatchDiagnosticCodes` fails on this branch.
+- **Q-W1B-9 (T96).** The bound tree has no place for the `io:` value (`BContext` holds only `allocator`; `ctx.byn` is
+  A's), so it is type-checked and dropped and the block runs on the enclosing `Io` until T95/T98 lower it. The
+  emitter needs it kept: a `BContext.io: BExpr = -1` (bound.byn) or a `Ctx` map keyed like `scopeBodies`.
+  Seen while writing the case, not fixed (`builtins.byn`/`express2.byn`): `Io.Blocking()` and `Io.Simulated()` report
+  BYN2220 "`Io` cannot be called" in any expression; `Io.Evented(workers: 1)` binds. The case uses only `Evented`.
