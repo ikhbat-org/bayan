@@ -457,7 +457,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                         for: $"{error} = {call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)};",
                     )
                 } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse
-                    && builtin != .ioStdinReadLine {
+                    && builtin != .ioStdinReadLine && builtin != .childReaderReadLine && builtin != .childWait {
                     // A built-in failing call returns the runtime's bare code.
                     line(
                         ref sb,
@@ -524,8 +524,9 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                             }
                         }
                     }
-                    // Spec 027 T106: `.lineTooLong(limit)` is filled for `readLine(max:)` only, so `Io.run`'s C is unchanged.
-                    if builtin == .ioStdinReadLine {
+                    // Spec 027 T106, T112: `.lineTooLong(limit)` is filled for the `readLine(max:)`s only, so `Io.run`'s C
+                    // is unchanged.
+                    if builtin is .ioStdinReadLine or .childReaderReadLine {
                         for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
                             if c.errorVariants[v].name == "lineTooLong" {
                                 let code = c.errorVariants[v].code

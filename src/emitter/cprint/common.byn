@@ -52,6 +52,9 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .uptime: return "int64_t"
                 // Spec 027 T81: a pointer to the source's cell on the runtime heap.
                 case .cancelSource: return "byn_cancel_cell*"
+                // Spec 027 T112: runtime-heap handles (cprint/child.byn).
+                case .child: return "byn_child*"
+                case .childStdin or .childReader: return "byn_child_pipe*"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
         case .textView: return "byn_text_view"
@@ -103,6 +106,9 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .time: return "time"
                 case .uptime: return "uptime"
                 case .cancelSource: return "cancelsource"
+                case .child: return "child"
+                case .childStdin: return "childstdin"
+                case .childReader: return "childreader"
                 default: return "iostream"
             }
         case .structType:
