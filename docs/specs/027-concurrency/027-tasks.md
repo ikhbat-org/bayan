@@ -360,7 +360,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T95 `Io.Simulated` and nested `provide io:` — files: `runtime/bayan-rt.c` — covers: R12b — done when: a
   deterministic scheduler on a virtual clock behind the clock hook; all parked with no timer panics with the Blocking
   text; `provide io: X { }` runs its block on a new scheduler and resumes the outer one after it; Windows converts the
-  thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93
+  thread only when `IsThreadAFiber()` is false; T99–T101 pass — after: T93 — status: POSIX done; the Windows half
+  (thread conversion) is compiled and run on no Windows host yet: wlt1 runs `bash runtime/tests/run.sh` (its
+  `fiber-io.c` line `provide-thread … still-a-fiber:0`) and `run/simulated-provide-nested.test`
 - [x] T96 `io` as a `provide` handler — files: `src/semantics/binder3.byn` (`bindContext`, lines 1141–1163),
   `tests/cases/diag/provide-unknown-handler.{byn,diag}` (new) — covers: R12b — done when: `provide io:` takes an `Io`
   value; BYN6007's message lists `io` — after: T31
