@@ -10,21 +10,55 @@
 # --pinned FILE: take the branches from FILE instead, one "<branch> <sha>" per line ('#' comments allowed): branches
 #   classified by hand as landed another way or superseded, which still have unique patches. Each goes only while its
 #   tip is still <sha> (the patch check is skipped; the triage is the evidence); every other check above still applies.
+# --save-dirty DIR (with --pinned only): a pinned worktree with modified or untracked files is not kept; its changes are
+#   saved first to DIR/<worktree name>.status and DIR/<worktree name>.patch: the working tree against HEAD, untracked
+#   files included and ignored ones not, built in a scratch index (the worktree's own index may be broken), then it goes
+#   with `git worktree remove --force`. Restore: `git apply DIR/<name>.patch` in a checkout of the pinned sha. A failed
+#   save keeps the pair; an existing DIR/<name>.patch is never overwritten. DIR is created only with -e. The save is
+#   refused (pair kept) when staged content differs again in the working tree, or when the worktree holds a nested
+#   repository (it would be saved as a bare gitlink): the patch could not hold either.
 # usage: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh [--execute|-e] [--delete-worktree-scratch]
-#          [--pinned FILE]
+#          [--pinned FILE [--save-dirty DIR]]
 #   Dry run by default. Run from any checkout of the repo.
 set -euo pipefail
 
-exec_=0; scratch=0; pinned=""
+exec_=0; scratch=0; pinned=""; save=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --execute|-e) exec_=1 ;;
     --delete-worktree-scratch) scratch=1 ;;
     --pinned) [ $# -ge 2 ] && [ -f "$2" ] || { printf 'refuse: --pinned needs a readable file.\n'; exit 2; }; pinned=$2; shift ;;
+    --save-dirty) [ $# -ge 2 ] && [ -n "$2" ] || { printf 'refuse: --save-dirty needs a directory.\n'; exit 2; }; save=$2; shift ;;
     *) printf 'unknown flag: %s\n' "$1"; exit 2 ;;
   esac
   shift
 done
+[ -z "$save" ] || [ -n "$pinned" ] || { printf 'refuse: --save-dirty works only with --pinned.\n'; exit 2; }
+if [ -n "$save" ] && [ "$exec_" -eq 1 ]; then
+  mkdir -p "$save" && save=$(cd "$save" && pwd) || { printf 'refuse: cannot create %s.\n' "$save"; exit 2; }
+fi
+# save_dirty WORKTREE: write DIR/<name>.status and DIR/<name>.patch; non-zero on any failure or an existing patch.
+save_dirty() {
+  local n p ix
+  n=$(basename "$1"); p="$save/$n.patch"; ix="$save/.$n.index"
+  [ ! -e "$p" ] || { printf 'save:  %s exists\n' "$p" >&2; return 1; }
+  local st; st=$(git -C "$1" status --porcelain) || return 1
+  # staged content that differs again in the working tree would be lost: the patch holds the working tree only.
+  if printf '%s\n' "$st" | grep -qE '^[MADRCTU][^ ]'; then
+    printf 'save:  %s has staged changes that differ from its working tree\n' "$1" >&2; return 1
+  fi
+  rm -f "$ix"
+  GIT_INDEX_FILE="$ix" git -C "$1" read-tree HEAD && GIT_INDEX_FILE="$ix" git -C "$1" add -A . \
+    && GIT_INDEX_FILE="$ix" git -C "$1" diff --cached --raw HEAD > "$p.raw" || { rm -f "$p.raw" "$ix"; return 1; }
+  # a nested repository is recorded as a gitlink (mode 160000) without its files: refuse rather than lose them.
+  if grep -qE '^:[0-7]{6} 160000 ' "$p.raw"; then
+    rm -f "$p.raw" "$ix"; printf 'save:  %s holds a nested repository\n' "$1" >&2; return 1
+  fi
+  rm -f "$p.raw"
+  GIT_INDEX_FILE="$ix" git -C "$1" diff --cached --binary HEAD > "$p.part" && mv "$p.part" "$p" || { rm -f "$p.part" "$ix"; return 1; }
+  rm -f "$ix"
+  printf '%s\n' "$st" > "$save/$n.status"
+}
 for up in dev feat/027-effects; do
   git rev-parse -q --verify "refs/heads/$up" >/dev/null || { printf 'refuse: branch %s not found.\n' "$up"; exit 1; }
 done
@@ -74,7 +108,7 @@ removed=0; kept=0; held=0
 keep() { printf 'keep:  %s (%s)\n' "$1" "$2"; kept=$((kept+1)); }
 i=-1
 for br in "${branches[@]}"; do
-  i=$((i+1))
+  i=$((i+1)); dirty=0
   if ! git show-ref --verify --quiet "refs/heads/$br"; then printf 'gone:  %s\n' "$br"; continue; fi
   if [ -n "$pinned" ]; then
     tip=$(git rev-parse "refs/heads/$br")
@@ -90,7 +124,7 @@ for br in "${branches[@]}"; do
   if [ -n "$wt" ]; then
     [ "$locked" = 1 ] && { keep "$wt" "locked"; continue; }
     st=$(git -C "$wt" status --porcelain) || { keep "$wt" "git status failed"; continue; }
-    [ -n "$st" ] && { keep "$wt" "modified or untracked files"; continue; }
+    if [ -n "$st" ]; then [ -n "$save" ] || { keep "$wt" "modified or untracked files"; continue; }; dirty=1; fi
     # git worktree remove stops at an unwritable dir halfway through, leaving a half-deleted unregistered checkout.
     ro=$(find "$wt" -path "$wt/.git" -prune -o -type d ! -perm -u+rwx -print -quit 2>/dev/null) || ro="${ro:-(find failed)}"
     [ -n "$ro" ] && { keep "$wt" "unwritable dir ${ro#$wt/}; chmod -R u+w it first"; continue; }
@@ -105,12 +139,16 @@ for br in "${branches[@]}"; do
     fi
   fi
   if [ "$exec_" -eq 1 ]; then
-    if [ -n "$wt" ] && ! git worktree remove "$wt"; then keep "$wt" "git worktree remove refused"; continue; fi
+    if [ "$dirty" -eq 1 ]; then
+      save_dirty "$wt" || { keep "$wt" "saving its changes failed"; continue; }
+      git worktree remove --force "$wt" || { keep "$wt" "git worktree remove --force refused"; continue; }
+      printf 'saved: %s\n' "$save/$(basename "$wt").patch"
+    elif [ -n "$wt" ] && ! git worktree remove "$wt"; then keep "$wt" "git worktree remove refused"; continue; fi
     if [ -n "$pinned" ]; then  # delete only while the ref still holds the pinned sha
       git update-ref -d "refs/heads/$br" "${pin_shas[$i]}" || { keep "$br" "tip moved before the delete"; continue; }
     else git branch -D "$br"; fi || { keep "$br" "git branch -D refused after the worktree went"; continue; }
   else
-    printf 'would remove: %s %s\n' "$br" "${wt:-(no worktree)}"
+    printf 'would remove: %s %s%s\n' "$br" "${wt:-(no worktree)}" "$([ "$dirty" -eq 1 ] && echo ' (dirty, saved first)')"
   fi
   removed=$((removed+1))
 done
