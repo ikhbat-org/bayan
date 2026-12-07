@@ -177,10 +177,22 @@ first:
 
 - **J** event loop: `poll(2)` for 0.5.0, kqueue/epoll in phase 2, fix plan Decision 2 text (vs your 12-02
   "kqueue/epoll first").
-- **K** defer grace: spec R7 says one shared 5 s window per cancel, which is what the runtime does (two nested scopes
-  end at 5.45 s, not 10 s).
+- **K** defer grace: **answered** by Q4 (a): every `defer` gets its own 5 s grace (shield merge implements it).
+  Also settles round-1 E.
 - **L** `yield`: keep `Fiber.yieldNow()`; `yield` stays free for generators (spec 023 #15b, OQ8: unbuilt until the
   return type and borrow rule exist; not in 027, no date). Fix BYN1012 to say the word is reserved.
 - **M** spec §13.6 `var (sender, receiver) = …` does not compile: fix the spec example now; G decides destructuring.
 
 No decision needed: §13.7/§13.8 → R10 wording; Ctrl-C vs timeout reaching different processes is by design (Q1311 (a)).
+
+### Round 3 (owner asked 12-07: plain language, examples; sheet `tmp/fiber-guide/fiber-decisions-r3.md`)
+
+- **J** reopened: the 12-02 answer had two halves (kqueue/epoll; completion-shaped inner API). Built: `poll(2)` with a
+  readiness API on POSIX, IOCP on Windows, so neither half holds on POSIX. Options (a) accept as built, (b) keep
+  `poll` but reshape the POSIX inner API to completion before 0.5.0, (c) kqueue/epoll now. Mine (b).
+- **Y** (was L): keep `Fiber.yieldNow()`; `Fiber.yield()` and bare `yield` checked and rejected for confusion with
+  generator `yield x`.
+- **GEN** generators before 0.5.0: possible via ccc on the fiber runtime once OQ8 is answered (return type; borrow
+  rule = 027 suspend rule). Mine: design now, build in ccc, merge only if gated in time. Needs: return type.
+- **M/G** destructuring: probe shows `move channel.sender` is BYN2782 too, so today channel code must nest in a
+  `switch move` case. Mine changed to: build `let/var (a, b) = e` for 0.5.0.
