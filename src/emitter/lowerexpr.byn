@@ -420,6 +420,8 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .tryExpr:
             return lowerTry(ref c, through: ref l, for: e)
         case .moveExpr:
+            let moved = t81LowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
+            return moved if moved != -1
             let operand = lowerExpr(ref c, through: ref l, for: c.bMoves[i].operand)
             return semantics.addMove(ref c, from: T4BMove { span: span, operand: operand })
         case .catchExpr:

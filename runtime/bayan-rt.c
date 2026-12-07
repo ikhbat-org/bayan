@@ -7276,6 +7276,33 @@ void byn_cancel_cell_init(byn_cancel_cell* c) {
     *c = (byn_cancel_cell){0};
 }
 
+byn_cancel_cell* byn_cancel_source_new(void) {
+    byn_cancel_cell* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    byn_cancel_cell_init(c);
+    c->handles = 1;
+    return c;
+}
+
+byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c) {
+#if defined(_MSC_VER) && !defined(__clang__)
+    InterlockedIncrement64((volatile LONG64*)&c->handles);
+#else
+    __atomic_add_fetch(&c->handles, 1, __ATOMIC_RELAXED);
+#endif
+    return c;
+}
+
+void byn_cancel_source_drop(byn_cancel_cell* c) {
+    if (!c) return;
+#if defined(_MSC_VER) && !defined(__clang__)
+    int64_t left = InterlockedDecrement64((volatile LONG64*)&c->handles);
+#else
+    int64_t left = __atomic_sub_fetch(&c->handles, 1, __ATOMIC_ACQ_REL);
+#endif
+    if (left == 0) free(c);
+}
+
 void byn_cancel_cell_cancel(byn_cancel_cell* c) {
     if (c->canceled) return;
     c->canceled = true;

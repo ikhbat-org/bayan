@@ -477,6 +477,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             let factor = c.units[i64(bType & 0xFFFFFFFF)].scale / c.units[ri].scale
             let name = unitRounding(ref cc, from: ref c, for: member, as: storageOf(c, for: rt))
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, UINT64_C({factor}))"
+        // Spec 027 T81: `src.isCanceled` reads the cell's flag.
+        case .cancelSourceIsCanceled:
+            return $"byn_cancel_cell_is_canceled({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         default:
             panic($"cannot emit {csName($"{member}")}")
     }

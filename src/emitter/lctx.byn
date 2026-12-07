@@ -36,6 +36,8 @@ public union LCleanup {
     exitScope(TextSpan span, i64 slot)
     /// Spec 027 T65: a `defer canceling` body, run only by a cancel unwind.
     cancelCleanup(BStmt body)
+    /// Spec 027 T81, T86: the drop of a `CancelSource`, `Sender<T>` or `Receiver<T>` local still owned (not moved).
+    dropHandle(TextSpan span, LocalId local)
 }
 
 /// A `scope` being lowered (spec 027 T56): its C slot, the cleanup depth of its body, its status temporary and the

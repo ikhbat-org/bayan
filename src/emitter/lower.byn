@@ -96,6 +96,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
+    t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -844,6 +845,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLFreeArena(ref l.tree, from: LFreeArena { span: span, arena: value }))
         case .popPanicHandler(let span, let slot):
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
+        case .dropHandle(let span, let local):
+            t81Drop(ref c, through: ref l, at: span, for: local)
         case .exitScope(let span, let slot):
             emit(
                 ref l,

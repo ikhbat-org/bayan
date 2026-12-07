@@ -284,6 +284,10 @@ public enum LFiberOp {
     failed
     /// The scope `slot`'s first failure, of the error type `type`, from `status` and the scope's payload.
     scopeError
+    /// T81: `scope(cancel: value)`: scope `slot` takes a handle of its own to the source `value` and attaches it.
+    attach
+    /// T81, T86: drops the runtime handle in local `local` (of type `type`) unless it was moved, then clears it.
+    drop
 }
 
 /// A `scope`/`spawn` operation, statement or expression by `op`.
@@ -298,6 +302,10 @@ public struct LFiber {
     public BExpr    value  = -1
     public LocalId  task   = -1
     public bool     collect = false
+    /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
+    public bool     cell    = false
+    /// T81, T86: the local a `drop` drops.
+    public LocalId  local   = -1
     public bool     tasks  = false
 }
 
