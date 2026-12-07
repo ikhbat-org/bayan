@@ -1,7 +1,7 @@
 ---
 id: L020
 title: A normal build's generated C is byte-identical with or without the test tooling
-status: enacted
+status: retired
 release: 0.1.0
 sources: none recorded
 kind: property
@@ -21,3 +21,6 @@ A program whose generated C from a build without `--coverage`/`--mutate` differs
 Enacted by the agent on the user's instruction ("Enact on my behalf", 2026-10-31). Proof owed by spec 013 T23.
 Proof 2026-11-01: broke it by adding a space to the generated C header comment in CEmitter; the test failed with `golden mismatch ... run-c.sha256, first difference at line 1` (run/arithmetic.byn). The golden is compared whole, so a run/ case missing from it also fails.
 Proof 2026-11-19 (spec 019 T31b): the proof is the `emit/run-c` case, emit/run-c.sha256 checked by `goldenEmit` in src/driver/golden.byn, the port of `PlainBuildEmitsTheSameC`. Broke it by adding a space to the emitted C header comment (src/emitter/cprint/program.byn); `emit/run-c` failed at `expected line 1` (run/alias-field-default-import/main.byn). `--only 'emit/zzz-nomatch'` exits 2.
+
+## History
+retired 2026-12-07: the C#/.NET oracle is gone since spec 019b; the frozen goldens it replayed (tests/cases emit/) are gated by the ci.yml golden shards

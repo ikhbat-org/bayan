@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: guard
-scope: csharp/Bayan.Semantics/Binding/BinderCalls.cs
+scope: src/semantics/express.byn
 proof: src/driver/goldenexport.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only '/l007-'
 enacted: 2026-10-21
