@@ -48915,6 +48915,7 @@ file	cc9c7704c8842c5e121f03626ce57c674c173da8	tests/cases/run/data-enums.stdout
 file	681fcdf0ab3123625ba4c8cc6ac4f01ee7a1bb4b	tests/cases/run/defer-call-named-failing.stdout
 file	f982cf711b50ad16ae6f4c043152f1bde028ed99	tests/cases/run/defer-modifier-errdefer.stdout
 file	eee688ec9be51a3548dd7ed697af19a6169a4bfa	tests/cases/run/defer-modifier-registration.stdout
+file	3e6b453b818ad0b592916a051f1b0ad970dc9787	tests/cases/run/defer-shield-grace-expires.test.stdout
 file	8b6f910d7defbae2822156b38bcf62bbcc39ca73	tests/cases/run/defer-shield-mid-cancel.stdout
 file	3a2e3f4984a0ee55900f8c7894844c563d2c2744	tests/cases/run/distinct-field-assign.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/distinct-field-method-write.stdout
