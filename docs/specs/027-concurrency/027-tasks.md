@@ -401,7 +401,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T107 Mixed and concurrent readers — files: `tests/cases/run/stdin-readline-then-readall.{byn,stdin,stdout}`
   (new), `tests/cases/run/stdin-two-readers.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readAll` after
   `readLine` loses no bytes; two readers each get whole lines — after: T106
-- [ ] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
+- [x] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
   R11 — done when: a runtime `max:` of 0 traps — after: T106
 - [ ] T109 Stdin flags script test — files: `scripts/stdin-flags.test.sh` (new, named here) — covers: R11 — done when:
   `fcntl F_GETFL` on stdin is the same before and after the program, for a pipe and, where a pty exists, a terminal;
