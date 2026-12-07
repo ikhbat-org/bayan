@@ -27206,7 +27206,7 @@ byn_str byn_parser__codeText(byn_parser_ParseCode p_code) {
 #line 154 "parser/codes.byn"
     if ((p_code == ((byn_parser_ParseCode)66))) {
 #line 154 "parser/codes.byn"
-        t0 = BYN_STR("BYN1086", 7);
+        t0 = BYN_STR("BYN1089", 7);
 #line 154 "parser/codes.byn"
         goto switch_end_1;
     }
@@ -240938,9 +240938,9 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
         goto switch_end_1;
     }
 #line 557 "driver/diagdocs.byn"
-    if (byn_str_eq(p_name, BYN_STR("BYN1086", 7))) {
+    if (byn_str_eq(p_name, BYN_STR("BYN1089", 7))) {
 #line 558 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN1086: `spawn` takes a call, not a block\012\012**Why.** `spawn` starts one child fiber running one call, and the task it returns has that call's result and error\012set. A block has neither a name nor a signature, so the checker could not say what the child borrows, what it\012returns or how it fails. Other languages spawn closures; Bay\304\201n spawns calls.\012\012**Example.**\012\012```\012void work() {\012}\012\012void main() {\012    scope {\012        spawn { work() }\012    }\012}\012```\012\012**Fix.** Write the call after `spawn`. A block with more than one statement becomes a function, and `spawn` calls it:\012\012```\012void work() {\012}\012\012void main() {\012    scope {\012        spawn work()\012    }\012}\012```\012", 648)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN1089: `spawn` takes a call, not a block\012\012**Why.** `spawn` starts one child fiber running one call, and the task it returns has that call's result and error\012set. A block has neither a name nor a signature, so the checker could not say what the child borrows, what it\012returns or how it fails. Other languages spawn closures; Bay\304\201n spawns calls.\012\012**Example.**\012\012```\012void work() {\012}\012\012void main() {\012    scope {\012        spawn { work() }\012    }\012}\012```\012\012**Fix.** Write the call after `spawn`. A block with more than one statement becomes a function, and `spawn` calls it:\012\012```\012void work() {\012}\012\012void main() {\012    scope {\012        spawn work()\012    }\012}\012```\012", 648)});
 #line 557 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -276422,7 +276422,7 @@ break_1:;
 #line 1926 "driver/goldenprograms.byn"
         l8_line = t9.ptr[t10];
 #line 1929 "driver/goldenprograms.byn"
-        l11_post = ((((byn_str_starts_with(l8_line, BYN_STR("BYN1081\011", 8)) || byn_str_starts_with(l8_line, BYN_STR("BYN1082\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1083\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1084\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1086\011", 8)));
+        l11_post = ((((byn_str_starts_with(l8_line, BYN_STR("BYN1081\011", 8)) || byn_str_starts_with(l8_line, BYN_STR("BYN1082\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1083\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1084\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1089\011", 8)));
 #line 1931 "driver/goldenprograms.byn"
         if (((l8_line.len > INT64_C(0)) && (!l11_post))) {
 #line 1932 "driver/goldenprograms.byn"
