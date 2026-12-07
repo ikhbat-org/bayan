@@ -1,0 +1,5 @@
+exit 2
+after the wait: one
+after the wait: two
+after the wait: three
+end of stdout
