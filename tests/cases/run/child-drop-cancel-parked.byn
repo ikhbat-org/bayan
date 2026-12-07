@@ -2,6 +2,9 @@
 // does not cut the drop short: the drop's wait runs shielded, so the child is still killed and reaped. `dropper`
 // sends the child's pid and returns, so its `Child` is dropped and it parks; `failer` wakes on the pid and fails,
 // which cancels the scope, `dropper` included, while it is parked.
+// What only the shielded wait produces: the drop still reaps the child before the scope ends, so `probe` sees it
+// gone and stderr is empty. A cancellable wait would wake `dropper` at once with the child unreaped (a zombie, which
+// `kill -0` sees alive) and print the "did not exit within 1000 ms" line.
 union error StopError {
     stop(string pid)
 }
