@@ -1882,3 +1882,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (laws rework, 2026-12-07): .github/workflows/laws-nightly.yml line 58 comment still names retired L001/L017.
 - LOW (cleanup review, 2026-12-08): scripts/cleanup/merged-worktree-backlog.sh keeps only main/master as long-lived; a feature branch like feat/027-effects whose tip is in dev loses its worktree and branch on a run without --into it (no commits lost).
 - LOW (cleanup review, 2026-12-08): merged-worktree-backlog.test.sh and patch-merged-worktrees-2026-12-08.test.sh call `bash` from PATH (Homebrew 5.x), so bash 3.2 is never exercised; the -D re-check refusal (backlog script) has no test case.
+- LOW (cleanup review r2, 2026-12-08): --delete-worktree-scratch (backlog and patch-merged scripts) also deletes nested .claude/worktrees/ checkouts inside a removed worktree; hold those separately.
+- LOW (cleanup review r2, 2026-12-08): patch-merged-worktrees-2026-12-08.test.sh never covers a branch held only by feat/027-effects (a≠0, b=0).

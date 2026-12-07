@@ -59,7 +59,9 @@ for br in "${branches[@]}"; do
   a=$(unique dev "$br"); b=$(unique feat/027-effects "$br")
   if [ "$a" -ne 0 ] && [ "$b" -ne 0 ]; then keep "$br" "$a patches not in dev, $b not in feat/027-effects"; continue; fi
   line=$(wt_of "$br"); wt=${line%$'\t'*}; locked=${line##*$'\t'}
-  if [ "$(newest "$br" "$wt")" -gt "$recent" ]; then keep "$br" "moved in the last 24h"; continue; fi
+  moved=$(newest "$br" "$wt" 2>/dev/null || true)
+  case "$moved" in ''|*[!0-9]*) keep "$br" "when it last moved is unreadable"; continue ;; esac
+  if [ "$moved" -gt "$recent" ]; then keep "$br" "moved in the last 24h"; continue; fi
   if [ -n "$wt" ]; then
     [ "$locked" = 1 ] && { keep "$wt" "locked"; continue; }
     st=$(git -C "$wt" status --porcelain) || { keep "$wt" "git status failed"; continue; }
@@ -76,7 +78,7 @@ for br in "${branches[@]}"; do
   fi
   if [ "$exec_" -eq 1 ]; then
     if [ -n "$wt" ] && ! git worktree remove "$wt"; then keep "$wt" "git worktree remove refused"; continue; fi
-    git branch -D "$br"
+    git branch -D "$br" || { keep "$br" "git branch -D refused after the worktree went"; continue; }
   else
     printf 'would remove: %s %s\n' "$br" "${wt:-(no worktree)}"
   fi
