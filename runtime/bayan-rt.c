@@ -6437,6 +6437,10 @@ int64_t byn_child_live_count(void) {
     return n;
 }
 
+int64_t byn_sched_child_count(void) {
+    return byn_loop_nchildren;
+}
+
 int64_t byn_child_pid(const byn_child* c) {
     return c->pid;
 }
