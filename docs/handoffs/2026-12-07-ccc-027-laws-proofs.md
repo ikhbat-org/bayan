@@ -42,8 +42,21 @@ docs/laws/04*.md and 05*.md (built compiler via `scripts/ci/bootstrap-check.sh`)
 
 ## Status
 
-Status line (edit in place, newest state only): `open`.
+Status line (edit in place, newest state only): `done, pushed to feat/027-laws-enact`. Each of the four laws holds, has a test and a
+mutation that the test catches, and has `proof:`, `check:` and *Proof notes* filled in; no law was found violated. L063 `diag/l063-sibling-borrows-{rejected,accepted}`
+(22 rejected rows, 6 accepted); L059 `runtime/tests/fiber-l059.c`; L062 `runtime/tests/fiber-l062.c` plus the existing
+`run/scope-limit*`; L060 `run/l060-{catch-forms,nested-scopes}`. Both drivers are registered in `runtime/tests/run.sh`, with 38 ok,
+0 failed and 15 skipped on Linux x86-64. Windows and macOS were not run. Full suites were not run: the selectors run were `diag/l063-`, `run/l060-`
+and `run/scope-limit`.
 
 ## Questions
 
-(none yet)
+1. The bootstrap is stale on this branch. `bootstrap/bayan-rt.{h,c}` differ from `runtime/` (no `byn_cancel_source_*`), and
+   `bootstrap/bayan.c` is not what `src/driver` emits (first difference at line 74, `emitter/cprint/channel.byn`), both since the w2b
+   merge 55cc1cc3a. So `scripts/ci/bootstrap-check.sh` exits 1 here, and every `check:` that starts with it fails on this branch,
+   including the new ones for L060, L062 and L063, until `bootstrap/` is regenerated (land.sh). The stage-1 binary it builds still
+   works and is what these proofs ran with. L059's `check:` needs only `cc`.
+2. L060's *Counterexample looks like* (owner's section, not edited) does not compile as written: `var (sender, receiver) =
+   Channel<i32>.open(capacity: 1)` is BYN1001, and `spawn sendBlocked(ref sender)` on a pattern binding is BYN2783.
+   `run/l060-catch-forms` keeps its shape with `switch move channel { case (let sender, let receiver): … }`, and the child takes
+   `move Sender<i32>` and fills the buffer itself before the send that parks.
