@@ -403,7 +403,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `readLine` loses no bytes; two readers each get whole lines — after: T106
 - [x] T108 `max:` trap — files: `tests/cases/run/read-max-dynamic-trap.{byn,stdout,stderr,exitcode}` (new) — covers:
   R11 — done when: a runtime `max:` of 0 traps — after: T106
-- [ ] T109 Stdin flags script test — files: `scripts/stdin-flags.test.sh` (new, named here) — covers: R11 — done when:
+- [x] T109 Stdin flags script test — files: `scripts/stdin-flags.test.sh` (new, named here) — covers: R11 — done when:
   `fcntl F_GETFL` on stdin is the same before and after the program, for a pipe and, where a pty exists, a terminal;
   `bash scripts/test.sh --only scripts` runs it — after: T106
 
