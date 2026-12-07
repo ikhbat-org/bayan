@@ -440,7 +440,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `tests/cases/run/child-wait-grandchild-holds-pipe.{byn,stdout}` (new),
   `tests/cases/run/child-directory-signals.{byn,stdout}` (new) — covers: R10 — done when: `wait` returns while a
   grandchild holds the pipe; a child started with `directory:` has default signals — after: T116
-- [ ] T120 `Io.start` under `Io.Simulated` — files: `tests/cases/run/simulated-start-refused.test.{byn,stdout}` (new,
+- [x] T120 `Io.start` under `Io.Simulated` — files: `tests/cases/run/simulated-start-refused.test.{byn,stdout}` (new,
   named here) — covers: R10, R12b — done when: `Io.start` fails `IoError.unsupported` — after: T116
 - [ ] T121 Chunk reads (waits on Needs decision 2) — files: `src/semantics/builtins.byn`,
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
