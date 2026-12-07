@@ -1,0 +1,16 @@
+// Spec 027 R3: without the `t = null`, a destructuring loop still stores the task past its scope, BYN3002.
+i32 work(i32 n) => n
+
+void f() {
+    let m: Map<i32, i32> = [1: 2]
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for (k, v) in m {
+            outer = move t
+            t = spawn work(k + v)
+        }
+    }
+}
+
+void main() { f() }

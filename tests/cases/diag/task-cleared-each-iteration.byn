@@ -36,7 +36,21 @@ void nestedJumps() {
     }
 }
 
+void destructuring() {
+    let m: Map<i32, i32> = [1: 2]
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for (k, v) in m {
+            outer = move t
+            t = spawn work(k + v)
+            t = null
+        }
+    }
+}
+
 void main() {
     f()
     nestedJumps()
+    destructuring()
 }
