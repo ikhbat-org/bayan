@@ -1,0 +1,12 @@
+union error E { bad }
+i64 failIt() fails E { fail .bad }
+i64 grow(ref List<i64> xs) {
+    for i in 0..100 { xs.append(i) }
+    return 0
+}
+void bump(ref i64 n, by i64 m) { n += m }
+void main() {
+    var xs: List<i64> = [1]
+    let s = xs.mutableSpan()
+    bump(ref s[0], by: failIt() catch grow(ref xs))
+}
