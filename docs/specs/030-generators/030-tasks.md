@@ -16,16 +16,18 @@ cases. **Second pass:** T1 spec text, T7 property test, T8 regen + full suite.
   `src/semantics/typeresolve.byn`, `binder*.byn`, `builtins.byn` — covers: R1, R2, R13 — done when: `for n in
   evens(10)` binds and type-checks; `diag/` cases for `Seq<T>` outside a generator return and `yield` in a non-`Seq`
   function.
-- [ ] T4 Semantics: restrictions — covers: R4, R5, R6, R7, R8, R10, R11 — done when: one `diag/` case per new code
-  (return e; ref/borrow parameter; borrow local across yield; droppable local; unique/droppable T; yield in lambda,
-  defer, using, scope, shield, provide/context; defer in a generator; fails clause / try escaping; self-recursive).
+- [ ] T4 Semantics: restrictions — covers: R1b, R4, R5, R6, R7, R8, R10, R11 — done when: one `diag/` case per new
+  code (generic or method generator; return e; ref or may-borrow parameter; may-borrow local, pattern binding, `for`
+  iterable or capturing lambda across yield; droppable local; unique/droppable/may-borrow T; yield in lambda,
+  `if never`, scope, shield, provide/context; any `defer` form or `using`; fails clause, `fail`, `try`, `for try`,
+  partial `catch`; direct and mutual recursion), each of Neon's counterexamples among them.
 - [ ] T5 Effects — files: `src/semantics/effects.byn` — covers: R9 — done when: a `diag/` case (pure caller over a
   `uses alloc` generator), a `diag/` case for an effectful generator passed to `where S : IEnumerator` (R1), and
   a run case for a `uses console` generator.
-- [ ] T6 Lowering: call → struct literal; synthesized `moveNext` with hoisted locals/temps, state dispatch, yield,
+- [ ] T6 Lowering (plan "Lowering details"): call → synthesized constructor; `moveNext` with hoisted locals/temps, state dispatch, yield,
   end — files: `src/emitter/lower*.byn` (+ `cprint/` only if needed) — covers: R4, R12, R13 — done when: run cases
   `generator-evens`, `-early-return`, `-nested-loops`, `-switch`, `-empty`, `-after-end` (`moveNext` false twice,
-  `current` panics before the first step, per R12), `-two-instances`, `-generic` (`where S : IEnumerator`), `-over-generator` (yield inside a `for`
+  `current` panics before the first step, per R12), `-two-instances`, `-generic` (pure generator through `where S : IEnumerator`), `-over-generator` (yield inside a `for`
   over another generator), `-lambda-inside` pass, and `--emit-c` of one case shows no C local inside the body.
 - [ ] T7 Property test: generator vs hand-written struct, seeded inputs — covers: R14 — done when: it passes and
   fails when T6's resume label is moved after the state store (break-test).
