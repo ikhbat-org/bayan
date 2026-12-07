@@ -132,6 +132,7 @@ public enum BuiltinFunction {
     fiberIsCanceled
     cancelSourceNew
     cancelSourceCancel
+    cancelSourceShare
     channelOpen
     taskJoin
     senderSend

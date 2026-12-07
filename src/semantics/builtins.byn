@@ -876,7 +876,11 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
         case .builtin:
             switch builtinKindOf(i) {
                 case .cancelSource:
-                    return T9Member { kind: .cancelSourceCancel, returns: prim(.void) } if name == "cancel"
+                    // Spec 027 R6b (L16): `share()` is the only way to a second handle; a plain copy is BYN2780.
+                    switch name {
+                        case "cancel": return T9Member { kind: .cancelSourceCancel, returns: prim(.void) }
+                        case "share": return T9Member { kind: .cancelSourceShare, returns: receiver }
+                    }
                 case .child:
                     switch name {
                         case "takeStdin": return T9Member {

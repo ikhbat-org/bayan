@@ -110,4 +110,6 @@ public struct CFunc {
     // ── T56 state
     /// The scope slots of this function whose `scopeOpen` keeps tasks (declares `byn_sN_tasks`), set as each is emitted.
     public Map<i64, bool> slotTasks = []
+    /// T81: the scope slots with `cancel:` (declare `byn_sN_cell`), set as each `scopeOpen` is emitted.
+    public Map<i64, bool> slotCells = []
 }

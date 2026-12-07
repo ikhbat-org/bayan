@@ -1,0 +1,116 @@
+// Spec 027 T81, T86: `CancelSource`, `scope(cancel:)` and the drops of runtime handles.
+//
+// A `CancelSource`, `Sender<T>` and `Receiver<T>` are pointers to runtime-heap state (a cancel cell, a channel), not to
+// `context.allocator` (plan Decision 8, D8), so relocation out of a child arena moves the pointer. Each is `unique`:
+// a local or a `move` parameter that holds one drops it when its block ends (any exit: normal, `return`, `break`,
+// `continue`, a failure or a cancel unwind), through a `.dropHandle` cleanup. `move x` reads the pointer and clears
+// `x`, so the drop of a moved handle finds null and does nothing; `close(move this)` clears its receiver the same way
+// (cprint/channel.byn). Handles held in fields, collections or optionals are not dropped (docs/handoffs Questions).
+
+import semantics
+import emitter.ltree
+
+type T81LFiber  = ltree.LFiber
+type T81BDefault = semantics.BDefault
+
+/// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`.
+public bool t81Droppable(Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .builtin: return semantics.builtinKindOf(i) == .cancelSource
+        case .handle: return c.handleTypes[i].kind is .sender or .receiver
+        default: return false
+    }
+}
+
+/// Whether the builtin member `kind` keeps its receiver in the lowered call (the source or the channel end it uses).
+bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
+    kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderShare or .senderClose or .receiverReceive
+
+/// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
+void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    return if !t81Droppable(c, for: c.locals[local].type)
+    l.scopes[l.scopes.length - 1].cleanups.append(.dropHandle(span, local))
+}
+
+/// The drops of the function's `move` parameters that hold runtime handles, at its end.
+void t81NoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
+    for p in c.functions[l.fn].parameters {
+        continue if c.locals[p].modifier != .moveKeyword
+        t81NoteDrop(c, through: ref l, at: span, for: p)
+    }
+}
+
+/// `move x` of a handle local: `x` read into a temporary, then cleared so its drop does nothing; -1 for another
+/// operand.
+BExpr t81LowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan span) uses alloc {
+    return -1 if ltree.isLowered(operand) || semantics.boundKind(operand) != .local
+    let local = c.bLocals[i64(operand & 0xFFFFFFFF)].local
+    let type = c.locals[local].type
+    return -1 if !t81Droppable(c, for: type) || semantics.paramIsByRef(ref c, by: local)
+    let value = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: operand))
+    let cleared = semantics.addDefault(ref c, from: T81BDefault { span: span, type: type })
+    emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: local), as: cleared)
+    return value
+}
+
+/// Assigning to a handle local drops the handle it held first (a moved one is null); the new value is read before.
+BExpr t81BeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, as BExpr value, at TextSpan span) uses alloc {
+    return value if ltree.isLowered(target) || semantics.boundKind(target) != .local
+    let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
+    return value if !t81Droppable(c, for: c.locals[local].type) || semantics.paramIsByRef(ref c, by: local)
+    let read = spill(ref c, through: ref l, for: value)
+    t81Drop(ref c, through: ref l, at: span, for: local)
+    return read
+}
+
+/// Emits the drop of the handle in `local` (null when moved, then nothing happens) and clears it.
+void t81Drop(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    let type = c.locals[local].type
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T81LFiber { span: span, op: .drop, local: local, type: type }))
+}
+
+/// `scope(cancel: src)` of the scope at `key` whose `scopeOpen` is fiber `open`, in slot `slot`: the scope takes a
+/// handle of its own to the source (so the cell outlives the scope whatever happens to `src`) and attaches it; its
+/// exit drops that handle. A canceled source cancels the scope at once, before the body's first suspend point.
+void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 key, for i64 slot, from i64 open)
+        uses alloc {
+    return if !c.scopeOptions.contains(key)
+    let source = c.scopeOptions[key].cancel
+    return if source == -1
+    let value = lowerExpr(ref c, through: ref l, for: source)
+    l.tree.fibers[open].cell = true
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: T81LFiber { span: span, op: .attach, slot: slot, value: value }))
+}
+
+/// The drops of the handles an owning pattern `p` binds (`switch move ends { case (let tx, let rx): … }`), at the end
+/// of the arm's block; a binding that borrows its subject drops nothing.
+void t81NoteBindingDrops(ref Ctx c, through ref LCtx l, for BPattern p) uses alloc {
+    let i = i64(p & 0xFFFFFFFF)
+    var subs = List<BPattern>()
+    var bound: LocalId = -1
+    switch semantics.boundKind(p) {
+        case .bindPattern: bound = c.bBindPatterns[i].local
+        case .notPattern: subs.append(c.bNotPatterns[i].operand)
+        case .binaryPattern:
+            subs.append(c.bBinaryPatterns[i].left)
+            subs.append(c.bBinaryPatterns[i].right)
+        case .propertyPattern:
+            for sub in c.bPropertyPatterns[i].subpatterns {
+                subs.append(sub.pattern)
+            }
+            bound = c.bPropertyPatterns[i].designation
+        case .unionPattern:
+            for sub in c.bUnionPatterns[i].subpatterns {
+                subs.append(sub)
+            }
+            bound = c.bUnionPatterns[i].designation
+        default: return
+    }
+    if bound != -1 && !c.locals[bound].borrowsSubject {
+        t81NoteDrop(c, through: ref l, at: semantics.nodeSpan(c, for: p), for: bound)
+    }
+    for sub in subs {
+        t81NoteBindingDrops(ref c, through: ref l, for: sub)
+    }
+}

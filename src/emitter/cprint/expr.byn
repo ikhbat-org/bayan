@@ -445,6 +445,10 @@ public string call(
             return "byn_fiber_check_canceled()"
         case .fiberIsCanceled:
             return "(byn_fiber_check_canceled() != 0)"
+        // Spec 027 T81, T86: `CancelSource` and channels (cprint/channel.byn).
+        case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
+            or .senderClose or .receiverReceive:
+            return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
             let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
