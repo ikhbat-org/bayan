@@ -1,0 +1,24 @@
+// Spec 027 T106, R11: `Io.stdin.readLine(max:)` returns each line without its `\n` or `\r\n`, a last line without one
+// at the end of input, then `null`; a line longer than `max:` fails `IoError.lineTooLong(limit)` after consuming
+// `max` bytes, and the next read goes on from there.
+void main() {
+    while true {
+        let line = Io.stdin.readLine(max: 8) catch switch {
+            .lineTooLong(let limit) => {
+                print($"too long: {limit}")
+                continue
+            },
+            _ => {
+                print("other")
+                return
+            },
+        }
+        if line is null {
+            print("end")
+            break
+        }
+
+        let s: string = line.trustUnchecked() because "test output"
+        print($"[{s}] {s.length}")
+    }
+}
