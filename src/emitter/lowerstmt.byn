@@ -293,7 +293,14 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             value = spill(ref c, through: ref l, for: value)
         }
     }
+    if value != -1 && t81Droppable(c, for: t2Type(in c, through: in l, for: value)) {
+        let held = newTemp(ref c, through: ref l, for: t2Type(in c, through: in l, for: value))
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: held), as: value)
+        value = localExpr(ref c, at: span, for: held)
+        l.returnTemp = held
+    }
     emitCleanups(ref c, through: ref l, at: 0, for: -1)
+    l.returnTemp = -1
     emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
 }
 
