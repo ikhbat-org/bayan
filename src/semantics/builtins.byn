@@ -842,6 +842,12 @@ struct T9Member {
     bool   channelFails  = false
 }
 
+/// Spec 027 T121, Needs decision 2 (c): a chunk read's buffer, `Untrusted<Span<u8>>`.
+Type t121Buffer(ref Ctx c) => internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: false))
+
+/// A chunk read's chunk, `Untrusted<ReadOnlySpan<u8>>`: a borrow of the buffer.
+Type t121Chunk(ref Ctx c) => internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: true))
+
 /// The spec 027 member `name` of `receiver` (`Task<T>.join`, `Sender<T>.send`, `Child.wait`, …), or null.
 T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
     let i = typeIndex(receiver)
@@ -904,17 +910,41 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                             moveThis: true,
                             failing: true,
                         }
+                        // T121, Needs decision 2 (c): the combined chunk read into the caller's buffer, with the stream
+                        // it came from; null once both untaken streams ended.
+                        case "read":
+                            var pair = List<TupleField>()
+                            pair.append(TupleField { type: t9Type(ref c, for: "ChildStream") })
+                            pair.append(TupleField { type: t121Chunk(ref c) })
+                            return T9Member {
+                                kind: .childRead,
+                                returns: internOptional(ref c, by: internTuple(ref c, for: in pair)),
+                                parameterName: "to",
+                                parameter: t121Buffer(ref c),
+                                refThis: true,
+                                failing: true,
+                            }
                     }
-                // T121: `read(max:)`.
                 case .childReader:
-                    return T9Member {
-                        kind: .childReaderReadLine,
-                        returns: internOptional(ref c, by: internUntrusted(ref c, by: prim(.string))),
-                        parameterName: "max",
-                        parameter: prim(.i64),
-                        refThis: true,
-                        failing: true,
-                    } if name == "readLine"
+                    switch name {
+                        case "readLine": return T9Member {
+                            kind: .childReaderReadLine,
+                            returns: internOptional(ref c, by: internUntrusted(ref c, by: prim(.string))),
+                            parameterName: "max",
+                            parameter: prim(.i64),
+                            refThis: true,
+                            failing: true,
+                        }
+                        // T121, Needs decision 2 (c): one chunk into the caller's buffer, a borrow of it; null at the end.
+                        case "read": return T9Member {
+                            kind: .childReaderRead,
+                            returns: internOptional(ref c, by: t121Chunk(ref c)),
+                            parameterName: "to",
+                            parameter: t121Buffer(ref c),
+                            refThis: true,
+                            failing: true,
+                        }
+                    }
                 case .childStdin:
                     switch name {
                         case "write": return T9Member {

@@ -30,7 +30,7 @@ public bool t81Droppable(Ctx c, for Type type) {
 bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderShare or .senderClose or .receiverReceive
         or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
-        or .childStdinWrite or .childStdinClose
+        or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {

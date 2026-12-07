@@ -146,6 +146,8 @@ public enum BuiltinFunction {
     childReaderReadLine
     childStdinWrite
     childStdinClose
+    childReaderRead
+    childRead
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
