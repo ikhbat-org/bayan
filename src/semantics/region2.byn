@@ -131,7 +131,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         }
         // Spec 027 T164 (Needs decision 2 (c)): a chunk read fills its `to:` buffer, so it modifies what the buffer
         // borrows, and a chunk of the previous read into it (which borrows the same storage) must be dead by then.
-        if i == 0 && c.functions[fn].builtin is .childReaderRead or .childRead {
+        if i == 0 && c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead {
             mutateBorrow(ref r, through: ref c, for: argument, at: argSpan)
         }
         let written = writtenArgument(in c, for: parameters[i], by: argument)
@@ -358,7 +358,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // Spec 027 T164: a chunk read's chunk is a loan on its buffer local (as `list.span` is on the list), so the next read
     // into that buffer, which modifies it (above), is BYN3004 while the chunk is still used.
-    if c.functions[fn].builtin is .childReaderRead or .childRead && arguments.length > 0 {
+    if c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead && arguments.length > 0 {
         result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: arguments[0], by: in args[0], at: span.end))
     }
     // And one whose body returns a borrow of a `ref` argument's own storage, whatever the result's type (`string`, an optional).
@@ -736,7 +736,6 @@ bool t41IsBroad(Ctx c, for FuncId fn) =>
 bool t41BuiltinFresh(BuiltinFunction builtin) =>
     builtin is .ioReadFile
     or .ioStdinReadAllBytes
-    or .ioStdinRead
     or .ioReadText
     or .ioListDir
     or .ioRun

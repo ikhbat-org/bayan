@@ -522,15 +522,19 @@ public string call(
                 as: $"{{\n    uint8_t* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_read_stdin_bytes(&p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
             )
             return $"{name}({outArg})"
+        // Q1326 (a): one chunk into the caller's buffer, as `ChildReader.read`: the chunk is the buffer's first `got` bytes, null at
+        // the end. A cancel returns 0 and `null` (the cancel point after the call unwinds); a buffer of no bytes traps at the call.
         case .ioStdinRead:
+            cc.runsFibers = true
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read",
-                from: $"static uint32_t bynh_io_stdin_read({span} buffer, int64_t* out)",
-                as: "{\n    return byn_io_read_stdin_some(buffer.ptr, buffer.len, out);\n}\n",
+                from: $"static uint32_t bynh_io_stdin_read({span} buffer, {opt}* out, const char* file, int line)",
+                as: "{\n    if (buffer.len < 1) byn_panic(\"a read buffer must hold at least 1 byte\", file, line);\n    int64_t got = 0;\n    uint32_t err = byn_io_stdin_read(buffer.ptr, buffer.len, &got);\n    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n    if (err == 0 && out) {\n        out->has = got > 0;\n        out->value.ptr = buffer.ptr;\n        out->value.len = got;\n    }\n    return err;\n}\n",
             )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         // Spec 027 T106: `Io.stdin.readLine(max:)`. The line is `Untrusted<string>?`; `.lineTooLong` takes `max` as its
         // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
         // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
