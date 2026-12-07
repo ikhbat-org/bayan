@@ -1,6 +1,6 @@
 error BYN3217: `Untrusted<ReadOnlySpan<u8>>` holds a reference and cannot be a channel item
 
-  4 │     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
+  5 │     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a
     │                                                                       reference
     │
@@ -10,10 +10,10 @@ error BYN3217: `Untrusted<ReadOnlySpan<u8>>` holds a reference and cannot be a c
 error BYN3217: `(ChildStream, Untrusted<ReadOnlySpan<u8>>)` holds a reference and cannot be a
 channel item
 
-  9 │     let ends = Channel<(ChildStream, Untrusted<ReadOnlySpan<u8>>)>.open(capacity: 1)
-    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item
-    │                                                                                      holds a
-    │                                                                                      reference
-    │
+  10 │     let ends = Channel<(ChildStream, Untrusted<ReadOnlySpan<u8>>)>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item
+     │                                                                                      holds a
+     │                                                                                      reference
+     │
   help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
         it points into
