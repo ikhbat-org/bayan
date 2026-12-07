@@ -1,5 +1,5 @@
 # 027 decision 7B: an early exit from a `scope` keeps a child's failure (wp1 writer, 2026-12-08)
-Status: implemented, tests green on wp1 (Windows); bootstrap regenerated. DONE bf9ef5b62
+Status: implemented, review round 1 fixed, tests green on wp1 (Windows); bootstrap not regenerated in round 2 (redo on Linux at merge). DONE ROUND2
 Sources: owner decisions sheet 2026-12-08 item 7B; docs/bayan-spec.md §13 (line ~1764: "Leaving the block early cancels
 its unfinished children and waits for all of them")
 
@@ -90,3 +90,12 @@ as written, write why under `## Blocked`, commit, and end.
   `scope-return-drops-failure`; `scope-early-return-ok` is a guard and passes either way.
 - `bayan test --package src src/emitter`: 567 passed. `scope-return-drops-failure` now prints `returned -1` (it
   encoded the old drop).
+- A `timeout:`/`until:` deadline that fires before the early exit turns `return v` into `DeadlineError.exceeded` (the failure slot carries the deadline code); code left as is; spec §13 names only child failures (review rv-027-7b LOW 3).
+
+## Round 2 (review rv-027-7b round 1)
+- HIGH 1: `t169EarlyScopeExit` (renamed from `t94…`) now runs the cancel point on `.canceled` status first, with the exiting scope's `fiberScopes`/`scopes` entries removed as in the normal exit, then the failure check. New case `run/scope-early-return-nested-cancel` prints `result -1`.
+- MEDIUM 2: `lowerReturn` copies a returned handle (`Sender`/`Receiver`/`CancelSource`) into a temp and sets `LCtx.returnTemp` during the cleanups; the failure path drops it (`t81Drop`). I did not defer evaluating the value. Owned non-handle memory is arena-managed and not freed here. Case `run/scope-return-handle-fails` (receiver sees the close: `caught`, `receiver done`).
+- LOW: added `scope-early-continue-fails`, `scope-early-return-defer-order` (inner defer, outer defer, once); `scope-return-drops-failure` renamed `scope-return-keeps-failure`; `emit/run-c.sha256` regenerated (also changed `cancel-source-return`, `l060-nested-scopes`).
+- Results: `run/scope-` 27 passed, `run/l060-` 2 passed, `run/cancel-source` 5 passed, `emit/` passed, `bayan test --package src src/emitter` 567 passed.
+- Break tests: removing the cancel point failed `scope-early-return-nested-cancel`; disabling the drop failed `scope-return-handle-fails` (the handle case needs the drop; both fail with a missing `.exitcode` = panic/deadlock).
+- Bootstrap not regenerated (per brief).
