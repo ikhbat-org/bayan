@@ -2878,6 +2878,7 @@ static int64_t byn_stdin_drain(uint8_t* dst, int64_t n);
 static uint32_t byn_stdin_read_fd(bool sched, uint8_t* buf, int64_t want, int64_t* n);
 #ifdef _WIN32
 static bool byn_stdin_win_started(void);
+static void byn_stdin_win_cancel(void);
 #endif
 
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc) {
@@ -4198,6 +4199,9 @@ static uint32_t byn_win_spawn(wchar_t* app, wchar_t* wline, const wchar_t* dir, 
     si.hStdError = writes[1];
     PROCESS_INFORMATION pi;
     DWORD flags = (env ? CREATE_UNICODE_ENVIRONMENT : 0) | (job ? CREATE_SUSPENDED : 0);
+    /* A child inheriting our synchronous stdin pipe would block on GetFileType while the reader thread sits in ReadFile;
+     * aborting the pending read lets the child run uncontested, and a parked parent reader restarts once Io.run returns. */
+    if (npipes == 2) byn_stdin_win_cancel();
     BOOL started = CreateProcessW(app, wline, NULL, NULL, TRUE, flags, env, dir, &si, &pi);
     DWORD e = GetLastError();
     free(app);
@@ -6914,9 +6918,10 @@ uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, 
 
 /* ── Stdin (spec 027 T104, R11) ──────────────────────────────────────────── */
 
-/* The one stdin read-ahead: bytes a line read took past its line, which every stdin read (readLine, the chunk reads,
- * read(to:), readAll, readAllBytes) drains before it reads fd 0 again, so none is lost to a later read. Bounded by
- * the largest line read's max + 2 (memory-leaks rule 4); released once drained when it grew past one chunk. */
+/* The one stdin read-ahead: bytes a line read or the Windows reader thread took ahead, which every stdin read
+ * (readLine, the chunk reads, read(to:), readAll, readAllBytes) drains before it reads fd 0 again, so none is lost to
+ * a later read. Bounded by the largest line read's max + 2 or one chunk/thread read of at most 64 KiB, whichever is
+ * larger (memory-leaks rule 4); released once drained when it grew past one chunk. */
 static byn_bytes byn_stdin_ahead;
 /* Set by a fill that read the end; each read call clears it first, so a terminal's Ctrl-D ends one read, not stdin. */
 static bool byn_stdin_eof;
@@ -6960,7 +6965,12 @@ static uint32_t byn_stdin_acquire(void) {
 static void byn_stdin_release(void) {
     byn_fiber* next = byn_stdin_head;
     byn_stdin_owner = next;
-    if (!next) return;
+    if (!next) {
+#ifdef _WIN32
+        byn_stdin_win_cancel();
+#endif
+        return;
+    }
     byn_stdin_head = next->queued;
     if (!byn_stdin_head) byn_stdin_tail = NULL;
     byn_sched_push(next);
@@ -6972,10 +6982,13 @@ static void byn_stdin_release(void) {
  * forbids changing its mode, so one thread per process, started by the first suspending read, does the blocking
  * ReadFile and is the only caller of ReadFile on stdin from then on. It reads only when asked, at most one chunk into
  * its own buffer, then posts a BYN_LOOP_KEY_STDIN packet. The worker moves the bytes into the one read-ahead
- * (byn_stdin_ahead, which only the worker touches) and wakes the parked reader; bytes of a read whose fiber was
- * canceled are kept there for the next reader. The lock guards only the request fields below and is never held across
- * ReadFile; the thread is never joined, so it cannot hold up process exit. 0 bytes or ERROR_BROKEN_PIPE end stdin for
- * every later read (the thread then returns); another error fails the read that waits for it. */
+ * (byn_stdin_ahead, which only the worker touches) and wakes the parked reader. When the waiting fiber is canceled and
+ * no other waiter takes over the request, CancelSynchronousIo aborts the in-flight ReadFile so no stdin is consumed;
+ * ERROR_OPERATION_ABORTED returns the thread to IDLE without error or EOF, while bytes that arrived before the cancel
+ * took effect still go to the read-ahead. The lock guards only the request fields below and is never held across
+ * ReadFile; the thread handle is kept for CancelSynchronousIo and is never joined or waited on at exit. 0 bytes or
+ * ERROR_BROKEN_PIPE end stdin for every later read (the thread then returns); another error fails the read that waits
+ * for it. */
 #define BYN_STDIN_IDLE 0 /* nothing asked; the thread waits */
 #define BYN_STDIN_READING 1 /* asked; the thread is in or before ReadFile and owns buf */
 #define BYN_STDIN_DONE 2 /* read; got and err tell the outcome until the worker takes it */
@@ -6984,9 +6997,11 @@ static CONDITION_VARIABLE byn_stdin_asked = CONDITION_VARIABLE_INIT;
 static CONDITION_VARIABLE byn_stdin_read_done = CONDITION_VARIABLE_INIT;
 static struct {
     HANDLE h;
+    HANDLE thread; /* kept for CancelSynchronousIo; never joined or waited on at exit */
     uint8_t* buf; /* BYN_CHILD_CHUNK bytes, the thread's; freed at the end */
     int state; /* under the lock */
     DWORD want, got, err; /* under the lock */
+    bool cancel; /* under the lock: cancel requested for the current READING state */
     bool started; /* the rest: the worker's only */
     bool refused; /* the thread could not start: reads stay blocking */
     bool end;
@@ -6999,12 +7014,28 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
     for (;;) {
         AcquireSRWLockExclusive(&byn_stdin_lock);
         while (byn_stdin_win.state != BYN_STDIN_READING) SleepConditionVariableSRW(&byn_stdin_asked, &byn_stdin_lock, INFINITE, 0);
+        if (byn_stdin_win.cancel) {
+            byn_stdin_win.cancel = false;
+            byn_stdin_win.state = BYN_STDIN_IDLE;
+            WakeAllConditionVariable(&byn_stdin_read_done);
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            continue;
+        }
         DWORD want = byn_stdin_win.want;
         ReleaseSRWLockExclusive(&byn_stdin_lock);
         DWORD got = 0;
         BOOL ok = ReadFile(byn_stdin_win.h, byn_stdin_win.buf, want, &got, NULL);
         DWORD err = ok ? 0 : GetLastError();
         AcquireSRWLockExclusive(&byn_stdin_lock);
+        byn_stdin_win.cancel = false;
+        if (!ok && err == ERROR_OPERATION_ABORTED) {
+            byn_stdin_win.state = BYN_STDIN_IDLE;
+            WakeAllConditionVariable(&byn_stdin_read_done);
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            continue;
+        }
         byn_stdin_win.got = ok ? got : 0;
         byn_stdin_win.err = err;
         byn_stdin_win.state = BYN_STDIN_DONE;
@@ -7019,6 +7050,29 @@ static bool byn_stdin_win_started(void) {
     return byn_stdin_win.started;
 }
 
+/* Cancels an in-flight ReadFile on the reader thread with CancelSynchronousIo. ERROR_OPERATION_ABORTED returns the
+ * thread to IDLE with no bytes taken; bytes that arrived before the cancel took effect still land in the read-ahead. */
+static void byn_stdin_win_cancel(void) {
+    if (!byn_stdin_win.started || !byn_stdin_win.thread) return;
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    if (byn_stdin_win.state != BYN_STDIN_READING) {
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        return;
+    }
+    byn_stdin_win.cancel = true;
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
+    for (int tries = 0; tries < 64; tries++) {
+        if (CancelSynchronousIo(byn_stdin_win.thread)) break;
+        if (GetLastError() != ERROR_NOT_FOUND) break;
+        AcquireSRWLockExclusive(&byn_stdin_lock);
+        bool still = byn_stdin_win.state == BYN_STDIN_READING && byn_stdin_win.cancel;
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        if (!still) break;
+        if (tries < 8) SwitchToThread();
+        else Sleep(1);
+    }
+}
+
 /* Starts the thread on the first suspending read. False when it cannot start (no stdin handle, no thread): the reads
  * then block the worker as before T105. */
 static bool byn_stdin_win_start(void) {
@@ -7026,9 +7080,11 @@ static bool byn_stdin_win_start(void) {
     if (byn_stdin_win.refused) return false;
     byn_stdin_win.refused = true;
     _invalid_parameter_handler prev = _set_invalid_parameter_handler(byn_rt_noop_invalid_parameter);
-    HANDLE h = (HANDLE)_get_osfhandle(0);
+    intptr_t osf = _get_osfhandle(0);
     _set_invalid_parameter_handler(prev);
-    if (h == INVALID_HANDLE_VALUE || h == NULL) return false;
+    /* -1 is INVALID_HANDLE_VALUE, -2 is _NO_CONSOLE_FILENO (no console attached). */
+    if (osf == -1 || osf == -2 || osf == 0) return false;
+    HANDLE h = (HANDLE)osf;
     uint8_t* buf = malloc(BYN_CHILD_CHUNK);
     if (!buf) byn_panic("out of memory", NULL, 0);
     byn_stdin_win.h = h;
@@ -7040,7 +7096,7 @@ static bool byn_stdin_win_start(void) {
         byn_stdin_win.buf = NULL;
         return false;
     }
-    CloseHandle(t);
+    byn_stdin_win.thread = t;
     byn_stdin_win.started = true;
     byn_stdin_win.refused = false;
     return true;
@@ -7062,6 +7118,10 @@ static void byn_stdin_win_collect(void) {
         byn_stdin_win.end = true;
         free(byn_stdin_win.buf); /* the thread has returned or is returning without touching it */
         byn_stdin_win.buf = NULL;
+        if (byn_stdin_win.thread) {
+            CloseHandle(byn_stdin_win.thread);
+            byn_stdin_win.thread = NULL;
+        }
     } else {
         byn_stdin_win.error = byn_win_error(err);
     }
@@ -7109,12 +7169,13 @@ static uint32_t byn_stdin_win_wait(bool sched, int64_t have, int64_t want) {
 }
 #endif
 
-/* Takes a canceled waiter out of the queue (on Windows also out of the wait for the reader thread, whose read goes on
- * and lands in the read-ahead). */
+/* Takes a canceled waiter out of the queue (on Windows also out of the wait for the reader thread, canceling the
+ * in-flight ReadFile when no other waiter is queued to take it over). */
 static void byn_stdin_unpark(byn_fiber* f) {
 #ifdef _WIN32
     if (byn_stdin_win.waiter == f) {
         byn_stdin_win.waiter = NULL;
+        if (!byn_stdin_head) byn_stdin_win_cancel();
         return;
     }
 #endif
