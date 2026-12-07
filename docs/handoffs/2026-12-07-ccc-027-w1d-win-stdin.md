@@ -103,6 +103,45 @@ buffer and wakes the waiters through the I/O completion port (`PostQueuedComplet
   before returning: (e) still prints `exit exited` (exit does not join it) — a break that should NOT fail.
 - Not ticked: T105's done-when names `windows-latest` and `run/stdin-two-readers` (T107, wave 2): that half waits.
   The main session ticks T105 after the Windows run.
+- 2026-12-07 rv-027-w1d fix round 1:
+  - Item 1 (`byn_stdin_win_cancel`, `byn_stdin_thread`, `byn_stdin_unpark`, `byn_stdin_release`): kept the reader thread's
+    handle (`byn_stdin_win.thread`, still never joined or waited on at exit; closed when `end` is set). When the waiting
+    fiber is canceled and no other waiter is queued (`!byn_stdin_head`, or `!next` in `byn_stdin_release`),
+    `byn_stdin_win_cancel()` sets `cancel = true` under the lock and calls `CancelSynchronousIo(byn_stdin_win.thread)`
+    (retrying briefly on `ERROR_NOT_FOUND` for the narrow window before `ReadFile`). `ERROR_OPERATION_ABORTED` returns the
+    thread to `IDLE` with no bytes taken, no error, and no EOF, and posts `BYN_LOOP_KEY_STDIN`; bytes that arrived before
+    the cancel took effect still go to `byn_stdin_ahead`.
+  - Item 2 (`byn_win_spawn` + `stdin-read-win.c` part (f)): added the one-liner `if (npipes == 2) byn_stdin_win_cancel();`
+    before `CreateProcessW` (recorded as Q-D4 below) and added part (f) to `stdin-read-win.c` (one fiber parked on stdin
+    line read; second fiber spawns `self inherit` via `byn_io_run` which calls `GetFileType(GetStdHandle(STD_INPUT_HANDLE))`
+    and exits 0 within 5 s, then writes `after\n` so the parked read completes).
+  - Item 3 (`byn_stdin_win_start`): `_get_osfhandle(0)` returning `-1` (`INVALID_HANDLE_VALUE`), `-2`
+    (`_NO_CONSOLE_FILENO`), or `0` (`NULL`) takes the refusal path without starting the thread.
+  - Item 4 (`byn_stdin_ahead` comment): updated bound to largest line `max` + 2 or one chunk/thread read of at most 64 KiB,
+    whichever is larger.
+  - Item 5 (`stdin-read-win.c` part (c)): runs a canceled read immediately before the blocking line read and `read(to:)`,
+    so a second `ReadFile` caller would contend with the reader thread.
+  - Checks run here (macOS): `zig cc -target x86_64-windows-gnu -std=c11 -Wall -Wextra -c runtime/bayan-rt.c` 0 warnings;
+    same compile and link for `runtime/tests/stdin-read-win.c` 0 warnings; `bash runtime/tests/run.sh` 45 ok, 0 failed,
+    5 skipped (POSIX unchanged, `stdin-read.c` ok); `bash scripts/selfhost/gen-driver-files.sh --check` clean.
+  - Windows checks, **all not run here**: `bash runtime/tests/run.sh` (`stdin-read-win.c`), `io-stdin*` and `run/`.
+  - Expected output of `stdin-read-win.c` parts (a)-(f):
+    - (a) `sched L:[one] L:[e] L:[four] C:0:[two/] D:0:[thre] Q:canceled order C D prompt:[prompt] parked:1`
+    - (b) `cancel X:canceled unconsumed:5 Y:[late]`
+    - (c) `blocking b1:[blk] some:0:[r] all:0:[esttail]` (includes (d)'s `all`)
+    - (d) `end E1:null E2:null E3:0:[]`
+    - (e) `exit exited`
+    - (f) `f:child exited F:[after]`
+    - final line: `ok`
+  - Break tests for items 1 and 2 (Windows):
+    - Item 1 break: remove the `CancelSynchronousIo` call in `byn_stdin_win_cancel()` (or skip calling
+      `byn_stdin_win_cancel()` in `byn_stdin_unpark`/`byn_stdin_release`). Part (b)'s un-canceled `ReadFile` consumes
+      `"late\n"` as soon as it is written, so `PeekNamedPipe` reports `unconsumed:0` instead of `unconsumed:5` and fails
+      `stdin-read-win.c`.
+    - Item 2 break: remove `if (npipes == 2) byn_stdin_win_cancel();` before `CreateProcessW` in `byn_win_spawn`. In
+      part (f), the child inheriting the synchronous stdin pipe blocks in `GetFileType(GetStdHandle(STD_INPUT_HANDLE))`
+      while the reader thread holds the file object lock in `ReadFile`, so `byn_io_run` hangs until the test's 20 s
+      watchdog prints `timeout` and exits 2.
 - DONE 7db3df88f
 
 ## Questions
@@ -118,3 +157,14 @@ buffer and wakes the waiters through the I/O completion port (`PostQueuedComplet
   `NtQueryInformationFile`) can block while the thread sits in `ReadFile`. `byn_loop_associate` would do that if
   anything waited on fd 0 through `byn_sched_wait_fd`; nothing in the runtime does today. Children started with our
   stdin (`GetStdHandle`, line ~4182) only inherit the handle.
+- Q-D4 Child inheriting stdin under `Io.run` (`byn_win_spawn`, `npipes == 2`): added the one-liner
+  `if (npipes == 2) byn_stdin_win_cancel();` before `CreateProcessW` to abort any in-flight `ReadFile` on the reader
+  thread before the child starts. Effect on a parked parent reader: if bytes arrived before the cancel took effect, they
+  stay in `byn_stdin_ahead` (no byte is lost); otherwise `ERROR_OPERATION_ABORTED` returns the thread to `IDLE` and
+  posts `BYN_LOOP_KEY_STDIN`. While the child runs, the reader thread does not hold the synchronous handle lock (so
+  `GetFileType` in the child cannot hang) and does not race with the child for stdin bytes. Once `Io.run` returns, the
+  parked parent reader wakes on the posted packet and restarts `ReadFile` transparently with no error and no EOF.
+  This holds only because `byn_win_spawn` blocks the worker thread in `WaitForSingleObject(pi.hProcess, …)` until the
+  child exits, so no `BYN_LOOP_KEY_STDIN` packet is dispatched (and no read re-armed) while the child runs. A future
+  non-blocking `Io.run` (parking in `BYN_PARK_CHILD` like `Io.start`) would re-arm `ReadFile` during the child and must
+  hold off stdin reads until the child exits. `Io.start` always makes three pipes and never inherits stdin.
