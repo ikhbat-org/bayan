@@ -442,14 +442,14 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   grandchild holds the pipe; a child started with `directory:` has default signals — after: T116
 - [x] T120 `Io.start` under `Io.Simulated` — files: `tests/cases/run/simulated-start-refused.test.{byn,stdout}` (new,
   named here) — covers: R10, R12b — done when: `Io.start` fails `IoError.unsupported` — after: T116
-- [ ] T121 Chunk reads (waits on Needs decision 2) — files: `src/semantics/builtins.byn`,
+- [x] T121 Chunk reads (waits on Needs decision 2) — files: `src/semantics/builtins.byn`,
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
   and `Child` chunk reads binds and lowers; T122 passes — after: T116
-  (`ChildReader` and `Child` done in w3b; `Io.stdin` waits on Q1326)
-- [ ] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
+  (`ChildReader` and `Child` done in w3b; `Io.stdin` done, Q1326 (a))
+- [x] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
   `tests/cases/run/child-combined-read.{byn,stdout}` (new) — covers: R10, R11 — done when: a stdin that sends one
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
-  (`child-combined-read` done in w3b; `stdin-read-message` waits on Q1326)
+  (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a))
 
 ## Windows children (plan T13)
 - [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
@@ -580,6 +580,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   child readers — covers: R11 — done when: `Io.stdin`, `ChildReader` and `Child` offer
   `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?` (`Child` returns `(ChildStream, chunk)?`), no
   allocation per chunk, a `run/` case each (owner, 2026-12-06, Needs decision 2 (c)) — after: T11, T12
+  (`Io.stdin` half done, Q1326 (a): `run/stdin-read-message`, `run/io-stdin-read`, `run/stdin-stream`)
 - [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
   done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
   removed — after: T162

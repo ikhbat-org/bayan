@@ -982,3 +982,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   buffer (BYN3004, BYN3217 cases; T164 ticked, T163 open: its break does not fail T164's cases);
   `byn_sched_child_count` lets `child-io.c` see the forget -> orphan -> sweep path. Each fix has its break test in the
   handoff and commit messages.
+
+## 2026-12-08 — wlt1: Q1326 (a), `Io.stdin.read(to:)` becomes the chunk read
+- `Io.stdin.read(to: Untrusted<Span<u8>>)` returns `Untrusted<ReadOnlySpan<u8>>?` (`null` at the end, empty buffer traps), `uses console, suspend`; bound in `builtins.byn`, lent as a borrow in `region2.byn` (BYN3002/3003/3004/3217), lowered to `byn_io_stdin_read` in `cprint/expr.byn`. The old count-returning form is gone.
+- LSP and MCP transports ported (`suspend` added up their call chains); `run/io-stdin-read`, `run/stdin-stream` ported, `run/stdin-read-message` and four `diag/stdin-*` cases added, each broken once to see it fail.
+- Spec §15.1, CHANGELOG, T121/T122 ticked (T162 stdin half noted). Windows only: touched `run/` and `diag/` selectors, LSP bounds (one unrelated failure, see `work/todo.md`), servers piped by hand. Not run: runtime C tests, full suites.
