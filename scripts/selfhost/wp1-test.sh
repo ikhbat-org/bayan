@@ -21,7 +21,7 @@
 # and key copies it to tmp/wp1/<sha>.out under a `cached:` line naming the recorded date, prints which cached result it used, and does not
 # start the tests. A file that fails its checksum or does not parse is deleted and counts as a miss (R17); one of another key is a miss. Only
 # a pass is cached (R9). A hit whose sha256(commit + part) is in the first 5% of the range (R16, Q1291 (b); scripts/test.sh applies the same
-# rule) is run anyway with no reuse on wp1: a rerun that does not pass prints `SOUNDNESS:` and the `bar` row, deletes the file and fails.
+# rule) is run anyway with no reuse on wp1: a rerun whose tests report a failure (`test: FAILED`) prints `SOUNDNESS:` and the `bar` row, deletes the file and fails; one that never reached the tests (ssh drop, build failure) prints an error, keeps the file and fails.
 # A test.sh part also copies that record to tmp/wp1/<sha>.<part>.out, so a later part on the same commit (which rewrites <sha>.out)
 # never loses an earlier part's failure (Q1322 on wlt1, 2026-12-06: a failed bayan part's output was overwritten by scripts, then golden).
 # Exits with the run's code, or 1 when the output lacks scripts/test.sh's `test: all passed` line.
@@ -157,6 +157,10 @@ tail -4 "$OUT"
 sound() { [ $samp = 1 ] || return 0; rm -f "$CACHE"
   echo "SOUNDNESS: $FILT: the cached pass of tree $TREE (recorded $CDATE) was rerun as the sample and did not pass (R16); its file is deleted"
   printf 'bar\t%s\t%s\n' "$FILT" "rerun as the wp1 offload cache's sample, it did not pass under the key of its cached pass"; }
-[ $rc = 0 ] || { sound; exit $rc; }
+# only a run that reached the tests and reported `test: FAILED` is a soundness failure; ssh 255 or a build failure keeps the cache file
+if [ $rc != 0 ]; then
+  if grep -q '^test: FAILED' "$OUT"; then sound; else [ $samp != 1 ] || echo "wp1-test: the sampled rerun of $FILT did not reach the tests (exit $rc); the cached pass is kept"; fi
+  exit $rc
+fi
 [ -n "$RUN" ] || grep -qx 'test: all passed' "$OUT" || { sound; echo "wp1-test: the run did not report 'test: all passed' ($OUT)"; exit 1; }
 [ -z "$CK" ] || cache_write "$CK"

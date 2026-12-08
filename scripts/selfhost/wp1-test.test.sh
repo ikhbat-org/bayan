@@ -111,6 +111,8 @@ rm -f "$aux/ssh-args"; recr=$(CACHE_KEEP=1 RC=record w feat/x "$F"); recc=$(cat 
 RC=on w feat/s "$F" > /dev/null; scres=$(cat "$cres" | head -1); rm -f "$aux/ssh-args"; smp=$(CACHE_KEEP=1 RC=on w feat/s "$F"); smpc=$(cat "$aux/ssh-args"); smpout=$(cat "tmp/wp1/$(git rev-parse feat/s).out")
 [ -f "$cres" ] && smpkept=1 || smpkept=0
 printf 'test: FAILED golden\n' > "$aux/ssh-out"; echo 1 > "$aux/ssh-rc"; smpf=$(CACHE_KEEP=1 RC=on w feat/s "$F"); [ ! -e "$cres" ] && smpgone=1 || smpgone=0
+# a sampled rerun that never reached the tests (ssh 255) keeps the cached pass and prints no SOUNDNESS
+echo 0 > "$aux/ssh-rc"; printf 'test: all passed\n' > "$aux/ssh-out"; RC=on w feat/s "$F" > /dev/null; echo 255 > "$aux/ssh-rc"; : > "$aux/ssh-out"; smp255=$(CACHE_KEEP=1 RC=on w feat/s "$F"); [ -f "$cres" ] && smp255kept=1 || smp255kept=0
 echo 0 > "$aux/ssh-rc"; printf 'test: all passed\n' > "$aux/ssh-out"
 # the remote command itself, run by pwsh with wp1's tmp/ at $aux/remote and a fake Git Bash (WIN_BASH): a re-run replaces the clone it made,
 # a directory it did not make is left alone (exit 3)
@@ -217,6 +219,7 @@ has "$badrc" "wp1-test: BAYAN_RESULT_CACHE must be off, on or record, got 'yes'"
 ! grep -q 'reusing the cached' <<< "$recr" && [[ $recc == *"export BAYAN_RESULT_CACHE=record;"* ]] && [ $recok = 1 ] || fail "record reused a cached result or did not pass its value on" "$recr"
 [ "$scres" = "wp1-cache: 1" ] && grep -qF "is in the 5% sample (R16); running it with no reuse" <<< "$smp" && ! grep -q 'reusing the cached' <<< "$smp" && [[ $smpc == *"export BAYAN_RESULT_CACHE=off; BAYAN_EXE=bin/bayan bash scripts/test.sh --only $F'"* ]] \
   && [ "$(head -1 <<< "$smpout")" != "cached: $cres" ] && [ $smpkept = 1 ] || fail "a hit in the 5% sample was not rerun with reuse off" "$smp"
+[ $smp255kept = 1 ] && has "$smp255" "rc=255" && ! grep -qE '^(SOUNDNESS|bar)' <<< "$smp255" || fail "a sampled rerun that hit ssh 255 lost the cache file or printed SOUNDNESS" "$smp255"
 grep -q '^SOUNDNESS: golden: the cached pass of tree ' <<< "$smpf" && grep -q "^bar	golden	" <<< "$smpf" && has "$smpf" "rc=1" && [ $smpgone = 1 ] || fail "a sampled rerun that failed was not a SOUNDNESS: line with its bar row and a deleted file" "$smpf"
 for c in 00000000:0 0ccccccc:0 0ccccccd:1 ffffffff:1; do
   in_sample "${c%%:*}" && got=0 || got=1; [ $got = "${c#*:}" ] || fail "in_sample ${c%%:*} is $got (0 in), not ${c#*:}"
