@@ -14,17 +14,18 @@ struct NarrowedScope {
 }
 
 /// The C# `labelTarget ?? new JumpTarget(null, isLoop)`; a new target takes the next `c.jumpTargets` id.
-JumpTarget t16Target(ref Ctx c, to JumpTarget? labelTarget, bool isLoop) {
+JumpTarget t16Target(ref Ctx c, to JumpTarget? labelTarget, bool isLoop, at i64 scope) {
     return labelTarget if labelTarget is not null
-    return t16NewTarget(ref c, for: null, isLoop: isLoop)
+    return t16NewTarget(ref c, for: null, isLoop: isLoop, at: scope)
 }
 
 /// The C# `new JumpTarget(label, isLoop)`.
-JumpTarget t16NewTarget(ref Ctx c, for string? label, bool isLoop) {
+JumpTarget t16NewTarget(ref Ctx c, for string? label, bool isLoop, at i64 scope) {
     let target = JumpTarget {
         label: label,
         isLoop: isLoop,
         id: c.jumpTargets.length,
+        scope: scope,
     }
     c.jumpTargets.append(target)
     return target
@@ -347,7 +348,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let thenBranch = bindBody(ref b, through: ref c, for: in i.value.then)
             paths.append(livePaths(in b, for: sThen.body))
             branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
-            branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
+            branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
             let _ = b.thenOf.removeLast()
             var elseBranch: BStmt = -1
             switch i.value.elseKeyword {
@@ -359,7 +360,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     elseBranch = bindBody(ref b, through: ref c, for: in i.value.elseKeyword)
                     paths.append(livePaths(in b, for: sElse.body))
                     branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
-                    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
+                    branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: elseBranch))
             }
             branchesJoined(ref b, from: in after)
             let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {
@@ -439,7 +440,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .whileStmt(let w):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in w.value.body, by: in w.value.condition)
             let breaks = b.breakPaths.length
@@ -462,7 +463,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .whileLetStmt(let w):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in w.value.body, by: in w.value.value)
             let breaks = b.breakPaths.length
@@ -473,7 +474,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .doWhileStmt(let d):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in d.value.body, by: in d.value.condition)
             let breaks = b.breakPaths.length
@@ -494,7 +495,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .forStmt(let f):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             let breaks = b.breakPaths.length
             let node = bindFor(ref b, through: ref c, for: in f.value, to: target)
@@ -508,7 +509,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                 ref b,
                 through: ref c,
                 for: in s.value,
-                to: t16Target(ref c, to: labelTarget, isLoop: false),
+                to: t16Target(ref c, to: labelTarget, isLoop: false, at: b.nextScopeId),
             )
         case .deferStmt(let d):
             // The body runs at scope exit, after any later change: it may rely only on facts that cannot change.
@@ -574,6 +575,21 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     kind: end.kind,
                     what: end.what,
                     method: end.method,
+                    scope: scope,
+                })
+            }
+            // So does what the body ended as it was bound, such as a `dyn ref` borrow or call, which the scan does not see.
+            for k in logged..replayed {
+                var path = List<string>()
+                path.append(c.locals[b.pathEnds[k].local].name)
+                for f in b.pathEnds[k].fields {
+                    path.append(c.fields[f].name)
+                }
+                b.deferEnds.append(LoopEnd {
+                    path: move path,
+                    span: b.pathEnds[k].end,
+                    kind: b.pathEnds[k].ended ? 0 : 1,
+                    what: b.pathEnds[k].endedBy,
                     scope: scope,
                 })
             }
@@ -875,15 +891,20 @@ BExpr narrowRead(ref Binder b, through ref Ctx c, for BExpr e, at i64 syntax) {
         ),
         at: syntax,
     )
-    b.narrowedReads.append((read, at))
+    addNarrowedRead(ref b, for: read, at: at)
     return read
+}
+
+/// Records `read`, given the non-null type by narrowing `at`, for the loop back edge (`narrowedReads`).
+void addNarrowedRead(ref Binder b, for BExpr read, at i64 at) {
+    b.narrowedReads.append((read, at, b.nonNullPaths[at].renews != -1 ? b.nonNullPaths[at].renews : at))
 }
 
 /// `read`, a narrowed read, turned out to be a place written as its declared type: the loop back edge no longer checks it.
 void dropNarrowedRead(ref Binder b, for BExpr read) {
     for k in 0..b.narrowedReads.length {
         if b.narrowedReads[k].item1 == read {
-            b.narrowedReads[k] = (read, -1)
+            b.narrowedReads[k] = (read, -1, -1)
         }
     }
 }
@@ -912,6 +933,14 @@ void endNarrowing(ref Binder b, through ref Ctx c, for BExpr e, at TextSpan span
     let root = pathOf(in c, for: e, to: ref prefix)
     return if root == -1
     endPath(ref b, for: root, by: in prefix, at: span, as: what)
+}
+
+/// Ends the narrowing of each path borrowed as a writable `dyn ref`, which a call through one may change (spec §7.2).
+void endDynRefOwners(ref Binder b, at TextSpan span, as string what) {
+    for k in 0..b.dynRefOwners.length {
+        let fields = b.dynRefOwners[k].fields.copy()
+        endPath(ref b, for: b.dynRefOwners[k].local, by: in fields, at: span, as: what)
+    }
 }
 
 /// `endNarrowing` of the path `root` then `prefix`; with `longer`, only of the paths longer than it.
@@ -1041,14 +1070,16 @@ List<i64> liveNarrowings(in Binder b) {
 }
 
 /// After a loop: a narrowing that held when the loop began and ended in it does not hold when the loop comes back, so each
-/// read of it since `reads` is the type error it would be without the narrowing, with a note naming the statement.
+/// read of it since `reads` is the type error it would be without the narrowing, with a note naming the statement. A read of
+/// a copy of it (`renews`) is a read of it.
 void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i64 reads) {
     for i in live {
         continue if !b.nonNullPaths[i].ended || b.nonNullPaths[i].endedBy == ""
+        let root = b.nonNullPaths[i].renews != -1 ? b.nonNullPaths[i].renews : i
         for k in reads..b.narrowedReads.length {
-            continue if b.narrowedReads[k].item2 != i
+            continue if b.narrowedReads[k].item3 != root
             let read = b.narrowedReads[k].item1
-            b.narrowedReads[k] = (read, -1)
+            b.narrowedReads[k] = (read, -1, -1)
             let operand = c.bConversions[boundIndex(read)].operand
             let span = nodeSpan(in c, for: read)
             report(
@@ -1514,6 +1545,7 @@ void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit
     }
     return if exits.length == 0
     let scope = t16ScopeId(ref b)
+    let n = b.nonNullPaths.length
     for p in exits[0] {
         continue if narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
@@ -1523,7 +1555,13 @@ void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit
             }
         }
         if everywhere {
-            b.nonNullPaths.append(NonNullPath { scope: scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            b.nonNullPaths.append(NonNullPath {
+                scope: scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: renewal(in b, for: in p, until: n),
+            })
         }
     }
 }
@@ -1607,12 +1645,32 @@ BStmt narrowAfter(ref Binder b, through ref Ctx c, for BStmt i) {
 /// The paths that hold now, and those of scope `body` (a branch's, just closed), for `joinPaths`.
 List<NonNullPath> livePaths(in Binder b, for i64 body) {
     var live = List<NonNullPath>()
+    var i = 0
     for p in b.nonNullPaths {
         if !p.ended && (p.scope == body || scopeOpen(in b, for: p.scope)) {
-            live.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            live.append(NonNullPath {
+                scope: p.scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: p.renews != -1 ? p.renews : i,
+            })
         }
+        i += 1
     }
     return live
+}
+
+/// `p.renews` if it is still the narrowing of `p`'s path it was: a branch's narrowings are gone after it (`narrowedEnd`),
+/// and the indexes from `n` on are reused; else -1.
+i64 renewal(in Binder b, for in NonNullPath p, until i64 n) {
+    return -1 if p.renews == -1 || p.renews >= n
+    let r = p.renews
+    return -1 if b.nonNullPaths[r].local != p.local || b.nonNullPaths[r].fields.length != p.fields.length
+    for k in 0..p.fields.length {
+        return -1 if b.nonNullPaths[r].fields[k] != p.fields[k]
+    }
+    return r
 }
 
 /// Each narrowing's `ended`, `end`, `endedBy` and `atLoop` now, for mutually exclusive branches to start from: what one
@@ -1667,7 +1725,13 @@ List<NonNullPath> copyPaths(in List<NonNullPath> paths) {
     var copied = List<NonNullPath>()
     for p in paths {
         continue if p.ended
-        copied.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
+        copied.append(NonNullPath {
+            scope: p.scope,
+            local: p.local,
+            fields: p.fields.copy(),
+            from: p.from,
+            renews: p.renews,
+        })
     }
     return copied
 }
@@ -1701,6 +1765,7 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
     }
     return if ends.length == 0
     let scope = t16ScopeId(ref b)
+    let n = b.nonNullPaths.length
     for p in paths[ends[0]] {
         continue if p.ended || narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
@@ -1710,7 +1775,13 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
             }
         }
         if everywhere {
-            b.nonNullPaths.append(NonNullPath { scope: scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            b.nonNullPaths.append(NonNullPath {
+                scope: scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: renewal(in b, for: in p, until: n),
+            })
         }
     }
 }
@@ -1727,6 +1798,28 @@ bool exits(in Ctx c, for BStmt s) {
         case .ifStmt:
             let node = c.bIfs[boundIndex(s)]
             return node.elseBranch != -1 && exits(in c, for: node.then) && exits(in c, for: node.elseBranch)
+        default:
+            return false
+    }
+}
+
+/// Whether `s` always leaves the function (`return`, `fail`, a `never` call): unlike a `break` or `continue`, which
+/// reach the code after a loop, a `switch` or the next iteration, what it ends is never seen again.
+bool leavesFunction(Ctx c, for BStmt s) {
+    switch boundKind(s) {
+        case .returnStmt or .failStmt:
+            return true
+        case .block:
+            let n = c.bBlocks[boundIndex(s)].statements.length
+            return n > 0 && leavesFunction(c, for: c.bBlocks[boundIndex(s)].statements[n - 1])
+        case .exprStmt:
+            return isNever(exprType(in c, for: c.bExprStmts[boundIndex(s)].expr))
+        case .ifStmt:
+            let node = c.bIfs[boundIndex(s)]
+            return node.elseBranch != -1 && leavesFunction(c, for: node.then) && leavesFunction(
+                c,
+                for: node.elseBranch,
+            )
         default:
             return false
     }
@@ -1821,7 +1914,7 @@ BStmt bindLabeled(ref Binder b, through ref Ctx c, for in parser.LabeledStmt l) 
             onLoop = true
         default:
     }
-    let target = t16NewTarget(ref c, for: text, isLoop: !isSwitch)
+    let target = t16NewTarget(ref c, for: text, isLoop: !isSwitch, at: b.nextScopeId)
     if !onLoop {
         report(ref b, through: ref c, for: .labelNotOnLoop, at: l.label, by: (text, "", "", "", ""))
         return bindStatement(ref b, through: ref c, for: in l.statement)
@@ -2073,7 +2166,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     let thenBranch = bindBody(ref b, through: ref c, for: in i.then)
     paths.append(livePaths(in b, for: sThen.body))
     branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
-    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
+    branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
     popScope(ref b)
     var elseBranch: BStmt = -1
     if i.elseKeyword is .none {
@@ -2084,7 +2177,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
         elseBranch = bindBody(ref b, through: ref c, for: in i.elseKeyword)
         paths.append(livePaths(in b, for: sElse.body))
         branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
-        branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
+        branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: elseBranch))
     }
     branchesJoined(ref b, from: in after)
     let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {

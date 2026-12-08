@@ -1,0 +1,10 @@
+void main() {
+    var guests: List<string>? = null
+    defer { let _ = guests.take() } // function scope: does not run on break
+    while true {
+        guests = ["Aisha"]
+        break
+    }
+    guests.append("Bilal")
+    print($"{guests.length}")
+}

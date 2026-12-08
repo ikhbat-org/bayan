@@ -212,6 +212,8 @@ public struct JumpTarget {
     public string? label  = null
     public bool    isLoop = false
     public i64     id     = -1
+    /// The id the first scope opened inside it gets: a scope with an id from it on is inside.
+    public i64     scope  = -1
 }
 
 // ── The 128-bit integer ──────────────────────────────────────────────────────
@@ -746,7 +748,8 @@ public struct CoveredCall {
 
 /// A path a null check narrowed (spec §7.2): `local` then `fields`, holding while scope `scope` is open. `ended` is set by
 /// the first statement that could have changed it, `end` and `endedBy` say where and how (an empty `endedBy` gives no note).
-/// `from` is the check or assignment that narrowed it; `atLoop` says a loop ended it at its top (spec §7.2).
+/// `from` is the check or assignment that narrowed it; `atLoop` says a loop ended it at its top (spec §7.2). `renews` is the
+/// index of the narrowing a path copies from before an `if` (`livePaths`), or -1: a read of it is a read of that one.
 public struct NonNullPath {
     public i64           scope
     public LocalId       local
@@ -756,6 +759,7 @@ public struct NonNullPath {
     public string        endedBy = ""
     public TextSpan      from    = TextSpan { start: 0, length: 0 }
     public bool          atLoop  = false
+    public i64           renews  = -1
 }
 
 /// The C# `Binder`'s per-body state: the file and function being bound, the scopes, the jump targets
@@ -791,8 +795,9 @@ public struct Binder {
     public Map<i64, i64>               peers
     /// Paths known to be non-null (spec §7.2), in the order they were learned.
     public List<NonNullPath>           nonNullPaths
-    /// Each read a narrowing gave the non-null type: the read and its `nonNullPaths` index (a loop's back edge checks them).
-    public List<(BExpr, i64)>          narrowedReads  = []
+    /// Each read a narrowing gave the non-null type: the read, its `nonNullPaths` index, and the index of the narrowing it
+    /// copies (`renews`) or, without one, its own again (a loop's back edge checks them by that one).
+    public List<(BExpr, i64, i64)>     narrowedReads  = []
     /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
     public Map<BExpr, Related>         narrowingEnds  = []
     /// A read of a path a loop's top ended (`atLoop`), and the help its type error gives.
@@ -850,8 +855,11 @@ public struct Binder {
     // ── T20 state
     /// The C# `_prebound` (BinderCalls.cs:248), keyed by the argument's span start in `file` for its identity (Q617).
     public Map<i64, BExpr>    prebound = []
-    /// For each `prebound` argument, the `narrowedReads` its binding added: from, to.
+    /// For each `prebound` argument after a lambda or `it` argument, the `narrowedReads` its binding added: from, to.
     public Map<i64, (i64, i64)> preboundReads = []
+    /// The arguments of a generic call before the last one it infers from, bound (`t20BindArgument`) in source order
+    /// before it, keyed as `prebound`.
+    public Map<i64, BExpr>    preboundArgs = []
     /// The C# `_covered` (BinderCalls.cs:14): while a `try` operand is bound, the failing calls it does not handle; null outside one.
     public List<CoveredCall>? covered  = null
     // ── T21 state

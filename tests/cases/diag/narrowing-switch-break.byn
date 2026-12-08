@@ -1,0 +1,12 @@
+void main() {
+    var xs: List<string>? = ["Aisha"]
+    if xs is not null {
+        switch 1 {
+            case 1:
+                xs = null
+                break
+            default: {}
+        }
+        xs.append("Bilal") // xs is null after the break
+    }
+}
