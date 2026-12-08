@@ -447,10 +447,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
   and `Child` chunk reads binds and lowers; T122 passes — after: T116
   (`ChildReader` and `Child` done in w3b; `Io.stdin` done, Q1326 (a))
-- [ ] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
+- [x] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
   `tests/cases/run/child-combined-read.{byn,stdout}` (new) — covers: R10, R11 — done when: a stdin that sends one
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
-  (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a); gap: `run/stdin-read-message` feeds a file, so it does not show a read that returns while stdin stays open. `src/stdin/stdin-message.test.byn` does (a parent holds the child's pipe open) but is pending on Windows (child pipes, T123) and was written on Windows, so it has not run or been break-tested: run it on wp1/Linux, break it with a read that waits for end of input, then tick T122)
+  (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a); gap: `run/stdin-read-message` feeds a file, so it does not show a read that returns while stdin stays open. `src/stdin/stdin-message.test.byn` does (a parent holds the child's pipe open) but is pending on Windows (child pipes, T123). Done 2026-12-08 on wp1 Linux: passes (1 passed, 0.11 s); with
+  `byn_io_stdin_read` draining stdin to end of input it times out after 60 s; restored, it passes; after the merge
+  into feat/027-effects (4792ccbb80) it passes again)
 
 ## Windows children (plan T13)
 - [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
