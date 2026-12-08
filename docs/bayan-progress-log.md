@@ -6,6 +6,16 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
+  The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
+  after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
+  `var`: in `src/semantics/compile.byn` the `.globalStatement` case (the first-pass declaration walk) registers only
+  `const` locals, and any other top-level statement outside the entry module is BYN2015 (`.statementOutsideEntry`,
+  `codes.byn`). In the entry module, top-level statements become locals of `main` (`bindMain`,
+  `src/semantics/binder.byn`). Module storage has not landed, so T263–T265 stay open. T201: `plan` rows BYN6017–BYN6024
+  in `docs/diagnostics-allocated.txt` (BYN6015 is taken on this branch, BYN6016 by spec 030 on
+  `feat/030-generators`).
+
 - **2026-12-08 — 027 phase 1 close-out: T130, T137, law proofs T145–T153 (`feat/027-effects`).**
   T130: bootstrap 701cf491ff makes 0 calls to `byn_fiber_`/`byn_scope_`/`byn_sched_`/`byn_spawn_`/`byn_cancel_cell_`/
   `byn_channel_` outside string literals (counted with literals blanked). sabk cannot be reached from any program yet,

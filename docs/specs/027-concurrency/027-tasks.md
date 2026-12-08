@@ -673,12 +673,12 @@ by the revisions; tasks run in the order they appear, not in number order.
   when: T141 and T162–T165 are ticked (T95 and T98, which lower `provide io:`, through T141), 0.5.0 has shipped, the
   owner has approved the phase 2 plan (T142) with Needs decisions 1–12 settled (1a–12a); the result is logged;
   if a check fails, work stops — after: T141, T142
-- [ ] T248 Module-storage finding — files: `docs/bayan-progress-log.md` — covers: R18b — done when: P17's finding (no
+- [x] T248 Module-storage finding — files: `docs/bayan-progress-log.md` — covers: R18b — done when: P17's finding (no
   module-level `var`; BYN2015 outside the entry module, `compile.byn` `globalStatement` case; a local of `main` inside
   it, `bindMain`) is checked again at the current head and logged with file and function names; if module storage
   has landed meanwhile, T263–T265 are closed as superseded before T201 and T251/T253 target the landed storage —
   after: T200
-- [ ] T201 Reserve phase 2 codes — files: `docs/diagnostics-allocated.txt` — covers: R14, R16, R18, R18b — done when:
+- [x] T201 Reserve phase 2 codes — files: `docs/diagnostics-allocated.txt` — covers: R14, R16, R18, R18b — done when:
   `plan` rows at the next free 6xxx numbers for `NotSendable`, `NotShareable`, `SendableContractBroken`,
   `GuardAcrossSuspend`, `ThreadLocalBorrowAcrossSuspend`, `AtomicTypeNotSupported`, `ModuleVarNotSynchronized`, and
   `ComputeRefArgument`; `bash scripts/docs/check.sh` passes — after: T200, T248
