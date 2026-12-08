@@ -525,6 +525,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             to: targetType,
             at: valueSpan,
             constrains: !pending,
+            assigned: true,
         )
         // A `Span` place needs a writable slice, which a `let` would not give (BYN2311).
         if targetType != -1 && kindOf(targetType) == .span && !c.spanTypes[typeIndex(targetType)].readOnly {
@@ -673,7 +674,15 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
     }
     let pending = isPending(ref b, through: ref c, for: target)
-    let converted = convert(ref b, through: ref c, for: value, to: targetType, at: valueSpan, constrains: !pending)
+    let converted = convert(
+        ref b,
+        through: ref c,
+        for: value,
+        to: targetType,
+        at: valueSpan,
+        constrains: !pending,
+        assigned: true,
+    )
     return recordAssignSyntax(
         ref c,
         for: addAssign(ref c, from: BAssign { span: a.span, target: target, value: converted, op: bop }),

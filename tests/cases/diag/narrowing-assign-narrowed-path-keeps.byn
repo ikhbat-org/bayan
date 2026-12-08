@@ -1,0 +1,11 @@
+struct Holder {
+    string? label
+}
+
+void main() {
+    let h = Holder { label: "l" }
+    return if h.label is null
+    var x: string? = null
+    x = h.label
+    print($"{x.length}")
+}

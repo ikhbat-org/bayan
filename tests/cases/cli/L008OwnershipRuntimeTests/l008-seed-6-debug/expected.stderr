@@ -208,8 +208,8 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
 warning BYN2248: `v0` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-6-debug/main.byn:373:18
 
-  372 │         v0 = fresh(4)
-      │         ------------- holds a value from here
+  350 │     v0 = fresh(6)
+      │     ------------- holds a value from here
       │
   373 │         print($"{v0 is null}")
       │                  ^^
@@ -217,8 +217,8 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
 warning BYN2248: `v0` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-6-debug/main.byn:374:18
 
-  372 │         v0 = fresh(4)
-      │         ------------- holds a value from here
+  350 │     v0 = fresh(6)
+      │     ------------- holds a value from here
       │
   374 │         print($"{v0 is null}")
       │                  ^^

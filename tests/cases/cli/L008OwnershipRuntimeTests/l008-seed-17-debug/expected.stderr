@@ -1162,6 +1162,18 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
        │ 1218 │         let v4 = fresh(1)
        │      │         +++
 
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-17-debug/main.byn:1221:14
+
+  1208 │     v0 = fresh(4)
+       │     ------------- holds a value from here
+       │
+  1221 │     print($"{v0 is null}")
+       │              ^^
+       │
+  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+        the check
+
 warning BYN2311: `v7` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-17-debug/main.byn:1225:13
 

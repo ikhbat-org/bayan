@@ -286,7 +286,17 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
     t28BindUnobservables(ref b, through: ref c, for: in stmt)
     switch stmt {
         case .blockStmt(let blk):
-            return bindBlock(ref b, through: ref c, for: in blk.value)
+            // A bare block ends no narrowing (spec §7.2): those it made or kept on outer locals hold after it.
+            let outer = t16ScopeId(ref b)
+            let block = b.nextScopeId
+            let locals = c.locals.length
+            let bound = bindBlock(ref b, through: ref c, for: in blk.value)
+            for i in 0..b.nonNullPaths.length {
+                if b.nonNullPaths[i].scope == block && b.nonNullPaths[i].local < locals {
+                    b.nonNullPaths[i].scope = outer
+                }
+            }
+            return bound
         case .localDecl(let d):
             return bindLocalDecl(ref b, through: ref c, for: in d.value)
         case .exprStmt(let e):
@@ -1133,6 +1143,22 @@ i64 nullTest(in parser.Pattern p) {
 /// `e` under `is null`, `is not null` or `??` (spec §7.2): a read a narrowing made `T` is tested as its declared `T?`,
 /// with warning BYN2248 saying `outcome` and a note at the check or assignment that narrowed it. Any other `e` is itself.
 BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome) {
+    // A narrowed `take` is typed as its payload (see `bindCall`): tested, it is its receiver's `T?` again.
+    if boundKind(e) == .builtinCall && c.bBuiltinCalls[boundIndex(e)].member == .optionalTake {
+        let held = exprType(in c, for: c.bBuiltinCalls[boundIndex(e)].receiver)
+        if c.bBuiltinCalls[boundIndex(e)].type != held {
+            c.bBuiltinCalls[boundIndex(e)].type = held
+            let span = nodeSpan(in c, for: e)
+            report(
+                ref b,
+                through: ref c,
+                for: .alwaysHoldsValue,
+                at: span,
+                by: (t15Text(in c, from: b.file, at: span), outcome, "", "", ""),
+            )
+        }
+        return e
+    }
     return e if boundKind(e) != .conversion || c.bConversions[boundIndex(e)].kind != .narrow
     var at: i64 = -1
     for r in b.narrowedReads {
