@@ -230,21 +230,21 @@ Spec 018 covers Parts 3, 4 and 5. Parts 1 and 2 are docs only and came before it
 
 | Part | Merge into dev | Main feature commits |
 | ---- | -------------- | -------------------- |
-| 1, 2 (docs) | 2fe3a14a Merge branch 'docs/rev-0019-agreement' into dev | 269cd130 chore(worker): rev-0019-docs: work in progress (stopped for revision renumber); 8ccfa8a3 chore(worker): rev-0019-docs: Parts 1 and 2 of revision 0021 are finished, docs only, and…; 0a796f26 chore(worker): land rev-0019-docs |
-| 5 (T1, T2) | 36921d29 Merge branch 'feat/018-rev-0021-checker' into dev (rev 0021 Part 5: T1, T2) | f27d6c35 chore(worker): land 018-t1; 683fa119 chore(018): land T2 |
-| 3 (T3, T4) | 71021224 Merge branch 'feat/018-rev-0021-checker' into dev (rev 0021 Part 3: word classes) | 25be193e chore(worker): land 018-t3; 53e2bd09 chore(018): land T4 |
-| 4 (T5-T10) | 10bb0a0d Merge branch 'feat/018-rev-0021-checker' into dev | 5c0b3b92 chore(worker): land 018-t5; 2a827008 chore(worker): land 018-t6; 8e781e0a chore(018): land T8 (T7 and T8 together; T7 has no land commit of its own); 17547bb5 docs(018): regenerate DIAGNOSTICS.md for BYN5104-5107 (T9); b76792a7 chore(018): land T10 |
+| 1, 2 (docs) | f2fe7d29 Merge branch 'docs/rev-0019-agreement' into dev | b372db40 chore(worker): rev-0019-docs: work in progress (stopped for revision renumber); b91dfaf3 chore(worker): rev-0019-docs: Parts 1 and 2 of revision 0021 are finished, docs only, and…; c04aaf7f chore(worker): land rev-0019-docs |
+| 5 (T1, T2) | a64d8f3d Merge branch 'feat/018-rev-0021-checker' into dev (rev 0021 Part 5: T1, T2) | 0c4b55df chore(worker): land 018-t1; 00501b1d chore(018): land T2 |
+| 3 (T3, T4) | 71021224 Merge branch 'feat/018-rev-0021-checker' into dev (rev 0021 Part 3: word classes) | 31d1a69a chore(worker): land 018-t3; 36079b2a chore(018): land T4 |
+| 4 (T5-T10) | f615a523 Merge branch 'feat/018-rev-0021-checker' into dev | eaf2479c chore(worker): land 018-t5; 0af791e6 chore(worker): land 018-t6; 4f253aac chore(018): land T8 (T7 and T8 together; T7 has no land commit of its own); 314d25b0 docs(018): regenerate DIAGNOSTICS.md for BYN5104-5107 (T9); d7668b5c chore(018): land T10 |
 
-Parts 1 and 2 were first merged with the revision numbered 0019 and renumbered to 0021 (68e5adc1). The 018 task map is in `docs/specs/018-rev-0021-checker/018-tasks.md`: T1, T2 are Part 5; T3, T4 are Part 3; T5-T10 are Part 4 (T10 is the branch-review fix).
+Parts 1 and 2 were first merged with the revision numbered 0019 and renumbered to 0021 (ca8a3f28). The 018 task map is in `docs/specs/018-rev-0021-checker/018-tasks.md`: T1, T2 are Part 5; T3, T4 are Part 3; T5-T10 are Part 4 (T10 is the branch-review fix).
 
 #### 2. Landed mid-flight and waited
 
 The plan (`018-plan.md`, Approach) lands each part on `feat/018-rev-0021-checker` and merges it to dev `--no-ff` before the next starts, in the order 5, 3, 4. It says no step of 017 or 015 owns `Naming.cs`, `Lexicon.cs`, `Manifest.cs` or `states.byn` (checked 2026-11-10), so the parts land mid-flight as the revision allows, provided every existing golden passes unchanged.
 
 - Parts 1 and 2 landed 2026-11-09 (Progress log, "Revision 0021 Parts 1-2 (docs only)").
-- Parts 5 and 3 landed mid-flight, each merged to dev as soon as its C# and `.byn` tasks were done (36921d29, 71021224).
-- Part 4 waited. Its tasks ran on the branch, and the merge to dev (10bb0a0d) came after a clean wp1 full run at eafeaf65 and the branch review, as the Progress log says ("Next: merge feat/018 into dev after a wp1 full suite and the branch review"). Inside it, T7 waited for T8: T7 alone failed T6's C# BYN5106/5107 rows, so both landed in one `land.sh 018 T8` (8e781e0a; Q1196, Q1200).
-- The full suite caught two spec-010 test breaks that the per-task filters never ran (Q1206), and T10's two goldens moved L028's pinned domain to 524 (Progress log "Session close", commit eafeaf65).
+- Parts 5 and 3 landed mid-flight, each merged to dev as soon as its C# and `.byn` tasks were done (a64d8f3d, 71021224).
+- Part 4 waited. Its tasks ran on the branch, and the merge to dev (f615a523) came after a clean wp1 full run at cc09bd28 and the branch review, as the Progress log says ("Next: merge feat/018 into dev after a wp1 full suite and the branch review"). Inside it, T7 waited for T8: T7 alone failed T6's C# BYN5106/5107 rows, so both landed in one `land.sh 018 T8` (4f253aac; Q1196, Q1200).
+- The full suite caught two spec-010 test breaks that the per-task filters never ran (Q1206), and T10's two goldens moved L028's pinned domain to 524 (Progress log "Session close", commit cc09bd28).
 
 #### 3. Call-site `ref`/`out`/`move` codes
 
@@ -271,6 +271,6 @@ None, checked. `Lexicon.cs` `Adjectives` (line 86) contains every adjective the 
 | Q1172 | The BYN5014 message has no final full stop, unlike the revision's quote; `collectives` also changes the BYN3101 help list in golden `manifest/grammar-invalid.diag`. | Decided in the code (forced by the existing message style; no "Decision needed" line). |
 | Q1170 | `lib/std` has no state or event adjectives, so only `overdue` was added. | Decided (recorded as done). |
 | Q1194 | 3 BYN5106 hits in `selfhost/` (`LPushPanicHandler`, `LPopPanicHandler`, `Parser`); no revision exemption covers them. | Open ("Decision needed": rename them, add `parse`, or accept the warnings). |
-| Q1207 | `IsPlural` accepted a verb's `-ed` form as a plural. | Decided and fixed in T10 (b76792a7). |
-| Q1208 | The six irregular plurals had no singulars, so fix-its and BYN5105 were wrong for them. | Decided and fixed in T10 (b76792a7). |
+| Q1207 | `IsPlural` accepted a verb's `-ed` form as a plural. | Decided and fixed in T10 (d7668b5c). |
+| Q1208 | The six irregular plurals had no singulars, so fix-its and BYN5105 were wrong for them. | Decided and fixed in T10 (d7668b5c). |
 | Q1196, Q1197, Q1203, Q1206 | Test-harness and coverage-exemption mismatches (code-table extras lists, `compile.byn` call line, a `manifest.byn` exemption, two spec-010 tests). | Decided; each Question records the fix. |

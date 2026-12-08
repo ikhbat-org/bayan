@@ -4,13 +4,13 @@ Snapshot: 2026-12-04; not maintained. Current text: `docs/DIAGNOSTICS.md`
 
 Status: proposal to the owner (Q1319 follow-up, owner 2026-12-04: codes grouped like HTTP status codes). Nothing is renumbered.
 
-Audit of branch `dev` at `53cd510368` (2026-12-04). Read-only. Scratch data (inventory, mapping TSV, grep output) was in `tmp/codes/work/` (not committed).
+Audit of branch `dev` at `15abd92baf` (2026-12-04). Read-only. Scratch data (inventory, mapping TSV, grep output) was in `tmp/codes/work/` (not committed).
 
 Sources: `docs/DIAGNOSTICS.md` (generated: 381 codes, of which 347 live, 15 plan, 9 reserved, 10 retired), `docs/diagnostics-allocated.txt`, `src/{lexer/diagnostics,parser/codes,semantics/codes}.byn`, revisions 0005 and 0017, `AGENTS.md`, spec §5.2, §19.2, §21 and Appendix A.
 
 Two facts shape everything below:
 
-- **Q1319 is on `dev`** (`docs/bayan-questions.md:274`, merged in `ff143a7` with revision 0028 and the 5 new plan codes BYN1088, BYN2834, BYN2835, BYN2836, BYN6014). The mapping includes those 5 and marks them. (Corrected 2026-12-04 night: the audit ran against a stale view.)
+- **Q1319 is on `dev`** (`docs/bayan-questions.md:274`, merged in `869aecb` with revision 0028 and the 5 new plan codes BYN1088, BYN2834, BYN2835, BYN2836, BYN6014). The mapping includes those 5 and marks them. (Corrected 2026-12-04 night: the audit ran against a stale view.)
 - **Two settled rules already speak about numbers.** Spec Appendix A says "BYN50xx rules cover all code, BYN51xx the public API". Spec §5.2 (line 769) says "errors `BYN50xx`, lints `BYN51xx`, which never block builds". Revision 0017 (done) sets the thousands areas, says `x00` is the generic code, and puts "x900–x999 in every area: style and lints, including input forms". The proposal below has to change some of these (see §2).
 
 ## 1. Current state
