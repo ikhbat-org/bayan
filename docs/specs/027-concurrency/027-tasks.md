@@ -389,10 +389,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   R14 — done when: `// target: 6xxx concurrency`; case `diag/io-evented-workers` (T102) — lands with: T102
 
 ## Stdin (plan T11)
-- [ ] T104 POSIX suspending stdin — files: `runtime/bayan-rt.c` (`byn_io_read_stdin_some`, line 2848) — covers: R11
+- [x] T104 POSIX suspending stdin — files: `runtime/bayan-rt.c` (`byn_io_read_stdin_some`, line 2848) — covers: R11
   — done when: one read-ahead buffer drained first by every stdin read; a FIFO waiter queue; fd 0 waited through
   `poll`; no `O_NONBLOCK` on fds 0–2; stdout flushed before a read; the read takes a caller buffer (Needs decision 2);
   `run/stdin-readline-cap` (T106) and `run/stdin-two-readers` (T107) exercise it — after: T27
+  (runtime a3bde0df41; done 12-08 at 512bf08f62: `run/stdin-` 7/7, `run/io-stdin` 7/7, macOS)
 - [x] T105 Windows stdin reader thread — files: `runtime/bayan-rt.c` — covers: R11 — done when: a reader thread feeds
   the port and fills T104's buffer; `windows-latest` passes `run/stdin-two-readers` (T107) and the existing
   `io-stdin*` cases — after: T28, T104
