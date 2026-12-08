@@ -1,5 +1,5 @@
 # 030 — Tasks
-Status: draft
+Status: building (owner D1–D3, 2026-12-08)
 Release: unscheduled
 Sources: ./030-plan.md
 Plan: ./030-plan.md
@@ -23,7 +23,7 @@ cases. **Second pass:** T1 spec text, T7 property test, T8 regen + full suite.
   code (generic or method generator; return e; ref or may-borrow parameter; may-borrow local, pattern binding, `for`
   iterable or capturing lambda across yield; droppable local; unique/droppable/may-borrow T; yield in lambda,
   `if never`, scope, shield, provide/context; any `defer` form or `using`; fails clause, `fail`, `try`, `for try`,
-  partial `catch`; direct and mutual recursion), each of Neon's counterexamples among them.
+  partial `catch`; direct and mutual recursion), each `diag/` program in `030-neon-counterexamples.md` among them.
 - [ ] T5 Effects — files: `src/semantics/effects.byn` — covers: R9 — done when: a `diag/` case (pure caller over a
   `uses alloc` generator), a `diag/` case for an effectful generator passed to `where S : IEnumerator` (R1), and
   a run case for a `uses console` generator.
