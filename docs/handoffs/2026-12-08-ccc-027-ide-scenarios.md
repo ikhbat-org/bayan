@@ -83,5 +83,6 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
 ## Status
 
 - 2026-12-08 brief written; waiting for the session to start.
+- 2026-12-08 ccc started on Linux; building stage1.
 
 ## Questions
