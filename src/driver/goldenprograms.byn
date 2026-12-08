@@ -2204,6 +2204,7 @@ string goldenProgramsWordCase(string tag, for string word, as string stdout, by 
     return goldenProgramsFake(tag, for: "sem", at: "Words", as: "cat 'STDOUT'", from: stdout, by: ref files)
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`t41` puts the store and returns lines last in order, each returns set sorted (SelfhostSemanticsT41Tests.cs:728), a changed line fails" {
     let stdout = "== s\nreturns f 3 01 2\nerror x\nstore b\nstore a\n"
     let pass = goldenProgramsWordCase(
@@ -2223,6 +2224,7 @@ test "`t41` puts the store and returns lines last in order, each returns set sor
     assert(goldenProgramT41Set("returns g -1 10 -0 9") == "returns g -1 0 9 10")
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`sorted` compares the section in ordinal order (SelfhostRevisionT4Tests.cs:298), an unsorted expected file fails" {
     let pass = goldenProgramsWordCase("sorted", for: "sorted", as: "== s\nb\na\nB\n", by: "== s\nB\na\nb\n")
     let failed = goldenProgramsWordCase("sorted", for: "sorted", as: "== s\nb\na\nB\n", by: "== s\nb\na\nB\n")
@@ -2230,6 +2232,7 @@ test "`sorted` compares the section in ordinal order (SelfhostRevisionT4Tests.cs
     assert(failed.contains("expected line 2: b\nactual line 2: B"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`sorted-end` compares the sorted section and an `end` line (SelfhostSemanticsT7Tests.cs:185-190), one without it fails" {
     let pass = goldenProgramsWordCase("sorted-end", for: "sorted-end", as: "== s\nb\na\n", by: "== s\na\nb\nend\n")
     let failed = goldenProgramsWordCase("sorted-end", for: "sorted-end", as: "== s\nb\na\n", by: "== s\na\nb\n")
@@ -2237,6 +2240,7 @@ test "`sorted-end` compares the sorted section and an `end` line (SelfhostSemant
     assert(failed.contains("expected line 4: <end of file>\nactual line 4: end"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`t25-run` sorts each ` local ` line's lists, then the lines (SelfhostSemanticsT25Tests.cs:347-348), an unsorted one fails" {
     let stdout = "== s\nf depth s 1 -1\nf local x [1:b,0:a] [l2,l1] l2=1,l1=3\nf depth r 2 7\n"
     let want = "== s\nf depth r 2 7\nf depth s 1 -1\nf local x [0:a,1:b] [l1,l2] l1=3,l2=1\n"
@@ -2246,6 +2250,7 @@ test "`t25-run` sorts each ` local ` line's lists, then the lines (SelfhostSeman
     assert(failed.contains("expected line 2: f depth s 1 -1\nactual line 2: f depth r 2 7"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`t25-pure` sorts each line's lists and lends (SelfhostSemanticsT25Tests.cs:732), and the T25 run cases take the T25 words" {
     let stdout = "== s\nempty-left [1:x,0:y] [l2,l1] -\nboth-empty [] [] -\nmerge [1:x,0:y] [l1] l3=2,l1=5\n"
     let want = "== s\nempty-left [0:y,1:x] [l1,l2] -\nboth-empty [] [] -\nmerge [0:y,1:x] [l1] l1=5,l3=2\n"
@@ -2262,6 +2267,7 @@ test "`t25-pure` sorts each line's lists and lends (SelfhostSemanticsT25Tests.cs
     assert(goldenProgramCaseWord(Path.combine(t25, "ComputeMatches")) == "")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a sem `range` case compares lines [start, start+count) of the non-empty stdout lines after their `total`; a changed line or total fails" {
     var files = List<string>()
     for f in [
@@ -2319,6 +2325,7 @@ test "a sem `range` case compares lines [start, start+count) of the non-empty st
     assert(missing.contains("missing program file tests/cases/programs/Missing.byn"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a SelfhostSemanticsT18Tests case runs with the module `other` the C# wrote (SelfhostSemanticsT18Tests.cs:446-450), another class not" {
     var files = List<string>()
     for f in ["input.byn", "", "section", "s\n", "expected.sections", "== s\nconst oc: i32 = 1\n"] {
@@ -2338,6 +2345,7 @@ test "a SelfhostSemanticsT18Tests case runs with the module `other` the C# wrote
     assert(other.contains("expected line 2: const oc: i32 = 1\nactual line 2: <end of file>"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "`prefix:<name>` compares the lines of section `all` starting `<name> ` (SelfhostPathT7Tests.cs:189), another line fails" {
     let stdout = "== all\nstore a\nload b\nstores c\nstore d\n"
     let pass = goldenProgramsWordCase("prefix", for: "prefix:store", as: stdout, by: "== all\nstore a\nstore d\n")
@@ -2351,6 +2359,7 @@ test "`prefix:<name>` compares the lines of section `all` starting `<name> ` (Se
     assert(failed.contains("expected line 3: load b\nactual line 3: store d"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "a section printed twice or not at all fails, as does an unknown compare word (SelfhostSemanticsHarness.cs:453-477)" {
     let twice = goldenProgramsWordCase("twice", for: "", as: "== s\na\n== s\n", by: "== s\na\n")
     let none = goldenProgramsWordCase("none", for: "", as: "== t\na\n", by: "== s\na\n")
@@ -2360,6 +2369,7 @@ test "a section printed twice or not at all fails, as does an unknown compare wo
     assert(word.contains("unknown compare word `shuffled`"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "`untimed` reads ` in <n>.<nn>s` at a line's end as ` in <time>` on both sides (SelfhostSemanticsTests.cs:200), other text still fails" {
     var files = List<string>()
     for f in [
@@ -2400,6 +2410,7 @@ test "`untimed` reads ` in <n>.<nn>s` at a line's end as ` in <time>` on both si
     assert(goldenProgramUntimedLine("ok in 10.25s\r") == "ok in <time>\r")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a sem `bayan-check` case passes the C# arguments as SelfArgs makes them (SelfhostSemanticsTests.cs:226-240)" {
     var files = List<string>()
     for f in [
@@ -2427,6 +2438,7 @@ test "a sem `bayan-check` case passes the C# arguments as SelfArgs makes them (S
     assert(r == "")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an emit-c harness case runs bayan-emit without `build` and `--emit-c` (SelfhostEmitterHarness.cs), a changed expected.c fails" {
     var files = List<string>()
     for f in [
@@ -2470,6 +2482,7 @@ test "an emit-c harness case runs bayan-emit without `build` and `--emit-c` (Sel
     assert(self.length == 4 && self[2] == "--tests" && self[3] == "x.test.byn")
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c T7 case compares the section its name ends with, the thunk case on its local (SelfhostEmitterT7Tests.cs:352-360, :515-522)" {
     if Target.os == "windows" {
         todo("the fake driver and program are `sh` scripts")
@@ -2497,6 +2510,7 @@ test "an emit-c T7 case compares the section its name ends with, the thunk case 
     assert(failed.contains("expected.c\nexpected line 1: thunk a\nactual line 1: thunk b"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c case with `input.name` runs on its input staged under that name, which `args` and the C name; without it the plain name" {
     if Target.os == "windows" {
         todo("the fake driver and program are `sh` scripts")
@@ -2544,6 +2558,7 @@ test "an emit-c case with `input.name` runs on its input staged under that name,
     ))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `args` line reads `\\\\`, `\\n` and `\\r` as a backslash, an LF and a CR (019-export-runners.md), the program getting one argument each" {
     var files = List<string>()
     for f in [
@@ -2612,6 +2627,7 @@ test "a WithFileRebinds step path read from `<repo>` is passed `\\`-separated on
     assert(goldenProgramNative("main broken", at: "C:\\s", for: name, by: true) == "main broken")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an emit-c T9 or T10 sections case checks the exit code only (SelfhostEmitterT10Tests.cs:561), T6 fails on stderr (EmitterT6:331)" {
     var files = List<string>()
     for f in ["input.byn", "", "expected.sections", "== expr\nx\n"] {
@@ -2647,6 +2663,7 @@ test "an emit-c T9 or T10 sections case checks the exit code only (SelfhostEmitt
     assert(t6.contains("generated main exited 0:\nwarning BYN2311"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an emit-c T11 or T3 sections case, and T2's corpus and warnings cases, check the exit code only; another T2 case fails on stderr" {
     assert(goldenProgramExitOnly("SelfhostEmitterT11Tests", for: "Fixture_MatchesCSharp-2"))
     assert(goldenProgramExitOnly("SelfhostEmitterT3Tests", for: "Statements_MatchCSharp"))
@@ -2670,6 +2687,7 @@ test "an emit-c T11 or T3 sections case, and T2's corpus and warnings cases, che
     assert(t11 == "")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an emit-c T22 case with `args` runs the program on them alone (SelfhostEmitterT22Tests.cs:158), one without on `shapes <path>` (:269)" {
     var files = List<string>()
     for f in ["input.byn", "", "expected.c", "locals\n", "args", "input.byn\n"] {
@@ -2698,6 +2716,7 @@ test "an emit-c T22 case with `args` runs the program on them alone (SelfhostEmi
     assert(shapes.contains("expected line 1: locals\nactual line 1: shapes"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `expected.sections` with no `== ` header compares every stdout line, blank ones too (SelfhostEmitterT6Tests.cs:328-333 `RawMode`)" {
     var files = List<string>()
     for f in ["input.byn", "", "expected.sections", "a\n\nb\n"] {
@@ -2747,6 +2766,7 @@ test "a staged Windows input path is read as its plain name in text and in JSON,
         == "input.byn:1 {\"file\":\"input.byn\"}")
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "two cases whose names hash alike never share a scratch directory: the one that finds the other's claim fails naming both (T41b)" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-programs-claim/sem/SomeClass/SomeCase")
     let scratch = goldenProgramScratch("SomeClass", for: "SomeCase")
@@ -2767,6 +2787,7 @@ test "two cases whose names hash alike never share a scratch directory: the one 
     Io.remove($"{scratch}.case") catch {}
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "every exported case's Windows command line, `<repo>` read as its scratch directory below a 60-character repo path, is under 32,767 characters (T41b)" {
     var repo = StrBuf()
     repo.append("C:\\")
@@ -2817,6 +2838,7 @@ test "every exported case's Windows command line, `<repo>` read as its scratch d
     assert(goldenWindowsLineLength("p", by: ref quoted) == 1 + 6 + 9 + 11 + 5 + 3)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a sem CheckParity case runs on its `<repo>` argument as the full path below the scratch directory, stderr read repo-relative as `Portable` wrote it, not `<repo>` (SelfhostSemanticsTests.cs:583-614)" {
     var files = List<string>()
     for f in [
@@ -2868,6 +2890,7 @@ test "a row whose program file is missing fails naming it, and every program fil
     }
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "a lex case runs bayan-lex on its input (SelfhostLexerTests.cs:113-121), a changed expected.tokens fails" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-lex")
     deleteWorkDir(root)
@@ -2886,6 +2909,7 @@ test "a lex case runs bayan-lex on its input (SelfhostLexerTests.cs:113-121), a 
     assert(failed.contains("expected.tokens\nexpected line 2: 3:2 EndOfFile\nactual line 2: 3:1 EndOfFile"))
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "a parse case runs bayan-parse on its input (SelfhostParserTests.cs:501-512), a changed expected.ast fails" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-parse")
     deleteWorkDir(root)
@@ -2982,6 +3006,7 @@ test "a program built for windows-x64 is built, kept and found again as prog.exe
     assert(builds.length == 1 && Path.fileName(builds[0]) == "prog.exe")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and the program runs in it with its BAYAN_CACHE there (020 T13a)" {
     let root = goldenPrebuildRoot("scratch")
     let tokens = "1:1 Identifier `a`\n"
@@ -3013,6 +3038,7 @@ test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and th
     assert(seen.startsWith($"{Path.combine(scratch, "cache")}\n{Path.combine(scratch, "p")}/"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an exported case whose program prints 1 MiB compares every byte: it passes, and fails naming the line when one byte past 64 KiB differs" {
     let root = goldenPrebuildRoot("big")
     var text = StrBuf()
@@ -3045,6 +3071,7 @@ test "an exported case whose program prints 1 MiB compares every byte: it passes
     ))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an exported case whose program never exits is timed out at the case limit, leaves no process, and the case after it still runs" {
     if Target.os == "windows" {
         todo("`ps` lists the processes left; Windows has none")
@@ -3083,6 +3110,7 @@ test "an exported case whose program never exits is timed out at the case limit,
     assert(!ps.stdout.contains(Path.combine(entries[0], "prog")))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "goldenTest builds a program before the case clock starts: a build longer than the case limit leaves the case passing" {
     let root = goldenPrebuildRoot("slow")
     let tokens = "1:1 Identifier `a`\n"
@@ -3105,6 +3133,7 @@ test "goldenTest builds a program before the case clock starts: a build longer t
     assert(exit == exitOk && results.length == 1 && results[0].status == "passed")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "with --jobs 4 and five cases needing one cold program, build is invoked once" {
     let root = goldenPrebuildRoot("jobs")
     let tokens = "1:1 Identifier `a`\n"
@@ -3133,6 +3162,7 @@ test "with --jobs 4 and five cases needing one cold program, build is invoked on
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "with --jobs 2 and two classes sharing one cold program, one prebuild process builds it once, every case passing" {
     let root = goldenPrebuildRoot("shared")
     let tokens = "1:1 Identifier `a`\n"
@@ -3165,6 +3195,7 @@ test "with --jobs 2 and two classes sharing one cold program, one prebuild proce
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a build past the build limit is kept as a failed file naming the program, the limit and the directory, each case failing with it, never rebuilt" {
     let root = goldenPrebuildRoot("limit")
     let tokens = "1:1 Identifier `a`\n"
@@ -3222,6 +3253,7 @@ test "a section line or a program file expecting `import one of <std modules>` m
     deleteWorkDir(root)
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "one driver copied to two paths builds a program once, and a build removes the staging directories older than a day" {
     if Target.os == "windows" {
         todo("the fake driver is a `sh` script")
@@ -3263,6 +3295,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
     assert(swept && kept)
 }
 
+@serial because "tmp/p, which goldenTest empties when it ends"
 test "a build removes the program entries unused for more than 3 days: one reused since stays, as does a fresh one; staging keeps its day" {
     if Target.os == "windows" {
         todo("the fake driver is a `sh` script")
@@ -3343,6 +3376,7 @@ test "a recording keeps sites in the listed files of a program, all when none is
     assert(combined == goldenSnapshotPath("C:\\r\\src\\lexer\\lexer.byn"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "under BAYAN_SNAPSHOT a program is a schemata build of the listed files, its map naming src/, listed once, each run recorded once" {
     let root = goldenPrebuildRoot("snapshot")
     let tokens = "1:1 Identifier `\u{e9}\u{20ac}`\n"
@@ -3421,6 +3455,7 @@ test "under BAYAN_SNAPSHOT a program is a schemata build of the listed files, it
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "under BAYAN_SNAPSHOT a program whose two runs differ fails its case, naming the command and the stream, and records nothing" {
     let root = goldenPrebuildRoot("snapshot-differ")
     let count = Path.combine(root, "count")
