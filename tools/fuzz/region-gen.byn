@@ -1369,7 +1369,7 @@ i32 genAll(u64 seed, for i64 count, to string outDir, as string family) uses fs,
 // yields in if/unless/switch arms/while/do/for/catch blocks, `yield e if c`, `return if c`, iterates every iterable
 // shape (local array, `trs[0]`, `trs[0..1][0]`, `makeTrios()[0]`, `makeHolder().t`, `makeTrio(e)`,
 // `cs.mutableSpan()[0]`, IEnumerator local/field/rvalue, another generator, `makeBoxes()[0].nums`) and holds rare
-// borrowing/unique/droppable locals. `eager` is the same body printed with `yield e` as `out.append(e)`; `main`
+// borrowing/unique/droppable locals. `eager` is the same body printed with `yield e` as `got.append(e)` (`out` is a keyword); `main`
 // steps `gen` and a copy in lock step, moves the generator to a new local between steps and compares every item with
 // the copy and with `eager`, printing `@mismatch <case> <item>` and panicking on a difference.
 
@@ -1486,6 +1486,7 @@ struct Fam {
     List<i64>    lline      = []
     List<i64>    lset       = []
     List<i64>    vis        = []
+    bool         owns       = false
     // printing, relations and reduction
     List<i64>    order        = []
     List<i64>    dropped      = []
@@ -1553,7 +1554,16 @@ struct Fam {
     i64 anyPlace(ref this) => this.rng.next(placeCount)
 
     /// A place to read: mostly one expected narrowed.
-    i64 readPlace(ref this) => this.nar.length > 0 && this.rng.odds(80) ? this.pick(this.nar.span) : this.anyPlace()
+    i64 readPlace(ref this) => this.nar.length > 0 && this.rng.odds(95) ? this.pick(this.nar.span) : this.anyPlace()
+
+    /// A place to test or bind: mostly one not expected narrowed (a narrowed one draws warning BYN2248 or BYN2246).
+    i64 testPlace(ref this) uses alloc {
+        var open = List<i64>()
+        for q in 0..placeCount {
+            if !holds(this.nar.span, for: q) { open.append(q) }
+        }
+        return open.length > 0 && this.rng.odds(95) ? this.pick(open.span) : this.anyPlace()
+    }
 
     i64 pick(ref this, ReadOnlySpan<i64> ids) => ids[this.rng.next(ids.length)]
 
@@ -1590,18 +1600,41 @@ struct Fam {
             let k = this.addLine($"let _ = {this.checkText(this.binds[b], as: this.bindTypes[b])}")
             this.lines[k].skip = true
             this.put($"let _ = {this.readExpr(this.binds[b], as: this.bindTypes[b])}")
-        } else {
-            let p = this.readPlace()
+        } else if this.nar.length == 0 && this.rng.odds(90) {
+            // Nothing expected narrowed: narrow on the spot.
+            let p = this.testPlace()
+            this.put($"if {placeText(p)} is not null {{")
+            this.depth += 1
             let k = this.addLine($"let _ = {this.checkText(placeText(p), as: placeType(p))}")
             this.lines[k].skip = true
             this.put($"let _ = {this.readExpr(placeText(p), as: placeType(p))}")
+            this.depth -= 1
+            this.put("}")
+        } else {
+            this.putRead(this.readPlace())
         }
+        this.end()
+    }
+
+    /// A probe of place `p` (left out by `unprobed`) and a read of it.
+    void putRead(ref this, i64 p) uses alloc {
+        let k = this.addLine($"let _ = {this.checkText(placeText(p), as: placeType(p))}")
+        this.lines[k].skip = true
+        this.put($"let _ = {this.readExpr(placeText(p), as: placeType(p))}")
+    }
+
+    /// Sometimes, a read of `p` right after an end of its narrowing: a checker that misses the end accepts it, and the
+    /// probe fails at run time (expected BYN2202/BYN2211 otherwise).
+    void readAfterEnd(ref this, i64 p, by i64 odds = 30) uses alloc {
+        return if !this.rng.odds(odds)
+        let _ = this.begin(2)
+        this.putRead(p)
         this.end()
     }
 
     /// One way to end narrowing: of a place, of the owner `h`, or of `it.items`.
     void makeEnd(ref this) uses alloc {
-        let p = this.nar.length > 0 && this.rng.odds(60) ? this.pick(this.nar.span) : this.anyPlace()
+        let p = this.nar.length > 0 && this.rng.odds(85) ? this.pick(this.nar.span) : this.anyPlace()
         let root = placeRoot(p)
         let place = placeText(p)
         let t = placeType(p)
@@ -1619,7 +1652,7 @@ struct Fam {
                 this.put(this.suffixed("reset#(ref h)"))
             } else if c == 3 {
                 this.put(this.suffixed("clearInner#(ref h.inner)"))
-            } else if c <= 7 {
+            } else if c <= 8 {
                 let d = $"d{this.fresh()}"
                 this.put(this.suffixed($"let {d}: dyn ref IClear# = h"))
                 if c == 4 {
@@ -1629,17 +1662,15 @@ struct Fam {
                 } else {
                     let f = $"f{this.fresh()}"
                     this.put($"let {f}: () -> i64 = () => {d}.drain()")
+                    // A lambda captures the `dyn ref` view, never `h` itself: `h` is a `var` (BYN2821).
                     this.put(c == 6 ? $"let _ = {f}()" : this.suffixed($"callIt#({f})"))
                 }
-            } else if c == 8 {
-                let f = $"f{this.fresh()}"
-                this.put($"let {f}: () -> i64 = () => h.drain()")
-                this.put(this.rng.odds(50) ? $"let _ = {f}()" : this.suffixed($"callIt#({f})"))
             } else {
                 this.put(this.suffixed("h = Holder# { inner: Inner# { items: null }, label: null, count: null }"))
             }
             this.end()
             this.dropPlace(c == 3 ? 5 : -1, by: 3)
+            this.readAfterEnd(c == 3 ? 5 : p)
             return
         }
         if root == 4 && roll < 50 {
@@ -1655,10 +1686,13 @@ struct Fam {
             }
             this.end()
             this.dropPlace(-1, by: 4)
+            this.readAfterEnd(6)
             return
         }
         let _ = this.begin(2)
-        let c = this.rng.next(4)
+        // A list place mostly ends by `take()`, then is read again more often: the plant that `take()` keeps the
+        // narrowing must show.
+        let c = t == 0 && this.rng.odds(50) ? 1 : this.rng.next(4)
         if c == 0 || (c == 1 && t != 0) {
             this.put($"{place} = null")
         } else if c == 1 {
@@ -1670,6 +1704,7 @@ struct Fam {
         }
         this.end()
         this.dropPlace(p, by: root)
+        this.readAfterEnd(p, by: c == 1 && t == 0 ? 60 : 30)
     }
 
     void makeAssign(ref this) uses alloc {
@@ -1683,6 +1718,10 @@ struct Fam {
 
     /// A call whose arguments end the narrowing of a place and read it, in either order, with a probe between.
     void makeCall(ref this) uses alloc {
+        if this.nar.length == 0 {
+            this.makeRead()
+            return
+        }
         let p = this.readPlace()
         let place = placeText(p)
         let t = placeType(p)
@@ -1690,7 +1729,8 @@ struct Fam {
         let read = this.readExpr(place, as: t)
         let ender = $"null{typeTag(t)}{this.sfx}(ref {place})"
         let taken = t == 0 && this.rng.odds(50) ? $"{place}.take()" : ender
-        let c = this.rng.next(6)
+        // Mostly a read before the end (accepted); else an end before the read (BYN2202 expected).
+        let c = this.rng.odds(75) ? (this.rng.odds(50) ? 3 : 5) : this.rng.next(6)
         var text = ""
         var alt = ""
         if c == 0 {
@@ -1727,7 +1767,7 @@ struct Fam {
     /// A narrowing by an early exit or a fallback assignment: `return if P is null`, `if P is null { exit }`,
     /// `if P is null { P = value }`.
     void makeGuard(ref this) uses alloc {
-        let p = this.nar.length > 0 && this.rng.odds(30) ? this.pick(this.nar.span) : this.anyPlace()
+        let p = this.testPlace()
         let place = placeText(p)
         let c = this.rng.next(3)
         let _ = this.begin(2)
@@ -1751,7 +1791,7 @@ struct Fam {
 
     /// `if P is not null { ... } [else { ... }]`, or `if P is null { ... } else { ... }`.
     void makeTest(ref this) uses alloc {
-        let p = this.anyPlace()
+        let p = this.testPlace()
         let place = placeText(p)
         let before = copyOf(this.nar.span)
         let _ = this.begin(2)
@@ -1783,7 +1823,7 @@ struct Fam {
 
     /// `if (P is { } v) { ... }` or `if let v = P { ... }`.
     void makeBinding(ref this) uses alloc {
-        let p = this.anyPlace()
+        let p = this.testPlace()
         let place = placeText(p)
         let v = $"v{this.fresh()}"
         let before = copyOf(this.nar.span)
@@ -1862,6 +1902,8 @@ struct Fam {
         let before = copyOf(this.nar.span)
         let _ = this.begin(0)
         this.put("defer {")
+        // A defer body runs at scope exit, after any later end: nothing is expected narrowed in it.
+        this.nar = List<i64>()
         let loops = this.loops
         this.loops = 0
         this.inDefer = true
@@ -1983,13 +2025,14 @@ struct Fam {
         return this.rng.odds(25) ? $"{name} + {this.rng.range(1, to: 3)}" : name
     }
 
+    /// A test on a local (a test on a constant draws warning BYN2405 in the eager twin).
     string testText(ref this) uses alloc {
-        let e = this.numberText()
+        let e = this.vis.length > 0 ? this.lname[this.pick(this.vis.span)] : "p"
         return this.rng.odds(50) ? $"{e} > {this.rng.next(4)}" : $"{e} % 2 == 0"
     }
 
     void putItem(ref this, string e) uses alloc {
-        this.put($"yield {e}", as: $"out.append({e})")
+        this.put($"yield {e}", as: $"got.append({e})")
     }
 
     void addItem(ref this) uses alloc {
@@ -2018,16 +2061,19 @@ struct Fam {
             this.put($"dy{k}.bump()")
             use = $"ce{k}.v"
         } else if c == 3 {
-            this.put($"let fn{k}: () -> i64 = () => {this.numberText()}")
+            // A literal body: a lambda may not capture a `var` local (BYN2821).
+            this.put($"let fn{k}: () -> i64 = () => {this.rng.next(5)}")
             use = $"fn{k}()"
         } else if c == 4 {
             let n = this.numberText()
             this.put(this.suffixed($"let bx{k} = Box# {{ nums: [{n}, 2] }}"))
             use = $"bx{k}.nums[0]"
+            this.owns = true
         } else {
             this.put($"var ls{k} = List<i64>()")
             this.put($"ls{k}.append({this.numberText()})")
             use = $"ls{k}.length"
+            this.owns = true
         }
         if this.rng.odds(60) { this.putItem(this.numberText()) }
         this.putItem(use)
@@ -2043,7 +2089,7 @@ struct Fam {
             let _ = this.begin(2)
             let e = this.numberText()
             let c = this.testText()
-            this.put($"yield {e} if {c}", as: $"if {c} {{ out.append({e}) }}")
+            this.put($"yield {e} if {c}", as: $"if {c} {{ got.append({e}) }}")
             this.end()
         } else if roll < 36 {
             let _ = this.begin(0)
@@ -2082,7 +2128,7 @@ struct Fam {
             }
             let _ = this.begin(2)
             let c = this.testText()
-            this.put($"return if {c}", as: $"return out if {c}")
+            this.put($"return if {c}", as: $"return got if {c}")
             this.end()
         } else if roll < 51 {
             if this.inCatch {
@@ -2093,7 +2139,7 @@ struct Fam {
             let e = this.numberText()
             let x = this.numberText()
             this.put(this.suffixed($"yield {x} if (check#({e}) catch {{ return }})"),
-                                as: this.suffixed($"if (check#({e}) catch {{ return out }}) {{ out.append({x}) }}"))
+                                as: this.suffixed($"if (check#({e}) catch {{ return got }}) {{ got.append({x}) }}"))
             this.end()
         } else if roll < 53 {
             this.addHolder()
@@ -2224,7 +2270,7 @@ struct Fam {
             this.put(this.suffixed($"var ct{k} = Count# {{ n: 0, stop: {trips} }}"))
             it = $"ct{k}"
         } else if c == 8 || c == 9 {
-            this.put(this.suffixed($"var hd{k} = makeHolder#()"))
+            this.put(this.suffixed(c == 8 ? $"var hd{k} = makeHolder#()" : $"let hd{k} = makeHolder#()"))
             it = c == 8 ? $"hd{k}.c" : $"hd{k}.t"
         } else if c == 10 {
             it = this.suffixed($"makeCount#({trips})")
@@ -2232,6 +2278,7 @@ struct Fam {
             it = this.suffixed($"inner#({trips})")
         } else if c == 12 {
             it = this.suffixed("makeBoxes#()[0].nums")
+            this.owns = true
         } else {
             let n = this.numberText()
             this.put(this.suffixed($"let tr{k} = makeTrio#({n})"))
@@ -2464,14 +2511,14 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
     var args = "2"
     let extra = f.rng.next(100)
     if extra < 5 {
-        params = "i64 p, string tag"
-        args = "2, \"t\""
+        params = "i64 p, by string tag"
+        args = "2, by: \"t\""
     } else if extra < 9 {
-        params = f.suffixed("i64 p, Box# b")
-        args = f.suffixed("2, Box# { nums: [1, 2] }")
+        params = f.suffixed("i64 p, by Box# b")
+        args = f.suffixed("2, by: Box# { nums: [1, 2] }")
     } else if extra < 13 {
-        params = "i64 p, List<i64> extra"
-        args = "2, [1]"
+        params = "i64 p, by List<i64> extra"
+        args = "2, by: [1]"
     }
     let _ = f.local("p", at: -1)
     let from = f.lines.length
@@ -2486,18 +2533,21 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
         v += 1
     }
     let until = f.lines.length
-    f.decls.append(FDecl { name: "gen", head: $"Seq<i64> gen{sfx}({params})", from: from, until: until })
-    f.decls.append(FDecl { name: "eager", head: $"List<i64> eager{sfx}({params})", from: from, until: until, alt: true,
-                           pre: "var out = List<i64>()", post: "return out" })
+    f.decls.append(FDecl { name: "gen", head: $"Seq<i64> gen{sfx}({params}) uses alloc", from: from, until: until })
+    f.decls.append(FDecl { name: "eager", head: $"List<i64> eager{sfx}({params}) uses alloc", from: from, until: until, alt: true,
+                           pre: "var got = List<i64>()", post: "return got" })
     let mismatch = [$"        print($\"@mismatch {index} {{i}}\", to: .stderr)", "        panic(\"mismatch\")"]
     var sb = StrBuf(capacity: 2048)
-    for row in [$"void main{sfx}() {{", $"    let want = eager{sfx}({args})", $"    var g = gen{sfx}({args})", "    var c = g",
+    for row in [$"void main{sfx}() {{", $"    let want = eager{sfx}({args})", $"    var g = gen{sfx}({args})",
+                // A generator holding a List or a `unique` Box is unique: its lock-step copy is a second call and
+                // it moves with `move` (a plain copy is BYN2780).
+                (extra >= 5 && extra < 13 || f.owns ? $"    var c = gen{sfx}({args})" : "    var c = g"),
                 "    var i: i64 = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
                 "        if a != b || (a && (i >= want.length || g.current != c.current || g.current != want[i])) {"] {
         sb.append($"{row}\n")
     }
     for row in mismatch { sb.append($"    {row}\n") }
-    for row in ["        }", "        break if !a", "        let moved = g", "        g = moved", "        i += 1", "    }",
+    for row in ["        }", "        break if !a", "        let moved = move g", "        g = move moved", "        i += 1", "    }",
                 "    if i != want.length {"] {
         sb.append($"{row}\n")
     }
@@ -3033,4 +3083,134 @@ test "batch module with --keep calls each kept case" {
     let t = batchText(o, from: 0, until: 3, for: "orig", to: ref map)
     assert t.contains("void main0() {") && !t.contains("void main1() {") && t.contains("void main2() {")
     assert t.endsWith("\nvoid main() {\n    print(\"@case 0\", to: .stderr)\n    main0()\n    print(\"@case 2\", to: .stderr)\n    main2()\n}\n")
+}
+
+// ---------- Families ----------
+
+/// The first of 300 `family` cases from seed 1 whose text holds every `|`-separated part of `needle`, or "".
+string familyWith(string family, for string needle) uses alloc {
+    var k: i64 = 0
+    while k < 300 {
+        let t = modelCase(family, from: caseSeed(1, for: k), for: k)
+        var all = true
+        for part in needle.parts(by: "|") {
+            if !t.contains(part) { all = false }
+        }
+        if all { return t }
+        k += 1
+    }
+    return ""
+}
+
+bool narrows(string needle) uses alloc => familyWith("narrowing", for: needle).length > 0
+
+bool yields(string needle) uses alloc => familyWith("generators", for: needle).length > 0
+
+test "--family region is the default and unchanged" {
+    let o = Options { seed: 1, count: 3, batch: 3 }
+    assert o.family == "region"
+    assert familyRelations("region") == relationNames
+    assert familyRelations("narrowing") == "shuffle,block,dead,unprobed"
+    assert familyRelations("generators") == "shuffle,block,dead"
+}
+
+test "narrowing: optional roots, fields and nested paths" {
+    assert narrows("var xs: List<string>? = |var s: string? = |n: i64? = |Holder { inner: Inner { items: ")
+    assert narrows("h.inner.items is not null {") && narrows("it.items is not null {") && narrows("h.label is null {")
+}
+
+test "narrowing: tests, bindings, guards and assigning else" {
+    assert narrows(" is not null {") && narrows(" is null {|} else {")
+    assert narrows(" is { } v") && narrows("let _ = 0\n    if let v")
+    assert narrows("return if ") && narrows(" is null {\n        return\n")
+    assert narrows("} else {\n        xs = [\"a\"]") || narrows("} else {\n        s = \"t\"") || narrows("} else {\n        n = 3")
+}
+
+test "narrowing: every end" {
+    assert narrows(" = null\n") && narrows(".take()") && narrows("h.clear()") && narrows("let _ = h.drain()")
+    assert narrows("reset(ref h)") && narrows("clearInner(ref h.inner)") && narrows("bump(ref ")
+    assert narrows(": dyn ref IClear = h|.clear()") && narrows("viaDyn(d")
+    assert narrows("() -> i64 = () => d|callIt(f") && narrows("() -> i64 = () => d|let _ = f")
+    assert narrows("for _ in it {") && narrows("let _ = it.moveNext()")
+    // No lambda captures the `var` owner (BYN2821).
+    assert !narrows("() => h.")
+}
+
+test "narrowing: loops, exits and defer" {
+    assert narrows("for i") && narrows("while w") && narrows(": for i|for j")
+    assert narrows("continue if ") && narrows("break if ") && narrows("break o") || narrows("continue o")
+    assert narrows("defer {")
+}
+
+test "narrowing: generic helpers, argument orders and rest" {
+    assert narrows("pick(") && narrows("pick(h.inner.items.take()") || narrows("pick(xs.take()")
+    assert narrows("order(to: ") && narrows("order(from: ") && narrows("total(") && narrows("both(ref ")
+}
+
+test "narrowing: the probe takes the value by copy and is dropped by unprobed" {
+    let t = familyWith("narrowing", for: "probeL(")
+    assert t.contains("i64 probeL(List<string>? v, at i64 site) {") && t.contains("@unsound ")
+    var k: i64 = 0
+    while k < 300 {
+        var f = buildModel("narrowing", from: caseSeed(1, for: k), for: k, by: "")
+        let probed = f.programText()
+        if probed.contains("let _ = probe") {
+            assert f.relate("unprobed")
+            let plain = f.programText()
+            assert !plain.contains("let _ = probe") && !plain.contains(", at: probe")
+            // Only probe lines and probe arguments differ: the same reads remain.
+            assert plain.contains("main() {") && plain.length < probed.length
+            return
+        }
+        k += 1
+    }
+    assert false
+}
+
+test "generators: yield in every statement kind" {
+    assert yields("yield ") && yields("unless ") && yields("switch ") && yields("while ") && yields("do {|} while ")
+    assert yields("catch {") && yields("return if ")
+    let guarded = familyWith("generators", for: "yield")
+    assert yields(" if (") || yields(" if p") || guarded.contains(" if ")
+}
+
+test "generators: every iterable shape" {
+    assert yields("for x") && yields(": i64[3] = [") && yields(": Trio[2] = [")
+    assert yields("[0..") && yields("makeTrios()[0]") && yields("makeHolder().t") && yields(" in makeTrio(")
+    assert yields(".mutableSpan()[0]") && yields("var ct") && yields(".c {") && yields(".t {")
+    assert yields(" in makeCount(") && yields(" in inner(") && yields("makeBoxes()[0].nums")
+}
+
+test "generators: borrowing, unique and droppable locals and parameters" {
+    assert yields(": string = ") && yields(".mutableSpan()\n") && yields("dyn ref IBump") && yields("() -> i64 = () =>")
+    assert yields("= Box { nums:") && yields("= List<i64>()\n")
+    assert yields("gen(i64 p, by string tag)") && yields("gen(i64 p, by Box b)") && yields("gen(i64 p, by List<i64> extra)")
+}
+
+test "generators: eager twin and driver" {
+    let t = familyWith("generators", for: "yield")
+    assert t.contains("List<i64> eager(i64 p") && t.contains("var got = List<i64>()") && t.contains("return got")
+    assert t.contains("got.append(") && t.contains("let moved = move g") && t.contains("g = move moved")
+    assert t.contains("let a = g.moveNext()") && t.contains("let b = c.moveNext()") && t.contains("@mismatch ")
+    assert yields("var c = g\n") && yields("var c = gen(")
+}
+
+test "--family batches: suffixed names, @case lines and units" {
+    for fam in ["narrowing", "generators"] {
+        let o = Options { seed: 1, count: 3, batch: 3, keep: "0,2", family: fam }
+        var map = StrBuf(capacity: 1024)
+        let t = batchText(o, from: 0, until: 3, for: "orig", to: ref map)
+        assert t.contains("void main0() {") && !t.contains("void main1() {") && t.contains("void main2() {")
+        assert t.endsWith("\nvoid main() {\n    print(\"@case 0\", to: .stderr)\n    main0()\n    print(\"@case 2\", to: .stderr)\n    main2()\n}\n")
+        assert map.finish().contains(" 0 main\n")
+        var f = buildModel(fam, from: caseSeed(1, for: 0), for: 0, by: "")
+        let units = f.units()
+        assert units[0] == "s0" && units[units.length - 1].startsWith("f")
+        assert f.drop("s0") && !f.drop("s99999")
+    }
+}
+
+test "--family output is deterministic" {
+    assert modelCase("narrowing", from: caseSeed(9, for: 4), for: 4) == modelCase("narrowing", from: caseSeed(9, for: 4), for: 4)
+    assert modelCase("generators", from: caseSeed(9, for: 4), for: 4) == modelCase("generators", from: caseSeed(9, for: 4), for: 4)
 }

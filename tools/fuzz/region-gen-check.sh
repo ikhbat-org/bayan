@@ -8,7 +8,9 @@
 # counts only: cases, accepted (no diagnostic), rejected per expected code, and other-code failures (any other
 # diagnostic or a check failure without one) with the first failing case path. Expected codes: region BYN3001-BYN3006;
 # narrowing BYN2202, BYN2211, BYN2740 and the codes the diag/narrow* and diag/if-let* cases use (BYN2246, warnings
-# BYN2248, BYN2311); generators BYN2840-BYN2849. Exits 1 on any other-code failure or a byte difference. Bash 3.2 safe.
+# BYN2248, BYN2311); generators BYN2840-BYN2849. `note` and `hint` lines (style, e.g. BYN1072, BYN1080) are not
+# diagnostics here: only `error` and `warning` lines count. Exits 1 on any other-code failure or a byte difference.
+# Bash 3.2 safe.
 set -u
 if [ $# -ne 3 ] && [ $# -ne 4 ]; then
     echo "usage: $0 <bayan> <seed> <count> [region|narrowing|generators]" >&2
