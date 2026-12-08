@@ -10,13 +10,17 @@ test "stdin: one message is read while the pipe stays open" {
     if Target.os == "windows" {
         todo("child pipes on Windows are T123")
     }
-    let exe = boundExe()
-    let root = boundFresh("stdin-open-message")
-    goldenWrite(root, for: "message.byn", as: Io.readText("tests/cases/run/stdin-read-message.byn") catch "")
-    let program = Path.combine(root, Target.os == "windows" ? "message.exe" : "message")
-    let built = boundStart(boundList([exe, "build", "-o", program, "message.byn"]), at: root, as: List<string>())
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    assert(exe != "")
+    let root = Path.combine(Path.fullPath("tmp"), "stdin-open-message")
+    Io.createDirectory(root) catch {}
+    let source = Path.combine(root, "message.byn")
+    let program = Path.combine(root, "message")
+    Io.remove(program) catch {}
+    Io.writeFile(source, (Io.readText("tests/cases/run/stdin-read-message.byn") catch "").bytes) catch { panic("cannot write the case") }
+    let built = Io.run(exe, ["build", "-o", program, source]) catch { panic("cannot run the driver") }
     print(built.stderr)
-    assert(built.exit == 0)
+    assert(built.exitCode == 0)
     var line = ""
     var code = -1
     provide io: Io.Evented(workers: 1) {
@@ -36,7 +40,8 @@ test "stdin: one message is read while the pipe stays open" {
         input.close()
         code = child.wait() catch -2
     }
-    deleteWorkDir(root)
+    Io.remove(program) catch {}
+    Io.remove(source) catch {}
     assert(line.startsWith("message of 15 bytes in "))
     assert(line.endsWith(": hello, chunked!"))
     assert(code == 0)
