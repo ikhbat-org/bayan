@@ -7,7 +7,7 @@ void main() uses alloc {
         print("bad pattern")
         return
     }
-    if (date.find("released 2026-11-27, a prerelease") is { } m) {
+    if let m = date.find("released 2026-11-27, a prerelease") {
         print($"year {m.group(1) ?? ""}, month {m.group(2) ?? ""}")
     }
     print(date.replaced("from 2026-11-24 to 2026-11-27", by: "<date>"))

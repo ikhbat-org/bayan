@@ -7,4 +7,4 @@ error BYN2211: `length` is not a member of `List<string>?`; the value may be nul
   20 │     print($"{box.guests.length}")
      │                         ^^^^^^
      │
-  help: check it first: `if (box.guests is { } value) { … value.length … }`
+  help: check it first: `if let value = box.guests { … value.length … }`

@@ -721,7 +721,7 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         hasFix = true
         fixReplacement = $"{targetDisp}({text})"
     } else if kindOf(vt) == .optional && c.optionalTypes[typeIndex(vt)] == target {
-        help = b.narrowingHelp.tryGet(at: value) ?? "unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent"
+        help = b.narrowingHelp.tryGet(at: value) ?? "unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent"
     } else if kindOf(vt) == .list && kindOf(target) == .span {
         help = "use `.span` here; a `List` becomes a `Span` implicitly only as a call argument"
     }

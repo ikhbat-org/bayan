@@ -3,4 +3,4 @@ error BYN2211: `append` is not a member of `List<string>?`; the value may be nul
   8 │     guests.append("Bilal") // the defer emptied guests on break
     │            ^^^^^^
     │
-  help: check it first: `if (guests is { } value) { … value.append … }`
+  help: check it first: `if let value = guests { … value.append … }`

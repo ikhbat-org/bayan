@@ -6,7 +6,7 @@ error BYN2211: `name` is not a member of `Seat?`; the value may be null
   22 │         print(table.guest.name)
      │                           ^^^^
      │
-  help: check it first: `if (table.guest is { } value) { … value.name … }`
+  help: check it first: `if let value = table.guest { … value.name … }`
 
 error BYN2211: `name` is not a member of `Seat?`; the value may be null
 
@@ -16,7 +16,7 @@ error BYN2211: `name` is not a member of `Seat?`; the value may be null
   30 │         print(table.guest.name)
      │                           ^^^^
      │
-  help: check it first: `if (table.guest is { } value) { … value.name … }`
+  help: check it first: `if let value = table.guest { … value.name … }`
 
 error BYN2211: `name` is not a member of `Seat?`; the value may be null
 
@@ -26,4 +26,4 @@ error BYN2211: `name` is not a member of `Seat?`; the value may be null
   38 │         print(table.guest.name)
      │                           ^^^^
      │
-  help: check it first: `if (table.guest is { } value) { … value.name … }`
+  help: check it first: `if let value = table.guest { … value.name … }`
