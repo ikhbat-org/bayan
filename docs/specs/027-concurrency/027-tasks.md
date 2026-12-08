@@ -523,10 +523,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   stack size (Decision 1) confirmed or changed — after: T134; Linux row done; macOS and Windows rows not run
 
 ## Close-out (plan T19)
-- [ ] T139 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the
+- [x] T139 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the
   now-live codes removed; regenerated `docs/DIAGNOSTICS.md` lists the ten codes live with pages;
-  `bash scripts/docs/check.sh` passes — after: T129
-- [ ] T140 Changelog and spec 023 rows — files: `CHANGELOG.md`, `docs/specs/023-spec-catch-up/023-spec.md` (rows 23,
+  `bash scripts/docs/check.sh` passes — after: T129 (done 12-08: no 027 `plan` rows left; the 19 codes 027 cites
+  (BYN1080–1084, 2015, 2024, 3217, 3219–3221, 6002, 6007, 6009–6013, 6015) are live with pages; docs check exit 0)
+- [x] T140 Changelog and spec 023 rows — files: `CHANGELOG.md`, `docs/specs/023-spec-catch-up/023-spec.md` (rows 23,
   25) — covers: R10, R13 — done when: the changelog lists phase 1 and the `sleep(for:)` and `#:io threaded` changes;
   both 023 rows point to spec 027 phase 1 — after: T139
 - [ ] T141 Progress log and index — files: `docs/bayan-progress-log.md` — covers: R14 — done when: the session entry
