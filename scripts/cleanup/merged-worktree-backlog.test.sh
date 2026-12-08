@@ -4,7 +4,7 @@
 # detached worktree in dev goes, one with an unreadable HEAD stays; a path with spaces goes; the dry run changes nothing.
 # Kept too: a worktree a process sits in, every worktree when lsof gives nothing, one with a bisect in progress, one whose
 # git status fails, one with a stopped sequencer run, one opened between the first snapshot and its removal, a busy one
-# whose path holds a backslash; untracked files count even under status.showUntrackedFiles=no; TestResults/ is scratch; a
+# whose path holds a backslash, one whose path is not plain ASCII; untracked files count even under status.showUntrackedFiles=no; TestResults/ is scratch; a
 # gone worktree's record is never pruned.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
@@ -27,6 +27,7 @@ g switch -q merged && g commit -q --allow-empty -m m && g switch -q dev && g mer
 g switch -q unmerged && g commit -q --allow-empty -m u && g switch -q dev
 for b in merged scratch build unmerged dirty recent main busy bisect badindex testres gonewt seq alate; do g worktree add -q ".worktrees/$b" "$b"; done
 g worktree add -q '.worktrees/back\slash' bslash
+g branch cafe && g worktree add -q .worktrees/café cafe
 (cd .worktrees/busy && exec sleep 600) & busypid=$!
 (cd '.worktrees/back\slash' && exec sleep 600) & busy2pid=$!
 mkdir .git/worktrees/seq/sequencer
@@ -69,9 +70,10 @@ grep -q "^skip:  .worktrees/gonewt is gone" <<<"$out" || fail "a gone worktree n
 grep -q "^keep:  .worktrees/seq (git operation in progress: sequencer)$" <<<"$out" || fail "a sequencer run not kept"
 grep -q "^keep:  .worktrees/back.slash (a process has it as cwd or holds a file in it)$" <<<"$out" || fail "a busy path with a backslash not kept"
 grep -q "^would: git worktree remove .worktrees/alate$" <<<"$out" || fail "alate not listed"
+grep -q "^keep:  .worktrees/café (its path has characters beyond printable ASCII; the open-files check cannot match it)$" <<<"$out" || fail "a non-ASCII path not kept"
 grep -q "^would remove 5, kept " <<<"$out" || fail "no would-remove count"
 if grep -v "^skip:" <<<"$out" | grep -q "prune"; then fail "prune offered"; fi
-[ "$(git worktree list | wc -l | tr -d ' ')" = 22 ] || fail "dry run changed something"
+[ "$(git worktree list | wc -l | tr -d ' ')" = 23 ] || fail "dry run changed something"
 out="$(CLEANUP_LSOF=false bash "$script")"
 if grep -q "^would:" <<<"$out"; then fail "a removal offered with no open-files snapshot"; fi
 grep -q "^keep:  .worktrees/merged (open-files check gave nothing; is lsof there?)$" <<<"$out" || fail "no lsof reason"
@@ -80,7 +82,7 @@ out="$(CLEANUP_LSOF="$r/late-lsof.sh" bash "$script" -e)"
 grep -q "^keep:  .worktrees/alate (a process opened it during the run)$" <<<"$out" || fail "alate not kept at removal"
 [ -d .worktrees/alate ] || fail "alate removed"
 for w in merged build detached "with space"; do [ ! -d ".worktrees/$w" ] || fail "$w not removed"; done
-for w in busy bisect badindex testres seq 'back\slash'; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
+for w in busy bisect badindex testres seq 'back\slash' café; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
 git worktree list --porcelain | grep -q "/.worktrees/gonewt$" || fail "a gone worktree's record was pruned"
 kill $busypid $busy2pid 2>/dev/null || true
 ! git rev-parse -q --verify spaced >/dev/null || fail "the branch of the path with spaces not deleted"
