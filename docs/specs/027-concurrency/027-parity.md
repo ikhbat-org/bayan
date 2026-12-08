@@ -1,6 +1,7 @@
 # 027 — Parity matrix
 
 Status: draft
+Release: unscheduled (phase 1 ships in 0.5.0, phase 2 after it)
 Sources: `./027-spec.md` (R, D, P ids), `./027-plan.md` (phase 1 and the Phase 2 section), `./027-tasks.md`,
 `docs/bayan-spec.md` §13
 
