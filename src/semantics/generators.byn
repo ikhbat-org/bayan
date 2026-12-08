@@ -571,7 +571,13 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
         let i = boundIndex(n)
         let iterable = c.bFors[i].iterable
         let t = exprType(in c, for: iterable)
-        continue if t < 0 || isError(t) || c.bFors[i].userIteration is not null
+        continue if t < 0 || isError(t)
+        // An enumerator rvalue is the binder's `enumerator_N` local and an lvalue its own local, both checked above; an
+        // indexable rvalue is a lowering temp of the value.
+        if (c.bFors[i].userIteration is { } u) {
+            continue if u.kind == .enumerator
+            continue if boundKind(iterable) is .local or .thisRef or .field or .tupleElement or .index
+        }
         let span = nodeSpan(in c, for: iterable)
         let loop = c.bFors[i].span
         if heldDrops(ref c, for: t) {
