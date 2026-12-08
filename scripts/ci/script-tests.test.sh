@@ -5,6 +5,8 @@
 # no-repo skips the `dev` check, an empty run passes with 0; the two runs of the same groups are disjoint and their union is the
 # unfiltered run. On the real lists: list no-repo and list only-repo are disjoint, their union is list, and no file is listed twice.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 s="$root/scripts/ci/script-tests.sh"
 fail() { echo "FAIL $1"; exit 1; }

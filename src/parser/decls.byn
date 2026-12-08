@@ -50,7 +50,9 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
 IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     var word = ""
     for d in p.lexed.directives {
-        let text = d.text.bytes
+        // Source bytes, not `d.text`: decoding replaces an invalid byte with U+FFFD (3 bytes), which would shift the
+        // offsets below off the source (L023).
+        let text = p.lexed.source.bytes.span[d.span.start + 2..d.span.end]
         continue if text.length < 2 || text[0] != 'i' || text[1] != 'o'
         continue if text.length > 2 && text[2] != ' ' && text[2] != '\t'
         spans.append(d.span)

@@ -102,7 +102,7 @@ for c in $uncompilable; do
   n="$(blocks "$docs/$c.md" "**Example" "$work/skip-$c-")"
   if [ "$n" = 0 ]; then failures="$failures
 $c: the doc has no Bayan example block; add it to StructuralExamples"
-  elif compile "$c" "$work/skip-$c-1" "skip-$c" | grep -q "^$c "; then failures="$failures
+  elif compile "$c" "$work/skip-$c-1" "skip-$c" | grep "^$c " >/dev/null; then failures="$failures
 $c: the example now reports its own code; remove the skip entry"; fi
 done
 [ -z "$failures" ] || fail "skip-list-names-existing-docs-and-still-needs-it:$failures"
@@ -115,7 +115,7 @@ $key: names no doc; remove the entry"; continue; }
   in_list "$c" "$uncompilable" && { failures="$failures
 $key: the doc is in the skip list; remove the entry"; continue; }
   n="$(blocks "$docs/$c.md" "**Example" "$work/extra-$c-")"
-  { [ "$n" != 0 ] && compile "$c" "$work/extra-$c-1" "extra-$c" | grep -q "^$x "; } || failures="$failures
+  { [ "$n" != 0 ] && compile "$c" "$work/extra-$c-1" "extra-$c" | grep "^$x " >/dev/null; } || failures="$failures
 $key: the example no longer reports $x; remove the entry"
 done
 [ -z "$failures" ] || fail "allowed-extras-name-live-docs-and-still-need-them:$failures"

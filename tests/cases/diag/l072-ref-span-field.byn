@@ -1,0 +1,35 @@
+struct Bag {
+    List<i64> items
+}
+i64 bump(ref i64 n, by i64 m) {
+    n += m
+    return n
+}
+i64 grow(ref List<i64> xs) {
+    for i in 0..100 {
+        xs.append(i)
+    }
+    return 0
+}
+i64 growBag(ref Bag b) {
+    for i in 0..100 {
+        b.items.append(i)
+    }
+    return 0
+}
+void viaField() {
+    var b = Bag { items: List<i64>() }
+    b.items.append(1)
+    let s = b.items.mutableSpan()
+    print($"{bump(ref s[0], by: grow(ref b.items))}")
+}
+void viaWhole() {
+    var b = Bag { items: List<i64>() }
+    b.items.append(1)
+    let s = b.items.mutableSpan()
+    print($"{bump(ref s[0], by: growBag(ref b))}")
+}
+void main() {
+    viaField()
+    viaWhole()
+}

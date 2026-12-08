@@ -309,7 +309,7 @@ if [ -n "$rkey" ] && [ $rcache = on ]; then
     id=$(printf '%s\n' "$lout" | sed -n "s/^hit $p \([^ ][^ ]*\)\$/\1/p" | head -n 1)
     if [ $lrc != 0 ]; then echo "result cache: lookup $p exited $lrc: $(printf '%s\n' "$lout" | tail -n 1)"
     elif [ -n "$id" ]; then hits="$hits $p:$id"
-    elif printf '%s\n' "$lout" | grep -q "^miss $p: barred: "; then nbarred=$((nbarred + 1)); fi
+    elif grep -q "^miss $p: barred: " <<<"$lout"; then nbarred=$((nbarred + 1)); fi
   done
   nhits=$(echo $hits | wc -w | tr -d ' ')
   if [ "$nhits" -gt 0 ]; then

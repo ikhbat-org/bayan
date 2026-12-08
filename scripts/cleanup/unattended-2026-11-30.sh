@@ -38,7 +38,7 @@ for b in $(git for-each-ref --format='%(refname:short)' \
     'refs/heads/backup/region-reset-*' 'refs/heads/backup/fuzz-s*' 'refs/heads/backup/unpin-diag-*' \
     'refs/heads/backup/rv1129-*'); do
   t=$(git rev-parse "$b^{tree}")
-  if ! printf '%s\n' "$dev_trees" | grep -qx "$t"; then
+  if ! grep -qx "$t" <<<"$dev_trees"; then
     printf 'keep:  %s (its tree is on no dev commit since 2026-11-20; compare by hand)\n' "$b"; continue
   fi
   if [ $execute = 1 ] && [ $branches = 1 ]; then git branch -D "$b" >/dev/null; printf 'deleted %s (was %s)\n' "$b" "$(git rev-parse --short "$t")"

@@ -24,7 +24,7 @@ cd "$repo"
 # a process whose working directory or command line is under $1 (absolute); lsof and pgrep failing count as in use
 local_busy() {
   cwds=$(lsof -a -d cwd -Fn 2>/dev/null) || return 0
-  printf '%s\n' "$cwds" | grep -qF "n$1" && return 0
+  grep -qF "n$1" <<<"$cwds" && return 0
   pgrep -f -- "$1" >/dev/null 2>&1 && return 0
   return 1
 }
