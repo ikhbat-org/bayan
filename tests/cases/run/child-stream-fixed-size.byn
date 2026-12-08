@@ -1,0 +1,56 @@
+// Spec 027 T123, T28, R10: a fixed-size stream through a running child. One fiber writes 1,000,000 bytes to `cat`'s
+// stdin in 1,000-byte writes and closes it while another reads `cat`'s stdout in 4,096-byte chunks, so both pipes
+// fill up many times over (a pipe holds 64 KiB): each side must park while it waits and let the other run, or the
+// two wait on each other for ever. The reader counts the bytes and sums their digits, so a lost, doubled or reordered
+// chunk shows; `wait()` then returns the exit code.
+void writer(move ChildStdin input) {
+    let block = "0123456789".repeated(100)
+    for i in 0..1000 {
+        input.write(block.bytes) catch {
+            print($"write {i} failed")
+            return
+        }
+    }
+    input.close()
+}
+
+// The byte count and the sum of the digits read, as `count sum`.
+string reader(move ChildReader source) {
+    let output = move source
+    let buffer = Untrusted(stackalloc u8[4096])
+    var count: i64 = 0
+    var sum: i64 = 0
+    var chunks: i64 = 0
+    while true {
+        let chunk = output.read(to: buffer) catch {
+            return "read failed"
+        }
+        if chunk is null { break }
+        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the test's own child"
+        for b in bytes {
+            sum += i64(b) - 48
+        }
+        count += bytes.length
+        chunks += 1
+    }
+    return $"{count} bytes, digit sum {sum}, more than one chunk: {chunks > 1}"
+}
+
+void main() {
+    let child = Io.start("cat", args: []) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    let output = child.takeStdout() ?? return
+    scope {
+        spawn writer(move input)
+        let r = spawn reader(move output)
+        print($"read {r.join()}")
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}

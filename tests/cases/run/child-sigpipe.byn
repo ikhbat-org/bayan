@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 T114, R10: a child writing to a pipe whose read end the parent closed dies of `SIGPIPE` (signal 13): the
 // child starts with default signal dispositions, so `yes` does not loop on `EPIPE`, and `wait()` fails
 // `IoError.signaled`.

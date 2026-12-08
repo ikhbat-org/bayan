@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 T115, R2, R10: a spawned child fails with an `IoError.signaled` whose `stdout` and `stderr` strings it read
 // into its own arena; the failure is relocated into the parent's allocator before the arena is freed, so the strings
 // read intact after the join, also after later children have reused the freed memory. A `Child`'s `wait()` in a

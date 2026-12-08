@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 T119, R10: a child started with `directory:` goes through the fork path, and starts there with default
 // signal dispositions too: it runs in that directory, and `yes`, writing to a pipe whose reader the parent dropped,
 // dies of `SIGPIPE` (signal 13) instead of ignoring it.
