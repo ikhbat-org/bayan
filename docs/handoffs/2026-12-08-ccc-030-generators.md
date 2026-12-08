@@ -139,5 +139,12 @@ Tick each task in `030-tasks.md` as it lands.
   `uses console` from T5). Ran: `run/` 439 passed + 3 pending, `diag/` 1067 passed, `src/emitter` blocks 557 passed,
   `src/semantics` 445 passed, `bootstrap-check.sh` OK (clean worktree). Break test: `state = k` moved after the resume
   label → 10 of 11 fail (`nested-loops` and 8 others time out spinning, `after-end` fails); restored, 11 pass.
+- **T7 done** (0e9043f3a case, d10fd9330 expected + `run-c.sha256`; no `src/` change, so no bootstrap regen).
+  `run/generator-property`: four generators (`stepped`, `pairs` with nested loops, `takeUntil` with an early
+  `return`, `classify` with two yields in one `switch` arm) against hand-written `moveNext`/`current` structs over
+  200 seeded trials; each pair is stepped side by side, checked to keep returning `false` after its end, and a copy
+  taken after a seeded number of items must yield the same rest. Output `200 trials, 6762 items, 0 failures`. Ran:
+  `run/generator-` 12 passed, `emit/` 1 passed. Break test: T6's `state = k` store moved after the resume label → the
+  case fails (`stepped differs: trial 0, item 1`); restored, 12 pass.
 
 ## Questions
