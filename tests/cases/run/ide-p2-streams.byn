@@ -1,0 +1,117 @@
+// os: unix
+// Spec 027 T135, P2, R10: three fibers stream one child's three pipes. The child is the Bayān stand-in
+// `tests/cases/inputs/ide-p2-child.byn`, built here with `$BAYAN_EXE build` (`bayan run` would hold its output back
+// until it exits, see the handoff's Questions). It answers each stdin line with `out <line>` on stdout and
+// `err <line>` on stderr. `writer` writes line 1, then waits until `outReader` has read `out line 1` before writing
+// lines 2 to 10,000 and closing stdin; the child cannot exit before its stdin closes, so the first line arrived
+// while it ran. `errReader` drains stderr at the same time (with no stderr reader the child would block on a full
+// pipe). Then `wait()` returns the child's exit code, 7.
+import std.time
+
+struct Tally {
+    i64 lines
+    i64 outOfOrder
+    string first
+}
+
+void writer(move ChildStdin input, until move Receiver<string> firstSeen) {
+    input.write("line 1\n".bytes) catch {
+        print("writer: write failed")
+        return
+    }
+    let first = firstSeen.receive() ?? "(closed)"
+    print($"writer: the reader saw `{first}` before the other lines were written")
+    for i in 2..10001 {
+        input.write($"line {i}\n".bytes) catch {
+            print("writer: write failed")
+            return
+        }
+    }
+    input.close()
+}
+
+Tally drain(ref ChildReader r, as string prefix, to ref Tally t) {
+    while true {
+        let got = r.readLine(max: 1024) catch {
+            t.outOfOrder += 1
+            return t
+        }
+        if got is null { return t }
+        let s: string = got.trustUnchecked() because "the test's own child"
+        t.lines += 1
+        if s != $"{prefix} line {t.lines}" { t.outOfOrder += 1 }
+    }
+}
+
+Tally outReader(move ChildReader source, to move Sender<string> firstSeen) {
+    var r = move source
+    var t = Tally { lines: 0, outOfOrder: 0, first: "" }
+    let got = r.readLine(max: 1024) catch {
+        return t
+    }
+    if got is null { return t }
+    let s: string = got.trustUnchecked() because "the test's own child"
+    t.lines = 1
+    t.first = s
+    firstSeen.send(s) catch {
+        return t
+    }
+    return drain(ref r, as: "out", to: ref t)
+}
+
+Tally errReader(move ChildReader source) {
+    var r = move source
+    var t = Tally { lines: 0, outOfOrder: 0, first: "" }
+    return drain(ref r, as: "err", to: ref t)
+}
+
+void main() {
+    let exe = Env.get("BAYAN_EXE") ?? "bayan"
+    let source = Path.fullPath("../../../tests/cases/inputs/ide-p2-child.byn")
+    Io.createDirectory("child") catch {
+        print("cannot create child/")
+        return
+    }
+    let text = Io.readFile(source) catch {
+        print($"cannot read {source}")
+        return
+    }
+    Io.writeFile("child/main.byn", text.span) catch {
+        print("cannot copy the child source")
+        return
+    }
+    let built = Io.run(exe, ["build", "child/main.byn", "-o", "child/stand-in"]) catch {
+        print("cannot run the build")
+        return
+    }
+    if built.exitCode != 0 {
+        print($"the child did not build: {built.stdout}{built.stderr}")
+        return
+    }
+    let start = Uptime.now()
+    let child = Io.start(Path.fullPath("child/stand-in"), args: []) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    let output = child.takeStdout() ?? return
+    let errors = child.takeStderr() ?? return
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn writer(move input, until: move rx)
+                let o = spawn outReader(move output, to: move tx)
+                let e = spawn errReader(move errors)
+                let to = o.join()
+                let te = e.join()
+                print($"stdout: {to.lines} lines, first `{to.first}`, out of order {to.outOfOrder}")
+                print($"stderr: {te.lines} lines, out of order {te.outOfOrder}")
+            }
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}, within 60 s: {Uptime.now() - start < 60s}")
+}

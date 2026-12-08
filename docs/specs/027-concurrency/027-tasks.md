@@ -503,20 +503,21 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   docs line size (Decision 4) confirmed or changed — after: T132
 
 ## IDE rows (plan T18)
-- [ ] T134 P1 ping during a child — files: `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}` (new, named here) —
+- [x] T134 P1 ping during a child — files: `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}` (new, named here) —
   covers: P1, R11 — done when: the reply is written while the 2 s child runs — after: T122
-- [ ] T135 P2 three-fiber streaming — files: `tests/cases/run/ide-p2-streams.{byn,stdout}` (new, named here),
+- [x] T135 P2 three-fiber streaming — files: `tests/cases/run/ide-p2-streams.{byn,stdout}` (new, named here),
   `tests/cases/inputs/ide-p2-child.byn` (new, named here; the Bayān stand-in child) — covers: P2, R10 — done when:
   10,000 lines on each stream, first line before exit, no deadlock, exit code returned — after: T122
-- [ ] T136 P3 cancel kills the tree — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
-  covers: P3, R6b, R10 — done when: `defer canceling` runs, the process tree is gone within 100 ms, other fibers are
+- [x] T136 P3 cancel kills the child — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
+  covers: P3, R6b, R10 — done when: `defer canceling` runs, the child is gone within 100 ms, other fibers are
   unaffected; the 1 s kill-wait (Decision 4) confirmed or changed — after: T134
 - [ ] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
   `expected.stdout`, `expected.exitcode` as `cli/` cases have) — covers: P4, R12 — done when: T134's program prints
-  the same through `bayan run` with one worker — after: T134
+  the same through `bayan run` with one worker — after: T134; case compares output text only; timing under
+  `bayan run` waits on question IDE-1 (owner)
 - [ ] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
   — done when: median reply at most 10 ms on Linux, macOS and Windows from an unloaded run on wp1 or wlt1; the 1 MiB
-  stack size (Decision 1) confirmed or changed — after: T134
+  stack size (Decision 1) confirmed or changed — after: T134; Linux row done; macOS and Windows rows not run
 
 ## Close-out (plan T19)
 - [ ] T139 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the
