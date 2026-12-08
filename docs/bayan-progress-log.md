@@ -987,3 +987,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `Io.stdin.read(to: Untrusted<Span<u8>>)` returns `Untrusted<ReadOnlySpan<u8>>?` (`null` at the end, empty buffer traps), `uses console, suspend`; bound in `builtins.byn`, lent as a borrow in `region2.byn` (BYN3002/3003/3004/3217), lowered to `byn_io_stdin_read` in `cprint/expr.byn`. The old count-returning form is gone.
 - LSP and MCP transports ported (`suspend` added up their call chains); `run/io-stdin-read`, `run/stdin-stream` ported, `run/stdin-read-message` and four `diag/stdin-*` cases added, each broken once to see it fail.
 - Spec §15.1, CHANGELOG, T121/T122 ticked (T162 stdin half noted). Windows only: touched `run/` and `diag/` selectors, LSP bounds (one unrelated failure, see `work/todo.md`), servers piped by hand. Not run: runtime C tests, full suites.
+
+## 2026-12-08 — wlt1: Q1326 review fixes
+- `emit/run-c.sha256` regenerated (three stdin lines only); `emit/modes/*` are frozen C# hashes no selector runs. Spec §13.7/§15.1 and the 027 plan match the bound `read(to:)`; the `Io.Simulated` refusal is documented and `run/stdin-read-simulated.test` shows it (broken by deleting the check in a rebuilt driver: fails).
+- T122 unticked: `src/driver/stdin-message.test.byn` holds a child's stdin open while it reads one message, but child pipes are Windows T123, so it has not run; run it on Linux and break it before ticking. Two LOWs in `work/todo.md`. `bootstrap/bayan.c` not regenerated (no compiler or runtime source changed).
