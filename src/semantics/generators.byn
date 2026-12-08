@@ -256,7 +256,7 @@ Type? generatorReturn(
         file: file,
         access: .module,
     })
-    let stateField = generatorField(ref c, for: s, by: "state", as: prim(.i32), at: at, from: file)
+    let stateField = generatorField(ref c, for: s, by: "state", as: prim(.i64), at: at, from: file)
     let readyField = generatorField(ref c, for: s, by: "ready", as: prim(.bool), at: at, from: file)
     let itemField = generatorField(ref c, for: s, by: "item", as: element, at: at, from: file)
     let advance = newFunction(ref c, by: FunctionSymbol {
@@ -711,6 +711,25 @@ bool generatorReaches(in List<List<i64>> targets, from i64 start, to i64 goal) u
     }
     return false
 }
+
+// ── Lowering support ─────────────────────────────────────────────────────────
+
+/// T6: a field of generator `g`'s value for a local or temporary of its body the lowering keeps across steps.
+public FieldId addGeneratorField(ref Ctx c, by i64 g, for string name, as Type type) uses alloc {
+    let fn = c.generators[g].function
+    return generatorField(
+        ref c,
+        for: c.generators[g].state,
+        by: name,
+        as: type,
+        at: c.functions[fn].nameSpan,
+        from: c.functions[fn].file,
+    )
+}
+
+/// T6: whether a local of type `t` can live in the generator's value. A value that may borrow stays on the C stack of
+/// `moveNext`: R6 keeps every such local from living across a `yield`.
+public bool generatorMayHold(ref Ctx c, for Type t) uses alloc => !heldBorrows(ref c, for: t)
 
 // Spec 030 codes are Bayan only, with no `DiagnosticCodes.cs` descriptor to match (the code-table tests skip them).
 bool isGeneratorCode(SemaCode code) => code switch {

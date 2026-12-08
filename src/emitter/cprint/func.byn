@@ -45,6 +45,10 @@ public CFunc functionEmitter(ref CCtx cc, from ref Ctx c, for in ltree.LoweredFu
         fe.names[l] = c.locals[l].kind == .temp ? $"t{n}" : $"l{n}_{c.locals[l].name}"
         n += 1
     }
+    // Spec 030: a generator's `moveNext` keeps its parameters and most locals in its value.
+    for (l, field) in f.hoisted {
+        fe.names[l] = $"(*self).{fieldName(c.fields[field].name)}"
+    }
     return fe
 }
 
@@ -152,7 +156,7 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
     }
     for l in f.locals {
         let lt = c.locals[l].type
-        continue if semantics.isVoid(lt) || semantics.isNever(lt)
+        continue if semantics.isVoid(lt) || semantics.isNever(lt) || f.hoisted.contains(l)
         let star = isPointerTemp(c, for: l) ? "*" : ""
         line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {{0}};")
     }

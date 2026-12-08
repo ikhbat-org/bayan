@@ -313,6 +313,8 @@ public struct LoweredFunction {
     public i64           contextSlots
     public i64           panicSlots
     public BStmt         body
+    /// Spec 030: a generator's `moveNext` keeps these locals (and the generator's parameters) in fields of `this`.
+    public Map<LocalId, FieldId> hoisted = []
 }
 
 /// `LoweredProgram`, with a `Ctx` passed alongside instead of `Compilation`. C#'s `CoverageProbes? Coverage` is
