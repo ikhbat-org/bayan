@@ -342,8 +342,8 @@ jobs:
           mkdir -p tmp/golden-timings
           [ ! -f tmp/bootstrap-build/shard-map.tsv ] || echo "BAYAN_TEST_SHARD_MAP=$PWD/tmp/bootstrap-build/shard-map.tsv" >> "$GITHUB_ENV"
           echo "BAYAN_TEST_TIMINGS=$PWD/tmp/golden-timings/golden-timings-${{ matrix.part }}.txt" >> "$GITHUB_ENV"
-      # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
-      # decides over every Windows job's report.
+      # tests/windows-known-failures.txt is empty since 019 T41b; the step still continues on error so the
+      # windows-known-failures job decides over every Windows job's report.
       - name: Test (Windows)
         continue-on-error: true
         shell: bash
@@ -450,7 +450,9 @@ jobs:
           key: golden-timings-osx-arm64-${{ github.run_id }}-${{ github.run_attempt }}
 
   timings-win-x64:
-    needs: golden-win-x64
+    # Windows test steps continue on error, so a golden job can finish with failed or unreached cases; save timings
+    # only when windows-known-failures passed (owner Q2 (c), 2026-12-08), as plan 024 saves only from passing runs.
+    needs: [golden-win-x64, windows-known-failures]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 10
@@ -569,8 +571,8 @@ jobs:
           TEST_ARGS: --skip golden
           SCRIPT_TESTS_GROUPS: ${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}
         run: bash scripts/test.sh $TEST_ARGS
-      # Windows has known failures until 019 T41b empties tests/windows-known-failures.txt; the windows-known-failures job
-      # decides over every Windows job's report.
+      # tests/windows-known-failures.txt is empty since 019 T41b; the step still continues on error so the
+      # windows-known-failures job decides over every Windows job's report.
       - name: Test (Windows)
         if: runner.os == 'Windows'
         continue-on-error: true
