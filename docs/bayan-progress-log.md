@@ -1024,3 +1024,38 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `child-stream-lines`; no kill on drop fails `child-drop-kills`; T105 breaks 1–3 fail, break 4 (no stdin cancel
   before `CreateProcessW`) does not show on Windows 11. T105 and T123 ticked. Handoff:
   `docs/handoffs/2026-12-08-wlt1-027-windows.md` (Q-W1–Q-W3). For the dispatcher: `emit/run-c.sha256`, `bootstrap/`.
+## 2026-12-08 — 027 T142: Phase 2 plan draft (ccc)
+
+- `027-plan.md`: new section *Phase 2 — Draft (owner review pending)* (approach, decisions P1–P18, tech, changes by
+  area, data / interfaces, testing, risks, Needs decision 1–6, coverage check). The phase 1 *Phases* note and coverage
+  rows R15–R18c point to it.
+- `027-tasks.md`: `## Phase 2`, T200–T262; coverage rows R15–R18c and P5 filled; T155 and T157 now name their proof
+  cases (`diag/mutex-guard-across-suspend`, `runtime/tests/fiber-stays-on-worker.c`); Questions 9 answered. T142 left
+  open for the owner.
+- Documents only; `bash scripts/docs/check.sh` passes, no new prose findings in the two files.
+
+## 2026-12-08 — 027 T142: Phase 2 plan revised for the Neon review (ccc)
+
+- `027-plan.md` phase 2: worker stop and join (P1, `byn_worker_stop`); `provide io:` `workers:` lowering and the trap
+  below 1 (P9); `workers:` refused in a `.lib` manifest; the `IShareable` rule needs `T: ISendable` for `Mutex` and
+  `AsyncMutex` (and `NotSendable` at their constructor), `Arc<T>` needs both, `Sender<T>` shareable, `Span<T>` not;
+  new `t68Shape`/`t68Relocate` shapes (`Untrusted<T>`, capture-free functions, the lock and `Arc` blocks, `Atomic`);
+  `Mutex(move value)` and `g.unlock()`; `Atomic<T>` `unique` with `compareExchange(expect:, to:)`; `@sendable` on every
+  nominal type; module-level `var` found absent (BYN2015, `bindMain`); Needs decision 7–12 added (kqueue/epoll, retired
+  codes, the `Mutex` spelling and L064, where the sendability listing runs, `Atomic`'s shape, module storage).
+- `027-tasks.md` phase 2: dependencies repaired (every task reaches T262; T217 last of the runtime work; T248 before
+  T201); T263–T286 added (module storage, `provide io:` lowering, worker stop, manifest and `cli/` cases, shapes, lock
+  C test, construction checks, split `Arc`/`Atomic` work, case tasks); every code task names its proving cases and
+  `lands with:`; case-only tasks may list up to six cases; T154 and T157 follow the review.
+- Documents only.
+
+## 2026-12-08 — 027 T142: Phase 2 plan revised for the Neon re-review (ccc)
+
+- Tasks: T235 after T221 (the compute pool starts with `main`); T250 split from its code (T287, T288) so T282 no longer
+  lands with it (the cycle); T252 and T253 split into code and case/page tasks (T289, T290); T275 split into runtime
+  (`bayan-rt.h` added) and lowering (T291); T154 after T200; T218, T226, T241, T242, T246, T250, T252–T254, T263–T266,
+  T280 phrased per Needs decision 3, 8, 9, 11 or 12.
+- Plan: `Child`, `ChildStdin`, `ChildReader` get relocation shape 0, and `@sendable because` overrides thread-bound
+  handles but still needs relocatable, borrow-free fields (P10, P11); a module-level `Mutex<T>` under Needs decision 12
+  (a) is a static block with a static lock initializer and a constant payload (P17), tested by T265.
+- Documents only.
