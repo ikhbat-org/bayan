@@ -1,0 +1,90 @@
+# Handoff to a cloud session (ccc): spec 030 generators (`yield` iterators), v1, T1–T8
+Status: open
+Release: unscheduled
+Sources: docs/specs/030-generators/030-spec.md (R1–R14, Decisions D1–D3), 030-plan.md, 030-tasks.md,
+030-neon-counterexamples.md
+
+Written 2026-12-08 by the main session on the owner's Mac. You are a Claude Code cloud session on branch
+`feat/030-generators`, cut from `dev` at the commit that adds this file. The owner decided D1 (`Seq<T>`), D2 (build now)
+and D3 (no fallible generators in v1). Spec 027 (fibers) runs on other branches and is **not** on `dev`: generators
+here must not use `suspend`, `scope` or `spawn` (R9: v1 tests use `console` and `alloc`). Read `AGENTS.md` first, then
+the four files under *Sources* (whole), then spec §7.4 (`for`, `IEnumerator`, `moveNext`/`current`) and §9.4.
+
+The main session cannot see your screen. It only reads what you push to this branch. Push early and often.
+
+## Outcome wanted, in order
+
+Build in this order (030-tasks.md marks T2–T6 as the first pass):
+
+1. **T2** parser: `yield e` statement and the bare-`yield` diagnostic.
+2. **T3** semantics: generator detection, `Seq<T>` return type, the state struct, `IEnumerator` conformance for pure
+   generators only (R1).
+3. **T4** restrictions: one `diag/` case per new code, every `diag/` program in `030-neon-counterexamples.md` among them.
+4. **T5** effects (R9): the two `diag/` cases and the `uses console` run case.
+5. **T6** lowering: synthesized constructor, hoisted locals and temps, state dispatch; the ten run cases the task
+   names, and `--emit-c` showing no C local for a hoisted body local. Avoid the traps in the counterexamples file's
+   *Lowering traps* section.
+6. **T7** property test (generator vs hand-written struct, seeded), with its break test.
+7. **T1** spec text: §7.4 Generators block and the other sections the task lists, revision
+   `docs/revisions/0028-generators.md` (check the next free revision number first and use it), spec 023 OQ8 answered,
+   `docs/STATUS.md` row.
+8. **T8** bootstrap regen (below) and `laws-check` if it runs in your session. The main session runs the full suite on
+   wp1 and the Windows/macOS cases.
+
+Tick each task in `030-tasks.md` as it lands.
+
+## Protocol
+
+1. **First push within 15 minutes:** a `docs: ccc started` commit touching *Status* below;
+   `git push origin feat/030-generators`.
+2. **After each task:** commit, update *Status* (done/blocked, what ran and its counts, the break test), push.
+3. **Blocked or a spec gap:** write it under *Questions* (the most conservative option you took meanwhile), push, go on.
+   Nobody is watching live. Do not invent behaviour the spec does not state; when the spec is silent, reject the
+   program with a diagnostic rather than accept it (v1 is the narrow cut).
+4. **Finished:** last line of *Status* is `DONE <short sha>`; push. The main session runs macOS/Windows and the full
+   suite, reviews and merges the branch. No PR, no merge, no other branch.
+5. Follow-up messages from the main session may arrive in this conversation; treat them as instructions from the same
+   owner-run session that wrote this file.
+
+## Rules
+
+- Commits: Conventional prefixes, no AI attribution lines, no `Co-Authored-By`.
+- **Compiler source, case sources and expected files in separate commits.** Expected files come from `BAYAN_UPDATE=1`,
+  never typed. Install `scripts/ci/pre-commit.sh` as `.git/hooks/pre-commit` (a two-line wrapper that `cd`s to the top
+  of the work tree and runs it); check with `bash scripts/ci/freeze-check.sh` before each push.
+- New diagnostic codes: semantics 2000–3999, effects 6000–6999, parser 1000–1999; take the next free code in each range
+  (grep `src/` and `docs/diagnostics/`), and generate the `docs/diagnostics/` pages the way existing codes do.
+- Changes under `src/` shift the emitted C: regenerate `bootstrap/bayan.c` in its own commit at the end of each task
+  that touched `src/` (`$BAYAN_EXE build --emit-c --mode safe --package src src/driver > bootstrap/bayan.c`, then
+  `cp runtime/bayan-rt.h runtime/bayan-rt.c bootstrap/`; check with `bash scripts/ci/bootstrap-check.sh`), and add the
+  new `run/` cases' lines to `tests/cases/emit/run-c.sha256` the way that file's existing lines were made.
+- No test is weakened, skipped or given a longer timeout. A changed expected file outside your new cases is a
+  *Question*, not an update.
+- No `in` parameter modifier in new code (spec §10). Bayān examples are type-first with no `fn` keyword.
+- **Scope (yours):** `src/parser/`, `src/semantics/`, `src/emitter/` (lowering and `cprint/` only as T6 needs),
+  `src/driver/` only for a test registration line, new `tests/cases/{parse,diag,run}/generator-*` cases,
+  `tests/cases/emit/run-c.sha256`, `bootstrap/` (regen only), `docs/bayan-spec.md`, the new revision,
+  `docs/specs/023-spec-catch-up/023-spec.md` (OQ8 line), `docs/STATUS.md` (030 row), `docs/diagnostics/` (generated
+  pages), `030-tasks.md` ticks, this file, one entry in `docs/bayan-progress-log.md`.
+- **Not yours:** `runtime/`, `lib/`, `scripts/release/`, `docs/laws/` (a law candidate is a *Question*), anything 027.
+- Never force-push, delete a branch, or push to `dev`/`main`. Main thread only: no subagents.
+
+## How to build and test
+
+1. `bash scripts/bootstrap-build.sh --out tmp/ccc` builds `tmp/ccc/bayan-stage1`; `export BAYAN_EXE=$PWD/tmp/ccc/bayan-stage1`.
+   Rebuild the compiler from `src/` after each source change (the way `scripts/test.sh` builds it).
+2. Run only what you touch: `--only 'parse/generator-'`, `--only 'diag/generator-'`, `--only 'run/generator-'`,
+   `--only 'emit/'`, and the test blocks of the packages you changed (`$BAYAN_EXE test --package src src/semantics`,
+   likewise parser and emitter). Before `DONE`, also `--only 'parse/'`, `--only 'diag/'` and `--only 'run/'` whole:
+   generator detection must not move any existing verdict.
+3. Break tests (record each in *Status*, restore with `git checkout --`): T2 (drop the `yield` parse arm → its parse
+   case fails), T4 (drop each new check → its diag case fails; at least the R6 span case, the R8 `defer panicking`
+   case and the R11 mutual-recursion case), T5 (let an effectful generator conform to `IEnumerator` → its diag case
+   fails), T6 (store the state after the resume label → `generator-nested-loops` fails), T7 (as the task says).
+4. You run Linux only. List every macOS/Windows check as "not run here".
+
+## Status
+
+- 2026-12-08 brief written; waiting for the session to start.
+
+## Questions
