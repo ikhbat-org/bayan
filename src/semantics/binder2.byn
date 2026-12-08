@@ -2104,7 +2104,8 @@ Type defaultType(ref Binder b, through ref Ctx c, for BExpr init, from in parser
 /// `while let x = e { … }` is `while (e is { } x) { … }`.
 BStmt bindWhileLet(ref Binder b, through ref Ctx c, for in parser.WhileLetStmt w, to JumpTarget target) {
     pushScope(ref b)
-    let value = bindExpr(ref b, through: ref c, for: in w.value)
+    let read = bindExpr(ref b, through: ref c, for: in w.value)
+    let value = testedRead(ref b, through: ref c, for: read, by: "the `while let` always matches")
     let valType = exprType(in c, for: value)
     if kindOf(valType) != .optional && !isError(valType) {
         report(
@@ -2137,7 +2138,8 @@ BStmt bindWhileLet(ref Binder b, through ref Ctx c, for in parser.WhileLetStmt w
 BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     let scope = t16ScopeId(ref b)
     pushScope(ref b)
-    let value = bindExpr(ref b, through: ref c, for: in i.condition)
+    let read = bindExpr(ref b, through: ref c, for: in i.condition)
+    let value = testedRead(ref b, through: ref c, for: read, by: "the `if let` always matches")
     let valType = exprType(in c, for: value)
     if kindOf(valType) != .optional && !isError(valType) {
         report(
