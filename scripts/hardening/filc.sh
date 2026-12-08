@@ -7,7 +7,9 @@
 # the program's stderr under the cell's out/. The marker is the case-insensitive extended regex "filc (panic|safety)" (Fil-C's
 # "filc panic"/"filc safety error" text). A case that did not build (a compile error) is not a finding, nor is Fil-C's abort():
 # exit 133 with "filc user error: abort() called" and no safety error, where the case expects SIGABRT's 134.
-# Output: audit count, golden counts, finding names (also in log/findings.txt); logs in the cell dir. Exits 0 when it ran, 1 on harness failure, 2 on usage.
+# Output: audit count, golden counts, finding names (also in log/findings.txt), cases that did not build under Fil-C (also in
+# log/unbuilt.txt); logs in the cell dir. Exits 0 when every case built and none is a finding, 3 when a case is a finding or did
+# not build, 1 on harness failure, 2 on usage.
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 wrap="$root/scripts/hardening/cc-wrap.sh"
@@ -75,7 +77,12 @@ while IFS=$'\t' read -r c rc _; do
     grep -qiE 'filc (panic|safety)' "$e" && echo "$c" >>"$dir/log/findings.txt"
 done <"$dir/records.tsv"
 findings=$(wc -l <"$dir/log/findings.txt" | tr -d ' ')
-echo "filc: golden $gp passed, $gf failed; findings $findings"
+awk -F'\t' '$2 == "build" { print $1 }' "$dir/records.tsv" >"$dir/log/unbuilt.txt"
+unbuilt=$(wc -l <"$dir/log/unbuilt.txt" | tr -d ' ')
+echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt"
 sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
+sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
+# A case Fil-C cannot build was never checked: the gate passes only when every case built and none is a finding.
+[ "$findings" = 0 ] && [ "$unbuilt" = 0 ] || exit 3
 exit 0
