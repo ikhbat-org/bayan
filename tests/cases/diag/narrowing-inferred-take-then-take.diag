@@ -1,0 +1,11 @@
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  7 │         print($"{ys.length}")
+    │                     ^^^^^^
+    │
+  help: check it first: `if (ys is { } value) { … value.length … }`
+
+error BYN2001: `missing` is not defined
+
+  9 │     let n = pick(missing, by: 1) // the first argument is bound once: one error
+    │                  ^^^^^^^

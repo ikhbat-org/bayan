@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1093
+cases	diag	1097
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	446
+cases	run	448
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14650,7 +14650,9 @@ file	b0fa1ca8fec69a0384b5dff860a94370b2458ec0	tests/cases/diag/narrowing-defer-t
 file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-in-if.diag
 file	a99629d8fb8c5de6d1955255e167a251dc1a53f8	tests/cases/diag/narrowing-defer-take-inner-scope.diag
 file	0bc4ccc860b1ee3e4b252aea54d989a9c4b7f5dd	tests/cases/diag/narrowing-defer-take-then-break.diag
+file	af83218bade0d2bb09fca2b4e38d00c1bcac63ec	tests/cases/diag/narrowing-dyn-ref-lambda-called.diag
 file	d76ce39d8d68575397a218b8477cf97c29f31af4	tests/cases/diag/narrowing-dyn-ref-passed-on.diag
+file	9fab5edca344430b7602dfd66d065bbff873ef98	tests/cases/diag/narrowing-dyn-ref-passed-ref.diag
 file	1d0c6357ce670734ff932f6512e78492e3f5bb57	tests/cases/diag/narrowing-ended-by-assignment.diag
 file	1b8d4923890543d1145357a7a9375c2af5069541	tests/cases/diag/narrowing-ended-by-dyn-ref.diag
 file	a733fd6992ad295bae30f4ee1852227a65356cf6	tests/cases/diag/narrowing-ended-by-enumerator.diag
@@ -14668,7 +14670,8 @@ file	3ddf7aae8723ff1aec257562d042af9329feb5c9	tests/cases/diag/narrowing-field-p
 file	284c71717e86ecfc6b4699e9e2059c2d7e3f880a	tests/cases/diag/narrowing-guard-statement.diag
 file	fd001819d9504eae17529c7f963af11f18370175	tests/cases/diag/narrowing-help-suppressed.diag
 file	07c569a00952a4b2ac17e663b0e6987850877928	tests/cases/diag/narrowing-index-not-narrowed.diag
-file	7d1fcdb1eb76c1886bf64980119cdbe98b2cd43e	tests/cases/diag/narrowing-inferred-argument-take-before.diag
+file	708b269ae0b2d9655fdfd3fad34289af48910862	tests/cases/diag/narrowing-inferred-argument-take-before.diag
+file	9709d272076b7a19968513506411557474d2ddde	tests/cases/diag/narrowing-inferred-take-then-take.diag
 file	9f2f0dc7dcca7af2df3b1f28542025e70bb9e065	tests/cases/diag/narrowing-is-not-null-always-true.diag
 file	81c193361e9dbd4da119379d6f033bd86f7f90c2	tests/cases/diag/narrowing-is-null-else.diag
 file	6ef2ff4e2b216af790bdbb12442d7347f6661b5d	tests/cases/diag/narrowing-is-null-narrowed-var.diag
@@ -14676,6 +14679,7 @@ file	baa4bd3af76ad98ba9d250634ebf9cacfe90f2dc	tests/cases/diag/narrowing-lambda-
 file	c0e924a1b80227994b443184d67262eec2f31718	tests/cases/diag/narrowing-longer-path-write.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/narrowing-loop-take-checks-again.diag
 file	29ff1b4b9427273200d341199fc733677b3a7c0f	tests/cases/diag/narrowing-loop-value-unknown.diag
+file	cec56fbbd3c413f5c7470c3e8218967f6e98cfd8	tests/cases/diag/narrowing-read-after-if-continue.diag
 file	4b7e4dc5f2b107e1fd60a9f98ec41bd0270c5f00	tests/cases/diag/narrowing-ref-parameter-in-defer.diag
 file	d7a172e92346889b9596a4fdc2a93a8a7a8171b8	tests/cases/diag/narrowing-root-written-in-loop.diag
 file	c14b4f6fc3f5fed2d73f12b2a33bcf49ce85cd01	tests/cases/diag/narrowing-switch-break.diag
@@ -49142,8 +49146,10 @@ file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/narrowing-argument-order.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/narrowing-break-outer-defer.stdout
 file	7ed6ff82de6bcc2a78243fc9c54d3ef5ac14da69	tests/cases/run/narrowing-catch-switch-block-arm.stdout
 file	70eaaa9006e97bc0e5b5afe6f9d039256d73885e	tests/cases/run/narrowing-field-path.stdout
+file	eae993b04e13fbb2210758bb79cbb46ee06fb831	tests/cases/run/narrowing-inferred-argument-order.stdout
 file	4d4085ed6418c244fb978e63a59d95d5256a3358	tests/cases/run/narrowing-loop-stores-field.stdout
 file	70782befce5e44833143d6110e03a9bd75134675	tests/cases/run/narrowing-loop-stores-value.stdout
 file	ef3cff961b53777b16a6cd24dca1dfb9cbed3371	tests/cases/run/narrowing-payload-source-order.stdout

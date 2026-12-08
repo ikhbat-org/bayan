@@ -1,3 +1,10 @@
+error BYN2740: cannot infer type argument `T` of `show`
+
+  8 │         show(s.take(), by: s.length)
+    │         ^^^^
+    │
+  help: pass an argument it can be read from, or write it out: `show<T>(…)`
+
 error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
 
   8 │         show(s.take(), by: s.length)
