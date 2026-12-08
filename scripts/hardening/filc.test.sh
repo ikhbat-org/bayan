@@ -62,6 +62,7 @@ if [ "$1" = build ]; then
     : >"$7"; exit 0
 fi
 [ "$1" = test ] || exit 2
+[ "$BAYAN_EXE" = "$0" ] || { echo "BAYAN_EXE is not set: set it to the path of the bayan driver"; exit 1; }
 [ "$4" = "$FAKE_ONLY" ] || { echo "wrong filter '$4'"; exit 1; }
 echo "passed run/a"
 case "$FAKE" in
