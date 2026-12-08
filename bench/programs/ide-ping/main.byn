@@ -101,6 +101,7 @@ i32 client(ReadOnlySpan<string> args) {
         Io.stderr.write($"ide-ping: cannot start {args[k]}\n")
         return 1
     }
+    // The pipes were requested at Io.start, so the null returns here are unreachable; dropping the Child kills the server.
     let input = child.takeStdin() ?? return 1
     let taken = child.takeStdout()
     if taken is null {

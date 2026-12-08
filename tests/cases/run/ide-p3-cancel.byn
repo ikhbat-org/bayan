@@ -49,6 +49,8 @@ void ticker(until move Receiver<string> go) {
         ticks += 1
         canceled = canceled || Fiber.isCanceled()
     }
+    // Without this wait, `ticker:` prints 200 ms after it starts, whatever `main` is doing. `main`'s child start, the
+    // cancel and `probe` (an `sh` run) can take longer than that on a loaded machine, so the order could flip.
     let _ = go.receive()
     print($"ticker: {ticks} ticks, canceled {canceled}")
 }
