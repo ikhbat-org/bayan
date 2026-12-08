@@ -1885,9 +1885,9 @@ i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string 
     let text = Io.readText(Path.combine(dir, count == 1 ? "cases" : $"{phase}-{index}")) catch return exitFailure
     let next = Path.combine(dir, count == 1 ? "next-prebuild" : $"next-{phase}-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
-    // one file per generation, as in `goldenWorker`
+    // one file per phase and generation, as in `goldenWorker`: the second phase's process k must not overwrite the first's build lines
     var times = StrBuf()
-    let timings = Path.combine(dir, $"timings-prebuild-{index}-{from}")
+    let timings = Path.combine(dir, $"timings-{phase}-{index}-{from}")
     var i: i64 = 0
     var ran: i64 = 0
     for line in text.parts(by: "\n") {
@@ -4171,6 +4171,9 @@ test "a prebuild process reads its <phase>-<k>, resumes at next-<phase>-<k>, and
     goldenWrite(dir, for: "next-cases-1", as: "1\n")
     let phase = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "1", as: "4", from: "cases")
     let noShare = goldenPrebuildWorker(dir, by: exe, for: "600000", at: "2", as: "4", from: "cases")
+    // each phase writes its own timings file, so the second never overwrites the first's build lines
+    let firstTimes = Io.readText(Path.combine(dir, "timings-prebuild-1-2")) catch ""
+    let phaseTimes = Io.readText(Path.combine(dir, "timings-cases-1-1")) catch ""
     // slice 0 of 1 is the whole list, `dir`/cases, whatever slices are on disk
     goldenWrite(dir, for: "cases", as: line)
     let whole = goldenPrebuildWorker(dir, by: exe, for: "600000")
@@ -4183,6 +4186,7 @@ test "a prebuild process reads its <phase>-<k>, resumes at next-<phase>-<k>, and
     assert(first == goldenWorkerMore && next == $"{goldenWorkerBatch + 2}\n" && second == exitOk)
     assert(builds == 1 && phase == exitOk && noShare == exitFailure && whole == exitOk && missing == exitFailure)
     assert(badK == exitUsage && badN == exitUsage && badLimit == exitUsage && badPhase == exitUsage)
+    assert(firstTimes.startsWith("build\tlex/") && phaseTimes.startsWith("build\tlex/"))
 }
 
 test "the jobs script starts one prebuild process per worker in each phase and waits for all of a phase before the next phase or any worker starts" {
