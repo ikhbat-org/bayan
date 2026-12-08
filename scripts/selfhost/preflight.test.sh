@@ -78,9 +78,10 @@ printf 'filter: %s\nexit 0\n' "$F" > $W; wnone=$(pf T99 good)
 printf 'filter: golden\ntest: all passed\nexit 0\n' > $W; wfilt=$(pf T99 good)
 # a branch changing src/emitter adds the emit/ selector: run by bayan test, its part golden joins bayan in the wp1 parts
 esha=$(git rev-parse emitter); rm -f "$aux/runs.txt"; mapped=$(pf T99 emitter); mapruns=$(cat "$aux/runs.txt")
-# wp1-test.sh emitter bayan && wp1-test.sh emitter golden: the .out holds golden's run, bayan's pass is in the tree's cache
+# wp1-test.sh emitter bayan && wp1-test.sh emitter golden: the .out holds golden's run, bayan's pass is in its own record
 printf 'filter: bayan\ntest: all passed\nexit 0\n' > tmp/wp1/$esha.out; wpart=$(pf T99 emitter)
-mkdir -p tmp/wp1/cache; etree=$(git rev-parse "$esha^{tree}"); cp tmp/wp1/$esha.out "tmp/wp1/cache/$etree-$(printf bayan | shasum | cut -c1-16).out"
+# cache off (wp1-test.sh's default) writes no cache file; bayan's pass is its own record tmp/wp1/<sha>.bayan.out
+cp tmp/wp1/$esha.out tmp/wp1/$esha.bayan.out
 printf 'filter: golden\ntest: all passed\nexit 0\n' > tmp/wp1/$esha.out; wmulti=$(pf T99 emitter)
 touch "$aux/nomatch"; zero=$(pf T99 emitter); rm "$aux/nomatch"
 touch "$aux/skip"; skipped=$(pf T99 good); rm "$aux/skip"
