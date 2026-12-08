@@ -3,7 +3,9 @@
 # stay; a merged one holding ignored scratch waits for --delete-worktree-scratch while build output alone does not; a
 # detached worktree in dev goes, one with an unreadable HEAD stays; a path with spaces goes; the dry run changes nothing.
 # Kept too: a worktree a process sits in, every worktree when lsof gives nothing, one with a bisect in progress, one whose
-# git status fails; TestResults/ is scratch; a gone worktree's record is never pruned.
+# git status fails, one with a stopped sequencer run, one opened between the first snapshot and its removal, a busy one
+# whose path holds a backslash; untracked files count even under status.showUntrackedFiles=no; TestResults/ is scratch; a
+# gone worktree's record is never pruned.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -14,15 +16,24 @@ rm -rf "$r" && mkdir -p "$r" && cd "$r"
 export GIT_ALLOW_PROTECTED=1  # fixture repo: its dev branch is the subject under test
 old="2020-01-01T00:00:00"
 g() { GIT_COMMITTER_DATE="$old" GIT_AUTHOR_DATE="$old" git -c user.email=t@t -c user.name=t "$@"; }
-git init -q -b dev && git config core.hooksPath /dev/null
+busypid=; busy2pid=
+trap 'kill $busypid $busy2pid 2>/dev/null || true' EXIT
+git init -q -b dev && git config core.hooksPath /dev/null && git config status.showUntrackedFiles no
 printf 'tmp/\nbin/\nTestResults/\n' > .gitignore && git add .gitignore && g commit -q -m base
 gnow() { git -c user.email=t@t -c user.name=t "$@"; }
-for b in merged scratch build unmerged dirty locked readded spaced main busy bisect badindex testres gonewt; do g branch "$b"; done
+for b in merged scratch build unmerged dirty locked readded spaced main busy bisect badindex testres gonewt seq alate bslash; do g branch "$b"; done
 gnow branch recent
 g switch -q merged && g commit -q --allow-empty -m m && g switch -q dev && g merge -q --no-ff merged -m mm
 g switch -q unmerged && g commit -q --allow-empty -m u && g switch -q dev
-for b in merged scratch build unmerged dirty recent main busy bisect badindex testres gonewt; do g worktree add -q ".worktrees/$b" "$b"; done
+for b in merged scratch build unmerged dirty recent main busy bisect badindex testres gonewt seq alate; do g worktree add -q ".worktrees/$b" "$b"; done
+g worktree add -q '.worktrees/back\slash' bslash
 (cd .worktrees/busy && exec sleep 600) & busypid=$!
+(cd '.worktrees/back\slash' && exec sleep 600) & busy2pid=$!
+mkdir .git/worktrees/seq/sequencer
+# An lsof that sees .worktrees/alate open from its second call on: a process that arrived after the first snapshot.
+# alate sorts first among the removable worktrees, so its own removal check is that second call.
+printf '#!/usr/bin/env bash\nlsof "$@"\n[ -e "%s/late-marker" ] && printf "n%%s\\n" "%s/.worktrees/alate"\ntouch "%s/late-marker"\n' \
+  "$r" "$r" "$r" > late-lsof.sh && chmod +x late-lsof.sh
 touch .git/worktrees/bisect/BISECT_LOG
 echo garbage > .git/worktrees/badindex/index
 mkdir -p .worktrees/testres/TestResults && echo x > .worktrees/testres/TestResults/run.trx
@@ -35,7 +46,7 @@ g worktree add -q ".worktrees/with space" spaced
 g worktree add -q --detach .worktrees/nohead dev && echo garbage > .git/worktrees/nohead/HEAD
 mkdir -p .worktrees/scratch/tmp .worktrees/build/bin && echo x > .worktrees/scratch/tmp/run.log && echo x > .worktrees/build/bin/a.dll
 echo x > .worktrees/dirty/new.txt
-fail() { echo "FAIL: $1"; echo "$out"; kill "$busypid" 2>/dev/null || true; cd "$root"; exit 1; }
+fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 
 out="$(bash "$script")"
 for w in merged build detached; do grep -q "^would: git worktree remove .worktrees/$w$" <<<"$out" || fail "$w not listed"; done
@@ -55,18 +66,23 @@ grep -q "^keep:  .worktrees/bisect (git operation in progress: BISECT_LOG)$" <<<
 grep -q "^keep:  .worktrees/badindex (git status failed)$" <<<"$out" || fail "a failing git status not kept"
 grep -q "^hold:  .worktrees/testres (ignored files beyond build output: TestResults/ ;" <<<"$out" || fail "TestResults not held"
 grep -q "^skip:  .worktrees/gonewt is gone" <<<"$out" || fail "a gone worktree not listed"
-grep -q "^would remove 4, kept " <<<"$out" || fail "no would-remove count"
+grep -q "^keep:  .worktrees/seq (git operation in progress: sequencer)$" <<<"$out" || fail "a sequencer run not kept"
+grep -q "^keep:  .worktrees/back.slash (a process has it as cwd or holds a file in it)$" <<<"$out" || fail "a busy path with a backslash not kept"
+grep -q "^would: git worktree remove .worktrees/alate$" <<<"$out" || fail "alate not listed"
+grep -q "^would remove 5, kept " <<<"$out" || fail "no would-remove count"
 if grep -v "^skip:" <<<"$out" | grep -q "prune"; then fail "prune offered"; fi
-[ "$(git worktree list | wc -l | tr -d ' ')" = 19 ] || fail "dry run changed something"
+[ "$(git worktree list | wc -l | tr -d ' ')" = 22 ] || fail "dry run changed something"
 out="$(CLEANUP_LSOF=false bash "$script")"
 if grep -q "^would:" <<<"$out"; then fail "a removal offered with no open-files snapshot"; fi
 grep -q "^keep:  .worktrees/merged (open-files check gave nothing; is lsof there?)$" <<<"$out" || fail "no lsof reason"
 
-out="$(bash "$script" -e)"
+out="$(CLEANUP_LSOF="$r/late-lsof.sh" bash "$script" -e)"
+grep -q "^keep:  .worktrees/alate (a process opened it during the run)$" <<<"$out" || fail "alate not kept at removal"
+[ -d .worktrees/alate ] || fail "alate removed"
 for w in merged build detached "with space"; do [ ! -d ".worktrees/$w" ] || fail "$w not removed"; done
-for w in busy bisect badindex testres; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
+for w in busy bisect badindex testres seq 'back\slash'; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
 git worktree list --porcelain | grep -q "/.worktrees/gonewt$" || fail "a gone worktree's record was pruned"
-kill "$busypid" 2>/dev/null || true
+kill $busypid $busy2pid 2>/dev/null || true
 ! git rev-parse -q --verify spaced >/dev/null || fail "the branch of the path with spaces not deleted"
 for w in scratch unmerged dirty recent; do [ -d ".worktrees/$w" ] || fail "$w removed"; done
 ! git rev-parse -q --verify merged >/dev/null && git rev-parse -q --verify unmerged >/dev/null || fail "branch handling wrong"
