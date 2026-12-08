@@ -446,10 +446,10 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   `src/emitter/cprint/expr.byn` — covers: R10, R11 — done when: the answered shape of the `Io.stdin`, `ChildReader`
   and `Child` chunk reads binds and lowers; T122 passes — after: T116
   (`ChildReader` and `Child` done in w3b; `Io.stdin` done, Q1326 (a))
-- [x] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
+- [ ] T122 Chunk-read cases — files: `tests/cases/run/stdin-read-message.{byn,stdin,stdout}` (new),
   `tests/cases/run/child-combined-read.{byn,stdout}` (new) — covers: R10, R11 — done when: a stdin that sends one
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
-  (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a))
+  (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a); gap: `run/stdin-read-message` feeds a file, so it does not show a read that returns while stdin stays open. `src/driver/stdin-message.test.byn` does (a parent holds the child's pipe open) but is pending on Windows (child pipes, T123) and was written on Windows, so it has not run or been break-tested: run it on wp1/Linux, break it with a read that waits for end of input, then tick T122)
 
 ## Windows children (plan T13)
 - [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
