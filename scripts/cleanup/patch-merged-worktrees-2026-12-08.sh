@@ -89,18 +89,22 @@ wt_of() {
     function out() { if (w != "" && hit) print w "\t" l; w = ""; hit = 0; l = 0 }
     /^worktree /{out(); w = substr($0, 10)} $0 == "branch " b {hit = 1} /^locked/{l = 1} END{out()}'
 }
-# busy_in BRANCH: the worktree path where BRANCH is being rebased or bisected (head-name of rebase-merge or rebase-apply, BISECT_START).
+# busy_in BRANCH: the worktree path where BRANCH is being rebased or bisected (head-name of rebase-merge or rebase-apply,
+# BISECT_START), read from every gitdir under the common dir, so a worktree whose directory is gone (prunable) counts too.
+# Prints a reason, so the branch is kept, when the common dir cannot be read.
 busy_in() {
-  local w gd f h
-  while IFS= read -r w; do
-    gd=$(git -C "$w" rev-parse --git-dir 2>/dev/null) || continue
-    case "$gd" in /*) ;; *) gd="$w/$gd" ;; esac
+  local cd d f h
+  cd=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { printf '(git common dir unreadable)'; return; }
+  for d in "$cd" "$cd"/worktrees/*; do
+    [ -d "$d" ] || continue
     for f in rebase-merge/head-name rebase-apply/head-name BISECT_START; do
-      [ -f "$gd/$f" ] || continue
-      h=$(head -n 1 "$gd/$f")
-      if [ "${h#refs/heads/}" = "$1" ]; then printf '%s' "$w"; return; fi
+      [ -f "$d/$f" ] || continue
+      h=$(head -n 1 "$d/$f")
+      [ "${h#refs/heads/}" = "$1" ] || continue
+      if [ "$d" = "$cd" ]; then dirname "$cd"; else dirname "$(head -n 1 "$d/gitdir" 2>/dev/null || echo "$d/.git")"; fi
+      return
     done
-  done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+  done
 }
 # unique UPSTREAM BRANCH: count of '+' commits; exits the script if git cherry fails.
 unique() {
