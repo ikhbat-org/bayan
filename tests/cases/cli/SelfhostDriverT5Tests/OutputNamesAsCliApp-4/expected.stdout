@@ -3,4 +3,4 @@
   emit       masked
   compile    masked
   arithmetic
-◆ built arithmetic (safe, macos-arm64) in masked
+◆ built arithmetic (safe, linux-x64) in masked

@@ -933,7 +933,7 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
 warning BYN2248: `v19` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-1-debug/main.byn:1110:14
 
-  1109 │     v19 = fresh(4)
+  1108 │     v19 = fresh(2)
        │     -------------- holds a value from here
        │
   1110 │     print($"{v19 is null}")
@@ -945,7 +945,7 @@ warning BYN2248: `v19` always holds a value here, so `is null` is always false
 warning BYN2248: `v19` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-1-debug/main.byn:1111:14
 
-  1109 │     v19 = fresh(4)
+  1108 │     v19 = fresh(2)
        │     -------------- holds a value from here
        │
   1111 │     print($"{v19 is null}")

@@ -26,9 +26,9 @@
 30 ((bynt_opt_span_u8){true, ((bynt_span_u8){l4_input.v, 2})})
 31 ((bynt_span_u8){l4_input.v, 2})
 32 ((bynt_opt_map_str_opt_str){true, l5_env})
-34 ((bynt_span_str){l29_plain.v, 2})
+34 ((bynt_span_str){l31_plain.v, 2})
 35 ((bynt_opt_str){true, BYN_STR("sub", 3)})
-37 ((bynt_span_str){l29_plain.v, 2})
+37 ((bynt_span_str){l31_plain.v, 2})
 38 ((bynt_opt_str){true, BYN_STR("sub", 3)})
 39 ((bynt_opt_map_str_opt_str){true, l5_env})
 count 40
