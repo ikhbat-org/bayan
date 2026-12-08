@@ -490,11 +490,13 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T131 Bound blocks — files: `src/driver/bounds.byn`, `tests/cases/run/child-stream.{byn,args,stdout}` (new) —
   covers: R14 — done when: `bound: ` blocks for 10,000 spawns under `limit: 8` and a child streaming 100 MB through
   `readLine` and `read(to:)` (shape (c), was `read(max:)`), measured with `scripts/release/peak-rss.sh` — after: T122
-- [ ] T132 Memory gate — files: `scripts/release/memory-gate.sh`, `scripts/release/memory-gate.test.sh` — covers: R14
-  — done when: the gate runs T131's blocks and its test covers them — after: T131
-- [ ] T133 Catalog rows and measurements — files: `docs/memory-leaks.md` — covers: R14 — done when: rows for fiber
+- [x] T132 Memory gate — files: `scripts/release/memory-gate.sh`, `scripts/release/memory-gate.test.sh` — covers: R14
+  — done when: the gate runs T131's blocks and its test covers them (the gate runs `bound: ` with `-v` and fails on
+  Linux and macOS unless T131's and T165's four blocks are each listed as passed) — after: T131
+- [x] T133 Catalog rows and measurements — files: `docs/memory-leaks.md` — covers: R14 — done when: rows for fiber
   stacks, child arenas and child pipes; bounds from T131's numbers; the stack cache (Decision 1), chunk default and
-  docs line size (Decision 4) confirmed or changed — after: T132
+  docs line size (Decision 4) confirmed or changed — after: T132 (2026-12-08, Linux x86-64: all three confirmed; the
+  numbers are in the catalog rows; open points are questions BND-1–BND-3 of `docs/handoffs/2026-12-08-ccc-027-bounds.md`)
 
 ## IDE rows (plan T18)
 - [ ] T134 P1 ping during a child — files: `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}` (new, named here) —
