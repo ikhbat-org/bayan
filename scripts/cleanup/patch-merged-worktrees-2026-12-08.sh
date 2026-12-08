@@ -42,7 +42,7 @@ save_dirty() {
   local n p ix
   n=$(basename "$1"); p="$save/$n.patch"; ix="$save/.$n.index"
   [ ! -e "$p" ] || { printf 'save:  %s exists\n' "$p" >&2; return 1; }
-  local st; st=$(git -C "$1" status --porcelain) || return 1
+  local st; st=$(git -C "$1" status --porcelain --untracked-files=normal) || return 1
   # staged content that differs again in the working tree would be lost: the patch holds the working tree only.
   if printf '%s\n' "$st" | grep -qE '^[MADRCTU][^ ]'; then
     printf 'save:  %s has staged changes that differ from its working tree\n' "$1" >&2; return 1
@@ -89,6 +89,23 @@ wt_of() {
     function out() { if (w != "" && hit) print w "\t" l; w = ""; hit = 0; l = 0 }
     /^worktree /{out(); w = substr($0, 10)} $0 == "branch " b {hit = 1} /^locked/{l = 1} END{out()}'
 }
+# busy_in BRANCH: the worktree path where BRANCH is being rebased or bisected (head-name of rebase-merge or rebase-apply,
+# BISECT_START), read from every gitdir under the common dir, so a worktree whose directory is gone (prunable) counts too.
+# Prints a reason, so the branch is kept, when the common dir cannot be read.
+busy_in() {
+  local cd d f h
+  cd=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { printf '(git common dir unreadable)'; return; }
+  for d in "$cd" "$cd"/worktrees/*; do
+    [ -d "$d" ] || continue
+    for f in rebase-merge/head-name rebase-apply/head-name BISECT_START; do
+      [ -f "$d/$f" ] || continue
+      h=$(head -n 1 "$d/$f")
+      [ "${h#refs/heads/}" = "$1" ] || continue
+      if [ "$d" = "$cd" ]; then dirname "$cd"; else dirname "$(head -n 1 "$d/gitdir" 2>/dev/null || echo "$d/.git")"; fi
+      return
+    done
+  done
+}
 # unique UPSTREAM BRANCH: count of '+' commits; exits the script if git cherry fails.
 unique() {
   local o; o=$(git cherry "$1" "$2") || { printf 'refuse: git cherry %s %s failed.\n' "$1" "$2" >&2; exit 1; }
@@ -117,13 +134,15 @@ for br in "${branches[@]}"; do
     a=$(unique dev "$br"); b=$(unique feat/027-effects "$br")
     if [ "$a" -ne 0 ] && [ "$b" -ne 0 ]; then keep "$br" "$a patches not in dev, $b not in feat/027-effects"; continue; fi
   fi
+  busy=$(busy_in "$br")
+  if [ -n "$busy" ]; then keep "$br" "being rebased or bisected in $busy"; continue; fi
   line=$(wt_of "$br"); wt=${line%$'\t'*}; locked=${line##*$'\t'}
   moved=$(newest "$br" "$wt" 2>/dev/null || true)
   case "$moved" in ''|*[!0-9]*) keep "$br" "when it last moved is unreadable"; continue ;; esac
   if [ "$moved" -gt "$recent" ]; then keep "$br" "moved in the last 24h"; continue; fi
   if [ -n "$wt" ]; then
     [ "$locked" = 1 ] && { keep "$wt" "locked"; continue; }
-    st=$(git -C "$wt" status --porcelain) || { keep "$wt" "git status failed"; continue; }
+    st=$(git -C "$wt" status --porcelain --untracked-files=normal) || { keep "$wt" "git status failed"; continue; }
     if [ -n "$st" ]; then [ -n "$save" ] || { keep "$wt" "modified or untracked files"; continue; }; dirty=1; fi
     # git worktree remove stops at an unwritable dir halfway through, leaving a half-deleted unregistered checkout.
     ro=$(find "$wt" -path "$wt/.git" -prune -o -type d ! -perm -u+rwx -print -quit 2>/dev/null) || ro="${ro:-(find failed)}"
@@ -131,7 +150,7 @@ for br in "${branches[@]}"; do
     if [ -n "$(find "$wt" -path "$wt/.git" -prune -o -type f -mmin -1440 -print -quit 2>/dev/null)" ]; then
       keep "$wt" "files changed in the last 24h"; continue
     fi
-    other=$(git -C "$wt" status --porcelain --ignored | sed -n 's/^!! //p' \
+    other=$(git -C "$wt" status --porcelain --untracked-files=normal --ignored | sed -n 's/^!! //p' \
       | grep -Ev '(^|/)(bin|obj|\.cache|dist|zig-cache|\.zig-cache)/$|(^|/)\.DS_Store$|\.o$|^\.claude/scheduled_tasks\.lock$' || true)
     if [ -n "$other" ] && [ "$scratch" -eq 0 ]; then
       printf 'hold:  %s (ignored files: %s; needs --delete-worktree-scratch)\n' "$wt" "$(printf '%s\n' "$other" | head -3 | tr '\n' ' ')"
