@@ -1,0 +1,33 @@
+// Spec 030: overloaded free generators, and a free generator and a `static` one of the same name, get their own state
+// structs.
+Seq<i32> range(i32 n) {
+    yield n
+}
+
+Seq<i32> range(i32 a, until i32 b) {
+    yield a
+    yield b
+}
+
+Seq<i64> items() {
+    yield 5
+}
+
+struct Box {
+    static Seq<i32> items() {
+        yield 4
+    }
+}
+
+for x in range(1) {
+    print($"{x}")
+}
+for x in range(2, until: 3) {
+    print($"{x}")
+}
+for x in items() {
+    print($"{x}")
+}
+for x in Box.items() {
+    print($"{x}")
+}
