@@ -588,9 +588,12 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   cases passes the caller's buffer to `byn_io_stdin_read`/`byn_child_read_into`/`byn_child_pipe_read_into`, which
   `read(2)` into it; an LD_PRELOAD malloc/calloc/realloc count gives 4 calls for 1 MB and 100 MB of stdin, 25 for 1 MB
   and 100 MB through both child reads)
-- [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
-  done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
-  removed — after: T162
+- [x] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`),
+  `tests/cases/diag/chunk-untrusted-borrow.{byn,diag}` (new) — covers: R11 — done when: an
+  `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; `diag/chunk-untrusted-borrow` (a chunk in a struct
+  field, BYN3001, and in a union payload, BYN2708) fails with the `.untrusted` arm removed. T164's cases do not go
+  through `isBorrow` (the lend and the channel item check, w3b review round 1 MEDIUM 3) and pass without it — after:
+  T162
 - [x] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
   `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
   outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
