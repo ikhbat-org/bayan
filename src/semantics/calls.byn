@@ -1023,14 +1023,17 @@ FuncId t20Instantiate(
     var positional: i64 = 0
     var sawNamed = false
     var targets = List<LocalId>()
-    var hasRest = false
+    // A `rest` tail takes every positional argument from its place on, as `t21BindArgumentList` binds it.
+    var rest: i64 = -1
     for x in fps {
-        if (t20Param(c, for: x).syntax is { } s) && s.isRest {
-            hasRest = true
+        if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
+            rest = c.locals[x].ordinal
         }
     }
+    var collected = List<bool>()
     for arg in call.args {
         var p: LocalId = -1
+        collected.append(arg.name is null && rest != -1 && positional >= rest)
         if (arg.name is { } n) {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
@@ -1046,28 +1049,29 @@ FuncId t20Instantiate(
         targets.append(p)
     }
     // The last argument bound here for inference: the arguments before it whose parameter is not generic are bound first,
-    // once, in source order (spec §7.2), unless a `rest` tail or a builtin's flags decide how they bind.
+    // once, in source order (spec §7.2), unless the `rest` tail collects them or a builtin's flags decide how they bind.
     var last: i64 = -1
     for ai in 0..call.args.length {
         if t20Infers(ref b, through: ref c, for: call.args[ai], by: targets[ai]) {
             last = ai
         }
     }
-    if hasRest || c.functions[fn].builtin != .none {
+    if c.functions[fn].builtin != .none {
         last = -1
     }
-    // A lambda or `it` argument binds later, at its place: a narrowing it ends makes an argument after it read here stale.
+    // An argument not bound here binds later, at its place: a narrowing it ends makes an argument after it read here stale.
     var skipped = false
     var ai: i64 = -1
     for arg in call.args {
         ai += 1
         let p = targets[ai]
-        if ai < last && p != -1 && !occurs(ref c, by: c.locals[p].type) && !b.preboundArgs.contains(arg.span.start) {
+        if ai < last && p != -1 && !collected[ai] && !occurs(ref c, by: c.locals[p].type)
+                && !b.preboundArgs.contains(arg.span.start) {
             b.preboundArgs[arg.span.start] = t20BindArgument(ref b, through: ref c, for: arg, by: p, as: name)
             continue
         }
         if !t20Infers(ref b, through: ref c, for: arg, by: p) {
-            if p != -1 && occurs(ref c, by: c.locals[p].type) && !b.prebound.contains(arg.span.start) {
+            if !b.prebound.contains(arg.span.start) && !b.preboundArgs.contains(arg.span.start) {
                 skipped = true
             }
             continue
@@ -1083,6 +1087,16 @@ FuncId t20Instantiate(
             to: pt,
         ) : bindExpr(ref b, through: ref c, for: in arg.value)
         b.prebound[arg.span.start] = value
+        // A `ref` or `out` argument ends its narrowing here, before the arguments after it read the path (spec §7.2).
+        if c.locals[p].modifier is .refKeyword or .outKeyword {
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: value,
+                at: arg.span,
+                by: c.locals[p].modifier == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+            )
+        }
         if skipped {
             b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
         } else {
@@ -1467,6 +1481,26 @@ List<BExpr> t21BindArgumentList(
     for ai in 0..args.length {
         let argSpan = args[ai].span
         var p: LocalId = -1
+        // The tail binds before a named argument after it, in source order, unless a positional argument after that joins it:
+        // a narrowing it ends is ended there (spec §7.2).
+        var joined = false
+        for x in ai..args.length {
+            if args[x].name is null {
+                joined = true
+            }
+        }
+        if args[ai].name is not null && tail.length > 0 && !joined && !given[c.locals[rest].ordinal] {
+            result[c.locals[rest].ordinal] = t20BindRestTail(
+                ref b,
+                through: ref c,
+                for: in args,
+                at: span,
+                by: rest,
+                from: tail,
+                to: syntax,
+            )
+            given[c.locals[rest].ordinal] = true
+        }
         if args[ai].name is null && rest != -1 && positional >= c.locals[rest].ordinal {
             tail.append(ai)
             continue
