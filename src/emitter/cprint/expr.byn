@@ -525,7 +525,7 @@ public string call(
         // Q1326 (a): one chunk into the caller's buffer, as `ChildReader.read`: the chunk is the buffer's first `got` bytes, null at
         // the end. A cancel returns 0 and `null` (the cancel point after the call unwinds); a buffer of no bytes traps at the call.
         case .ioStdinRead:
-            cc.runsFibers = true
+            cc.readsStdinChunk = true
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(

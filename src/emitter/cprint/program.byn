@@ -260,7 +260,7 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             let span = c.tests[program.tests[i]].span
             sites.append($"        case {i}: byn_sched_site(f, {t95Site(ref cc, from: ref c, for: fn, as: title, at: span)}); break;\n")
         }
-        if cc.runsFibers {
+        if cc.runsFibers || cc.readsStdinChunk {
             // Spec 027 R12, R12b (T98): a program that suspends runs each test as the one fiber of `Io.Simulated`.
             let errType = errorCType(ref cc, from: ref c)
             testFiber.append($"static int bynh_test_index;\nstatic {errType} bynh_test_err;\n\n")
