@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1083
+cases	diag	1086
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	452
+cases	run	453
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14435,9 +14435,11 @@ file	9ee244e4ced46e8ec6652aa22f5165685f0df771	tests/cases/diag/function-typed-pa
 file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-call.diag
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
+file	49039611942497464049ab472839a7f1671fd398	tests/cases/diag/generator-array-spilled-part.diag
 file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
 file	1147a3ec56440ff5eef3e55ace9fa2f1d22c9ec7	tests/cases/diag/generator-borrow-local.diag
 file	ffd326130ec8bf09d63d5ddd586426b8b1c76a78	tests/cases/diag/generator-borrow-pattern.diag
+file	cb7dc4e3a9106d20a5588540eb02a2d856b17164	tests/cases/diag/generator-borrowing-droppable-part.diag
 file	5727c7037c6487f18d37135f9195d4bb17372214	tests/cases/diag/generator-borrowing-parameter.diag
 file	3580b711a5a1e62422146fb1d128a363e67f39c0	tests/cases/diag/generator-capturing-lambda.diag
 file	41bb424195309cab07474435c1e2f10907c44676	tests/cases/diag/generator-catch-block.diag
@@ -14453,6 +14455,7 @@ file	6a56a0cce5a7f598374da041343f1b0ea252d55a	tests/cases/diag/generator-droppab
 file	2e41a312303f9dc8492aaa2cdd81bcc8fbd15ec2	tests/cases/diag/generator-effectful-enumerator.diag
 file	8b2aba6e39685885cf8516deb9286cd3524a00ad	tests/cases/diag/generator-effects-pure-caller.diag
 file	9daa641c3d12383a94ad9de515eb0905e68604eb	tests/cases/diag/generator-effects-undeclared.diag
+file	31d12765f03dcf3422d609f766daf88512e94abd	tests/cases/diag/generator-enumerator-spilled-part.diag
 file	e9497a953f60d9d1dac3c0f529429e067dc8bf3d	tests/cases/diag/generator-fail.diag
 file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-clause.diag
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
@@ -27353,7 +27356,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	fcc311b13f154d54ac37b9810ca72ecd0ff1d3bc	tests/cases/emit/run-c.sha256
+file	3be4727e0968ed981ce55185eaa611d9f32167ac	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48951,6 +48954,7 @@ file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-rec
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
 file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
 file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout
+file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/generator-catch-block-local.stdout
 file	e1f5a0fee77cd9228ddfb8e1ff773cd9e93252c8	tests/cases/run/generator-console.stdout
 file	2d6976f9b54866fa6afeb9080bfd843098f107bb	tests/cases/run/generator-do-while.stdout
 file	59b4ed174bde362a337b1e98e4bc8170cd3dfd89	tests/cases/run/generator-early-return.stdout
