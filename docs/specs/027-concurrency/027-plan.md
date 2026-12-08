@@ -84,8 +84,7 @@ i32 streamLog(ref Sender<Untrusted<string>> lines) uses process, suspend, alloc 
    `close(move this)`. `child.wait(move this)` returns the exit code. `readAll()` and `readAllBytes()` keep their
    names and their blocking behavior. Rejected: `Io.spawn` for the child, which
    reuses the fiber keyword for a different thing; and spec 023 R14's `read(into:)` spelling, which would rename the
-   shipped `Io.stdin.read(to:)` (§15.1). The new reads differ from it by particle (`max:` against `to:`), which
-   overloads already allow. The chunk reads fill a caller's buffer (Needs decision 2, answered (c), Q1326).
+   shipped `Io.stdin.read(to:)` (§15.1). Q1326 kept the particle: the child chunk reads are `read(to:)` too, and `Io.stdin.read(to:)` is the same suspending read. The chunk reads fill a caller's buffer (Needs decision 2, answered (c), Q1326).
 4. **Kill-wait and per-line cap defaults.** Chosen: dropping a running `Child` sends `SIGKILL` to its process group
    (POSIX) or calls `TerminateJobObject` (Windows), then parks the dropping fiber for at most 1 s while the event loop
    waits for the exit; past that it writes one line to stderr naming the pid and continues, and the event loop reaps
@@ -570,7 +569,7 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
    in `context.allocator` and children holding one run without an arena; (c) a cell never freed.
 2. **Shape of the chunk reads** (finding 9). R11 names "the `read(into:)` shape spec 023 R14 accepted"
    (`docs/specs/027-concurrency/027-spec.md:144`, `docs/specs/023-spec-catch-up/023-spec.md:43`): a read into a
-   buffer the caller owns, as the shipped `Io.stdin.read(to:)` is (`src/semantics/builtins.byn:363`). Decision 3's
+   buffer the caller owns, as `Io.stdin.read(to:)` now is (Q1326, `src/semantics/builtins.byn`). Decision 3's
    `read(max:) -> Untrusted<List<u8>>?` allocates every chunk instead, and the owner's 2026-11-27 answer asks for
    `Untrusted<…>` results, which a filled caller buffer does not carry.
    - (a) Caller-buffered suspending reads, `readSome(into: Span<u8>) -> i64` on `Io.stdin`, `ChildReader` and
