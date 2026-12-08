@@ -73,6 +73,7 @@ BStmt bindBlock(ref Binder b, through ref Ctx c, for in parser.BlockStmt block) 
     for i in 0..block.statements.length {
         statements.append(bindStatement(ref b, through: ref c, for: in block.statements[i]))
     }
+    endDeferred(ref b, through: ref c)
     popScope(ref b)
     return recordNodeSyntax(
         ref c,
@@ -90,6 +91,7 @@ BStmt bindBody(ref Binder b, through ref Ctx c, for in parser.Stmt body) {
         default:
             pushScope(ref b)
             let s = bindStatement(ref b, through: ref c, for: in body)
+            endDeferred(ref b, through: ref c)
             popScope(ref b)
             return s
     }
@@ -339,10 +341,13 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             var paths = List<List<NonNullPath>>()
             var notTaken = livePaths(in b, for: -1)
             nonNullCollect(in c, for: cond, when: false, at: scope, to: ref notTaken)
+            let start = branchStart(in b)
+            var after = branchStart(in b)
             let sThen = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: true)
             let thenBranch = bindBody(ref b, through: ref c, for: in i.value.then)
             paths.append(livePaths(in b, for: sThen.body))
             branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
+            branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
             let _ = b.thenOf.removeLast()
             var elseBranch: BStmt = -1
             switch i.value.elseKeyword {
@@ -354,7 +359,9 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     elseBranch = bindBody(ref b, through: ref c, for: in i.value.elseKeyword)
                     paths.append(livePaths(in b, for: sElse.body))
                     branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
+                    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
             }
+            branchesJoined(ref b, from: in after)
             let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {
                 span: i.value.span,
                 condition: cond,
@@ -508,6 +515,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let saved = b.stateFacts.copy()
             forgetChangingStates(ref b, through: ref c)
             let held = holdChangingNarrowings(ref b, through: ref c)
+            let logged = b.pathEnds.length
             var bound: BStmt = -1
             b.deferGuard = d.value.body is .guardedStmt(_)
             if d.value.kind == .always {
@@ -534,6 +542,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             for i in held {
                 b.nonNullPaths[i].ended = false
             }
+            // What the body ended while those narrowings were held ends them here too.
+            let replayed = b.pathEnds.length
+            for k in logged..replayed {
+                let fields = b.pathEnds[k].fields.copy()
+                let end = b.pathEnds[k].end
+                let what = b.pathEnds[k].endedBy
+                endPath(ref b, for: b.pathEnds[k].local, by: in fields, at: end, as: what, longer: !b.pathEnds[k].ended)
+            }
             // The body runs when the scope exits, not here, so a path it empties stays narrowed to the end of this
             // scope; a use after the scope, or after a `break` out of it, would read it absent. Ending it here is the
             // simple, conservative rule.
@@ -548,6 +564,18 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                         break
                     }
                 }
+            }
+            // A narrowing that starts after the `defer`, in its scope, still holds when the body runs at scope exit.
+            let scope = t16ScopeId(ref b)
+            for end in ends {
+                b.deferEnds.append(LoopEnd {
+                    path: end.path.copy(),
+                    span: end.span,
+                    kind: end.kind,
+                    what: end.what,
+                    method: end.method,
+                    scope: scope,
+                })
             }
             return bound
         case .contextStmt(let cntx):
@@ -886,12 +914,23 @@ void endNarrowing(ref Binder b, through ref Ctx c, for BExpr e, at TextSpan span
     endPath(ref b, for: root, by: in prefix, at: span, as: what)
 }
 
-/// `endNarrowing` of the path `root` then `prefix`.
-void endPath(ref Binder b, for LocalId root, by in List<FieldId> prefix, at TextSpan span, as string what) {
+/// `endNarrowing` of the path `root` then `prefix`; with `longer`, only of the paths longer than it.
+void endPath(
+    ref Binder b,
+    for LocalId root,
+    by in List<FieldId> prefix,
+    at TextSpan span,
+    as string what,
+    bool longer = false
+) {
+    b.pathEnds.append(
+        NonNullPath { scope: -1, local: root, fields: prefix.copy(), ended: !longer, end: span, endedBy: what },
+    )
     for i in 0..b.nonNullPaths.length {
         continue if b.nonNullPaths[i].local != root
             || b.nonNullPaths[i].ended
             || b.nonNullPaths[i].fields.length < prefix.length
+            || (longer && b.nonNullPaths[i].fields.length == prefix.length)
         var same = true
         for k in 0..prefix.length {
             if b.nonNullPaths[i].fields[k] != prefix[k] {
@@ -905,20 +944,53 @@ void endPath(ref Binder b, for LocalId root, by in List<FieldId> prefix, at Text
     }
 }
 
+/// The current scope's `defer` bodies run as it closes: what they end ends each narrowing that holds (spec §7.2).
+void endDeferred(ref Binder b, through ref Ctx c) {
+    let scope = t16ScopeId(ref b)
+    for i in 0..b.nonNullPaths.length {
+        for k in 0..b.deferEnds.length {
+            continue if b.nonNullPaths[i].ended || b.deferEnds[k].scope != scope
+            if loopEnds(ref c, by: in b.deferEnds[k], for: in b.nonNullPaths[i]) {
+                var what = b.deferEnds[k].what
+                if b.deferEnds[k].kind == 2 {
+                    what = loopEndCall(ref c, by: in b.deferEnds[k], for: in b.nonNullPaths[i])
+                }
+                b.nonNullPaths[i].ended = true
+                b.nonNullPaths[i].end = b.deferEnds[k].span
+                b.nonNullPaths[i].endedBy = what
+            }
+        }
+    }
+    var k = b.deferEnds.length - 1
+    while k >= 0 {
+        if b.deferEnds[k].scope == scope {
+            b.deferEnds.remove(at: k)
+        }
+        k -= 1
+    }
+}
+
 /// An assignment, `++` or `--` ends the narrowing of the path it writes (spec §7.2); returns `s`. One that stores a `T`
 /// (`= value` of the non-optional type, `??=`) then narrows the path from here on.
 BStmt endAssigned(ref Binder b, through ref Ctx c, for BStmt s) {
     return s if boundKind(s) != .assign
     let i = boundIndex(s)
-    // `op=`, `++` and `--` write a `T` into a narrowed `T` path, so they keep its narrowing.
-    if c.bAssigns[i].op is null {
-        endNarrowing(ref b, through: ref c, for: c.bAssigns[i].target, at: c.bAssigns[i].span, by: "assigned here")
-    }
     let value = c.bAssigns[i].value
     let present = c.bAssigns[i].op == .coalesce
         || (c.bAssigns[i].op is null
             && boundKind(value) == .conversion
             && c.bConversions[boundIndex(value)].kind == .toOptional)
+    // `op=`, `++` and `--` write a `T` into a narrowed `T` path, so they keep its narrowing.
+    if c.bAssigns[i].op is null && present {
+        // `= value` of a `T` keeps the narrowing of the path itself, so a loop's back edge and a `defer` still hold it.
+        var prefix = List<FieldId>()
+        let root = pathOf(in c, for: c.bAssigns[i].target, to: ref prefix)
+        if root != -1 {
+            endPath(ref b, for: root, by: in prefix, at: c.bAssigns[i].span, as: "assigned here", longer: true)
+        }
+    } else if c.bAssigns[i].op is null {
+        endNarrowing(ref b, through: ref c, for: c.bAssigns[i].target, at: c.bAssigns[i].span, by: "assigned here")
+    }
     if !present && c.bAssigns[i].op is null && kindOf(exprType(in c, for: c.bAssigns[i].target)) == .optional {
         markEmptied(ref c, for: c.bAssigns[i].target)
     }
@@ -1091,14 +1163,15 @@ void helpAlwaysHolds(ref Ctx c) {
 
 /// A statement in a loop that may end a narrowing (spec §7.2): the path it writes, as names (`guest`, `plusOne`), where,
 /// and what it does. `kind` 0 ends the path and every longer one (an assignment, `ref`, `out`), 1 only the longer ones
-/// (`move`), 2 is a call of `method` on the path, which ends it when that is `take` on a `T?` or takes `ref this` or
-/// `move this`.
-struct LoopEnd {
+/// (`move`, storing a `T`), 2 is a call of `method` on the path, which ends it when that is `take` on a `T?` or takes
+/// `ref this` or `move this`. `scope` is the scope of a `defer` that holds it.
+public struct LoopEnd {
     List<string> path
     TextSpan     span
     i64          kind
     string       what   = ""
     string       method = ""
+    i64          scope  = -1
 }
 
 /// The names of the path `e` spells (`guest.plusOne`), appended to `path`; false when `e` is not a path.
@@ -1126,6 +1199,55 @@ void addLoopEnd(in Binder b, through in Ctx c, for in parser.Expr e, at TextSpan
     }
 }
 
+/// Whether the unbound `e` is a `T`, not a `T?`: a literal other than `null`, a string with holes, a struct or collection
+/// literal, or a path (`declaredType`) whose declared type is not optional. A call is not one: a local declared in the loop
+/// before it may hide the function, and the loop's locals are not bound yet.
+bool storesValue(in Binder b, through in Ctx c, for in parser.Expr e) {
+    switch e {
+        case .literalExpr(let l):
+            return l.value.kind != .nullKeyword
+        case .interpolatedExpr(_) or .structLiteralExpr(_) or .collectionExpr(_):
+            return true
+        case .parenExpr(let p):
+            return storesValue(in b, through: in c, for: in p.value.inner)
+        case .nameExpr(_) or .memberExpr(_):
+            let t = declaredType(in b, through: in c, for: in e)
+            return t != -1 && kindOf(t) != .optional
+        default:
+            return false
+    }
+}
+
+/// The declared type of the unbound path `e`: a local declared outside the loop, then fields of structs that are not
+/// generic; -1 for anything else.
+Type declaredType(in Binder b, through in Ctx c, for in parser.Expr e) {
+    switch e {
+        case .parenExpr(let p):
+            return declaredType(in b, through: in c, for: in p.value.inner)
+        case .nameExpr(let n):
+            let name = t15Text(in c, from: b.file, at: n.value.name)
+            var i = b.scopes.length - 1
+            while i >= 0 {
+                return c.locals[b.scopes[i][name]].type if b.scopes[i].contains(name)
+                i -= 1
+            }
+            return -1
+        case .memberExpr(let m):
+            return -1 if m.value.nullConditional
+            let t = declaredType(in b, through: in c, for: in m.value.target)
+            return -1 if t == -1 || kindOf(t) != .structType
+            let s = StructId(typeIndex(t))
+            return -1 if c.structs[s].template != -1 || c.structs[s].typeParams.length > 0
+            let name = t15Text(in c, from: b.file, at: m.value.member)
+            for f in c.structs[s].fields {
+                return c.fields[f].type if c.fields[f].name == name
+            }
+            return -1
+        default:
+            return -1
+    }
+}
+
 /// The statements in `s` that may end a narrowing, in source order, nested loops and lambdas included.
 void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref List<LoopEnd> ends) {
     switch s {
@@ -1140,8 +1262,10 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
         case .assignStmt(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
             scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            // Storing a `T` ends only the longer paths (spec §7.2); only a value seen to be one here, before it is bound.
             if x.value.op == .assign {
-                addLoopEnd(in b, through: in c, for: in x.value.target, at: x.value.span, as: 0, by: "assigned here", to: ref ends)
+                let kind = storesValue(in b, through: in c, for: in x.value.value) ? 1 : 0
+                addLoopEnd(in b, through: in c, for: in x.value.target, at: x.value.span, as: kind, by: "assigned here", to: ref ends)
             }
         case .incDecStmt(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
@@ -1491,19 +1615,67 @@ List<NonNullPath> livePaths(in Binder b, for i64 body) {
     return live
 }
 
-/// A copy of `paths`, each path's fields copied.
+/// Each narrowing's `ended`, `end`, `endedBy` and `atLoop` now, for mutually exclusive branches to start from: what one
+/// branch ends does not end it in another (spec §7.2).
+List<NonNullPath> branchStart(in Binder b) {
+    var start = List<NonNullPath>()
+    for p in b.nonNullPaths {
+        start.append(NonNullPath {
+            scope: p.scope,
+            local: p.local,
+            fields: List<FieldId>(),
+            ended: p.ended,
+            end: p.end,
+            endedBy: p.endedBy,
+            atLoop: p.atLoop,
+        })
+    }
+    return start
+}
+
+/// After one branch from `start`: unless it always exits, what it ended stays ended after the branches, in `after`; the
+/// narrowings go back to `start` for the next branch.
+void branchDone(ref Binder b, from in List<NonNullPath> start, to ref List<NonNullPath> after, bool exits) {
+    for i in 0..start.length {
+        continue if i >= b.nonNullPaths.length
+        if !exits && i < after.length && b.nonNullPaths[i].ended && !after[i].ended {
+            after[i].ended = true
+            after[i].end = b.nonNullPaths[i].end
+            after[i].endedBy = b.nonNullPaths[i].endedBy
+            after[i].atLoop = b.nonNullPaths[i].atLoop
+        }
+        b.nonNullPaths[i].ended = start[i].ended
+        b.nonNullPaths[i].end = start[i].end
+        b.nonNullPaths[i].endedBy = start[i].endedBy
+        b.nonNullPaths[i].atLoop = start[i].atLoop
+    }
+}
+
+/// After the last branch: each narrowing is ended as `after` says.
+void branchesJoined(ref Binder b, from in List<NonNullPath> after) {
+    for i in 0..after.length {
+        continue if i >= b.nonNullPaths.length
+        b.nonNullPaths[i].ended = after[i].ended
+        b.nonNullPaths[i].end = after[i].end
+        b.nonNullPaths[i].endedBy = after[i].endedBy
+        b.nonNullPaths[i].atLoop = after[i].atLoop
+    }
+}
+
+/// A copy of the paths in `paths` that have not ended, each path's fields copied.
 List<NonNullPath> copyPaths(in List<NonNullPath> paths) {
     var copied = List<NonNullPath>()
     for p in paths {
+        continue if p.ended
         copied.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
     }
     return copied
 }
 
-/// Whether `paths` holds the path `local` then `fields`.
+/// Whether `paths` holds the path `local` then `fields`, not ended.
 bool holdsPath(in List<NonNullPath> paths, for LocalId local, by in List<FieldId> fields) {
     for p in paths {
-        continue if p.local != local || p.fields.length != fields.length
+        continue if p.ended || p.local != local || p.fields.length != fields.length
         var same = true
         for k in 0..fields.length {
             if p.fields[k] != fields[k] {
@@ -1530,7 +1702,7 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
     return if ends.length == 0
     let scope = t16ScopeId(ref b)
     for p in paths[ends[0]] {
-        continue if narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
+        continue if p.ended || narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
         for k in ends {
             if !holdsPath(in paths[k], for: p.local, by: in p.fields) {
@@ -1593,7 +1765,27 @@ void nonNullCollect(in Ctx c, for BExpr cond, bool when, at i64 scope, to ref Li
         case .binary:
             let bin = c.bBinaries[boundIndex(cond)]
             if (bin.op is .logicalAnd or .logicalOr) && when == (bin.op == .logicalAnd) {
+                let start = found.length
                 nonNullCollect(in c, for: bin.left, when: when, at: scope, to: ref found)
+                // Both operands ran: a narrowing of the left that the right ended stays ended, with its note.
+                if c.rightEnds.contains(cond) {
+                    for g in c.rightEnds[cond] {
+                        for k in start..found.length {
+                            continue if found[k].local != g.local || found[k].fields.length != g.fields.length
+                            var same = true
+                            for f in 0..g.fields.length {
+                                if found[k].fields[f] != g.fields[f] {
+                                    same = false
+                                }
+                            }
+                            if same {
+                                found[k].ended = true
+                                found[k].end = g.end
+                                found[k].endedBy = g.endedBy
+                            }
+                        }
+                    }
+                }
                 nonNullCollect(in c, for: bin.right, when: when, at: scope, to: ref found)
             }
         default:
@@ -1872,17 +2064,29 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     // Each branch starts from the facts after the value; the code after gets their join.
     let before = b.stateFacts.copy()
     var branches = List<List<(i64, LocalId, Type)>>()
+    var paths = List<List<NonNullPath>>()
+    var notTaken = livePaths(in b, for: -1)
+    nonNullCollect(in c, for: cond, when: false, at: scope, to: ref notTaken)
+    let start = branchStart(in b)
+    var after = branchStart(in b)
     let sThen = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: true)
     let thenBranch = bindBody(ref b, through: ref c, for: in i.then)
+    paths.append(livePaths(in b, for: sThen.body))
     branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
+    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
     popScope(ref b)
     var elseBranch: BStmt = -1
-    unless i.elseKeyword is .none {
+    if i.elseKeyword is .none {
+        paths.append(move notTaken)
+    } else {
         b.stateFacts = before.copy()
         let sElse = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: false)
         elseBranch = bindBody(ref b, through: ref c, for: in i.elseKeyword)
+        paths.append(livePaths(in b, for: sElse.body))
         branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
+        branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
     }
+    branchesJoined(ref b, from: in after)
     let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {
         span: i.span,
         condition: cond,
@@ -1891,6 +2095,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
         isNever: false,
     }), as: .ifStmt, at: i.span)
     joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
+    joinPaths(ref b, through: ref c, for: node, by: in paths)
     return narrowAfter(ref b, through: ref c, for: node)
 }
 

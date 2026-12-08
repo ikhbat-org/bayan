@@ -1,0 +1,7 @@
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  8 │         show(s.take(), by: s.length)
+    │                              ^^^^^^
+    │              ------ `take` empties it here, which ends the narrowing
+    │
+  help: check it first: `if (s is { } value) { … value.length … }`

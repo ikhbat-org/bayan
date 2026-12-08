@@ -416,8 +416,22 @@ parser.BinaryOp? compoundOperator(parser.AssignOp op) {
     }
 }
 
+/// The value runs before the store: when it ended a narrowing that the target's reads `from`..`to` rely on (spec §7.2),
+/// the target is bound again, reading the `T?`, for the type error and its note.
+void rebindEndedTarget(ref Binder b, through ref Ctx c, for in parser.AssignStmt a, from i64 reads, to i64 end) {
+    for k in reads..end {
+        let at = b.narrowedReads[k].item2
+        if at >= 0 && at < b.nonNullPaths.length && b.nonNullPaths[at].ended {
+            let _ = bindExpr(ref b, through: ref c, for: in a.target)
+            return
+        }
+    }
+}
+
 BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
+    let reads = b.narrowedReads.length
     var target = bindExpr(ref b, through: ref c, for: in a.target)
+    let targetReads = b.narrowedReads.length
     // `=` and `??=` write a narrowed path as its declared type (spec §7.2); `op=` writes the value in place.
     if boundKind(target) == .conversion
             && c.bConversions[boundIndex(target)].kind == .narrow
@@ -453,6 +467,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     let targetType = exprType(in c, for: target)
     if op is null {
         let assigned = bindExpr(ref b, through: ref c, for: in a.value, to: targetType)
+        rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         constrain(ref b, through: ref c, for: target, as: assigned, from: in a.value)
         // A `ref` parameter or `this` keeps its state: only a value in the one state its type names may replace it (BYN7012).
         let tk = boundKind(target)
@@ -539,6 +554,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             for: in a.value,
             to: c.optionalTypes[typeIndex(targetType)],
         )
+        rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         return recordAssignSyntax(
             ref c,
             for: addAssign(ref c, from: BAssign { span: a.span, target: target, value: converted, op: bop }),
@@ -551,6 +567,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         for: in a.value,
         to: bop == .shl || bop == .shr ? prim(.i32) : targetType,
     )
+    rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
     let valueType = exprType(in c, for: value)
     return recordAssignSyntax(
         ref c,

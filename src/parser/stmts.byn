@@ -871,26 +871,38 @@ Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
 }
 
 /// The index of the first `&&`, `||`, `and`, `or` or `,` at the top level of an `if let` value, before the `{` that
-/// opens its body; -1 when there is none.
+/// opens its body; -1 when there is none. In a value that is a conditional (`c ? a : b`), only a `,` is one: the
+/// conditional takes every operator around it.
 i64 ifLetExtra(ref Parser p) {
     var depth: i64 = 0
+    var joined: i64 = -1
+    var question = false
+    var conditional = false
     for i in p.pos..p.count {
         switch p.kindAt(i) {
             case .openParen or .openBracket:
                 depth += 1
             case .openBrace:
-                return -1 if depth == 0
+                return conditional ? -1 : joined if depth == 0
                 depth += 1
             case .closeParen or .closeBracket or .closeBrace:
-                return -1 if depth == 0
+                return conditional ? -1 : joined if depth == 0
                 depth -= 1
-            case .ampAmp or .barBar or .andKeyword or .orKeyword or .comma:
+            case .comma:
                 return i if depth == 0
+            case .ampAmp or .barBar or .andKeyword or .orKeyword:
+                if depth == 0 && joined == -1 {
+                    joined = i
+                }
+            case .question:
+                question = question || depth == 0
+            case .colon:
+                conditional = conditional || (depth == 0 && question)
             default:
                 continue
         }
     }
-    return -1
+    return conditional ? -1 : joined
 }
 
 /// `x is null`. The C# `Unwrap` is the recursion through `parenExpr` in `checkUnlessCondition`: a union is

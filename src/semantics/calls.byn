@@ -862,6 +862,22 @@ BExpr bindFunctionCall(
     } else if recv != -1 && c.functions[target].moveThis is not null {
         endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `move this` here")
     }
+    // Through a writable `dyn ref` the call may change any path borrowed as one (spec §7.2).
+    if recv != -1
+            && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null)
+            && kindOf(exprType(in c, for: recv)) == .dynRef {
+        let what = c.functions[target].refThis is not null ? "ref this" : "move this"
+        for k in 0..b.dynRefOwners.length {
+            let fields = b.dynRefOwners[k].fields.copy()
+            endPath(
+                ref b,
+                for: b.dynRefOwners[k].local,
+                by: in fields,
+                at: call.span,
+                as: $"`{name}` takes `{what}` here",
+            )
+        }
+    }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
         recv = mapWriteTarget(ref c, for: recv)
@@ -1023,6 +1039,7 @@ FuncId t20Instantiate(
         continue if kindOf(pt) == .function
             && c.functionTypes[typeIndex(pt)].parameters.length == 1
             && t20MentionedIt(c, from: b.file, for: arg.value) is not null
+        let reads = b.narrowedReads.length
         let value = kindOf(
             pt,
         ) == .function ? bindExprFor(
@@ -1032,6 +1049,7 @@ FuncId t20Instantiate(
             to: pt,
         ) : bindExpr(ref b, through: ref c, for: in arg.value)
         b.prebound[arg.span.start] = value
+        b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
         // A known-state local passed `ref` or `out` is inferred from its declared type, as `BindArgument` passes it (Q295).
         // A module function named for a function-typed parameter is inferred from its signature (R12).
         var type = exprType(in c, for: value)
@@ -1680,7 +1698,11 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         )
     }
     if wanted is .refKeyword or .outKeyword {
-        let early = b.prebound.tryGet(at: arg.span.start)
+        var early = b.prebound.tryGet(at: arg.span.start)
+        if early is not null && preboundStale(in b, at: arg.span.start) {
+            let _ = b.prebound.remove(arg.span.start)
+            early = null
+        }
         var place: BExpr = -1
         if early is not null {
             let _ = b.prebound.remove(arg.span.start)
@@ -1774,6 +1796,20 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     return t20BindArgumentValue(ref b, through: ref c, for: arg, as: ptype, by: callee)
 }
 
+/// Whether an argument bound early, for inference, read a narrowing that an argument before it in source order has
+/// since ended (spec §7.2): it is bound again in its place, as a read of the `T?`.
+bool preboundStale(in Binder b, at i64 start) {
+    return false if !b.preboundReads.contains(start)
+    let range = b.preboundReads[start]
+    for k in range.item1..range.item2 {
+        let at = b.narrowedReads[k].item2
+        if at >= 0 && at < b.nonNullPaths.length && b.nonNullPaths[at].ended && b.nonNullPaths[at].end.start < start {
+            return true
+        }
+    }
+    return false
+}
+
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.
 BExpr t20BindArgumentValue(
     ref Binder b,
@@ -1783,7 +1819,11 @@ BExpr t20BindArgumentValue(
     by string? callee = null
 ) {
     let valueSpan = parser.exprSpan(in arg.value)
-    let early = b.prebound.tryGet(at: arg.span.start)
+    var early = b.prebound.tryGet(at: arg.span.start)
+    if early is not null && preboundStale(in b, at: arg.span.start) {
+        let _ = b.prebound.remove(arg.span.start)
+        early = null
+    }
     var value: BExpr = -1
     if early is not null {
         let _ = b.prebound.remove(arg.span.start)

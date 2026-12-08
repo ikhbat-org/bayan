@@ -1,0 +1,10 @@
+void show<T>(List<i64>? items, by T count) {
+    print($"{count}")
+}
+
+void main() {
+    var s: List<i64>? = [1, 2, 3]
+    if s is not null {
+        show(s.take(), by: s.length)
+    }
+}
