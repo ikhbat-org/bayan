@@ -1,0 +1,87 @@
+# Handoff to a cloud session (ccc): spec 027 IDE scenarios P1–P4 and the P1 benchmark (T134–T138)
+Status: open
+Release: unscheduled (planned for 0.5.0)
+Sources: docs/specs/027-concurrency/027-tasks.md (section "IDE rows (plan T18)"), 027-spec.md (P1–P4, R6b, R10–R12),
+027-plan.md (T18; Decisions 1 and 4)
+
+Written 2026-12-08 by the main session on the owner's Mac. You are a Claude Code cloud session on branch
+`feat/027-ide-ccc`, cut from `feat/027-effects` at the commit that adds this file. Stdin, child streaming, child drop,
+the chunk reads and Q1326 (a) are all merged there. One other branch runs at the same time, `feat/027-bounds-ccc`
+(bounds, memory gate, `isBorrow`); the scope below keeps you apart from it. Read `AGENTS.md` first, then this file,
+then `027-spec.md` (P1–P4 and the requirements they cite), `027-plan.md` (T18, Decisions 1 and 4), and the *Status*
+of `docs/handoffs/2026-12-07-ccc-027-w3b.md` (how stdin, `Io.start`, child readers and `Child` drop were built; its
+`run/child-*` and `run/stdin-*` cases are your models).
+
+The main session cannot see your screen. It only reads what you push to this branch. Push early and often.
+
+## Outcome wanted
+
+The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-tasks.md` with its proof:
+
+1. **T134** `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}`: a server loop reads requests from stdin while another
+   fiber runs a 2 s child; a ping request gets its reply written while the child still runs (show it in the output
+   order, not by timing alone).
+2. **T135** `tests/cases/run/ide-p2-streams.{byn,stdout}` + `tests/cases/inputs/ide-p2-child.byn` (the Bayān stand-in
+   child): three fibers (stdin writer, stdout reader, stderr reader) on one child; 10,000 lines on each stream, the
+   first line read before the child exits, no deadlock, exit code returned.
+3. **T136** `tests/cases/run/ide-p3-cancel.{byn,stdout}`: cancel the fiber that owns a child with grandchildren;
+   `defer canceling` runs, the process tree is gone within 100 ms, other fibers keep running. Record whether the 1 s
+   kill-wait (Decision 4) holds or should change, with the numbers you measured.
+4. **T137** `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (`args`, `expected.stdout`, `expected.exitcode`, as the
+   other `cli/` case directories have): T134's program through `bayan run` with one worker prints the same.
+5. **T138** `bench/programs/ide-ping/main.byn` + a `bench/README.md` row: median ping reply time. Measure on Linux
+   here (unloaded run, say how many samples); macOS and Windows numbers are taken by the main session. Record
+   whether the 1 MiB stack (Decision 1) holds.
+
+## Protocol
+
+1. **First push within 15 minutes:** a `docs: ccc started` commit touching *Status* below;
+   `git push origin feat/027-ide-ccc`.
+2. **After each task:** commit, update *Status* (done/blocked, what ran and its counts, the break test), push.
+3. **Blocked or a spec gap:** write it under *Questions* (the most conservative option you took meanwhile), push, go on.
+   Nobody is watching live. Do not invent behaviour the spec does not state. A runtime or compiler bug that a
+   scenario exposes is a finding: write it under *Questions* with the smallest program that shows it; do not fix
+   compiler or runtime code on this branch.
+4. **Finished:** last line of *Status* is `DONE <short sha>`; push. The main session runs macOS and Windows, reviews
+   and lands the branch. No PR, no merge, no other branch.
+5. Follow-up messages from the main session may arrive in this conversation; treat them as instructions from the same
+   owner-run session that wrote this file.
+
+## Rules
+
+- Commits: Conventional prefixes, no AI attribution lines, no `Co-Authored-By`.
+- **Case sources and expected files in separate commits.** Expected files come from `BAYAN_UPDATE=1`, never typed.
+  Install `scripts/ci/pre-commit.sh` as `.git/hooks/pre-commit` (a two-line wrapper that `cd`s to the top of the work
+  tree and runs it); check with `bash scripts/ci/freeze-check.sh` before each push.
+- New `run/` cases add lines to `tests/cases/emit/run-c.sha256` (regenerate it as the w3b *Status* describes); no
+  existing line may change.
+- Each case must be deterministic: no output that depends on scheduling order unless the scenario forces the order
+  (as `run/stdin-two-readers` prints totals only). Timing claims (100 ms, "while the child runs") are shown by
+  ordering or by an `Uptime` bound with wide margin, never by a tight sleep race.
+- Use `Fiber.yieldNow()`, `Uptime`, `Io.start`, `ChildReader.readLine(max:)`, `Io.stdin.readLine(max:)` as they exist;
+  no new std or runtime API.
+- No `in` parameter modifier in new code (spec §10). Example names follow the repo's examples (Aisha, Bilal).
+- **Scope (yours):** the files named in T134–T138 above, `tests/cases/emit/run-c.sha256` (new lines only), the
+  T134–T138 ticks in `027-tasks.md`, one entry in `docs/bayan-progress-log.md`. If the `cli/` harness needs the new
+  `Spec027IdeTests` class registered somewhere under `src/driver/`, that one registration line is yours too; say so
+  in *Status*.
+- **Not yours:** `runtime/`, `src/` (except that registration line), `lib/`, `src/driver/bounds.byn`,
+  `scripts/release/`, `docs/memory-leaks.md` (all `feat/027-bounds-ccc`'s or nobody's).
+- Never force-push, delete a branch, or push to `dev`/`main`. Main thread only: no subagents.
+
+## How to build and test
+
+1. `bash scripts/bootstrap-build.sh --out tmp/ccc` builds `tmp/ccc/bayan-stage1`; `export BAYAN_EXE=$PWD/tmp/ccc/bayan-stage1`.
+2. Run only what you touch: `tmp/ccc/bayan-stage1 test tests/cases --only 'run/ide-'`, `--only 'cli/Spec027IdeTests/'`,
+   `--only 'emit/'`. Before `DONE`, also `--only 'run/child'` and `--only 'run/stdin'` (must not move).
+3. Run each new case 5 times in a row; all 5 pass, or the case is not deterministic yet.
+4. Break test for each case: make the scenario fail on purpose (e.g. for T134 the server loop awaits the child before
+   replying; for T136 drop the cancel; for T135 read stdout and stderr in one fiber) and show the case fails, then
+   restore with `git checkout --`. Record each break in *Status*.
+5. You run Linux only. List every macOS/Windows check as "not run here".
+
+## Status
+
+- 2026-12-08 brief written; waiting for the session to start.
+
+## Questions
