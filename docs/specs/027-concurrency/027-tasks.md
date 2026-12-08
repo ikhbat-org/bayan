@@ -487,9 +487,9 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   program it cannot lower is recorded, and a `suspend` program gets that report — after: T125, T129
 
 ## Bounds (plan T17)
-- [ ] T131 Bound blocks — files: `src/driver/bounds.byn` — covers: R14 — done when: `bound: ` blocks for 10,000
-  spawns under `limit: 8` and a child streaming 100 MB through `readLine` and `read(max:)`, measured with
-  `scripts/release/peak-rss.sh` — after: T122
+- [x] T131 Bound blocks — files: `src/driver/bounds.byn`, `tests/cases/run/child-stream.{byn,args,stdout}` (new) —
+  covers: R14 — done when: `bound: ` blocks for 10,000 spawns under `limit: 8` and a child streaming 100 MB through
+  `readLine` and `read(to:)` (shape (c), was `read(max:)`), measured with `scripts/release/peak-rss.sh` — after: T122
 - [ ] T132 Memory gate — files: `scripts/release/memory-gate.sh`, `scripts/release/memory-gate.test.sh` — covers: R14
   — done when: the gate runs T131's blocks and its test covers them — after: T131
 - [ ] T133 Catalog rows and measurements — files: `docs/memory-leaks.md` — covers: R14 — done when: rows for fiber
@@ -598,9 +598,10 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
   outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
   reports BYN3004, a chunk sent on a `Channel` reports BYN3217 — after: T163
-- [ ] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
+- [x] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
   R11 — done when: 100 MB streamed through `main` and through a long-lived child stay under a fixed RSS bound
-  (measured, peak + 5%) — after: T162
+  (measured, peak + 5%) — after: T162 (`run/stdin-stream` and `run/child-stream`; blocks "bound: stdin streamed
+  through main …" and "bound: a child streaming 100 MB through read(to:) …"/"… readLine …")
 - [x] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
   (`byn_child_kill`, the signal handler), `runtime/tests/child-signal.c`, `docs/specs/027-concurrency/027-spec.md`
   (R10), `docs/laws/061-*.md` — covers: R10 — done when: streamed children no longer call `setpgid`; a drop or abort
