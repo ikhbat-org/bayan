@@ -393,9 +393,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   — done when: one read-ahead buffer drained first by every stdin read; a FIFO waiter queue; fd 0 waited through
   `poll`; no `O_NONBLOCK` on fds 0–2; stdout flushed before a read; the read takes a caller buffer (Needs decision 2);
   `run/stdin-readline-cap` (T106) and `run/stdin-two-readers` (T107) exercise it — after: T27
-- [ ] T105 Windows stdin reader thread — files: `runtime/bayan-rt.c` — covers: R11 — done when: a reader thread feeds
+- [x] T105 Windows stdin reader thread — files: `runtime/bayan-rt.c` — covers: R11 — done when: a reader thread feeds
   the port and fills T104's buffer; `windows-latest` passes `run/stdin-two-readers` (T107) and the existing
   `io-stdin*` cases — after: T28, T104
+  (wlt1 2026-12-08: `run/stdin` 7 passed incl. `stdin-two-readers`, `run/io-stdin` 5 passed 2 pending,
+  `runtime/tests/run.sh` 42 ok; breaks 1–3 fail `stdin-read-win.c` (3 only after its (b) waits for the read to be in
+  flight, 7211632d5), break 4 does not show on Windows 11; `docs/handoffs/2026-12-08-wlt1-027-windows.md`)
 - [x] T106 Lower `Io.stdin.readLine(max:)` — files: `src/emitter/cprint/expr.byn` (line 501),
   `tests/cases/run/stdin-readline-cap.{byn,stdin,stdout}` (new) — covers: R11 — done when: `readLine` strips
   `\n`/`\r\n`, returns a last unterminated line then `null`, fails `lineTooLong` past `max:` — after: T32, T98, T104
@@ -452,12 +455,15 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   message and stays open returns it; one reader of both full pipes does not deadlock — after: T121
   (`child-combined-read` done in w3b; `stdin-read-message` done, Q1326 (a); gap: `run/stdin-read-message` feeds a file, so it does not show a read that returns while stdin stays open. `src/stdin/stdin-message.test.byn` does (a parent holds the child's pipe open) but is pending on Windows (child pipes, T123). Done 2026-12-08 on wp1 Linux: passes (1 passed, 0.11 s); with
   `byn_io_stdin_read` draining stdin to end of input it times out after 60 s; restored, it passes; after the merge
-  into feat/027-effects (4792ccbb80) it passes again)
+  into feat/027-effects (4792ccbb80) it passes again; on Windows (wlt1, after T123) it passes, de684e00e)
 
 ## Windows children (plan T13)
-- [ ] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
+- [x] T123 Child handles on Windows — files: `runtime/bayan-rt.c` (job objects, lines 3936–3985),
   `tests/cases/run/child-stream-fixed-size.{byn,stdout}` (new, named here) — covers: R10 — done when: overlapped named
   pipes on the port, `TerminateJobObject` on drop; `windows-latest` passes every `child-*` case — after: T28, T116
+  (wlt1 2026-12-08, d239157e9: `run/child` 14 passed, 4 POSIX-signal cases `// os: unix`; `panic-kills-children`
+  passes; breaks: no port association times out `child-stream-lines`, no `TerminateJobObject` on drop fails
+  `child-drop-kills`; `docs/handoffs/2026-12-08-wlt1-027-windows.md`)
 
 ## Abort path (plan T14)
 - [x] T124 Kill children on abort — files: `runtime/bayan-rt.c` (lines 70, 95, 112, 127) — covers: R10, R12c — done

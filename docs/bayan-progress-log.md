@@ -997,3 +997,18 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T122's test moved from `src/driver` to `src/stdin/stdin-message.test.byn` (own binary, so `Io.start` fibers affect nothing else; self-contained, uses `$BAYAN_EXE`). Pending on Windows (T123): it compiles but has not run; T122 stays unticked for the Linux host.
 - Spec §15.1 and 027 plan lines state the Q1326 shape. Three LOWs in `work/todo.md`.
 - For the dispatcher: `emit/run-c.sha256` line 224 (`run/io-stdin-read`) now differs again, regenerate on Linux; `bootstrap/bayan.c` not regenerated (the emitter source changed).
+
+## 2026-12-08 — wlt1: 027 on Windows, T123 child handles, T105 run, the Windows golden failures
+- T123 (`runtime/bayan-rt.c`, `_WIN32`): `Io.start`'s pipes are overlapped named pipes on the completion port
+  (skip-on-success); a wait for bytes is a zero-byte overlapped read the fiber parks on (one or both streams), the
+  read after it takes what `PeekNamedPipe` reports, writes park on an overlapped `WriteFile`; a `Child` drop runs
+  `TerminateJobObject`, then the POSIX bounded shielded park (port version of `byn_sched_child_wait_until`). New
+  `run/child-stream-fixed-size` (1,000,000 bytes through `cat`). The four POSIX-signal child cases are `// os: unix`.
+- 14 `cli/SelfhostDriverT5Tests` expected files name the export host `macos-arm64` again (a Linux re-record had
+  written `linux-x64`). `stdin-read-win.c` part (b) now cancels with the read in flight, so dropping
+  `CancelSynchronousIo` fails it. `src/stdin/stdin-message.test.byn` runs on Windows.
+- Windows runs: `run/` 514 passed, 29 pending, 0 failed; `run/child` 14 passed, 4 pending; `cli/SelfhostDriverT5Tests/`
+  732 passed, 29 pending; `runtime/tests/run.sh` 42 ok, 13 skipped. Breaks: no port association times out
+  `child-stream-lines`; no kill on drop fails `child-drop-kills`; T105 breaks 1–3 fail, break 4 (no stdin cancel
+  before `CreateProcessW`) does not show on Windows 11. T105 and T123 ticked. Handoff:
+  `docs/handoffs/2026-12-08-wlt1-027-windows.md` (Q-W1–Q-W3). For the dispatcher: `emit/run-c.sha256`, `bootstrap/`.
