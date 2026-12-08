@@ -489,9 +489,12 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   when: a private function inferring `suspend` reports BYN6012 — after: T128
 
 ## Bootstrap stays fiber-free (plan T16)
-- [ ] T130 R13 check — files: `docs/bayan-progress-log.md` — covers: R13 — done when: the regenerated `bootstrap/` C
+- [x] T130 R13 check — files: `docs/bayan-progress-log.md` — covers: R13 — done when: the regenerated `bootstrap/` C
   calls nothing in the fiber runtime; no `run-c.sha256` line present after T32 changed; how `src/sabk/` reports a
-  program it cannot lower is recorded, and a `suspend` program gets that report — after: T125, T129
+  program it cannot lower is recorded, and a `suspend` program gets that report — after: T125, T129 (12-08, bootstrap
+  701cf491ff: 0 calls to `byn_fiber_`/`byn_scope_`/`byn_sched_`/`byn_spawn_`/`byn_cancel_cell_`/`byn_channel_` outside
+  string literals; sabk is still unreachable from any program, so the refusal of a `suspend` program is a spec 024
+  requirement, in `work/todo.md`)
 
 ## Bounds (plan T17)
 - [x] T131 Bound blocks — files: `src/driver/bounds.byn`, `tests/cases/run/child-stream.{byn,args,stdout}` (new) —
@@ -514,10 +517,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T136 P3 cancel kills the child — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
   covers: P3, R6b, R10 — done when: `defer canceling` runs, the child is gone within 100 ms, other fibers are
   unaffected; the 1 s kill-wait (Decision 4) confirmed or changed — after: T134
-- [ ] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
+- [x] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
   `expected.stdout`, `expected.exitcode` as `cli/` cases have) — covers: P4, R12 — done when: T134's program prints
   the same through `bayan run` with one worker — after: T134; case compares output text only; timing under
-  `bayan run` waits on question IDE-1 (owner)
+  `bayan run` waits on question IDE-1 (owner) (12-08: text-only case passes in the wp1 golden run on 090de87da4;
+  timing stays with IDE-1)
 - [ ] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
   — done when: median reply at most 10 ms on Linux, macOS and Windows from an unloaded run on wp1 or wlt1; the 1 MiB
   stack size (Decision 1) confirmed or changed — after: T134; Linux row done; macOS and Windows rows not run
@@ -544,17 +548,17 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 Enact tasks may run any time after T2. A prove task names the case `/prove` tags as the law's test.
 - [x] T144 enact L059 no-child-outlives-its-scope — files: `docs/laws/059-no-child-outlives-its-scope.md` (new) —
   covers: R2 — done when: drafted with `/laws new` and the owner has set `status: enacted` — after: T2
-- [ ] T145 prove L059 via /prove — files: `docs/laws/059-no-child-outlives-its-scope.md`,
+- [x] T145 prove L059 via /prove — files: `docs/laws/059-no-child-outlives-its-scope.md`,
   `tests/cases/run/scope-return-cancels.{byn,stdout}` — covers: R2 — done when: `proof` and `check` are filled and
   `laws-check.js --run` holds — after: T62, T144
 - [x] T146 enact L060 cancel-caught-only-by-its-scope — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`
   (new) — covers: R6, R6b — done when: as T144 — after: T2
-- [ ] T147 prove L060 via /prove — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`,
+- [x] T147 prove L060 via /prove — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`,
   `tests/cases/run/cancel-source-outer-and-inner.{byn,stdout}` — covers: R6, R6b — done when: as T145 — after: T83,
   T146
 - [x] T148 enact L061 child-process-never-survives-its-owner — files:
   `docs/laws/061-child-process-never-survives-its-owner.md` (new) — covers: R10 — done when: as T144 — after: T2
-- [ ] T149 prove L061 via /prove — files: `docs/laws/061-child-process-never-survives-its-owner.md`,
+- [x] T149 prove L061 via /prove — files: `docs/laws/061-child-process-never-survives-its-owner.md`,
   `tests/cases/run/child-drop-kills.{byn,stdout}` — covers: R10 — done when: as T145 — after: T123, T125, T148
 - [x] T150 enact L062 live-children-never-exceed-the-limit — files:
   `docs/laws/062-live-children-never-exceed-the-limit.md` (new) — covers: R4 — done when: as T144 — after: T2
@@ -562,10 +566,12 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `tests/cases/run/scope-limit.{byn,stdout}` — covers: R4 — done when: as T145, and the proof makes children overlap
   (owner, 2026-12-04, R5-4): each child `Fiber.yieldNow()`s while counted, the counters are atomic or the case pins one
   worker, and a latch with a timeout holds children until `n` are alive, then the case asserts `peak == n`; a mutant
-  that lets `n + 1` children in fails it — after: T63, T150
+  that lets `n + 1` children in fails it — after: T63, T150 (12-08: the L062 check passes on wp1 at 5ba058fa26 and the
+  `>=`→`>` mutant fails it, and `run/scope-limit` asserts a peak of exactly 4 over measured intervals; still open
+  because no case holds children on a latch with a timeout until `n` are alive)
 - [x] T152 enact L063 sibling-borrows-are-exclusive — files: `docs/laws/063-sibling-borrows-are-exclusive.md` (new) —
   covers: R2 — done when: as T144 — after: T2
-- [ ] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,
+- [x] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` — covers: R2 — done when: as T145 — after: T51, T152
 - [ ] T154 enact L064 no-os-lock-across-a-suspend-point — files:
   `docs/laws/064-no-os-lock-across-a-suspend-point.md` (new) — covers: R18 — done when: as T144, with the

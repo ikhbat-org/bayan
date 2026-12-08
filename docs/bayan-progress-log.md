@@ -6,6 +6,15 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-08 — 027 phase 1 close-out: T130, T137, law proofs T145–T153 (`feat/027-effects`).**
+  T130: bootstrap 701cf491ff makes 0 calls to `byn_fiber_`/`byn_scope_`/`byn_sched_`/`byn_spawn_`/`byn_cancel_cell_`/
+  `byn_channel_` outside string literals (counted with literals blanked). sabk cannot be reached from any program yet,
+  so refusing a program that suspends is a spec 024 requirement (`work/todo.md`). T137: the text-only case passes in the
+  wp1 golden run on 090de87da4; timing stays with IDE-1. `run/child-drop-kills.byn` is tagged `Law=L061`
+  (5ba058fa26), which leaves the emitted C byte-identical. On wp1 at 5ba058fa26 the checks for L059–L063 all pass:
+  11, 2, 5, 2 and 2 cases, rc=0. T145, T147, T149 and T153 are ticked. T151 stays open because the owner's latch shape
+  has no case yet (`work/todo.md`). T138 macOS row (M1 Max, 5ba058fa26): ide-ping median 8 µs, p90 10–11 µs.
+
 - **2026-12-08 — 027 IDE rows: T134–T138, P1–P4 and the P1 benchmark (ccc session, `feat/027-ide-ccc`).**
   - Cases: `run/ide-p1-ping` (ping replies print before the 2 s child's last line), `run/ide-p2-streams` with the stand-in `tests/cases/inputs/ide-p2-child.byn` (three fibers, 10,000 lines on each stream, first line read before stdin closes, exit 7), `run/ide-p3-cancel` (`defer canceling` runs, the child is reaped within 100 ms, a ticker in the outer scope is never canceled), `cli/Spec027IdeTests/p4-bayan-run` (T134's program through `bayan run`, same output; new EXPORT.tsv row). Each passed 5 of 5 runs and failed its break test.
   - Measured on Linux: cancel to child reaped 135 µs median (n=20, max 259 µs), so the 1 s kill-wait (Decision 4) stays a ceiling; ping reply median 27–29 µs over 5 × 1000 (`bench/programs/ide-ping`), server peak RSS 1.9 MB, so the 1 MiB stack (Decision 1) holds.
