@@ -1,0 +1,19 @@
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  16 │         for _ in it {
+     │                  -- `moveNext` takes `ref this` here, which ends the narrowing
+     │
+  17 │             it.items.append("b")
+     │                      ^^^^^^
+     │
+  help: check it first: `if (it.items is { } value) { … value.append … }`
+
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  16 │         for _ in it {
+     │                  -- `moveNext` takes `ref this` here, which ends the narrowing
+     │
+  18 │             print($"{it.items.length}")
+     │                               ^^^^^^
+     │
+  help: check it first: `if (it.items is { } value) { … value.length … }`
