@@ -866,6 +866,10 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
         } else if a == "--relation" {
             r.relation = v
         } else if a == "--family" {
+            if v == "fibers" {
+                print("region-meta: the fibers family has no relations; run tools/fuzz/region-gen-check.sh --family fibers --seeds <n>", to: .stderr)
+                return 2
+            }
             if v != "region" && v != "narrowing" && v != "generators" {
                 print($"region-meta: unknown family {v} (region, narrowing or generators)", to: .stderr)
                 return 2

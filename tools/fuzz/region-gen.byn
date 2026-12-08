@@ -3183,12 +3183,184 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
     return f
 }
 
+// ---------- Family `fibers` (`--family fibers`) ----------
+//
+// Spec 027's interleaving fuzz: programs for tools/fuzz/region-gen-check.sh's `--seeds` oracle, which runs each one
+// unseeded and under BAYAN_SCHED_SEED=1..N (the runtime's ready queue picked by a seeded PRNG). Only phase 1 features
+// of feat/027-effects: `scope`, `spawn` and `join`, channels (`send`, `receive`, `close`, `share`), `CancelSource`,
+// `scope(timeout:)`, `shield(timeout:)`, `Fiber.yieldNow()` and `Fiber.sleep`, under the default `Io.Evented` and in
+// `provide io: Io.Simulated` blocks. The fixed helpers below and 2-6 generated `block<k>` functions; only `main`
+// prints, each block's result in block order, and every result is a sum, a count or an outcome that holds whatever
+// the order of the ready fibers (a sleeper past a deadline never wakes first, a failing sibling always fails), so any
+// difference across seeds is a runtime bug. Block kinds: 0 joins (with nested `fanout` scopes), 1 a channel drained
+// by the parent or by a spawned consumer, 2 a cancel of spinning or sleeping children, 3 a deadline that is or is not
+// exceeded, 4 shielded children with or without a failing sibling. One program per case: no relations or units.
+
+const fiberHelpers = [
+    "union error StepError { late }", "",
+    "i64 work(i64 n, for i64 turns) {", "    var total: i64 = 0", "    for k in 0..turns {", "        total += n * (k + 1)",
+    "        Fiber.yieldNow()", "    }", "    return total", "}", "",
+    "string label(i64 n) {", "    Fiber.yieldNow()", "    return $\"w{n}\"", "}", "",
+    "i64 fanout(i64 n, for i64 width) {", "    var sum: i64 = 0", "    scope {", "        let a = spawn work(n, for: width)",
+    "        let b = spawn work(n + 1, for: width)", "        Fiber.yieldNow()", "        sum = a.join() + b.join()", "    }",
+    "    return sum", "}", "",
+    "void produce(move Sender<i64> sink, from i64 base, for i64 n) fails ChannelError {", "    for k in 0..n {",
+    "        try sink.send(base + k)", "        Fiber.yieldNow()", "    }", "}", "",
+    "i64 consume(move Receiver<i64> source) {", "    var total: i64 = 0", "    while let item = source.receive() {",
+    "        total += item", "        Fiber.yieldNow()", "    }", "    return total", "}", "",
+    "void spin() {", "    while true {", "        Fiber.yieldNow()", "    }", "}", "",
+    "void sleeper() {", "    Fiber.sleep(for: 10s)", "}", "",
+    "void failing(i64 turns) fails StepError {", "    for k in 0..turns {", "        Fiber.yieldNow()", "    }",
+    "    fail StepError.late", "}", "",
+    "void shielded(i64 turns) fails DeadlineError {", "    shield(timeout: 10s) {", "        for k in 0..turns {",
+    "            Fiber.yieldNow()", "        }", "        Fiber.sleep(for: 1ms)", "    }", "}"]
+
+/// 0-2 `Fiber.yieldNow()` lines at `indent`.
+void fiberYields(ref Rng rng, to ref StrBuf sb, at string indent) uses alloc {
+    var y = rng.next(3)
+    while y > 0 {
+        sb.append($"{indent}Fiber.yieldNow()\n")
+        y -= 1
+    }
+}
+
+/// Block `k` of `kind` (see the section comment); `failing` is set when it fails `ChannelError`.
+string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses alloc {
+    var sb = StrBuf(capacity: 2048)
+    if kind == 0 {
+        sb.append($"i64 block{k}() {{\n    var sum: i64 = 0\n    scope {{\n")
+        let n = rng.range(1, to: 4)
+        var joins = List<string>()
+        var i: i64 = 0
+        while i < n {
+            fiberYields(ref rng, to: ref sb, at: "        ")
+            let pick = rng.next(3)
+            if pick == 0 {
+                sb.append($"        let t{i} = spawn work({rng.range(1, to: 9)}, for: {rng.range(0, to: 4)})\n")
+                joins.append($"t{i}.join()")
+            } else if pick == 1 {
+                sb.append($"        let t{i} = spawn label({rng.range(0, to: 99)})\n")
+                joins.append($"t{i}.join().length")
+            } else {
+                sb.append($"        let t{i} = spawn fanout({rng.range(1, to: 9)}, for: {rng.range(1, to: 3)})\n")
+                joins.append($"t{i}.join()")
+            }
+            i += 1
+        }
+        fiberYields(ref rng, to: ref sb, at: "        ")
+        // The joins in a random order: a join parks until its task ends, whichever ran first.
+        var text = ""
+        while joins.length > 0 {
+            let j = rng.next(joins.length)
+            text = text == "" ? joins[j] : $"{text} + {joins[j]}"
+            joins.remove(from: j, until: j + 1)
+        }
+        sb.append($"        sum = {text}\n    }}\n    return sum\n}}\n")
+    } else if kind == 1 {
+        failing = true
+        let child = rng.odds(50)
+        sb.append($"i64 block{k}() fails ChannelError {{\n    var total: i64 = 0\n    var count: i64 = 0\n")
+        sb.append($"    let ends = Channel<i64>.open(capacity: {rng.range(1, to: 4)})\n")
+        sb.append("    switch move ends {\n        case (let tx, let rx):\n            scope {\n")
+        if child { sb.append("                let drained = spawn consume(move rx)\n") }
+        var p = rng.range(1, to: 3)
+        while p > 0 {
+            sb.append($"                spawn produce(tx.share(), from: {rng.range(0, to: 9) * 10}, for: {rng.range(0, to: 5)})\n")
+            fiberYields(ref rng, to: ref sb, at: "                ")
+            p -= 1
+        }
+        sb.append("                tx.close()\n")
+        if child {
+            sb.append("                total = drained.join()\n                count = -1\n")
+        } else {
+            sb.append("                while let item = rx.receive() {\n                    total += item\n                    count += 1\n")
+            fiberYields(ref rng, to: ref sb, at: "                    ")
+            sb.append("                }\n")
+        }
+        sb.append("            }\n    }\n    return total * 1000 + count\n}\n")
+    } else if kind == 2 {
+        sb.append($"bool block{k}() {{\n    let src = CancelSource()\n    let stop = src.share()\n    scope(cancel: src) {{\n")
+        var c = rng.range(1, to: 3)
+        while c > 0 {
+            let pick = rng.next(3)
+            sb.append(pick == 0 ? "        spawn spin()\n" : pick == 1 ? "        spawn sleeper()\n"
+                : $"        spawn work({rng.range(1, to: 9)}, for: {rng.range(0, to: 4)})\n")
+            c -= 1
+        }
+        fiberYields(ref rng, to: ref sb, at: "        ")
+        sb.append("        stop.cancel()\n        Fiber.yieldNow()\n    }\n    return src.isCanceled\n}\n")
+    } else if kind == 3 {
+        let exceed = rng.odds(60)
+        sb.append($"string block{k}() {{\n    deadline{k}() catch switch {{\n        .exceeded => return \"exceeded\",\n    }}\n")
+        sb.append("    return \"done\"\n}\n\n")
+        sb.append($"void deadline{k}() fails DeadlineError {{\n    scope(timeout: {exceed ? $"{rng.range(0, to: 5)}ms" : "10s"}) {{\n")
+        if exceed {
+            sb.append(rng.odds(50) ? "        spawn sleeper()\n" : "        Fiber.sleep(for: 10s)\n")
+        }
+        var w = rng.range(0, to: 2)
+        while w > 0 {
+            sb.append($"        spawn work({rng.range(1, to: 9)}, for: {rng.range(0, to: 4)})\n")
+            fiberYields(ref rng, to: ref sb, at: "        ")
+            w -= 1
+        }
+        if !exceed { sb.append("        Fiber.yieldNow()\n") }
+        sb.append("    }\n}\n")
+    } else {
+        let sibling = rng.odds(60)
+        sb.append($"string block{k}() {{\n    guarded{k}() catch {{\n        return \"failed\"\n    }}\n    return \"ok\"\n}}\n\n")
+        sb.append($"void guarded{k}() fails {sibling ? "StepError, " : ""}DeadlineError {{\n    scope {{\n")
+        var s = rng.range(1, to: 2)
+        while s > 0 {
+            sb.append($"        spawn shielded({rng.range(0, to: 4)})\n")
+            s -= 1
+        }
+        if sibling { sb.append($"        spawn failing({rng.range(0, to: 3)})\n") }
+        fiberYields(ref rng, to: ref sb, at: "        ")
+        sb.append("    }\n}\n")
+    }
+    return sb.finish()
+}
+
+/// One `fibers` program (see the section comment).
+string fiberCase(u64 sub, for i64 index) uses alloc {
+    var rng = Rng { state: sub }
+    var sb = StrBuf(capacity: 8192)
+    sb.append($"// region-gen fibers case {index}\n")
+    for row in fiberHelpers { sb.append($"{row}\n") }
+    let n = rng.range(2, to: 6)
+    var anyFails = false
+    var calls = List<string>()
+    var k: i64 = 0
+    while k < n {
+        var blockFails = false
+        sb.append("\n")
+        sb.append(fiberBlock(ref rng, for: k, as: rng.next(5), to: ref blockFails))
+        calls.append(blockFails ? $"try block{k}()" : $"block{k}()")
+        if blockFails { anyFails = true }
+        k += 1
+    }
+    sb.append($"\nvoid main(){anyFails ? " fails ChannelError" : ""} {{\n")
+    k = 0
+    while k < n {
+        let line = $"print($\"block{k} {{{calls[k]}}}\")"
+        if rng.odds(40) {
+            sb.append($"    provide io: Io.Simulated {{\n        {line}\n    }}\n")
+        } else {
+            sb.append($"    {line}\n")
+        }
+        k += 1
+    }
+    sb.append("}\n")
+    return sb.finish()
+}
+
 Fam buildModel(string family, from u64 sub, for i64 index, by string sfx) uses alloc {
     if family == "narrowing" { return buildOptionalCase(sub, for: index, by: sfx) }
     return buildGeneratorCase(sub, for: index, by: sfx)
 }
 
 string modelCase(string family, from u64 sub, for i64 index) uses alloc {
+    if family == "fibers" { return fiberCase(sub, for: index) }
     var f = buildModel(family, from: sub, for: index, by: "")
     return f.programText()
 }
@@ -3340,8 +3512,8 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         let a = argv[i]
         if a == "-h" || a == "--help" {
             print("usage: region-gen --seed <u64> --count <n> --out <dir> [--relation <name|all|orig> [--batch <n>] [--first <n>]")
-            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]] [--tasks] [--family <region|narrowing|generators>]")
-            print($"relations: {relationNames} (region; with --tasks also {taskRelationNames}), {familyRelations("narrowing")} (narrowing), {familyRelations("generators")} (generators)")
+            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]] [--tasks] [--family <region|narrowing|generators|fibers>]")
+            print($"relations: {relationNames} (region; with --tasks also {taskRelationNames}), {familyRelations("narrowing")} (narrowing), {familyRelations("generators")} (generators), none (fibers)")
             return 0
         }
         if a == "--canon" || a == "--units" || a == "--tasks" {
@@ -3388,8 +3560,8 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         } else if a == "--relation" {
             o.relation = v
         } else if a == "--family" {
-            if v != "region" && v != "narrowing" && v != "generators" {
-                print($"region-gen: unknown family {v} (region, narrowing or generators)", to: .stderr)
+            if v != "region" && v != "narrowing" && v != "generators" && v != "fibers" {
+                print($"region-gen: unknown family {v} (region, narrowing, generators or fibers)", to: .stderr)
                 return 2
             }
             o.family = v
@@ -3397,6 +3569,10 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             o.outDir = v
         }
         i += 2
+    }
+    if o.family == "fibers" && (o.relation != "" || o.units || o.drop != "" || o.keep != "" || o.canon || o.tasks) {
+        print("region-gen: the fibers family has no relations, units or tasks", to: .stderr)
+        return 2
     }
     if o.relation != "" {
         var known = o.relation == "all" || o.relation == "orig"
@@ -4082,4 +4258,18 @@ test "--family batches: suffixed names, @case lines and units" {
 test "--family output is deterministic" {
     assert modelCase("narrowing", from: caseSeed(9, for: 4), for: 4) == modelCase("narrowing", from: caseSeed(9, for: 4), for: 4)
     assert modelCase("generators", from: caseSeed(9, for: 4), for: 4) == modelCase("generators", from: caseSeed(9, for: 4), for: 4)
+}
+
+test "fibers cases are deterministic and use every block kind" {
+    assert modelCase("fibers", from: caseSeed(9, for: 4), for: 4) == modelCase("fibers", from: caseSeed(9, for: 4), for: 4)
+    var all = ""
+    var k: i64 = 0
+    while k < 40 {
+        all = $"{all}{modelCase("fibers", from: caseSeed(1, for: k), for: k)}"
+        k += 1
+    }
+    for needle in ["spawn fanout(", "spawn consume(", "while let item = rx.receive()", "stop.cancel()", "scope(timeout: 10s)",
+                   "scope(timeout: 0ms)", "spawn failing(", "provide io: Io.Simulated"] {
+        assert all.contains(needle)
+    }
 }

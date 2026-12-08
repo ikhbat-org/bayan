@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Plan 023 step 1: generate <count> cases from <seed> with region-gen.byn and `check` each alone.
 #
-# Usage: tools/fuzz/region-gen-check.sh <bayan> <seed> <count> [--tasks|region|narrowing|generators]
+# Usage: tools/fuzz/region-gen-check.sh <bayan> <seed> <count> [--tasks|region|narrowing|generators|fibers]
+#        tools/fuzz/region-gen-check.sh <bayan> <seed> <count> --family fibers [--seeds <n>]
 #
 # Cases go to tmp/fuzz/<seed>/case-NNNN/main.byn (tmp/fuzz/<family>-<seed>/ for a non-region family), each with its
 # check output in check.log beside it. The generator runs twice and the two outputs must be byte-identical. Prints
@@ -14,21 +15,42 @@
 #
 # Plan 023 step 5: --tasks is the region family with the task functions added (cases in tmp/fuzz/<seed>-tasks);
 # BYN3217 and BYN3220 count as region codes too.
+#
+# Spec 027's interleaving fuzz: the fibers family (cases in tmp/fuzz/fibers-<seed>) is built, not checked: each case
+# once through scripts/hardening/cc-wrap.sh with ASan+UBSan (build.log beside it), then run unseeded and with
+# BAYAN_SCHED_SEED=1..<n> (--seeds, default 8), each under a 60 s timeout, its stdout and stderr in
+# run-<seed>.out/.err beside it (run-0 is unseeded). A run fails on a sanitizer report, a timeout, an exit code or
+# stdout unlike the unseeded run's, or a deadlock panic the unseeded run did not have; the unseeded run fails on a
+# sanitizer report or a timeout. Each failing case is copied to tmp/ifz-findings/fibers-<seed>-case-NNNN with a
+# line naming the seed and kind printed. Prints counts: cases, compiled (the accept rate), runs, failures per kind.
+# Exits 1 on any failure, a build failure or a byte difference.
 set -u
-if [ $# -ne 3 ] && [ $# -ne 4 ]; then
-    echo "usage: $0 <bayan> <seed> <count> [--tasks|region|narrowing|generators]" >&2
+usage() {
+    echo "usage: $0 <bayan> <seed> <count> [--tasks|region|narrowing|generators|fibers] [--family <f>] [--seeds <n>]" >&2
     exit 2
-fi
+}
+[ $# -ge 3 ] || usage
 bayan=$1
 seed=$2
 count=$3
-family=${4:-region}
+shift 3
+family=region
 tasks=""
-if [ "$family" = "--tasks" ]; then family=region; tasks=--tasks; fi
+seeds=8
+while [ $# -gt 0 ]; do
+    case $1 in
+        --tasks) family=region; tasks=--tasks ;;
+        --family) [ $# -ge 2 ] || usage; family=$2; shift ;;
+        --seeds) [ $# -ge 2 ] || usage; seeds=$2; shift ;;
+        region|narrowing|generators|fibers) family=$1 ;;
+        *) usage ;;
+    esac
+    shift
+done
 case $bayan in /*) ;; *) bayan="$PWD/$bayan" ;; esac
 case $family in
     region) out="$PWD/tmp/fuzz/$seed$([ -n "$tasks" ] && echo -tasks)" ;;
-    narrowing|generators) out="$PWD/tmp/fuzz/$family-$seed" ;;
+    narrowing|generators|fibers) out="$PWD/tmp/fuzz/$family-$seed" ;;
     *) echo "unknown family: $family" >&2; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
@@ -53,6 +75,75 @@ while [ "$i" -lt "$count" ]; do
     i=$((i + 1))
 done
 rm -rf "$out.again"
+
+if [ "$family" = fibers ]; then
+    to=$(command -v timeout || command -v gtimeout)
+    if [ -z "$to" ]; then echo "no timeout command (coreutils)" >&2; exit 2; fi
+    findings="$PWD/tmp/ifz-findings"
+    wrap="$(cd "$here/../.." && pwd)/scripts/hardening/cc-wrap.sh"
+    san="-O0 -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+    asan="detect_leaks=0:detect_stack_use_after_return=1:abort_on_error=0"
+    sanre='ERROR: AddressSanitizer|runtime error:'
+    stuck='which no running fiber can complete'
+    compiled=0 runs=0 nbuild=0 nsan=0 ntime=0 nexit=0 nout=0 ndead=0 nfail=0
+    firstbuild=""
+    i=0
+    while [ "$i" -lt "$count" ]; do
+        dir=$(printf '%s/case-%04d' "$out" "$i")
+        if ! (cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CFLAGS="$san" BAYAN_CACHE="$out/cache" "$bayan" build main.byn -o exe > build.log 2>&1); then
+            nbuild=$((nbuild + 1))
+            if [ -z "$firstbuild" ]; then firstbuild="$dir/main.byn"; fi
+            i=$((i + 1))
+            continue
+        fi
+        compiled=$((compiled + 1))
+        bad=""
+        s=0
+        while [ "$s" -le "$seeds" ]; do
+            v=$s
+            [ "$s" -eq 0 ] && v=""
+            (cd "$dir" && env BAYAN_SCHED_SEED="$v" ASAN_OPTIONS="$asan" UBSAN_OPTIONS=print_stacktrace=1 "$to" 60 ./exe > "run-$s.out" 2> "run-$s.err")
+            rc=$?
+            runs=$((runs + 1))
+            kind=""
+            if grep -qE "$sanre" "$dir/run-$s.err"; then kind=sanitizer
+            elif [ "$rc" -eq 124 ]; then kind=timeout
+            elif [ "$s" -eq 0 ]; then rc0=$rc
+            elif grep -q "$stuck" "$dir/run-$s.err" && ! grep -q "$stuck" "$dir/run-0.err"; then kind=deadlock
+            elif [ "$rc" -ne "$rc0" ]; then kind=exit
+            elif ! cmp -s "$dir/run-$s.out" "$dir/run-0.out"; then kind=stdout
+            fi
+            if [ -n "$kind" ]; then
+                case $kind in
+                    sanitizer) nsan=$((nsan + 1)) ;; timeout) ntime=$((ntime + 1)) ;; deadlock) ndead=$((ndead + 1)) ;;
+                    exit) nexit=$((nexit + 1)) ;; stdout) nout=$((nout + 1)) ;;
+                esac
+                kept=$(printf '%s/fibers-%s-case-%04d' "$findings" "$seed" "$i")
+                mkdir -p "$kept"
+                cp "$dir/main.byn" "$dir"/run-*.out "$dir"/run-*.err "$kept/" 2> /dev/null
+                echo "finding: $kind under BAYAN_SCHED_SEED=${v:-unset}: $kept/main.byn"
+                bad=1
+                # An unseeded failure leaves nothing to compare the seeded runs with.
+                [ "$s" -eq 0 ] && break
+            fi
+            s=$((s + 1))
+        done
+        [ -n "$bad" ] && nfail=$((nfail + 1))
+        rm -f "$dir/exe"
+        i=$((i + 1))
+    done
+    echo "family: fibers"
+    echo "cases: $count"
+    echo "byte-identical rerun: $([ "$same" -eq 1 ] && echo yes || echo no)"
+    echo "compiled: $compiled"
+    echo "build failures: $nbuild"
+    echo "runs (unseeded and seeds 1..$seeds): $runs"
+    echo "failing runs: sanitizer $nsan, timeout $ntime, deadlock $ndead, exit $nexit, stdout $nout"
+    echo "failing cases: $nfail"
+    if [ -n "$firstbuild" ]; then echo "first build failure: $firstbuild"; fi
+    if [ "$nfail" -gt 0 ] || [ "$nbuild" -gt 0 ] || [ "$same" -eq 0 ]; then exit 1; fi
+    exit 0
+fi
 
 codes="$out/codes.txt"
 : > "$codes"
