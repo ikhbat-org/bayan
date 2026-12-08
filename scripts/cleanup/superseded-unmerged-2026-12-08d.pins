@@ -1,0 +1,6 @@
+# 12-08 (d): side branches of plan row 3 (feat/020-followups) whose work is on dev or overtaken.
+# rv-020-scratch: the `<BAYAN_SCRATCH_DIR>/bayan-scratch` subdirectory (golden.byn, goldenprograms.byn, replay.test.sh, spec R6) is on dev.
+# byn020-shell: 11-28 revision of the 020 spec, plan and tasks; 020 was rewritten and closed since (decisions 12-05), so its text is stale.
+# Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> [-e]
+chore/worker-rv-020-scratch 4e9ace8312fd8354b27dfe69b119c6a69d5a62b5
+chore/worker-byn020-shell b5ee247a96f355c9aab8e8a52e1c75fb898dec78
