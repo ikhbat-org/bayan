@@ -8,6 +8,8 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-08 review Q1326 LOW `src/emitter/cprint/expr.byn:526-537` (and `childReaderRead`, same): cancel and end of input both give `null`; in a defer/shield body with no cancel point after it, a cancel reads as end of input.
+- 2026-12-08 review Q1326 LOW `runtime/bayan-rt.h:467-470`: still documents `byn_io_read_stdin_some` as `Io.stdin.read(to:)`; nothing calls it (kept with `runtime/tests/io-read-some.c`, `stdin-read.c:197`, `stdin-read-win.c:341`).
 - 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.sh:10`: placeholder match is case-sensitive and only `example.(com|org|net)`; `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com`, `x@example.co.uk` pass. Lower-case the email before matching and widen to any `example.*` / subdomain.
 - 2026-12-06 review-hist-1206 loop 2 LOW `scripts/move/2026-11-14-history-rewrite.sh` push_plan: "left out: origin/X has commits the local X lacks" also prints for branches the rewrite did not touch and whose origin commits are clean (a teammate's unpulled push), so the ones that need attention are easy to miss; list them apart, or only when the origin-only commits carry a mapped identity.
 - 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.test.sh:47-54`: the committer loop checks only the exit code, not that the committer is named in the output; no cases for `.test`, `.localdomain`, `@example.net`, empty `<>`.
