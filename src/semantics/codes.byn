@@ -229,6 +229,7 @@ enum SemaCode {
     generatorCleanup
     generatorFails
     generatorRecursive
+    generatorNotPure // spec 030 R1
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -536,6 +537,7 @@ string codeText(SemaCode code) => code switch {
     .generatorCleanup            => "BYN2847",
     .generatorFails              => "BYN2848",
     .generatorRecursive          => "BYN2849",
+    .generatorNotPure            => "BYN6016",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -843,6 +845,7 @@ string messageFormat(SemaCode code) => code switch {
     .generatorCleanup => "a generator cannot contain `{0}` in v1",
     .generatorFails => "the generator `{0}` cannot fail",
     .generatorRecursive => "the value of the generator `{0}` would contain itself",
+    .generatorNotPure => "`{0}` conforms to `{1}` only when its generator is pure",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",

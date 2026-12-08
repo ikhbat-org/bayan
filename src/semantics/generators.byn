@@ -716,6 +716,6 @@ bool generatorReaches(in List<List<i64>> targets, from i64 start, to i64 goal) u
 bool isGeneratorCode(SemaCode code) => code switch {
     .seqOutsideGenerator or .generatorWithoutYield or .yieldOutsideGenerator or .generatorShape or .generatorReturnValue
         or .generatorParameter or .yieldAcrossBorrow or .generatorDroppable or .generatorItemType or .yieldPlacement
-        or .generatorCleanup or .generatorFails or .generatorRecursive => true,
+        or .generatorCleanup or .generatorFails or .generatorRecursive or .generatorNotPure => true,
     _ => false,
 }
