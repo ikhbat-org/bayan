@@ -6543,8 +6543,48 @@ static void byn_sched_push(byn_fiber* f) {
     st->tail = f;
 }
 
+/* The interleaving fuzz's schedule seed (spec 027, tools/fuzz/region-gen-check.sh): BAYAN_SCHED_SEED, read when the
+ * outermost scheduler starts (byn_sched_run_io). Set, byn_sched_pop takes a ready fiber picked by splitmix64 from it
+ * instead of the queue head, so one seed replays one order; unset or empty, the queue stays FIFO. */
+static _Thread_local bool byn_sched_seeded;
+static _Thread_local uint64_t byn_sched_rng;
+
+static uint64_t byn_sched_rng_next(void) {
+    uint64_t z = (byn_sched_rng += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+static void byn_sched_seed_read(void) {
+    const char* v = getenv("BAYAN_SCHED_SEED");
+    byn_sched_seeded = false;
+    if (!v || !*v) return;
+    uint64_t n = 0;
+    for (const char* c = v; *c; c++) {
+        if (*c < '0' || *c > '9') return; /* not a decimal u64: FIFO */
+        n = n * 10 + (uint64_t)(*c - '0');
+    }
+    byn_sched_rng = n;
+    byn_sched_seeded = true;
+}
+
 static byn_fiber* byn_sched_pop(void) {
     byn_fiber* f = byn_sched_head;
+    if (f && byn_sched_seeded && f->queued) {
+        int64_t n = 0;
+        for (byn_fiber* g = f; g; g = g->queued) n++;
+        int64_t k = (int64_t)(byn_sched_rng_next() % (uint64_t)n);
+        if (k > 0) {
+            byn_fiber* prev = f;
+            while (--k > 0) prev = prev->queued;
+            f = prev->queued;
+            prev->queued = f->queued;
+            if (byn_sched_tail == f) byn_sched_tail = prev;
+            f->queued = NULL;
+            return f;
+        }
+    }
     if (f) {
         byn_sched_head = f->queued;
         if (!byn_sched_head) byn_sched_tail = NULL;
@@ -7521,6 +7561,7 @@ void byn_sched_run_io(int kind) {
     int64_t (*now)(void) = st->now;
     void (*wait)(int64_t) = st->wait;
     byn_sched_kind_set(kind);
+    byn_sched_seed_read();
     st->home = byn_fiber_self();
     byn_sched_loop();
     free(st->timers);
