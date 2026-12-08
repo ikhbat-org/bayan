@@ -795,8 +795,9 @@ public struct Binder {
     public Map<i64, i64>               peers
     /// Paths known to be non-null (spec §7.2), in the order they were learned.
     public List<NonNullPath>           nonNullPaths
-    /// Each read a narrowing gave the non-null type: the read and its `nonNullPaths` index (a loop's back edge checks them).
-    public List<(BExpr, i64)>          narrowedReads  = []
+    /// Each read a narrowing gave the non-null type: the read, its `nonNullPaths` index, and the index of the narrowing it
+    /// copies (`renews`) or, without one, its own again (a loop's back edge checks them by that one).
+    public List<(BExpr, i64, i64)>     narrowedReads  = []
     /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
     public Map<BExpr, Related>         narrowingEnds  = []
     /// A read of a path a loop's top ended (`atLoop`), and the help its type error gives.

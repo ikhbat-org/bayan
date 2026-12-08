@@ -145,6 +145,10 @@ BExpr convert(
             && target != -1 && kindOf(target) == .dynRef && !c.dynRefTypes[typeIndex(target)].readOnly {
         endDynRefOwners(ref b, at: span, as: "passed on as a writable `dyn ref` here")
     }
+    // So may a function value passed on: it may have captured one, and the callee may call it.
+    if argument && kindOf(vt) == .function {
+        endDynRefOwners(ref b, at: span, as: "passed on as a function that may write through a `dyn ref` here")
+    }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
     let at = nodeSpan(in c, for: value)
@@ -1407,7 +1411,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 ),
                 at: syntax,
             )
-            b.narrowedReads.append((read, narrowed))
+            addNarrowedRead(ref b, for: read, at: narrowed)
         } else {
             let known = knownState(ref b, for: local)
             let locType = known != -1 ? known : c.locals[local].type

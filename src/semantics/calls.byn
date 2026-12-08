@@ -1789,6 +1789,8 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         let borrowed = exprType(in c, for: place)
         if kindOf(borrowed) == .dynRef && !c.dynRefTypes[typeIndex(borrowed)].readOnly {
             endDynRefOwners(ref b, at: arg.span, as: "passed on as a writable `dyn ref` here")
+        } else if kindOf(borrowed) == .function {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a function that may write through a `dyn ref` here")
         }
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.

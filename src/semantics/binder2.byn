@@ -891,15 +891,20 @@ BExpr narrowRead(ref Binder b, through ref Ctx c, for BExpr e, at i64 syntax) {
         ),
         at: syntax,
     )
-    b.narrowedReads.append((read, at))
+    addNarrowedRead(ref b, for: read, at: at)
     return read
+}
+
+/// Records `read`, given the non-null type by narrowing `at`, for the loop back edge (`narrowedReads`).
+void addNarrowedRead(ref Binder b, for BExpr read, at i64 at) {
+    b.narrowedReads.append((read, at, b.nonNullPaths[at].renews != -1 ? b.nonNullPaths[at].renews : at))
 }
 
 /// `read`, a narrowed read, turned out to be a place written as its declared type: the loop back edge no longer checks it.
 void dropNarrowedRead(ref Binder b, for BExpr read) {
     for k in 0..b.narrowedReads.length {
         if b.narrowedReads[k].item1 == read {
-            b.narrowedReads[k] = (read, -1)
+            b.narrowedReads[k] = (read, -1, -1)
         }
     }
 }
@@ -1065,15 +1070,16 @@ List<i64> liveNarrowings(in Binder b) {
 }
 
 /// After a loop: a narrowing that held when the loop began and ended in it does not hold when the loop comes back, so each
-/// read of it since `reads` is the type error it would be without the narrowing, with a note naming the statement.
+/// read of it since `reads` is the type error it would be without the narrowing, with a note naming the statement. A read of
+/// a copy of it (`renews`) is a read of it.
 void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i64 reads) {
     for i in live {
         continue if !b.nonNullPaths[i].ended || b.nonNullPaths[i].endedBy == ""
+        let root = b.nonNullPaths[i].renews != -1 ? b.nonNullPaths[i].renews : i
         for k in reads..b.narrowedReads.length {
-            let at = b.narrowedReads[k].item2
-            continue if at == -1 || (at != i && b.nonNullPaths[at].renews != i)
+            continue if b.narrowedReads[k].item3 != root
             let read = b.narrowedReads[k].item1
-            b.narrowedReads[k] = (read, -1)
+            b.narrowedReads[k] = (read, -1, -1)
             let operand = c.bConversions[boundIndex(read)].operand
             let span = nodeSpan(in c, for: read)
             report(
@@ -1539,6 +1545,7 @@ void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit
     }
     return if exits.length == 0
     let scope = t16ScopeId(ref b)
+    let n = b.nonNullPaths.length
     for p in exits[0] {
         continue if narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
@@ -1553,7 +1560,7 @@ void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit
                 local: p.local,
                 fields: p.fields.copy(),
                 from: p.from,
-                renews: p.renews,
+                renews: renewal(in b, for: in p, until: n),
             })
         }
     }
@@ -1654,6 +1661,18 @@ List<NonNullPath> livePaths(in Binder b, for i64 body) {
     return live
 }
 
+/// `p.renews` if it is still the narrowing of `p`'s path it was: a branch's narrowings are gone after it (`narrowedEnd`),
+/// and the indexes from `n` on are reused; else -1.
+i64 renewal(in Binder b, for in NonNullPath p, until i64 n) {
+    return -1 if p.renews == -1 || p.renews >= n
+    let r = p.renews
+    return -1 if b.nonNullPaths[r].local != p.local || b.nonNullPaths[r].fields.length != p.fields.length
+    for k in 0..p.fields.length {
+        return -1 if b.nonNullPaths[r].fields[k] != p.fields[k]
+    }
+    return r
+}
+
 /// Each narrowing's `ended`, `end`, `endedBy` and `atLoop` now, for mutually exclusive branches to start from: what one
 /// branch ends does not end it in another (spec §7.2).
 List<NonNullPath> branchStart(in Binder b) {
@@ -1746,6 +1765,7 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
     }
     return if ends.length == 0
     let scope = t16ScopeId(ref b)
+    let n = b.nonNullPaths.length
     for p in paths[ends[0]] {
         continue if p.ended || narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
@@ -1760,7 +1780,7 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
                 local: p.local,
                 fields: p.fields.copy(),
                 from: p.from,
-                renews: p.renews,
+                renews: renewal(in b, for: in p, until: n),
             })
         }
     }
