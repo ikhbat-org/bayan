@@ -1,6 +1,6 @@
 # 0022 — Contract hardening and documentation consistency
 
-Status: done (accepted, user decisions D1–D6 and Q1, handed off from `tmp/dropoff-0020/drop.md` after verification against `dev` at 58950f39)
+Status: done (accepted, user decisions D1–D6 and Q1, handed off from `tmp/dropoff-0020/drop.md` after verification against `dev` at 09cabbe3)
 Release: 0.3.0
 Sources: user decisions D1–D6 and Q1; Q1272, Q1273; revisions 0002, 0016, 0017, 0019, 0020, 0021
 
@@ -122,7 +122,7 @@ None affected. The new golden `run/range-binds-looser-than-arithmetic` is a lang
 ## Effect on work already done
 
 - No code changes. One golden is added; no existing golden changes.
-- `docs/export/*` is a snapshot of 821afa40 and is not edited. Its "(rev 0016)" title and Appendix C wording are stale by design.
+- `docs/export/*` is a snapshot of f2d6998b and is not edited. Its "(rev 0016)" title and Appendix C wording are stale by design.
 
 ## Diff
 

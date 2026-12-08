@@ -108,4 +108,4 @@ Until the per-phase arenas finish (Q31), the stage-2 build of `src/driver` peaks
 
 ## Archive
 
-Git tags are the archive: a release's docs are the files at its `vX.Y.Z` tag and its `bayan-X.Y.Z-docs.tar.gz`; past versions are not in the repo. `docs/export/` is a dated snapshot (821afa40), not shipped; `check.sh` checks only its `Snapshot:` line.
+Git tags are the archive: a release's docs are the files at its `vX.Y.Z` tag and its `bayan-X.Y.Z-docs.tar.gz`; past versions are not in the repo. `docs/export/` is a dated snapshot (f2d6998b), not shipped; `check.sh` checks only its `Snapshot:` line.
