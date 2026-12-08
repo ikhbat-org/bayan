@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 T134, P1, R11: an IDE-style server answers a ping while another fiber's child is still running. `runner`
 // starts a child that says `started`, sleeps 2 s and says `finished`; it tells the server once the child runs, then
 // parks on the child's next line. `server` reads one framed request per stdin line and writes each reply at once.

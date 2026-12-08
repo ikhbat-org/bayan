@@ -1,8 +1,9 @@
 // Spec 027 T138, P1: median ping reply time of an IDE-style server while one of its fibers runs a child.
 //
-//   ide-ping serve                     the server: `runner` keeps a child (`sleep 30`) running; `server` reads
-//                                      `ping N` lines from stdin and answers `pong N` at once; `quit` ends it (the
-//                                      child is dropped, so killed). It prints `ready` once the child runs.
+//   ide-ping serve <self>              the server: `runner` keeps a child (`<self> sleep 30`, this program) running;
+//                                      `server` reads `ping N` lines from stdin and answers `pong N` at once; `quit`
+//                                      ends it (the child is dropped, so killed). It prints `ready` once the child runs.
+//   ide-ping sleep <seconds>           sleeps that long (`Fiber.sleep`); the server's child.
 //   ide-ping [--runs N] [--warmup W] <server> [args…]
 //                                      the client: starts `<server> [args…]` (normally this program and `serve`),
 //                                      waits for `ready`, then sends W unmeasured and N measured pings one at a time,
@@ -12,11 +13,11 @@
 //
 // Build and run (see bench/README.md):
 //   bayan build bench/programs/ide-ping/main.byn -o tmp/bench/ide-ping
-//   tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve
+//   tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve tmp/bench/ide-ping
 import std.time
 
-void runner(move Sender<string> ready, until move Receiver<string> stop) {
-    let child = Io.start("sleep", args: ["30"]) catch {
+void runner(string self, to move Sender<string> ready, until move Receiver<string> stop) {
+    let child = Io.start(self, args: ["sleep", "30"]) catch {
         Io.stderr.write("ide-ping: cannot start the child\n")
         return
     }
@@ -45,7 +46,7 @@ void server(move Receiver<string> ready, to move Sender<string> stop) {
     stop.send("stop") catch return
 }
 
-void serve() {
+void serve(string self) {
     let up = Channel<string>.open(capacity: 1)
     let down = Channel<string>.open(capacity: 1)
     switch move up {
@@ -53,7 +54,7 @@ void serve() {
             switch move down {
                 case (let stopTx, let stopRx):
                     scope {
-                        spawn runner(move readyTx, until: move stopRx)
+                        spawn runner(self, to: move readyTx, until: move stopRx)
                         spawn server(move readyRx, to: move stopTx)
                     }
             }
@@ -100,11 +101,22 @@ i32 client(ReadOnlySpan<string> args) {
         Io.stderr.write($"ide-ping: cannot start {args[k]}\n")
         return 1
     }
+    // The pipes were requested at Io.start, so the null returns here are unreachable; dropping the Child kills the server.
     let input = child.takeStdin() ?? return 1
-    var output = child.takeStdout() ?? return 1
+    let taken = child.takeStdout()
+    if taken is null {
+        input.write("quit\n".bytes) catch {}
+        input.close()
+        let _ = child.wait() catch 0
+        return 1
+    }
+    var output = move taken
     let first = line(ref output) ?? "(end)"
     if !first.startsWith("ready") {
         Io.stderr.write($"ide-ping: the server said `{first}`, not `ready`\n")
+        input.write("quit\n".bytes) catch {}
+        input.close()
+        let _ = child.wait() catch 0
         return 1
     }
     var times = List<i64>()
@@ -112,12 +124,18 @@ i32 client(ReadOnlySpan<string> args) {
         let start = Io.monotonicNanos()
         input.write($"ping {i}\n".bytes) catch {
             Io.stderr.write("ide-ping: write failed\n")
+            input.write("quit\n".bytes) catch {}
+            input.close()
+            let _ = child.wait() catch 0
             return 1
         }
         let reply = line(ref output) ?? "(end)"
         let took = Io.monotonicNanos() - start
         if reply != $"pong {i}" {
             Io.stderr.write($"ide-ping: reply `{reply}` to ping {i}\n")
+            input.write("quit\n".bytes) catch {}
+            input.close()
+            let _ = child.wait() catch 0
             return 1
         }
         if i >= warmup { times.append(took) }
@@ -141,13 +159,20 @@ i32 client(ReadOnlySpan<string> args) {
 }
 
 i32 usage() {
-    Io.stderr.write("usage: ide-ping serve | ide-ping [--runs N] [--warmup W] <server> [args…]\n")
+    Io.stderr.write("usage: ide-ping serve <self> | ide-ping sleep <seconds> | ide-ping [--runs N] [--warmup W] <server> [args…]\n")
     return 2
 }
 
 i32 main(ReadOnlySpan<string> args) {
-    if args.length == 1 && args[0] == "serve" {
-        serve()
+    if args.length == 2 && args[0] == "serve" {
+        serve(args[1])
+        return 0
+    }
+    if args.length == 2 && args[0] == "sleep" {
+        let seconds = i64.parse(args[1]) catch {
+            return usage()
+        }
+        Fiber.sleep(for: seconds * 1s)
         return 0
     }
     return client(args)
