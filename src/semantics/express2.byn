@@ -564,6 +564,34 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     at: syntax,
                 )
             }
+            if bKind == .testing {
+                let member = findTest(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["tempDir"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
             if bKind == .uptime {
                 let member = findUptime(ref c, for: name)
                 if member == -1 {
@@ -613,7 +641,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .rtInternal {
                 let member = findRtInternal(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile"])
+                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,

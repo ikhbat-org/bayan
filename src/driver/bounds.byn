@@ -1,5 +1,5 @@
 // The memory and disk bounds of CliMemoryBoundsTests as SelfhostDefaultBoundsTests ran them through the driver (spec 019 T28, R9, R15), with
-// the C# bounds. Each block runs `$BAYAN_EXE` in its own tree under tmp/selfhost-bounds/ with `BAYAN_CACHE` there and `BAYAN_CC` unset
+// the C# bounds. Each block runs `$BAYAN_EXE` in its own tree under <scratch root>/selfhost-bounds/ (tmp/ unless `$BAYAN_SCRATCH_DIR` is set) with `BAYAN_CACHE` there and `BAYAN_CC` unset
 // (`SelfhostDefaultBoundsTests.Start`); a peak resident set is sampled by scripts/release/peak-rss.sh as `PeakSampler` sampled it. The C#
 // rows also compared each argv with the C# `bayan`; with no .NET only the driver's side and its bound remain. The release memory gate runs
 // every block whose title starts `bound: ` (docs/memory-leaks.md, *Release gate*). Blocks need `sh` and `ps`, so they are pending on Windows.
@@ -25,9 +25,9 @@ List<string> boundList(ReadOnlySpan<string> xs) uses alloc {
     return list
 }
 
-/// `SelfhostDefaultBoundsTests.Fresh`: tmp/selfhost-bounds/<name>, emptied and created.
-string boundFresh(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "selfhost-bounds"), name)
+/// `SelfhostDefaultBoundsTests.Fresh`: <scratch root>/selfhost-bounds/<name> (`goldenScratchRoot`: `$BAYAN_SCRATCH_DIR/bayan-scratch`, else tmp/), emptied and created; keyTools links a `cc` there, so the recorder needs it in its scratch (020 T13a).
+string boundFresh(string name) uses alloc, env, fs {
+    let dir = Path.combine(Path.combine(goldenScratchRoot(), "selfhost-bounds"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir
@@ -229,7 +229,7 @@ void boundNames(string dir, as string prefix, to ref List<string> names) uses al
 }
 
 /// tests/cases/bounds/evict/`name` (exported from the C# `Toolchain.Evict` by SelfhostDefaultT9Tests at dc7b22142, spec 019 T28; the
-/// format is that test's `EvictCase` and `EvictStep`): the `.in` tree built under tmp/selfhost-bounds/, each `age` line setting an
+/// format is that test's `EvictCase` and `EvictStep`): the `.in` tree built under <scratch root>/selfhost-bounds/, each `age` line setting an
 /// entry's write time that many minutes back, each `evict <keep> <maxBytes> <maxEntries> <seconds>` line run through `t9Evict` on
 /// its `cache/v1`, then the names left as one `== <step>` block. "" when the blocks are the `.expected`, else the case and both.
 string boundEvictCase(string name) uses alloc, clock, console, env, fs, process, random {
@@ -509,6 +509,7 @@ test "build-key: a project with a module of its own is a hit on the second build
     got.append($"added {keyBuildHit(exe, at: root, by: [], as: in env)}")
     got.append($"mode {keyBuildHit(exe, at: root, by: ["--mode", "fast"], as: in env)}")
     got.append($"target {keyBuildHit(exe, at: root, by: ["--target", other], as: in env)}")
+    got.append($"cpu {keyBuildHit(exe, at: root, by: ["--cpu", "native"], as: in env)}")
     got.append($"cc {keyBuildHit(exe, at: root, by: [], as: in keyPath(root, by: "bin2"))}")
     got.append($"binary {keyBuildHit(Path.combine(root, "bayan2"), at: root, by: [], as: in env)}")
     got.append($"same {keyBuildHit(exe, at: root, by: [], as: in env)}")
@@ -518,7 +519,82 @@ test "build-key: a project with a module of its own is a hit on the second build
     got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
     got.append($"warning {keyBuildHit(exe, at: root, by: [], as: in env)}")
     deleteWorkDir(root)
-    let want = "first false, second true, edit false, edited true, add false, added true, mode false, target false, cc false, binary false, same true, coverage false, coverage false, warning false, warning false"
+    let want = "first false, second true, edit false, edited true, add false, added true, mode false, target false, cpu false, cc false, binary false, same true, coverage false, coverage false, warning false, warning false"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+/// Q1322: `<command> <args> p` in `root` with a fake `zig` first on `PATH` that logs its arguments and fails; the log.
+string cpuArgv(string exe, at string root, by in List<string> command, as in List<string> args) uses alloc, console, fs, process {
+    let log = Path.combine(root, "bin1/argv.log")
+    Io.remove(log) catch {}
+    var cmd = boundList([exe])
+    for c in command {
+        cmd.append(c)
+    }
+    for a in args {
+        cmd.append(a)
+    }
+    cmd.append("p")
+    let _ = boundStart(cmd, at: root, as: in keyPath(root, by: "bin1"))
+    return Io.readText(log) catch ""
+}
+
+test "build-key: --cpu reaches the argv of the C compiler through build, run, test and dist (Q1322)" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-cpu")
+    boundSh("mkdir \"$1/bin1\"", at: root)
+    goldenWrite(root, for: "bin1/zig", as: "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/argv.log\"\nexit 1\n")
+    boundSh("chmod +x \"$1/bin1/zig\"", at: root)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    goldenWrite(root, for: "p/src/app/main.test.byn", as: "test \"t\" {\n    assert true\n}\n")
+    var got = List<string>()
+    for command in [boundList(["build"]), boundList(["run"]), boundList(["test"]), boundList(["dist", "--allow-dirty"])] {
+        for cpu in ["native", "baseline"] {
+            let log = cpuArgv(exe, at: root, by: command, as: in boundList(["--cpu", cpu]))
+            got.append($"{command[0]} {cpu} {log.contains($"-mcpu={cpu}")}")
+            let other = cpu == "native" ? "baseline" : "native"
+            got.append($"{command[0]} {cpu} not {other} {!log.contains($"-mcpu={other}")}")
+        }
+    }
+    deleteWorkDir(root)
+    let want = "build native true, build native not baseline true, build baseline true, build baseline not native true, run native true, run native not baseline true, run baseline true, run baseline not native true, test native true, test native not baseline true, test baseline true, test baseline not native true, dist native true, dist native not baseline true, dist baseline true, dist baseline not native true"
+    let text = t5Join(in got)
+    print(text) if text != want
+    assert(text == want)
+}
+
+test "build-key: dist records --cpu in BUILDINFO.json and the built line, and the native refusal names its target (Q1322)" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("key-dist-cpu")
+    keyTools(root, at: exe)
+    let other = targetHost() == "linux-x64" ? "macos-arm64" : "linux-x64"
+    let otherEnum = targetHost() == "linux-x64" ? ".macosArm64" : ".linuxX64"
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    goldenWrite(root, for: "q/package.byn", as: $"Package {{\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n    dist: Dist {{ targets: [{otherEnum}] }},\n}}\n")
+    goldenWrite(root, for: "q/src/app/main.byn", as: "print(\"x\")\n")
+    let env = keyPath(root, by: "bin1")
+    var got = List<string>()
+    for cpu in ["native", "baseline"] {
+        let r = boundStart(boundList([exe, "dist", "--allow-dirty", "--force", "--cpu", cpu, "p"]), at: root, as: in env)
+        let info = Io.readText(Path.combine(root, "p/dist/0.1.0/BUILDINFO.json")) catch ""
+        got.append($"{cpu} exit {r.exit} info {info.contains($"\"cpu\": \"{cpu}\",")} line {r.stdout.contains("(safe, cpu native)")}")
+    }
+    let manifest = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "q"]), at: root, as: in env)
+    got.append($"manifest {manifest.exit} {manifest.stderr.contains($"the manifest's dist.targets lists {other}")}")
+    let flag = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "--target", other, "q"]), at: root, as: in env)
+    got.append($"flag {flag.exit} {flag.stderr.contains($"cannot be used with --target {other}")}")
+    deleteWorkDir(root)
+    let want = "native exit 0 info true line true, baseline exit 0 info true line false, manifest 2 true, flag 2 true"
     let text = t5Join(in got)
     print(text) if text != want
     assert(text == want)
@@ -844,13 +920,15 @@ test "bound: a coverage work directory another process swept does not change the
 // 561 MB on the hosted ubuntu runner (ci 46829388485); 561 MB plus 5%, rounded up to the next 10.
 // macOS 560 (2026-12-03, plan 026): src/driver at 2,023,612 bytes peaked at 522, 521 and 528 MB in three runs on macOS arm64;
 // 528 MB plus 5%, rounded up to the next 10.
+// Linux 630 (2026-12-06, BYN3004 rule (c)): src/driver at 2,103,461 bytes peaked at 591 MB in three runs on Debian WSL (wp1,
+// c0d5e72a84); 591 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 560 : Target.os == "linux" ? 590 : 1700
+    let bound: i64 = Target.os == "macos" ? 560 : Target.os == "linux" ? 630 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)

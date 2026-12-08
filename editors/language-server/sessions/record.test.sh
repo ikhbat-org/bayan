@@ -82,6 +82,23 @@ bash "$record" --check "$s" > /dev/null 2> "$tmp/err" && st=0 || st=$?
 [ $st = 1 ] || fail "--check on a difference exited $st, not 1"
 grep -q "s1: differs from out.jsonl" "$tmp/err" || fail "the difference was not named: $(cat "$tmp/err")"
 
+# out.<os>.jsonl for this host wins over out.jsonl, for --check and for recording.
+case "$(uname -s)" in
+  Linux) host=linux ;; Darwin) host=macos ;; MINGW*|MSYS*|CYGWIN*) host=windows ;; *) host=other ;;
+esac
+cp "$s/out.jsonl.bak" "$s/out.$host.jsonl"
+bash "$record" --check "$s" 2> "$tmp/err" || fail "--check ignored out.$host.jsonl: $(cat "$tmp/err")"
+sed -i.bak -e 's/"xxxx"/"xxx"/' "$s/out.$host.jsonl"
+bash "$record" --check "$s" > /dev/null 2> "$tmp/err" && st=0 || st=$?
+[ $st = 1 ] || fail "--check on a difference in out.$host.jsonl exited $st, not 1"
+grep -q "s1: differs from out.$host.jsonl" "$tmp/err" || fail "the host file was not named: $(cat "$tmp/err")"
+cp "$s/out.jsonl" "$tmp/wrong"
+bash "$record" "$s" 2> "$tmp/err" || fail "recording with out.$host.jsonl failed: $(cat "$tmp/err")"
+cmp -s "$s/out.$host.jsonl" "$s/out.jsonl.bak" || fail "recording did not rewrite out.$host.jsonl"
+cmp -s "$s/out.jsonl" "$tmp/wrong" || fail "recording wrote out.jsonl although out.$host.jsonl exists"
+rm "$s/out.$host.jsonl" "$s/out.$host.jsonl.bak"
+cp "$s/out.jsonl.bak" "$s/out.jsonl"
+
 NONDET=1 bash "$record" "$s" > /dev/null 2> "$tmp/err" && st=0 || st=$?
 [ $st = 1 ] || fail "a nondeterministic server exited $st, not 1"
 grep -q "s1: nondeterministic" "$tmp/err" || fail "nondeterminism was not named: $(cat "$tmp/err")"

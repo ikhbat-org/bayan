@@ -2,7 +2,7 @@ string l038Package(string style) =>
     $"Package {{ name: \"local/l038\", version: \"0.1.0\"{style == "" ? "" : $", style: Style {{ {style} }}"} }}\n"
 
 GoldenOutcome l038Run(string exe, by string command, at string root, for string file, through ref string failure)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     var args = List<string>()
     args.append(command)
     args.append(command == "build" ? "--emit-c" : file)
@@ -65,9 +65,9 @@ string l038FirstDifference(string a, as string b) uses alloc {
 }
 
 string l038Check(string exe, for string name, as string style, to ref i64 pairs, through ref string failure)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     let source = Io.readText(Path.combine(Path.fullPath("tests/cases/run"), name)) catch ""
-    let scratch = Path.combine(Path.combine(Path.fullPath("tmp"), "l038"), name[0..name.length - ".byn".length])
+    let scratch = Path.combine(Path.fullPath(Test.tempDir()), name[0..name.length - ".byn".length])
     let original = Path.combine(scratch, "original")
     let formatted = Path.combine(scratch, "formatted")
     let file = $"src/app/{name}"

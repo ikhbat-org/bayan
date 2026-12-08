@@ -1,0 +1,8 @@
+void show(List<i64>? a, by List<i64>? b) {
+    print($"{a is null} {b is null}")
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2]
+    show(xs, by: xs.take())
+}

@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0027
+Revisions applied: 0001–0028
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -9,7 +9,7 @@ Revisions applied: 0001–0027
 > **Source files:** `.byn` · **CLI:** `bayan` · **Manifest:** `package.byn` · **Build script:** `build.byn`
 > Code samples use C#-style highlighting because Bayan's surface syntax is C#-derived.
 
-Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively compiled language derived from C#. It has no runtime, no garbage collector (v1), and no exceptions. A zero-allocation subset of C# is valid Bayan.
+Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively compiled language derived from C#. It has no runtime, no garbage collector (v1), and no exceptions.
 
 ---
 
@@ -249,7 +249,7 @@ void main() {
 }
 ```
 
-- **The type:** `Symbol` is a built-in 4-byte value, copyable (not `unique`) and not a borrow. It is defaultable; the default is the symbol of `""`. It displays as `Symbol` in diagnostics and `bayan types`. A user type named `Symbol` does not replace it: the name still resolves to the built-in, as `StrBuf` does.
+- **The type:** `Symbol` is a built-in 4-byte value, copyable (not `unique`) and not a borrow. It is defaultable; the default is the symbol of `""`. It displays as `core.Symbol` in diagnostics and `bayan types`. A declaration named `Symbol` in your own module wins inside that module, as for every `core` name (§19.1), with a warning at the declaration (BYN2834); string literals and compiler lowering still bind to `core.Symbol`.
 - **Comparison:** `==` and `!=` compare IDs, in O(1). `<`, `<=`, `>` and `>=` compare the texts by UTF-8 bytes, as for `string`, so the order does not depend on the order of interning.
 - **Literals:** a string literal without interpolation (plain or raw) where `Symbol` is expected (a typed `let`/`var`/`const`, an argument, a `return`, a field initializer, a collection or map literal element or key, the other operand of a comparison with a `Symbol`) is a `Symbol` fixed at compile time. The program holds one table of the distinct literal texts in `.rodata`, sorted by UTF-8 bytes with `""` first. Any other `string` where a `Symbol` is expected (a local, a parameter, a slice, an interpolated string, a call result, also through `Symbol?` or a generic argument) is BYN2832 with a fix to `Symbol.intern(…)`.
 - **Interning:** `Symbol Symbol.intern(string text)` returns the symbol for `text`; a text equal to a literal's gets the literal's symbol. A new text is copied into storage the runtime owns until the program exits, so the result borrows nothing. Interning allocates from the runtime's general allocator, never `context.allocator`: `Symbol.intern` is `uses alloc` (BYN6002 on a public caller without it), it is restricted in a panic handler (BYN2612), and the table is never freed, so a program that interns untrusted text keeps it for the whole run.
@@ -340,6 +340,8 @@ C# value tuples with named elements and deconstruction: `(Cents share, i32 extra
 ### 3.9 `never`
 The empty union in the standard library. Returned by `panic`, `fatal`, `exit` and infinite loops. A `never` expression fits any position (`catch`, `??`, switch arms); code after it is reported unreachable. `fatal` and `exit` are linted as errors in packages that are not `kind: .app`.
 
+A `never` function may declare `fails`: `never stop() fails StopError { … }`. A call of it may fail and never returns normally, so `try stop()` propagates the error and nothing after it on the success path runs. The failing path of a `try` or `catch` on such a call starts from the state before the call (Q1287 (b)): a local moved before the call is moved in the handler (BYN2781), and the code after `stop() catch {}` is reachable. (revised 2026-12-04)
+
 > Round 2 §1, §10: `never` is the empty union; manifest fields use `:`.
 
 ### 3.10 Structs
@@ -369,16 +371,6 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 ```
 
 - Fields, the `states` block (§3.17), events, properties, constructors, methods, operators, indexers, static members. The order is the style order (`docs/bayan-style.md`).
-- **C# mapping:**
-
-  | C# | Bayan |
-  |---|---|
-  | Auto-property `{ get; }` | Field |
-  | Computed property | `Type name => expr` or `Type name { … }` |
-  | Delegate, `Func<>`, `Action<>` | Function type, usually through an alias (`type Pricer = Line -> Money uses net`) |
-  | `event` | `Event<T>` field (§16) |
-  | Interface property `{ get; }` | Bare `Type name` (§3.15) |
-
 - **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3216, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
 - **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5010 (plan).
 - **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T` and payload `case(x: T)` are input forms (BYN1043). Local bindings are the exception: they put the name first (§7.1).
@@ -388,6 +380,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - A type is **defaultable** only if every field has a default and the type is not `@noDefault`.
 - Equality, hashing and debug formatting are derived automatically for every struct whose fields support them (override with `@equality(by: .id)`; opt out of `==` with `@noEquality`, §6.7).
 - Structs have **no default `format()`**; see §6.6.
+- **A namespace struct** has only static members (`Json`, `Utf8`, `Hex`): it groups functions and is never constructed. `Json {}` and `Json()` are BYN2836 (Q1315). (revision 0028)
 
 > Round 2 §9, §2, §13: mutation is declared with `ref this`, not inferred; `@noEquality` is the opt-out; display is never implicit. Codes: BYN2115, BYN2117.
 
@@ -571,7 +564,7 @@ type Predicate<T> = T -> bool
 type OrderFilter = Order -> bool
 ```
 
-- **Lambda forms:** `x => x * 2`, `(a, b) => a + b`, block bodies, and `it` for a one-parameter lambda (`select(toDto(it))`). One parameter takes no parentheses, typed or not (`t => …`, `Token t => …`); two or more take them, and typed parameters are type-first (`(Token a, Token b) => …`). A typed single parameter with a generic type (`List<i32> xs => …`) is told from `<` by lookahead. `it`, `t =>` and `Token t =>` are ellipsis levels of one construct. `it` inside a lambda that already uses `it` is an error; name one lambda.
+- **Lambda forms:** `x => x * 2`, `(a, b) => a + b`, block bodies, and `it` for a one-parameter lambda (`select(toDto(it))`). One parameter takes no parentheses (`t => …`); two or more take them (`(a, b) => …`). Parameters are names only: the types come from the expected function type, and a typed parameter (`Token t => …`, `(Token a, Token b) => …`) is BYN1001. `it` and `t =>` are ellipsis levels of one construct. `it` inside a lambda that already uses `it` is an error; name one lambda.
 - `.member` has one meaning: a member of the **expected type** (`return .notFound`, `color: .red`). It is never lambda shorthand.
 - **One function-type syntax** replaces `Func`/`Action`/`delegate`: `i32 -> i32`, `(i32, i32) -> i32`, `User -> void`, `() -> void`, `() -> T fails DbError`, `Order -> void uses net`, `() -> T uses alloc fails DbError`. Aliases use `type`. A function type followed by a name is parenthesized, in fields and parameters: `(Line -> Money uses net) pricer`, `by (Token -> bool) p`; an alias avoids the parentheses (`type Pricer = Line -> Money uses net`, then `Pricer pricer`). `delegate` is a teaching error pointing to a function type.
 - `->` marks the return in a function type; a declaration puts its return type first (§3.10), so `->` after a declaration's parameters is an input form (BYN1043). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
@@ -620,9 +613,9 @@ void main() {
 - **Captures are by copy**, not by borrow: a lambda may read the enclosing `let`, `const`, `for`, pattern and `catch` bindings and parameters without a modifier, copied when the lambda is created. A `var`, a `var` pattern binding, a `ref`/`out`/`in` parameter and `this` (explicit or through a field) are BYN2821; a `unique` value is BYN2780. A captured borrow keeps its source borrowed while the lambda lives (BYN3004 on a structural change).
 - **Lifetime:** a function value is a borrow of the frame that made it: a local, an argument or a callee, never stored or returned. A capturing lambda held into the next loop iteration is BYN3002; one returned from a lambda is BYN3003. The value is a code and environment pointer pair; the environment lives in the creating frame, and nothing is allocated.
 - **Calls through a value** are positional; a named or particle-labelled argument is the missing-parameter diagnostic. A call through a `fails` type is handled with `try` or `catch` like any failing call (BYN2602).
-- **Effects:** a function-typed parameter is effect-polymorphic: a call through it adds nothing to the function that declares it, and the call that passes a function or lambda carries that argument's effects (BYN6002 on a public caller that does not declare them). A function-typed local's `uses` is an upper bound: a function or lambda beyond it is BYN6005, and a call through the local has the declared effects. Function types match exactly, so a local with a `uses` bound passed to a parameter without one is BYN2202.
+- **Effects:** a function-typed parameter is effect-polymorphic: a call through it adds nothing to the function that declares it, and the call that passes a function or lambda carries that argument's effects (BYN6002 on a public caller that does not declare them). A parameter whose function type has `uses E` is the exception: a `public` callee declares `uses E` too (BYN6014, §14). A function-typed local's `uses` is an upper bound: a function or lambda beyond it is BYN6005, and a call through the local has the declared effects. Function types match exactly, so a local with a `uses` bound passed to a parameter without one is BYN2202.
 - **Input forms:** `A => B` in a type is BYN1055 with a fix to `A -> B`; `delegate bool F(Order o)` is BYN1028 with the fix `type F = Order -> bool`. `bayan format` applies both.
-- (not in 0.4: generic aliases, typed lambda parameters, `ref` captures of `var`, `move () => …` (BYN2782), function values that outlive their frame, `dyn (A -> B)`, built-in collection methods that take a lambda (`where`, `select`, `sumBy`; §16), effect variables)
+- (not in 0.4: generic aliases, `ref` captures of `var`, `move () => …` (BYN2782), function values that outlive their frame, `dyn (A -> B)`, built-in collection methods that take a lambda (`where`, `select`, `sumBy`; §16), effect variables)
 - Laws: L013 "Direct and indirect calls agree", L014 "Capture by copy never aliases the source". Codes: BYN1028, BYN1055, BYN2029, BYN2820–BYN2824. Questions 345–369.
 
 **Self-hosting gaps** (what spec 009's port must work around):
@@ -693,7 +686,7 @@ public Order.shipped ship(move Order.paid order, by Carrier carrier)
 
 | Keyword | Visible to |
 |---|---|
-| `private` | The declaring type |
+| `private` | The declaring type; at module scope (a function, constant or type outside any type), the file ("file-private") |
 | *(none)* | The module (directory) |
 | `public` | Other packages |
 
@@ -702,6 +695,7 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 ### 4.2 Module-level declarations
 - Functions may be declared at module level.
 - Module-level `let` must be a compile-time constant.
+- A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages. (revised 2026-12-04)
 - A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`.
 - **No runtime static initializers.** Runtime setup uses `static let x = lazy load()` (thread-safe, runs once on first use).
 
@@ -790,6 +784,7 @@ Users may create roots, never patterns. Derived members are generated only when 
 - **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5009). Beside `copy()`, an independent value, `share()` makes another handle to the same shared thing: `sender.share()` is a second `Sender<T>` for the same channel (§13.6; not in 0.4). (rev 0027)
 - **Nouns with no arguments are properties** (`x.abs`, `v.magnitude`, `rows.isEmpty`); with arguments or type arguments they are calls (`x.pow(2)`, `t.floor<Seconds>()`). A generic member stays a call when its type argument is inferred (`let s: Seconds = t.floor()`). A noun member that needs `ref this` is a call (`xs.mutableSpan()`), because mutable access must be visible at the call site. Static factories keep `from` (`T.fromJson(…)`, `T.tryFrom(x)`, `fromBounds(start, until:)`): a factory names the source a `T` is built from.
 - **Math vocabulary is a documented naming exemption** (a naming rule, not a synonym): `abs`, `sign`, `sqrt`, `cbrt`, `pow`, `exp`, `ln`, `log2`, `log10`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `radians`, `degrees`. There is no `log` member: `log` is the logging verb.
+- **Effect names are a documented naming exemption** (decided 2026-12-04, L20): the effect words `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` (§2.4) are contextual keywords, short like the rest of the keyword list, and the `provide` handler for an effect uses the same word (`provide alloc:`, §7.7).
 - **No abbreviations** applies to tools as well: the formatter is `bayan format` (§21.2).
 - **Logging:** `log` is the verb and the level is a particle argument (`log(msg, as: .debug)`, §14). `Log.debug` fails the grammar check, because `debug` is a level, not the act (BYN5007).
 
@@ -797,7 +792,7 @@ Users may create roots, never patterns. Derived members are generated only when 
 
 > Revision 0002 item 17: `bayan expand` is deferred until after v0.1, so this text says what it will show. Codes: none.
 
-- **Checker scope (O15).** The pattern rules that make derived forms work (`tryX`, `-ed`, `xInto`, particles; `BYN50xx`) apply to all code. The naming-style rules (`BYN51xx`) apply to `public` declarations only. A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN51xx`, or `@allow(…) because "…"` (§4.4).
+- **Checker scope (O15).** The pattern rules that check structure and make derived forms work (the return type of `tryX`, `xInto`, state members that change `this`, particles; `BYN50xx`) apply to all code. The English naming rules, the `-ed` rule (BYN5001) and the other checks of its family that judge a member's name by its words, are lints and apply to public package API only (revised 2026-12-04; which codes belong to the family is Q1319): a private helper or a script may name a member `sorted`, `read` or `split` however it likes. The naming-style rules (`BYN51xx`) apply to `public` declarations only. The `-ed` example in its valid form: `public List<Token> sorted()` (read-only receiver, returns a copy); `sorted(this)` is BYN1061, since `this` is never written bare (§3.10). A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN51xx`, or `@allow(…) because "…"` (§4.4).
 - **Project dictionary.** The checker classifies each word of a member name as a verb, noun or adjective. Words it does not know (domain terms such as `upsert`, `sku`, `kyc`) are declared in `grammar` in `package.byn` (§19.2), merged with the built-in word list; an unknown word is a warning (BYN5014) whose fix adds it there.
 - **Wording.** Grammar diagnostics are phrased in plain English ("nouns name values, verbs name actions; `get` adds nothing here"). The Arabic source of a rule appears only in `bayan explain` (a "Where this comes from" section) and `docs/bayan-grammar.md`.
 
@@ -830,6 +825,7 @@ C# operators and precedence, plus the operators below, with one exception: `a..b
 | `^n` | Index from end |
 | `x ?? return …` / `?? break` / `?? continue` | Early exit on none |
 | `x catch …` / `catch switch { … }` / `catch (E.v) …` | Handle failure (§8) |
+| `try x` | Propagate a failure: a prefix operator over the postfix chain (§8) |
 | `x in a..=b` | Boolean range test |
 | `xs except p` | Subtract a pattern from a sequence, set or error set (§6.8) |
 | `!` `&&` `\|\|` / `not` `and` `or` | Boolean operators, two spellings (§7.2) |
@@ -964,28 +960,28 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `usize` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `usize` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
 | `usize` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.4, §3.1) |
-| `f32` → `i8` | Explicit (`i8(x)`); truncates toward zero, saturates to `i8`'s bounds, `nan` becomes `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `i16` | Explicit (`i16(x)`); truncates toward zero, saturates to `i16`'s bounds, `nan` becomes `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `i32` | Explicit (`i32(x)`); truncates toward zero, saturates to `i32`'s bounds, `nan` becomes `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `i64` | Explicit (`i64(x)`); truncates toward zero, saturates to `i64`'s bounds, `nan` becomes `0`. `i64.tryFrom(x)` returns `i64?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `isize` | Explicit (`isize(x)`); truncates toward zero, saturates to `isize`'s bounds, `nan` becomes `0`. `isize.tryFrom(x)` returns `isize?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `u8` | Explicit (`u8(x)`); truncates toward zero, saturates to `0..=255`, `nan` becomes `0`. `u8.tryFrom(x)` returns `u8?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `u16` | Explicit (`u16(x)`); truncates toward zero, saturates to `0..=65535`, `nan` becomes `0`. `u16.tryFrom(x)` returns `u16?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `u32` | Explicit (`u32(x)`); truncates toward zero, saturates to `u32`'s bounds (`0` for negative), `nan` becomes `0`. `u32.tryFrom(x)` returns `u32?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `u64` | Explicit (`u64(x)`); truncates toward zero, saturates to `u64`'s bounds (`0` for negative), `nan` becomes `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f32` → `usize` | Explicit (`usize(x)`); truncates toward zero, saturates to `usize`'s bounds (`0` for negative), `nan` becomes `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `i64` | Explicit (`i64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i64.saturatingFrom(x)` saturates to `i64`'s bounds and maps `nan` to `0`. `i64.tryFrom(x)` returns `i64?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `isize` | Explicit (`isize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `isize.saturatingFrom(x)` saturates to `isize`'s bounds and maps `nan` to `0`. `isize.tryFrom(x)` returns `isize?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `u8` | Explicit (`u8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u8.saturatingFrom(x)` saturates to `0..=255` and maps `nan` to `0`. `u8.tryFrom(x)` returns `u8?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `u16` | Explicit (`u16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u16.saturatingFrom(x)` saturates to `0..=65535` and maps `nan` to `0`. `u16.tryFrom(x)` returns `u16?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `u32` | Explicit (`u32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u32.saturatingFrom(x)` saturates to `u32`'s bounds (`0` for negative) and maps `nan` to `0`. `u32.tryFrom(x)` returns `u32?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f32` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `f64` | Implicit (lossless widening) |
 | `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; not in 0.4, §3.1) |
-| `f64` → `i8` | Explicit (`i8(x)`); truncates toward zero, saturates to `i8`'s bounds, `nan` becomes `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `i16` | Explicit (`i16(x)`); truncates toward zero, saturates to `i16`'s bounds, `nan` becomes `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `i32` | Explicit (`i32(x)`); truncates toward zero, saturates to `i32`'s bounds, `nan` becomes `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `i64` | Explicit (`i64(x)`); truncates toward zero, saturates to `i64`'s bounds, `nan` becomes `0`. `i64.tryFrom(x)` returns `i64?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `isize` | Explicit (`isize(x)`); truncates toward zero, saturates to `isize`'s bounds, `nan` becomes `0`. `isize.tryFrom(x)` returns `isize?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `u8` | Explicit (`u8(x)`); truncates toward zero, saturates to `0..=255`, `nan` becomes `0`. `u8.tryFrom(x)` returns `u8?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `u16` | Explicit (`u16(x)`); truncates toward zero, saturates to `0..=65535`, `nan` becomes `0`. `u16.tryFrom(x)` returns `u16?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `u32` | Explicit (`u32(x)`); truncates toward zero, saturates to `u32`'s bounds (`0` for negative), `nan` becomes `0`. `u32.tryFrom(x)` returns `u32?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `u64` | Explicit (`u64(x)`); truncates toward zero, saturates to `u64`'s bounds (`0` for negative), `nan` becomes `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
-| `f64` → `usize` | Explicit (`usize(x)`); truncates toward zero, saturates to `usize`'s bounds (`0` for negative), `nan` becomes `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `i64` | Explicit (`i64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i64.saturatingFrom(x)` saturates to `i64`'s bounds and maps `nan` to `0`. `i64.tryFrom(x)` returns `i64?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `isize` | Explicit (`isize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `isize.saturatingFrom(x)` saturates to `isize`'s bounds and maps `nan` to `0`. `isize.tryFrom(x)` returns `isize?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `u8` | Explicit (`u8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u8.saturatingFrom(x)` saturates to `0..=255` and maps `nan` to `0`. `u8.tryFrom(x)` returns `u8?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `u16` | Explicit (`u16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u16.saturatingFrom(x)` saturates to `0..=65535` and maps `nan` to `0`. `u16.tryFrom(x)` returns `u16?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `u32` | Explicit (`u32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u32.saturatingFrom(x)` saturates to `u32`'s bounds (`0` for negative) and maps `nan` to `0`. `u32.tryFrom(x)` returns `u32?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
+| `f64` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `f32` | Explicit (`f32(x)`); rounds the mathematical value once to nearest, ties to even (overflow gives `±∞`) |
 | `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (not in 0.4, §3.1) |
 | `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.4) |
@@ -1017,7 +1013,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | Bytes → text | A codec: `try Utf8.decode(bytes)` (fails `Utf8Error`), `Utf8.tryDecode(bytes)` (`string?`), `Utf8.decode(bytes, invalid: .replace)` (lossy, never fails); `try Latin1.decode(bytes)` (`kit`), `try Utf16.decode(units)` (`std.text`) (§3.2). Hex and base64 are codecs too: `Hex.encode(bytes)`, `try Hex.decode(text)` |
 | User-defined implicit conversions | Not allowed |
 
-There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero, saturates to `I`'s bounds (`0` for negative inputs to unsigned types), and maps `nan` to `0` (the one narrowing conversion that saturates instead of trapping); `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.4: `checked(expr)`, `dec`; rev 0024)
+There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.4: `checked(expr)`, `dec`; rev 0024)
 
 The C# cast `(T)x` is an input form for `T(x)` (BYN1057).
 
@@ -1290,8 +1286,8 @@ void main() {
 
 > Round 3 §19: capturing the modifier at registration means the cleanup decision matches the state the scope was entered with.
 
-### 7.7 `provide` and `context` (partial in 0.4: only the `allocator` handler; the other handlers get BYN2022)
-`provide allocator: arena, io: Io.Evented(workers: 1) { … }` (`io:`: not in 0.4, §13.1) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6006).
+### 7.7 `provide` and `context` (partial in 0.4: only the `alloc` handler; the other handlers get BYN2022)
+`provide alloc: arena, io: Io.Evented(workers: 1) { … }` (`io:`: not in 0.4, §13.1) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6006).
 
 ```csharp
 let net = FakeNet(label)
@@ -1305,6 +1301,7 @@ provide log: logs { … }
 ```
 
 - Handler names are the effects `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, plus `log` and `io` (the `Io` implementation, §13.1; not in 0.4); any other name is BYN6007, and `suspend` has no handler. (rev 0027)
+- `alloc:` is the one spelling of the allocator handler, the same word as the effect. `provide allocator: arena { … }` is an input form: BYN1088, and `bayan format` and the fix-it rewrite it to `alloc:`. `context.allocator` stays the value (§14). (revised 2026-12-04)
 - Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
 - The test runner provides `console` per test as a capture buffer; output is shown when a test fails, or always with `bayan test --verbose`.
 
@@ -1430,7 +1427,12 @@ let resp = signUp(form) catch switch {
 - **Cancellation is not an error** (§13.3): it is in no `fails` list, and no `catch` handles it; it passes through to the canceled scope's boundary (not in 0.4).
 - The number of an error case is not part of the language: no expression reads it, it is not the process exit code, and it may differ between two compiler versions; adding a case to a built-in set shifts every later number. What is promised: case names, payload shapes, and the exit code given by `@exitCode` (1 when absent). C code that links the runtime uses the `BYN_IO_*` names from `bayan-rt.h` with the runtime of the same compiler version, and `BYN_RUNTIME_VERSION` is bumped by every change that moves a built-in code.
 - Payloads: `union error ParseError` with cases `badDigit(Bytes at)` and `overflow`, one per line (§3.14).
-- **`try` covers the entire expression to its right**, down to the lowest-precedence operator. Applying it to a sub-expression requires parentheses (`(try f()) + g()`); the diagnostic suggests where (BYN1054).
+- **`try` is a prefix operator**, at the prefix tier with `!`, `-` and `move` (right-associative). Its operand is the postfix chain after it: calls, member access, indexing, `!` and `?.`. `try loadConfig().port` is `try (loadConfig().port)`, and `assert try count("42") == 42` is `assert (try count("42")) == 42`. (revised 2026-12-04)
+  - **The chain only.** `try` reaches nothing inside call arguments or index brackets: `f(try g())`, `arr[try idx()]`, never `try f(g())` for a failing `g` alone. It is legal when at least one step of the chain can fail (`try loadConfig().port`, `try parse(s)!`).
+  - **Each failing operand needs its own `try`:** `let total = try count("1") + try count("2")`, `try a() ?? try b()`, `try a() and try b()`. Without it the operand's failure is not handled (the call's `fails` is BYN2602). `try x is T` is `(try x) is T`, and `return try f() + 1` is `return (try f()) + 1`.
+  - **Prefix operators.** `!try f()` and `-try f()` are fine. `try !f()` and `try -f()` are BYN1054 with the fix-it `!try f()`; `try` before a prefix operator is legal only when that operator can fail.
+  - **Parentheses hide the chain.** `try` never looks inside them: `try (a() + b())` is BYN1054.
+  - BYN1054 is "`try` on an operand that cannot fail". How `try` meets `catch` (`try f() catch g()`) is not settled (Q1314).
 - Debug builds record **error return traces**.
 - `@status(400)` maps a variant to HTTP; the client sees a generic message unless the variant is `@public`. `@exitCode(n)` maps to a process exit code when `main` fails (default 1).
 - **Panics abort** with message, error return trace and stack trace. No unwinding in v1; only `defer panicking` handlers and `Panic.handler` run (§7.6). Tests catch panics per test.
@@ -1438,6 +1440,8 @@ let resp = signUp(form) catch switch {
 > Round 2 §5, §6, §15: errors bind per arm of `catch switch`; `--explicit` is gone, so inferred sets are inlay hints. Codes: BYN1025, BYN1029.
 
 > Round 3 §18: one scope rule for `try`, with no exceptions to memorize. Codes: BYN1054.
+
+> Revised 2026-12-04 (revision 0028): `try` covered everything to its right, so `assert try count("42") == 42` was BYN1054; it now binds like a prefix operator over its postfix chain, and the failing piece needs no parentheses. Codes: BYN1054.
 
 > Sūq review A2: in a function returning a union that also fails, `return .badRequest` and `return .overflow` looked identical. Codes: BYN1056, BYN2603, BYN2604.
 
@@ -1456,6 +1460,8 @@ let resp = signUp(form) catch switch {
 
 ### 9.2 Allocators
 `Arena`, `Pool<T>`, `FixedBuffer`, `General` (debug mode detects leaks, double frees, use-after-free), `Page`.
+
+`Arena` is `unique` (§3.11): freeing it frees everything in it, so a second handle would point at freed memory. `let b = a` on an `Arena` is an implicit copy of a `unique` value and is BYN2780, with the fix `let b = move a`; after the move, a use of `a` is BYN2781. Pass an arena by `ref` to share it (Q1317). (revised 2026-12-04)
 
 | Entry point | Default `context.allocator` |
 |---|---|
@@ -1488,6 +1494,10 @@ let resp = signUp(form) catch switch {
 8. **A borrow stored in a struct field binds the struct to the referent's region.** A struct that holds a reference (a `Span<T>`, a `ReadOnlySpan<T>`, a borrowed field) never outlives the referent, cannot be returned past its owner, and its owner cannot be modified while it is alive (rules 3 and 5). `Rows<T>`, `Subscription` and the span views rely on this.
    - A struct holding a mutable reference (`Span<T>`, a `ref` field) is implicitly `unique` (§3.11): it cannot be copied, so two mutable aliases cannot exist. Copying one is the use-after-move error of any `unique` value. Read-only references (`ReadOnlySpan<T>`) copy freely.
    - Fibers (§13.2; not in 0.4): a `Task<T>` borrows its `scope`, so it cannot be stored or returned past it. A child may borrow the parent's locals until its task is joined or the scope ends, because no child outlives its scope; while it holds the borrow, rules 3 and 5 apply to the parent and siblings (BYN3220, BYN3004, BYN3006). A channel item may not hold a reference in phase 1 (BYN3217, §13.6). (rev 0027)
+9. **A call's arguments take effect in source order, left to right** (L072). The receiver `this` counts as the first argument. An argument lends its place when it is passed by `ref`, or by value with a type that is not a plain value (a number, `bool`, `rune`, enum, or an aggregate of only those): `string`, `List`, `Map`, `StrBuf`, their optionals and structs holding one. A later argument of the same call may not change a place an earlier argument lends (BYN3004), where a change is an assignment, `take()`, `move`, a `ref` or `out` argument, or a `ref this`/`move this` method:
+   - lent by value, any change of the same path, a prefix of it or a path extending it: `greet(guest, by: rename(ref guest))`, `greet(party, by: rename(ref party.host))` and `show(xs, by: xs.take())` are errors;
+   - lent by `ref`, only a change of a strict prefix whose storage can move (a list or map element under it, an optional payload, a resizable container), or that switches a union or optional variant or rebinds a handle on it: `bump(ref xs[0], by: grow(ref xs))` is an error, `f(ref c, by: g(ref c))` and `f(ref c.x, by: g(ref c))` are not.
+   A value read before a later change (`show(a: xs is null, by: xs.take())`, `count(ys.length, by: ys.take())`) and a change before a later read (`greet(rename(ref guest), by: guest)`) are legal. Two overlapping `ref` arguments (`link(ref c, to: ref c)`, `f(ref c, to: ref c.x)`) are BYN3005 (rule 5). A `catch` handler's changes count unless it diverges, and a `?:` or `??` argument lends every branch: `f(true ? xs : o, by: grow(ref xs))` is an error.
 
 > Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN2115.
 
@@ -1527,7 +1537,7 @@ There is no GC tier and no `Gc<T>` handle (revision 0019, round-4 batch 1).
 
 Modifiers precede the parameter's type: `ref StrBuf buffer`, `move File file`.
 
-**Argument particles.** A closed set of role particles (Arabic مِن/إلى/بِ) labels every required parameter after the object:
+**Argument particles.** A closed set of role particles (Arabic مِن/إلى/بِ) labels a required parameter after the object when one fits its role:
 
 | Particle | Role |
 |---|---|
@@ -1553,7 +1563,7 @@ lines.insert(x, at: 3)
 xs.remove(from: 2, until: 5)
 ```
 
-- A function has at most one unlabeled parameter, the object (BYN5004). **The receiver does not count** as the object. Every other required parameter takes a particle (BYN5006), and call sites must write it (BYN5005). An unknown particle is BYN5008.
+- A function has at most one unlabeled parameter, the object (BYN5004). **The receiver does not count** as the object. Every other required parameter takes a label, fixed at its declaration: the particle that fits its role (`from`, `to`, …), otherwise its own name. `string? readLine(i64 max)` is called `readLine(max: 4096)`, and `Channel.open(capacity: 64)` likewise. Call sites must write the declared label (BYN5005) and cannot choose another. An unknown particle is BYN5008. BYN5006 no longer reports a parameter that has no particle (Q1312). (revised 2026-12-04)
 - **Optional parameters** are named parameters with defaults. They may take a particle when one fits their role (`log(m, as: .debug)`, `FakeClock(at: …)`); otherwise they use their name (`timeout: 5s`).
 - **Exempt:** a `rest` tail (below); the generated constructor of a struct marked `@positional` (§4.4; its static factories and methods are not exempt), whose components are the same kind and universally ordered (`Point(3, 4)`, `Vec3(1.0, 0.0, 0.0)`; not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads (fields, not parameters); laws.
 - **A particle appears at most once per signature (O12, BYN5013).** Group the values in a struct or choose another particle.
@@ -1634,7 +1644,7 @@ interface IRepository<T, K = T.Id> where T : IEntity<T> { … }
 | `T : IA, IB` | Implements interfaces |
 | `T : struct` / `T : unique` | Copyable / move-only |
 | `T : default` | Defaultable |
-| `const N: i32` | Compile-time value parameter |
+| `const i32 N` | Compile-time value parameter |
 | `E.Item : INumber` | Constraint on an associated type |
 
 > Round 2 §15: C# type names are accepted in type positions (BYN1030 is retired). Codes: none.
@@ -1855,6 +1865,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
 - `panic` is **not** an effect.
 - `fails` stays a separate clause because it carries a type.
 - **Function-typed parameters with no `uses` are effect-polymorphic:** the call inherits the effects of the function passed. `map` inherits its closure's effects; there is no `tryMap` or `mapAsync`.
+- **A parameter's function type with `uses E` is a bound the callee must carry:** a `public` function that takes `i64 -> i64 uses console f` declares `uses console` itself (BYN6014 otherwise), since it can call `f` (Q1318). (revised 2026-12-04)
 
   ```csharp
   public List<U> map<U>((T -> U) f) uses alloc
@@ -1987,9 +1998,10 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 | `remove(at: i)`, `remove(at: range)`, `remove(from: a, until: b)`, `remove(from: a, through: b)`, `removeWhere(f)`, `removeFirst()` → `T?`, `removeLast()` → `T?`, `replace(at: r, by: items)`, `fill(x)`, `clear()` | |
 
 - Ordered collections (`List`, `Deque`) use `append` / `prepend`; unordered ones (`Set`, `Map`) use `add`.
+- `List<T>` has `contains(x)` and `sort()`; `sort()` needs `<` on the element and is not promised stable (use `sort(by)`, not in 0.4, for a key; Q1316). (revised 2026-12-04)
 - Costs are stated per method: `prepend`, `insert` and `removeFirst` are O(n) on `List` and O(1) on `Deque`.
 - **Size:** `length` (O(1), `i64`) on every collection; `count(p)` only counts the elements matching a predicate (strings: §3.2).
-- **Queries** (never allocate): `length`, `count(p)`, `isEmpty`, `hasItems`, `first` / `last` (`T?`), `xs[i]` (panics out of range), `tryGet(at: i)` (`T?`), `contains`, `indexOf` (`i32?`), `indexWhere`, `any`, `all`.
+- **Queries** (never allocate): `length`, `count(p)`, `isEmpty`, `hasItems`, `first` / `last` (`T?`), `xs[i]` (panics out of range), `tryGet(at: i)` (`T?`), `contains(x)` (needs `==` on the element, §6.7; on `List` too), `indexOf` (`i32?`), `indexWhere`, `any`, `all`.
 - **Views** (never allocate): slices `xs[1..4]`, `xs[1..^1]`, `take`, `skip`, `takeLast`, `skipLast`, `stride`, `chunks`, `windows`, `splitAt`. C#'s `Substring(start, length)` migrates to `s[start..(start + length)]`.
 - **Lazy iterators** are structs with inlined lambdas: `where`, `select`, `sumBy`, `minBy`, `maxBy`, `any`, `all`, `groupBy`; nothing allocates until `copy()` or `List(seq)`.
 - **New data** (allocate from `context.allocator`): `distinct()`, `join(sep)`, `join(sep, by: f)`, `flatten()` (Form I, not participles), spread `[..a, ..b]`.
@@ -2566,6 +2578,8 @@ let r = regex.Regex.parse(p) catch return      // the qualified form, always all
   ```
 
   So an import, or a dependency update, never changes what a name from steps 1–3 means.
+- **Your module wins over `core`.** A declaration in your own module with a `core` name (`Symbol`, `StrBuf`, `Duration`, `Seconds`, …) is the meaning of that name inside the module, and every such declaration draws the warning BYN2834 at the declaration. Literals (a `"…"` text where a `Symbol` is expected, a unit suffix such as `5s`) and compiler lowering bind to the `core` types directly, so they are unaffected; diagnostics print the `core` type with its prefix (`core.Symbol`, `core.Duration`; `core.` is not source syntax, Q1313). An imported type never shadows `core`. (revised 2026-12-04)
+- **Same-module shadow of an import.** A type declared in your own module with the name of a bare imported type hides it, in every file of the module; the declaration draws a warning (BYN2835) naming the import. `regex.Regex` still reaches the imported type. (revision 0028)
 - **Collision.** A bare name that two plain imports both export is an error (BYN2035) only where it is used; the message lists each qualified spelling (`regex.Regex`, `text.Regex`) and the fix is to write one. An unused clash is not an error. Neither the compiler nor `bayan format` chooses between them.
 - **`as` opts out.** `import std.http as h` makes nothing bare: its types are written `h.Request`.
 - **Own types only.** A type the imported module itself imports from elsewhere does not come in; a type that is not `public` does not either.
@@ -2679,6 +2693,7 @@ model test "cart behaves like a list" {
 - **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN2605), and the pattern must match its error set (BYN2411).
 - **No fluent assertion API** in the standard library; plain expressions plus power output cover it.
 - **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (not in 0.4: `@cases(constList)`)
+- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial` anywhere but on a test block, or with arguments, is BYN2837.
 - **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output (not in 0.4).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.4).
 - **`property`** tests generate inputs from the parameter types' `requires` rules (§7.9) and shrink failures into `testdata/` (not in 0.4).
@@ -2741,9 +2756,9 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 |---|---|
 | `bayan new X`, `bayan init` | Create an app (`--lib` library, `--script` script) in a new or existing directory (§21.4) |
 | `bayan run` | Build and run a program or script |
-| `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.4), `--target`) |
+| `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.4), `--target`, `--cpu baseline\|native`). `--cpu` (also on `run`, `test` and `dist`) picks the CPU the C compiler builds for: `baseline` (the default) runs on any CPU of the target's architecture, `native` is tuned for the build machine (with `zig cc`; other C compilers get no `-mcpu` flag) and is an error with a `--target` other than the host. It is part of the build cache key |
 | `bayan test` | Tests (`--json`, `--changed [--base <ref>]`, `--tier`, `--mutate`, `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.4) |
-| `bayan dist` | Release builds into `dist/<version>/` (`--target t\|all`, `--mode`, `--force`, `--allow-dirty`; §21.4) |
+| `bayan dist` | Release builds into `dist/<version>/` (`--target t\|all`, `--mode`, `--cpu`, `--force`, `--allow-dirty`; §21.4) |
 | `bayan clean` | Remove `out/` (`--dist` also `dist/`, `--cache` the build cache) |
 | `bayan cache stats` | Location, entries and size of the shared build cache (§21.4) |
 | `bayan doctor` | Check the compiler, host target, C compiler, `zig`, git and cache; every failure prints a fix; exits 4 on any failure |
@@ -2798,7 +2813,7 @@ Incremental rebuild under 100 ms on a reference project; cold-build budget track
 
 **Layout.** In a project, `src/` holds the modules (`src/orders/` is `import orders`), the entry module is `src/app/` for an app and `src/<name>/` for a library, and in test builds every `tests/*.test.byn` joins the entry module. Commands given no path use the current directory when it has a `package.byn`. A library has no program, so `bayan build` and `bayan run` on one are usage errors. A file starting with `#!` is a script and compiles alone, and `bayan <file>.byn` runs it.
 
-**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.4: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
+**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.4: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, cpu, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
 
 **Cache.** Compiled programs live in one cache per machine, shared by every project, worktree and process: `$BAYAN_CACHE`, else `%LOCALAPPDATA%\bayan\cache` (Windows), `~/Library/Caches/bayan` (macOS), `$XDG_CACHE_HOME/bayan` or `~/.cache/bayan` (elsewhere). Keys hash the compiler version, mode, target, C compiler, flags and the emitted C, and the emitted C names files relative to the project root, so a second worktree or a moved project compiles nothing. An entry is built in a private directory and renamed into place with no lock; one whose executable no longer matches its recorded SHA-256 is rebuilt. `bayan run script.byn` remembers the program for the script's path, exact bytes, mode, `--package` root and compiler version and starts it directly next time; a script that imports a module of its own (not `std`) is compiled on every run, its C compile still coming from the cache. `out/` stays per worktree. `bayan cache stats` reports the location, entry count and size; `bayan clean --cache` empties it.
 
@@ -2844,7 +2859,8 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | Booleans in the non-project spelling | The project's `style.booleans` spelling (§19.2) | none (`bayan format` only; style is never compiler-enforced) |
 | Primitives in the non-project spelling (`int` under `.sized`, `i32` under `.csharp`) | The project's `style.primitives` spelling (§3.1, §19.2) | none (`bayan format` only) |
 | `requires …` on a function | `expects …` | BYN1063 |
-| `context (allocator: a) { … }` | `provide allocator: a { … }` | BYN6006 |
+| `context (alloc: a) { … }` | `provide alloc: a { … }` | BYN6006 |
+| `provide allocator: a { … }` | `provide alloc: a { … }` | BYN1088 |
 | `trust(x, reason: "…")` | `x.trustUnchecked() because "…"` | BYN1062 |
 | `Order order is .paid`, `type X = Order is .paid` | `Order.paid order`, `type X = Order.paid` | BYN7006 |
 | `state x` member lines | One `states { … }` block | BYN1059 |
@@ -2868,7 +2884,9 @@ The `add` through `toString()` rows are beyond the round-2 design doc's table; t
 
 ---
 
-## 22. Prose translation
+## 22. Prose translation (post-1.0)
+
+Listed as post-1.0 on the roadmap (owner, 2026-12-04); nothing here is built or scheduled for 1.0.
 
 - `bayan format --prose` renders code as controlled-natural-language Markdown; `--from-prose` reads it back. Templates are data files per language (`templates/en.*`; Arabic later).
 - **Liberal in what it accepts, strict in what it prints:** many phrasings map to one AST; the AST prints one canonical form.
@@ -2973,11 +2991,11 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
   - Validation is `requires` on types, checked at construction (§7.9).
   - Effects: `uses` with a closed list; `provide` installs handlers (§14).
   - Typestate: the `states` block, `becomes`, `become` (§3.17).
-  - Argument particles `from to until through at by for as`; a particle appears at most once per signature (§10).
+  - Argument particles `from to until through at by for as`; a particle appears at most once per signature (§10). Revised 2026-12-04: a required parameter after the object takes a particle when one fits, otherwise its own name as the label, fixed at the declaration (was: a particle always, BYN5006).
   - `Panic.handler` with `uses console` (§7.6). A field of a struct with `requires`, states or `@sealed` is writable only from its own `ref this` methods or through `with` (§3.10, revision 0007). Views and copies are `span`, `mutableSpan()`, `copy()` and `T(x)`, never `toX` or `asX` members (§16).
   - Bytes decode through codecs, `try Utf8.decode(bytes)` and `Utf8.tryDecode(bytes)`, never `fromUtf8`, and `string(x)` always formats (§16.4); integers format with `string(n, as: Radix)`; hex and base64 are codecs (§3.2, §6.2). BYN50xx rules cover all code, BYN51xx the public API; domain words go in `grammar` (§5.2, §19.2). Generics are monomorphized (§11). A struct holding a mutable reference is `unique` and no reference crosses into a fiber that may outlive it (§9.4).
   - Secrets need `expose … because` in derivations; `Row` is flat (§5.3). Two trust layers (§15.1).
-  - `try` covers the whole expression to its right (§8). `defer` modifiers are captured at registration (§7.6).
+  - `try` is a prefix operator over its postfix chain (§8; revised 2026-12-04, was: covers the whole expression to its right, for one scope rule with no exceptions). `defer` modifiers are captured at registration (§7.6).
   - Size is `length`; `count(p)` is only a predicate count (§16).
 - **Round 3 open questions, resolved 2026-10-22:** O1 unions are newline-only. O2 counts (`length`, `runeCount`) are plain `i64`; units apply only to slice offsets. O3 a `requires` that refers only to `it` belongs to the field above; one that refers to other fields is struct-level. O4 `at`, not `on`. O5 `->` is the function-type arrow (declarations return type-first); `=>` only for "evaluates to". O6 the particle `for` is allowed (label position only). O7 mixed-currency `+` traps; `tryAdd` and `add(…) fails` exist. O8 `state` is contextual at the start of a member declaration. O9 bare literals for distinct types are rejected. O10 decoding gives a trusted `T` only when every field is a `requires` type or a non-text scalar.
 - **Rejected in round 3:**
@@ -3004,3 +3022,5 @@ Isnād registry design · Arabic prose templates · regex API, date/time · SIMD
 > Round 2 §13, Deferred: format specifiers are now specified (§6.6); the three HANDOFF deferrals are listed, not designed.
 
 > Round 3, Deferred: the effect system is now specified (§14), so it leaves this list; the round-3 deferrals are added.
+
+> `if let` left this list: approved 2026-11-15.

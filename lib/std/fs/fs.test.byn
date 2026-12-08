@@ -1,5 +1,5 @@
-// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build in tmp/ below the working
-// directory. Ported from StdFsTests; the expected values are the literals of that class.
+// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
+// Ported from StdFsTests; the expected values are the literals of that class.
 
 /// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).
 void fresh(string dir) uses fs, alloc, process {
@@ -48,6 +48,26 @@ string resolved(string path) uses fs, alloc {
     return r
 }
 
+/// `name` under `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it is set, absolute and not empty (the 020 recorder's scratch, so the links the tests make poison no
+/// directory of the checkout, spec 020 T13a), else under the block's `Test.tempDir()`.
+string scratch(string name) uses alloc, env, fs {
+    return scratchOf(Env.get("BAYAN_SCRATCH_DIR"), for: name, at: Test.tempDir())
+}
+
+/// `scratch` for the value `value` of `$BAYAN_SCRATCH_DIR` and the temp dir `temp`.
+string scratchOf(string? value, for string name, at string temp) uses alloc {
+    let dir = value ?? ""
+    return dir == "" || !Path.isRooted(dir) ? Path.combine(temp, name) : Path.combine(Path.combine(dir, "bayan-scratch"), name)
+}
+
+test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
+    let temp = Test.tempDir()
+    assert(scratchOf(null, for: "x", at: temp) == Path.combine(temp, "x"))
+    assert(scratchOf("", for: "x", at: temp) == Path.combine(temp, "x"))
+    assert(scratchOf("rel/dir", for: "x", at: temp) == Path.combine(temp, "x"))
+    assert(scratchOf("/home/u", for: "x", at: temp) == Path.combine(Path.combine("/home/u", "bayan-scratch"), "x"))
+}
+
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
 bool link(string link, to string target) uses fs, alloc, process {
     return false if Target.os == "windows"
@@ -57,34 +77,33 @@ bool link(string link, to string target) uses fs, alloc, process {
 }
 
 test "copy-onto-itself-fails-invalid-input" {
-    let work = "tmp/fs-copy-self"
+    let work = scratch("fs-copy-self")
     fresh(work)
-    Io.createDirectory("tmp/fs-copy-self/dir") catch { assert false }
-    let file = "tmp/fs-copy-self/dir/f.txt"
+    Io.createDirectory($"{work}/dir") catch { assert false }
+    let file = $"{work}/dir/f.txt"
     Io.writeFile(file, "kept".bytes) catch { assert false }
     // The same file by another spelling is found by file identity.
-    assert copied(file, to: "tmp/fs-copy-self/dir/../dir/f.txt") == "invalidInput"
+    assert copied(file, to: $"{work}/dir/../dir/f.txt") == "invalidInput"
     // No `ln` (Windows): the symlink rows have nothing to test.
-    if link("tmp/fs-copy-self/link.txt", to: "dir/f.txt") {
-        assert copied("tmp/fs-copy-self/link.txt", to: file) == "invalidInput"
-        assert copied(file, to: "tmp/fs-copy-self/link.txt") == "invalidInput"
+    if link($"{work}/link.txt", to: "dir/f.txt") {
+        assert copied($"{work}/link.txt", to: file) == "invalidInput"
+        assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
     let text = Io.readText(file) catch { return }
     assert text == "kept"
 }
 
 test "copy-has-a-new-write-time" {
-    let work = "tmp/fs-copy-time"
-    fresh(work)
-    let file = "tmp/fs-copy-time/old.txt"
+    let work = Test.tempDir()
+    let file = $"{work}/old.txt"
     Io.writeFile(file, "old".bytes) catch { assert false }
     // 2001-01-01T00:00:00Z
     let old: i64 = 978307200000000000
     assert stamped(file, to: old) == "ok"
-    assert copied(file, to: "tmp/fs-copy-time/copy.txt") == "ok"
+    assert copied(file, to: $"{work}/copy.txt") == "ok"
     let source = Fs.modified(file) catch { return }
     assert source.nanos == old
-    let copy = Fs.modified("tmp/fs-copy-time/copy.txt") catch { return }
+    let copy = Fs.modified($"{work}/copy.txt") catch { return }
     let age = Time.now().nanos - copy.nanos
     // Written within a minute of now.
     assert age > -60000000000
@@ -92,9 +111,8 @@ test "copy-has-a-new-write-time" {
 }
 
 test "write-times-match-dotnet" {
-    let work = "tmp/fs-times"
-    fresh(work)
-    let file = "tmp/fs-times/file.txt"
+    let work = Test.tempDir()
+    let file = $"{work}/file.txt"
     Io.writeFile(file, "x".bytes) catch { assert false }
     // 2001-01-01T00:00:00.1234567Z
     let nanos: i64 = 978307200123456700
@@ -102,21 +120,20 @@ test "write-times-match-dotnet" {
     // To the second at least.
     assert modifiedNanos(file) / 1000000000 == 978307200
     // A missing path fails both, as File.SetLastWriteTimeUtc does.
-    assert stamped("tmp/fs-times/missing", to: nanos) == "notFound"
-    assert modifiedNanos("tmp/fs-times/missing") == -1
+    assert stamped($"{work}/missing", to: nanos) == "notFound"
+    assert modifiedNanos($"{work}/missing") == -1
 }
 
 test "file-size-is-the-byte-count" {
-    let work = "tmp/fs-size"
-    fresh(work)
-    let file = "tmp/fs-size/file.txt"
+    let work = Test.tempDir()
+    let file = $"{work}/file.txt"
     Io.writeFile(file, "seven b".bytes) catch { assert false }
     let size = Fs.fileSize(file) catch switch {
         _ => -1,
     }
     assert size == 7
     // A missing path is notFound.
-    let missing = Fs.fileSize("tmp/fs-size/missing") catch switch {
+    let missing = Fs.fileSize($"{work}/missing") catch switch {
         .notFound => -2,
         _ => -1,
     }
@@ -124,16 +141,16 @@ test "file-size-is-the-byte-count" {
 }
 
 test "real-path-matches-dotnet" {
-    let work = "tmp/fs-real"
+    let work = scratch("fs-real")
     fresh(work)
-    Io.writeFile("tmp/fs-real/real.txt", "x".bytes) catch { assert false }
+    Io.writeFile($"{work}/real.txt", "x".bytes) catch { assert false }
     // No `ln` (Windows): nothing to resolve.
-    if !link("tmp/fs-real/l2", to: "real.txt") { return }
-    assert link("tmp/fs-real/l1", to: "l2")
-    assert link("tmp/fs-real/loop", to: "loop")
+    if !link($"{work}/l2", to: "real.txt") { return }
+    assert link($"{work}/l1", to: "l2")
+    assert link($"{work}/loop", to: "loop")
     // A chain of links resolves to the file it ends at.
-    assert resolved("tmp/fs-real/l1") == Path.fullPath("tmp/fs-real/real.txt")
+    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
     // A missing path is notFound; a link cycle fails.
-    assert resolved("tmp/fs-real/missing") == "notFound"
-    assert resolved("tmp/fs-real/loop") == "fail"
+    assert resolved($"{work}/missing") == "notFound"
+    assert resolved($"{work}/loop") == "fail"
 }

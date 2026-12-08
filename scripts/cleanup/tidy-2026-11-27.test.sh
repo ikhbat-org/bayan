@@ -3,6 +3,8 @@
 # id, goes only with -e --delete-worktree-scratch; one with commits nobody holds or with untracked files stays; an old big
 # tmp/ entry goes only with -e --delete-tmp-scratch, while a recent, small, kept or tracked one stays; the dry run changes nothing.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/tidy-2026-11-27.sh"
 r="$root/tmp/cleanup-tidy-1127-test"
@@ -29,15 +31,15 @@ dirty dirty" CHERRY_BRANCHES="picked lone" KEEP_TMP="zig-global" TMP_MIN_MB=1
 fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 
 out="$(bash "$script")"
-echo "$out" | grep -q "^would: git worktree remove .worktrees/inner (in outer)$" || fail "contained not listed"
-echo "$out" | grep -q "^would: git worktree remove .worktrees/picked (every commit in dev)$" || fail "cherry-picked not listed"
-echo "$out" | grep -q "^keep:  lone (not in outer)$" || fail "uncontained not kept"
-echo "$out" | grep -q "^keep:  lone (commits dev lacks)$" || fail "unpicked not kept"
-echo "$out" | grep -q "^keep:  .worktrees/dirty (modified or untracked files)$" || fail "dirty not kept"
-echo "$out" | grep -q "^would: rm -rf tmp/oldbig (2 MB)$" || fail "old big tmp not listed"
-echo "$out" | grep -q "^keep:  tmp/zig-global (KEEP_TMP)$" || fail "kept tmp not kept"
-echo "$out" | grep -q "^refuse: tmp/tracked is tracked by git" || fail "tracked tmp not refused"
-echo "$out" | grep -qE "newbig|oldsmall" && fail "recent or small tmp listed"
+grep -q "^would: git worktree remove .worktrees/inner (in outer)$" <<<"$out" || fail "contained not listed"
+grep -q "^would: git worktree remove .worktrees/picked (every commit in dev)$" <<<"$out" || fail "cherry-picked not listed"
+grep -q "^keep:  lone (not in outer)$" <<<"$out" || fail "uncontained not kept"
+grep -q "^keep:  lone (commits dev lacks)$" <<<"$out" || fail "unpicked not kept"
+grep -q "^keep:  .worktrees/dirty (modified or untracked files)$" <<<"$out" || fail "dirty not kept"
+grep -q "^would: rm -rf tmp/oldbig (2 MB)$" <<<"$out" || fail "old big tmp not listed"
+grep -q "^keep:  tmp/zig-global (KEEP_TMP)$" <<<"$out" || fail "kept tmp not kept"
+grep -q "^refuse: tmp/tracked is tracked by git" <<<"$out" || fail "tracked tmp not refused"
+grep -qE "newbig|oldsmall" <<<"$out" && fail "recent or small tmp listed"
 [ "$(git worktree list | wc -l | tr -d ' ')" = 5 ] && [ -d tmp/oldbig ] || fail "dry run changed something"
 
 out="$(bash "$script" -e || true)"
@@ -50,7 +52,7 @@ out="$(bash "$script" -e --delete-worktree-scratch --delete-tmp-scratch || true)
 git rev-parse -q --verify refs/heads/inner >/dev/null || fail "a branch was deleted"
 
 out="$(bash "$script" -e --delete-worktree-scratch --delete-tmp-scratch || true)"
-echo "$out" | grep -q "^skip:  inner has no worktree$" || fail "second run not a no-op"
+grep -q "^skip:  inner has no worktree$" <<<"$out" || fail "second run not a no-op"
 
 cd "$root" && rm -rf "$r"
 echo "tidy-2026-11-27: PASS"

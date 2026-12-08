@@ -26,13 +26,10 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
             let span = c.bConstantPatterns[i].span
             let constant = c.bConstantPatterns[i].value
             // coverage-exempt: Q774
-            return notExpr(
-                ref c,
-                through: in l,
-                for: ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value }),
-            ) if !ltree.isLowered(constant)
-                && semantics.boundKind(constant) == .defaultValue
-                && optional
+            if !ltree.isLowered(constant) && semantics.boundKind(constant) == .defaultValue && optional {
+                let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value })
+                return notExpr(ref c, through: in l, for: has)
+            }
             // coverage-exempt: Q774
             if optional && semantics.kindOf(t2Type(in c, through: in l, for: constant)) != .optional {
                 let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value })
@@ -61,12 +58,8 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
             unless optional {
                 return cond
             }
-            return andExpr(
-                ref c,
-                through: in l,
-                for: ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value }),
-                by: cond,
-            )
+            let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value })
+            return andExpr(ref c, through: in l, for: has, by: cond)
         case .rangePattern:
             let span = c.bRangePatterns[i].span
             let v = optional ? t4Inner(ref c, through: ref l, at: span, for: value) : value
@@ -94,18 +87,11 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
             unless optional {
                 return cond
             }
-            return andExpr(
-                ref c,
-                through: in l,
-                for: ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value }),
-                by: cond,
-            )
+            let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value })
+            return andExpr(ref c, through: in l, for: has, by: cond)
         case .notPattern:
-            return notExpr(
-                ref c,
-                through: in l,
-                for: lowerMatch(ref c, through: ref l, for: c.bNotPatterns[i].operand, at: value),
-            )
+            let matched = lowerMatch(ref c, through: ref l, for: c.bNotPatterns[i].operand, at: value)
+            return notExpr(ref c, through: in l, for: matched)
         case .binaryPattern:
             let left = lowerMatch(ref c, through: ref l, for: c.bBinaryPatterns[i].left, at: value)
             let right = lowerMatch(ref c, through: ref l, for: c.bBinaryPatterns[i].right, at: value)

@@ -1169,6 +1169,7 @@ bool isTargetTyped(workspace.Document doc, at i64 recv) {
 List<keywords.Member> builtinMembers(string? type) uses alloc {
     let t = type ?? return List<keywords.Member>()
     return keywords.stringMembers() if t == "string"
+    return keywords.testMembers() if t == "Test"
     if t == "List" || t == "Set" || t == "Map" || t == "Span" || t == "ReadOnlySpan" || t == "Array" {
         return keywords.collectionMembers()
     }

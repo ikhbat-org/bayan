@@ -1,0 +1,19 @@
+i64 rename(ref string s) {
+    s = "Bilal"
+    return 1
+}
+
+void greet(i64 n, by string name) {
+    print($"{name} {n}")
+}
+
+void show(List<i64>? a, by List<i64>? b) {
+    print($"{a is null} {b is null}")
+}
+
+void main() {
+    var guest: string = "Aisha"
+    greet(rename(ref guest), by: guest)
+    var ys: List<i64>? = [1, 2]
+    show(ys.take(), by: ys)
+}

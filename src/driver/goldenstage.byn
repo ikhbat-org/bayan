@@ -136,6 +136,7 @@ test "a widened input tree (019-t19x export) is the case root a `links` line sta
     assert(sibling)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a T3 `exit` case runs in the fresh directory of its `-o` output, and a SelfhostDriver case with `modes` is opened again after its run" {
     if Target.os == "windows" {
         todo("the driver is a `sh` script, and `chmod 500` locks no directory on Windows")
@@ -155,8 +156,8 @@ test "a T3 `exit` case runs in the fresh directory of its `-o` output, and a Sel
     goldenWrite(locked, for: "compare", as: "exit\n")
     goldenWrite(locked, for: "expected.exitcode", as: "0\n")
     goldenWrite(locked, for: "modes", as: "")
-    let scratch = Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT3Tests_stage-out")
-    let lockedScratch = Path.combine(Path.fullPath("tmp"), "cli/SelfhostDriverT1Tests_stage-modes")
+    let scratch = Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT3Tests_stage-out")
+    let lockedScratch = Path.combine(goldenScratchRoot(), "cli/SelfhostDriverT1Tests_stage-modes")
     let ran = goldenCli(Path.combine(dir, "args"), by: exe)
     let cwd = goldenLf(Io.readText(seen) catch "-")
     let _ = goldenCli(Path.combine(locked, "args"), by: exe)

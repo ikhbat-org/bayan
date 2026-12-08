@@ -1,0 +1,6 @@
+error BYN2837: `@serial("now")` goes only on a test block, with no arguments
+
+  1 │ @serial("now") because "touches tmp/shared"
+    │ ^^^^^^^^^^^^^^
+    │
+  help: write `@serial` with no arguments, and an optional `because "…"`

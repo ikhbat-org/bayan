@@ -182,7 +182,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         var lvalues = List<bool>()
         lvalues.append(true)
         var parts = List<BExpr>()
-        unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts) {
+        unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts, store: true) {
             return
         }
         // C leaves `*at(xs, i) = f(&xs)` unsequenced: the value is computed first, so a call
