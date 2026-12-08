@@ -128,5 +128,16 @@ Tick each task in `030-tasks.md` as it lands.
   `diagnostic-codes.test.sh` ok (376), `bootstrap-check.sh` OK (rerun in a clean worktree: the first run read my
   uncommitted T6 files). Break test: every generator made pure → `diag/generator-effectful-enumerator` fails;
   restored, 38 pass.
+- **T6 done** (d7d2b44e6 source, c991eef21 cases, ff5edf51c expected + `run-c.sha256`, bootstrap regen df70d48ae).
+  `src/emitter/lowergen.byn`: a generator lowers to three functions. `moveNext` is a jump table on `state` (0 = start,
+  k = after the k-th `yield`, -1 = ended) followed by the body, whose locals are hoisted into `l<n>_<name>` fields of
+  `Seq__f` (cprint reads them through `self` and declares no C local for them); `yield e` stores the item, sets
+  `ready`, stores `state = k`, returns `true`, then places label `resume<k>`. The end of the body and a bare `return` set
+  `state = -1` and return `false`. `current` panics before the first item. The call builds the struct (state 0,
+  copied parameters). `state` is now `i64`. 11 `run/generator-*` cases (evens, early return, nested loops, switch,
+  empty, read after the end → panic, two instances, generic item consumer, generator over a generator, lambda inside,
+  `uses console` from T5). Ran: `run/` 439 passed + 3 pending, `diag/` 1067 passed, `src/emitter` blocks 557 passed,
+  `src/semantics` 445 passed, `bootstrap-check.sh` OK (clean worktree). Break test: `state = k` moved after the resume
+  label → 10 of 11 fail (`nested-loops` and 8 others time out spinning, `after-end` fails); restored, 11 pass.
 
 ## Questions
