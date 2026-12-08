@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	431
+cases	run	442
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27337,7 +27337,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3cd11279e38e7d41520df614e36242f9b27289db	tests/cases/emit/run-c.sha256
+file	837bce3bd14eb943c27419ba9d3eaf262e235b5a	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48932,6 +48932,19 @@ file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
 file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-receiver-once.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
+file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
+file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout
+file	e1f5a0fee77cd9228ddfb8e1ff773cd9e93252c8	tests/cases/run/generator-console.stdout
+file	59b4ed174bde362a337b1e98e4bc8170cd3dfd89	tests/cases/run/generator-early-return.stdout
+file	0c01c190240ec94e5a7840e1c62810d266f0a715	tests/cases/run/generator-empty.stdout
+file	89c954185b48849fc588acbfcd85baebd59c382b	tests/cases/run/generator-evens.stdout
+file	7ed6ff82de6bcc2a78243fc9c54d3ef5ac14da69	tests/cases/run/generator-generic.stdout
+file	f9d85ed42e76656711322a5252d88cad0f178295	tests/cases/run/generator-lambda-inside.stdout
+file	7decad18676bddf99c32d567a38e897e0f250427	tests/cases/run/generator-nested-loops.stdout
+file	db933b448398e13f2bde912b5b7b00c6f8e5a66d	tests/cases/run/generator-over-generator.stdout
+file	493793756bf5299d6d160a2746a87af1a29c4aa4	tests/cases/run/generator-switch.stdout
+file	c5c64ee1019e37ddc40962367511986047e324dd	tests/cases/run/generator-two-instances.stdout
 file	22045a6074ab1cf173eb962eb580d1c8dfe8b730	tests/cases/run/generic-ref-known-state.stdout
 file	7a2c5e75cfc546e76b81e197f00b24641614d62b	tests/cases/run/generics-functions.stdout
 file	ee4da6b213fbda717554c01db9b13a47ce141122	tests/cases/run/generics-types.stdout
