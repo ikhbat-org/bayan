@@ -1329,11 +1329,11 @@ void makeDirs(string path) uses fs, alloc {
     }
 }
 
-i32 genAll(u64 seed, for i64 count, to string outDir) uses fs, console, alloc {
+i32 genAll(u64 seed, for i64 count, to string outDir, as string family) uses fs, console, alloc {
     makeDirs(outDir)
     var idx: i64 = 0
     while idx < count {
-        let src = genCase(caseSeed(seed, for: idx))
+        let src = family == "region" ? genCase(caseSeed(seed, for: idx)) : modelCase(family, from: caseSeed(seed, for: idx), for: idx)
         let dir = Path.combine(outDir, $"case-{pad4(idx)}")
         Io.createDirectory(dir) catch { }
         let path = Path.combine(dir, "main.byn")
@@ -1344,6 +1344,1177 @@ i32 genAll(u64 seed, for i64 count, to string outDir) uses fs, console, alloc {
         idx += 1
     }
     return 0
+}
+
+// ---------- Families `narrowing` and `generators` (`--family`) ----------
+//
+// Kept in this file, not a sibling: `bayan run` of a script never reads its sibling files, and a directory module
+// would clash with region-meta.byn's `main`. They share the PRNG, sub-seeds, batching, map files, `--keep` entries
+// and `--units`/`--drop` reduction with `region`; `region` output does not change. A family case is a list of
+// printed lines (`FLine`) grouped into nested statement units (`s<u>` for ddmin; `f<d>` for a declaration), not a
+// typed AST: its relations (shuffle, block, dead, unprobed) move whole units or declarations, never re-type them.
+//
+// `narrowing` (feat/if-let-ccc): `main` holds optional roots `xs: List<string>?`, `s: string?`, `n: i64?`,
+// `h: Holder` (fields `label`, `count`, `inner.items`) and an IEnumerator `it` whose `moveNext` nulls `it.items`;
+// statements addPlace them (`is not null`, `is null` + exit or assignment, `return/continue/break if`, `is { } v`,
+// `if let`), end the narrowing (null, `take()`, `ref` helpers, a generic `ref T?` helper, `ref this` methods, `ref`
+// owner, a `dyn ref IClear` view used directly, passed, or captured by a lambda that is called or passed, `for _ in
+// it`), loop (`for` 0-3 trips, `while`, labeled `continue`/`break`) and `defer`, and read through calls whose
+// arguments end and read in either order (`pick(xs.take(), at: probe, by: xs.length)`, `order`, `rest`, `ref T?`).
+// Dynamic oracle: each read of a place is preceded, on the same path, by `probe<T>(place, at: site)`, a helper taking
+// the optional by value that prints `@unsound <case> <site>` and panics when it is null. The probe cannot change
+// acceptance: relation `unprobed` prints the same case without probes, and region-meta.byn requires the same
+// diagnostics (exact) for every case.
+// `generators` (feat/030-generators): `Seq<i64> gen(i64 p)` (rarely with a borrowing, unique or droppable parameter)
+// yields in if/unless/switch arms/while/do/for/catch blocks, `yield e if c`, `return if c`, iterates every iterable
+// shape (local array, `trs[0]`, `trs[0..1][0]`, `makeTrios()[0]`, `makeHolder().t`, `makeTrio(e)`,
+// `cs.mutableSpan()[0]`, IEnumerator local/field/rvalue, another generator, `makeBoxes()[0].nums`) and holds rare
+// borrowing/unique/droppable locals. `eager` is the same body printed with `yield e` as `out.append(e)`; `main`
+// steps `gen` and a copy in lock step, moves the generator to a new local between steps and compares every item with
+// the copy and with `eager`, printing `@mismatch <case> <item>` and panicking on a difference.
+
+/// One printed line of a family case: body depth (1 = function body), innermost unit, and the text in alternative
+/// mode (`eager` twin, or no probes): `alt` when `hasAlt`, left out when `skip`.
+struct FLine {
+    string text
+    i64    depth
+    i64    unit
+    string alt    = ""
+    bool   hasAlt = false
+    bool   skip   = false
+}
+
+/// A top-level declaration of a family case: addText `text`, or `head` + lines `from`..`until` (printed in alternative
+/// mode when `alt`, with `pre`/`post` as first/last body lines). `name` is the canonical name for the map.
+struct FDecl {
+    string name
+    string text  = ""
+    string head  = ""
+    i64    from  = 0
+    i64    until = 0
+    bool   alt   = false
+    string pre   = ""
+    string post  = ""
+    bool   entry = false
+}
+
+// Narrowing places: 0 xs, 1 s, 2 n, 3 h.label, 4 h.count, 5 h.inner.items, 6 it.items; roots 0 xs, 1 s, 2 n, 3 h, 4 it.
+const placeCount: i64 = 7
+
+string placeText(i64 p) {
+    if p == 0 { return "xs" }
+    if p == 1 { return "s" }
+    if p == 2 { return "n" }
+    if p == 3 { return "h.label" }
+    if p == 4 { return "h.count" }
+    if p == 5 { return "h.inner.items" }
+    return "it.items"
+}
+
+/// 0 `List<string>?`, 1 `string?`, 2 `i64?`.
+i64 placeType(i64 p) {
+    if p == 0 || p == 5 || p == 6 { return 0 }
+    if p == 1 || p == 3 { return 1 }
+    return 2
+}
+
+i64 placeRoot(i64 p) {
+    if p <= 2 { return p }
+    if p <= 5 { return 3 }
+    return 4
+}
+
+string typeTag(i64 t) => t == 0 ? "L" : t == 1 ? "S" : "I"
+
+string valueOf(i64 t) => t == 0 ? "[\"a\"]" : t == 1 ? "\"t\"" : "3"
+
+/// The items of `a` that `b` also holds.
+List<i64> meet(ReadOnlySpan<i64> a, from ReadOnlySpan<i64> b) uses alloc {
+    var found = List<i64>()
+    for x in a {
+        if holds(b, for: x) { found.append(x) }
+    }
+    return found
+}
+
+List<i64> copyOf(ReadOnlySpan<i64> a) uses alloc {
+    var found = List<i64>()
+    for x in a { found.append(x) }
+    return found
+}
+
+/// The relations a family's batches apply.
+string familyRelations(string family) {
+    if family == "narrowing" { return "shuffle,block,dead,unprobed" }
+    if family == "generators" { return "shuffle,block,dead" }
+    return relationNames
+}
+
+struct Fam {
+    string       family
+    i64          index
+    string       sfx
+    Rng          rng
+    List<FLine>  lines      = []
+    List<FDecl>  decls      = []
+    // Units: parent (-1 at top), first line, line after the last, and kind: 0 fixed (declares a name used after it, a
+    // `defer`, a root), 1 may go into a block (declares names used only inside it), 2 may also be copied (`dead`).
+    List<i64>    unitParent = []
+    List<i64>    unitFrom   = []
+    List<i64>    unitUntil  = []
+    List<i64>    unitKind   = []
+    List<i64>    open       = []
+    i64          depth      = 1
+    i64          names      = 0
+    i64          sites      = 0
+    i64          budget     = 0
+    // Enclosing loops a `break`/`continue` may leave (0 in a switch arm, catch block or defer), their variables and
+    // usable labels.
+    i64          loops      = 0
+    List<string> loopVars   = []
+    List<string> labels     = []
+    bool         inDefer    = false
+    bool         inCatch    = false
+    // narrowing: places the generator expects narrowed (a guess that steers reads), roots written, root lines, bindings
+    List<i64>    nar        = []
+    List<i64>    written    = []
+    List<i64>    rootLines  = []
+    List<string> binds      = []
+    List<i64>    bindTypes  = []
+    // generators: i64 locals (name, declaration line or -1 when it cannot be assigned, assigned) and the visible ones
+    List<string> lname      = []
+    List<i64>    lline      = []
+    List<i64>    lset       = []
+    List<i64>    vis        = []
+    // printing, relations and reduction
+    List<i64>    order        = []
+    List<i64>    dropped      = []
+    List<i64>    droppedDecls = []
+    i64          wrapUnit     = -1
+    i64          deadUnit     = -1
+    bool         unprobed     = false
+    List<i64>    mapLines     = []
+    List<string> mapFuncs     = []
+
+    /// `text` with each `#` replaced by the case suffix.
+    string suffixed(string text) uses alloc {
+        var sb = StrBuf(capacity: 256)
+        var first = true
+        for part in text.parts(by: "#") {
+            if !first { sb.append(this.sfx) }
+            sb.append(part)
+            first = false
+        }
+        return sb.finish()
+    }
+
+    void addText(ref this, string name, from ReadOnlySpan<string> rows) uses alloc {
+        var sb = StrBuf(capacity: 1024)
+        for r in rows {
+            sb.append(this.suffixed(r))
+            sb.append("\n")
+        }
+        this.decls.append(FDecl { name: name, text: sb.finish() })
+    }
+
+    i64 fresh(ref this) {
+        this.names += 1
+        return this.names - 1
+    }
+
+    /// Adds a line (with its alternative text `other` unless "") and returns its index.
+    i64 addLine(ref this, string text, as string other = "") uses alloc {
+        let u = this.open.length > 0 ? this.open[this.open.length - 1] : -1
+        this.lines.append(FLine { text: text, depth: this.depth, unit: u, alt: other, hasAlt: other != "" })
+        return this.lines.length - 1
+    }
+
+    void put(ref this, string text, as string other = "") uses alloc {
+        let _ = this.addLine(text, as: other)
+    }
+
+    i64 begin(ref this, i64 kind) uses alloc {
+        this.unitParent.append(this.open.length > 0 ? this.open[this.open.length - 1] : -1)
+        this.unitFrom.append(this.lines.length)
+        this.unitUntil.append(this.lines.length)
+        this.unitKind.append(kind)
+        this.open.append(this.unitFrom.length - 1)
+        this.budget -= 1
+        return this.unitFrom.length - 1
+    }
+
+    void end(ref this) {
+        let u = this.open.removeLast()
+        this.unitUntil[u] = this.lines.length
+    }
+
+    // ---------- narrowing ----------
+
+    i64 anyPlace(ref this) => this.rng.next(placeCount)
+
+    /// A place to read: mostly one expected narrowed.
+    i64 readPlace(ref this) => this.nar.length > 0 && this.rng.odds(80) ? this.pick(this.nar.span) : this.anyPlace()
+
+    i64 pick(ref this, ReadOnlySpan<i64> ids) => ids[this.rng.next(ids.length)]
+
+    void addPlace(ref this, i64 p) uses alloc {
+        if !holds(this.nar.span, for: p) { this.nar.append(p) }
+    }
+
+    /// Forgets place `p`, or every place of root `root` when `p` is -1.
+    void dropPlace(ref this, i64 p, by i64 root) uses alloc {
+        var rest = List<i64>()
+        for q in this.nar {
+            if !(q == p || (p < 0 && placeRoot(q) == root)) { rest.append(q) }
+        }
+        this.nar = move rest
+        this.written[root] = 1
+    }
+
+    string checkText(ref this, string place, as i64 t) uses alloc {
+        let site = this.sites
+        this.sites += 1
+        return $"probe{typeTag(t)}{this.sfx}({place}, at: {site})"
+    }
+
+    /// An i64 read of `place` (type `t`): `.length`, or the `use` helper that takes the non-optional type.
+    string readExpr(ref this, string place, as i64 t) uses alloc {
+        if t != 2 && this.rng.odds(50) { return $"{place}.length" }
+        return $"use{typeTag(t)}{this.sfx}({place})"
+    }
+
+    void makeRead(ref this) uses alloc {
+        let _ = this.begin(2)
+        if this.binds.length > 0 && this.rng.odds(15) {
+            let b = this.rng.next(this.binds.length)
+            let k = this.addLine($"let _ = {this.checkText(this.binds[b], as: this.bindTypes[b])}")
+            this.lines[k].skip = true
+            this.put($"let _ = {this.readExpr(this.binds[b], as: this.bindTypes[b])}")
+        } else {
+            let p = this.readPlace()
+            let k = this.addLine($"let _ = {this.checkText(placeText(p), as: placeType(p))}")
+            this.lines[k].skip = true
+            this.put($"let _ = {this.readExpr(placeText(p), as: placeType(p))}")
+        }
+        this.end()
+    }
+
+    /// One way to end narrowing: of a place, of the owner `h`, or of `it.items`.
+    void makeEnd(ref this) uses alloc {
+        let p = this.nar.length > 0 && this.rng.odds(60) ? this.pick(this.nar.span) : this.anyPlace()
+        let root = placeRoot(p)
+        let place = placeText(p)
+        let t = placeType(p)
+        let roll = this.rng.next(100)
+        if root == 3 && roll < 50 {
+            var kind: i64 = 2
+            let c = this.rng.next(10)
+            if c >= 4 && c <= 8 { kind = 1 }
+            let _ = this.begin(kind)
+            if c == 0 {
+                this.put("h.clear()")
+            } else if c == 1 {
+                this.put("let _ = h.drain()")
+            } else if c == 2 {
+                this.put(this.suffixed("reset#(ref h)"))
+            } else if c == 3 {
+                this.put(this.suffixed("clearInner#(ref h.inner)"))
+            } else if c <= 7 {
+                let d = $"d{this.fresh()}"
+                this.put(this.suffixed($"let {d}: dyn ref IClear# = h"))
+                if c == 4 {
+                    this.put($"{d}.clear()")
+                } else if c == 5 {
+                    this.put(this.suffixed($"viaDyn#({d})"))
+                } else {
+                    let f = $"f{this.fresh()}"
+                    this.put($"let {f}: () -> i64 = () => {d}.drain()")
+                    this.put(c == 6 ? $"let _ = {f}()" : this.suffixed($"callIt#({f})"))
+                }
+            } else if c == 8 {
+                let f = $"f{this.fresh()}"
+                this.put($"let {f}: () -> i64 = () => h.drain()")
+                this.put(this.rng.odds(50) ? $"let _ = {f}()" : this.suffixed($"callIt#({f})"))
+            } else {
+                this.put(this.suffixed("h = Holder# { inner: Inner# { items: null }, label: null, count: null }"))
+            }
+            this.end()
+            this.dropPlace(c == 3 ? 5 : -1, by: 3)
+            return
+        }
+        if root == 4 && roll < 50 {
+            let _ = this.begin(2)
+            let c = this.rng.next(4)
+            if c <= 1 {
+                this.put("for _ in it {")
+                this.put("}")
+            } else if c == 2 {
+                this.put("let _ = it.moveNext()")
+            } else {
+                this.put(this.suffixed("it = Iter# { items: null, left: 0 }"))
+            }
+            this.end()
+            this.dropPlace(-1, by: 4)
+            return
+        }
+        let _ = this.begin(2)
+        let c = this.rng.next(4)
+        if c == 0 || (c == 1 && t != 0) {
+            this.put($"{place} = null")
+        } else if c == 1 {
+            this.put($"let _ = {place}.take()")
+        } else if c == 2 {
+            this.put($"let _ = null{typeTag(t)}{this.sfx}(ref {place})")
+        } else {
+            this.put($"bump{this.sfx}(ref {place})")
+        }
+        this.end()
+        this.dropPlace(p, by: root)
+    }
+
+    void makeAssign(ref this) uses alloc {
+        let p = this.anyPlace()
+        let _ = this.begin(2)
+        this.put($"{placeText(p)} = {valueOf(placeType(p))}")
+        this.end()
+        this.addPlace(p)
+        this.written[placeRoot(p)] = 1
+    }
+
+    /// A call whose arguments end the narrowing of a place and read it, in either order, with a probe between.
+    void makeCall(ref this) uses alloc {
+        let p = this.readPlace()
+        let place = placeText(p)
+        let t = placeType(p)
+        let probe = this.checkText(place, as: t)
+        let read = this.readExpr(place, as: t)
+        let ender = $"null{typeTag(t)}{this.sfx}(ref {place})"
+        let taken = t == 0 && this.rng.odds(50) ? $"{place}.take()" : ender
+        let c = this.rng.next(6)
+        var text = ""
+        var alt = ""
+        if c == 0 {
+            text = $"pick{this.sfx}({taken}, at: {probe}, by: {read})"
+            alt = $"pick{this.sfx}({taken}, at: 0, by: {read})"
+        } else if c == 1 {
+            text = $"let _ = order{this.sfx}(from: {ender}, at: {probe}, to: {read})"
+            alt = $"let _ = order{this.sfx}(from: {ender}, at: 0, to: {read})"
+        } else if c == 2 {
+            text = $"let _ = total{this.sfx}({ender}, {probe}, {read})"
+            alt = $"let _ = total{this.sfx}({ender}, 0, {read})"
+        } else if c == 3 {
+            text = $"let _ = order{this.sfx}(to: {read}, at: {probe}, from: {ender})"
+            alt = $"let _ = order{this.sfx}(to: {read}, at: 0, from: {ender})"
+        } else if c == 4 {
+            text = $"both{this.sfx}(ref {place}, at: {probe}, by: {read})"
+            alt = $"both{this.sfx}(ref {place}, at: 0, by: {read})"
+        } else {
+            text = $"pick{this.sfx}({read}, at: {probe}, by: {taken})"
+            alt = $"pick{this.sfx}({read}, at: 0, by: {taken})"
+        }
+        let _ = this.begin(2)
+        this.put(text, as: alt)
+        this.end()
+        this.dropPlace(p, by: placeRoot(p))
+    }
+
+    /// The statement that leaves the innermost loop (or the function): `continue`, `break` or `return`.
+    string exitWord(ref this) uses alloc {
+        if this.loops > 0 && this.rng.odds(60) { return this.rng.odds(50) ? "continue" : "break" }
+        return "return"
+    }
+
+    /// A narrowing by an early exit or a fallback assignment: `return if P is null`, `if P is null { exit }`,
+    /// `if P is null { P = value }`.
+    void makeGuard(ref this) uses alloc {
+        let p = this.nar.length > 0 && this.rng.odds(30) ? this.pick(this.nar.span) : this.anyPlace()
+        let place = placeText(p)
+        let c = this.rng.next(3)
+        let _ = this.begin(2)
+        if c == 0 {
+            this.put($"{this.exitWord()} if {place} is null")
+        } else {
+            this.put($"if {place} is null {{")
+            this.depth += 1
+            if c == 1 {
+                this.put(this.exitWord())
+            } else {
+                this.put($"{place} = {valueOf(placeType(p))}")
+                this.written[placeRoot(p)] = 1
+            }
+            this.depth -= 1
+            this.put("}")
+        }
+        this.end()
+        this.addPlace(p)
+    }
+
+    /// `if P is not null { ... } [else { ... }]`, or `if P is null { ... } else { ... }`.
+    void makeTest(ref this) uses alloc {
+        let p = this.anyPlace()
+        let place = placeText(p)
+        let before = copyOf(this.nar.span)
+        let _ = this.begin(2)
+        let inverted = this.rng.odds(25)
+        this.put(inverted ? $"if {place} is null {{" : $"if {place} is not null {{")
+        if !inverted { this.addPlace(p) }
+        this.makeSteps()
+        let first = copyOf(this.nar.span)
+        if inverted || this.rng.odds(40) {
+            this.put("} else {")
+            this.nar = copyOf(before.span)
+            if inverted {
+                this.addPlace(p)
+            } else if this.rng.odds(50) {
+                this.depth += 1
+                this.put($"{place} = {valueOf(placeType(p))}")
+                this.depth -= 1
+                this.addPlace(p)
+                this.written[placeRoot(p)] = 1
+            }
+            this.makeSteps()
+            this.nar = meet(first.span, from: this.nar.span)
+        } else {
+            this.nar = meet(before.span, from: first.span)
+        }
+        this.put("}")
+        this.end()
+    }
+
+    /// `if (P is { } v) { ... }` or `if let v = P { ... }`.
+    void makeBinding(ref this) uses alloc {
+        let p = this.anyPlace()
+        let place = placeText(p)
+        let v = $"v{this.fresh()}"
+        let before = copyOf(this.nar.span)
+        let _ = this.begin(2)
+        if this.rng.odds(50) {
+            this.put($"if ({place} is {{ }} {v}) {{")
+        } else {
+            // feat/if-let-ccc parses `if let` after an expression statement as that statement's postfix `if`
+            // (finding N1), so a `let` line goes first.
+            this.put("let _ = 0")
+            this.put($"if let {v} = {place} {{")
+        }
+        this.binds.append(v)
+        this.bindTypes.append(placeType(p))
+        this.makeSteps()
+        let _ = this.binds.removeLast()
+        let _ = this.bindTypes.removeLast()
+        this.put("}")
+        this.end()
+        this.nar = meet(before.span, from: this.nar.span)
+    }
+
+    /// `for` (0-3 trips), `while`, or a labeled pair of `for` loops.
+    void makeLoop(ref this) uses alloc {
+        let before = copyOf(this.nar.span)
+        let k = this.fresh()
+        let c = this.depth < 3 ? this.rng.next(4) : this.rng.next(3)
+        let trips = this.rng.next(4)
+        let _ = this.begin(c == 0 ? 2 : 1)
+        if c == 0 {
+            this.put($"for i{k} in 0..{trips} {{")
+            this.loopVars.append($"i{k}")
+        } else if c <= 2 {
+            this.put($"var w{k}: i64 = 0")
+            this.put($"while w{k} < {trips} {{")
+            this.depth += 1
+            this.put($"w{k} += 1")
+            this.depth -= 1
+            this.loopVars.append($"w{k}")
+        } else {
+            this.put($"o{k}: for i{k} in 0..{trips} {{")
+            this.depth += 1
+            this.put($"for j{k} in 0..{this.rng.next(4)} {{")
+            this.labels.append($"o{k}")
+            this.loopVars.append($"j{k}")
+        }
+        this.loops += 1
+        this.makeSteps()
+        this.loops -= 1
+        let _ = this.loopVars.removeLast()
+        if c == 3 {
+            let _ = this.labels.removeLast()
+            this.put("}")
+            this.depth -= 1
+        }
+        this.put("}")
+        this.end()
+        this.nar = meet(before.span, from: this.nar.span)
+    }
+
+    /// `continue`/`break` (labeled when a label is in scope) under a loop-variable condition.
+    void makeExit(ref this) uses alloc {
+        let _ = this.begin(2)
+        let word = this.rng.odds(50) ? "continue" : "break"
+        let v = this.loopVars[this.loopVars.length - 1]
+        let testText = $"{v} == {this.rng.next(3)}"
+        if this.labels.length > 0 && this.rng.odds(50) {
+            this.put($"{word} {this.labels[this.labels.length - 1]} if {testText}")
+        } else {
+            this.put($"{word} if {testText}")
+        }
+        this.end()
+    }
+
+    void makeLater(ref this) uses alloc {
+        let before = copyOf(this.nar.span)
+        let _ = this.begin(0)
+        this.put("defer {")
+        let loops = this.loops
+        this.loops = 0
+        this.inDefer = true
+        this.makeSteps()
+        this.inDefer = false
+        this.loops = loops
+        this.put("}")
+        this.end()
+        this.nar = copyOf(before.span)
+    }
+
+    void makeStep(ref this) uses alloc {
+        var roll = this.rng.next(100)
+        if this.depth >= 4 { roll = this.rng.next(64) }
+        if this.inDefer { roll = this.rng.next(42) }
+        if roll < 22 {
+            this.makeRead()
+        } else if roll < 36 {
+            this.makeEnd()
+        } else if roll < 42 {
+            this.makeAssign()
+        } else if roll < 52 {
+            this.makeCall()
+        } else if roll < 60 {
+            this.makeGuard()
+        } else if roll < 64 {
+            if this.loops > 0 { this.makeExit() } else { this.makeRead() }
+        } else if roll < 76 {
+            this.makeTest()
+        } else if roll < 83 {
+            this.makeBinding()
+        } else if roll < 94 {
+            this.makeLoop()
+        } else if this.inDefer || this.depth > 1 {
+            this.makeRead()
+        } else {
+            this.makeLater()
+        }
+    }
+
+    void makeSteps(ref this) uses alloc {
+        let saved = this.binds.length
+        this.depth += 1
+        let n = this.rng.range(1, to: 3)
+        var i: i64 = 0
+        while i < n && this.budget > 0 {
+            this.makeStep()
+            i += 1
+        }
+        this.depth -= 1
+        while this.binds.length > saved {
+            let _ = this.binds.removeLast()
+            let _ = this.bindTypes.removeLast()
+        }
+    }
+
+    void addTypes(ref this) uses alloc {
+        this.addText("IClear", from: ["interface IClear# {", "    void clear(ref this)", "", "    i64 drain(ref this)", "}"])
+        this.addText("Inner", from: ["struct Inner# {", "    List<string>? items", "}"])
+        this.addText("Holder", from: ["struct Holder# : IClear# {", "    Inner# inner", "    string? label", "    i64? count", "",
+                              "    void clear(ref this) {", "        label = null", "        count = null",
+                              "        inner.items = null", "    }", "", "    i64 drain(ref this) {",
+                              "        inner.items = null", "        return 0", "    }", "}"])
+        this.addText("Iter", from: ["struct Iter# : IEnumerator {", "    type Item = i64", "    List<string>? items", "    i64 left", "",
+                            "    bool moveNext(ref this) {", "        return false if left == 0", "        left -= 1",
+                            "        items = null", "        return true", "    }", "", "    i64 current => left", "}"])
+        this.addText("reset", from: ["void reset#(ref Holder# h) {", "    h.clear()", "}"])
+        this.addText("clearInner", from: ["void clearInner#(ref Inner# i) {", "    i.items = null", "}"])
+        this.addText("viaDyn", from: ["void viaDyn#(dyn ref IClear# d) {", "    d.clear()", "}"])
+        this.addText("callIt", from: ["void callIt#(() -> i64 f) {", "    let _ = f()", "}"])
+        this.addText("pick", from: ["void pick#<A, T>(A e, at i64 seen, by T b) {", "}"])
+        this.addText("order", from: ["i64 order#(to i64 n, at i64 seen, from i64 e) => n"])
+        this.addText("total", from: ["i64 total#(rest ReadOnlySpan<i64> ns) {", "    var t: i64 = 0", "    for v in ns {", "        t += v",
+                             "    }", "    return t", "}"])
+        this.addText("both", from: ["void both#<T>(ref T? x, at i64 seen, by i64 r) {", "    x = null", "}"])
+        this.addText("bump", from: ["void bump#<T>(ref T? x) {", "    x = null", "}"])
+        this.addText("useL", from: ["i64 useL#(List<string> v) => v.length"])
+        this.addText("useS", from: ["i64 useS#(string v) => v.length"])
+        this.addText("useI", from: ["i64 useI#(i64 v) => v"])
+        for t in ["L", "S", "I"] {
+            let ty = t == "L" ? "List<string>?" : t == "S" ? "string?" : "i64?"
+            this.addText($"null{t}", from: [$"i64 null{t}#(ref {ty} v) {{", "    v = null", "    return 0", "}"])
+            this.addText($"probe{t}", from: [$"i64 probe{t}#({ty} v, at i64 site) {{", "    if v is null {",
+                                     $"        print($\"@unsound {this.index} {{site}}\", to: .stderr)",
+                                     "        panic(\"unsound\")", "    }", "    return 0", "}"])
+        }
+    }
+
+    /// The roots, each a unit; `var` turns into `let` for a root nothing writes.
+    void addRoots(ref this) uses alloc {
+        var rows = List<string>()
+        rows.append(this.rng.odds(10) ? "var xs: List<string>? = null" : "var xs: List<string>? = [\"a\"]")
+        rows.append(this.rng.odds(10) ? "var s: string? = null" : "var s: string? = \"q\"")
+        rows.append(this.rng.odds(10) ? "var n: i64? = null" : "var n: i64? = 3")
+        rows.append(this.rng.odds(10) ? "var h = Holder# { inner: Inner# { items: null }, label: \"l\", count: 3 }"
+                                      : "var h = Holder# { inner: Inner# { items: [\"b\"] }, label: \"l\", count: 3 }")
+        rows.append($"var it = Iter# {{ items: [\"c\"], left: {this.rng.next(3)} }}")
+        for r in rows {
+            let _ = this.begin(0)
+            this.rootLines.append(this.addLine(this.suffixed(r)))
+            this.written.append(0)
+            this.end()
+        }
+    }
+
+    // ---------- generators ----------
+
+    i64 local(ref this, string name, at i64 line) uses alloc {
+        this.lname.append(name)
+        this.lline.append(line)
+        this.lset.append(0)
+        this.vis.append(this.lname.length - 1)
+        return this.lname.length - 1
+    }
+
+    string numberText(ref this) uses alloc {
+        if this.vis.length == 0 || this.rng.odds(30) { return $"{this.rng.next(5)}" }
+        let name = this.lname[this.pick(this.vis.span)]
+        return this.rng.odds(25) ? $"{name} + {this.rng.range(1, to: 3)}" : name
+    }
+
+    string testText(ref this) uses alloc {
+        let e = this.numberText()
+        return this.rng.odds(50) ? $"{e} > {this.rng.next(4)}" : $"{e} % 2 == 0"
+    }
+
+    void putItem(ref this, string e) uses alloc {
+        this.put($"yield {e}", as: $"out.append({e})")
+    }
+
+    void addItem(ref this) uses alloc {
+        let _ = this.begin(2)
+        this.putItem(this.numberText())
+        this.end()
+    }
+
+    /// A rare local of a borrowing, unique or droppable type, used after a yield (diagnostics BYN2843/BYN2844).
+    void addHolder(ref this) uses alloc {
+        let k = this.fresh()
+        let _ = this.begin(1)
+        let c = this.rng.next(6)
+        var use = ""
+        if c == 0 {
+            this.put($"let s{k}: string = \"t\"")
+            use = $"s{k}.length"
+        } else if c == 1 {
+            this.put($"var ar{k}: i64[2] = [{this.numberText()}, {this.numberText()}]")
+            this.put($"let sp{k} = ar{k}.mutableSpan()")
+            use = $"sp{k}[0]"
+        } else if c == 2 {
+            let n = this.numberText()
+            this.put(this.suffixed($"var ce{k} = Cell# {{ v: {n} }}"))
+            this.put(this.suffixed($"let dy{k}: dyn ref IBump# = ce{k}"))
+            this.put($"dy{k}.bump()")
+            use = $"ce{k}.v"
+        } else if c == 3 {
+            this.put($"let fn{k}: () -> i64 = () => {this.numberText()}")
+            use = $"fn{k}()"
+        } else if c == 4 {
+            let n = this.numberText()
+            this.put(this.suffixed($"let bx{k} = Box# {{ nums: [{n}, 2] }}"))
+            use = $"bx{k}.nums[0]"
+        } else {
+            this.put($"var ls{k} = List<i64>()")
+            this.put($"ls{k}.append({this.numberText()})")
+            use = $"ls{k}.length"
+        }
+        if this.rng.odds(60) { this.putItem(this.numberText()) }
+        this.putItem(use)
+        this.end()
+    }
+
+    void addStep(ref this) uses alloc {
+        var roll = this.rng.next(100)
+        if this.depth >= 4 { roll = this.rng.next(52) }
+        if roll < 18 {
+            this.addItem()
+        } else if roll < 28 {
+            let _ = this.begin(2)
+            let e = this.numberText()
+            let c = this.testText()
+            this.put($"yield {e} if {c}", as: $"if {c} {{ out.append({e}) }}")
+            this.end()
+        } else if roll < 36 {
+            let _ = this.begin(0)
+            let e = this.numberText()
+            let name = $"a{this.fresh()}"
+            let k = this.addLine($"var {name}: i64 = {e}")
+            let _ = this.local(name, at: k)
+            this.end()
+        } else if roll < 44 {
+            var found = List<i64>()
+            for v in this.vis {
+                if this.lline[v] >= 0 { found.append(v) }
+            }
+            if found.length == 0 {
+                this.addItem()
+                return
+            }
+            let v = this.pick(found.span)
+            this.lset[v] = 1
+            let _ = this.begin(2)
+            let e = this.numberText()
+            this.put(this.rng.odds(60) ? $"{this.lname[v]} += {e}" : $"{this.lname[v]} = {e}")
+            this.end()
+        } else if roll < 48 {
+            if this.loops == 0 {
+                this.addItem()
+                return
+            }
+            let _ = this.begin(2)
+            this.put($"{this.rng.odds(50) ? "break" : "continue"} if {this.testText()}")
+            this.end()
+        } else if roll < 50 {
+            if this.inCatch {
+                this.addItem()
+                return
+            }
+            let _ = this.begin(2)
+            let c = this.testText()
+            this.put($"return if {c}", as: $"return out if {c}")
+            this.end()
+        } else if roll < 51 {
+            if this.inCatch {
+                this.addItem()
+                return
+            }
+            let _ = this.begin(2)
+            let e = this.numberText()
+            let x = this.numberText()
+            this.put(this.suffixed($"yield {x} if (check#({e}) catch {{ return }})"),
+                                as: this.suffixed($"if (check#({e}) catch {{ return out }}) {{ out.append({x}) }}"))
+            this.end()
+        } else if roll < 53 {
+            this.addHolder()
+        } else if roll < 61 {
+            this.addBranch()
+        } else if roll < 65 {
+            this.addNegated()
+        } else if roll < 70 {
+            this.addSelect()
+        } else if roll < 76 {
+            this.addCounted(post: false)
+        } else if roll < 80 {
+            this.addCounted(post: true)
+        } else if roll < 84 {
+            this.addRange()
+        } else if roll < 96 {
+            this.addEach()
+        } else {
+            this.addHandler()
+        }
+    }
+
+    void addSteps(ref this, bool withItem) uses alloc {
+        let saved = this.vis.length
+        this.depth += 1
+        if withItem { this.addItem() }
+        let n = this.rng.range(1, to: 3)
+        var i: i64 = 0
+        while i < n && this.budget > 0 {
+            this.addStep()
+            i += 1
+        }
+        this.depth -= 1
+        while this.vis.length > saved { let _ = this.vis.removeLast() }
+    }
+
+    void addBranch(ref this) uses alloc {
+        let _ = this.begin(2)
+        this.put($"if {this.testText()} {{")
+        this.addSteps(withItem: false)
+        if this.rng.odds(40) {
+            this.put("} else {")
+            this.addSteps(withItem: false)
+        }
+        this.put("}")
+        this.end()
+    }
+
+    void addNegated(ref this) uses alloc {
+        let _ = this.begin(2)
+        this.put($"unless {this.testText()} {{")
+        this.addSteps(withItem: false)
+        this.put("}")
+        this.end()
+    }
+
+    void addSelect(ref this) uses alloc {
+        let _ = this.begin(2)
+        this.put($"switch {this.numberText()} % 3 {{")
+        let loops = this.loops
+        this.loops = 0
+        for arm in ["case 0:", "case 1:", "default:"] {
+            this.put(arm)
+            this.addSteps(withItem: true)
+        }
+        this.loops = loops
+        this.put("}")
+        this.end()
+    }
+
+    /// `while` (or `do ... while` when `post`) over a counter of 0-3 trips (1-3 for `do`).
+    void addCounted(ref this, bool post) uses alloc {
+        let k = this.fresh()
+        let trips = post ? this.rng.range(1, to: 3) : this.rng.next(4)
+        let _ = this.begin(1)
+        this.put($"var w{k}: i64 = 0")
+        this.put(post ? "do {" : $"while w{k} < {trips} {{")
+        this.depth += 1
+        this.put($"w{k} += 1")
+        this.depth -= 1
+        this.loops += 1
+        this.addSteps(withItem: false)
+        this.loops -= 1
+        this.put(post ? $"}} while w{k} < {trips}" : "}")
+        this.end()
+    }
+
+    void addRange(ref this) uses alloc {
+        let k = this.fresh()
+        let _ = this.begin(2)
+        this.put($"for i{k} in 0..{this.rng.next(4)} {{")
+        let saved = this.vis.length
+        let _ = this.local($"i{k}", at: -1)
+        this.loops += 1
+        this.addSteps(withItem: false)
+        this.loops -= 1
+        while this.vis.length > saved { let _ = this.vis.removeLast() }
+        this.put("}")
+        this.end()
+    }
+
+    /// `for x in <iterable>` over one of the iterable shapes, declaring its local first when it has one.
+    void addEach(ref this) uses alloc {
+        let k = this.fresh()
+        let c = this.rng.next(14)
+        let trips = this.rng.next(4)
+        let _ = this.begin(c == 0 || c == 1 || c == 2 || c == 6 || c == 7 || c == 8 || c == 9 || c == 13 ? 1 : 2)
+        var it = ""
+        if c == 0 {
+            this.put($"let ar{k}: i64[3] = [{this.numberText()}, {this.numberText()}, {this.numberText()}]")
+            it = $"ar{k}"
+        } else if c == 1 || c == 2 {
+            let a = this.numberText()
+            let b = this.numberText()
+            this.put(this.suffixed($"let tr{k}: Trio#[2] = [Trio# {{ base: {a} }}, Trio# {{ base: {b} }}]"))
+            it = c == 1 ? $"tr{k}[{this.rng.next(2)}]" : $"tr{k}[0..{this.rng.range(1, to: 2)}][0]"
+        } else if c == 3 {
+            it = this.suffixed("makeTrios#()[0]")
+        } else if c == 4 {
+            it = this.suffixed("makeHolder#().t")
+        } else if c == 5 {
+            let n = this.numberText()
+            it = this.suffixed($"makeTrio#({n})")
+        } else if c == 6 {
+            this.put(this.suffixed($"var cs{k}: Count#[1] = [Count# {{ n: 0, stop: {trips} }}]"))
+            it = $"cs{k}.mutableSpan()[0]"
+        } else if c == 7 {
+            this.put(this.suffixed($"var ct{k} = Count# {{ n: 0, stop: {trips} }}"))
+            it = $"ct{k}"
+        } else if c == 8 || c == 9 {
+            this.put(this.suffixed($"var hd{k} = makeHolder#()"))
+            it = c == 8 ? $"hd{k}.c" : $"hd{k}.t"
+        } else if c == 10 {
+            it = this.suffixed($"makeCount#({trips})")
+        } else if c == 11 {
+            it = this.suffixed($"inner#({trips})")
+        } else if c == 12 {
+            it = this.suffixed("makeBoxes#()[0].nums")
+        } else {
+            let n = this.numberText()
+            this.put(this.suffixed($"let tr{k} = makeTrio#({n})"))
+            it = $"tr{k}"
+        }
+        this.put($"for x{k} in {it} {{")
+        let saved = this.vis.length
+        let _ = this.local($"x{k}", at: -1)
+        this.loops += 1
+        this.addSteps(withItem: false)
+        this.loops -= 1
+        while this.vis.length > saved { let _ = this.vis.removeLast() }
+        this.put("}")
+        this.end()
+    }
+
+    /// `boom(e) catch { ... }`: a catch block, entered when `e % 3 == 0`.
+    void addHandler(ref this) uses alloc {
+        let _ = this.begin(2)
+        let n = this.numberText()
+        this.put(this.suffixed($"boom#({n}) catch {{"))
+        let loops = this.loops
+        let inCatch = this.inCatch
+        this.loops = 0
+        this.inCatch = true
+        this.addSteps(withItem: false)
+        this.loops = loops
+        this.inCatch = inCatch
+        this.put("}")
+        this.end()
+    }
+
+    void addSources(ref this) uses alloc {
+        this.addText("Bad", from: ["union error Bad# {", "    bad", "}"])
+        this.addText("Trio", from: ["struct Trio# : IIndexable {", "    type Item = i64", "    i64 base", "", "    i64 count => 3", "",
+                            "    i64 get(i64 i) => base + i", "}"])
+        this.addText("Count", from: ["struct Count# : IEnumerator {", "    type Item = i64", "    i64 n", "    i64 stop", "",
+                             "    bool moveNext(ref this) {", "        return false if n >= stop", "        n += 1",
+                             "        return true", "    }", "", "    i64 current => n", "}"])
+        this.addText("Holder", from: ["struct Holder# {", "    Trio# t", "    Count# c", "}"])
+        this.addText("Box", from: ["struct unique Box# {", "    i64[2] nums", "}"])
+        this.addText("IBump", from: ["interface IBump# {", "    void bump(ref this)", "}"])
+        this.addText("Cell", from: ["struct Cell# : IBump# {", "    i64 v", "", "    void bump(ref this) {", "        v += 1", "    }", "}"])
+        this.addText("makeTrio", from: ["Trio# makeTrio#(i64 b) => Trio# { base: b }"])
+        this.addText("makeTrios", from: ["Trio#[1] makeTrios#() => [Trio# { base: 5 }]"])
+        this.addText("makeHolder", from: ["Holder# makeHolder#() => Holder# { t: Trio# { base: 2 }, c: Count# { n: 0, stop: 2 } }"])
+        this.addText("makeCount", from: ["Count# makeCount#(i64 k) => Count# { n: 0, stop: k }"])
+        this.addText("makeBoxes", from: ["Box#[1] makeBoxes#() => [Box# { nums: [7, 8] }]"])
+        this.addText("check", from: ["bool check#(i64 v) fails Bad# {", "    fail .bad if v < 0", "    return v % 2 == 0", "}"])
+        this.addText("boom", from: ["void boom#(i64 v) fails Bad# {", "    fail .bad if v % 3 == 0", "}"])
+        this.addText("inner", from: ["Seq<i64> inner#(i64 n) {", "    for i in 0..n {", "        yield i", "    }", "}"])
+    }
+
+    // ---------- printing, relations, reduction ----------
+
+    bool isDropped(ref this, i64 u) {
+        var x = u
+        while x >= 0 {
+            if holds(this.dropped.span, for: x) { return true }
+            x = this.unitParent[x]
+        }
+        return false
+    }
+
+    void emitCaseLine(ref this, i64 k, bool alt, at i64 extra, to ref StrBuf sb) uses alloc {
+        let l = this.lines[k]
+        if this.isDropped(l.unit) { return }
+        let other = alt || this.unprobed
+        if other && l.skip { return }
+        sb.append(indent(l.depth + extra))
+        sb.append(other && l.hasAlt ? l.alt : l.text)
+        sb.append("\n")
+    }
+
+    string textOf(ref this, i64 d) uses alloc {
+        let f = this.decls[d]
+        if f.text != "" { return f.text }
+        var sb = StrBuf(capacity: 8192)
+        sb.append($"{f.head} {{\n")
+        if f.pre != "" { sb.append($"    {f.pre}\n") }
+        let w = this.wrapUnit
+        let dd = this.deadUnit
+        var k = f.from
+        while k < f.until {
+            let inWrap = w >= 0 && k >= this.unitFrom[w] && k < this.unitUntil[w]
+            if w >= 0 && k == this.unitFrom[w] { sb.append($"{indent(this.lines[k].depth)}{{\n") }
+            this.emitCaseLine(k, f.alt, at: inWrap ? 1 : 0, to: ref sb)
+            if w >= 0 && k == this.unitUntil[w] - 1 { sb.append($"{indent(this.lines[this.unitFrom[w]].depth)}}}\n") }
+            if dd >= 0 && k == this.unitUntil[dd] - 1 {
+                let base = this.lines[this.unitFrom[dd]].depth
+                sb.append($"{indent(base)}for _ in 0..0 {{\n")
+                var j = this.unitFrom[dd]
+                while j < this.unitUntil[dd] {
+                    this.emitCaseLine(j, f.alt, at: 1, to: ref sb)
+                    j += 1
+                }
+                sb.append($"{indent(base)}}}\n")
+            }
+            k += 1
+        }
+        if f.post != "" { sb.append($"    {f.post}\n") }
+        sb.append("}\n")
+        return sb.finish()
+    }
+
+    string programText(ref this) uses alloc {
+        this.mapLines = List<i64>()
+        this.mapFuncs = List<string>()
+        var order = copyOf(this.order.span)
+        if order.length == 0 {
+            var i: i64 = 0
+            while i < this.decls.length {
+                order.append(i)
+                i += 1
+            }
+        }
+        var sb = StrBuf(capacity: 16384)
+        var line: i64 = 0
+        for d in order {
+            if holds(this.droppedDecls.span, for: d) { continue }
+            if line > 0 {
+                sb.append("\n")
+                line += 1
+            }
+            this.mapLines.append(line + 1)
+            this.mapFuncs.append(this.decls[d].name)
+            let text = this.textOf(d)
+            line += newlines(text)
+            sb.append(text)
+        }
+        return sb.finish()
+    }
+
+    /// shuffle: declaration order; block: a free unit in a bare block; dead: a copy of a free unit in a loop of zero
+    /// trips right after it; unprobed (narrowing): no probes. Exact but dead (which keeps every `orig` entry).
+    bool relate(ref this, string name) uses alloc {
+        if name == "unprobed" {
+            this.unprobed = true
+            return this.family == "narrowing"
+        }
+        if name == "shuffle" {
+            var order = List<i64>()
+            var i: i64 = 0
+            while i < this.decls.length {
+                order.append(i)
+                i += 1
+            }
+            i = order.length - 1
+            while i > 0 {
+                let j = this.rng.next(i + 1)
+                let t = order[i]
+                order[i] = order[j]
+                order[j] = t
+                i -= 1
+            }
+            this.order = move order
+            return true
+        }
+        if name != "block" && name != "dead" { return false }
+        var found = List<i64>()
+        var u: i64 = 0
+        while u < this.unitKind.length {
+            if this.unitKind[u] == 2 || (name == "block" && this.unitKind[u] == 1) { found.append(u) }
+            u += 1
+        }
+        if found.length == 0 { return false }
+        let at = this.pick(found.span)
+        if name == "block" { this.wrapUnit = at } else { this.deadUnit = at }
+        return true
+    }
+
+    List<string> units() uses alloc {
+        var all = List<string>()
+        var u: i64 = 0
+        while u < this.unitKind.length {
+            all.append($"s{u}")
+            u += 1
+        }
+        var d: i64 = 0
+        while d < this.decls.length {
+            if !this.decls[d].entry { all.append($"f{d}") }
+            d += 1
+        }
+        return all
+    }
+
+    bool drop(ref this, string list) uses alloc {
+        if list == "" { return true }
+        for u in list.parts(by: ",") {
+            if u.length < 2 { return false }
+            let n = i64.parse(u[1..]) catch { return false }
+            if u.startsWith("s") && n >= 0 && n < this.unitKind.length {
+                this.dropped.append(n)
+            } else if u.startsWith("f") && n >= 0 && n < this.decls.length && !this.decls[n].entry {
+                this.droppedDecls.append(n)
+            } else {
+                return false
+            }
+        }
+        return true
+    }
+}
+
+/// `var` to `let` in the declaration on line `k` (and its alternative).
+void makeLet(ref Fam f, at i64 k) uses alloc {
+    if f.lines[k].text.startsWith("var ") { f.lines[k].text = $"let {f.lines[k].text[4..]}" }
+    if f.lines[k].hasAlt && f.lines[k].alt.startsWith("var ") { f.lines[k].alt = $"let {f.lines[k].alt[4..]}" }
+}
+
+Fam buildOptionalCase(u64 sub, for i64 index, by string sfx) uses alloc {
+    var f = Fam { family: "narrowing", index: index, sfx: sfx, rng: Rng { state: sub } }
+    f.addTypes()
+    let from = f.lines.length
+    f.addRoots()
+    f.budget = f.rng.range(8, to: 20)
+    while f.budget > 0 { f.makeStep() }
+    var r: i64 = 0
+    while r < f.written.length {
+        if f.written[r] == 0 { makeLet(ref f, at: f.rootLines[r]) }
+        r += 1
+    }
+    f.decls.append(FDecl { name: "main", head: $"void main{sfx}()", from: from, until: f.lines.length, entry: true })
+    return f
+}
+
+Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
+    var f = Fam { family: "generators", index: index, sfx: sfx, rng: Rng { state: sub } }
+    f.addSources()
+    var params = "i64 p"
+    var args = "2"
+    let extra = f.rng.next(100)
+    if extra < 5 {
+        params = "i64 p, string tag"
+        args = "2, \"t\""
+    } else if extra < 9 {
+        params = f.suffixed("i64 p, Box# b")
+        args = f.suffixed("2, Box# { nums: [1, 2] }")
+    } else if extra < 13 {
+        params = "i64 p, List<i64> extra"
+        args = "2, [1]"
+    }
+    let _ = f.local("p", at: -1)
+    let from = f.lines.length
+    f.budget = f.rng.range(8, to: 20)
+    while f.budget > 0 { f.addStep() }
+    let _ = f.begin(0)
+    f.putItem(extra < 5 ? "tag.length" : extra < 9 ? "b.nums[0]" : extra < 13 ? "extra.length" : "p")
+    f.end()
+    var v: i64 = 0
+    while v < f.lname.length {
+        if f.lline[v] >= 0 && f.lset[v] == 0 { makeLet(ref f, at: f.lline[v]) }
+        v += 1
+    }
+    let until = f.lines.length
+    f.decls.append(FDecl { name: "gen", head: $"Seq<i64> gen{sfx}({params})", from: from, until: until })
+    f.decls.append(FDecl { name: "eager", head: $"List<i64> eager{sfx}({params})", from: from, until: until, alt: true,
+                           pre: "var out = List<i64>()", post: "return out" })
+    let mismatch = [$"        print($\"@mismatch {index} {{i}}\", to: .stderr)", "        panic(\"mismatch\")"]
+    var sb = StrBuf(capacity: 2048)
+    for row in [$"void main{sfx}() {{", $"    let want = eager{sfx}({args})", $"    var g = gen{sfx}({args})", "    var c = g",
+                "    var i: i64 = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
+                "        if a != b || (a && (i >= want.length || g.current != c.current || g.current != want[i])) {"] {
+        sb.append($"{row}\n")
+    }
+    for row in mismatch { sb.append($"    {row}\n") }
+    for row in ["        }", "        break if !a", "        let moved = g", "        g = moved", "        i += 1", "    }",
+                "    if i != want.length {"] {
+        sb.append($"{row}\n")
+    }
+    for row in mismatch { sb.append($"{row}\n") }
+    sb.append("    }\n}\n")
+    f.decls.append(FDecl { name: "main", text: sb.finish(), entry: true })
+    return f
+}
+
+Fam buildModel(string family, from u64 sub, for i64 index, by string sfx) uses alloc {
+    if family == "narrowing" { return buildOptionalCase(sub, for: index, by: sfx) }
+    return buildGeneratorCase(sub, for: index, by: sfx)
+}
+
+string modelCase(string family, from u64 sub, for i64 index) uses alloc {
+    var f = buildModel(family, from: sub, for: index, by: "")
+    return f.programText()
 }
 
 const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
@@ -1363,6 +2534,8 @@ struct Options {
     string drop     = ""
     bool   canon    = false
     bool   units    = false
+    // `region`, `narrowing` or `generators` (see the families section); `canon` applies to `region` only.
+    string family   = "region"
 }
 
 /// The case indices of a comma-separated `list`.
@@ -1391,20 +2564,40 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
             idx += 1
             continue
         }
-        var g = buildCase(caseSeed(o.seed, for: idx))
-        if suffixed { g.suffix = $"{idx}" }
-        if name == "orig" || g.relate(name) {
-            if name == "orig" && !g.drop(o.drop) { return "" }
-            if o.canon { g.normalizeNames() }
+        var applied = false
+        var text = ""
+        var mapLines = List<i64>()
+        var mapFuncs = List<string>()
+        if o.family == "region" {
+            var g = buildCase(caseSeed(o.seed, for: idx))
+            if suffixed { g.suffix = $"{idx}" }
+            if name == "orig" || g.relate(name) {
+                if name == "orig" && !g.drop(o.drop) { return "" }
+                if o.canon { g.normalizeNames() }
+                applied = true
+                text = g.programText()
+                mapLines = copyOf(g.mapLines.span)
+                for x in g.mapFuncs { mapFuncs.append(x) }
+            }
+        } else {
+            var f = buildModel(o.family, from: caseSeed(o.seed, for: idx), for: idx, by: suffixed ? $"{idx}" : "")
+            if name == "orig" || f.relate(name) {
+                if name == "orig" && !f.drop(o.drop) { return "" }
+                applied = true
+                text = f.programText()
+                mapLines = copyOf(f.mapLines.span)
+                for x in f.mapFuncs { mapFuncs.append(x) }
+            }
+        }
+        if applied {
             entries.append(idx)
-            let text = g.programText()
             if line > 0 {
                 sb.append("\n")
                 line += 1
             }
             var j: i64 = 0
-            while j < g.mapLines.length {
-                map.append($"{line + g.mapLines[j]} {idx} {g.mapFuncs[j]}\n")
+            while j < mapLines.length {
+                map.append($"{line + mapLines[j]} {idx} {mapFuncs[j]}\n")
                 j += 1
             }
             sb.append(text)
@@ -1427,7 +2620,7 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
 i32 genBatches(Options o) uses fs, console, alloc {
     var names = List<string>()
     names.append("orig")
-    for r in relationNames.parts(by: ",") {
+    for r in familyRelations(o.family).parts(by: ",") {
         if o.relation == "all" || o.relation == r { names.append(r) }
     }
     makeDirs(o.outDir)
@@ -1464,8 +2657,8 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         let a = argv[i]
         if a == "-h" || a == "--help" {
             print("usage: region-gen --seed <u64> --count <n> --out <dir> [--relation <name|all|orig> [--batch <n>] [--first <n>]")
-            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]]")
-            print($"relations: {relationNames}")
+            print("           [--keep <i,j,...>] [--drop <units>] [--canon] [--units]] [--family <region|narrowing|generators>]")
+            print($"relations: {relationNames} (region), {familyRelations("narrowing")} (narrowing), {familyRelations("generators")} (generators)")
             return 0
         }
         if a == "--canon" || a == "--units" {
@@ -1482,7 +2675,8 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             i += 2
             continue
         }
-        if a != "--seed" && a != "--count" && a != "--out" && a != "--relation" && a != "--batch" && a != "--first" {
+        if a != "--seed" && a != "--count" && a != "--out" && a != "--relation" && a != "--batch" && a != "--first"
+                && a != "--family" {
             print($"region-gen: unknown option {a}", to: .stderr)
             return 2
         }
@@ -1509,21 +2703,39 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
             if a == "--batch" { o.batch = n }
             if a == "--first" { o.first = n }
         } else if a == "--relation" {
-            var known = v == "all" || v == "orig"
-            for r in relationNames.parts(by: ",") {
-                if r == v { known = true }
-            }
-            if !known {
-                print($"region-gen: unknown relation {v} (one of {relationNames}, all or orig)", to: .stderr)
+            o.relation = v
+        } else if a == "--family" {
+            if v != "region" && v != "narrowing" && v != "generators" {
+                print($"region-gen: unknown family {v} (region, narrowing or generators)", to: .stderr)
                 return 2
             }
-            o.relation = v
+            o.family = v
         } else {
             o.outDir = v
         }
         i += 2
     }
-    if o.units || o.drop != "" {
+    if o.relation != "" {
+        var known = o.relation == "all" || o.relation == "orig"
+        for r in familyRelations(o.family).parts(by: ",") {
+            if r == o.relation { known = true }
+        }
+        if !known {
+            print($"region-gen: unknown relation {o.relation} (one of {familyRelations(o.family)}, all or orig)", to: .stderr)
+            return 2
+        }
+    }
+    if o.family != "region" && (o.units || o.drop != "") {
+        var f = buildModel(o.family, from: caseSeed(o.seed, for: o.first), for: o.first, by: "")
+        if !f.drop(o.drop) {
+            print($"region-gen: unknown unit in --drop {o.drop}", to: .stderr)
+            return 2
+        }
+        if o.units {
+            for u in f.units() { print(u) }
+            return 0
+        }
+    } else if o.units || o.drop != "" {
         var g = buildCase(caseSeed(o.seed, for: o.first))
         if !g.drop(o.drop) {
             print($"region-gen: unknown unit in --drop {o.drop}", to: .stderr)
@@ -1535,7 +2747,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
         }
     }
     if o.relation != "" { return genBatches(o) }
-    return genAll(o.seed, for: o.count, to: o.outDir)
+    return genAll(o.seed, for: o.count, to: o.outDir, as: o.family)
 }
 
 
