@@ -1,0 +1,39 @@
+struct Holder {
+    string? label
+
+    void clear(ref this) {
+        label = null
+    }
+}
+
+void reset(ref string? s) {
+    s = null
+}
+
+void main() {
+    var s: string? = "a"
+    return if s is null
+    {
+        s = null
+    }
+    print($"{s is null}")
+    var xs: List<i64>? = [1, 2]
+    return if xs is null
+    {
+        let ys = xs.take()
+        print($"{ys.length}")
+    }
+    print($"{xs is null}")
+    var r: string? = "a"
+    return if r is null
+    {
+        reset(ref r)
+    }
+    print($"{r is null}")
+    var h = Holder { label: "l" }
+    return if h.label is null
+    {
+        h.clear()
+    }
+    print($"{h.label is null}")
+}

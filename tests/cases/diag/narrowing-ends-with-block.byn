@@ -4,3 +4,7 @@ i64 next(i64? p) {
     }
     return p + 1
 }
+
+void main() {
+    print($"{next(1)}")
+}
