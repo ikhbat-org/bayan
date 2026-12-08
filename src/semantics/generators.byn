@@ -631,16 +631,19 @@ bool heldBorrows(ref Ctx c, for Type t) uses alloc {
 /// R6: the first `yield` that runs after offset `at` (`runs`, each yield's offset in execution order) and inside the
 /// innermost scope around it, or null. A scope is a block, a `for` or `while` loop, or a `switch` section.
 TextSpan? yieldAfter(List<TextSpan> yields, by List<i64> runs, from List<TextSpan> scopes, at i64 at) {
+    var begin: i64 = 0
     var end = 9223372036854775807
     var size = 9223372036854775807
     for sc in scopes {
         if sc.start <= at && at < sc.start + sc.length && sc.length < size {
             size = sc.length
+            begin = sc.start
             end = sc.start + sc.length
         }
     }
+    // A guarded `yield` runs after its condition, but it is in the scope only when it is written there.
     for k in 0..yields.length {
-        return yields[k] if runs[k] > at && yields[k].start < end
+        return yields[k] if runs[k] > at && yields[k].start >= begin && yields[k].start < end
     }
     return null
 }
@@ -776,17 +779,18 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
         let iterable = c.bFors[i].iterable
         var t = exprType(in c, for: iterable)
         continue if t < 0 || isError(t)
-        // An enumerator rvalue is the binder's `enumerator_N` local and an lvalue its own local, both checked above; an
-        // indexable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value, and so
-        // is each receiver or index target it spills on the way (the span of `a[0..1][0]`, the array of `make()[0]`).
+        // An enumerator rvalue is the binder's `enumerator_N` local and a place its own local, both checked above. Any
+        // other iterable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value,
+        // and so is each receiver or index target it spills on the way (the span of `a[0..1][0]`, the array of
+        // `make()[0]`), for every loop kind: a droppable part anywhere wins over a borrowing one.
         if (c.bFors[i].userIteration is { } u) {
-            continue if u.kind == .enumerator || heldInPlace(c, for: iterable)
-            var part = iterable
-            while !heldDrops(ref c, for: t) && !heldBorrows(ref c, for: t) {
-                part = spilledPart(c, for: part)
-                break if part == -1
-                t = exprType(c, for: part)
-            }
+            continue if u.spill != -1 || heldInPlace(c, for: iterable)
+        }
+        var part = spilledPart(c, for: iterable)
+        while part != -1 && !heldDrops(ref c, for: t) {
+            let pt = exprType(c, for: part)
+            t = pt if heldDrops(ref c, for: pt) || !heldBorrows(ref c, for: t)
+            part = spilledPart(c, for: part)
         }
         let span = nodeSpan(in c, for: iterable)
         let loop = c.bFors[i].span
