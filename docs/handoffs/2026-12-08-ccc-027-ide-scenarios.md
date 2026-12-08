@@ -84,5 +84,15 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
 
 - 2026-12-08 brief written; waiting for the session to start.
 - 2026-12-08 ccc started on Linux; building stage1.
+- Setup: `scripts/bootstrap-build.sh --out tmp/ccc` (2 m 35 s), pre-commit hook installed. `freeze-check.sh` failed
+  already at the base 66c091f1c (42 lines: the w3b expected files had no FREEZE.tsv rows, `run-c.sha256` and
+  `io-stdin-read.stdout` digests stale). The installed hook staged all those rows with T134's expected commit, so
+  FREEZE.tsv now carries the w3b rows too; `freeze-check.sh` is `ok` from then on.
+- T134 done (case 21aae1fe1, expected ae7693538): `run/ide-p1-ping`. `runner` starts `sh -c "echo started; sleep 2; echo finished"`,
+  reads `started`, signals `server` over a channel, then parks on the next line; `server` reads `ping N` lines from
+  stdin and prints `reply pong N` at once. All three replies and `quit` print before `runner: child finished`.
+  `emit/run-c.sha256`: 1 new line, no other change. 5 of 5 runs pass (2.3 s each). Break: `runner` signals only after
+  the child's last line (the server awaits the child before replying): fails at line 2 (`runner: child finished`
+  where `server: child is running` was expected). Restored.
 
 ## Questions
