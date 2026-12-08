@@ -107,5 +107,16 @@ Tick each task in `030-tasks.md` as it lands.
   cases (no existing verdict moved); `src/semantics` blocks 445 passed (the code-table tests skip the 030 codes like
   BYN2833; four new helps were reworded to start with a verb); `bootstrap-check.sh` OK. Break test: n/a for T3
   (the brief names none); each new case fails without its report by construction.
+- **T4 done** (b5f657e3e source, 6e5fda4db docs, 90d136f60/fd33e1005 cases, bootstrap regen after them).
+  `checkGenerators` runs after `bindAll`: R5 (`ref`/`out`, may-borrow params → 2842; `rest` is a span, so 2842 too),
+  R7 (droppable param/local/spill/iterable → 2844; item type that may borrow or drops → 2845), R6 (may-borrow local,
+  pattern binding or lambda with a `yield` later in its innermost scope, and a may-borrow `for` iterable whose body
+  yields → 2843), R10 (`fail`/`try`/`for try`/partial `catch` → 2848 in place of BYN2604, whose help suggested a
+  `fails` clause), R11 (containment graph over locals and expression types → 2849 on each generator of a cycle).
+  21 new `diag/generator-*` cases (35 total), Neon #2–#8 among them. Ran: `diag/` 1064 passed, `run/` 428 passed + 3
+  pending, `src/semantics` blocks 445 passed, `diagnostic-codes.test.sh` ok (375 codes), `bootstrap-check.sh` OK.
+  Break test: the span-iterable check, the `defer` report and `checkGeneratorCycles` dropped → 6 cases fail
+  (`slice-iterable`, `defer`, `defer-panicking`, `defer-panicking-block`, `direct-recursion`, `mutual-recursion`);
+  restored, 35 pass.
 
 ## Questions
