@@ -1913,3 +1913,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (same review): `scripts/selfhost/preflight.sh:203` accepts any file at the record path; a truncated record counts. Fixing task: none yet.
 - LOW (same review): `scripts/selfhost/wp1-test.sh:166-171` two concurrent runs can race on the sampled-rerun probe. Fixing task: none yet.
 - LOW (same review): `scripts/selfhost/wp1-test.sh:148-153,169` with no cache key the tree is cloned and built twice. Fixing task: none yet.
+- LOW (second review of feat/020-followups, 2026-12-08): `scripts/test.sh:342` `--only scripts --skip docs` still runs docs inside the scripts part; no caller passes it today. Fixing task: none yet.
+- LOW (same review): `scripts/selfhost/wp1-test.sh:161` a remote test.sh killed mid-run (timeout, OOM, ssh drop) never prints `test: FAILED`, so it counts as infrastructure and the cached pass is kept; a `need_driver` failure (`test.sh:248-249`) counts as soundness. Fixing task: none yet.
+- LOW (same review): `scripts/selfhost/wp1-test.test.sh:115/222` the ssh-255 case never checks that the run was sampled; `preflight.test.sh` has no case for a record ending in `exit 1` or missing `test: all passed`. Fixing task: none yet.
