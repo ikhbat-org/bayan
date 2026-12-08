@@ -338,6 +338,8 @@ for g in $groups; do
   case "$g" in (docs) docs=1 ;; (*) sgroups="$sgroups $g" ;; esac
 done
 sgroups=${sgroups# }
+# --only scripts keeps the groups whole, docs included: callers know no docs part word (--skip, as ci.yml does, leaves them split)
+[ "$only" != scripts ] || sgroups=$groups
 case " $groups " in (*" quick "*) docs=0 ;; esac
 if [ -n "${TEST_SH_SCRIPTS:-}" ]; then part scripts "$TEST_SH_SCRIPTS" "script tests" "$TEST_SH_SCRIPTS"
 elif [ $os = windows ]; then skip scripts "the script tests run on the Linux and macOS jobs only (ci.yml)"
