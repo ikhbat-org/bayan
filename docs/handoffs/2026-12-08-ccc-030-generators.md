@@ -86,5 +86,6 @@ Tick each task in `030-tasks.md` as it lands.
 ## Status
 
 - 2026-12-08 brief written; waiting for the session to start.
+- 2026-12-08 ccc started (Linux cloud session); reading sources, building stage1.
 
 ## Questions
