@@ -893,3 +893,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T111: combined chunk read over both untaken streams; reader chunk and line reads (a line buffer of at most `max + 2` bytes, `lineTooLong` consuming `max` bytes, `invalidUtf8` consuming the line); stdin writes parking on back-pressure with SIGPIPE ignored around each `write(2)` only and `EPIPE` failing `closed`; wait closing an untaken stdin, a canceled wait dropping the child; drop = SIGKILL to group and pid, a shielded park of at most 1 s, then one stderr line naming the pid. `closed` and `lineTooLong` codes are the caller's (T1 numbers them). Under `Io.Blocking` the same calls block the thread. Windows reads/writes refuse with `unsupported` until T123. Driver `runtime/tests/child-io.c`.
 - T124: `byn_kill_all_children()` before both `abort()` sites. Driver `runtime/tests/child-abort.c`.
 - `runtime/tests/run.sh`: 28 ok, 0 failed, 15 skipped on Linux x86-64 (cloud session); ASan+UBSan same output; libc inventory ok (`memmove`, `posix_spawnattr_setsigdefault`, `posix_spawnattr_setsigmask`, `sigfillset`, `sigprocmask` added); stage-1 compiler built from the branch passes the 25 `run/io-run*`, `run/io-stdin*` and `run/script-run-moved-panic` cases. Windows code is unverified (no zig or mingw here); breaks and open points are in `docs/handoffs/2026-12-04-ccc-027-t110-runtime.md`. `BYN_RUNTIME_VERSION` not bumped.
+
+## 2026-12-08 — 027 T142: Phase 2 plan draft (ccc)
+
+- `027-plan.md`: new section *Phase 2 — Draft (owner review pending)* (approach, decisions P1–P18, tech, changes by
+  area, data / interfaces, testing, risks, Needs decision 1–6, coverage check). The phase 1 *Phases* note and coverage
+  rows R15–R18c point to it.
+- `027-tasks.md`: `## Phase 2`, T200–T262; coverage rows R15–R18c and P5 filled; T155 and T157 now name their proof
+  cases (`diag/mutex-guard-across-suspend`, `runtime/tests/fiber-stays-on-worker.c`); Questions 9 answered. T142 left
+  open for the owner.
+- Documents only; `bash scripts/docs/check.sh` passes, no new prose findings in the two files.
