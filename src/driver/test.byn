@@ -1199,7 +1199,7 @@ string? testJobsWarning(in T11Options o) uses alloc {
 }
 
 /// The worker count of a run of `blocks` test blocks (spec 029 R1, R2, R9): `--jobs`, never more than there are blocks; 0 when the blocks run one
-/// after another in this process (no block, or Windows, which has no `sh`: R3). With no `--jobs` it is the CPU count capped at 8
+/// after another in this process (no block, or Windows, which has no `sh`: R3, or a count of 1: a pool of one needs `sh` for no gain). With no `--jobs` it is the CPU count capped at 8
 /// (`cpuWorkers`), except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
 i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false) uses alloc {
     return 0 if blocks == 0 || Target.os == "windows"
@@ -1207,7 +1207,8 @@ i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false) uses alloc
     if o.jobs is null && !nested {
         n = cpuWorkers(i64(Rt.Internal.cpuCount()))
     }
-    return n < blocks ? n : blocks
+    let workers = n < blocks ? n : blocks
+    return workers <= 1 ? 0 : workers
 }
 
 /// The default worker count on a machine of `cpus` CPUs: the CPU count, at most 8.
