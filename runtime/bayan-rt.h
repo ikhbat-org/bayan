@@ -665,4 +665,16 @@ int byn_rt_lock_file(byn_str path, bool wait);
 /* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
 bool byn_rt_flock_holds_on(int64_t f_type);
 
+/* `Rt.Internal.processId`: this process's id. */
+int64_t byn_rt_process_id(void);
+
+/* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
+   else -1. */
+extern int64_t byn_test_index;
+
+/* `Test.tempDir` (spec 029 R7): `tmp/test-<runid>-<n>/`, `<runid>` from `$BAYAN_TEST_RUN_ID` (decimal) and `<n>` from
+   `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
+   `bayan test` run and when the directory cannot be created. */
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
 #endif

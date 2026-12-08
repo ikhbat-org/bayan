@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1029
+cases	diag	1032
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	935
-cases	run	431
+cases	run	433
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14939,6 +14939,9 @@ file	abbf3590502b6e9a8de756dfc47a43cac8d6e6bb	tests/cases/diag/run-untrusted.dia
 file	f51519cb466d11ccafba05167edc25122de2c6ad	tests/cases/diag/sealed-misplaced.diag
 file	a639d06f40d04ff1fce8d0d4404a2a24eed7c48f	tests/cases/diag/self-member.diag
 file	7a835be13eb347cf878d34ac1979f8e061af5411	tests/cases/diag/semicolon-input.diag
+file	47d989f36ae6e1db213dd8c1fe4d88d192065ce5	tests/cases/diag/serial-on-field.diag
+file	96faee0166798286c33e8aec0969194a199b9913	tests/cases/diag/serial-on-function.diag
+file	1af4feda8cccce9268c54073154fbb21d9a8bedc	tests/cases/diag/serial-with-argument.diag
 file	e357a47a9fe409e4ced3aef8328707002bda0383	tests/cases/diag/shadowing.diag
 file	67cd6d6ec9bdb307ff55e71718eb31d9c716e870	tests/cases/diag/single-state-inline.diag
 file	3e6f6c72777a9db972ced631669dc4fb995bdd26	tests/cases/diag/single-state-local-alias.diag
@@ -27299,7 +27302,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3cd11279e38e7d41520df614e36242f9b27289db	tests/cases/emit/run-c.sha256
+file	4477a6fd035c42615cb9ec1ea93843e2324bae44	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49260,6 +49263,10 @@ file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases.test.ex
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/test-cases.test.stderr
 file	046d896530d519967501b6b47d90c51d0a2d2d16	tests/cases/run/test-cases.test.stdout
 file	8efb081d989c7cbfcfb3fb3d460c1b023725fa0a	tests/cases/run/test-output.test.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/test-temp-dir-outside-test.exitcode
+file	90961e980d444d18d5384be5f09a9ee700028f5b	tests/cases/run/test-temp-dir-outside-test.stderr
+file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/test-temp-dir-outside-test.stdout
+file	1cb1439caff1313cdcec65d59d921801ef15de5e	tests/cases/run/test-temp-dir.test.stdout
 file	3608fa8f6b077d363517ddaf690e413a9a22ba3e	tests/cases/run/time-from-nanos.stdout
 file	ccdd260b46a54dbd211f054f2d7bb3e5d3a822a6	tests/cases/run/time-now.stdout
 file	d28df75f82493c1bd536052eb29aff48a1d57716	tests/cases/run/to-hex.stdout
