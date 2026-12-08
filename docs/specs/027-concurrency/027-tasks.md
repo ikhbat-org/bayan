@@ -576,6 +576,10 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   covers: R2 — done when: as T144 — after: T2
 - [x] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` — covers: R2 — done when: as T145 — after: T51, T152
+
+### Phase 2 laws (not counted in phase 1)
+T154–T157 test phase 2 code (Mutex, workers); owner 2026-12-08 (c) moved them to phase 2. T143 above is phase 3.
+Phase 1 is complete at 164 of 164 phase 1 tasks.
 - [ ] T154 enact L064 no-os-lock-across-a-suspend-point — files:
   `docs/laws/064-no-os-lock-across-a-suspend-point.md` (new) — covers: R18 — done when: as T144, with the
   counterexample written using `Mutex(move value)` and `g.unlock()` (phase 2 P12) — after: T2, T200 (owner
