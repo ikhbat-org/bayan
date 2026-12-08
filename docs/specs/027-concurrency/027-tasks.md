@@ -505,7 +505,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T136 P3 cancel kills the tree — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
   covers: P3, R6b, R10 — done when: `defer canceling` runs, the process tree is gone within 100 ms, other fibers are
   unaffected; the 1 s kill-wait (Decision 4) confirmed or changed — after: T134
-- [ ] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
+- [x] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
   `expected.stdout`, `expected.exitcode` as `cli/` cases have) — covers: P4, R12 — done when: T134's program prints
   the same through `bayan run` with one worker — after: T134
 - [ ] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1

@@ -115,6 +115,14 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   well under 1 ms, so the wait is only a ceiling for a process that cannot die at once (e.g. in an uninterruptible
   sleep); nothing measured argues for changing it. A grandchild (`sleep 30 &` started by the child) survives the
   cancel, as Q1311 (a) says (Questions, IDE-2); the case does not check grandchildren.
+- T137 done (case d66b2f8e3, EXPORT row 276d813dc, expected ea0964ced): `cli/Spec027IdeTests/p4-bayan-run/` with `args`
+  (`run <repo>/tmp/p4/ide-p1-ping.byn`), `input.byn` (byte-identical to `run/ide-p1-ping.byn`, `cmp` checked),
+  `stdin` (same as `.stdin`), `expected.stdout` (identical to `run/ide-p1-ping.stdout`, `cmp` checked), empty
+  `expected.stderr`, `expected.exitcode` 0. No registration under `src/driver/` was needed (the `cli/` walk finds the
+  class); freeze-check refuses a `cli/` class with no `tests/cases/EXPORT.tsv` row, so I added one (`0` tests, `1`
+  case, "added after csharp-final", as `SelfhostDriverModeTests`), in its own commit since the hook keeps expected
+  files apart. 5 of 5 runs pass (2.3 s each). Break: T134's break in `input.byn`: fails at line 2. Restored. The text
+  is the same; the timing is not (`bayan run` holds the output until exit, Questions IDE-1).
 
 ## Questions
 
