@@ -1,5 +1,5 @@
 # Handoff to a cloud session (ccc): spec 027 IDE scenarios P1–P4 and the P1 benchmark (T134–T138)
-Status: open
+Status: done (main session to review)
 Release: unscheduled (planned for 0.5.0)
 Sources: docs/specs/027-concurrency/027-tasks.md (section "IDE rows (plan T18)"), 027-spec.md (P1–P4, R6b, R10–R12),
 027-plan.md (T18; Decisions 1 and 4)
@@ -137,6 +137,7 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   `// os: unix`), `scripts/test.sh` full run.
 - Files outside the named list: `tests/cases/EXPORT.tsv` (one row, T137) and `tests/cases/FREEZE.tsv` (written by
   the pre-commit hook). Nothing under `src/`, `runtime/` or `lib/` changed.
+- DONE 65f198563
 
 ## Questions
 
