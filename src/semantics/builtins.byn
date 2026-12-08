@@ -681,6 +681,25 @@ ModId t9Create(ref Ctx c) {
         from: t9One("path", as: prim(.string)),
         at: "Rt.Internal.tryLockFile",
     )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "processId",
+        as: .rtInternalProcessId,
+        to: prim(.i64),
+        from: List<BuiltinParameter>(),
+        at: "Rt.Internal.processId",
+    )
+    // `Test.tempDir()` (spec 029 R7): the running test block's own directory, `tmp/test-<runid>-<n>/`, created on the first call.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "tempDir",
+        as: .testTempDir,
+        to: prim(.string),
+        from: List<BuiltinParameter>(),
+        at: "Test.tempDir",
+    )
 
     // The iteration interfaces are declared from source too; the declare pass declares their members like a user interface's.
     let iteration = t9Parse(ref c, for: iterationSource, by: m)
@@ -1361,7 +1380,14 @@ FuncId findRtInternal(ref Ctx c, for string name) {
         case "createExclusive": return t9Function(ref c, for: "Rt.Internal.createExclusive")
         case "lockFile": return t9Function(ref c, for: "Rt.Internal.lockFile")
         case "tryLockFile": return t9Function(ref c, for: "Rt.Internal.tryLockFile")
+        case "processId": return t9Function(ref c, for: "Rt.Internal.processId")
     }
+    return -1
+}
+
+/// A static member of `Test`, or -1.
+FuncId findTest(ref Ctx c, for string name) {
+    return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"
     return -1
 }
 

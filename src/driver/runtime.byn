@@ -1100,6 +1100,17 @@ void byn_channel_sender_drop(byn_channel* ch);
 void byn_channel_receiver_drop(byn_channel* ch, void (*drop_item)(void* item));
 /* Items buffered, for tests. */
 int64_t byn_channel_count(const byn_channel* ch);
+/* `Rt.Internal.processId`: this process's id. */
+int64_t byn_rt_process_id(void);
+
+/* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
+   else -1. */
+extern int64_t byn_test_index;
+
+/* `Test.tempDir` (spec 029 R7): `tmp/test-<runid>-<n>/`, `<runid>` from `$BAYAN_TEST_RUN_ID` (decimal) and `<n>` from
+   `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
+   `bayan test` run and when the directory cannot be created. */
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
 #endif
 """
@@ -4204,7 +4215,25 @@ static byn_str byn_env_decode(const uint8_t* p, int64_t n, byn_alloc* to) {
 }
 #endif
 
+/* `BAYAN_TEST_RUN_ID` belongs to the test runner (decision 2026-12-03-015): `Env.get` never finds it, only `Test.tempDir` reads it.
+   The name as the lookup would see it: up to a NUL, and on Windows in any ASCII case. */
+static bool byn_env_hidden(byn_str name) {
+    static const char hidden[] = "BAYAN_TEST_RUN_ID";
+    int64_t n = 0;
+    while (n < name.len && name.ptr[n] != 0) n++;
+    if (n != (int64_t)sizeof hidden - 1) return false;
+    for (int64_t i = 0; i < n; i++) {
+        uint8_t c = name.ptr[i];
+#ifdef _WIN32
+        if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 'a' + 'A');
+#endif
+        if (c != (uint8_t)hidden[i]) return false;
+    }
+    return true;
+}
+
 bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
+    if (byn_env_hidden(name)) return false;
 #ifdef _WIN32
     wchar_t* w = byn_wide(name.ptr, name.len);
     DWORD n = 128;
@@ -4900,6 +4929,28 @@ int byn_rt_lock_file(byn_str path, bool wait) {
     close(fd);
     return !wait && e == EWOULDBLOCK ? BYN_LOCK_REFUSED : BYN_LOCK_NOT_HOLDING;
 #endif
+}
+
+int64_t byn_rt_process_id(void) {
+#ifdef _WIN32
+    return (int64_t)GetCurrentProcessId();
+#else
+    return (int64_t)getpid();
+#endif
+}
+
+int64_t byn_test_index = -1;
+
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
+    const char* id = getenv("BAYAN_TEST_RUN_ID");
+    size_t n = id ? strlen(id) : 0;
+    bool digits = n > 0 && n <= 32;
+    for (size_t i = 0; digits && i < n; i++) digits = id[i] >= '0' && id[i] <= '9';
+    if (!digits || byn_test_index < 0) byn_panic("Test.tempDir() runs only in a test block of a `bayan test` run", NULL, 0);
+    char path[80];
+    int len = snprintf(path, sizeof path, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
+    if (byn_io_create_directory((byn_str){(const uint8_t*)path, len}) != 0) byn_panic("Test.tempDir(): cannot create the directory", NULL, 0);
+    *out = byn_str_copy((byn_str){(const uint8_t*)path, len}, alloc);
 }
 
 static void byn_bytes_add(byn_bytes* b, const void* p, int64_t n) {

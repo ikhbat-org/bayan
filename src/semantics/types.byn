@@ -112,6 +112,7 @@ public enum BuiltinKind {
     childStdin
     childReader
     childChunk
+    testing
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -209,6 +210,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 22: return .childStdin
         case 23: return .childReader
         case 24: return .childChunk
+        case 25: return .testing
         default: return .path
     }
 }
@@ -745,6 +747,7 @@ string builtinName(BuiltinKind k) {
         case .childStdin: return "ChildStdin"
         case .childReader: return "ChildReader"
         case .childChunk: return "ChildChunk"
+        case .testing: return "Test"
         default: return "Path"
     }
 }

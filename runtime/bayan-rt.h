@@ -1098,5 +1098,16 @@ void byn_channel_sender_drop(byn_channel* ch);
 void byn_channel_receiver_drop(byn_channel* ch, void (*drop_item)(void* item));
 /* Items buffered, for tests. */
 int64_t byn_channel_count(const byn_channel* ch);
+/* `Rt.Internal.processId`: this process's id. */
+int64_t byn_rt_process_id(void);
+
+/* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
+   else -1. */
+extern int64_t byn_test_index;
+
+/* `Test.tempDir` (spec 029 R7): `tmp/test-<runid>-<n>/`, `<runid>` from `$BAYAN_TEST_RUN_ID` (decimal) and `<n>` from
+   `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
+   `bayan test` run and when the directory cannot be created. */
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
 #endif

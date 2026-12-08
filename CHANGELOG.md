@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off, and a nightly job verifies the declared inputs under `strace`. `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
+- Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off. The nightly job that checks the declared inputs under `strace` (`.github/workflows/result-cache-nightly.yml`) is written but has not run yet (spec 020 T15, deferred). `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
 
 ### Changed
 - Breaking (Q1326): `Io.stdin.read(to:)` now takes an `Untrusted<Span<u8>>` buffer and returns the filled part as an `Untrusted<ReadOnlySpan<u8>>?` view of it (`null` at end of input, an empty buffer traps), as `ChildReader.read` does; it is `uses console, suspend`. The old form `let n = Io.stdin.read(to: span)` returned a count. Migrate: `let chunk = Io.stdin.read(to: Untrusted(span))`, then `chunk.trustUnchecked() because "…"` for the bytes, and `.length` of those for the count.

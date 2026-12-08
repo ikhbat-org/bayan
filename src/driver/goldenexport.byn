@@ -2622,6 +2622,7 @@ string goldenCliFake(string root, for string name, as string body) uses alloc, f
     return path
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`exit` compares the exit code alone (SelfhostDriverTests.cs:465), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/AScriptRunsAndAGlobalOptionBeforeItIsTaken",
@@ -2633,6 +2634,7 @@ test "`exit` compares the exit code alone (SelfhostDriverTests.cs:465), a change
     assert(r[1].contains("expected.exitcode\nexpected line 1: 1\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stdout` compares the exit code and stdout (SelfhostDriverT2Tests.cs:187), a changed stdout line fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/LexReadsStandardInput",
@@ -2644,6 +2646,7 @@ test "`stdout` compares the exit code and stdout (SelfhostDriverT2Tests.cs:187),
     assert(r[1].contains("expected.stdout\nexpected line 7: 7:1 Changed\nactual line 7: 7:1 EndOfFile"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr` compares stderr alone (SelfhostDriverTests.cs:913-919), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/RefuseLibraryAsCliAppDoes-2",
@@ -2655,6 +2658,7 @@ test "`stderr` compares stderr alone (SelfhostDriverTests.cs:913-919), a changed
     assert(r[1].contains("expected.stderr\nexpected line 1: changed\nactual line 1: "))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`version-masked` masks the version line (SelfhostDriverTests.cs:142-149), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/AuditAsCliApp-10",
@@ -2666,6 +2670,7 @@ test "`version-masked` masks the version line (SelfhostDriverTests.cs:142-149), 
     assert(r[1].contains("expected.stderr\nexpected line 1: usage: changed\nactual line 1: usage: bayan audit <path>"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`version-seconds-masked` masks the version line and times (SelfhostDriverT2Tests.cs:33, :49-50), a changed stdout fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/DispatchAsCliApp",
@@ -2683,6 +2688,7 @@ test "`version-seconds-masked` masks the version line and times (SelfhostDriverT
     assert(goldenCliVersion($"bayan {version}\nbayan {version}x\n") == $"bayan <version> (masked)\nbayan {version}x\n")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`seconds-masked` masks ` in <seconds>s` (SelfhostDriverT2Tests.cs:30, :50), a changed exit code fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/ACleanProgramAsCliApp-2",
@@ -2694,6 +2700,7 @@ test "`seconds-masked` masks ` in <seconds>s` (SelfhostDriverT2Tests.cs:30, :50)
     assert(r[1].contains("expected.exitcode\nexpected line 1: 1\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`dir-seconds-masked` masks the directory and times (SelfhostDriverTests.cs:1492-1496), a changed stdout fails" {
     // the recorded input is lib/std/json at the export's commit, byte for byte the same files here
     var spec = goldenCliSpecDirSeconds
@@ -2711,6 +2718,7 @@ test "`dir-seconds-masked` masks the directory and times (SelfhostDriverTests.cs
     assert(r[1].contains("expected.stdout\nexpected line 1: formatted {D}\nactual line 1: "))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT3Tests (:450-453), a changed one fails" {
     if Target.os == "windows" {
         todo("the case puts a `cc` with no execute mode on PATH, and Windows has no such mode")
@@ -2727,6 +2735,7 @@ test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr-bayan-prefix` compares stderr's `bayan:` line up to its `(` (SelfhostDriverT5Tests.cs:488-496), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT5Tests/CannotWriteTheOutputAsCliApp",
@@ -2740,6 +2749,7 @@ test "`stderr-bayan-prefix` compares stderr's `bayan:` line up to its `(` (Selfh
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stdout-exact-stderr-masked` compares stdout byte for byte (SelfhostDriverT5Tests.cs:166-171), a changed line fails" {
     let r = goldenCliPair(
         "SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-100",
@@ -2753,6 +2763,7 @@ test "`stdout-exact-stderr-masked` compares stdout byte for byte (SelfhostDriver
     )
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp/t5/cwd, a named build in tmp/t5/cs, stubs on PATH" {
     if Target.os == "windows" {
         todo(
@@ -2775,6 +2786,7 @@ test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cli case run as a golden case leaves neither its scratch directory nor its bin directory under tmp/cli" {
     let input = Path.fullPath("tests/cases/cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli/args")
     let scratch = goldenCliScratch(input)
@@ -2784,6 +2796,7 @@ test "a cli case run as a golden case leaves neither its scratch directory nor i
     assert(!t6DirectoryExists(scratch) && !t6DirectoryExists($"{scratch}-bin"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a SelfhostDriverStyleEnvironmentTests case runs in the C#'s terminal env, not under a host's UTF-8 LC_ALL, LC_CTYPE or TERM" {
     // TheEnvironmentPaintsAsCliAppRun-38 sets LANG=C, so its success line has `*`; a host LC_ALL naming UTF-8 would win over it (`t7Utf8`)
     if Target.os == "windows" {
@@ -2806,6 +2819,7 @@ test "a SelfhostDriverStyleEnvironmentTests case runs in the C#'s terminal env, 
     assert(r.exitCode == 0 && r.stdout.contains($"\npassed {name}\n"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`masked` reads the SelfhostDefaultT4Tests directory as `<D>` (SelfhostDefaultT4Tests.cs:87-106), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT4Tests/InitReportsAMissingDirectoryAsCSharp",
@@ -2819,6 +2833,7 @@ test "`masked` reads the SelfhostDefaultT4Tests directory as `<D>` (SelfhostDefa
     )
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`repo-masked` reads the repo as `<repo>` (SelfhostDefaultT2Tests.cs:30-40), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-21",
@@ -2832,6 +2847,7 @@ test "`repo-masked` reads the repo as `<repo>` (SelfhostDefaultT2Tests.cs:30-40)
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`root-masked` reads the root as `<root>` in the case's `cwd` and `env` (SelfhostDefaultT3Tests.cs:88-111), a changed exit code fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT3Tests/CleanCacheOfAnEmptyCache",
@@ -2843,6 +2859,7 @@ test "`root-masked` reads the root as `<root>` in the case's `cwd` and `env` (Se
     assert(r[1].contains("expected.exitcode\nexpected line 1: 2\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`dir-masked` reads the target's directory as `<dir>` (SelfhostDriverFixTests.cs:64-131), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverFixTests/FixAsCSharpCli-27",
@@ -2883,6 +2900,7 @@ test "a path below tests/cases is read below it with `/` or the OS separator, so
     assert(goldenCliBelow($"{cases}-other/diag", at: cases) == "")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`mutation-masked` compares stdout, stderr and the report (SelfhostDriverMutateTests.cs:40, :45-95), a changed report fails" {
     let r = goldenCliPair(
         "SelfhostDriverMutateTests/MutateExternalAsCliAppDoes-2",
@@ -2894,6 +2912,7 @@ test "`mutation-masked` compares stdout, stderr and the report (SelfhostDriverMu
     assert(r[1].contains("expected.report\nexpected line 1: {}\nactual line 1: (none)"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`pass-count` compares the first `N passed` (SelfhostDefaultJsonCountTests.cs:20-43), a changed count fails" {
     let r = goldenCliPair(
         "SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli",
@@ -2906,6 +2925,7 @@ test "`pass-count` compares the first `N passed` (SelfhostDefaultJsonCountTests.
     assert(goldenCliPassCount("◆ 12 passed · ✗ 1 failed\n") == "12 passed\n")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDriverT3Tests.cs:262-281), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverT3Tests/NoCompilerIsExitFour",
@@ -2917,6 +2937,7 @@ test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDrive
     assert(r[1].contains("expected.stderr\nexpected line 1: bayan: no compiler: install zig"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`argv-masked-arguments` compares the argv after the compiler's name (SelfhostDriverT3Tests.cs:410-423), a changed one fails" {
     if Target.os == "windows" {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -2939,6 +2960,7 @@ test "`argv-masked-arguments` compares the argv after the compiler's name (Selfh
     assert(r[1].contains("expected.argv\nexpected line 7: -DBYN_CHANGED\nactual line 7: -DBYN_DEBUG"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an unknown `compare` word fails the case naming the word" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-unknown")
     deleteWorkDir(root)
@@ -3186,6 +3208,7 @@ test "T9 seeds and PATH directories: an unwritable cache, a read-only `programs`
     assert(value == $"{repo}/tmp/t9-cache/a-bin:{Env.get("PATH") ?? ""}")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDATE=1 keeps it and writes no input.byn" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-ref")
     deleteWorkDir(root)
@@ -3217,6 +3240,7 @@ test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDAT
     assert(!written)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `input.byn.ref` pointer with no file below inputs/files fails the case naming the missing file" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-ref-missing")
     deleteWorkDir(root)
@@ -3331,6 +3355,7 @@ test "the cc mask reads everything after `C compiler failed (exit N):` as `<cc o
     ) == "C compiler failed (exit 1): x\nC compiler failed (exit ):\n")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cli case without `args` is reported, and BAYAN_UPDATE=1 rewrites a cli case's expected files" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-update")
     deleteWorkDir(root)

@@ -467,6 +467,8 @@ public struct Ctx {
     public Map<i64, ScopeOptions> scopeOptions = []
     /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
     public Map<i64, ScopeOptions> shieldOptions = []
+    /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
+    public Map<i64, i64> serial              = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
