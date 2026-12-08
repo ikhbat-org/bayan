@@ -94,5 +94,24 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   `emit/run-c.sha256`: 1 new line, no other change. 5 of 5 runs pass (2.3 s each). Break: `runner` signals only after
   the child's last line (the server awaits the child before replying): fails at line 2 (`runner: child finished`
   where `server: child is running` was expected). Restored.
+- T135 done (case 44c47d3ae, expected ef1816200): `run/ide-p2-streams` + `inputs/ide-p2-child.byn`. The case builds the
+  stand-in with `$BAYAN_EXE build` into its work directory (as `run/script-run-moved-panic` uses `$BAYAN_EXE`) and
+  starts the binary; not `bayan run`, which holds a program's output until it exits (Questions, IDE-1). `writer`
+  writes `line 1`, waits on a channel until `outReader` has read `out line 1`, then writes lines 2..10000 and closes
+  stdin, so the first line is read while the child runs (it exits only at the end of its stdin). `outReader` and
+  `errReader` each count 10,000 lines in order; `wait()` returns 7. `// os: unix` (the run builds a file with no
+  `.exe`); Windows not run here. `emit/run-c.sha256`: 1 new line. 5 of 5 runs pass (0.3 s each). Break: stderr read
+  in the same fiber after stdout is done: the case times out at the harness's 60 s (the child blocks on a full
+  stderr pipe); no stand-in process left behind afterwards. Restored.
 
 ## Questions
+
+- IDE-1 (P2, P4, R12) `bayan run` captures the program's stdout and stderr with `Io.run` and writes them after the
+  program exits, stdout first (`t5Start`, `src/driver/build.byn:891`, spec Q5); stdin is inherited. So under
+  `bayan run` an IDE server's ping reply reaches the client only when the server exits, and a Bayān child started
+  with `bayan run` delivers no line before it exits. Smallest program: `tests/cases/inputs/ide-p2-child.byn` fed
+  `(echo "line 1"; sleep 1; echo "line 2")`: the built binary prints `out line 1` at once, `bayan run` prints all
+  four lines together after 1 s. P4 says the P1 program "behaves the same" under `bayan run`: the text is the same
+  (T137 compares it), the timing is not. *Conservative option taken:* T135 builds the stand-in and starts the
+  binary; T137 compares the output text only. *Open:* whether `bayan run` should hand the program its own
+  stdout/stderr (exec or inherited handles) so P4 holds for timing too. Who decides: owner.

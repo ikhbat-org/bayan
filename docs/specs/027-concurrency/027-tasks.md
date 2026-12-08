@@ -499,7 +499,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 ## IDE rows (plan T18)
 - [x] T134 P1 ping during a child — files: `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}` (new, named here) —
   covers: P1, R11 — done when: the reply is written while the 2 s child runs — after: T122
-- [ ] T135 P2 three-fiber streaming — files: `tests/cases/run/ide-p2-streams.{byn,stdout}` (new, named here),
+- [x] T135 P2 three-fiber streaming — files: `tests/cases/run/ide-p2-streams.{byn,stdout}` (new, named here),
   `tests/cases/inputs/ide-p2-child.byn` (new, named here; the Bayān stand-in child) — covers: P2, R10 — done when:
   10,000 lines on each stream, first line before exit, no deadlock, exit code returned — after: T122
 - [ ] T136 P3 cancel kills the tree — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
