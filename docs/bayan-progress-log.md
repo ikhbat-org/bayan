@@ -903,3 +903,18 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   cases (`diag/mutex-guard-across-suspend`, `runtime/tests/fiber-stays-on-worker.c`); Questions 9 answered. T142 left
   open for the owner.
 - Documents only; `bash scripts/docs/check.sh` passes, no new prose findings in the two files.
+
+## 2026-12-08 — 027 T142: Phase 2 plan revised for the Neon review (ccc)
+
+- `027-plan.md` phase 2: worker stop and join (P1, `byn_worker_stop`); `provide io:` `workers:` lowering and the trap
+  below 1 (P9); `workers:` refused in a `.lib` manifest; the `IShareable` rule needs `T: ISendable` for `Mutex` and
+  `AsyncMutex` (and `NotSendable` at their constructor), `Arc<T>` needs both, `Sender<T>` shareable, `Span<T>` not;
+  new `t68Shape`/`t68Relocate` shapes (`Untrusted<T>`, capture-free functions, the lock and `Arc` blocks, `Atomic`);
+  `Mutex(move value)` and `g.unlock()`; `Atomic<T>` `unique` with `compareExchange(expect:, to:)`; `@sendable` on every
+  nominal type; module-level `var` found absent (BYN2015, `bindMain`); Needs decision 7–12 added (kqueue/epoll, retired
+  codes, the `Mutex` spelling and L064, where the sendability listing runs, `Atomic`'s shape, module storage).
+- `027-tasks.md` phase 2: dependencies repaired (every task reaches T262; T217 last of the runtime work; T248 before
+  T201); T263–T286 added (module storage, `provide io:` lowering, worker stop, manifest and `cli/` cases, shapes, lock
+  C test, construction checks, split `Arc`/`Atomic` work, case tasks); every code task names its proving cases and
+  `lands with:`; case-only tasks may list up to six cases; T154 and T157 follow the review.
+- Documents only.

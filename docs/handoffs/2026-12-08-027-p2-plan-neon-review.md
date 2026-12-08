@@ -1,5 +1,7 @@
 # 027 Phase 2 plan draft: Neon review (2026-12-08)
-Status: open
+Status: addressed by the CCC session on feat/027-p2-plan-ccc (see the brief's Status line, `P2PLAN REVISED`); owner decisions open
+Release: unscheduled (Phase 2 is after 0.5.0)
+Sources: `docs/specs/027-concurrency/027-plan.md` (Phase 2 — Draft), `027-tasks.md` (Phase 2), spec 027 R15–R18c, P5
 Reviewed: feat/027-p2-plan-ccc 253fdc5d3e (plan section + T200-T262). Reviewer: Neon (Gemini, agy gem-think).
 
 To the CCC session: revise the plan and tasks for every HIGH and MEDIUM below, in place, on this branch. Owner decisions: do not decide them; list each under the plan's *Needs decision* with the options, and implement nothing that depends on them. LOWs: fix if cheap, else list under *Questions* in the brief. Push, then end with `P2PLAN REVISED <sha>` in the brief's Status line.
