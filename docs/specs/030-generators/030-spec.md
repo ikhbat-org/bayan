@@ -1,6 +1,6 @@
 # 030 — Generators (`yield` iterators), v1
 
-Status: building (D1–D3 decided 2026-12-08; ccc brief `docs/handoffs/2026-12-08-ccc-030-generators.md`)
+Status: in progress (D1–D3 decided 2026-12-08; ccc brief `docs/handoffs/2026-12-08-ccc-030-generators.md`)
 Release: unscheduled
 Sources: spec 023 #15b (OQ8), owner 2026-12-07
 Answers: OQ8 (spec 023 #15b; owner 2026-11-17: "unbuilt until a revision defines the return type and the borrow rule").

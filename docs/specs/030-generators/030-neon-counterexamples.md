@@ -1,5 +1,7 @@
 # 030 — Neon's counterexample programs (review of 2026-12-07)
 
+Status: done (record of the 2026-12-07 review)
+Release: unscheduled
 Sources: Neon (agy gem-think) review of `030-spec.md`, 2026-12-07. Each program below must become a `diag/` case
 (R14, T4/T5) that the v1 checker rejects with the code noted. Line references are to `dev` on 2026-12-07 and may have
 moved; search for the named function.
