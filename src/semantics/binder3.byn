@@ -1230,6 +1230,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
     let brokenMark = b.broken.length
     b.switchDepth += 1
     var sawDefault = false
+    var after = branchStart(in b)
     for section in s.sections {
         b.stateFacts = before.copy()
         pushScope(ref b)
@@ -1263,16 +1264,21 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
             through: ref c,
             for: in section.label.guard,
         )
+        // Sections are mutually exclusive: what one body ends holds in the others only after the `switch` (spec §7.2).
+        let start = branchStart(in b)
         var body = List<BStmt>()
         for st in section.statements {
             body.append(bindStatement(ref b, through: ref c, for: in st))
         }
-        if body.length == 0 || !exits(in c, for: body[body.length - 1]) {
+        let sectionExits = body.length > 0 && exits(in c, for: body[body.length - 1])
+        if !sectionExits {
             ends.append(branchFacts(ref b, by: learned, at: -1))
         }
+        branchDone(ref b, from: in start, to: ref after, exits: sectionExits)
         popScope(ref b)
         sections.append(BSwitchSection { span: section.span, pattern: pattern, guard: guard, body: move body })
     }
+    branchesJoined(ref b, from: in after)
     b.targets.remove(at: b.targets.length - 1)
     b.switchDepth -= 1
     b.stateFacts = before.copy()

@@ -801,7 +801,8 @@ public struct Binder {
     public List<(i64, List<NonNullPath>)> breakPaths  = []
     /// Each path borrowed as a writable `dyn ref`: a `ref this` or `move this` call through one may change any of them.
     public List<NonNullPath>           dynRefOwners   = []
-    /// Each `endPath` so far: the path it ended (`local`, `fields`), with its `end` and `endedBy`.
+    /// Each `endPath` so far: the path it ended (`local`, `fields`), with its `end` and `endedBy`; `ended` is false when
+    /// it ended only the longer paths.
     public List<NonNullPath>           pathEnds       = []
     /// What the `defer` bodies of the open scopes end, each with its scope: applied when that scope closes.
     public List<LoopEnd>               deferEnds      = []

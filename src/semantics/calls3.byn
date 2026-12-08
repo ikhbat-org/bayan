@@ -327,6 +327,7 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
         default: {}
     }
     var arms = List<BSwitchArm>()
+    var after = branchStart(in b)
     for arm in s.arms {
         pushScope(ref b)
         b.patternOwns = owns
@@ -373,12 +374,16 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
                 }
             default: {}
         }
+        // Arms are mutually exclusive: what one value ends holds in the others only after the `switch` (spec §7.2).
+        let start = branchStart(in b)
         if !blockArm {
             result = bindExpr(ref b, through: ref c, for: in arm.value, to: expected)
         }
+        branchDone(ref b, from: in start, to: ref after, exits: false)
         popScope(ref b)
         arms.append(BSwitchArm { span: arm.span, pattern: pattern, guard: guard, value: result })
     }
+    branchesJoined(ref b, from: in after)
     var type = expected
     var mismatch = false
     if type != -1 {

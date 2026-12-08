@@ -1081,13 +1081,18 @@ BExpr bindIn(ref Binder b, through ref Ctx c, for in parser.InExpr i) {
 
 BExpr bindConditional(ref Binder b, through ref Ctx c, for in parser.ConditionalExpr cond, to Type expected) {
     let condition = bindCondition(ref b, through: ref c, for: in cond.condition)
+    let start = branchStart(in b)
+    var after = branchStart(in b)
     var whenTrue = bindExpr(ref b, through: ref c, for: in cond.whenTrue, to: expected)
+    branchDone(ref b, from: in start, to: ref after, exits: false)
     var whenFalse = bindExpr(
         ref b,
         through: ref c,
         for: in cond.whenFalse,
         to: expected != -1 ? expected : exprType(in c, for: whenTrue),
     )
+    branchDone(ref b, from: in start, to: ref after, exits: false)
+    branchesJoined(ref b, from: in after)
     let at = exprType(in c, for: whenTrue)
     let bt = exprType(in c, for: whenFalse)
     let type = expected != -1
