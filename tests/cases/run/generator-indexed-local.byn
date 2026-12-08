@@ -1,0 +1,16 @@
+// Spec 030 R6: a `for` over an index into a local array steps the array in place, which the generator holds.
+struct Trio : IIndexable {
+    type Item = i64
+    i64 a
+    i64 b
+    i64 c
+    i64 count => 3
+    i64 get(i64 i) => i == 0 ? a : i == 1 ? b : c
+}
+
+Seq<i64> gen() {
+    let arr = [Trio { a: 10, b: 20, c: 30 }]
+    for x in arr[0] { yield x }
+}
+
+for x in gen() { print($"{x}") }
