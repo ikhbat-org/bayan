@@ -115,5 +115,6 @@ with a local `dishes` narrowed; a multi-line `while (\n true\n) { let t = xs.tak
 ## Status
 
 - 2026-12-08 brief written; waiting for the session to start.
+- 2026-12-08 ccc started: building stage1 and bayan-lsp, then step 1 (open items 1–4).
 
 ## Questions
