@@ -4,12 +4,8 @@
 // read, so such a read never answers and the block runs into its test timeout.
 
 // The child is the case program built with `exe`; the parent writes one message (a length byte and 15 bytes of text),
-// reads the child's one output line, and only then closes the pipe. Linux and macOS only: child pipes on Windows are
-// T123, so the block is pending there.
+// reads the child's one output line, and only then closes the pipe.
 test "stdin: one message is read while the pipe stays open" {
-    if Target.os == "windows" {
-        todo("child pipes on Windows are T123")
-    }
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
     let root = Path.combine(Path.fullPath("tmp"), "stdin-open-message")
