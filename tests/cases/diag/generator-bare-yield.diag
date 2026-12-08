@@ -1,0 +1,6 @@
+error BYN1087: `yield` needs a value
+
+  2 │     yield
+    │     ^^^^^ a generator yields one value per step
+    │
+  help: write `yield e` to produce a value; to let other fibers run, call `Fiber.yieldNow()`

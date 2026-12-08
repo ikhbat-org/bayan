@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1029
+cases	diag	1030
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -9,7 +9,7 @@ cases	lex	20100
 cases	manifest	21
 cases	new	3
 cases	out	3
-cases	parse	935
+cases	parse	936
 cases	run	431
 cases	sem	6350
 cases	style	22
@@ -14435,6 +14435,7 @@ file	9ee244e4ced46e8ec6652aa22f5165685f0df771	tests/cases/diag/function-typed-pa
 file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-call.diag
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
+file	6dcdb190679997d68379cdfa03e0dd42fb913158	tests/cases/diag/generator-bare-yield.diag
 file	fdcf01f0ecf1aa31c7c98d0cb15c5b58610a729e	tests/cases/diag/generic-argument-count.diag
 file	bf62579e439e3a7e815204761980d460476b86b2	tests/cases/diag/generic-body-changes-state.diag
 file	0e6070ecf0f698791e06683be8b64cb7c3ba951e	tests/cases/diag/generic-cannot-infer.diag
@@ -48705,6 +48706,7 @@ file	785d7b36a91c9707a2e3a33fab6b6cd923282f71	tests/cases/parse/fails-bare-line-
 file	8c981c1cd668d925982bfd496c549848d9ee6650	tests/cases/parse/fails-bare-then-clause.ast
 file	3ae093e32ff0871050a1072c69354ddd6deacbbb	tests/cases/parse/for-input-form-missing-name.ast
 file	e82c5c13514c8e58d37c43df9af541a22b15f454	tests/cases/parse/function-types.ast
+file	d51b99fd0475395d5f124bd1590966c1f755155d	tests/cases/parse/generator-yield.ast
 file	835216646ca14278acf53a3034c0da1a5cc63717	tests/cases/parse/generics.ast
 file	ceca46ec659a62af896c6b45d04d8ace68a408f6	tests/cases/parse/head-first-keywords.ast
 file	3d15182254795f7663000a3c0def9d8869cdb942	tests/cases/parse/hello.ast
