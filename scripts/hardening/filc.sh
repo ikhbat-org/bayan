@@ -11,30 +11,68 @@
 # log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
 # cell dir. Exits 0 when every case built, ran and none is a finding, 3 when a case is a finding, did not build or is unchecked,
 # 1 on harness failure, 2 on usage.
+# --compiler (owner 2026-12-08, option A, nightly on wp1): checks the compiler itself instead. scripts/bootstrap-build.sh with
+# CC=<Fil-C clang> builds bootstrap/bayan.c under Fil-C (stage 0), and stage 0 builds src/driver (stage 1, the compiler compiling
+# itself under Fil-C); then stage 0 runs the golden suite (--only filter, default every case) with the system C compiler for the
+# programs. Logs in tmp/hardening/filc-compiler/. Exits 0 when both stages built and every golden case passed with no Fil-C
+# marker or fiber-stub line in the logs, 3 otherwise (the reason and the failed case names are printed), 1, 2 as above.
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 wrap="$root/scripts/hardening/cc-wrap.sh"
 # shellcheck source=differential.sh
 source "$root/scripts/hardening/differential.sh"
-usage() { echo "usage: BAYAN_EXE=<driver> $0 [--only <case filter>] (default filter run/)" >&2; exit 2; }
-[ -n "$BAYAN_EXE" ] || usage
-only="run/"
+usage() { echo "usage: BAYAN_EXE=<driver> $0 [--only <case filter>] (default filter run/) | $0 --compiler [--only <case filter>]" >&2; exit 2; }
+only="run/"; compiler=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) [ $# -ge 2 ] || usage; only=$2; shift ;;
+        --compiler) compiler=1 ;;
         *) usage ;;
     esac
     shift
 done
-[ -x "$BAYAN_EXE" ] || { echo "filc: BAYAN_EXE ($BAYAN_EXE) is not an executable: build the driver first" >&2; exit 1; }
-case "$BAYAN_EXE" in /*) ;; *) BAYAN_EXE="$PWD/$BAYAN_EXE" ;; esac
-export BAYAN_EXE
+if [ $compiler = 0 ]; then
+    [ -n "$BAYAN_EXE" ] || usage
+    [ -x "$BAYAN_EXE" ] || { echo "filc: BAYAN_EXE ($BAYAN_EXE) is not an executable: build the driver first" >&2; exit 1; }
+    case "$BAYAN_EXE" in /*) ;; *) BAYAN_EXE="$PWD/$BAYAN_EXE" ;; esac
+    export BAYAN_EXE
+fi
 
 cc="$FILC_CC"
 if [ -z "$cc" ]; then
     cc=$(bash "$root/scripts/hardening/install-filc.sh") || { echo "filc: install-filc.sh failed" >&2; exit 1; }
 fi
 [ -x "$cc" ] || { echo "filc: $cc is not an executable" >&2; exit 1; }
+
+if [ $compiler = 1 ]; then
+    [ "$only" != "run/" ] || only=""
+    dir="$root/tmp/hardening/filc-compiler"
+    rm -rf "$dir"; mkdir -p "$dir/log" "$dir/cache"
+    marker='filc (panic|safety)|fibers are not supported on this target'
+    s1=$(CC="$cc" bash "$root/scripts/bootstrap-build.sh" --out "$dir/build" 2>"$dir/log/build.txt"); rc=$?
+    [ $rc != 2 ] || { echo "filc: bootstrap-build.sh usage error, see $dir/log/build.txt"; exit 1; }
+    if [ $rc != 0 ]; then
+        echo "filc: compiler did not build under Fil-C: $(head -n 1 "$dir/log/build.txt")"
+        grep -hiE "$marker" "$dir/build/stage0.log" "$dir/build/stage1.log" 2>/dev/null | head -n 5 | sed 's/^/  /'
+        exit 3
+    fi
+    s0="$dir/build/bayan-stage0"
+    echo "filc: compiler built under Fil-C ($s0) and built src/driver ($s1)"
+    (cd "$dir" && env BAYAN_CACHE="$dir/cache" "$s0" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
+    rc=$?
+    gp=$(grep -c '^passed ' "$dir/log/golden.txt")
+    gf=$(grep -c '^failed \|^timed out ' "$dir/log/golden.txt")
+    if [ "$gp" = 0 ] && [ "$gf" = 0 ]; then
+        echo "filc: the golden runner did not run (exit $rc), see $dir/log/golden.txt"; tail -n 3 "$dir/log/golden.txt"
+        exit 3
+    fi
+    hits=$(grep -ciE "$marker" "$dir/log/golden.txt" "$dir/build/stage1.log" | awk -F: '{ s += $NF } END { print s + 0 }')
+    echo "filc: compiler golden $gp passed, $gf failed; Fil-C or fiber-stub lines $hits"
+    sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
+    grep -hiE "$marker" "$dir/log/golden.txt" "$dir/build/stage1.log" | head -n 5 | sed 's/^/  /'
+    [ "$gf" = 0 ] && [ "$hits" = 0 ] && [ $rc = 0 ] || exit 3
+    exit 0
+fi
 
 dir="$root/tmp/hardening/filc-cell"
 rm -rf "$dir"; mkdir -p "$dir/log" "$dir/cache"

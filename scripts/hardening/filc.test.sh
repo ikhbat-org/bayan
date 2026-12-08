@@ -50,5 +50,46 @@ out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/fi
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
 [ $rc = 0 ]; check "filc.sh exits 0 when every case built and none is a finding" $?
 
+# --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
+cat >"$tmp/filc-cc" <<'F'
+#!/bin/sh
+[ "$FAKE" = cc ] && { echo "clang: error: inline asm" >&2; exit 1; }
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
+cat >"$out" <<'D'
+#!/bin/sh
+if [ "$1" = build ]; then
+    [ "$FAKE" = stage1 ] && { echo "filc panic: out of bounds in emit"; exit 1; }
+    : >"$7"; exit 0
+fi
+[ "$1" = test ] || exit 2
+[ "$4" = "$FAKE_ONLY" ] || { echo "wrong filter '$4'"; exit 1; }
+echo "passed run/a"
+case "$FAKE" in
+    golden) echo "failed diag/b"; exit 1 ;;
+    marker) echo "filc safety error: cannot read pointer"; exit 0 ;;
+    fiber) echo "panic: fibers are not supported on this target"; exit 0 ;;
+    none) exit 3 ;;
+esac
+exit 0
+D
+chmod +x "$out"
+F
+chmod +x "$tmp/filc-cc"
+fc() { out=$(FAKE=$1 FAKE_ONLY=$2 FILC_CC="$tmp/filc-cc" env -u BAYAN_EXE bash "$root/scripts/hardening/filc.sh" --compiler $3 2>&1); rc=$?; }
+
+fc ok ""; [ $rc = 0 ]; check "--compiler exits 0 when both stages built and every golden case passed" $?
+grep -q 'compiler golden 1 passed, 0 failed; Fil-C or fiber-stub lines 0$' <<<"$out"; check "--compiler reports the golden counts" $?
+fc ok diag/ "--only diag/"; [ $rc = 0 ]; check "--compiler passes --only to the golden run" $?
+fc cc ""; [ $rc = 3 ]; check "--compiler exits 3 when bayan.c does not build under Fil-C" $?
+grep -q 'compiler did not build under Fil-C: bootstrap-build.sh: stage 0 failed' <<<"$out"; check "a stage-0 failure is named" $?
+fc stage1 ""; [ $rc = 3 ]; check "--compiler exits 3 when the Fil-C compiler cannot build src/driver" $?
+grep -qx '  filc panic: out of bounds in emit' <<<"$out"; check "the Fil-C line from the self-build is shown" $?
+fc golden ""; [ $rc = 3 ]; check "--compiler exits 3 on a failed golden case" $?
+grep -qx '  golden failed diag/b' <<<"$out"; check "the failed golden case is listed" $?
+fc marker ""; [ $rc = 3 ]; check "--compiler exits 3 on a Fil-C safety line even when every case passed" $?
+grep -q 'Fil-C or fiber-stub lines 1$' <<<"$out"; check "the Fil-C lines are counted" $?
+fc fiber ""; [ $rc = 3 ]; check "--compiler exits 3 when the compiler reached the fiber stub" $?
+fc none ""; [ $rc = 3 ]; check "--compiler exits 3 when the golden runner ran no case" $?
+
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]
