@@ -54,7 +54,7 @@ esac
 run "$BAYAN_EXE" test -v --package src src/driver --only 'bound: '
 # The bound blocks of src/driver/bounds.byn are pending only on Windows; anywhere else none passing means they did not run.
 # Spec 027 R14 (T132): the fiber, child and streaming bounds must each have passed (`-v` lists every passing block as
-# `  ◆ driver: <title>`), so a renamed, removed or pending one fails the gate.
+# `  ◆ driver: <title>`, painted when FORCE_COLOR is set), so a renamed, removed or pending one fails the gate.
 spec027_bounds=(
   "bound: 10,000 spawns under limit: 8 stay under 10 MB"
   "bound: a child streaming 100 MB through read(to:) stays under 10 MB"
@@ -65,7 +65,7 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *) if grep -qE '(^|[^0-9])0 passed' "$log"; then failed+=("the bound: blocks did not run (none passed)"); fi
      for t in "${spec027_bounds[@]}"; do
-       grep -qxF "  ◆ driver: $t" "$log" || failed+=("the spec 027 bound did not pass: $t")
+       sed $'s/\033\\[[0-9;]*m//g' "$log" | grep -qxF "  ◆ driver: $t" || failed+=("the spec 027 bound did not pass: $t")
      done ;;
 esac
 run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks

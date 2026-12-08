@@ -40,7 +40,7 @@ mkdir -p "$w/tests/tooling/mcp"
 printf '#!/bin/bash\necho "mcp-bound exe=$BAYAN_EXE" >> "$LOG"\n[ "$FAIL_ON" = mcp ] && exit 1\nexit 0\n' > "$w/tests/tooling/mcp/bound.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
 # the block pending when PENDING is set and a failed block when RANFAIL is set; for the `bound: ` run it lists the spec 027
-# blocks of $TITLES as passed, all but DROP.
+# blocks of $TITLES as passed, all but DROP, their dot painted when PAINT is set (FORCE_COLOR).
 cat > "$tmp/bin/bayan" <<'STUB'
 #!/bin/bash
 echo "bayan timeout=$BAYAN_TEST_TIMEOUT_MS${BAYAN_GOLDEN_BOUND_SHARD:+ shard=$BAYAN_GOLDEN_BOUND_SHARD} $*" >> "$LOG"
@@ -51,7 +51,7 @@ echo "${ZIG_GLOBAL_CACHE_DIR-unset}" > "$LOG.zig"
 if [ -n "$PENDING" ]; then echo "  ◆ driver: $6 (pending)"; echo "◆ 0 passed · 1 pending · 1s"
 elif [ -n "$NOMATCH" ]; then echo "◆ 0 passed · 1s"
 elif [ -n "$RANFAIL" ]; then echo "◆ 0 passed · ✗ 1 failed · 0 pending · 1s"; exit 1
-else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*"--only bound: "*) grep -vxF "$DROP" "$TITLES" | sed 's/^/  ◆ driver: /'; echo "◆ 4 passed · 1s" ;; (*R22*) echo "◆ ${R22PASSED:-4} passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
+else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*"--only bound: "*) dot="◆"; [ -n "$PAINT" ] && dot=$'\033[32m◆\033[0m'; grep -vxF "$DROP" "$TITLES" | sed "s/^/  $dot driver: /"; echo "◆ 4 passed · 1s" ;; (*R22*) echo "◆ ${R22PASSED:-4} passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
 STUB
 chmod +x "$tmp/bin/bayan"
 printf '#!/bin/bash\necho "pinned ref=$PINNED_BAYAN_REF" >> "$LOG"\necho "$BIN/bayan"\n' > "$w/scripts/pinned-bayan.sh"
@@ -70,7 +70,7 @@ while IFS= read -r t; do
   grep -qxF "  \"$t\"" "$gate" || fail "memory-gate.sh does not require the spec 027 bound: $t"
 done < "$tmp/titles"
 export LOG="$tmp/log" BIN="$tmp/bin" BAYAN_EXE="$tmp/bin/bayan" PATH="$tmp/bin:$PATH" PENDING= NOMATCH= RANFAIL= R22PASSED=
-export TITLES="$tmp/titles" DROP=
+export TITLES="$tmp/titles" DROP= PAINT=
 
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero: $(cat "$tmp/err")"
@@ -104,6 +104,9 @@ while IFS= read -r t; do
   grep -qxF "memory-gate: FAILED: the spec 027 bound did not pass: $t" "$tmp/err" || fail "the missing spec 027 bound was not named: $(cat "$tmp/err")"
   [ "$(grep -c 'spec 027 bound did not pass' "$tmp/err")" = 1 ] || fail "more than the dropped spec 027 bound was named: $(cat "$tmp/err")"
 done < "$tmp/titles"
+
+: > "$LOG"
+PAINT=1 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err" || fail "a gate whose bound: output was painted exited non-zero: $(cat "$tmp/err")"
 
 : > "$LOG"
 if R22PASSED=3 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a gate where 3 of the 4 (R22) blocks passed exited 0"; fi
