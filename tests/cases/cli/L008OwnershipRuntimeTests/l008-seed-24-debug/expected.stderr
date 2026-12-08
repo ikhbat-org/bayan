@@ -108,6 +108,24 @@ warning BYN2311: `v26` is never reassigned; declare it with `let`
       │ 151 │         let v26: List<i64>? = move v25
       │     │         +++
 
+warning BYN2248: `v11` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:175:18
+
+  172 │     v11 = fresh(1)
+      │     -------------- holds a value from here
+      │
+  175 │         print($"{v11 is null}")
+      │                  ^^^
+
+warning BYN2248: `v11` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-24-debug/main.byn:178:22
+
+  172 │     v11 = fresh(1)
+      │     -------------- holds a value from here
+      │
+  178 │             print($"{v11 is null}")
+      │                      ^^^
+
 warning BYN2311: `v32` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-24-debug/main.byn:189:17
 
@@ -976,5 +994,5 @@ warning BYN2311: `v19` is never reassigned; declare it with `let`
        │ 1267 │         let v19 = Slot.full(fresh(0))
        │      │         +++
 
-✗ build failed: 1 error, 97 warnings
+✗ build failed: 1 error, 99 warnings
   explain: bayan explain BYN2781

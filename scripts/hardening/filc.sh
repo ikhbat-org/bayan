@@ -58,7 +58,7 @@ if [ $compiler = 1 ]; then
     fi
     s0="$dir/build/bayan-stage0"
     echo "filc: compiler built under Fil-C ($s0) and built src/driver ($s1)"
-    (cd "$dir" && env BAYAN_CACHE="$dir/cache" "$s0" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
+    (cd "$dir" && env BAYAN_CACHE="$dir/cache" BAYAN_EXE="$s0" "$s0" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
     rc=$?
     gp=$(grep -c '^passed ' "$dir/log/golden.txt")
     gf=$(grep -c '^failed \|^timed out ' "$dir/log/golden.txt")

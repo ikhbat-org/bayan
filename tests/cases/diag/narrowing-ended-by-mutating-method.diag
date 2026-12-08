@@ -1,0 +1,9 @@
+error BYN2211: `name` is not a member of `Seat?`; the value may be null
+
+  21 │         iftar.table.serve("Bilal")
+     │         -------------------------- `serve` takes `ref this` here, which ends the narrowing
+     │
+  22 │         print(iftar.table.guest.name)
+     │                                 ^^^^
+     │
+  help: check it first: `if (iftar.table.guest is { } value) { … value.name … }`

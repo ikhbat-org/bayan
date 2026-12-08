@@ -1,0 +1,19 @@
+CompilationUnit
+  Function serve(List<string> guests) -> void
+    Block
+      IfLet guest = (call (. guests find) "Aisha")
+        Block
+          Expr (call print guest)
+      Else
+        IfLet other = (call (. guests find) "Bilal")
+          Block
+            Expr (call print other)
+        Else
+          Block
+            Expr (call print "none")
+      IfLet seat = (call (. (paren (struct Seat (row 1))) next))
+        Block
+          Expr (call print seat)
+      IfLet iftar = (try (call nextIftar))
+        Block
+          Expr (call print iftar)

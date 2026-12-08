@@ -11,3 +11,6 @@
 55..56 literalExpr integer
 69..81 returnStmt value 76..81
 76..81 binaryExpr add right 80..81
+76..77 nameExpr
+76..77 nameExpr
+80..81 literalExpr integer

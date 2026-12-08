@@ -758,6 +758,15 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
        │ 1010 │         let v7: List<i64>? = move v6
        │      │         +++
 
+warning BYN2248: `v6` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-7-debug/main.byn:1017:18
+
+  1016 │         v6 = fresh(6)
+       │         ------------- holds a value from here
+       │
+  1017 │         print($"{v6 is null}")
+       │                  ^^
+
 warning BYN2311: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-7-debug/main.byn:1036:13
 

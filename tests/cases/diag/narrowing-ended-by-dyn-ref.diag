@@ -1,0 +1,10 @@
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  18 │     let d: dyn ref IClearable = box
+     │                                 --- borrowed as a writable `dyn ref` here, which ends the
+     │                                     narrowing
+     │
+  20 │     print($"{box.guests.length}")
+     │                         ^^^^^^
+     │
+  help: check it first: `if (box.guests is { } value) { … value.length … }`

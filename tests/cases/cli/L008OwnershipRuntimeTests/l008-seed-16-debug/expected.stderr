@@ -1067,3 +1067,12 @@ warning BYN2311: `v15` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1278 │     let v15: List<i64>? = fresh(3)
        │      │     +++
+
+warning BYN2248: `v9` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-16-debug/main.byn:1280:14
+
+  1279 │     v9 = fresh(3)
+       │     ------------- holds a value from here
+       │
+  1280 │     print($"{v9 is null}")
+       │              ^^

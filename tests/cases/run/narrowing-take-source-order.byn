@@ -1,0 +1,31 @@
+// Named arguments and struct literal fields are evaluated in source order, not declared order (Q1324).
+struct Pair {
+    List<i64>? xs
+    i64 n
+}
+
+void spread(from List<i64>? xs, to i64 n, by i64 extra = 9) {
+    print($"{n} {(xs ?? []).length} {extra}")
+}
+
+i64 note(string s, by i64 v) {
+    print(s)
+    return v
+}
+
+void three(from i64 a, to i64 b, by i64 c) {
+    print($"{a} {b} {c}")
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        let p = Pair { n: xs.length, xs: xs.take() }
+        print($"{p.n} {(p.xs ?? []).length}")
+    }
+    var ys: List<i64>? = [1, 2, 3]
+    if ys is not null {
+        spread(to: ys.length, from: ys.take())
+    }
+    three(by: note("c", by: 3), from: note("a", by: 1), to: note("b", by: 2))
+}

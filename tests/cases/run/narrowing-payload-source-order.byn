@@ -1,0 +1,22 @@
+union Pair {
+    both(List<i64>? xs, i64 n)
+}
+
+string label(List<i64>? xs) {
+    return xs is null ? "none" : "some"
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        let p = Pair.both(n: xs.length, xs: xs.take())
+        switch p {
+            case .both(_, let n): print($"{n}")
+        }
+    }
+    var ys: List<i64>? = [1, 2, 3]
+    if ys is not null {
+        let same = "SOME".equals(as: ys.length == 3 ? .caseless : .ordinal, text: label(ys.take()))
+        print($"{same}")
+    }
+}
