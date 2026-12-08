@@ -1,0 +1,6 @@
+error BYN2837: `Seq<T>` is valid only as the return type of a generator
+
+  9 │ let values: Seq<i32> = evens(4)
+    │             ^^^^^^^^
+    │
+  help: let the type be inferred (`var g = gen()`), or step the generator where it is made

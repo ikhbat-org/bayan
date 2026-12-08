@@ -1,0 +1,6 @@
+error BYN2846: `yield` is not allowed inside a lambda
+
+  3 │         yield x
+    │         ^^^^^
+    │
+  help: move the `yield` out of the lambda; a lambda cannot yield for the function around it
