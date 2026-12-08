@@ -4,4 +4,4 @@ error BYN2032: no std module `std.a`
   1 │ import std.a
     │        ^^^^^
     │
-  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.time`
+  help: import one of <std modules>
