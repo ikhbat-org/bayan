@@ -286,7 +286,17 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
     t28BindUnobservables(ref b, through: ref c, for: in stmt)
     switch stmt {
         case .blockStmt(let blk):
-            return bindBlock(ref b, through: ref c, for: in blk.value)
+            // A bare block ends no narrowing (spec §7.2): those it made or kept on outer locals hold after it.
+            let outer = t16ScopeId(ref b)
+            let block = b.nextScopeId
+            let locals = c.locals.length
+            let bound = bindBlock(ref b, through: ref c, for: in blk.value)
+            for i in 0..b.nonNullPaths.length {
+                if b.nonNullPaths[i].scope == block && b.nonNullPaths[i].local < locals {
+                    b.nonNullPaths[i].scope = outer
+                }
+            }
+            return bound
         case .localDecl(let d):
             return bindLocalDecl(ref b, through: ref c, for: in d.value)
         case .exprStmt(let e):

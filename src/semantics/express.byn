@@ -149,6 +149,13 @@ BExpr convert(
     if argument && kindOf(vt) == .function {
         endDynRefOwners(ref b, at: span, as: "passed on as a function that may write through a `dyn ref` here")
     }
+    // A narrowed read passed as its own `T?` is the path's value as is: a loop that ends the narrowing before it repeats
+    // has nothing to check (spec §7.2).
+    if argument && boundKind(value) == .conversion && c.bConversions[boundIndex(value)].kind == .narrow
+            && exprType(in c, for: c.bConversions[boundIndex(value)].operand) == target {
+        dropNarrowedRead(ref b, for: value)
+        return c.bConversions[boundIndex(value)].operand
+    }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
     let at = nodeSpan(in c, for: value)
