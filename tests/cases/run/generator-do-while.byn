@@ -1,0 +1,12 @@
+// Spec 030 R14: `yield` inside a `do ... while` loop resumes inside the loop.
+Seq<i64> countdown(i64 from) {
+    var n = from
+    do {
+        yield n
+        n -= 1
+    } while n > 0
+}
+
+for x in countdown(3) {
+    print($"{x}")
+}
