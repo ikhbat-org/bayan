@@ -103,6 +103,18 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   `.exe`); Windows not run here. `emit/run-c.sha256`: 1 new line. 5 of 5 runs pass (0.3 s each). Break: stderr read
   in the same fiber after stdout is done: the case times out at the harness's 60 s (the child blocks on a full
   stderr pipe); no stand-in process left behind afterwards. Restored.
+- T136 done (case b76bb3040, expected 5d0aacbf7): `run/ide-p3-cancel`. `request` (with `defer canceling`) owns
+  `sh -c "echo $$; exec sleep 30"`, sends the pid and parks on the child's stdout; `canceler` (holding
+  `src.share()`) cancels; the unwind drops the `Child` and runs `defer canceling`; `main` continues after
+  `scope(cancel: src)`, finds the pid gone (`kill -0`) and the cancel-to-scope-end time under 100 ms; `ticker` in the
+  outer scope does all 20 ticks (10 ms apart), `Fiber.isCanceled()` false throughout, and prints last.
+  `emit/run-c.sha256`: 1 new line. 5 of 5 runs pass (0.5 s each). Break: `src.cancel()` removed: fails at line 3
+  (`(no cancel)` where `request: defer canceling ran` was expected), after 30 s (the child's own sleep). Restored.
+  Measured (Linux, this container, a scratch copy printing the time): cancel to scope end, child reaped, n=20:
+  min 113 µs, median 135 µs, max 259 µs. **Decision 4's 1 s kill-wait holds**: SIGKILL'd children are reaped in
+  well under 1 ms, so the wait is only a ceiling for a process that cannot die at once (e.g. in an uninterruptible
+  sleep); nothing measured argues for changing it. A grandchild (`sleep 30 &` started by the child) survives the
+  cancel, as Q1311 (a) says (Questions, IDE-2); the case does not check grandchildren.
 
 ## Questions
 
@@ -115,3 +127,9 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   (T137 compares it), the timing is not. *Conservative option taken:* T135 builds the stand-in and starts the
   binary; T137 compares the output text only. *Open:* whether `bayan run` should hand the program its own
   stdout/stderr (exec or inherited handles) so P4 holds for timing too. Who decides: owner.
+
+- IDE-2 (P3) The brief and the T136 task line say "a child with grandchildren … the process tree is gone within
+  100 ms"; spec P3 now says "the child is gone within 100 ms (Q1311 (a): the child alone, not its process tree)".
+  Measured: the grandchild survives the cancel (it is in the parent's process group and is not signalled).
+  *Conservative option taken:* the case follows the spec, checks the child only and starts no grandchild. *Open:*
+  reword the T136 task line ("the child is gone") to match P3. Who decides: owner (027-tasks.md text).

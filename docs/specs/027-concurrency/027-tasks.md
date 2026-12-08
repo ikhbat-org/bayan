@@ -502,7 +502,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T135 P2 three-fiber streaming — files: `tests/cases/run/ide-p2-streams.{byn,stdout}` (new, named here),
   `tests/cases/inputs/ide-p2-child.byn` (new, named here; the Bayān stand-in child) — covers: P2, R10 — done when:
   10,000 lines on each stream, first line before exit, no deadlock, exit code returned — after: T122
-- [ ] T136 P3 cancel kills the tree — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
+- [x] T136 P3 cancel kills the tree — files: `tests/cases/run/ide-p3-cancel.{byn,stdout}` (new, named here) —
   covers: P3, R6b, R10 — done when: `defer canceling` runs, the process tree is gone within 100 ms, other fibers are
   unaffected; the 1 s kill-wait (Decision 4) confirmed or changed — after: T134
 - [ ] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
