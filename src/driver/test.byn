@@ -1140,7 +1140,9 @@ void testRunStart(string runId) uses alloc, fs {
     return unless Rt.Internal.lockFile(testRunLock(runId)) ?? false
     let names = Io.listDir("tmp") catch return
     var runs: Map<string, bool> = []
+    var entries: Map<string, bool> = []
     for name in names {
+        entries[name] = true
         if (testRunOfEntry(name) is { } id) {
             if id != runId {
                 runs[id] = true
@@ -1148,7 +1150,7 @@ void testRunStart(string runId) uses alloc, fs {
         }
     }
     for (id, _) in runs {
-        continue unless names.contains($"test-{id}.lock")
+        continue unless entries.contains($"test-{id}.lock")
         continue unless Rt.Internal.tryLockFile(testRunLock(id)) ?? false
         for name in names {
             if (testRunOfEntry(name) is { } owner) {
