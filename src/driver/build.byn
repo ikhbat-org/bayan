@@ -947,6 +947,7 @@ test "Rt.Internal.processId: the parent id a child `sh` reports" {
 
 // OutputTests.BuildRunAndTestWriteToOut's last assert (the tree is the `out` golden): `out/<mode>/<target>/c/bayan-rt.h` is the
 // runtime header.
+@serial because "tmp/output, which goldenTest empties when it ends"
 test "out: the emitted C directory holds the runtime header" {
     let p = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "runtime-header")
     deleteWorkDir(p)

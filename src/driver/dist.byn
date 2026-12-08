@@ -524,6 +524,7 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
 
 // OutputTests.LatestTakesTheOrdinalFirstOfEqualVersions: among equal versions the ordinal first is `latest`, whatever the
 // file system's directory order: each set created in both orders.
+@serial because "tmp/output, which goldenTest empties when it ends"
 test "dist: latest takes the ordinal first of equal versions" {
     let sets: List<List<string>> = [
         ["1.0.0-rc.2", "1.0.0-rc.2+meta", "1.0.0-rc.2+a"],
@@ -549,6 +550,7 @@ test "dist: latest takes the ordinal first of equal versions" {
 }
 
 // OutputTests.TheInputsHashCoversSourcesOnly.
+@serial because "tmp/output, which goldenTest empties when it ends"
 test "dist: the inputs hash covers sources only" {
     let p = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "dist-inputs")
     deleteWorkDir(p)
