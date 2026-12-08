@@ -55,6 +55,8 @@ public struct CCtx {
     // ── spec 027 T54 state
     /// A call that suspends was emitted (`Fiber.*`, `join`, a `scope`), so `main` runs as a scheduled fiber.
     public bool             runsFibers = false
+    /// `Io.stdin.read(to:)` was emitted: test blocks run as a fiber of `Io.Simulated` (it fails `unsupported` there), `main` stays on the thread stack.
+    public bool             readsStdinChunk = false
 }
 
 /// `SymbolMark` (`'\u0001'`): the code point that stands for a symbol index until `Run` substitutes it.
