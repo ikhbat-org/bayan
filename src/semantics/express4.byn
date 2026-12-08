@@ -702,6 +702,9 @@ BExpr bindLambda(
     // A lambda ends the narrowing of each path rooted at a local it captures (spec §7.2).
     for l in copyIds(in c.functions[lambda].captures) {
         endPath(ref b, for: l, by: in List<FieldId>(), at: span, as: "captured by a lambda here")
+        if kindOf(c.locals[l].type) == .dynRef && !c.dynRefTypes[typeIndex(c.locals[l].type)].readOnly {
+            endDynRefOwners(ref b, at: span, as: "captured as a writable `dyn ref` here")
+        }
     }
     var captures = List<BExpr>()
     switch b.lambdas[b.lambdas.length - 1] {

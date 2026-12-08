@@ -351,6 +351,8 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
         if hasGuard {
             guard = bindCondition(ref b, through: ref c, for: in arm.guard)
         }
+        // Arms are mutually exclusive: what one arm ends holds in the others only after the `switch` (spec §7.2).
+        let start = branchStart(in b)
         // A block arm of a value-giving `catch switch` has no value to give, so it must leave (J49, BYN2611).
         var result: BExpr = -1
         var blockArm = false
@@ -374,8 +376,6 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
                 }
             default: {}
         }
-        // Arms are mutually exclusive: what one value ends holds in the others only after the `switch` (spec §7.2).
-        let start = branchStart(in b)
         if !blockArm {
             result = bindExpr(ref b, through: ref c, for: in arm.value, to: expected)
         }

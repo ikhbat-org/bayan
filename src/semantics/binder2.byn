@@ -347,7 +347,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let thenBranch = bindBody(ref b, through: ref c, for: in i.value.then)
             paths.append(livePaths(in b, for: sThen.body))
             branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
-            branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
+            branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
             let _ = b.thenOf.removeLast()
             var elseBranch: BStmt = -1
             switch i.value.elseKeyword {
@@ -359,7 +359,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     elseBranch = bindBody(ref b, through: ref c, for: in i.value.elseKeyword)
                     paths.append(livePaths(in b, for: sElse.body))
                     branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
-                    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
+                    branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: elseBranch))
             }
             branchesJoined(ref b, from: in after)
             let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {
@@ -574,6 +574,21 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     kind: end.kind,
                     what: end.what,
                     method: end.method,
+                    scope: scope,
+                })
+            }
+            // So does what the body ended as it was bound, such as a `dyn ref` borrow or call, which the scan does not see.
+            for k in logged..replayed {
+                var path = List<string>()
+                path.append(c.locals[b.pathEnds[k].local].name)
+                for f in b.pathEnds[k].fields {
+                    path.append(c.fields[f].name)
+                }
+                b.deferEnds.append(LoopEnd {
+                    path: move path,
+                    span: b.pathEnds[k].end,
+                    kind: b.pathEnds[k].ended ? 0 : 1,
+                    what: b.pathEnds[k].endedBy,
                     scope: scope,
                 })
             }
@@ -912,6 +927,14 @@ void endNarrowing(ref Binder b, through ref Ctx c, for BExpr e, at TextSpan span
     let root = pathOf(in c, for: e, to: ref prefix)
     return if root == -1
     endPath(ref b, for: root, by: in prefix, at: span, as: what)
+}
+
+/// Ends the narrowing of each path borrowed as a writable `dyn ref`, which a call through one may change (spec §7.2).
+void endDynRefOwners(ref Binder b, at TextSpan span, as string what) {
+    for k in 0..b.dynRefOwners.length {
+        let fields = b.dynRefOwners[k].fields.copy()
+        endPath(ref b, for: b.dynRefOwners[k].local, by: in fields, at: span, as: what)
+    }
 }
 
 /// `endNarrowing` of the path `root` then `prefix`; with `longer`, only of the paths longer than it.
@@ -1732,6 +1755,28 @@ bool exits(in Ctx c, for BStmt s) {
     }
 }
 
+/// Whether `s` always leaves the function (`return`, `fail`, a `never` call): unlike a `break` or `continue`, which
+/// reach the code after a loop, a `switch` or the next iteration, what it ends is never seen again.
+bool leavesFunction(Ctx c, for BStmt s) {
+    switch boundKind(s) {
+        case .returnStmt or .failStmt:
+            return true
+        case .block:
+            let n = c.bBlocks[boundIndex(s)].statements.length
+            return n > 0 && leavesFunction(c, for: c.bBlocks[boundIndex(s)].statements[n - 1])
+        case .exprStmt:
+            return isNever(exprType(in c, for: c.bExprStmts[boundIndex(s)].expr))
+        case .ifStmt:
+            let node = c.bIfs[boundIndex(s)]
+            return node.elseBranch != -1 && leavesFunction(c, for: node.then) && leavesFunction(
+                c,
+                for: node.elseBranch,
+            )
+        default:
+            return false
+    }
+}
+
 /// The C# `NonNullWhen` and its local function `Collect`: appends to `found` the paths (spec §7.2) that `cond` being
 /// `when` proves present, holding in `scope`.
 void nonNullCollect(in Ctx c, for BExpr cond, bool when, at i64 scope, to ref List<NonNullPath> found) {
@@ -2073,7 +2118,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     let thenBranch = bindBody(ref b, through: ref c, for: in i.then)
     paths.append(livePaths(in b, for: sThen.body))
     branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
-    branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: thenBranch))
+    branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
     popScope(ref b)
     var elseBranch: BStmt = -1
     if i.elseKeyword is .none {
@@ -2084,7 +2129,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
         elseBranch = bindBody(ref b, through: ref c, for: in i.elseKeyword)
         paths.append(livePaths(in b, for: sElse.body))
         branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
-        branchDone(ref b, from: in start, to: ref after, exits: exits(in c, for: elseBranch))
+        branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: elseBranch))
     }
     branchesJoined(ref b, from: in after)
     let node = recordNodeSyntax(ref c, for: addIf(ref c, from: BIf {

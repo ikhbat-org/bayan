@@ -140,6 +140,11 @@ BExpr convert(
     if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
         markSpanViewed(ref c, for: value)
     }
+    // A writable `dyn ref` passed on as one may change any path borrowed as one (spec §7.2).
+    if argument && kindOf(vt) == .dynRef && !c.dynRefTypes[typeIndex(vt)].readOnly
+            && target != -1 && kindOf(target) == .dynRef && !c.dynRefTypes[typeIndex(target)].readOnly {
+        endDynRefOwners(ref b, at: span, as: "passed on as a writable `dyn ref` here")
+    }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
     let at = nodeSpan(in c, for: value)
