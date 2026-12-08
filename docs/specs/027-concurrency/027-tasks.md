@@ -508,7 +508,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T137 P4 under `bayan run` — files: `tests/cases/cli/Spec027IdeTests/p4-bayan-run/` (new, named here; `args`,
   `expected.stdout`, `expected.exitcode` as `cli/` cases have) — covers: P4, R12 — done when: T134's program prints
   the same through `bayan run` with one worker — after: T134
-- [ ] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
+- [x] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
   — done when: median reply at most 10 ms on Linux, macOS and Windows from an unloaded run on wp1 or wlt1; the 1 MiB
   stack size (Decision 1) confirmed or changed — after: T134
 

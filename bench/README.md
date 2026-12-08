@@ -49,7 +49,7 @@ tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve
 
 | OS | Machine | Samples | Median reply | p90 | Commit |
 | --- | --- | --- | --- | --- | --- |
-| Linux x86-64 | cloud container, 4 CPUs, load 0.28 | 5 runs × 1000 pings (100 warmup each) | 27–29 µs per run (median of medians 29 µs) | 31–36 µs | (T138 commit, `--mode fast`) |
+| Linux x86-64 | cloud container, 4 CPUs, load 0.28 | 5 runs × 1000 pings (100 warmup each) | 27–29 µs per run (median of medians 29 µs) | 31–36 µs | a9cf7d6a6 (`--mode fast`) |
 | macOS | not run here (main session) | | | | |
 | Windows | not run here (main session) | | | | |
 

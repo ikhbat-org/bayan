@@ -123,6 +123,20 @@ The four IDE scenarios as tests and the P1 benchmark, each task ticked in `027-t
   case, "added after csharp-final", as `SelfhostDriverModeTests`), in its own commit since the hook keeps expected
   files apart. 5 of 5 runs pass (2.3 s each). Break: T134's break in `input.byn`: fails at line 2. Restored. The text
   is the same; the timing is not (`bayan run` holds the output until exit, Questions IDE-1).
+- T138 done on Linux (a9cf7d6a6): `bench/programs/ide-ping/main.byn` (`serve` mode is the P1 server: one fiber keeps
+  `sleep 30` running, one answers `ping N` with `pong N`; client mode starts the server, 100 warmup pings, then
+  `--runs` measured ones, write-to-reply-line each) and a `bench/README.md` section with an OS table. Built
+  `--mode fast`, load average 0.28 on 4 CPUs, 5 runs × 1000 pings: per-run medians 27, 27, 29, 29, 29 µs (p90 31–36
+  µs, max 79–274 µs); the P1 bound is 10 ms. macOS and Windows rows: not run here. **Decision 1's 1 MiB stack
+  holds** for P1: the reply time does not depend on it (the stack is reserved, not touched), and the server (two
+  fibers, one child) peaked at VmHWM 1.9 MB with VmSize 6.0 MB over 5000 pings (`/proc/<pid>/status` sampled every
+  5 ms by a scratch wrapper). The size is a fixed `#define` in `runtime/bayan-rt.c:4911`, so no other size was
+  measured (not this branch's code).
+- Final runs (Linux): `run/child` 17, `run/stdin` 7, `emit/` 1, `run/ide-` 3, `cli/Spec027IdeTests/` 1, all pass;
+  `freeze-check.sh` ok; `input-blobs.test.sh` ok. Not run here: macOS and Windows (all of T134–T138; T135 is
+  `// os: unix`), `scripts/test.sh` full run.
+- Files outside the named list: `tests/cases/EXPORT.tsv` (one row, T137) and `tests/cases/FREEZE.tsv` (written by
+  the pre-commit hook). Nothing under `src/`, `runtime/` or `lib/` changed.
 
 ## Questions
 
