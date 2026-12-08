@@ -550,7 +550,7 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` — covers: R2 — done when: as T145 — after: T51, T152
 - [ ] T154 enact L064 no-os-lock-across-a-suspend-point — files:
   `docs/laws/064-no-os-lock-across-a-suspend-point.md` (new) — covers: R18 — done when: as T144, with the
-  counterexample in the spelling Needs decision 9 chose (phase 2 P12) — after: T2, T200
+  counterexample written using `Mutex(move value)` and `g.unlock()` (phase 2 P12) — after: T2, T200
 - [ ] T155 prove L064 via /prove — files: `docs/laws/064-no-os-lock-across-a-suspend-point.md`,
   `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}` (T244; named by T142's draft) — covers: R18 — done when: as
   T145 — after: T244, T154
@@ -608,40 +608,41 @@ Draft (owner review pending): written for T142 from the plan's *Phase 2 — Draf
 review (`docs/handoffs/2026-12-08-027-p2-plan-neon-review.md`); T142 stays open until the owner approves both. Same
 line format and rules as phase 1, with one change: a case-only task (it records cases and touches no other source)
 lists every case it records in `files:`, at most six, plus the explain page of a code it is the first case of.
-Decision numbers P1–P18 and *Needs decision (phase 2)* items refer to that section. Task numbers T263–T291 were added
-by the revisions; tasks run in the order they appear, not in number order. A task whose work depends on an open
-decision says "per Needs decision N" and does what the owner's answer says; where an answer removes the work, the
-task is closed with the owner's note.
+Decision numbers P1–P18 and *Needs decision (phase 2)* items refer to that section. Task numbers T263–T292 were added
+by the revisions; tasks run in the order they appear, not in number order.
 
 ### Gate
 - [ ] T200 Phase 2 prerequisites — files: `docs/bayan-progress-log.md` — covers: R15, R16, R17, R18, R18b, R18c — done
   when: T141 and T162–T165 are ticked (T95 and T98, which lower `provide io:`, through T141), 0.5.0 has shipped, the
-  owner has approved the phase 2 plan (T142) and answered or deferred its Needs decision 1–12; the result is logged;
+  owner has approved the phase 2 plan (T142) with Needs decisions 1–12 settled (1a–12a); the result is logged;
   if a check fails, work stops — after: T141, T142
 - [ ] T248 Module-storage finding — files: `docs/bayan-progress-log.md` — covers: R18b — done when: P17's finding (no
   module-level `var`; BYN2015 outside the entry module, `compile.byn` `globalStatement` case; a local of `main` inside
   it, `bindMain`) is checked again at the current head and logged with file and function names; if module storage
-  has landed meanwhile, Needs decision 12 is reopened before T201 — after: T200
+  has landed meanwhile, T263–T265 are closed as superseded before T201 and T251/T253 target the landed storage —
+  after: T200
 - [ ] T201 Reserve phase 2 codes — files: `docs/diagnostics-allocated.txt` — covers: R14, R16, R18, R18b — done when:
   `plan` rows at the next free 6xxx numbers for `NotSendable`, `NotShareable`, `SendableContractBroken`,
-  `GuardAcrossSuspend`, `ThreadLocalBorrowAcrossSuspend`, `AtomicTypeNotSupported`, and `ModuleVarNotSynchronized`
-  and `ComputeRefArgument` only if Needs decisions 12 and 2 keep them; `bash scripts/docs/check.sh` passes — after:
-  T200, T248
+  `GuardAcrossSuspend`, `ThreadLocalBorrowAcrossSuspend`, `AtomicTypeNotSupported`, `ModuleVarNotSynchronized`, and
+  `ComputeRefArgument`; `bash scripts/docs/check.sh` passes — after: T200, T248
 
 ### Spec and documents
 - [ ] T202 Phase 2 spec revision — files: `docs/revisions/<next>-concurrency-phase-2.md` (new) — covers: R15, R16,
   R17, R18, R18b, R18c — done when: the sections of `docs/revisions/README.md`; Sections lists §4.2, §5.2, §13.1,
-  §13.9, §13.10, §14, Appendix A; Codes lists T201's codes and the codes Needs decision 8 retires; the owner's answers
-  to Needs decision 1–12 are quoted — after: T201
+  §13.9, §13.10, §14, Appendix A; Codes lists T201's codes and retires BYN6013, BYN3217, and BYN3221; the owner's
+  approved answers to Needs decisions 1–12 (1a–12a) are quoted — after: T201
 - [ ] T203 §13 phase 2 text — files: `docs/bayan-spec.md` (§13.1, line 1719's phase note; new §13.9, §13.10; §4.2,
   line 705) — covers: R15, R16, R17, R18, R18b, R18c — done when: §13 states workers, placement and their stop at the
   end of `provide io:`, sendable and shareable with the field-path rule, `.compute`, `Mutex`/`AsyncMutex`,
-  `Arc`/`Atomic`/`@threadLocal`, the debug watchdog; §4.2 per Needs decision 12; the phase note no longer lists them
+  `Arc`/`Atomic`/`@threadLocal`, the debug watchdog; §4.2 specifies module-level `var` storage restricted to
+  `@threadLocal`, `Atomic<T>`, and `Mutex<T>` with constant initializers (`static Mutex(<constant>)`), rejecting other
+  module-level `var`s outside the entry module with `ModuleVarNotSynchronized`; the phase note no longer lists them
   as later; `bash scripts/docs/check.sh` passes — after: T202
 - [ ] T204 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§2, §5, §6),
   `docs/bayan-library-tiers.md` (lines 82, 106) — covers: R15, R16, R18, R18b — done when: both point to §13 and list
-  the phase 2 members with their status; design §2 states the event loop per Needs decision 7; design §6's guard
-  examples use Needs decision 5's access — after: T203
+  the phase 2 members with their status; design §2 states one `poll(2)` / IOCP event loop per worker in phase 2 with
+  kqueue and epoll deferred to the sockets spec; design §6's guard examples use `.value` (`map.value[key]`,
+  `map.value.size`) — after: T203
 - [ ] T205 Memory catalog rows — files: `docs/memory-leaks.md` — covers: R15, R17 — done when: rows for worker inboxes,
   per-worker stack caches, the compute pool, the child slot table, the kept symbol arrays and the watchdog thread,
   each with its bound and the case or bound block that checks it (T259) — after: T203
@@ -687,15 +688,15 @@ task is closed with the owner's note.
 
 ### `Io.Evented(workers:)` and the manifest (plan P1, P9)
 - [ ] T218 `Io.Evented` overloads — files: `src/semantics/builtins.byn` (line 726), `src/semantics/types.byn` —
-  covers: R15 — done when: `WorkerCount.perCore` and `Io.Evented(workers: i64)` bind, and the `compute:` and
-  `blocking:` labels per Needs decision 3 (under (a) both overloads take them; under (b) neither); a block in
-  `src/semantics/builtins-027.test.byn` covers each form — after: T200
+  covers: R15 — done when: `WorkerCount.perCore` and both `Io.Evented` overloads (`workers: i64` and
+  `workers: WorkerCount`) bind, each accepting optional `compute:` and `blocking:` (`i64` or `WorkerCount`, defaulting
+  to the manifest / `.perCore`, 64); a block in `src/semantics/builtins-027.test.byn` covers each form — after: T200
 - [ ] T219 BYN6011 for a constant below 1 — files: `src/semantics/effects.byn` (`t102EventedWorkers`, line 457),
-  `tests/cases/diag/io-evented-workers-zero.{byn,diag}` (new) — covers: R15, R14 — done when: a constant below 1 is
-  BYN6011, any other value is accepted; BYN6013 is no longer reported (both answers of Needs decision 8) and
-  `diag/io-evented-workers` and `diag/provide-io-checked` are re-recorded — after: T218
+  `tests/cases/diag/io-evented-workers-zero.{byn,diag}` (new) — covers: R15, R14 — done when: a constant below 1 for
+  `workers:`, `compute:`, or `blocking:` is BYN6011 and any other value is accepted; BYN6013 is retired and no longer
+  reported, and `diag/io-evented-workers` and `diag/provide-io-checked` are re-recorded — after: T218
 - [ ] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
-  retired in phase 2 and names BYN6011 (both answers of Needs decision 8) — after: T219
+  retired in phase 2 and names BYN6011 — after: T219
 - [ ] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
   `src/semantics/manifest-t29.test.byn` — covers: R17, R12 — done when: `io`, `compute`, `blocking` read as `.perCore`
   or an integer of at least 1, defaults `.perCore`, `.perCore`, 64, a bad value and `workers:` in a `kind: .lib`
@@ -708,27 +709,26 @@ task is closed with the owner's note.
   with `byn_worker_stop` when `main` returns; `bayan run` and scripts use one I/O worker and the manifest's compute
   size; T272's `cli/` cases prove both — after: T220, T267
 - [ ] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
-  `provide io:` lowering of T95 and T98) — covers: R15 — done when: `.perCore` calls `byn_rt_cpu_count`, an integer is
-  evaluated once, a value below 1 traps with BYN6011's message, the block starts and stops its worker set (P1, P9);
-  `compute:` and `blocking:` per Needs decision 3 (under (a) they size the block's compute pool and the phase 3 pool
-  and trap below 1 the same way); `run/io-evented-workers-dynamic-trap` and `run/io-evented-nested-workers` (T268)
-  prove it — after: T219, T221
+  `provide io:` lowering of T95 and T98) — covers: R15 — done when: `.perCore` calls `byn_rt_cpu_count`, integer
+  `workers:`/`compute:`/`blocking:` expressions are each evaluated once, any value below 1 traps with BYN6011's
+  message, and the block starts and stops its I/O and compute worker sets and records its blocking pool size (P1, P9);
+  `run/io-evented-workers-dynamic-trap` and `run/io-evented-nested-workers` (T268) prove it — after: T219, T221
 - [ ] T222 Worker run cases — files: `tests/cases/run/workers-four-main.{byn,stdout}`,
-  `tests/cases/run/workers-percore.{byn,stdout}` (new) — covers: R15 — done when: recorded and read against R15; under
-  Needs decision 1 (a) workers 1–3 never start, so these prove acceptance and a clean exit, and `worker-placement.c`
-  and `worker-stop.c` prove start and join — after: T266
+  `tests/cases/run/workers-percore.{byn,stdout}` (new) — covers: R15 — done when: recorded and read against R15;
+  because plain `spawn` stays on its parent's worker, workers 1–3 never start here, so these prove acceptance and a
+  clean exit while `worker-placement.c` and `worker-stop.c` prove start and join — after: T266
 
 ### Built-in types (plan P12, P14, P16)
 - [ ] T241 Lock types — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18 — done when:
-  `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`, `AsyncMutexGuard<T>` bind with Data / interfaces' members, the
-  constructor and early release per Needs decision 9, and the guard access per Needs decision 5; T279's test block
-  proves it — after: T200
+  `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`, `AsyncMutexGuard<T>` bind with `Mutex(move value)` /
+  `AsyncMutex(move value)`, `lock()`, `unlock(move this)` (`g.unlock()`), and guard `.value` (`ref T` for the guard's
+  lifetime); T279's test block proves it — after: T200
 - [ ] T249 `Arc<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done when:
-  `Arc(move value)`, `share()`, `unique`, read-only access per Needs decision 5; T279's test block proves it — after:
-  T200
+  `Arc(move value)`, `share()`, `unique`, and read-only `.value` returning a read-only borrow of `T` bind; T279's test
+  block proves it — after: T200
 - [ ] T250 `Atomic<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done
-  when: the `Atomic<T>` handle kind binds, `unique` or not and with the `compareExchange` label per Needs decision 11,
-  P16's members with the names checked against BYN50xx/BYN51xx; T279's test block proves it — after: T200
+  when: `Atomic<T>` binds as a `unique` handle kind with `load()`, `store(_)`, `add(_)`, `exchange(_)`, and
+  `compareExchange(expect:, to:)`, names checked against BYN50xx/BYN51xx; T279's test block proves it — after: T200
 - [ ] T287 `AtomicTypeNotSupported` — files: `src/semantics/types.byn` (where `Atomic<T>`'s argument is bound),
   `src/semantics/codes.byn` — covers: R18b, R14 — done when: a `T` other than `bool` or an integer type is
   `AtomicTypeNotSupported`; T288 proves it — after: T250, T201 — lands with: T288
@@ -748,20 +748,18 @@ task is closed with the owner's note.
   per row of P10, each naming the field path it reports — after: T224 — lands with: T224
 - [ ] T270 Relocation shapes — files: `src/semantics/region2.byn` (`t68Shape`, line 2658),
   `src/semantics/sendable.test.byn` — covers: R16, R17 — done when: P10's relocation bullet (`Untrusted<T>`,
-  capture-free functions, `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`, `Atomic<T>`; `.receiver` kept); a test block per new
-  shape — after: T278
+  capture-free functions, `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`, `Atomic<T>`, `Child`, `ChildStdin`, `ChildReader`;
+  `.receiver` kept); a test block per new shape — after: T278
 - [ ] T225 Channel items ask the derivation — files: `src/semantics/region2.byn` (`checkChannelItems`, line 2709),
-  `src/semantics/codes.byn` — covers: R16 — done when: `NotSendable` with the field path replaces BYN3217 and BYN3221
-  there, per Needs decision 8 (under (b) BYN3217 stays for an item that holds a borrow); T280 and T231 prove it —
-  after: T224, T201 — lands with: T280, T231
+  `src/semantics/codes.byn` — covers: R16 — done when: `NotSendable` with the field path replaces both BYN3217 and
+  BYN3221 in `checkChannelItems`; T280 and T231 prove it — after: T224, T201 — lands with: T280, T231
 - [ ] T280 Re-recorded channel cases — files: `tests/cases/diag/channel-borrowed-item.{byn,diag}`,
-  `tests/cases/diag/chunk-crosses-channel.{byn,diag}` — covers: R16 — done when: re-recorded with `NotSendable`, with
-  every other case that expected BYN3217 or BYN3221 (found with `grep -l`, listed in the progress log), per Needs
-  decision 8: under (b) only the cases that expected BYN3221 change, and the two named here keep BYN3217 — after: T225
-  — lands with: T225
+  `tests/cases/diag/chunk-crosses-channel.{byn,diag}` — covers: R16 — done when: re-recorded with `NotSendable`, along
+  with every other case that expected BYN3217 or BYN3221 (found with `grep -l` and listed in the progress log) —
+  after: T225 — lands with: T225
 - [ ] T226 Retire BYN3217 and BYN3221 pages — files: `docs/diagnostics/BYN3217.md`, `docs/diagnostics/BYN3221.md` —
-  covers: R16, R14 — done when: per Needs decision 8: under (a) both pages say retired, naming the new code; under
-  (b) only BYN3221's, and BYN3217's page says it is the borrow case of `NotSendable` — after: T225
+  covers: R16, R14 — done when: both `BYN3217.md` and `BYN3221.md` say retired in phase 2 and name `NotSendable` —
+  after: T225
 - [ ] T231 Not-sendable cases — files: `tests/cases/diag/not-sendable-field-path.{byn,diag}`,
   `tests/cases/diag/not-sendable-generic-item.{byn,diag}`, `tests/cases/diag/not-sendable-receiver.{byn,diag}`,
   `tests/cases/diag/not-sendable-child-handle.{byn,diag}` (new), the `NotSendable` page (new) — covers: R16 — done
@@ -779,23 +777,24 @@ task is closed with the owner's note.
 - [ ] T229 `bayan audit` lists `@sendable because` — files: `src/driver/audit.byn` (`t6Bypasses`, line 87),
   `src/driver/audit-t29.test.byn` — covers: R16 — done when: the bypass list names `@sendable` with its reason, from
   the tokens — after: T228
-- [ ] T230 Sendability listing — files: per Needs decision 10 (`src/driver/audit.byn` with a compile step under (a)),
-  its test file — covers: R16 — done when: as Needs decisions 10 and 4 answer, with a test block for a package that
-  does not compile; under 10 (c) closed with the owner's note — after: T229
+- [ ] T230 Sendability listing — files: `src/driver/audit.byn`, `src/driver/audit-t29.test.byn` (plus the driver
+  dispatch if `--sendable` parses there) — covers: R16 — done when: `bayan audit --sendable` runs semantic analysis on
+  the package or file and prints every public type's sendability sorted (sendable / not sendable with first
+  non-sendable field), failing with compiler diagnostics when the package does not compile; plain `bayan audit` stays
+  token-only; `audit-t29.test.byn` covers sorted output and a package that does not compile — after: T229
 
 ### `.compute` (plan P6)
 - [ ] T233 `workers: .compute` option — files: `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339),
   `tests/cases/diag/scope-workers-unknown.{byn,diag}` (new) — covers: R17 — done when: accepted as `policy:
   .collectAll` is; any other value is `.typeMismatch`, recorded — after: T200
 - [ ] T234 `.compute` spawn checks — files: `src/semantics/region2.byn` (or the spawn-argument walk, found first),
-  `src/semantics/codes.byn` — covers: R16, R17 — done when: arguments and the call's receiver sendable, read-only
-  borrows shareable, result type and error set sendable, `ref` per Needs decision 2; T284 proves it — after: T224,
-  T233, T201 — lands with: T284
+  `src/semantics/codes.byn` — covers: R16, R17 — done when: arguments and the call's receiver are sendable, read-only
+  borrows are shareable, result type and error set are sendable, and a `ref` argument reports `ComputeRefArgument`;
+  T284 proves it — after: T224, T233, T201 — lands with: T284
 - [ ] T284 `.compute` diag cases — files: `tests/cases/diag/compute-argument-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-borrow-not-shareable.{byn,diag}`, `tests/cases/diag/compute-result-not-sendable.{byn,diag}`,
-  `tests/cases/diag/compute-ref-argument.{byn,diag}` (new; under Needs decision 2 (a)), the `NotShareable` page and,
-  under 2 (a), the `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 —
-  lands with: T234
+  `tests/cases/diag/compute-ref-argument.{byn,diag}` (new), the `NotShareable` page (new), and the
+  `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 — lands with: T234
 - [ ] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
   `byn_scope_spawn_compute`, placement on compute workers, end messages carrying the arena, the pool stopped by
   `byn_worker_stop`; `runtime/tests/fiber-scope.c` extended with a compute child — after: T209, T211, T267
@@ -819,7 +818,7 @@ task is closed with the owner's note.
   children run inline in spawn order, and virtual time advances as under one worker — after: T237, T238
 - [ ] T223 Shared-runtime run cases — files: `tests/cases/run/stdout-lines-whole.{byn,stdout}`,
   `tests/cases/run/panic-two-workers.{byn,stdout,stderr,exitcode}`, `tests/cases/run/symbol-intern-workers.{byn,stdout}`
-  (new) — covers: R15, R12c — done when: recorded; the workers are compute workers (Needs decision 1 (a)) — after:
+  (new) — covers: R15, R12c — done when: recorded; the workers are compute workers — after:
   T214, T215, T216, T238
 - [ ] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
   `tests/cases/run/channel-across-workers.{byn,stdout}` (new) — covers: R16 — done when: recorded and read against R16
@@ -827,7 +826,8 @@ task is closed with the owner's note.
 - [ ] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
   `tests/cases/run/io-evented-nested-workers.{byn,stdout}` (new) — covers: R15 — done when: a computed 0 traps with
   BYN6011's message; a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside ends with its
-  workers joined — after: T266, T238
+  workers joined; `compute:` and `blocking:` overrides take effect, and a computed value below 1 for either traps the
+  same way — after: T266, T238
 - [ ] T272 Manifest sizes end to end — files: `runtime/bayan-rt.c` (`BAYAN_RT_TRACE_WORKERS`, debug builds only),
   `tests/cases/cli/WorkersManifestTests/` (new, named here) — covers: R17, R15 — done when: for a `package.byn` with
   `workers:`, a built program prints the manifest's sizes and `bayan run` one I/O worker and the manifest's compute
@@ -841,8 +841,8 @@ task is closed with the owner's note.
 
 ### Locks (plan P12–P15)
 - [ ] T242 Guards are unique borrows — files: `src/semantics/conversions.byn` (`isUniqueHandle`, line 206),
-  `src/semantics/region2.byn` — covers: R18 — done when: a guard borrows its mutex (§9.4 rule 8); the early release
-  per Needs decision 9 consumes the guard; T285 proves it — after: T241
+  `src/semantics/region2.byn` — covers: R18 — done when: a guard borrows its mutex (§9.4 rule 8); `g.unlock()`
+  (`unlock(move this)`) consumes the guard; T285 proves it — after: T241
 - [ ] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
   `tests/cases/diag/mutex-guard-used-after-unlock.{byn,diag}` (new) — covers: R18 — done when: BYN3002 and BYN3006
   recorded — after: T242
@@ -868,10 +868,9 @@ task is closed with the owner's note.
   `Arc()` of a `T` not sendable and shareable is `NotSendable` or `NotShareable` (P10); `diag/arc-not-shareable` (T282)
   — after: T225, T234, T241, T249
 - [ ] T246 Lock lowering and the shared-place helper — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn`
-  — covers: R18, R18b — done when: `lock()`, guard drop and the early release per Needs decision 9; one helper
-  relocates a value into
+  — covers: R18, R18b — done when: `lock()`, guard drop, and `g.unlock()`; one helper relocates a value into
   `byn_general` (P13), used by every store into a `Mutex` or `AsyncMutex` content; the list of store paths is in the
-  progress log; `Arc` (T275) and module storage (T264) call the same helper; T247 and T286 prove it — after: T242,
+  progress log; `Arc` (T291) and module storage (T264) call the same helper; T247 and T286 prove it — after: T242,
   T245
 - [ ] T247 Lock run cases — files: `tests/cases/run/mutex-compute-counter.{byn,stdout}`,
   `tests/cases/run/async-mutex-cancel-waiting.{byn,stdout}`, `tests/cases/run/async-mutex-across-sleep.{byn,stdout}`,
@@ -884,8 +883,11 @@ task is closed with the owner's note.
 
 ### `Arc`, `Atomic`, `@threadLocal` (plan P13, P16, P17)
 - [ ] T275 `Arc<T>` runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` (`byn_arc`) — covers: R18b — done
-  when: P16's block with the atomic count, `share()`, the last drop on any thread; `runtime/tests/lock-threads.c`
-  gains an `Arc` drop race; T282 proves the language side — after: T208, T273
+  when: P16's block with the atomic count, `share()`, the last drop on any thread; T292 proves the drop race and T282
+  the language side — after: T208
+- [ ] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
+  holding one `byn_arc` drop their handles together and the block is freed exactly once; `lock-threads.c` keeps
+  T273's blocks — after: T275, T273
 - [ ] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
   `share()` and drop lower to T275's calls; the content stored through T246's helper; T282 proves it — after: T246,
   T249, T274, T275
@@ -897,39 +899,35 @@ task is closed with the owner's note.
   R18b, R16 — done when: recorded; compute children read one `Arc` and add to one `Atomic`, the total exact — after:
   T291, T276, T238
 - [ ] T263 Module storage: binding — files: `src/semantics/compile.byn` (the `globalStatement` case, line 1967),
-  `src/semantics/binder.byn` — covers: R18b — done when: only under Needs decision 12 (a): a top-level `var` declared
-  `@threadLocal`, or of type `Atomic<T>` or `Mutex<T>`, is a module member found across modules, with a constant
-  initializer (a module `Mutex<T>` only as `Mutex(<constant>)`, P17); other top-level `var`s keep today's meaning;
-  T265 proves it; under 12 (b) closed with the owner's note — after: T248, T250, T241
+  `src/semantics/binder.byn` — covers: R18b — done when: a top-level `var` declared `@threadLocal`, or of type
+  `Atomic<T>` or `Mutex<T>`, is a module member found across modules, with a constant initializer (a module
+  `Mutex<T>` only as `Mutex(<constant>)`, P17); other top-level `var`s keep today's meaning; T265 proves it — after:
+  T248, T250, T241
 - [ ] T264 Module storage: lowering — files: `src/emitter/cprint/program.byn`, `src/emitter/lowerexpr.byn` — covers:
-  R18b — done when: under Needs decision 12 (a), one C global per module variable; a module `Mutex<T>` as P17's static
-  block (static lock initializer, payload in place with collections bound to `byn_general`, no drop); stores through
-  T246's helper; T265 proves it; under 12 (b) closed with the owner's note — after: T263, T246
+  R18b — done when: one C global per module variable; a module `Mutex<T>` as P17's static block (static lock
+  initializer, payload in place with collections bound to `byn_general`, no drop); stores through T246's helper; T265
+  proves it — after: T263, T246
 - [ ] T265 Module storage case — files: `tests/cases/run/module-storage-cross-module/` (new, a package directory) —
-  covers: R18b — done when: under Needs decision 12 (a), two modules add to one module-level `Atomic<i64>` and, from
-  compute children, insert into one module-level `Mutex<Map<string, i64>>` initialized `Mutex([])`, then read both
-  back; under 12 (b) closed with the owner's note — after: T264, T276
+  covers: R18b — done when: two modules add to one module-level `Atomic<i64>` and, from compute children, insert into
+  one module-level `Mutex<Map<string, i64>>` initialized `Mutex([])`, then read both back — after: T264, T276, T238
 - [ ] T251 `@threadLocal` — files: `src/semantics/compile.byn`, `src/emitter/cprint/program.byn` — covers: R18b —
-  done when: under Needs decision 12 (a), P17: module storage only (BYN1016 elsewhere, `diag/threadlocal-on-local`),
-  one `_Thread_local` copy per worker initialized at worker start; T254 proves it — after: T264, T221
+  done when: P17: module storage only (BYN1016 elsewhere, `diag/threadlocal-on-local`), one `_Thread_local` copy per
+  worker initialized at worker start; T254 proves it — after: T264, T221
 - [ ] T252 `@threadLocal` borrows across suspend — files: `src/semantics/heldacross.byn`, `src/semantics/codes.byn`
-  — covers: R18b — done when: under Needs decision 12 (a), P15's second set reports
-  `ThreadLocalBorrowAcrossSuspend`; T289 proves it; under 12 (b) closed with the owner's note — after: T243, T251,
-  T201 — lands with: T289
+  — covers: R18b — done when: P15's second set reports `ThreadLocalBorrowAcrossSuspend`; T289 proves it — after:
+  T243, T251, T201 — lands with: T289
 - [ ] T289 `@threadLocal` borrow case — files: `tests/cases/diag/threadlocal-borrow-across-suspend.{byn,diag}` (new),
-  the `ThreadLocalBorrowAcrossSuspend` page (new) — covers: R18b, R14 — done when: under Needs decision 12 (a),
-  recorded; under 12 (b) closed with T252 — after: T252 — lands with: T252
+  the `ThreadLocalBorrowAcrossSuspend` page (new) — covers: R18b, R14 — done when: recorded — after: T252 — lands
+  with: T252
 - [ ] T253 §4.2 module `var` rule — files: `src/semantics/compile.byn`, `src/semantics/codes.byn` — covers: R18b —
-  done when: under Needs decision 12 (a), a top-level `var` outside the entry module that is not `Atomic<T>`,
-  `Mutex<T>` or `@threadLocal` is `ModuleVarNotSynchronized` in place of BYN2015; T290 proves it; under 12 (b) closed
-  with the owner's note — after: T263, T201 — lands with: T290
+  done when: a top-level `var` outside the entry module that is not `Atomic<T>`, `Mutex<T>` or `@threadLocal` is
+  `ModuleVarNotSynchronized` in place of BYN2015; T290 proves it — after: T263, T201 — lands with: T290
 - [ ] T290 Module `var` case — files: `tests/cases/diag/module-var-not-synchronized.{byn,diag}` (new), the
-  `ModuleVarNotSynchronized` page (new) — covers: R18b, R14 — done when: under Needs decision 12 (a), recorded; under
-  12 (b) closed with T253 — after: T253 — lands with: T253
+  `ModuleVarNotSynchronized` page (new) — covers: R18b, R14 — done when: recorded — after: T253 — lands with: T253
 - [ ] T254 `@threadLocal` run cases — files: `tests/cases/run/threadlocal-per-worker.{byn,stdout}`,
-  `tests/cases/diag/threadlocal-on-local.{byn,diag}` (new) — covers: R18b — done when: under Needs decision 12 (a),
-  two compute workers see separate copies, a store from a request fiber survives the fiber (P13), BYN1016 on a local;
-  under 12 (b) closed with the owner's note — after: T251, T246, T238
+  `tests/cases/diag/threadlocal-on-local.{byn,diag}` (new) — covers: R18b — done when: two compute workers see
+  separate copies, a store from a request fiber survives the fiber (P13), BYN1016 on a local — after: T251, T246,
+  T238
 
 ### Debug watchdog and detector (plan P18)
 - [ ] T255 Watchdog thread — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18c — done when: under
@@ -938,10 +936,10 @@ task is closed with the owner's note.
 - [ ] T256 Slow cancel names its `defer` — files: `src/emitter/lowerfiber.byn` (`t76LowerShielded`, line 266),
   `runtime/bayan-rt.c` (`byn_shield`, `runtime/bayan-rt.h:971`) — covers: R18c — done when: the shield carries the
   `defer`'s file and line and the report names it; T258's `watchdog.c` proves it — after: T255
-- [ ] T257 Deadlock detector — files: `runtime/bayan-rt.c` — covers: R18c — done when: as Needs decision 6 answers;
-  under (a) scope trees parked on joins, scope exits and `AsyncMutex` inside the tree, and the whole program on
-  internal waits; no report while a timer, descriptor or child is pending; T258's `watchdog.c` proves both — after:
-  T255, T245
+- [ ] T257 Deadlock detector — files: `runtime/bayan-rt.c` — covers: R18c — done when: reports scope trees parked on
+  `join()`, scope exits, and `AsyncMutex` locks held inside the tree, and the whole program when every fiber is parked
+  on internal waits with no timer, descriptor, or child pending (no channel-end tracking); T258's `watchdog.c` proves
+  both — after: T255, T245
 - [ ] T258 Watchdog test and thresholds — files: `runtime/tests/watchdog.c` (new, named here),
   `docs/bayan-progress-log.md` — covers: R18c — done when: the three reports on a clock hook; the 100 ms and 1 s
   thresholds measured on wp1 or wlt1 and confirmed or changed — after: T256, T257
@@ -955,15 +953,16 @@ task is closed with the owner's note.
   measured with `scripts/release/peak-rss.sh`; numbers in `docs/memory-leaks.md` (T205's rows) — after: T205, T238,
   T212
 - [ ] T260 ThreadSanitizer run — files: `docs/bayan-progress-log.md` — covers: R15, R18 — done when: the runtime C
-  tests of T208–T215, T267 and T273 pass under `-fsanitize=thread` on Linux and macOS (wp1 or wlt1); findings fixed or
-  logged — after: T208, T209, T210, T211, T212, T213, T214, T215, T267, T273
+  tests of T208–T215, T267, T273 and T275 (with T292's `Arc` drop race) pass under `-fsanitize=thread` on Linux and
+  macOS (wp1 or wlt1); findings fixed or logged — after: T208, T209, T210, T211, T212, T213, T214, T215, T267, T273,
+  T275, T292
 - [ ] T261 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the
-  now-live codes removed; the codes Needs decision 8 retires listed retired; regenerated `docs/DIAGNOSTICS.md` passes
+  now-live codes removed; BYN6013, BYN3217, and BYN3221 listed retired; regenerated `docs/DIAGNOSTICS.md` passes
   `bash scripts/docs/check.sh` — after: T219, T226, T227, T234, T243, T287, T252, T253, T277
 - [ ] T262 Changelog and progress log — files: `CHANGELOG.md`, `docs/bayan-progress-log.md` — covers: R15, R16, R17,
   R18, R18b, R18c, P5 — done when: phase 2 listed; every phase 2 case and P5 pass; `docs/specs/README.md` regenerated
   — after: T155, T157, T204, T217, T222, T223, T228, T230, T231, T232, T240, T244, T247, T254, T258, T259, T260, T261,
-  T265, T268, T269, T271, T272, T280, T281, T282, T283, T284, T285, T286, T288, T289, T290
+  T265, T268, T269, T271, T272, T280, T281, T282, T283, T284, T285, T286, T288, T289, T290, T292
 
 ## Coverage
 | R# | Tasks |
@@ -990,7 +989,7 @@ task is closed with the owner's note.
 | R16 | T142, T200, T201, T202, T203, T204, T211, T212, T224, T225, T226, T227, T228, T229, T230, T231, T232, T234, T262, T270, T271, T274, T278, T280, T282, T283, T284 |
 | R17 | T142, T200, T202, T203, T205, T220, T221, T233, T234, T235, T236, T237, T238, T239, T259, T262, T267, T269, T270, T271, T272, T281, T284 |
 | R18 | T142, T154, T155, T200, T201, T202, T203, T204, T241, T242, T243, T244, T245, T246, T247, T260, T262, T273, T274, T279, T285, T286 |
-| R18b | T142, T200, T201, T202, T203, T204, T243, T246, T248, T249, T250, T251, T252, T253, T254, T262, T263, T264, T265, T274, T275, T276, T279, T282, T286, T287, T288, T289, T290, T291 |
+| R18b | T142, T200, T201, T202, T203, T204, T243, T246, T248, T249, T250, T251, T252, T253, T254, T262, T263, T264, T265, T274, T275, T276, T279, T282, T286, T287, T288, T289, T290, T291, T292 |
 | R18c | T142, T200, T202, T203, T255, T256, T257, T258, T262 |
 | R19 | T143 |
 | R20 | T3, T4, T126, T128, T129 |

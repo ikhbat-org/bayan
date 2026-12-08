@@ -445,7 +445,7 @@ Spec 026 lands before T1 (Tech / dependencies). Each task lands the explain page
 - T10 `Io.Blocking` with its panic, `Io.Simulated` with its virtual clock and deadlock panic, `provide io:` and its
   nesting, `#:io` selection, BYN6007's message, BYN6013.
 - T11 Suspending stdin reads on all three OSes, the shared read-ahead buffer and the waiter queue (the chunk read's
-  shape per Needs decision 2).
+  shape, phase 1 Decision 2).
 - T12 `Io.start` and the child handles on POSIX: `SIGCHLD` reaping, fd transfer on `take*()`, default signals on both
   spawn paths, the parked kill-wait; `IoError.closed`, `lineTooLong` raised.
 - T13 The child handles on Windows (named pipes, the port, job objects).
@@ -825,13 +825,13 @@ P10. **Sendable and shareable derivation (R16).** Chosen: one derivation in a ne
       type they do not name. Phase 2 adds: `Untrusted<T>` has `T`'s shape; a function value that captures nothing is a
       code pointer, shape 0; `Mutex<T>`, `AsyncMutex<T>` and `Arc<T>` point to a block on the general heap (P13), shape
       0, as `CancelSource` is; `Atomic<T>` holds its value inline, shape 0; `Child`, `ChildStdin` and `ChildReader`
-      (today -1, `.handle` at `region2.byn:2669` names only `.sender` and `.receiver`) are pointers to runtime-heap
+      (today -1, `.builtin` at `region2.byn:2668` names only `.sender` and `.receiver`) are pointers to runtime-heap
       state, shape 0, and a C pointer from spec 023 #17 will be too. A type marked `@sendable because` keeps the
       shape of its fields, and one with a field of shape -1 (an `Owned`) is `NotSendable` at the attribute, naming
       the field: the reason vouches for thread safety, not for relocation. `.receiver` and the child handles have
       shape 0 because the shape only says how to move a value between allocators; the derivation separately says
-      they do not cross threads, and only `@sendable because` overrides that. Under Needs decision 8 (b) BYN3221
-      still retires, so these new shapes change no phase 1 case. `run/compute-untrusted-arg` (the Approach example's arguments) and a test block per new shape prove it.
+      they do not cross threads, and only `@sendable because` overrides that. BYN3221 retires
+      (Needs decision 8 (a)), so these new shapes change no phase 1 case. `run/compute-untrusted-arg` (the Approach example's arguments) and a test block per new shape prove it.
     - `ISendable` replaces BYN3217 and BYN3221 at `Channel<T>.open` (R9: "phase 2's `ISendable` replaces the rule"):
       both retire, and their `diag/` cases (`channel-borrowed-item`, T164's `chunk-crosses-channel`) are re-recorded
       with the new code. Rejected: keeping BYN3217 beside the new code, which gives one rule two codes (phase 1
@@ -900,8 +900,8 @@ P17. **`@threadLocal` (R18b).** Chosen: `@threadLocal` marks a module-level `var
     `src/semantics/compile.byn:1998`); in the entry module it is a statement of the synthesized `main`
     (`mainStatements`, bound by `bindMain`, `src/semantics/binder.byn:1267`), so a top-level `var` is a local of
     `main`, not storage. §4.2's rule has nothing to check yet and `@threadLocal` has nothing to mark. Module storage
-    comes first, and it is Needs decision 12:
-    - under 12 (a), T263–T265 build it, restricted to what §4.2 admits: a top-level `var` declared `@threadLocal`,
+    comes first, and it is Needs decision 12 (a):
+    - T263–T265 build it, restricted to what §4.2 admits: a top-level `var` declared `@threadLocal`,
       or of type `Atomic<T>` or `Mutex<T>`, is module storage in any module (a module member, found across modules,
       one C global each, constant initializer only); any other top-level `var` outside the entry module is
       `ModuleVarNotSynchronized` in place of BYN2015, and in the entry module stays a local of `main`. A module-level
@@ -912,9 +912,7 @@ P17. **`@threadLocal` (R18b).** Chosen: `@threadLocal` marks a module-level `var
       storage and its drop does nothing; module storage lives until exit. An initializer that is not
       `Mutex(<constant>)` is refused by the constant rule module `let`s already follow (§4.2). `Atomic<T>` is inline
       and static as it is; `@threadLocal` is a `_Thread_local` with a constant initializer. T265 checks the module
-      `Mutex<T>` case;
-    - under 12 (b), `@threadLocal` and §4.2's rule move to their own spec, T251–T254 and T263–T265 leave phase 2,
-      and R18b is partial.
+      `Mutex<T>` case.
 P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the program has `suspend`, a watchdog thread
     wakes every 10 ms and reads each worker's atomic counters: the running fiber's id, a switch count and the time of
     the last switch. It reports once per occurrence, on stderr:
@@ -922,7 +920,7 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
       location phase 1 keeps for the Blocking panic);
     - a cancel that has not finished after 1 s, naming the `defer` whose shield holds it (each `byn_shield` gets the
       `defer`'s file and line, `runtime/bayan-rt.h:971`);
-    - a deadlock, per Needs decision 6.
+    - a deadlock (Needs decision 6 (a)).
     The thresholds are provisional, measured in T258. The watchdog never stops the program. It is off under
     `Io.Simulated` (no wall time) and `Io.Blocking` (which panics on the deadlocks it can see, R12). Rejected: sampling
     the program counter, which is not portable and names C frames, not Bayān ones.
@@ -950,7 +948,7 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
   child slot table, the kept symbol arrays, the watchdog thread; release-gate lines for T259's bounds — R15, R17
 - `docs/diagnostics/` — a page per new code (Data / interfaces: `NotSendable`, `NotShareable`,
   `SendableContractBroken`, `GuardAcrossSuspend`, `ThreadLocalBorrowAcrossSuspend`, `AtomicTypeNotSupported`, and
-  `ModuleVarNotSynchronized` and `ComputeRefArgument` if Needs decisions 12 and 2 keep them), each landing with the
+  `ModuleVarNotSynchronized` and `ComputeRefArgument`), each landing with the
   task that makes its code live; BYN6013, BYN3217 and BYN3221 marked retired; `docs/DIAGNOSTICS.md` regenerated — R14
   (phase 1's rule for every new code)
 
@@ -969,12 +967,12 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
 - `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339) — `workers: .compute`, accepted as `policy:` accepts
   `.collectAll` (`isCollectAll`, line 1283) — R17
 - `src/semantics/region.byn` or `region2.byn` (T234 finds the spawn-argument walk before editing) — `.compute` spawn
-  arguments sendable, read-only borrows shareable, result and error set sendable, `ref` per Needs decision 2 — R16, R17
+  arguments sendable, read-only borrows shareable, result and error set sendable, `ref` is `ComputeRefArgument` (Needs decision 2 (a)) — R16, R17
 - `src/semantics/heldacross.byn` (new) — P15's pass — R18, R18b
 - `src/semantics/compile.byn` (`t11CheckAttributeList`, line 1299) — every nominal type declaration; `@sendable`,
   `@sendable because`, `@threadLocal` — R16, R18b
 - `src/semantics/compile.byn` (the `globalStatement` case, line 1967) and `src/semantics/binder.byn` — module storage,
-  only under Needs decision 12 (a) — R18b
+  (Needs decision 12 (a)) — R18b
 - `src/semantics/manifest.byn` (`t10PackageFields`, line 522) — the `workers: Workers { io, compute, blocking }`
   block, read with `t10IsEnum` (line 690) and reported with `t10Invalid`; rejected in a `kind: .lib` manifest — R17
 - `src/semantics/codes.byn` — the new codes with `// target: 6xxx concurrency` — R14
@@ -1009,8 +1007,8 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
 #### Driver and tooling
 - `src/driver/audit.byn` (`t6Bypasses`, line 87) — `@sendable because` listed by construct name, from the tokens as
   every other bypass is — R16
-- the sendability listing: `src/driver/audit.byn` with a compile step, or another command, per Needs decisions 10
-  and 4 — R16
+- the sendability listing: `src/driver/audit.byn` with a compile step behind `--sendable`, printing a sorted listing (Needs
+  decisions 10 (a) and 4 (a)) — R16
 - `src/driver/build.byn` — the manifest's `workers` sizes reach the emitter — R17
 - `src/driver/bounds.byn`, `scripts/release/memory-gate.sh` — T259's bound blocks — R15, R17
 
@@ -1031,7 +1029,7 @@ scope(workers: .compute, …) { … }           // the only value; other options
 // std.fiber, sync types
 public struct unique Mutex<T> { public MutexGuard<T> lock(this) }       // T: ISendable, else NotSendable at Mutex()
 Mutex<T> Mutex(move T value) uses alloc
-public struct unique MutexGuard<T> { public void unlock(move this) }    // borrows its Mutex; access per Needs decision 5
+public struct unique MutexGuard<T> { public void unlock(move this) }    // borrows its Mutex; access is `.value` (Needs decision 5 (a))
 public struct unique AsyncMutex<T> { public AsyncMutexGuard<T> lock(this) uses suspend }
 AsyncMutex<T> AsyncMutex(move T value) uses alloc
 public struct unique AsyncMutexGuard<T> { public void unlock(move this) }
@@ -1083,8 +1081,8 @@ workers: Workers {
 | GuardAcrossSuspend | 6xxx concurrency | `` the `Mutex` guard `{0}` is held across `{1}`, which suspends `` (help: `{0}.unlock()` first, or `AsyncMutex`) | R18 |
 | ThreadLocalBorrowAcrossSuspend | 6xxx concurrency | `` the borrow of `@threadLocal` `{0}` is held across `{1}`, which suspends `` | R18b |
 | AtomicTypeNotSupported | 6xxx concurrency | `` `Atomic<{0}>` holds `bool` or an integer type `` | R18b |
-| ModuleVarNotSynchronized | 6xxx concurrency | `` module-level `var {0}` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal` `` (only under Needs decision 12 (a)) | R18b |
-| ComputeRefArgument | 6xxx concurrency | `` a `.compute` child cannot take `ref {0}` `` (only if Needs decision 2 is (a)) | R16, R17 |
+| ModuleVarNotSynchronized | 6xxx concurrency | `` module-level `var {0}` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal` `` (Needs decision 12 (a)) | R18b |
+| ComputeRefArgument | 6xxx concurrency | `` a `.compute` child cannot take `ref {0}` `` (Needs decision 2 (a)) | R16, R17 |
 
 Reused: BYN6011 (`workers:` below 1), BYN8001 (empty `because`), BYN2770 and BYN1016 (`@threadLocal` and `@sendable`
 misplaced), BYN3002 and BYN3003 (a guard escaping its mutex), BYN3006 (a guard used after `unlock`), `NotSendable`
@@ -1099,13 +1097,12 @@ BYN3221.
   `mutex-guard-used-after-unlock` (BYN3006), `threadlocal-borrow-across-suspend`, `threadlocal-on-local`,
   `not-sendable-field-path` (two levels deep), `not-sendable-generic-item`, `not-sendable-receiver`,
   `not-sendable-child-handle`, `compute-argument-not-sendable`, `compute-borrow-not-shareable`,
-  `compute-result-not-sendable`, `compute-ref-argument` (per Needs decision 2), `arc-not-shareable`,
+  `compute-result-not-sendable`, `compute-ref-argument` (Needs decision 2 (a)), `arc-not-shareable`,
   `sendable-contract-broken`, `sendable-because-empty` (BYN8001), `sendable-on-function` (BYN1016),
-  `mutex-content-not-sendable`, `atomic-type-not-supported`, `module-var-not-synchronized` (under Needs decision 12
-  (a)), `io-evented-workers-zero` (BYN6011), `scope-workers-unknown` (`.typeMismatch`); re-recorded:
+  `mutex-content-not-sendable`, `atomic-type-not-supported`, `module-var-not-synchronized` (Needs decision 12 (a)), `io-evented-workers-zero` (BYN6011), `scope-workers-unknown` (`.typeMismatch`); re-recorded:
   `channel-borrowed-item`, `chunk-crosses-channel`, and every case that expected BYN3221 or BYN6013.
 - `manifest/` cases: `workers-bad-value`, `workers-in-lib`.
-- `run/` cases: `workers-four-main` (`Io.Evented(workers: 4)` runs and exits; under Needs decision 1 (a) workers
+- `run/` cases: `workers-four-main` (`Io.Evented(workers: 4)` runs and exits; with Needs decision 1 (a) workers
   1–3 never start, so it proves acceptance and a clean exit, and `worker-placement.c` and `worker-stop.c` prove the
   start and join), `workers-percore`, `io-evented-workers-dynamic-trap` (a computed 0), `io-evented-nested-workers`
   (a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside; its workers are joined at the
@@ -1177,57 +1174,70 @@ BYN3221.
      landed) and makes `.compute`'s check implicit.
    Most conservative and recommended: (a). The plan is written for (a); `.perCore` I/O workers beyond the first idle
    until the sockets spec.
+   **Decided 2026-12-08 (owner): (a).**
 2. **`ref` arguments into `.compute`.** R16 covers values (sendable) and read-only borrows (shareable) and is silent on
    `ref`. (a) Reject (`ComputeRefArgument`); (b) allow when the referent is `ISendable`: R2 already makes the child's
    `ref` exclusive while it lives. Most conservative and recommended for phase 2: (a); (b) can follow without breaking
    code.
+   **Decided 2026-12-08 (owner): (a).**
 3. **Overriding `compute` and `blocking` in code.** R17: "code may override any (`Io.Evented(workers: n)` overrides
    `io`)", with no spelling for the other two. (a) `Io.Evented(workers:, compute:, blocking:)` with the manifest's
    names; (b) no code override in phase 2, the manifest only. Most conservative: (b) meanwhile; recommended: (a).
+   **Decided 2026-12-08 (owner): (a).**
 4. **What `bayan audit` compares sendability against.** R16 asks for "every change in a public type's sendability";
    there is no API baseline today. (a) `bayan audit` prints every public type's sendability, sorted, and a change shows
    in the diff of two runs (no new file); (b) a checked-in baseline file that `bayan audit` compares and
    `bayan audit --write` updates. Most conservative: (a); recommended: (a) now, (b) with a later API-diff spec.
+   **Decided 2026-12-08 (owner): (a).**
 5. **How a guard reaches its value.** Design §6 writes `map[key]` and `map.size` on a guard, which needs member and
    index forwarding from `MutexGuard<T>` to `T`, a rule nothing else has. (a) A `value` member, a `ref` to `T` for the
    guard's life (`map.value[key]`); (b) forwarding as design §6 writes it. Most conservative: (a). The same choice
    applies to `AsyncMutexGuard<T>` and to `Arc<T>`'s read-only access.
+   **Decided 2026-12-08 (owner): (a).**
 6. **Deadlock detector scope (R18c).** "A scope whose fibers are all parked on each other": a fiber parked on a
    channel waits for whoever holds the other end, which the runtime cannot see. (a) Report a scope tree whose fibers
    are all parked on `join()`, scope exits or `AsyncMutex` locks held inside the tree, and the whole program when every
    fiber is parked on internal waits with no timer, descriptor or child pending (no false reports); (b) also track
    channel-end holders per fiber for partial channel deadlocks. Most conservative and recommended: (a).
+   **Decided 2026-12-08 (owner): (a).**
 7. **kqueue and epoll (P3).** Phase 1 Decision 2 and the owner's 2026-12-02 decision put them in phase 2. (a) Keep
    `poll` per worker in phase 2 and ship kqueue and epoll with the sockets spec; (b) build them in phase 2 as decided.
    Most conservative: (b), the standing decision; recommended: (a), since without sockets a worker watches a handful
    of descriptors. The plan is written for (a); under (b) a runtime task per backend joins T207–T215.
+   **Decided 2026-12-08 (owner): (a), agree with P3: one poll/IOCP loop per worker, kqueue and epoll
+   deferred to the sockets spec.**
 8. **Retiring BYN6013, BYN3217 and BYN3221 (P9, P10).** (a) Retire all three and re-record phase 1's cases (T164's
    `chunk-crosses-channel` included); (b) keep BYN3217 as the borrow-specific code beside `NotSendable`. Most
    conservative and recommended: (a), as R9 says `ISendable` replaces the rule and phase 1 Decision 10 gives one rule
    one code.
+   **Decided 2026-12-08 (owner): (a), agree: retire BYN6013, BYN3217 and BYN3221.**
 9. **The `Mutex` and guard spelling, and L064's text (P12).** (a) `Mutex(move value)` and the method `g.unlock()`,
    with L064's counterexample rewritten to match (T154); (b) keep L064 as written and add `Mutex<T>.new` and a free
    `unlock(move g)`. Most conservative and recommended: (a): Appendix A's `T()` form and `Sender.close(move this)`.
+   **Decided 2026-12-08 (owner): (a), `Mutex(move value)` and `g.unlock()`.**
 10. **Where the sendability listing runs (P11).** `bayan audit` reads tokens only. (a) `bayan audit --sendable`
     compiles the package and lists public types, failing with the compiler's diagnostics when it does not compile;
     (b) `bayan check` prints the listing; (c) no listing in phase 2. Most conservative: (c); recommended: (a), which
     leaves plain `bayan audit` token-only and fast.
+    **Decided 2026-12-08 (owner): (a), `bayan audit --sendable` compiling behind a flag.**
 11. **`Atomic<T>`'s shape (P16).** (a) `unique`, and `compareExchange(expect:, to:)`; (b) copyable, or another label.
     Most conservative and recommended: (a); `with` is a keyword, and a copyable `Atomic<T>` would copy the cell.
+    **Decided 2026-12-08 (owner): (a), `unique` `Atomic<T>` with `compareExchange(expect:, to:)`.**
 12. **Module-level storage (P17).** Bayān has none (P17's finding). (a) Build it in phase 2, restricted to
     `@threadLocal`, `Atomic<T>` and `Mutex<T>` top-level `var`s (T263–T265), with §4.2's rule as
     `ModuleVarNotSynchronized`; (b) move `@threadLocal` and §4.2's rule to their own spec; R18b keeps `Arc<T>` and
     `Atomic<T>` in phase 2. Most conservative: (b); recommended: (a) if `@threadLocal` must ship with phase 2.
+    **Decided 2026-12-08 (owner): (a), module-level `var` storage as prerequisite tasks T263–T265.**
 
 ### Coverage check (phase 2)
 | R | Covered by |
 |---|---|
-| R15 | Approach; P1, P2, P3, P7, P8, P9; Runtime; Testing `workers-*`, `io-evented-*`, `symbol-intern-workers`, `fiber-stays-on-worker.c` (L065), `worker-placement.c`, `worker-stop.c`; T206–T223, T259, T260, T266, T267, T268, T272; L065 proof T157 — kqueue/epoll per Needs decision 7 |
-| R16 | P4, P5, P10, P11; Semantics `sendable.byn`, `region2.byn`; Emitter `t68Relocate`; Driver `audit.byn`; Testing `not-sendable-*`, `compute-*-not-*`, `sendable-*`, `mutex-content-not-sendable`, `compute-untrusted-arg`, `cancel-source-across-workers`, `channel-across-workers`; T211, T212, T224–T232, T234, T270, T271, T274, T278, T280, T282–T284 — partial: the C-handle case waits on spec 023 #17, the listing on Needs decisions 4 and 10 |
-| R17 | P6, P9; Semantics `bindScopeOptions`, `manifest.byn`; Emitter `lowerfiber.byn`; Testing `compute-*`, `simulated-compute-*`, `WorkersManifestTests`; T220, T221, T233–T238, T259, T267, T269–T272, T281, T284 — partial: code overrides of `compute`/`blocking` wait on Needs decision 3 |
+| R15 | Approach; P1, P2, P3, P7, P8, P9; Runtime; Testing `workers-*`, `io-evented-*`, `symbol-intern-workers`, `fiber-stays-on-worker.c` (L065), `worker-placement.c`, `worker-stop.c`; T206–T223, T259, T260, T266, T267, T268, T272; L065 proof T157 — kqueue/epoll deferred (Needs decision 7 (a)) |
+| R16 | P4, P5, P10, P11; Semantics `sendable.byn`, `region2.byn`; Emitter `t68Relocate`; Driver `audit.byn`; Testing `not-sendable-*`, `compute-*-not-*`, `sendable-*`, `mutex-content-not-sendable`, `compute-untrusted-arg`, `cancel-source-across-workers`, `channel-across-workers`; T211, T212, T224–T232, T234, T270, T271, T274, T278, T280, T282–T284 — partial: the C-handle case waits on spec 023 #17 |
+| R17 | P6, P9; Semantics `bindScopeOptions`, `manifest.byn`; Emitter `lowerfiber.byn`; Testing `compute-*`, `simulated-compute-*`, `WorkersManifestTests`; T220, T221, T233–T238, T259, T267, T269–T272, T281, T284 |
 | R18 | P12, P14, P15; Testing `mutex-*`, `async-mutex-*`, `lock-threads.c`; T241–T247, T273, T274, T279, T285, T286; L064 proof `diag/mutex-guard-across-suspend` (T155) |
-| R18b | P13, P15, P16, P17; Testing `arc-*`, `atomic-*`, `threadlocal-*`, `module-var-not-synchronized`; T246, T248–T254, T263–T265, T274–T276, T279, T282, T286–T291 — partial: `@threadLocal` and §4.2 wait on Needs decision 12 |
-| R18c | P18; Testing `watchdog.c`; T255–T258 — partial: the detector's reach waits on Needs decision 6 |
+| R18b | P13, P15, P16, P17; Testing `arc-*`, `atomic-*`, `threadlocal-*`, `module-var-not-synchronized`; T246, T248–T254, T263–T265, T274–T276, T279, T282, T286–T292 |
+| R18c | P18; Testing `watchdog.c`; T255–T258 |
 | P5 | Testing `ide-p5-compute-diff`, the benchmark; T239, T240 |
 | R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277; the pages land in T231, T244, T283, T284, T288, T289, T290 |
 
