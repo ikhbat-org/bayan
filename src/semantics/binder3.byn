@@ -807,14 +807,27 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
             let error = bindExprOrType(ref b, through: ref c, for: in f.error)
             named = typeDisplay(ref c, by: exprType(in c, for: error))
         }
-        report(
-            ref b,
-            through: ref c,
-            for: .propagateFromInfallible,
-            at: errorSpan,
-            by: (c.functions[fn].name, named, "", "", ""),
-            help: "declare the error in a `fails` clause, or handle it here",
-        )
+        if c.generatorOf.contains(fn) {
+            // Spec 030 R10: a generator has no `fails` clause to add.
+            report(
+                ref b,
+                through: ref c,
+                for: .generatorFails,
+                at: errorSpan,
+                by: (c.functions[fn].name, "", "", "", ""),
+                label: $"this fails with `{named}`",
+                help: "handle the error inside the generator, or yield a value that carries the outcome",
+            )
+        } else {
+            report(
+                ref b,
+                through: ref c,
+                for: .propagateFromInfallible,
+                at: errorSpan,
+                by: (c.functions[fn].name, named, "", "", ""),
+                help: "declare the error in a `fails` clause, or handle it here",
+            )
+        }
         return recordNodeSyntax(
             ref c,
             for: addErrorStmt(ref c, from: BErrorStmt { span: f.span }),

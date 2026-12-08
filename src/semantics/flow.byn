@@ -564,6 +564,19 @@ void t23CheckPropagation(ref Flow f, through ref Ctx c, at TextSpan span, for BE
         for s in sets {
             names.append(errorSetDisplayName(ref c, by: s))
         }
+        if c.generatorOf.contains(fn) {
+            // Spec 030 R10: a generator has no `fails` clause to add.
+            report(
+                ref c,
+                for: .generatorFails,
+                from: f.file,
+                at: span,
+                by: (c.functions[fn].name, "", "", "", ""),
+                label: $"this passes on `{t23JoinText(in names, by: "`, `")}`",
+                help: "handle every error with a total `catch` inside the generator",
+            )
+            return
+        }
         report(
             ref c,
             for: .propagateFromInfallible,
