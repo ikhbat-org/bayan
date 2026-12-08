@@ -29,6 +29,9 @@ for r in linux-x64 osx-arm64 win-x64; do
   grep -qx '      fail-fast: false' <<<"$(job golden-$r)" || fail "ci.yml's golden-$r matrix lacks fail-fast: false"
 done
 grep -qxE '    needs: \[.*\bgolden-win-x64\b.*\]' <<<"$(job windows-known-failures)" || fail "ci.yml's windows-known-failures job does not need golden-win-x64"
+# Owner Q2 (c), 2026-12-08: Windows timings are saved only after windows-known-failures passed.
+grep -qxE '    needs: \[.*\bwindows-known-failures\b.*\]' <<<"$(job timings-win-x64)" || fail "ci.yml's timings-win-x64 job saves timings without windows-known-failures passing"
+! grep -q 'always()' <<<"$(job timings-win-x64)" || fail "ci.yml's timings-win-x64 job runs even when windows-known-failures failed"
 ! grep -nE '^\s+(bash scripts/.*\.test\.sh|for f in scripts/docs)' "$ci" || fail "ci.yml runs a script test outside script-tests.sh"
 rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown group exited $rc, not 2"
 
