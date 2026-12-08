@@ -230580,62 +230580,62 @@ bynt_main__BoundRun byn_main__boundChildStream(byn_str p_mode) {
     bool t9 = {0};
     bynt_main__BoundRun l10_run = {0};
     bynt_arr3_str t11 = {0};
-#line 1098 "driver/bounds.byn"
+#line 1099 "driver/bounds.byn"
     l0_exe = byn_main__boundExe();
-#line 1099 "driver/bounds.byn"
+#line 1100 "driver/bounds.byn"
     t2 = byn_strbuf_grow(byn_context);
-#line 1099 "driver/bounds.byn"
+#line 1100 "driver/bounds.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_95;
-        w->line = 1099;
+        w->line = 1100;
         byn_w_str(w, BYN_STR("child-stream-", 13));
         byn_w_str(w, p_mode);
     }
-#line 1099 "driver/bounds.byn"
+#line 1100 "driver/bounds.byn"
     l1_root = byn_main__boundFresh(byn_strbuf_str(t2));
-#line 1100 "driver/bounds.byn"
+#line 1101 "driver/bounds.byn"
     t3 = (byn_err){ .code = byn_io_read_text(BYN_STR("tests/cases/run/child-stream.byn", 32), &t4, byn_context) };
-#line 1100 "driver/bounds.byn"
+#line 1101 "driver/bounds.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
-#line 1100 "driver/bounds.byn"
+#line 1101 "driver/bounds.byn"
         t4 = BYN_STR("", 0);
     }
-#line 1100 "driver/bounds.byn"
-    (void)byn_main__goldenWrite(l1_root, BYN_STR("stream.byn", 10), t4);
 #line 1101 "driver/bounds.byn"
+    (void)byn_main__goldenWrite(l1_root, BYN_STR("stream.byn", 10), t4);
+#line 1102 "driver/bounds.byn"
     l5_program = byn_path_combine(l1_root, BYN_STR("stream", 6), byn_context);
-#line 1102 "driver/bounds.byn"
-    t7 = ((bynt_arr5_str){{l0_exe, BYN_STR("build", 5), BYN_STR("-o", 2), l5_program, BYN_STR("stream.byn", 10)}});
-#line 1102 "driver/bounds.byn"
-    l6_built = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t7.v, 5})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
 #line 1103 "driver/bounds.byn"
+    t7 = ((bynt_arr5_str){{l0_exe, BYN_STR("build", 5), BYN_STR("-o", 2), l5_program, BYN_STR("stream.byn", 10)}});
+#line 1103 "driver/bounds.byn"
+    l6_built = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t7.v, 5})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
+#line 1104 "driver/bounds.byn"
     (void)byn_print(((byn_builtin_Stream)0), l6_built.stderr_);
-#line 1104 "driver/bounds.byn"
+#line 1105 "driver/bounds.byn"
     t8 = l6_built.exit;
-#line 1104 "driver/bounds.byn"
+#line 1105 "driver/bounds.byn"
     t9 = (t8 == ((int32_t)0));
-#line 1104 "driver/bounds.byn"
+#line 1105 "driver/bounds.byn"
     if ((!t9)) {
-#line 1104 "driver/bounds.byn"
+#line 1105 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_95, 1104};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_95, 1105};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("assert(built.exit == 0)\012                    \342\224\202    \342\224\202\012                    \342\224\202    ", 82));
             byn_w_bool(w, t9);
             byn_w_str(w, BYN_STR("\012                    ", 21));
             byn_w_i64(w, (int64_t)(t8));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_95, 1104);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_95, 1105);
         }
     }
-#line 1105 "driver/bounds.byn"
-    t11 = ((bynt_arr3_str){{l5_program, BYN_STR("104857600", 9), p_mode}});
-#line 1105 "driver/bounds.byn"
-    l10_run = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t11.v, 3})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
 #line 1106 "driver/bounds.byn"
-    (void)byn_main__deleteWorkDir(l1_root);
+    t11 = ((bynt_arr3_str){{l5_program, BYN_STR("104857600", 9), p_mode}});
+#line 1106 "driver/bounds.byn"
+    l10_run = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t11.v, 3})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
 #line 1107 "driver/bounds.byn"
+    (void)byn_main__deleteWorkDir(l1_root);
+#line 1108 "driver/bounds.byn"
     return l10_run;
 }
 #line 230642 "main.c"
