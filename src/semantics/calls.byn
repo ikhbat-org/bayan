@@ -281,17 +281,11 @@ BExpr bindCall(
         ) if name == "read"
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
         let n = bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
-        // `take` on a narrowed optional path returns the payload it moved out (spec §7.2).
+        // `take` on a narrowed optional path returns the payload it moved out (spec §7.2): the call is typed as the payload,
+        // one node as the C# tree has it; the lowerer reads the payload out of the optional it takes.
         let taken = exprType(in c, for: n)
-        if c.bBuiltinGroups[i].narrowed && kindOf(taken) == .optional {
-            return shareSyntax(
-                ref c,
-                for: addConversion(
-                    ref c,
-                    from: BConversion { span: call.span, operand: n, type: c.optionalTypes[typeIndex(taken)], kind: .narrow },
-                ),
-                from: n,
-            )
+        if c.bBuiltinGroups[i].narrowed && kindOf(taken) == .optional && boundKind(n) == .builtinCall {
+            c.bBuiltinCalls[boundIndex(n)].type = c.optionalTypes[typeIndex(taken)]
         }
         return n
     }

@@ -546,13 +546,19 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
             )
         }
         let taken = spill(ref c, through: ref l, for: read)
+        // `take` on a narrowed optional path is typed as the payload (spec §7.2): the place gets the optional's empty value.
+        let held = semantics.exprType(in c, for: receiver)
         var empty: BExpr = -1
         if member == .strBufTake {
             empty = semantics.addCall(ref c, from: BCall { span: span, function: c.builtinStrBufGrow, type: type })
         } else {
-            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: type })
+            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: held })
         }
         emitAssign(ref c, through: ref l, to: place, as: empty)
+        return ltree.addLOptionalValue(
+            ref l.tree,
+            from: T4LOptionalValue { span: span, optional: taken, type: type },
+        ) if member == .optionalTake && held != type
         return taken
     }
     let mutating = t5Mutating(member)
