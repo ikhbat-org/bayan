@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	441
+cases	run	444
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -48957,6 +48957,7 @@ file	398641ed77732ea1055eccf06e7e4f6c00b7da49	tests/cases/run/generics-var-liter
 file	65b8e27885ba5cd2d53b3a4eda8e635f0bbe588d	tests/cases/run/hello.stdout
 file	2659db495bae6e1fee3a5c63214379abbce29b3f	tests/cases/run/hex-decode.stdout
 file	ef48ca8007a8b6e283e22f84d33255d61651eb71	tests/cases/run/hex-encode.stdout
+file	090b3768f09967b2ba0a060b107c3b736cf89499	tests/cases/run/if-let-conditional-value.stdout
 file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
 file	b274e272b105133b9f1dc1a78d4c5baf36bf5930	tests/cases/run/if-never-return.stderr
@@ -49134,9 +49135,11 @@ file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdo
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/narrowing-argument-order.stdout
 file	70eaaa9006e97bc0e5b5afe6f9d039256d73885e	tests/cases/run/narrowing-field-path.stdout
+file	70782befce5e44833143d6110e03a9bd75134675	tests/cases/run/narrowing-loop-stores-value.stdout
 file	ef3cff961b53777b16a6cd24dca1dfb9cbed3371	tests/cases/run/narrowing-payload-source-order.stdout
 file	ce8cf5760a1188a45279d41c64a6f3884e5bc971	tests/cases/run/narrowing-receiver-source-order.stdout
 file	04a9376e8a6351dfdebf8609a5b805de3aafc9a6	tests/cases/run/narrowing-rules.stdout
+file	83da2f9068665324bcfb32ad958917baa7a26e89	tests/cases/run/narrowing-sibling-branch-end.stdout
 file	20abc90a315f81019770c4c03559b720adf87f96	tests/cases/run/narrowing-take-payload.stdout
 file	8cf69bd4486684617e240e934a2a9eee5ebd5ca4	tests/cases/run/narrowing-take-source-order.stdout
 file	89b2a0a19bb96b40f4ce9d25e44b3efd4362a2af	tests/cases/run/null-narrowing.stdout
