@@ -1,0 +1,11 @@
+struct Counter {
+    i32 limit
+
+    Seq<i32> upTo() {
+        for i in 0..this.limit {
+            yield i
+        }
+    }
+}
+
+let n = 1

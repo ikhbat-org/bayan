@@ -1,0 +1,9 @@
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+let values: Seq<i32> = evens(4)
