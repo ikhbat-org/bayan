@@ -38,6 +38,21 @@ bayan run bench/micro/main.byn
 
 Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`); the micro sweep and `--dir` refusal in `bench/baseline.test.sh`.
 
+## IDE ping (spec 027 P1)
+
+`bench/programs/ide-ping/main.byn` measures P1's reply time: the program started as `ide-ping serve` is the server (one fiber keeps a `sleep 30` child running, another answers `ping N` stdin lines with `pong N`); started with a server command it is the client, which waits for the server's `ready`, sends `--warmup` (default 100) unmeasured and `--runs` (default 1000) measured pings one at a time, times each from the write to the reply's line, and prints a `tools/bench/runner.byn`-style row `ide-ping\tmedian_ns\tiqr_ns\truns` and a microsecond summary. A wrong reply, a server that does not start or a non-zero server exit makes it exit 1; a bad argument exits 2. P1's bound is a median of at most 10 ms.
+
+```
+bayan build bench/programs/ide-ping/main.byn --mode fast -o tmp/bench/ide-ping
+tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve
+```
+
+| OS | Machine | Samples | Median reply | p90 | Commit |
+| --- | --- | --- | --- | --- | --- |
+| Linux x86-64 | cloud container, 4 CPUs, load 0.28 | 5 runs × 1000 pings (100 warmup each) | 27–29 µs per run (median of medians 29 µs) | 31–36 µs | (T138 commit, `--mode fast`) |
+| macOS | not run here (main session) | | | | |
+| Windows | not run here (main session) | | | | |
+
 ## Go column
 
 `bench/programs/go/hash.go` and `parse.go` do the same work as the C versions and print the same checksums. `go build` is run with no flags. Without `go`, the cells say `n/a (no go)`.
