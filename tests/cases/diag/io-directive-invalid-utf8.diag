@@ -1,0 +1,18 @@
+error BYN1083: `#:io threaded�let x = 1` is not an `Io` choice; write `evented` or `blocking`
+
+  2 │ #:io threaded�let x = 1
+    │ ^^^^^^^^^^^^^^^^^^^^^^^ not an `Io` choice
+    │
+  help: write `#:io evented` or `#:io blocking`
+
+error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+
+  2 │ #:io threaded�let x = 1
+    │ ^^^^^^^^^^^^^^^^^^^^^^^ not in the entry file
+    │
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements
+
+error BYN0015: source is not valid UTF-8 (byte 0xE7)
+
+  2 │ #:io threaded�let x = 1
+    │              ^

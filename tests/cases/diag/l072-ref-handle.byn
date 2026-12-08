@@ -1,0 +1,18 @@
+i64 bump(ref i64 n, by i64 m) {
+    n += m
+    return n
+}
+
+i64 aim(ref Span<i64> s, to Span<i64> t) {
+    s = t
+    return 0
+}
+
+void main() {
+    var xs = List<i64>()
+    xs.append(1)
+    var ys = List<i64>()
+    ys.append(2)
+    var s = xs.mutableSpan()
+    print($"{bump(ref s[0], by: aim(ref s, to: ys.mutableSpan()))}")
+}

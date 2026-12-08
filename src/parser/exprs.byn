@@ -386,7 +386,8 @@ Expr parsePrefixed(ref Parser p) {
         let typeStart = p.current().start
         let castType = parseType(ref p)
         // The C# `type.Span`: a type's span runs from its first token to the last one parsed.
-        let typeText = p.lexed.source.getText(p.spanFrom(typeStart))
+        let castSpan = p.spanFrom(typeStart)
+        let typeText = p.lexed.source.getText(castSpan)
         let _ = p.expect(.closeParen)
         let typeSpan = p.spanFrom(start)
         let operand = parsePrefixed(ref p)

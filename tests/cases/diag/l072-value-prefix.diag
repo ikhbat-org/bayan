@@ -1,0 +1,13 @@
+error BYN3004: `party` is modified while `party` still borrows it
+
+  25 │     greet(party, by: rename(ref party.host))
+     │                                 ^^^^^^^^^^ `party` is still passed to `greet`
+     │
+  help: store the argument that changes `party` in a local before the call
+
+error BYN3004: `party` is modified while `party.host` still borrows it
+
+  26 │     greetHost(party.host, by: reset(ref party))
+     │                                         ^^^^^ `party.host` is still passed to `greetHost`
+     │
+  help: store the argument that changes `party` in a local before the call

@@ -1,0 +1,58 @@
+# 12-08 (b): worktree branches whose every commit is on dev or on a line branch (feat/027-effects,
+# feat/if-let-narrowing, feat/029-t11, feat/ci-timed-shards), from tmp/027/classify-wt.sh; plus three
+# empty fiber worker branches (no commits past feat/011-self-hosted-emitter's b34eefc130).
+# Kept out: docs/session-2026-12-08 (today's docs branch), test/027-t79-grace-expiry (the Q1326 wlt1 run
+# writes into its worktree), chore/cleanup-merged-into (this file's worktree, next run).
+# Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> [--delete-worktree-scratch] [-e]
+chore/cleanup-pins-1208b 695cfa5733e4f75331183b6892a02080af875aea
+chore/worker-020-t16 12af2c49fe72661ec60ae1989cdfbbca2ac92cd6
+chore/worker-byn3004-lent-take 331c93a126baa85f7aa983023a3df80b3cf4954e
+docs/020-t6a-report 70f20f47995b836f4e4b97ab37d9aa8eb95be7fc
+docs/027-028-tasks c526c87043ff038fb72e3997abc28ee3c48c8e77
+docs/ci-speedups 7132b6e8e3638ee3265b9c9d1c56bd4ffee3a1ed
+docs/laws-register-1207 35f2fb2430a1a34eaa0f3b4682a55ab50d4016e1
+docs/progress-2026-12-05-b ed85afcc3aa26c7c61a13f05109e7c36f42c2b36
+docs/session-2026-12-06 e870b10d6b9290efe50b3f6a75faa777fdb0bc12
+docs/session-2026-12-07 757c55781e7707cb188d60748a31158265b09b3c
+feat/019-dotnet-exit a5ad7dcafc852a6c83d008ec1ab5c4760eba056a
+feat/028-units be06a177244931e9f66e86c0bea2cbc656828b6c
+feat/029-t15-wp1 13a1e1e89d03a8db93592419d8aaef9a643eb774
+fix/l043-argerrors-divergence 83e1f2749b7028682acbc32ee5032e067f9b8d76
+fix/l072-holes 126bd2b4e79f59c622ae53e281d22ac47a9e0d3c
+fix/review-2026-12-07-1 146df7fac6e40f9af7975e01b9acffba0192b9aa
+fix/review-2026-12-07-2 c0fe7c334eb428aac5896d77d62ec6b2e0091e9a
+fix/rtc-sd-pam b9b5acb5bfacb1cc961478006fcc98d789d79c3f
+test/l072-receiver 78046bb1db6608cb713d1e136b6b91e9daf3f0dc
+chore/027-dev-sync 00d554cb648fb2dbd2fdc55ac94eb668486c55fd
+chore/027-int-7b 758cbd159d52a399c42955d89ab3007d65a6f759
+chore/027-int-t168-t79 9a6cf666395ca32f73cefbce5139ad84ac6e599d
+chore/027-int-w3b ff8719c0dcb738bb596a2f438a0f63be07c271fe
+chore/027-shield-merge 88f1350510b3391733cdc8ca2803bab1ab77e38e
+chore/027-w2b-merge d50198f4aff77889e6820298183f8adaa458b7e2
+chore/027-wave3-merge 26660b67433da6f4e73b75403d7e7e0c69dc4b9f
+chore/worker-027-dev-sync f1b355441bfb5415b14a263c0dcee6c06a9fb875
+chore/worker-rv1207-span-cycle 93b9ad0027aaab55de1c85be375be81e576815f2
+chore/worker-shield-fix 8489f985398fe059f08bee7472e617d5d0c28086
+feat/027-laws-enact 54ac86d16b4131c6ea80548fad8c7e928934cb9b
+feat/027-shield-ccc e8e8b0b7c39fd8f8c14eadd416e9cfa35d1e65d1
+feat/027-t168-evented-deadlock 3a7c680ca2f025d875bc5857d806280ddae67230
+feat/027-w1b-semantics-ccc bd802e394c5eaaa0a0f6e3db63baf6a9736e606c
+feat/027-w1d-win-stdin-ccc bd1c502c49530aae448b8c8a11d3c6f9a525ac05
+feat/027-w2a-deadlines-ccc dc123ec294783687f7df53e962dde665986d9687
+feat/027-w2b-cancel-channels-ccc 81c755ad8c3f52c9f96c594a3bc70aad870c3123
+feat/027-w3a-io-impls-ccc 22c9da68dfcb83e87049fe425b470f291477b1ff
+feat/027-w3b-stdin-child-ccc 5a027b35892d2403862430a92aded04e406b1328
+fix/027-7b-early-exit-failure 2782d7dc5816f01a57747eabc4f17d550188c0cd
+test/027-w1b-merge b5894d47e8f67d79c6869b85d2ff384d2e83dd25
+test/027-w3b-trial ee0b73fe3eac7809d40811f9a89bfd2b166dc23e
+chore/worker-029-l040 76349ccd4db4e0109231f870f2ce37f82b0cb9cd
+chore/worker-ci-timed-shards 735e30d2655b8bc44953ce2e46b8144b12a4a993
+chore/worker-iflet-w1 cf9a105027b2b59c5679a61c5dd08675cbca6e8a
+chore/worker-iflet-w2 514680f05ec307217bb74b9a51e6d19911e71475
+chore/worker-take-defer 5a16227d28d679c2f76a3646828f1f26bf4dbbbe
+chore/worker-take-dynref 10a2333eccb19455991c6fea88c8fd8f42a27f29
+chore/worker-take-order cb5286c3ea5a617fa86d06c46f7f5723a6dc4901
+chore/worker-take-payload 8c2d983470e0abe8fbe7b7d6e352ebb534caae38
+chore/worker-fiber-csharp b34eefc130738e47333761f7e075416fffc94022
+chore/worker-fiber-probe-a b34eefc130738e47333761f7e075416fffc94022
+chore/worker-fiber-probe-b b34eefc130738e47333761f7e075416fffc94022
