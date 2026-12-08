@@ -75,7 +75,7 @@ test "pool: without --jobs the blocks pool at min(cpuCount, 8), --jobs N still p
     assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
     assert(testWorkers(in o, for: 0) == 0)
     let help = commandHelp("test") ?? ""
-    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: the CPU count (at most 8)\n                       for test blocks, 4"))
+    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: the CPU count\n                       (at most 8) for test blocks, 4 for a directory of"))
 }
 
 test "pool: a run nested in a pool's worker stays serial whatever the default, keeps an explicit --jobs, and workers get BAYAN_TEST_WORKER" {
