@@ -1,0 +1,31 @@
+// Spec 027 T121, T122, R10, R11 (Q1326 (a)): `Io.stdin.read(to:)` returns what stdin holds without waiting for the end. The
+// message is a length byte and that many bytes of text, read through a 4-byte buffer in chunks; the program stops after the
+// message, so it never reads to the end of input (a stdin that sends one message and stays open behaves the same).
+void main() {
+    let buffer = Untrusted(stackalloc u8[4])
+    var message = List<u8>()
+    var expected: i64 = -1
+    var reads = 0
+    while expected < 0 || message.length < expected {
+        let chunk = Io.stdin.read(to: buffer) catch {
+            print("read failed")
+            return
+        }
+        if chunk is null {
+            print("ended early")
+            return
+        }
+        reads += 1
+        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the length byte is bounded below and only the declared count of bytes is kept"
+        var i = 0
+        if expected < 0 {
+            expected = i64(bytes[0])
+            i = 1
+        }
+        while i < bytes.length && message.length < expected {
+            message.append(bytes[i])
+            i += 1
+        }
+    }
+    print($"message of {expected} bytes in {reads} reads: {Utf8.decode(message.span, invalid: .replace)}")
+}
