@@ -165,6 +165,11 @@ rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPT
 unix docs only-repo
 docs" ] || fail "on Linux the parts ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
 
+# --only scripts on Linux keeps the docs group in the scripts part (callers know no docs part word)
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix docs no-repo" ] || fail "--only scripts on Linux ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
+
 # units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
 # from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
 # skipped, so the run keeps its log directory and the rows can be read back; an all-pass run's directory (removed with its
