@@ -369,6 +369,15 @@ rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
 [ "$(awk -F '\t' '$1 == "never" && $2 == "docs"' "$root/scripts/selfhost/result-cache.tsv" | wc -l | tr -d ' ')" = 1 ] \
   || fail "result-cache.tsv has no one never row for docs"
 
+# --only scripts with docs in the groups: the scripts part runs docs too, so a cached `scripts` pass (stored by a run that split docs
+# out) is not reused; without docs in the groups it is.
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix docs" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " scripts" ] || fail "--only scripts with docs in the groups reused a cached pass (exit $rc, ran$(ran)): $out"
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -z "$(ran)" ] || fail "--only scripts without docs in the groups did not reuse a cached pass (exit $rc, ran$(ran)): $out"
+
 # record never looks up, a hit in the store or not: every part runs and is stored.
 rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
 rc=0; out="$(BAYAN_RESULT_CACHE=record "$BASH" "$s" 2>&1)" || rc=$?
