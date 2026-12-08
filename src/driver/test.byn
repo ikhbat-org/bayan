@@ -1132,7 +1132,7 @@ void testRemoveEntry(string path) uses alloc, fs {
 
 /// Starts the block directories of run `runId` (spec 029 R7): creates `tmp/`, takes `testRunLock(runId)` for the rest of this process,
 /// then removes the block directories of every other run whose lock file was already in `tmp/` and whose lock it can take
-/// (`tryLockFile` true), with that run's lock file. A directory with no lock file beside it (a user's `tmp/test-2024-01`) stays. A run
+/// (`tryLockFile` true), and its lock file once none of them is left. A directory with no lock file beside it (a user's `tmp/test-2024-01`) stays. A run
 /// that is still going holds its lock, so its directories stay; where a lock does not hold (null, Windows or WSL drvfs) nothing of
 /// another run's is removed. A lock file with no directory beside it is left alone: its run may be between creating and locking it.
 void testRunStart(string runId) uses alloc, fs {
@@ -1157,16 +1157,29 @@ void testRunStart(string runId) uses alloc, fs {
                 }
             }
         }
-        Io.remove(testRunLock(id)) catch {}
+        unless testRunHasEntries(id) {
+            Io.remove(testRunLock(id)) catch {}
+        }
     }
 }
 
-/// Ends run `runId`: its lock file is removed unless `kept` (a failed block's directory stays, and the next run reads the lock to know
-/// this run is over).
-void testRunEnd(string runId, bool kept = false) uses alloc, fs {
-    unless kept {
-        Io.remove(testRunLock(runId)) catch {}
+/// Whether `tmp/` holds a block directory of run `runId`. A run's lock file goes only once none is left, so a directory a removal
+/// could not finish is retried by the next run instead of losing its lock and staying for good.
+bool testRunHasEntries(string runId) uses alloc, fs {
+    let names = Io.listDir("tmp") catch List<string>()
+    for name in names {
+        if (testRunOfEntry(name) is { } id) {
+            return true if id == runId
+        }
     }
+    return false
+}
+
+/// Ends run `runId`: its lock file is removed unless `kept` (a failed block's directory stays, and the next run reads the lock to know
+/// this run is over) or one of its directories is still there (a removal that did not finish).
+void testRunEnd(string runId, bool kept = false) uses alloc, fs {
+    return if kept || testRunHasEntries(runId)
+    Io.remove(testRunLock(runId)) catch {}
 }
 
 /// The warning for an explicit `--jobs` above 1 that a run of test blocks cannot honour (spec 029 R3, R10): Windows and `--mutate` run
