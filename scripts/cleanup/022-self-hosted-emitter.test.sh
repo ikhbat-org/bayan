@@ -3,6 +3,8 @@
 # nothing; -e deletes merged branches and keeps an unmerged one; a worktree with ignored build output needs the second
 # flag; a tracked path under tmp/011 is refused; a second -e run succeeds with skips.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/022-self-hosted-emitter.sh"
 r="$root/tmp/cleanup-022-test"
@@ -35,19 +37,19 @@ state() { git for-each-ref refs/heads; git worktree list; find tmp .worktrees "$
 
 git switch -q main
 out="$(bash "$script")" && fail "ran off dev"
-echo "$out" | grep -q "^refuse: check out dev first" || fail "off-dev gate message"
+grep -q "^refuse: check out dev first" <<<"$out" || fail "off-dev gate message"
 git switch -q dev
 g switch -q "$feat" && g commit -q --allow-empty -m f && g switch -q dev
 out="$(bash "$script")" && fail "ran with feat not in dev"
-echo "$out" | grep -q "^refuse: $feat is not in dev" || fail "feat gate message"
+grep -q "^refuse: $feat is not in dev" <<<"$out" || fail "feat gate message"
 git branch -q -f "$feat" dev
 
 before="$(state)"
 out="$(bash "$script")" || fail "dry run exited non-zero"
-echo "$out" | grep -q "^would: git branch -d chore/worker-011-a$" || fail "merged branch not listed"
-for b in docs/011-task-line-files docs/011-t13-landed chore/011-cleanup-branches docs/011-t14-r7-scope docs/011-t14-inventory-known-failures fix/011-mutate-batch-emitter chore/011-cleanup-t14 fix/mutation-shared-recording fix/review-2026-11-04-2 docs/012-realign; do echo "$out" | grep -q "^would: git branch -d $b$" || fail "011 side branch $b not listed"; done
-echo "$out" | grep -q "^would: git branch -d dev-keep$" && fail "a non-011 branch listed"
-echo "$out" | grep -q "^keep:  .worktrees/ign (holds ignored build output" || fail "ignored-output worktree not left"
+grep -q "^would: git branch -d chore/worker-011-a$" <<<"$out" || fail "merged branch not listed"
+for b in docs/011-task-line-files docs/011-t13-landed chore/011-cleanup-branches docs/011-t14-r7-scope docs/011-t14-inventory-known-failures fix/011-mutate-batch-emitter chore/011-cleanup-t14 fix/mutation-shared-recording fix/review-2026-11-04-2 docs/012-realign; do grep -q "^would: git branch -d $b$" <<<"$out" || fail "011 side branch $b not listed"; done
+grep -q "^would: git branch -d dev-keep$" <<<"$out" && fail "a non-011 branch listed"
+grep -q "^keep:  .worktrees/ign (holds ignored build output" <<<"$out" || fail "ignored-output worktree not left"
 for d in scripts/selfhost/mutation-exempt.py scripts/selfhost/mutation-exempt.test.sh tests/parity/mutation-exempt/; do
   grep -qxF "would: git rm -r -q -- $d" <<< "$out" || fail "dry run does not list $d"
   grep -qxF "tracked: $d" <<< "$out" || fail "remaining does not list $d"
@@ -56,7 +58,7 @@ done
 [ -z "$(git diff --cached --name-only)" ] || fail "dry run staged something"
 
 out="$(bash "$script" -e)" && fail "-e did not fail on tracked tmp/011"
-echo "$out" | grep -q "^refuse: tmp/011 is tracked by git" || fail "tracked tmp/011 not refused"
+grep -q "^refuse: tmp/011 is tracked by git" <<<"$out" || fail "tracked tmp/011 not refused"
 grep -qxF "keep:  scripts/selfhost/mutation-exempt.py (needs --remove-dead-mutation-exempt)" <<< "$out" || fail "-e alone did not keep the dead file"
 [ -f scripts/selfhost/mutation-exempt.py ] && [ -f scripts/selfhost/mutation-exempt.test.sh ] && [ -f tests/parity/mutation-exempt/case.txt ] || fail "-e alone deleted a dead file"
 [ -z "$(git diff --cached --name-only)" ] || fail "-e alone staged something"
@@ -64,13 +66,13 @@ grep -qxF "keep:  scripts/selfhost/mutation-exempt.py (needs --remove-dead-mutat
 has chore/worker-011-a && fail "merged branch not deleted"
 has docs/review-small-rows && fail "second merged branch not deleted"
 has fix/011-guard-unreported-file || fail "unmerged branch deleted"
-echo "$out" | grep -q "^keep:  fix/011-guard-unreported-file (not in dev)$" || fail "unmerged branch not listed"
+grep -q "^keep:  fix/011-guard-unreported-file (not in dev)$" <<<"$out" || fail "unmerged branch not listed"
 for b in dev main "$feat" dev-keep; do has "$b" || fail "$b deleted"; done
 [ -d .worktrees/ign ] || fail "ignored-output worktree removed without the second flag"
 [ ! -d .worktrees/dev-merge ] || fail "clean worktree not removed"
-[ -d .worktrees/ahead ] && echo "$out" | grep -q "^keep:  .worktrees/ahead (HEAD not in dev)$" || fail "worktree whose HEAD is not in dev not left"
-[ -d .worktrees/dirty ] && echo "$out" | grep -q "^keep:  .worktrees/dirty (uncommitted changes)$" || fail "dirty worktree not left"
-has docs/defer-grace-headers-manifest && echo "$out" | grep -q "^keep:  docs/defer-grace-headers-manifest (moved in the last 1h)$" || fail "recently moved branch not kept"
+[ -d .worktrees/ahead ] && grep -q "^keep:  .worktrees/ahead (HEAD not in dev)$" <<<"$out" || fail "worktree whose HEAD is not in dev not left"
+[ -d .worktrees/dirty ] && grep -q "^keep:  .worktrees/dirty (uncommitted changes)$" <<<"$out" || fail "dirty worktree not left"
+has docs/defer-grace-headers-manifest && grep -q "^keep:  docs/defer-grace-headers-manifest (moved in the last 1h)$" <<<"$out" || fail "recently moved branch not kept"
 has chore/011-merge-dev && fail "branch of removed worktree not deleted"
 [ -f tmp/011-plan.md ] || fail "regular file tmp/011-plan.md removed"
 [ ! -e tmp/011-x ] && [ ! -e tmp/guard-run ] && [ ! -e "$r/ext/q845gate" ] || fail "scratch not removed"
@@ -82,7 +84,7 @@ has chore/worker-011-ign && fail "its branch not deleted"
 has fix/011-guard-unreported-file || fail "unmerged branch deleted"
 
 out="$(bash "$script" -e --remove-ignored-build-output)" || fail "second -e run failed"
-echo "$out" | grep -q "^skip:" || fail "no skips on the second run"
+grep -q "^skip:" <<<"$out" || fail "no skips on the second run"
 echo 'bash scripts/selfhost/mutation-exempt.py' > scripts/x.sh && g add scripts/x.sh && g commit -q -m ref
 out="$(bash "$script" -e --remove-dead-mutation-exempt)" && fail "reference guard did not fail the run"
 for d in scripts/selfhost/mutation-exempt.py scripts/selfhost/mutation-exempt.test.sh tests/parity/mutation-exempt/; do
@@ -95,8 +97,8 @@ head="$(git rev-parse HEAD)"
 out="$(bash "$script" -e --remove-dead-mutation-exempt)" || fail "removal run failed"
 grep -qxF "removed (staged, commit it yourself): scripts/selfhost/mutation-exempt.py" <<< "$out" || fail "removal not reported"
 staged="$(git diff --cached --name-status)"
-echo "$staged" | grep -q "^D	scripts/selfhost/mutation-exempt.py$" && echo "$staged" | grep -q "^D	scripts/selfhost/mutation-exempt.test.sh$" \
-  && echo "$staged" | grep -q "^D	tests/parity/mutation-exempt/case.txt$" || fail "dead files not staged as deleted"
+grep -q "^D	scripts/selfhost/mutation-exempt.py$" <<<"$staged" && grep -q "^D	scripts/selfhost/mutation-exempt.test.sh$" <<<"$staged" \
+  && grep -q "^D	tests/parity/mutation-exempt/case.txt$" <<<"$staged" || fail "dead files not staged as deleted"
 [ "$head" = "$(git rev-parse HEAD)" ] || fail "removal committed"
 [ -f docs/notes.md ] || fail "docs file touched"
 cd "$root"; echo PASS

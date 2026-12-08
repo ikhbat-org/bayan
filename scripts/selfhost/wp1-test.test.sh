@@ -10,10 +10,12 @@
 # reuses nor records, and the value is passed on to the remote scripts/test.sh.
 # Then pwsh runs the remote command on a local stand-in for wp1's tmp/: a re-run replaces its own clone, never another directory.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/wp1-test-test"; aux="$root/tmp/wp1-test-test-aux"
 rm -rf "$r" "$aux" && mkdir -p "$r" "$aux/bin" && cd "$r"
-git init -q -b base && git config user.email t@t && git config user.name t
+git init -q -b base
 printf 'tmp/\n' > .gitignore; printf 'x\n' > a.txt; git add -A
 eval "$(grep '^in_sample() ' "$root/scripts/selfhost/wp1-test.sh")"
 sha256s_f() { { sha256sum 2>/dev/null || shasum -a 256; } | cut -d ' ' -f 1; }
@@ -43,11 +45,16 @@ K1=$(printf '%064d' 0 | tr 0 a); K2=$(printf '%064d' 0 | tr 0 b); printf 'wp1-te
 [ -z "$(ls tmp/wp1/cache)" ] && offnc=1 || offnc=0
 on1=$(RC=on w feat/x "$F"); ono=$(cat "$aux/ssh-args"); onp=$(cat "$aux/ssh-probe-args"); onout=$(cat "tmp/wp1/$sha.out")
 cres="tmp/wp1/cache/$tree-$(printf '%s' "$F" | shasum | cut -c1-16).out"; rdate=$(sed -n 's/^recorded: //p' "$cres"); cp "$cres" "$aux/good.cache"; gcache=$(cat "$cres")
-rm "$aux/ssh-args"; hit=$(CACHE_KEEP=1 RC=on w feat/x "$F"); hout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && nossh2=1 || nossh2=0
+rm "$aux/ssh-args"; rm -f "tmp/wp1/$sha.$F.out"; hit=$(CACHE_KEEP=1 RC=on w feat/x "$F"); hout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && nossh2=1 || nossh2=0
+[ "$(cat "tmp/wp1/$sha.$F.out" 2>/dev/null)" = "$hout" ] && hitpart=1 || hitpart=0
 git branch feat/y feat/x; hity=$(CACHE_KEEP=1 RC=on w feat/y "$F")
 rm -f "$aux/ssh-args"; CACHE_KEEP=1 RC=on w feat/x bayan > /dev/null; [ -f "$aux/ssh-args" ] && other=1 || other=0
 : > "$aux/ssh-out"; none=$(RC=on w feat/x "$F"); nout=$(cat "tmp/wp1/$sha.out"); [ -z "$(ls tmp/wp1/cache)" ] && nonenc=1 || nonenc=0
 printf 'test: FAILED golden\n' > "$aux/ssh-out"; echo 1 > "$aux/ssh-rc"; red=$(RC=on w feat/x "$F"); rout=$(cat "tmp/wp1/$sha.out"); [ -z "$(ls tmp/wp1/cache)" ] && rednc=1 || rednc=0
+# a later part on the same commit rewrites <sha>.out but leaves the failed part's own <sha>.<part>.out
+printf 'test: all passed\n' > "$aux/ssh-out"; echo 0 > "$aux/ssh-rc"; w feat/x bayan > /dev/null
+grep -qx 'test: FAILED golden' "tmp/wp1/$sha.golden.out" && grep -qx 'test: all passed' "tmp/wp1/$sha.bayan.out" && ! grep -q FAILED "tmp/wp1/$sha.out" && keep=1 || keep=0
+grep -qxF "wp1-test: full record tmp/wp1/$sha.golden.out" <<< "$red" && redpath=1 || redpath=0
 rm "$aux/ssh-args"; touch "$aux/scp-fail"; lost=$(w feat/x "$F"); lout=$(cat "tmp/wp1/$sha.out"); [ ! -f "$aux/ssh-args" ] && noss=1 || noss=0
 usage=$(w feat/x); nobr=$(w feat/none "$F"); quote=$(w feat/x "A'B")
 # WIN_HOST=wlt1 writes only under tmp/wlt1/ and puts zig on PATH first; WIN_THREADS adds --jobs; a bad WIN_THREADS is refused
@@ -157,6 +164,9 @@ grep -qF "reusing the cached result $cres" <<< "$hity" || fail "the same tree on
 [ $rednc = 1 ] || fail "a failed run was cached" "$red"
 has "$none" "wp1-test: the run did not report 'test: all passed' (tmp/wp1/$sha.out)" && has "$none" "rc=1" && [ "$(tail -1 <<< "$nout")" = "exit 0" ] && [ $nonenc = 1 ] || fail "a run without 'test: all passed' passed" "$none"
 has "$red" "rc=1" && [ "$(tail -1 <<< "$rout")" = "exit 1" ] || fail "a remote failure did not keep its code" "$red"
+[ $hitpart = 1 ] || fail "a cached part wrote no <sha>.<part>.out" "$hit"
+[ $keep = 1 ] || fail "a later part replaced an earlier part's record" "$(ls "$r/tmp/wp1")"
+[ $redpath = 1 ] || fail "a failed part did not name its full record" "$red"
 has "$lost" "rc=3" && [ "$(tail -2 <<< "$lout")" = "$(printf 'scp: lost\nexit 3')" ] && [ $noss = 1 ] || fail "a failed scp did not stop before ssh" "$lost"
 has "$usage" "usage: wp1-test.sh <branch> <part>" && has "$usage" "rc=2" || fail "one argument did not print the usage" "$usage"
 has "$nobr" "wp1-test: no branch feat/none" && has "$nobr" "rc=2" || fail "an unknown branch did not fail" "$nobr"

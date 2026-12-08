@@ -651,7 +651,10 @@ public struct Workspace {
     }
 
     /// The slot of the document for `uri`, or -1.
-    public i64 find(ref this, string uri) uses alloc, fs => slotOf(key(uri))
+    public i64 find(ref this, string uri) uses alloc, fs {
+        let k = key(uri)
+        return slotOf(k)
+    }
 
     i64 slotOf(string key) uses alloc => index.tryGet(at: folded(key)) ?? -1
 

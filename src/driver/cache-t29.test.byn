@@ -565,3 +565,12 @@ test "driver t29: t9CompileIn drops a directory the compiler left beside the pro
     deleteWorkDir(entry)
     deleteWorkDir(work)
 }
+
+test "driver t29: t9Key of a baseline and a native build differ even when the flags are the same (Q1322)" {
+    let cc = boundList(["/usr/bin/cc"])
+    let flags = ccFlags("safe", for: null, by: in cc)
+    let baseline = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }")
+    let native = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }", cpu: "native")
+    assert baseline != native
+    t29Same(t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "", cpu: "baseline"), as: t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: ""))
+}

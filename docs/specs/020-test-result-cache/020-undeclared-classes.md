@@ -271,3 +271,18 @@ golden 2/8: UNDECLARED 0. bayan part: UNDECLARED 38, all new, because the driver
 | tmp/walk-t29-no-such missing | 1 | declared, absence-keyed | src/driver/walk-t29.test.byn:36 |
 
 Failing blocks, separate from the verdicts: "pool: a block no worker reached" fails on Linux on dev as well (sh prints `Killed`, and the pool appends that stderr since dev 9d018f50b8); fixed on dev (fix/pool-unreached-linux, merge e38e4ce2f9). "new, out, emit and quality cases pass over tests/cases" passed its 60 s block timeout under load with a cold zig cache.
+
+golden 1/8, 4/8: UNDECLARED 0. golden 6/8 (run again after the 23:22Z chain restart, in the clone where the killed attempt had run): UNDECLARED 32, one class:
+
+| Path (golden part) | Lines | Verdict | Source and treatment |
+| --- | --- | --- | --- |
+| tmp/run, tmp/run-build, and under them the work and build dirs of 10 run cases (run_assert-plain, run_enums, run_errors-main-fails, run_generics-types, run_interface-default-method, run_lambda-capture-no-alloc, run_list-sort, run_overflow-fast, run_path-file-name, run_slice-inclusive-max) read | 32 | declared, absence-keyed (rows on tmp/run and tmp/run-build) | the killed 22:47Z attempt left these trees; each case clears its own dir when it starts (golden.byn:2289 `deleteWorkDir`), which lists the leftover. The same class as tmp/output, tmp/style-cache and tmp/scaffold (the golden.byn:1283 cleanup loop); no failed cases |
+
+Rerun of golden 6/8 at 75778d00e4 (the tmp/run rows, chain cJ, 2026-12-05 01:46–02:25Z, a fresh clone): UNDECLARED 0,
+`result golden shard 6/8: pass (the traced run)`.
+
+**Final state, T13a done (2026-12-05):** bayan part at 243f607e0f (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
+5/8, 7/8 and 8/8 at 74b6244b62 UNDECLARED 0, each with its pass line; golden 6/8 at 75778d00e4 UNDECLARED 0. The commits
+after 74b6244b62 touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
+Every chain ended rc=1, as every traced pass this spec ran did; the verdict is the `undeclared=` count and the
+pass line.

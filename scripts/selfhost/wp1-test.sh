@@ -22,6 +22,8 @@
 # start the tests. A file that fails its checksum or does not parse is deleted and counts as a miss (R17); one of another key is a miss. Only
 # a pass is cached (R9). A hit whose sha256(commit + part) is in the first 5% of the range (R16, Q1291 (b); scripts/test.sh applies the same
 # rule) is run anyway with no reuse on wp1: a rerun that does not pass prints `SOUNDNESS:` and the `bar` row, deletes the file and fails.
+# A test.sh part also copies that record to tmp/wp1/<sha>.<part>.out, so a later part on the same commit (which rewrites <sha>.out)
+# never loses an earlier part's failure (Q1322 on wlt1, 2026-12-06: a failed bayan part's output was overwritten by scripts, then golden).
 # Exits with the run's code, or 1 when the output lacks scripts/test.sh's `test: all passed` line.
 # WIN_HOST (default wp1) is the Windows host: the ssh/scp target, and tmp/<host>/ for the bundle, the record and the cache, so two hosts
 # run at once without sharing a file (preflight.sh reads tmp/wp1). On wlt1 the remote command first puts zig on PATH.
@@ -62,6 +64,8 @@ SHA=$(git rev-parse --verify -q "$BR^{commit}") || { echo "wp1-test: no branch $
 S=${SHA:0:8}; R=C:/home/code/extrode.com/bayan/tmp; OUT=tmp/$H/$SHA.out
 # a script: run keeps its own record, so it never replaces the test.sh record scripts/selfhost/preflight.sh reads
 [ -z "$RUN" ] || OUT=tmp/$H/$SHA.script.out
+# each test.sh part also keeps tmp/<host>/<sha>.<part>.out, which a later part on the same commit never replaces
+PART=$OUT; [ -n "$RUN" ] || PART=tmp/$H/$SHA.$FILT.out
 mkdir -p "tmp/$H/cache"
 TREE=$(git rev-parse "$SHA^{tree}"); CACHE=tmp/$H/cache/$TREE-$(printf '%s' "$KEY" | shasum | cut -c1-16).out
 sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
@@ -131,6 +135,7 @@ if [ $rc = 0 ] && [ $MODE != off ]; then
         samp=1; RM=off; echo "wp1-test: a cached pass of this tree, part and key (recorded $CDATE) is in the 5% sample (R16); running it with no reuse"
       else
         { echo "cached: $CACHE recorded $CDATE"; sed '1,5d;$d' "$CACHE"; } > "$OUT"
+        [ "$PART" = "$OUT" ] || cp "$OUT" "$PART"
         echo "wp1-test: tree $TREE with this part already passed under key ${CK:0:12}; reusing the cached result $CACHE (run for $(sed -n 's/^sha: //p' "$CACHE" | head -1), recorded $CDATE), the $H tests not started"
         tail -2 "$OUT"; exit 0
       fi
@@ -146,7 +151,9 @@ if [ $rc = 0 ] && [ $MODE != off ]; then
 fi
 [ $rc = 0 ] && { ssh "$H" "$CMD" >> "$OUT" 2>&1; rc=$?; }
 echo "exit $rc" >> "$OUT"
+[ "$PART" = "$OUT" ] || cp "$OUT" "$PART"
 tail -4 "$OUT"
+[ $rc = 0 ] || [ "$PART" = "$OUT" ] || echo "wp1-test: full record $PART"
 sound() { [ $samp = 1 ] || return 0; rm -f "$CACHE"
   echo "SOUNDNESS: $FILT: the cached pass of tree $TREE (recorded $CDATE) was rerun as the sample and did not pass (R16); its file is deleted"
   printf 'bar\t%s\t%s\n' "$FILT" "rerun as the wp1 offload cache's sample, it did not pass under the key of its cached pass"; }
