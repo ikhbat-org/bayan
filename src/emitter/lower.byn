@@ -701,6 +701,8 @@ bool sourceOperands(
         values[order[k]] = parts[k]
     }
     return true
+}
+
 /// The lowered place `e` with the operands that compute it (an index, a map key, a receiver that is no place) stored in
 /// temporaries first, so their effects happen before a later operand reads what they change; the place stays addressable.
 /// With `slots`, a map slot, which may insert and rehash, is computed first too, its address in a pointer temporary.
