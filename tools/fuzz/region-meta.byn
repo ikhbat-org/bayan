@@ -5,9 +5,9 @@
 // `--asan`, runs the accepted cases under ASan/UBSan and reduces the first report (see `runAsan`).
 //
 // Usage: bayan run tools/fuzz/region-meta.byn -- --seed <u64> --count <n> [--batch <n>] [--relation <name|all>]
-//            [--out <dir>] [--gen <path>]
+//            [--out <dir>] [--gen <path>] [--family <region|narrowing|generators>]
 //        bayan run tools/fuzz/region-meta.byn -- --asan --seed <u64> --count <n> [--batch <n>] [--out <dir>]
-//            [--gen <path>] [--reduce <0|1>]
+//            [--gen <path>] [--reduce <0|1>] [--family <region|narrowing|generators>]
 //
 // The compiler is $BAYAN_EXE (default `bayan`); the generator `--gen` (default tools/fuzz/region-gen.byn). Defaults:
 // --batch 100, --relation all, --out tmp/fuzz/meta. Batches go to <out>/batches; a diverging case is written again
@@ -33,6 +33,12 @@
 // same report kind; candidates in <out>/ddmin) and written, with canonical names, to <out>/reduced/main.byn.
 // Exit 0 with no report, 1 with one, 2 on a usage or tool failure. runtime/ needs no poisoning: `byn_arena_reset`
 // frees each chunk, so ASan sees a read into a reset arena as heap-use-after-free.
+//
+// --family (default region) is passed to region-gen.byn. `narrowing` and `generators` cases are printed lines, not a
+// typed model: their relations are `familyRelations` (`unprobed`, the case without its null probes, is exact), a case
+// is accepted when it has no error (their notes and warnings are style), and besides sanitizer reports their programs
+// report `@unsound <case> <site>` (a narrowed read saw null), `@mismatch <case> <item>` (a generator differs from its
+// copy or its eager twin) and any other `panic:` (bounds, `unreachable`) as kinds `unsound`, `mismatch` and `panic`.
 
 const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
 // Step 5 (`--tasks`): relations over region-gen's task functions; `all` includes them only with `--tasks`.
@@ -43,6 +49,13 @@ const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,
 // gives it; chanwrap still counts it as keeping an escape's error (`holdsFor`). No form gives BYN3006 (checked over
 // every form of a 2,000-case `all --tasks` run), so it is not here either.
 const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3220"
+
+/// The relations region-gen.byn applies to a family's cases (as its `familyRelations`).
+string familyRelations(string family) {
+    if family == "narrowing" { return "shuffle,block,dead,unprobed" }
+    if family == "generators" { return "shuffle,block,dead" }
+    return relationNames
+}
 
 /// One top-level declaration of a module: its first line, its case and its canonical function name.
 struct Mark {
@@ -258,6 +271,7 @@ struct Run {
     // class is reduced to.
     bool   tasks    = false
     string findings = ""
+    string family   = "region"
 }
 
 string readText(string path) uses fs, alloc fails IoError, Utf8Error {
@@ -273,6 +287,10 @@ List<string> genArgs(Run r, from i64 first, for i64 count, by i64 batch, to stri
         args.append(a)
     }
     if r.tasks { args.append("--tasks") }
+    if r.family != "region" {
+        args.append("--family")
+        args.append(r.family)
+    }
     return args
 }
 
@@ -323,7 +341,7 @@ i32 runAll(Run r) uses fs, process, console, alloc {
     let batches = Path.combine(r.outDir, "batches")
     if !generate(r, from: 0, for: r.count, by: r.batch, to: batches, as: r.relation) { return 2 }
     var names = List<string>()
-    for n in relationNames.parts(by: ",") {
+    for n in familyRelations(r.family).parts(by: ",") {
         if r.relation == "all" || r.relation == n { names.append(n) }
     }
     for n in taskRelationNames.parts(by: ",") {
@@ -522,8 +540,9 @@ struct Report {
     i64    exit = 0
 }
 
-/// The first sanitizer report of a run's stderr: `ERROR: AddressSanitizer: <kind>` gives `<kind>`, a UBSan
-/// `runtime error: <a> <b> ...` gives `ubsan:<a>-<b>`.
+/// The first report of a run's stderr: `ERROR: AddressSanitizer: <kind>` gives `<kind>`, a UBSan
+/// `runtime error: <a> <b> ...` gives `ubsan:<a>-<b>`; a family program's `@unsound` and `@mismatch` rows give
+/// `unsound` and `mismatch`, and any other `panic:` row gives `panic`.
 Report findReport(string text) uses alloc {
     var index: i64 = -1
     for row in text.parts(by: "\n") {
@@ -531,6 +550,9 @@ Report findReport(string text) uses alloc {
             index = i64.parse(row[6..]) catch { continue }
             continue
         }
+        if row.startsWith("@unsound ") { return Report { kind: "unsound", index: index } }
+        if row.startsWith("@mismatch ") { return Report { kind: "mismatch", index: index } }
+        if row.startsWith("panic: ") { return Report { kind: "panic", index: index } }
         let a = row.position("ERROR: AddressSanitizer: ") ?? -1
         if a >= 0 {
             let rest = row[a + 25..]
@@ -677,6 +699,10 @@ bool reproduces(Run r, for i64 index, as string kind, by string drop) uses fs, p
 i64 reduceCase(Run r, for i64 index, as string kind) uses fs, process, console, alloc {
     var uargs = List<string>()
     for a in ["run", r.gen, "--", "--seed", $"{r.seed}", "--first", $"{index}", "--units"] { uargs.append(a) }
+    if r.family != "region" {
+        uargs.append("--family")
+        uargs.append(r.family)
+    }
     let listed = runGen(r, by: uargs.span) ?? ""
     if !reproduces(r, for: index, as: kind, by: "") {
         print($"region-meta: case {index} does not give {kind} alone", to: .stderr)
@@ -721,8 +747,13 @@ i32 runAsan(Run r) uses fs, process, console, alloc {
         }
         let marks = parseMarks(mapText)
         var ok = true
-        let diags = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
+        let all = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
         if !ok { return 2 }
+        // A family case is accepted when it has no error; a region case when it has no diagnostic.
+        var diags = List<Diag>()
+        for d in all {
+            if r.family == "region" || d.error { diags.append(d) }
+        }
         for index in caseList(marks.span) {
             if normalize(marks.span, by: diags.span, for: index) == "" { accepted.append(index) }
         }
@@ -791,8 +822,10 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
         if a == "-h" || a == "--help" {
             print("usage: region-meta --seed <u64> --count <n> [--batch <n>] [--relation <name|all>] [--out <dir>] [--gen <path>]")
             print("       region-meta --asan --seed <u64> --count <n> [--batch <n>] [--out <dir>] [--gen <path>] [--reduce <0|1>]")
-            print("       [--tasks [--findings <dir>]] adds task functions, their relations and divergence reduction")
-            print($"relations: {relationNames}; with --tasks also {taskRelationNames}; compiler: $BAYAN_EXE (default bayan)")
+            print("       either with [--family <region|narrowing|generators>] (default region)")
+            print("       [--tasks [--findings <dir>]] (region only) adds task functions, their relations and divergence reduction")
+            print($"relations: region {relationNames}, with --tasks also {taskRelationNames}; narrowing {familyRelations("narrowing")}; generators {familyRelations("generators")}")
+            print("compiler: $BAYAN_EXE (default bayan)")
             return 0
         }
         if a == "--asan" || a == "--tasks" {
@@ -801,7 +834,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
             continue
         }
         if a != "--seed" && a != "--count" && a != "--batch" && a != "--relation" && a != "--out" && a != "--gen" && a != "--reduce"
-            && a != "--findings" {
+            && a != "--findings" && a != "--family" {
             print($"region-meta: unknown option {a}", to: .stderr)
             return 2
         }
@@ -831,18 +864,13 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
                 return 2
             }
         } else if a == "--relation" {
-            var known = v == "all"
-            for n in relationNames.parts(by: ",") {
-                if n == v { known = true }
-            }
-            for n in taskRelationNames.parts(by: ",") {
-                if n == v { known = true }
-            }
-            if !known {
-                print($"region-meta: unknown relation {v} (one of {relationNames}, {taskRelationNames}, or all)", to: .stderr)
+            r.relation = v
+        } else if a == "--family" {
+            if v != "region" && v != "narrowing" && v != "generators" {
+                print($"region-meta: unknown family {v} (region, narrowing or generators)", to: .stderr)
                 return 2
             }
-            r.relation = v
+            r.family = v
         } else if a == "--out" {
             r.outDir = v
         } else if a == "--findings" {
@@ -851,6 +879,25 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
             r.gen = v
         }
         i += 2
+    }
+    // Checked after the loop: the relations depend on `--family`, which may come later.
+    var known = r.relation == "all"
+    for n in familyRelations(r.family).parts(by: ",") {
+        if n == r.relation { known = true }
+    }
+    let taskNames = r.family == "region" ? $", {taskRelationNames}" : ""
+    if r.family == "region" {
+        for n in taskRelationNames.parts(by: ",") {
+            if n == r.relation { known = true }
+        }
+    }
+    if !known {
+        print($"region-meta: unknown relation {r.relation} (one of {familyRelations(r.family)}{taskNames}, or all)", to: .stderr)
+        return 2
+    }
+    if r.tasks && r.family != "region" {
+        print("region-meta: --tasks applies to the region family only", to: .stderr)
+        return 2
     }
     if r.asan {
         if r.outDir == "tmp/fuzz/meta" { r.outDir = "tmp/fuzz/asan" }
@@ -896,6 +943,24 @@ test "find a sanitizer report and its case" {
     assert ub.kind == "ubsan:signed-integer" && ub.index == 2
     let none = findReport("@case 4\n7\n")
     assert none.kind == "" && none.index == 4
+}
+
+test "find a family report and its case" {
+    let unsound = findReport("@case 5\n@unsound 5 3\npanic: unsound\n  at main.byn:90\n")
+    assert unsound.kind == "unsound" && unsound.index == 5
+    let mismatch = findReport("@case 6\n@case 9\n@mismatch 9 2\npanic: mismatch\n")
+    assert mismatch.kind == "mismatch" && mismatch.index == 9
+    let panicked = findReport("@case 1\npanic: index out of range\n  at main.byn:12\n")
+    assert panicked.kind == "panic" && panicked.index == 1
+}
+
+test "family relations" {
+    assert familyRelations("region") == relationNames
+    assert familyRelations("narrowing") == "shuffle,block,dead,unprobed"
+    assert familyRelations("generators") == "shuffle,block,dead"
+    // `unprobed` is exact: probes may not change a case's diagnostics.
+    assert holdsFor("unprobed", by: "main:BYN2202", from: "main:BYN2202")
+    assert !holdsFor("unprobed", by: "", from: "main:BYN2202")
 }
 
 bool holdsAll(ReadOnlySpan<string> items, for string wanted) {
