@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1070
+cases	diag	1073
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	447
+cases	run	448
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14453,6 +14453,9 @@ file	e9497a953f60d9d1dac3c0f529429e067dc8bf3d	tests/cases/diag/generator-fail.di
 file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-clause.diag
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
 file	e49d028adb9d0aeb2a96fc7f9dcfd6ac76e6d582	tests/cases/diag/generator-generic.diag
+file	137bf15ae74c42c58e76ee30ffef38f0cc3112e8	tests/cases/diag/generator-indexable-field.diag
+file	3e9c9c239ce3067497f4df09613ab297f2332e25	tests/cases/diag/generator-indexable-rvalue.diag
+file	30e3c02557445b8517aa38182b93afad19b47d5b	tests/cases/diag/generator-indexable-unique.diag
 file	624d32a57e81122ee32cb4e72294d0d28a41b3fe	tests/cases/diag/generator-interpolated-item.diag
 file	8ebae9379b46f6223f302ef1a04bd9ca40af8658	tests/cases/diag/generator-local-annotation.diag
 file	d4c694a1cca83e3ff6eb9b5783c2f5f36dcc31a0	tests/cases/diag/generator-method.diag
@@ -27340,7 +27343,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	5b93f8ffec707b6d33f01e2144c39011fd5fbc19	tests/cases/emit/run-c.sha256
+file	d67fa551ba07abfe410ddd7ec604d01232a1dc68	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -48943,6 +48946,7 @@ file	59b4ed174bde362a337b1e98e4bc8170cd3dfd89	tests/cases/run/generator-early-re
 file	0c01c190240ec94e5a7840e1c62810d266f0a715	tests/cases/run/generator-empty.stdout
 file	89c954185b48849fc588acbfcd85baebd59c382b	tests/cases/run/generator-evens.stdout
 file	7ed6ff82de6bcc2a78243fc9c54d3ef5ac14da69	tests/cases/run/generator-generic.stdout
+file	ecf4fe30ffdc36b024ed2b22173266a287987d68	tests/cases/run/generator-indexable-rvalue.stdout
 file	f9d85ed42e76656711322a5252d88cad0f178295	tests/cases/run/generator-lambda-inside.stdout
 file	7decad18676bddf99c32d567a38e897e0f250427	tests/cases/run/generator-nested-loops.stdout
 file	db933b448398e13f2bde912b5b7b00c6f8e5a66d	tests/cases/run/generator-over-generator.stdout

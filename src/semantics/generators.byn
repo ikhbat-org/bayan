@@ -448,6 +448,23 @@ bool heldDrops(ref Ctx c, for Type t) uses alloc {
     return generatorDrops(ref c, for: t, by: ref seen)
 }
 
+/// The emitter's `isLvalueShape`: a place the lowering steps in place; anything else it spills to a temp.
+bool heldInPlace(Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .local or .thisRef or .index or .staticArray:
+            return true
+        case .builtinCall:
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+        case .field:
+            return heldInPlace(c, for: c.bFields[i].receiver)
+        case .tupleElement:
+            return heldInPlace(c, for: c.bTupleElements[i].receiver)
+        default:
+            return false
+    }
+}
+
 bool heldBorrows(ref Ctx c, for Type t) uses alloc {
     var seen = List<Type>()
     return mayBorrow(ref c, for: t, by: ref seen)
@@ -571,7 +588,12 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
         let i = boundIndex(n)
         let iterable = c.bFors[i].iterable
         let t = exprType(in c, for: iterable)
-        continue if t < 0 || isError(t) || c.bFors[i].userIteration is not null
+        continue if t < 0 || isError(t)
+        // An enumerator rvalue is the binder's `enumerator_N` local and an lvalue its own local, both checked above; an
+        // indexable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value.
+        if (c.bFors[i].userIteration is { } u) {
+            continue if u.kind == .enumerator || heldInPlace(c, for: iterable)
+        }
         let span = nodeSpan(in c, for: iterable)
         let loop = c.bFors[i].span
         if heldDrops(ref c, for: t) {
