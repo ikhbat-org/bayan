@@ -87,5 +87,15 @@ Tick each task in `030-tasks.md` as it lands.
 
 - 2026-12-08 brief written; waiting for the session to start.
 - 2026-12-08 ccc started (Linux cloud session); reading sources, building stage1.
+- Baseline (stage1 at the brief's commit, Linux): `parse/` 932 passed, 3 failed before any change
+  (`parse/SelfhostParserTests/StatementSpansMatchTheCSharpParser`, `-2`, `-3`); not mine, left alone.
+- **T2 done** (afa23dd48, adba6e079, 86ef9492c). `yield e` is a simple statement (`YieldStmt`, postfix `if`/`unless`
+  allowed); bare `yield` is BYN1087 (help names `Fiber.yieldNow()`); semantics reports BYN2022 for `yield` until T3.
+  Cases `parse/generator-yield`, `diag/generator-bare-yield`. Ran: `parse/` 933 passed + the 3 baseline failures;
+  `src/parser` test blocks 68 passed. Break test: parse arm removed → `parse/generator-yield` fails (`Yield i` vs
+  `Expr <error>`); restored. Outside the parser I touched `src/driver/features.byn` (one `YieldStmt` arm, exhaustive
+  switch) and `src/driver/goldenprograms.byn` (BYN1087 joins the post-C# codes `CodesMatchDiagnosticCodes` skips),
+  `src/driver/diagdocs.byn` (generated). Codes: BYN1087 (1086 is 027's, 1088 is plan); semantics will use BYN2837+
+  (2834–2836 are plan), effects BYN6016+ (6014 plan, 6015 expected for 027).
 
 ## Questions
