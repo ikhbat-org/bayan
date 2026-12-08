@@ -166318,11 +166318,11 @@ bynt_list_semantics__StdSource byn_semantics__stdShippedSources(void) {
 #line 7 "semantics/stdsource.byn"
     (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("encoding/base64.test.byn", 24), BYN_STR("// Tests of std.encoding. Expected encodings for non-RFC vectors are recorded from a run of\012// `python3 -c 'import base64,sys; print(base64.b64encode(...).decode())'`, not written by hand.\012\012/// `ok`, or the error `Base64.decode(text)` fails with.\012string errorOf(string text) uses alloc {\012    let _ = Base64.decode(text) catch switch {\012        .badDigit(let at) => return $\042badDigit @{at}\042,\012        .overflow         => return \042overflow\042,\012    }\012    return \042ok\042\012}\012\012@cases(\012    (\042\042, \042\042),\012    (\042f\042, \042Zg==\042),\012    (\042fo\042, \042Zm8=\042),\012    (\042foo\042, \042Zm9v\042),\012    (\042foob\042, \042Zm9vYg==\042),\012    (\042fooba\042, \042Zm9vYmE=\042),\012    (\042foobar\042, \042Zm9vYmFy\042),\012)\012test \042RFC 4648 \302\24710 vectors encode and decode\042 (string input, string expected) {\012    assert Base64.encode(input.bytes) == expected\012    let decoded = try Base64.decode(expected)\012    assert (try Utf8.decode(decoded.span)) == input\012}\012\012test \042all 256 byte values round-trip and match recorded b64encode output\042 {\012    var all = List<u8>()\012    for i in 0..256 {\012        all.append(u8(i))\012        var single = List<u8>()\012        single.append(u8(i))\012        let back = try Base64.decode(Base64.encode(single.span))\012        assert back.length == 1 && back[0] == u8(i)\012    }\012    let expected = \042AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==\042\012    let encoded = Base64.encode(all.span)\012    assert encoded == expected\012    let decoded = try Base64.decode(encoded)\012    assert Hex.encode(decoded.span) == Hex.encode(all.span)\012}\012\012@cases(\012    (\04200\042, \042AA==\042),\012    (\0420000\042, \042AAA=\042),\012    (\042000000\042, \042AAAA\042),\012    (\042fbefbe\042, \042++++\042),\012    (\042ffffff\042, \042////\042),\012    (\042fbffbf\042, \042+/+/\042),\012)\012test \042non-RFC byte vectors encode and decode\042 (string hex, string expected) {\012    let raw = try Hex.decode(hex)\012    assert Base64.encode(raw.span) == expected\012    let decoded = try Base64.decode(expected)\012    assert Hex.encode(decoded.span) == hex\012}\012\012@cases(\012    (\042Zg=\042, \042badDigit @3\042),\012    (\042Z\042, \042badDigit @1\042),\012    (\042Zg\042, \042badDigit @2\042),\012    (\042Zm8\042, \042badDigit @3\042),\012    (\042Zm9!\042, \042badDigit @3\042),\012    (\042!m9v\042, \042badDigit @0\042),\012    (\042Z!9v\042, \042badDigit @1\042),\012    (\042Zm!v\042, \042badDigit @2\042),\012    (\042Zg==Zg==\042, \042badDigit @2\042),\012    (\042Zm8=Zg==\042, \042badDigit @3\042),\012    (\042=g==\042, \042badDigit @0\042),\012    (\042Z===\042, \042badDigit @1\042),\012    (\042Zg=A\042, \042badDigit @3\042),\012    (\042Zh==\042, \042badDigit @1\042),\012    (\042Zm9=\042, \042badDigit @2\042),\012    (\042Zm9v\134n\042, \042badDigit @4\042),\012    (\042 Zm9v\042, \042badDigit @0\042),\012    (\042Zm 9v\042, \042badDigit @2\042),\012)\012test \042decode refuses broken text with the bad byte offset\042 (string input, string expected) {\012    assert errorOf(input) == expected\012}\012", 2809)}));
 #line 8 "semantics/stdsource.byn"
-    (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("fs/fs.test.byn", 14), BYN_STR("// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build in tmp/ below the working\012// directory. Ported from StdFsTests; the expected values are the literals of that class.\012\012/// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).\012void fresh(string dir) uses fs, alloc, process {\012    let args: string[2] = [\042-rf\042, dir]\012    let _ = Io.run(\042rm\042, args.span) catch {\012        Io.createDirectory(dir) catch {}\012        return\012    }\012    Io.createDirectory(dir) catch {}\012}\012\012/// What `Fs.copy(path, to: dest)` did, as the name of its failure, `ok` when it succeeded.\012string copied(string path, to string dest) uses fs {\012    Fs.copy(path, to: dest) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        .isDirectory => return \042isDirectory\042,\012        _ => return \042fail\042,\012    }\012    return \042ok\042\012}\012\012/// What `Fs.setModified(path, to: nanos)` did, as the name of its failure, `ok` when it succeeded.\012string stamped(string path, to i64 nanos) uses fs {\012    Fs.setModified(path, to: Time.fromNanos(nanos)) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        _ => return \042fail\042,\012    }\012    return \042ok\042\012}\012\012/// The write time of `path` in nanoseconds, -1 when it cannot be read.\012i64 modifiedNanos(string path) uses fs {\012    let t = Fs.modified(path) catch { return -1 }\012    return t.nanos\012}\012\012/// What `Fs.realPath(path)` gave: the path, or the name of its failure.\012string resolved(string path) uses fs, alloc {\012    let r = Fs.realPath(path) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        _ => return \042fail\042,\012    }\012    return r\012}\012\012/// `name` under `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it is set, absolute and not empty (the 020 recorder's scratch, so the links the tests make poison no\012/// directory of the checkout, spec 020 T13a), else under tmp/.\012string scratch(string name) uses alloc, env {\012    return scratchOf(Env.get(\042BAYAN_SCRATCH_DIR\042), for: name)\012}\012\012/// `scratch` for the value `value` of `$BAYAN_SCRATCH_DIR`.\012string scratchOf(string\077 value, for string name) uses alloc {\012    let dir = value \077\077 \042\042\012    return dir == \042\042 || !Path.isRooted(dir) \077 $\042tmp/{name}\042 : Path.combine(Path.combine(dir, \042bayan-scratch\042), name)\012}\012\012test \042scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp\042 {\012    assert(scratchOf(null, for: \042x\042) == \042tmp/x\042)\012    assert(scratchOf(\042\042, for: \042x\042) == \042tmp/x\042)\012    assert(scratchOf(\042rel/dir\042, for: \042x\042) == \042tmp/x\042)\012    assert(scratchOf(\042/home/u\042, for: \042x\042) == Path.combine(Path.combine(\042/home/u\042, \042bayan-scratch\042), \042x\042))\012}\012\012/// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).\012bool link(string link, to string target) uses fs, alloc, process {\012    return false if Target.os == \042windows\042\012    let args: string[3] = [\042-s\042, target, link]\012    let _ = Io.run(\042ln\042, args.span) catch { return false }\012    return true\012}\012\012test \042copy-onto-itself-fails-invalid-input\042 {\012    let work = scratch(\042fs-copy-self\042)\012    fresh(work)\012    Io.createDirectory($\042{work}/dir\042) catch { assert false }\012    let file = $\042{work}/dir/f.txt\042\012    Io.writeFile(file, \042kept\042.bytes) catch { assert false }\012    // The same file by another spelling is found by file identity.\012    assert copied(file, to: $\042{work}/dir/../dir/f.txt\042) == \042invalidInput\042\012    // No `ln` (Windows): the symlink rows have nothing to test.\012    if link($\042{work}/link.txt\042, to: \042dir/f.txt\042) {\012        assert copied($\042{work}/link.txt\042, to: file) == \042invalidInput\042\012        assert copied(file, to: $\042{work}/link.txt\042) == \042invalidInput\042\012    }\012    let text = Io.readText(file) catch { return }\012    assert text == \042kept\042\012}\012\012test \042copy-has-a-new-write-time\042 {\012    let work = \042tmp/fs-copy-time\042\012    fresh(work)\012    let file = \042tmp/fs-copy-time/old.txt\042\012    Io.writeFile(file, \042old\042.bytes) catch { assert false }\012    // 2001-01-01T00:00:00Z\012    let old: i64 = 978307200000000000\012    assert stamped(file, to: old) == \042ok\042\012    assert copied(file, to: \042tmp/fs-copy-time/copy.txt\042) == \042ok\042\012    let source = Fs.modified(file) catch { return }\012    assert source.nanos == old\012    let copy = Fs.modified(\042tmp/fs-copy-time/copy.txt\042) catch { return }\012    let age = Time.now().nanos - copy.nanos\012    // Written within a minute of now.\012    assert age > -60000000000\012    assert age < 60000000000\012}\012\012test \042write-times-match-dotnet\042 {\012    let work = \042tmp/fs-times\042\012    fresh(work)\012    let file = \042tmp/fs-times/file.txt\042\012    Io.writeFile(file, \042x\042.bytes) catch { assert false }\012    // 2001-01-01T00:00:00.1234567Z\012    let nanos: i64 = 978307200123456700\012    assert stamped(file, to: nanos) == \042ok\042\012    // To the second at least.\012    assert modifiedNanos(file) / 1000000000 == 978307200\012    // A missing path fails both, as File.SetLastWriteTimeUtc does.\012    assert stamped(\042tmp/fs-times/missing\042, to: nanos) == \042notFound\042\012    assert modifiedNanos(\042tmp/fs-times/missing\042) == -1\012}\012\012test \042file-size-is-the-byte-count\042 {\012    let work = \042tmp/fs-size\042\012    fresh(work)\012    let file = \042tmp/fs-size/file.txt\042\012    Io.writeFile(file, \042seven b\042.bytes) catch { assert false }\012    let size = Fs.fileSize(file) catch switch {\012        _ => -1,\012    }\012    assert size == 7\012    // A missing path is notFound.\012    let missing = Fs.fileSize(\042tmp/fs-size/missing\042) catch switch {\012        .notFound => -2,\012        _ => -1,\012    }\012    assert missing == -2\012}\012\012test \042real-path-matches-dotnet\042 {\012    let work = scratch(\042fs-real\042)\012    fresh(work)\012    Io.writeFile($\042{work}/real.txt\042, \042x\042.bytes) catch { assert false }\012    // No `ln` (Windows): nothing to resolve.\012    if !link($\042{work}/l2\042, to: \042real.txt\042) { return }\012    assert link($\042{work}/l1\042, to: \042l2\042)\012    assert link($\042{work}/loop\042, to: \042loop\042)\012    // A chain of links resolves to the file it ends at.\012    assert resolved($\042{work}/l1\042) == Path.fullPath($\042{work}/real.txt\042)\012    // A missing path is notFound; a link cycle fails.\012    assert resolved($\042{work}/missing\042) == \042notFound\042\012    assert resolved($\042{work}/loop\042) == \042fail\042\012}\012", 6159)}));
+    (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("fs/fs.test.byn", 14), BYN_STR("// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.\012// Ported from StdFsTests; the expected values are the literals of that class.\012\012/// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).\012void fresh(string dir) uses fs, alloc, process {\012    let args: string[2] = [\042-rf\042, dir]\012    let _ = Io.run(\042rm\042, args.span) catch {\012        Io.createDirectory(dir) catch {}\012        return\012    }\012    Io.createDirectory(dir) catch {}\012}\012\012/// What `Fs.copy(path, to: dest)` did, as the name of its failure, `ok` when it succeeded.\012string copied(string path, to string dest) uses fs {\012    Fs.copy(path, to: dest) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        .isDirectory => return \042isDirectory\042,\012        _ => return \042fail\042,\012    }\012    return \042ok\042\012}\012\012/// What `Fs.setModified(path, to: nanos)` did, as the name of its failure, `ok` when it succeeded.\012string stamped(string path, to i64 nanos) uses fs {\012    Fs.setModified(path, to: Time.fromNanos(nanos)) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        _ => return \042fail\042,\012    }\012    return \042ok\042\012}\012\012/// The write time of `path` in nanoseconds, -1 when it cannot be read.\012i64 modifiedNanos(string path) uses fs {\012    let t = Fs.modified(path) catch { return -1 }\012    return t.nanos\012}\012\012/// What `Fs.realPath(path)` gave: the path, or the name of its failure.\012string resolved(string path) uses fs, alloc {\012    let r = Fs.realPath(path) catch switch {\012        .notFound => return \042notFound\042,\012        .invalidInput => return \042invalidInput\042,\012        _ => return \042fail\042,\012    }\012    return r\012}\012\012/// `name` under `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it is set, absolute and not empty (the 020 recorder's scratch, so the links the tests make poison no\012/// directory of the checkout, spec 020 T13a), else under the block's `Test.tempDir()`.\012string scratch(string name) uses alloc, env, fs {\012    return scratchOf(Env.get(\042BAYAN_SCRATCH_DIR\042), for: name, at: Test.tempDir())\012}\012\012/// `scratch` for the value `value` of `$BAYAN_SCRATCH_DIR` and the temp dir `temp`.\012string scratchOf(string\077 value, for string name, at string temp) uses alloc {\012    let dir = value \077\077 \042\042\012    return dir == \042\042 || !Path.isRooted(dir) \077 Path.combine(temp, name) : Path.combine(Path.combine(dir, \042bayan-scratch\042), name)\012}\012\012test \042scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp\042 {\012    let temp = Test.tempDir()\012    assert(scratchOf(null, for: \042x\042, at: temp) == Path.combine(temp, \042x\042))\012    assert(scratchOf(\042\042, for: \042x\042, at: temp) == Path.combine(temp, \042x\042))\012    assert(scratchOf(\042rel/dir\042, for: \042x\042, at: temp) == Path.combine(temp, \042x\042))\012    assert(scratchOf(\042/home/u\042, for: \042x\042, at: temp) == Path.combine(Path.combine(\042/home/u\042, \042bayan-scratch\042), \042x\042))\012}\012\012/// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).\012bool link(string link, to string target) uses fs, alloc, process {\012    return false if Target.os == \042windows\042\012    let args: string[3] = [\042-s\042, target, link]\012    let _ = Io.run(\042ln\042, args.span) catch { return false }\012    return true\012}\012\012test \042copy-onto-itself-fails-invalid-input\042 {\012    let work = scratch(\042fs-copy-self\042)\012    fresh(work)\012    Io.createDirectory($\042{work}/dir\042) catch { assert false }\012    let file = $\042{work}/dir/f.txt\042\012    Io.writeFile(file, \042kept\042.bytes) catch { assert false }\012    // The same file by another spelling is found by file identity.\012    assert copied(file, to: $\042{work}/dir/../dir/f.txt\042) == \042invalidInput\042\012    // No `ln` (Windows): the symlink rows have nothing to test.\012    if link($\042{work}/link.txt\042, to: \042dir/f.txt\042) {\012        assert copied($\042{work}/link.txt\042, to: file) == \042invalidInput\042\012        assert copied(file, to: $\042{work}/link.txt\042) == \042invalidInput\042\012    }\012    let text = Io.readText(file) catch { return }\012    assert text == \042kept\042\012}\012\012test \042copy-has-a-new-write-time\042 {\012    let work = Test.tempDir()\012    let file = $\042{work}/old.txt\042\012    Io.writeFile(file, \042old\042.bytes) catch { assert false }\012    // 2001-01-01T00:00:00Z\012    let old: i64 = 978307200000000000\012    assert stamped(file, to: old) == \042ok\042\012    assert copied(file, to: $\042{work}/copy.txt\042) == \042ok\042\012    let source = Fs.modified(file) catch { return }\012    assert source.nanos == old\012    let copy = Fs.modified($\042{work}/copy.txt\042) catch { return }\012    let age = Time.now().nanos - copy.nanos\012    // Written within a minute of now.\012    assert age > -60000000000\012    assert age < 60000000000\012}\012\012test \042write-times-match-dotnet\042 {\012    let work = Test.tempDir()\012    let file = $\042{work}/file.txt\042\012    Io.writeFile(file, \042x\042.bytes) catch { assert false }\012    // 2001-01-01T00:00:00.1234567Z\012    let nanos: i64 = 978307200123456700\012    assert stamped(file, to: nanos) == \042ok\042\012    // To the second at least.\012    assert modifiedNanos(file) / 1000000000 == 978307200\012    // A missing path fails both, as File.SetLastWriteTimeUtc does.\012    assert stamped($\042{work}/missing\042, to: nanos) == \042notFound\042\012    assert modifiedNanos($\042{work}/missing\042) == -1\012}\012\012test \042file-size-is-the-byte-count\042 {\012    let work = Test.tempDir()\012    let file = $\042{work}/file.txt\042\012    Io.writeFile(file, \042seven b\042.bytes) catch { assert false }\012    let size = Fs.fileSize(file) catch switch {\012        _ => -1,\012    }\012    assert size == 7\012    // A missing path is notFound.\012    let missing = Fs.fileSize($\042{work}/missing\042) catch switch {\012        .notFound => -2,\012        _ => -1,\012    }\012    assert missing == -2\012}\012\012test \042real-path-matches-dotnet\042 {\012    let work = scratch(\042fs-real\042)\012    fresh(work)\012    Io.writeFile($\042{work}/real.txt\042, \042x\042.bytes) catch { assert false }\012    // No `ln` (Windows): nothing to resolve.\012    if !link($\042{work}/l2\042, to: \042real.txt\042) { return }\012    assert link($\042{work}/l1\042, to: \042l2\042)\012    assert link($\042{work}/loop\042, to: \042loop\042)\012    // A chain of links resolves to the file it ends at.\012    assert resolved($\042{work}/l1\042) == Path.fullPath($\042{work}/real.txt\042)\012    // A missing path is notFound; a link cycle fails.\012    assert resolved($\042{work}/missing\042) == \042notFound\042\012    assert resolved($\042{work}/loop\042) == \042fail\042\012}\012", 6272)}));
 #line 9 "semantics/stdsource.byn"
     (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("fs/glob.byn", 11), BYN_STR("// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.\012\012import std.path\012\012/// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).\012const maxDepth: i64 = 64\012\012/// The files whose path matches `pattern` (`**`, `*`, `\077`, `[\342\200\246]`, `{a,b}` as `Glob.matches` reads them), sorted by byte\012/// order, written with `/` separators and starting as `pattern` does. Directories are walked but not listed; a base\012/// directory that is missing or unreadable gives an empty list, and a directory below it that cannot be read is\012/// skipped. Directory links are followed, except one back to a directory being walked (an ancestor). Names starting with `.` are listed and dot-directories\012/// are entered, as any other name (the Go and Rust rule); a caller that wants them hidden filters the result. A\012/// pattern with `**` or `{` is walked 64 directory levels below its base directory; matches deeper than that are not\012/// returned.\012public List<string> glob(string pattern) uses fs, alloc {\012    var found = List<string>()\012    collect(pattern, to: ref found)\012    var j = 0\012    while j < found.length {\012        var k = j\012        while k > 0 && found[k] < found[k - 1] {\012            let t = found[k]\012            found[k] = found[k - 1]\012            found[k - 1] = t\012            k -= 1\012        }\012        j += 1\012    }\012    var kept = List<string>()\012    for f in found {\012        if kept.length == 0 || kept[kept.length - 1] != f {\012            kept.append(f)\012        }\012    }\012    return kept\012}\012\012/// Adds the files `pattern` names to `found`, sorted or not, a file more than once when two alternatives name it. A `{a,b}`\012/// group before the first `*`, `\077` or `[` is replaced by each option in turn and each result collected on its own, so\012/// every alternative is walked from its own base directory (`{/x/a,b}/*.byn` lists `/x/a` and `b`).\012void collect(string pattern, to ref List<string> found) uses fs, alloc {\012    var open: i64 = -1\012    var i = 0\012    while i < pattern.length && open < 0 {\012        let b = pattern.bytes[i]\012        if b == '*' || b == '\077' || b == '[' {\012            break\012        }\012        if b == '{' {\012            open = i\012        }\012        i += 1\012    }\012    var close: i64 = -1\012    var starts = List<i64>()\012    if open >= 0 {\012        var depth = 0\012        var k = open\012        starts.append(open)\012        while k < pattern.length && close < 0 {\012            let b = pattern.bytes[k]\012            if b == '{' {\012                depth += 1\012            } else if b == '}' {\012                depth -= 1\012                if depth == 0 {\012                    close = k\012                }\012            } else if b == ',' && depth == 1 {\012                starts.append(k)\012            }\012            k += 1\012        }\012    }\012    if close >= 0 {\012        starts.append(close)\012        let head = pattern[0..open]\012        let tail = pattern[close + 1..pattern.length]\012        for k in 0..(starts.length - 1) {\012            collect($\042{head}{pattern[starts[k] + 1..starts[k + 1]]}{tail}\042, to: ref found)\012        }\012        return\012    }\012    let depth = depthOf(pattern)\012    var seen: Map<string, bool> = []\012    walk(pattern, from: baseOf(pattern), until: depth, through: ref seen, to: ref found)\012}\012\012/// The directory levels a walk for `pattern` descends below its base: `maxDepth` with `**` or `{`, else one more than the\012/// `/` after the base.\012i64 depthOf(string pattern) {\012    if pattern.contains(\042**\042) || pattern.contains(\042{\042) { return maxDepth }\012    return count(pattern[baseOf(pattern).length..], for: \042/\042) + 1\012}\012\012/// The directory a walk for `pattern` starts in: its leading segments with no `*`, `\077`, `[` or `{`, through the `/` that\012/// ends them (`a/`, `a//`, `/`, `C:/`), so an entry under it is the base and a name and starts as `pattern` does.\012string baseOf(string pattern) {\012    var i = 0\012    var slash = -1\012    while i < pattern.length {\012        let b = pattern.bytes[i]\012        if b == '*' || b == '\077' || b == '[' || b == '{' {\012            break\012        }\012        if b == '/' {\012            slash = i\012        }\012        i += 1\012    }\012    if slash < 0 {\012        return \042\042\012    }\012    return pattern[0..slash + 1]\012}\012\012/// The number of times `part` occurs in `text`.\012i64 count(string text, for string part) {\012    var n = 0\012    for _ in text.parts(by: part) {\012        n += 1\012    }\012    return n - 1\012}\012\012/// Adds every file under `dir` (to `depth` levels) whose path matches `pattern`. Directory links are followed; a directory whose\012/// real path is in `seen` (the directories being walked, from the base down to `dir`) is an ancestor and is not entered, so a\012/// link back up the tree (`a/loop -> ..`) ends the walk. A directory reached through two different links is walked under each.\012void walk(\012    string pattern,\012    from string dir,\012    until i64 depth,\012    through ref Map<string,\012    bool> seen,\012    to ref List<string> found\012) uses fs, alloc {\012    let real = Fs.realPath(dir.isEmpty \077 \042.\042 : dir) catch { return }\012    return if seen.contains(real)\012    seen[real] = true\012    let names = Io.listDir(dir.isEmpty \077 \042.\042 : dir) catch { return }\012    for name in names {\012        let entry = dir.isEmpty \077 $\042{name}\042 : (dir.endsWith(\042/\042) \077 $\042{dir}{name}\042 : $\042{dir}/{name}\042)\012        if Fs.fileExists(entry) {\012            if Glob.matches(pattern, for: entry) {\012                found.append(entry)\012            }\012        } else if depth > 1 {\012            walk(pattern, from: entry, until: depth - 1, through: ref seen, to: ref found)\012        }\012    }\012    let _ = seen.remove(real)\012}\012", 5532)}));
 #line 10 "semantics/stdsource.byn"
-    (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("fs/glob.test.byn", 16), BYN_STR("// Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.\012\012import std.path\012\012/// Writes `rel` (and its parent directories) under `root`, empty.\012void touch(string root, at string rel) uses fs, alloc {\012    var dir = $\042{root}\042\012    for part in rel.parts(by: \042/\042) {\012        let at = Path.combine(dir, part)\012        if part.contains(\042.\042) {\012            Io.writeFile(at, \042\042.bytes) catch { assert false }\012        } else {\012            Io.createDirectory(at) catch { assert false }\012        }\012        dir = at\012    }\012}\012\012/// `found` as one line, entries separated by a space.\012string joined(List<string> found) uses alloc {\012    var sb = StrBuf()\012    for f in found {\012        if sb.length > 0 {\012            sb.append(\042 \042)\012        }\012        sb.append(f)\012    }\012    return sb.finish()\012}\012\012test \042glob lists the matching files, sorted, with / separators\042 {\012    let root = \042tmp/glob-test\042\012    touch(root, at: \042src/b.byn\042)\012    touch(root, at: \042src/a.byn\042)\012    touch(root, at: \042src/x/c.byn\042)\012    touch(root, at: \042src/x/y/d.byn\042)\012    touch(root, at: \042src/x/e.cs\042)\012    touch(root, at: \042lib/f.byn\042)\012    let all = glob(\042tmp/glob-test/src/**/*.byn\042)\012    assert joined(\012        all,\012    ) == \042tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn tmp/glob-test/src/x/c.byn tmp/glob-test/src/x/y/d.byn\042\012    assert joined(glob(\042tmp/glob-test/src/*.byn\042)) == \042tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn\042\012    assert joined(\012        glob(\042tmp/glob-test/{src,lib}/*.byn\042),\012    ) == \042tmp/glob-test/lib/f.byn tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn\042\012    assert joined(glob(\042tmp/glob-test/src/x/\077.cs\042)) == \042tmp/glob-test/src/x/e.cs\042\012    assert joined(glob(\042tmp/glob-test/src/[ab].byn\042)) == \042tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn\042\012    assert joined(glob(\042tmp/glob-test/src/a.byn\042)) == \042tmp/glob-test/src/a.byn\042\012    for f in all {\012        assert Glob.matches(\042tmp/glob-test/src/**/*.byn\042, for: f)\012    }\012}\012\012test \042glob finds nothing for a directory, a missing base or a pattern no file fits\042 {\012    assert glob(\042tmp/glob-test/src\042).length == 0\012    assert glob(\042tmp/glob-test/none/*.byn\042).length == 0\012    assert glob(\042tmp/glob-test/src/*.rs\042).length == 0\012    assert glob(\042tmp/glob-test/src/\077.byn/x\042).length == 0\012}\012\012test \042glob skips a directory it cannot read, and does not list it\042 {\012    let root = \042tmp/glob-locked\042\012    Io.createDirectory(\042tmp/glob-locked/locked.byn\042) catch { assert false }\012    touch(root, at: \042a.byn\042)\012    touch(\042tmp/glob-locked/locked.byn\042, at: \042b.byn\042)\012    let lock: string[2] = [\042-c\042, \042chmod 000 tmp/glob-locked/locked.byn\042]\012    // No `sh` (Windows): nothing to test.\012    let _ = Io.run(\042sh\042, lock.span) catch { return }\012    let found = unreadable(\012        \042tmp/glob-locked/locked.byn\042,\012    ) \077 joined(glob(\042tmp/glob-locked/**/*.byn\042)) : \042tmp/glob-locked/a.byn\042\012    let unlock: string[2] = [\042-c\042, \042chmod 755 tmp/glob-locked/locked.byn\042]\012    let _ = Io.run(\042sh\042, unlock.span) catch { panic(\042chmod 755 failed\042) }\012    assert found == \042tmp/glob-locked/a.byn\042\012}\012\012/// Whether listing `dir` fails (false when running as root, which reads it anyway).\012bool unreadable(string dir) uses fs, alloc {\012    let _ = Io.listDir(dir) catch { return true }\012    return false\012}\012\012/// Runs `ln -sfn target link` and `test -L link` in `sh`; false when there is no `sh` or the link was not made (Windows, or `ln` that copies).\012bool link(string target, at string path) uses fs, alloc, process {\012    let args: string[2] = [\042-c\042, $\042ln -sfn {target} {path} && test -L {path}\042]\012    let r = Io.run(\042sh\042, args.span) catch { return false }\012    return r.exitCode == 0\012}\012\012test \042glob lists each file once through a link back up the tree\042 {\012    let root = scratch(\042glob-loop\042)\012    touch(root, at: \042a/f.byn\042)\012    touch(root, at: \042a/g.byn\042)\012    if !link(\042..\042, at: $\042{root}/a/loop\042) {\012        return\012    }\012    assert joined(glob($\042{root}/**/*.byn\042)) == $\042{root}/a/f.byn {root}/a/g.byn\042\012}\012\012test \042glob lists each file once through two links into each other's trees\042 {\012    let root = scratch(\042glob-cross\042)\012    touch(root, at: \042a/f.byn\042)\012    touch(root, at: \042b/g.byn\042)\012    if !link(\042../b\042, at: $\042{root}/a/x\042) {\012        return\012    }\012    if !link(\042../a\042, at: $\042{root}/b/y\042) {\012        return\012    }\012    assert joined(glob($\042{root}/**/*.byn\042)) == $\042{root}/a/f.byn {root}/a/x/g.byn {root}/b/g.byn {root}/b/y/f.byn\042\012}\012\012test \042glob finds a file through a link that a first visit by another path would hide\042 {\012    let root = scratch(\042glob-twice\042)\012    touch(root, at: \042a/f.byn\042)\012    if !link(\042a\042, at: $\042{root}/b\042) {\012        return\012    }\012    assert joined(glob($\042{root}/[b]/*.byn\042)) == $\042{root}/b/f.byn\042\012}\012\012test \042glob walks each `{\342\200\246}` alternative from its own base, an absolute one included\042 {\012    let root = \042tmp/glob-brace\042\012    touch(root, at: \042a/x.byn\042)\012    touch(root, at: \042b/y.byn\042)\012    let abs = Path.fullPath(root)\012    let open = \042{\042\012    let close = \042}\042\012    assert joined(glob($\042{open}{abs}/a,{abs}/b{close}/*.byn\042)) == $\042{abs}/a/x.byn {abs}/b/y.byn\042\012    assert joined(glob($\042{open}{abs}/a,tmp/glob-brace/b{close}/*.byn\042)) == $\042{abs}/a/x.byn tmp/glob-brace/b/y.byn\042\012    assert joined(glob(\042tmp/glob-brace/{a,b}/*.byn\042)) == \042tmp/glob-brace/a/x.byn tmp/glob-brace/b/y.byn\042\012    assert joined(glob(\042tmp/glob-brace/{a,a}/*.byn\042)) == \042tmp/glob-brace/a/x.byn\042\012}\012\012test \042glob keeps a doubled `/` of the pattern in the paths it lists\042 {\012    touch(\042tmp/glob-brace\042, at: \042a/x.byn\042)\012    assert joined(glob(\042tmp/glob-brace/a//*.byn\042)) == \042tmp/glob-brace/a//x.byn\042\012    assert joined(glob(\042tmp/glob-brace/a/*.byn\042)) == \042tmp/glob-brace/a/x.byn\042\012}\012\012test \042the base of a pattern keeps the `/` after a drive, as after the root\042 {\012    assert baseOf(\042C:/**/*.byn\042) == \042C:/\042\012    assert baseOf(\042C:/a/*.byn\042) == \042C:/a/\042\012    assert baseOf(\042/*.byn\042) == \042/\042\012    assert baseOf(\042*.byn\042) == \042\042\012}\012\012test \042the walk depth counts the `/` after the base, not those in it\042 {\012    assert depthOf(\042a/b/c/d/e/*.byn\042) == 1\012    assert depthOf(\042a/b/*/x/*.byn\042) == 3\012    assert depthOf(\042*.byn\042) == 1\012    assert depthOf(\042a/**/*.byn\042) == maxDepth\012}\012", 5978)}));
+    (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("fs/glob.test.byn", 16), BYN_STR("// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.\012\012import std.path\012\012/// Writes `rel` (and its parent directories) under `root`, empty.\012void touch(string root, at string rel) uses fs, alloc {\012    var dir = $\042{root}\042\012    for part in rel.parts(by: \042/\042) {\012        let at = Path.combine(dir, part)\012        if part.contains(\042.\042) {\012            Io.writeFile(at, \042\042.bytes) catch { assert false }\012        } else {\012            Io.createDirectory(at) catch { assert false }\012        }\012        dir = at\012    }\012}\012\012/// `found` as one line, entries separated by a space.\012string joined(List<string> found) uses alloc {\012    var sb = StrBuf()\012    for f in found {\012        if sb.length > 0 {\012            sb.append(\042 \042)\012        }\012        sb.append(f)\012    }\012    return sb.finish()\012}\012\012test \042glob lists the matching files, sorted, with / separators\042 {\012    let root = Test.tempDir()\012    touch(root, at: \042src/b.byn\042)\012    touch(root, at: \042src/a.byn\042)\012    touch(root, at: \042src/x/c.byn\042)\012    touch(root, at: \042src/x/y/d.byn\042)\012    touch(root, at: \042src/x/e.cs\042)\012    touch(root, at: \042lib/f.byn\042)\012    let all = glob($\042{root}/src/**/*.byn\042)\012    assert joined(all) == $\042{root}/src/a.byn {root}/src/b.byn {root}/src/x/c.byn {root}/src/x/y/d.byn\042\012    assert joined(glob($\042{root}/src/*.byn\042)) == $\042{root}/src/a.byn {root}/src/b.byn\042\012    let open = \042{\042\012    let close = \042}\042\012    assert joined(glob($\042{root}/{open}src,lib{close}/*.byn\042)) == $\042{root}/lib/f.byn {root}/src/a.byn {root}/src/b.byn\042\012    assert joined(glob($\042{root}/src/x/\077.cs\042)) == $\042{root}/src/x/e.cs\042\012    assert joined(glob($\042{root}/src/[ab].byn\042)) == $\042{root}/src/a.byn {root}/src/b.byn\042\012    assert joined(glob($\042{root}/src/a.byn\042)) == $\042{root}/src/a.byn\042\012    for f in all {\012        assert Glob.matches($\042{root}/src/**/*.byn\042, for: f)\012    }\012}\012\012test \042glob finds nothing for a directory, a missing base or a pattern no file fits\042 {\012    let root = Test.tempDir()\012    touch(root, at: \042src/a.byn\042)\012    assert glob($\042{root}/src\042).length == 0\012    assert glob($\042{root}/none/*.byn\042).length == 0\012    assert glob($\042{root}/src/*.rs\042).length == 0\012    assert glob($\042{root}/src/\077.byn/x\042).length == 0\012}\012\012test \042glob skips a directory it cannot read, and does not list it\042 {\012    let root = Test.tempDir()\012    let locked = $\042{root}/locked.byn\042\012    Io.createDirectory(locked) catch { assert false }\012    touch(root, at: \042a.byn\042)\012    touch(locked, at: \042b.byn\042)\012    let lock: string[2] = [\042-c\042, $\042chmod 000 {locked}\042]\012    // No `sh` (Windows): nothing to test.\012    let _ = Io.run(\042sh\042, lock.span) catch { return }\012    let found = unreadable(locked) \077 joined(glob($\042{root}/**/*.byn\042)) : $\042{root}/a.byn\042\012    let unlock: string[2] = [\042-c\042, $\042chmod 755 {locked}\042]\012    let _ = Io.run(\042sh\042, unlock.span) catch { panic(\042chmod 755 failed\042) }\012    assert found == $\042{root}/a.byn\042\012}\012\012/// Whether listing `dir` fails (false when running as root, which reads it anyway).\012bool unreadable(string dir) uses fs, alloc {\012    let _ = Io.listDir(dir) catch { return true }\012    return false\012}\012\012/// Runs `ln -sfn target link` and `test -L link` in `sh`; false when there is no `sh` or the link was not made (Windows, or `ln` that copies).\012bool link(string target, at string path) uses fs, alloc, process {\012    let args: string[2] = [\042-c\042, $\042ln -sfn {target} {path} && test -L {path}\042]\012    let r = Io.run(\042sh\042, args.span) catch { return false }\012    return r.exitCode == 0\012}\012\012test \042glob lists each file once through a link back up the tree\042 {\012    let root = scratch(\042glob-loop\042)\012    touch(root, at: \042a/f.byn\042)\012    touch(root, at: \042a/g.byn\042)\012    if !link(\042..\042, at: $\042{root}/a/loop\042) {\012        return\012    }\012    assert joined(glob($\042{root}/**/*.byn\042)) == $\042{root}/a/f.byn {root}/a/g.byn\042\012}\012\012test \042glob lists each file once through two links into each other's trees\042 {\012    let root = scratch(\042glob-cross\042)\012    touch(root, at: \042a/f.byn\042)\012    touch(root, at: \042b/g.byn\042)\012    if !link(\042../b\042, at: $\042{root}/a/x\042) {\012        return\012    }\012    if !link(\042../a\042, at: $\042{root}/b/y\042) {\012        return\012    }\012    assert joined(glob($\042{root}/**/*.byn\042)) == $\042{root}/a/f.byn {root}/a/x/g.byn {root}/b/g.byn {root}/b/y/f.byn\042\012}\012\012test \042glob finds a file through a link that a first visit by another path would hide\042 {\012    let root = scratch(\042glob-twice\042)\012    touch(root, at: \042a/f.byn\042)\012    if !link(\042a\042, at: $\042{root}/b\042) {\012        return\012    }\012    assert joined(glob($\042{root}/[b]/*.byn\042)) == $\042{root}/b/f.byn\042\012}\012\012test \042glob walks each `{\342\200\246}` alternative from its own base, an absolute one included\042 {\012    let root = Test.tempDir()\012    touch(root, at: \042a/x.byn\042)\012    touch(root, at: \042b/y.byn\042)\012    let abs = Path.fullPath(root)\012    let open = \042{\042\012    let close = \042}\042\012    assert joined(glob($\042{open}{abs}/a,{abs}/b{close}/*.byn\042)) == $\042{abs}/a/x.byn {abs}/b/y.byn\042\012    assert joined(glob($\042{open}{abs}/a,{root}/b{close}/*.byn\042)) == $\042{abs}/a/x.byn {root}/b/y.byn\042\012    assert joined(glob($\042{root}/{open}a,b{close}/*.byn\042)) == $\042{root}/a/x.byn {root}/b/y.byn\042\012    assert joined(glob($\042{root}/{open}a,a{close}/*.byn\042)) == $\042{root}/a/x.byn\042\012}\012\012test \042glob keeps a doubled `/` of the pattern in the paths it lists\042 {\012    let root = Test.tempDir()\012    touch(root, at: \042a/x.byn\042)\012    assert joined(glob($\042{root}/a//*.byn\042)) == $\042{root}/a//x.byn\042\012    assert joined(glob($\042{root}/a/*.byn\042)) == $\042{root}/a/x.byn\042\012}\012\012test \042the base of a pattern keeps the `/` after a drive, as after the root\042 {\012    assert baseOf(\042C:/**/*.byn\042) == \042C:/\042\012    assert baseOf(\042C:/a/*.byn\042) == \042C:/a/\042\012    assert baseOf(\042/*.byn\042) == \042/\042\012    assert baseOf(\042*.byn\042) == \042\042\012}\012\012test \042the walk depth counts the `/` after the base, not those in it\042 {\012    assert depthOf(\042a/b/c/d/e/*.byn\042) == 1\012    assert depthOf(\042a/b/*/x/*.byn\042) == 3\012    assert depthOf(\042*.byn\042) == 1\012    assert depthOf(\042a/**/*.byn\042) == maxDepth\012}\012", 5759)}));
 #line 11 "semantics/stdsource.byn"
     (void)bynh_add_list_semantics__StdSource(&l0_sources, ((bynt_semantics__StdSource){BYN_STR("json/json.test.byn", 18), BYN_STR("// Tests of std.json. The \042parse then encode\042 table's expected encodings are python3 `json.dumps` output (indent 0 is\012// `json.dumps(v)`, N is `json.dumps(v, indent=N)`) for `json.loads` of the input, recorded from a run, not written by hand.\012// Number text is kept as read (`1e400`, `1E2`; spec 016), so the cases with such numbers are not python's output.\012\012/// The tree of `text`, trusted for the test.\012JsonValue tree(string text) uses alloc fails JsonError {\012    return (try Json.parse(text)).trustUnchecked() because \042test input is a literal\042\012}\012\012/// `ok`, or the error `Json.parse(text)` fails with, as `describe` writes it.\012string errorOf(string text) uses alloc {\012    let _ = Json.parse(text) catch switch {\012        JsonError e => return describe(e),\012    }\012    return \042ok\042\012}\012\012/// `ok`, or the error `Json.encode(v)` fails with, as `describe` writes it.\012string encodeErrorOf(JsonValue v) uses alloc {\012    let _ = Json.encode(v) catch switch {\012        JsonError e => return describe(e),\012    }\012    return \042ok\042\012}\012\012/// `e` as `kind message @offset line:column`, or its kind alone when it has no position.\012string describe(JsonError e) uses alloc => e switch {\012    .syntax s      => $\042syntax {s.message} @{s.offset} {s.line}:{s.column}\042,\012    .tooDeep d     => $\042tooDeep @{d.offset} {d.line}:{d.column}\042,\012    .nonFinite     => \042nonFinite\042,\012    .nestedTooDeep => \042nestedTooDeep\042,\012}\012\012/// `depth` lists, each holding the next, around `null`.\012JsonValue nested(i64 depth) uses alloc {\012    var v = JsonValue.nothing\012    for _ in 0..depth {\012        var items = List<JsonValue>()\012        items.append(move v)\012        v = .list(items: move items)\012    }\012    return v\012}\012\012/// The tokens of `text`, one word each.\012string tokensOf(string text) uses alloc fails JsonError {\012    var reader = JsonReader.over(text)\012    var sb = StrBuf()\012    while true {\012        let token = (try reader.next()) \077\077 break\012        let word = token switch {\012            .startObject     => \042{\042,\012            .endObject       => \042}\042,\012            .startList       => \042[\042,\012            .endList         => \042]\042,\012            .key(let name)   => $\042key:{name}\042,\012            .text(let value) => $\042text:{value}\042,\012            .number(let value, let digits) => $\042number:{value}/{digits}\042,\012            .flag(let value) => $\042flag:{value}\042,\012            .nothing         => \042null\042,\012        }\012        sb.append($\042{word} \042)\012    }\012    return $\042{sb.finish()}\042\012}\012\012@cases(\012    (\042null\042, 0, \042null\042),\012    (\042null\042, 2, \042null\042),\012    (\042null\042, 4, \042null\042),\012    (\042true\042, 0, \042true\042),\012    (\042true\042, 2, \042true\042),\012    (\042true\042, 4, \042true\042),\012    (\042false\042, 0, \042false\042),\012    (\042false\042, 2, \042false\042),\012    (\042false\042, 4, \042false\042),\012    (\0420\042, 0, \0420\042),\012    (\0420\042, 2, \0420\042),\012    (\0420\042, 4, \0420\042),\012    (\042-12\042, 0, \042-12\042),\012    (\042-12\042, 2, \042-12\042),\012    (\042-12\042, 4, \042-12\042),\012    (\0421.5\042, 0, \0421.5\042),\012    (\0421.5\042, 2, \0421.5\042),\012    (\0421.5\042, 4, \0421.5\042),\012    (\042\134\042hi\134\042\042, 0, \042\134\042hi\134\042\042),\012    (\042\134\042hi\134\042\042, 2, \042\134\042hi\134\042\042),\012    (\042\134\042hi\134\042\042, 4, \042\134\042hi\134\042\042),\012    (\042[]\042, 0, \042[]\042),\012    (\042[]\042, 2, \042[]\042),\012    (\042[]\042, 4, \042[]\042),\012    (\042{}\042, 0, \042{}\042),\012    (\042{}\042, 2, \042{}\042),\012    (\042{}\042, 4, \042{}\042),\012    (\042[1, 2, 3]\042, 0, \042[1, 2, 3]\042),\012    (\042[1, 2, 3]\042, 2, \042[\134n  1,\134n  2,\134n  3\134n]\042),\012    (\042[1, 2, 3]\042, 4, \042[\134n    1,\134n    2,\134n    3\134n]\042),\012    (\042{\134\042a\134\042: 1, \134\042b\134\042: [1, 2]}\042, 0, \042{\134\042a\134\042: 1, \134\042b\134\042: [1, 2]}\042),\012    (\042{\134\042a\134\042: 1, \134\042b\134\042: [1, 2]}\042, 2, \042{\134n  \134\042a\134\042: 1,\134n  \134\042b\134\042: [\134n    1,\134n    2\134n  ]\134n}\042),\012    (\042{\134\042a\134\042: 1, \134\042b\134\042: [1, 2]}\042, 4, \042{\134n    \134\042a\134\042: 1,\134n    \134\042b\134\042: [\134n        1,\134n        2\134n    ]\134n}\042),\012    (\012        \042{\134\042a\134\042: {\134\042b\134\042: {\134\042c\134\042: []}}, \134\042d\134\042: [{}, [], [null, true, false]], \134\042e\134\042: \134\042x\134\042}\042,\012        0,\012        \042{\134\042a\134\042: {\134\042b\134\042: {\134\042c\134\042: []}}, \134\042d\134\042: [{}, [], [null, true, false]], \134\042e\134\042: \134\042x\134\042}\042\012    ),\012    (\012        \042{\134\042a\134\042: {\134\042b\134\042: {\134\042c\134\042: []}}, \134\042d\134\042: [{}, [], [null, true, false]], \134\042e\134\042: \134\042x\134\042}\042,\012        2,\012        \042{\134n  \134\042a\134\042: {\134n    \134\042b\134\042: {\134n      \134\042c\134\042: []\134n    }\134n  },\134n  \134\042d\134\042: [\134n    {},\134n    [],\134n    [\134n      null,\134n      true,\134n      false\134n    ]\134n  ],\134n  \134\042e\134\042: \134\042x\134\042\134n}\042\012    ),\012    (\012        \042{\134\042a\134\042: {\134\042b\134\042: {\134\042c\134\042: []}}, \134\042d\134\042: [{}, [], [null, true, false]], \134\042e\134\042: \134\042x\134\042}\042,\012        4,\012        \042{\134n    \134\042a\134\042: {\134n        \134\042b\134\042: {\134n            \134\042c\134\042: []\134n        }\134n    },\134n    \134\042d\134\042: [\134n        {},\134n        [],\134n        [\134n            null,\134n            true,\134n            false\134n        ]\134n    ],\134n    \134\042e\134\042: \134\042x\134\042\134n}\042\012    ),\012    (\042 \134t\134r\134n [ 1 , { \134\042x\134\042 : \134\042y\134\042 } ] \134n\042, 0, \042[1, {\134\042x\134\042: \134\042y\134\042}]\042),\012    (\042 \134t\134r\134n [ 1 , { \134\042x\134\042 : \134\042y\134\042 } ] \134n\042, 2, \042[\134n  1,\134n  {\134n    \134\042x\134\042: \134\042y\134\042\134n  }\134n]\042),\012    (\042 \134t\134r\134n [ 1 , { \134\042x\134\042 : \134\042y\134\042 } ] \134n\042, 4, \042[\134n    1,\134n    {\134n        \134\042x\134\042: \134\042y\134\042\134n    }\134n]\042),\012    (\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042,\012        0,\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042\012    ),\012    (\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042,\012        2,\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042\012    ),\012    (\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042,\012        4,\012        \042\134\042\134\134u00e9 \134\134ud83d\134\134ude00 \134\134n\134\134\134\042\134\134\134\134/\134\134b\134\134f\134\134r\134\134t \134\134u001f \134\134u007f\134\042\042\012    ),\012    (\042\134\042caf\303\251 \344\270\255 \360\237\230\200\134\042\042, 0, \042\134\042caf\134\134u00e9 \134\134u4e2d \134\134ud83d\134\134ude00\134\042\042),\012    (\042\134\042caf\303\251 \344\270\255 \360\237\230\200\134\042\042, 2, \042\134\042caf\134\134u00e9 \134\134u4e2d \134\134ud83d\134\134ude00\134\042\042),\012    (\042\134\042caf\303\251 \344\270\255 \360\237\230\200\134\042\042, 4, \042\134\042caf\134\134u00e9 \134\134u4e2d \134\134ud83d\134\134ude00\134\042\042),\012    (\042[0, 10, -3.25, 0.5, 2.0, 1e+21, -1.5e-07]\042, 0, \042[0, 10, -3.25, 0.5, 2.0, 1e+21, -1.5e-07]\042),\012    (\012        \042[0, 10, -3.25, 0.5, 2.0, 1e+21, -1.5e-07]\042,\012        2,\012        \042[\134n  0,\134n  10,\134n  -3.25,\134n  0.5,\134n  2.0,\134n  1e+21,\134n  -1.5e-07\134n]\042\012    ),\012    (\012        \042[0, 10, -3.25, 0.5, 2.0, 1e+21, -1.5e-07]\042,\012        4,\012        \042[\134n    0,\134n    10,\134n    -3.25,\134n    0.5,\134n    2.0,\134n    1e+21,\134n    -1.5e-07\134n]\042\012    ),\012)\012test \042parse then encode is json.dumps\042 (string input, i32 indent, string expected) {\012    assert (try Json.encode(try tree(input), indent: indent)) == expected\012}\012\012test \042the reader gives every token kind, then null\042 {\012    assert (\012        try tokensOf(\042{\134\042a\134\042: [1.5e1, true, false, null, \134\042x\134\042, {}]}\042)\012    ) == \042{ key:a [ number:15/1.5e1 flag:true flag:false null text:x { } ] } \042\012}\012\012test \042next stays null after the end\042 {\012    var reader = JsonReader.over(\042 7 \042)\012    assert (try reader.next()) is .number(let value, _) && value == 7.0\012    assert (try reader.next()) is null\012    assert (try reader.next()) is null\012}\012\012test \042a number keeps its text and its value\042 {\012    assert (try Json.encode(try tree(\042[1E5, 1.0, -0, 1e400]\042))) == \042[1E5, 1.0, -0, 1e400]\042\012    assert (try tree(\0422.5e-1\042)) is .number(let value, _) && value == 0.25\012}\012\012test \042duplicate keys are kept in order\042 {\012    let v = try tree(\042{\134\042k\134\042: 1, \134\042j\134\042: 2, \134\042k\134\042: 3}\042)\012    assert v is .object(let members) && members.length == 3 && members[0].key == \042k\042 && members[2].key == \042k\042\012}\012\012test \042escapes decode to their runes\042 {\012    assert (try tree(\042\134\042\134\134u00e9\134\134ud83d\134\134ude00\134\134n\134\134/\134\042\042)) is .text(let value) && value == \042\303\251\360\237\230\200\134n/\042\012    assert (try tree(\042\134\042\134\134u00C9\134\134uE000\134\042\042)) is .text(let upper) && upper == \042\303\211\134u{E000}\042\012}\012\012test \042encode writes a built tree as json.dumps does\042 {\012    var members = List<JsonMember>()\012    members.append(JsonMember { key: \042name\042, value: .text(value: \042Bay\304\201n\042) })\012    members.append(JsonMember { key: \042tags\042, value: .list(items: List<JsonValue>()) })\012    members.append(JsonMember { key: \042meta\042, value: .object(members: List<JsonMember>()) })\012    members.append(JsonMember { key: \042n\042, value: .number(value: 3.0, text: \0423\042) })\012    members.append(JsonMember { key: \042ok\042, value: .nothing })\012    let v = JsonValue.object(members: move members)\012    assert (try Json.encode(v)) == \042{\134\042name\134\042: \134\042Bay\134\134u0101n\134\042, \134\042tags\134\042: [], \134\042meta\134\042: {}, \134\042n\134\042: 3, \134\042ok\134\042: null}\042\012    assert (\012        try Json.encode(v, indent: 2)\012    ) == \042{\134n  \134\042name\134\042: \134\042Bay\134\134u0101n\134\042,\134n  \134\042tags\134\042: [],\134n  \134\042meta\134\042: {},\134n  \134\042n\134\042: 3,\134n  \134\042ok\134\042: null\134n}\042\012}\012\012test \042encode writes a built number's text only when it is a JSON number\042 {\012    let inf = f64.tryParse(\0421e400\042) \077\077 0.0\012    assert inf > 1e308\012    assert (try Json.encode(JsonValue.number(value: 1.0, text: \0421, \134\042admin\134\042: true\042))) == \0421\042\012    assert (try Json.encode(JsonValue.number(value: 2.5, text: \042\042))) == \0422.5\042\012    assert (try Json.encode(JsonValue.number(value: 3.0, text: \042nan\042))) == \0423\042\012    assert (try Json.encode(JsonValue.number(value: 0.25, text: \042true\042))) == \0420.25\042\012    assert (try Json.encode(JsonValue.number(value: 100000.0, text: \0421E5\042))) == \0421E5\042\012    assert (try Json.encode(JsonValue.number(value: -0.0005, text: \042-0.5e-3\042))) == \042-0.5e-3\042\012    assert Json.encode(JsonValue.number(value: inf, text: \042inf\042)) fails JsonError.nonFinite\012    assert Json.encode(JsonValue.number(value: -inf, text: \042\042)) fails JsonError.nonFinite\012    assert encodeErrorOf(JsonValue.number(value: inf - inf, text: \042nan\042)) == \042nonFinite\042\012    assert (try Json.encode(JsonValue.number(value: inf, text: \0421e400\042))) == \0421e400\042\012}\012\012test \042encode refuses a tree nested past 128 levels\042 {\012    assert (try Json.encode(nested(128))) == $\042{\042[\042.repeated(128)}null{\042]\042.repeated(128)}\042\012    assert encodeErrorOf(nested(129)) == \042nestedTooDeep\042\012    var members = List<JsonMember>()\012    members.append(JsonMember { key: \042a\042, value: nested(128) })\012    assert Json.encode(JsonValue.object(members: move members)) fails JsonError.nestedTooDeep\012    assert encodeErrorOf(nested(1000000)) == \042nestedTooDeep\042\012    var deep = JsonValue.object(members: List<JsonMember>())\012    for _ in 0..128 {\012        var items = List<JsonValue>()\012        items.append(move deep)\012        deep = .list(items: move items)\012    }\012    assert Json.encode(deep) fails JsonError.nestedTooDeep\012}\012\012@cases(\012    (\042\042, \042syntax unexpected end of input @0 1:1\042),\012    (\042  \042, \042syntax unexpected end of input @2 1:3\042),\012    (\042[1,\042, \042syntax unexpected end of input @3 1:4\042),\012    (\0421 2\042, \042syntax unexpected content after the value @2 1:3\042),\012    (\042[1 2]\042, \042syntax expected `,` or `]` @3 1:4\042),\012    (\042{\134\042a\134\042: 1 \134\042b\134\042: 2}\042, \042syntax expected `,` or `}` @8 1:9\042),\012    (\042{\134\042a\134\042 1}\042, \042syntax expected `:` @5 1:6\042),\012    (\042{1: 2}\042, \042syntax expected a string key @1 1:2\042),\012    (\042{\134\042a\134\042: 1,}\042, \042syntax expected a string key @8 1:9\042),\012    (\042[1,]\042, \042syntax expected a value @3 1:4\042),\012    (\042NaN\042, \042syntax expected a value @0 1:1\042),\012    (\042Infinity\042, \042syntax expected a value @0 1:1\042),\012    (\042-Infinity\042, \042syntax invalid number @0 1:1\042),\012    (\042+1\042, \042syntax expected a value @0 1:1\042),\012    (\042.5\042, \042syntax expected a value @0 1:1\042),\012    (\04201\042, \042syntax leading zero in a number @0 1:1\042),\012    (\042-01\042, \042syntax leading zero in a number @0 1:1\042),\012    (\0421.\042, \042syntax invalid number @0 1:1\042),\012    (\0421.e5\042, \042syntax invalid number @0 1:1\042),\012    (\0421e\042, \042syntax invalid number @0 1:1\042),\012    (\0421e+\042, \042syntax invalid number @0 1:1\042),\012    (\042-\042, \042syntax invalid number @0 1:1\042),\012    (\042tru\042, \042syntax expected a value @0 1:1\042),\012    (\042\134\042abc\042, \042syntax unterminated string @0 1:1\042),\012    (\042\134\042a\134u{1}\134\042\042, \042syntax control character in a string @2 1:3\042),\012    (\042\134\042a\134\134x\134\042\042, \042syntax invalid escape @2 1:3\042),\012    (\042\134\042\134\134u12g4\134\042\042, \042syntax invalid \134\134u escape @1 1:2\042),\012    (\042\134\042\134\134u12G4\134\042\042, \042syntax invalid \134\134u escape @1 1:2\042),\012    (\042\134\042\134\134u-123\134\042\042, \042syntax invalid \134\134u escape @1 1:2\042),\012    (\042\134\042\134\134ud83d\134\134ue000\134\042\042, \042syntax lone surrogate @1 1:2\042),\012    (\042\134\042\134\134ud83d\134\042\042, \042syntax lone surrogate @1 1:2\042),\012    (\042\134\042\134\134ud83d\134\134u0041\134\042\042, \042syntax lone surrogate @1 1:2\042),\012    (\042\134\042\134\134ude00\134\042\042, \042syntax lone surrogate @1 1:2\042),\012    (\042[\134\042\134\134ud83d\134\134u12\134\042]\042, \042syntax invalid \134\134u escape @8 1:9\042),\012    (\042[\134n  \134\042\303\251\134\042, x]\042, \042syntax expected a value @10 2:8\042),\012    (\042[1] x\042, \042syntax unexpected content after the value @4 1:5\042),\012)\012test \042parse refuses broken text\042 (string input, string expected) {\012    assert errorOf(input) == expected\012}\012\012test \042line and column are reported past one line\042 {\012    assert errorOf($\042[1,\134n{\042 \042.repeated(70000)}x\042) == \042syntax expected a value @70004 2:70001\042\012}\012\012test \042line and column hold values past i32\042 {\012    assert describe(\012        JsonError.syntax(message: \042m\042, offset: 0, line: 3000000000, column: 4000000000),\012    ) == \042syntax m @0 3000000000:4000000000\042\012    assert describe(\012        JsonError.tooDeep(offset: 0, line: 3000000000, column: 4000000000),\012    ) == \042tooDeep @0 3000000000:4000000000\042\012}\012\012test \042nesting past 128 levels is tooDeep\042 {\012    assert errorOf(\042[\042.repeated(128)) == \042syntax unexpected end of input @128 1:129\042\012    assert errorOf(\042[\042.repeated(129)) == \042tooDeep @128 1:129\042\012    assert errorOf($\042{\042{\134\042a\134\042:\042.repeated(128)}{{\042) == \042tooDeep @640 1:641\042\012    assert Json.parse(\042[\042.repeated(100000)) fails JsonError.tooDeep\012}\012\012test \042a reader error is the parse error\042 {\012    var reader = JsonReader.over(\042[}\042)\012    assert (try reader.next()) is .startList\012    assert reader.next() fails JsonError.syntax\012}\012", 12637)}));
 #line 12 "semantics/stdsource.byn"
@@ -268345,156 +268345,156 @@ bynt_opt_str byn_main__commandHelp(byn_str p_command) {
 #line 150 "driver/main.byn"
         l2_path = true;
 #line 151 "driver/main.byn"
-        l0_body = BYN_STR("Usage: bayan test [<path>] [options]\012\012Compile and run the tests, each in its own process.\012\012Options:\012  --mode debug|safe|fast\012                       the build mode\012  --cpu baseline|native\012                       the CPU to build for: baseline (default) runs on any\012                       CPU of the platform, native is tuned for this machine\012                       (with zig cc; other C compilers get no -mcpu flag)\012  --json               print the results as JSON instead\012  --changed            only modules with files changed since HEAD\012  --base <ref>         with --changed: changed since <ref> instead of HEAD\012  --only <text>        only tests whose name contains <text>; repeatable\012  --jobs <n>           run up to <n> tests at once; default: the CPU count (at most 8)\012                       for test blocks, 4 for a directory of golden cases\012  -v                   also list the passing and pending tests\012  --mutate             run every mutant against the tests that reach it\012  --run <cmd>          with --mutate: run <cmd> once per mutant instead, with\012                       BAYAN_MUTANT set (exit 0 survived, non-zero killed),\012                       as `bayan mutate` does for a prebuilt binary", 1202);
+        l0_body = BYN_STR("Usage: bayan test [<path>] [options]\012\012Compile and run the tests, each in its own process.\012\012Options:\012  --mode debug|safe|fast\012                       the build mode\012  --cpu baseline|native\012                       the CPU to build for: baseline (default) runs on any\012                       CPU of the platform, native is tuned for this machine\012                       (with zig cc; other C compilers get no -mcpu flag)\012  --json               print the results as JSON instead\012  --changed            only modules with files changed since HEAD\012  --base <ref>         with --changed: changed since <ref> instead of HEAD\012  --only <text>        only tests whose name contains <text>; repeatable\012  --jobs <n>           run up to <n> tests at once; default: the CPU count\012                       (at most 8) for test blocks, 4 for a directory of\012                       golden cases\012  -v                   also list the passing and pending tests\012  --mutate             run every mutant against the tests that reach it\012  --run <cmd>          with --mutate: run <cmd> once per mutant instead, with\012                       BAYAN_MUTANT set (exit 0 survived, non-zero killed),\012                       as `bayan mutate` does for a prebuilt binary", 1225);
 #line 148 "driver/main.byn"
         goto switch_end_1;
     }
-#line 175 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("check", 5))) {
 #line 176 "driver/main.byn"
-        l1_compile = true;
+    if (byn_str_eq(p_command, BYN_STR("check", 5))) {
 #line 177 "driver/main.byn"
-        l2_path = true;
-#line 178 "driver/main.byn"
-        l0_body = BYN_STR("Usage: bayan check [<path>] [options]\012\012Report diagnostics for a program (a file or directory).\012\012Options:", 104);
-#line 175 "driver/main.byn"
-        goto switch_end_1;
-    }
-#line 185 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("types", 5))) {
-#line 186 "driver/main.byn"
         l1_compile = true;
+#line 178 "driver/main.byn"
+        l2_path = true;
+#line 179 "driver/main.byn"
+        l0_body = BYN_STR("Usage: bayan check [<path>] [options]\012\012Report diagnostics for a program (a file or directory).\012\012Options:", 104);
+#line 176 "driver/main.byn"
+        goto switch_end_1;
+    }
+#line 186 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("types", 5))) {
 #line 187 "driver/main.byn"
-        l2_path = true;
+        l1_compile = true;
 #line 188 "driver/main.byn"
-        l0_body = BYN_STR("Usage: bayan types [<path>] [options]\012\012Print each function's parameter and local types as JSON.\012\012Options:", 105);
-#line 185 "driver/main.byn"
-        goto switch_end_1;
-    }
-#line 195 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("features", 8))) {
-#line 196 "driver/main.byn"
         l2_path = true;
+#line 189 "driver/main.byn"
+        l0_body = BYN_STR("Usage: bayan types [<path>] [options]\012\012Print each function's parameter and local types as JSON.\012\012Options:", 105);
+#line 186 "driver/main.byn"
+        goto switch_end_1;
+    }
+#line 196 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("features", 8))) {
 #line 197 "driver/main.byn"
+        l2_path = true;
+#line 198 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan features --used <path>\012\012Print the syntax node kinds, builtins and diagnostics a build touched, as JSON.\012\012Options:\012  --used <path>        the program whose build to report", 183);
-#line 195 "driver/main.byn"
+#line 196 "driver/main.byn"
         goto switch_end_1;
     }
-#line 205 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("mutate", 6))) {
 #line 206 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("mutate", 6))) {
+#line 207 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan mutate --binary <exe> --sites <map.json> -- <cmd>\012\012Run <cmd> once per mutant site of a prebuilt --mutate binary, as\012`bayan test --mutate --run` does.\012\012Options:\012  --binary <exe>       the binary built with --mutate\012  --sites <map.json>   its mutant site map\012  -- <cmd>             the command to run once per mutant", 327);
-#line 205 "driver/main.byn"
+#line 206 "driver/main.byn"
         goto switch_end_1;
     }
-#line 217 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("lex", 3))) {
 #line 218 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("lex", 3))) {
+#line 219 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan lex [--json] <file>\012\012Print the token stream of <file> (`-` reads stdin).\012\012Options:\012  --json               print it as one JSON object", 146);
-#line 217 "driver/main.byn"
+#line 218 "driver/main.byn"
         goto switch_end_1;
     }
-#line 226 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("parse", 5))) {
 #line 227 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("parse", 5))) {
+#line 228 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan parse [--ast] <file>\012\012Check the syntax of <file>.\012\012Options:\012  --ast                print the syntax tree", 117);
-#line 226 "driver/main.byn"
+#line 227 "driver/main.byn"
         goto switch_end_1;
     }
-#line 235 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("format", 6))) {
 #line 236 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("format", 6))) {
+#line 237 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan format [--check] <path>\012\012Rewrite input forms (those with a fix-it) in a `.byn` file or a directory of\012them, and booleans and primitives to `style` in `package.byn`.\012\012Options:\012  --check              list the files, don't write them", 243);
-#line 235 "driver/main.byn"
+#line 236 "driver/main.byn"
         goto switch_end_1;
     }
-#line 245 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("fix", 3))) {
 #line 246 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("fix", 3))) {
+#line 247 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan fix [<path>\342\200\246]\012\012Apply every style lint's fix (whatever its severity in `lints`) to `.byn`\012files or directories of them (default: the current directory); does not\012format.", 183);
-#line 245 "driver/main.byn"
+#line 246 "driver/main.byn"
         goto switch_end_1;
     }
-#line 253 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("audit", 5))) {
 #line 254 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("audit", 5))) {
+#line 255 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan audit <path>\012\012List every `because` bypass and `unsafe` or `extern` declaration, with its\012reason.", 109);
-#line 253 "driver/main.byn"
+#line 254 "driver/main.byn"
         goto switch_end_1;
     }
-#line 260 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("explain", 7))) {
 #line 261 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("explain", 7))) {
+#line 262 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan explain <code>\012\012Explain a diagnostic, e.g. `bayan explain BYN0003`.", 80);
-#line 260 "driver/main.byn"
+#line 261 "driver/main.byn"
         goto switch_end_1;
     }
-#line 266 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("doctor", 6))) {
 #line 267 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("doctor", 6))) {
+#line 268 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan doctor\012\012Check the C compiler, zig, git and the build cache, with fixes.", 84);
-#line 266 "driver/main.byn"
+#line 267 "driver/main.byn"
         goto switch_end_1;
     }
-#line 272 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("clean", 5))) {
 #line 273 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("clean", 5))) {
+#line 274 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan clean [<dir>] [options]\012\012Remove out/ (default: in the current directory). `bayan cache stats` shows\012the build cache's location and size.\012\012Options:\012  --dist               also remove dist/\012  --cache              also empty the global build cache", 257);
-#line 272 "driver/main.byn"
+#line 273 "driver/main.byn"
         goto switch_end_1;
     }
-#line 283 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("cache", 5))) {
 #line 284 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("cache", 5))) {
+#line 285 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan cache stats\012\012Show the shared build cache's location and size (`bayan clean --cache`\012empties it).", 109);
-#line 283 "driver/main.byn"
+#line 284 "driver/main.byn"
         goto switch_end_1;
     }
-#line 290 "driver/main.byn"
-    if (byn_str_eq(p_command, BYN_STR("dist", 4))) {
 #line 291 "driver/main.byn"
+    if (byn_str_eq(p_command, BYN_STR("dist", 4))) {
+#line 292 "driver/main.byn"
         l0_body = BYN_STR("Usage: bayan dist [<dir>] [options]\012\012Build release binaries into dist/<version>/.\012\012Options:\012  --target <t>|all     build for target <t>, or for every target\012  --mode debug|safe|fast\012                       the build mode\012  --cpu baseline|native\012                       the CPU to build for: baseline (default) runs on any\012                       CPU of the platform, native is tuned for this machine\012                       (with zig cc; other C compilers get no -mcpu flag)\012  --force              rebuild an existing version\012  --allow-dirty        build from a dirty git tree", 572);
-#line 290 "driver/main.byn"
+#line 291 "driver/main.byn"
         goto switch_end_1;
     }
-#line 308 "driver/main.byn"
+#line 309 "driver/main.byn"
     return ((bynt_opt_str){0});
 switch_end_1:;
-#line 310 "driver/main.byn"
-    l7_text = byn_strbuf_grow(byn_context);
 #line 311 "driver/main.byn"
-    (void)byn_w_str(&l7_text, l0_body);
+    l7_text = byn_strbuf_grow(byn_context);
 #line 312 "driver/main.byn"
-    if (l1_compile) {
+    (void)byn_w_str(&l7_text, l0_body);
 #line 313 "driver/main.byn"
+    if (l1_compile) {
+#line 314 "driver/main.byn"
         {
             byn_writer* w = &l7_text;
             w->file = byn_file_108;
-            w->line = 313;
+            w->line = 314;
             byn_w_str(w, BYN_STR("\012", 1));
             byn_w_str(w, BYN_STR("  --all                show every error instead of the first 20 (JSON is never\012                       capped)\012  --diagnostics json   print each diagnostic to stderr as one JSON object per\012                       line (code, severity, file, span, message, label, help,\012                       fixes)\012\012Exit codes:\012  0  success\012  1  compile errors\012  2  usage errors (unknown command or option, missing path)\012  3  test failures, or a coverage or mutation score below its minimum\012  4  toolchain problems (no C compiler, unwritable cache, C compiler failure)", 550));
         }
     }
-#line 315 "driver/main.byn"
-    if (l2_path) {
 #line 316 "driver/main.byn"
+    if (l2_path) {
+#line 317 "driver/main.byn"
         {
             byn_writer* w = &l7_text;
             w->file = byn_file_108;
-            w->line = 316;
+            w->line = 317;
             byn_w_str(w, BYN_STR("\012\012", 2));
             byn_w_str(w, BYN_STR("<path> is a project directory (one with `package.byn`; the default inside a\012project), a script (a file starting with `#!`), or a file or directory of\012`.byn` files.", 163));
         }
     }
-#line 318 "driver/main.byn"
+#line 319 "driver/main.byn"
     {
         byn_writer* w = &l7_text;
         w->file = byn_file_108;
-        w->line = 318;
+        w->line = 319;
         byn_w_str(w, BYN_STR("\012\012", 2));
         byn_w_str(w, BYN_STR("General options:\012  --color auto|always|never\012                       color for terminals (auto: on unless piped or NO_COLOR\012                       is set; FORCE_COLOR turns it on, TERM=dumb off)\012  --ascii              use ASCII symbols instead of \342\227\206 \342\234\227 \342\224\202 (also with\012                       TERM=dumb or a non-UTF-8 locale)\012  -h, --help           print this help", 363));
     }
-#line 319 "driver/main.byn"
+#line 320 "driver/main.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(l7_text)});
 }
 #line 268501 "main.c"
@@ -268506,43 +268506,43 @@ int32_t byn_main__helpCommand(byn_str p_command) {
     int32_t t3 = {0};
     byn_writer t4 = {0};
     int32_t t5 = {0};
-#line 324 "driver/main.byn"
+#line 325 "driver/main.byn"
     t0 = byn_main__commandHelp(p_command);
-#line 324 "driver/main.byn"
+#line 325 "driver/main.byn"
     if ((!(t0.has && ((l1_text = t0.value), true)))) {
-#line 325 "driver/main.byn"
+#line 326 "driver/main.byn"
         t3 = INT32_C(2);
-#line 325 "driver/main.byn"
+#line 326 "driver/main.byn"
         t2 = byn_strbuf_grow(byn_context);
-#line 325 "driver/main.byn"
+#line 326 "driver/main.byn"
         {
             byn_writer* w = &t2;
             w->file = byn_file_108;
-            w->line = 325;
+            w->line = 326;
             byn_w_str(w, BYN_STR("bayan: unknown command `", 24));
             byn_w_str(w, p_command);
             byn_w_str(w, BYN_STR("`; `bayan help` lists the commands\012", 35));
         }
-#line 325 "driver/main.byn"
-        (void)byn_io_write(t3, byn_strbuf_str(t2));
 #line 326 "driver/main.byn"
+        (void)byn_io_write(t3, byn_strbuf_str(t2));
+#line 327 "driver/main.byn"
         return ((int32_t)2);
     }
-#line 328 "driver/main.byn"
+#line 329 "driver/main.byn"
     t5 = INT32_C(1);
-#line 328 "driver/main.byn"
+#line 329 "driver/main.byn"
     t4 = byn_strbuf_grow(byn_context);
-#line 328 "driver/main.byn"
+#line 329 "driver/main.byn"
     {
         byn_writer* w = &t4;
         w->file = byn_file_108;
-        w->line = 328;
+        w->line = 329;
         byn_w_str(w, l1_text);
         byn_w_str(w, BYN_STR("\012", 1));
     }
-#line 328 "driver/main.byn"
-    (void)byn_io_write(t5, byn_strbuf_str(t4));
 #line 329 "driver/main.byn"
+    (void)byn_io_write(t5, byn_strbuf_str(t4));
+#line 330 "driver/main.byn"
     return ((int32_t)0);
 }
 #line 268549 "main.c"
@@ -268552,54 +268552,54 @@ bool byn_main__asksHelp(bynt_list_str p_kept) {
     int64_t t1 = {0};
     int64_t t2 = {0};
     byn_str t3 = {0};
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
     t1 = INT64_C(1);
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
     t2 = p_kept.len;
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
     for (;;) {
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
         if ((!(t1 < t2))) {
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
             goto break_1;
         }
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
         l0_i = t1;
-#line 335 "driver/main.byn"
-        if (byn_str_eq((*bynh_at_list_str(p_kept, (int64_t)l0_i, false, byn_file_108, 335)), BYN_STR("--", 2))) {
-#line 335 "driver/main.byn"
+#line 336 "driver/main.byn"
+        if (byn_str_eq((*bynh_at_list_str(p_kept, (int64_t)l0_i, false, byn_file_108, 336)), BYN_STR("--", 2))) {
+#line 336 "driver/main.byn"
             return false;
         }
-#line 336 "driver/main.byn"
-        t3 = (*bynh_at_list_str(p_kept, (int64_t)l0_i, false, byn_file_108, 336));
-#line 336 "driver/main.byn"
+#line 337 "driver/main.byn"
+        t3 = (*bynh_at_list_str(p_kept, (int64_t)l0_i, false, byn_file_108, 337));
+#line 337 "driver/main.byn"
         if ((byn_str_eq(t3, BYN_STR("--help", 6)) || byn_str_eq(t3, BYN_STR("-h", 2)))) {
-#line 336 "driver/main.byn"
+#line 337 "driver/main.byn"
             return true;
         }
     continue_2:;
-#line 334 "driver/main.byn"
+#line 335 "driver/main.byn"
         t1 = byn_addw_i64(t1, INT64_C(1));
     }
 break_1:;
-#line 338 "driver/main.byn"
+#line 339 "driver/main.byn"
     return false;
 }
 #line 268589 "main.c"
 
 byn_str byn_main__versionLine(void) {
     byn_writer t0 = {0};
-#line 342 "driver/main.byn"
+#line 343 "driver/main.byn"
     t0 = byn_strbuf_grow(byn_context);
-#line 342 "driver/main.byn"
+#line 343 "driver/main.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_108;
-        w->line = 342;
+        w->line = 343;
         byn_w_str(w, BYN_STR("bayan ", 6));
         byn_w_str(w, BYN_STR("0.4.4-dev", 9));
     }
-#line 342 "driver/main.byn"
+#line 343 "driver/main.byn"
     return byn_strbuf_str(t0);
 }
 #line 268606 "main.c"
@@ -268630,309 +268630,309 @@ int32_t byn_main__run(bynt_span_str p_args, bynt_main__DCtx* p_d) {
     int32_t t22 = {0};
     byn_writer t23 = {0};
     int32_t t24 = {0};
-#line 346 "driver/main.byn"
-    l0_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 347 "driver/main.byn"
-    if ((!byn_main__takeGlobalOptions(p_args, &l0_kept, &(*p_d)))) {
+    l0_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 348 "driver/main.byn"
+    if ((!byn_main__takeGlobalOptions(p_args, &l0_kept, &(*p_d)))) {
+#line 349 "driver/main.byn"
         return ((int32_t)2);
     }
-#line 352 "driver/main.byn"
-    t2 = bynh_env_get(BYN_STR("BAYAN_TERMINAL", 14));
-#line 352 "driver/main.byn"
-    t3 = bynh_try_parse_opt_i64((t2.has ? t2.value : BYN_STR("", 0)), ((byn_builtin_Radix)2));
-#line 352 "driver/main.byn"
-    l1_width = (t3.has ? t3.value : INT64_C(0));
 #line 353 "driver/main.byn"
+    t2 = bynh_env_get(BYN_STR("BAYAN_TERMINAL", 14));
+#line 353 "driver/main.byn"
+    t3 = bynh_try_parse_opt_i64((t2.has ? t2.value : BYN_STR("", 0)), ((byn_builtin_Radix)2));
+#line 353 "driver/main.byn"
+    l1_width = (t3.has ? t3.value : INT64_C(0));
+#line 354 "driver/main.byn"
     l4_tty = (l1_width > INT64_C(0));
-#line 354 "driver/main.byn"
+#line 355 "driver/main.byn"
     t5 = byn_main__decideStyle((*p_d).color, (*p_d).ascii, l4_tty, l1_width);
-#line 354 "driver/main.byn"
+#line 355 "driver/main.byn"
     (*p_d).styleOut = t5;
-#line 355 "driver/main.byn"
-    t6 = byn_main__decideStyle((*p_d).color, (*p_d).ascii, l4_tty, l1_width);
-#line 355 "driver/main.byn"
-    (*p_d).styleErr = t6;
 #line 356 "driver/main.byn"
-    (*p_d).stderrTty = l4_tty;
+    t6 = byn_main__decideStyle((*p_d).color, (*p_d).ascii, l4_tty, l1_width);
+#line 356 "driver/main.byn"
+    (*p_d).styleErr = t6;
 #line 357 "driver/main.byn"
+    (*p_d).stderrTty = l4_tty;
+#line 358 "driver/main.byn"
     if ((l0_kept.len == INT64_C(0))) {
-#line 358 "driver/main.byn"
+#line 359 "driver/main.byn"
         t8 = INT32_C(2);
-#line 358 "driver/main.byn"
+#line 359 "driver/main.byn"
         t7 = byn_strbuf_grow(byn_context);
-#line 358 "driver/main.byn"
+#line 359 "driver/main.byn"
         {
             byn_writer* w = &t7;
             w->file = byn_file_108;
-            w->line = 358;
+            w->line = 359;
             byn_w_str(w, BYN_STR("Usage: bayan <command> [options]\012\012  new              Create a project in a new directory\012  init             Add a project's missing files to a directory\012\012  build            Compile a program to an executable\012  run              Compile and run a program\012  test             Compile and run a program's tests\012  check            Report a program's diagnostics\012  <script>.byn     Run a script, so `#!/usr/bin/env bayan` works\012\012  format           Rewrite `.byn` files into their canonical form\012  fix              Apply every style lint's fix\012  audit            List every `because` bypass and `unsafe` or `extern`\012  explain          Explain a diagnostic, e.g. `bayan explain BYN0003`\012  doctor           Check the C compiler, zig, git and the build cache\012  clean            Remove out/, and dist/ or the build cache\012  dist             Build release binaries into dist/<version>/\012\012  lex              Print a file's token stream\012  parse            Check a file's syntax or print its syntax tree\012  types            Print each function's parameter and local types\012  features         Print the syntax, builtins and diagnostics a build used\012\012General options:\012  -h, --help       Print this help, or after a command that command's help\012  -v, --version    Print the version line, `bayan <version>`\012Run 'bayan help <command>' for a command's options.", 1333));
             byn_w_str(w, BYN_STR("\012", 1));
         }
-#line 358 "driver/main.byn"
-        (void)byn_io_write(t8, byn_strbuf_str(t7));
 #line 359 "driver/main.byn"
+        (void)byn_io_write(t8, byn_strbuf_str(t7));
+#line 360 "driver/main.byn"
         return ((int32_t)2);
     }
-#line 361 "driver/main.byn"
-    l9_command = (*bynh_at_list_str(l0_kept, (int64_t)INT64_C(0), false, byn_file_108, 361));
 #line 362 "driver/main.byn"
-    t10 = byn_main__commandHelp(l9_command);
-#line 362 "driver/main.byn"
-    if (((!(!t10.has)) && byn_main__asksHelp(l0_kept))) {
+    l9_command = (*bynh_at_list_str(l0_kept, (int64_t)INT64_C(0), false, byn_file_108, 362));
 #line 363 "driver/main.byn"
+    t10 = byn_main__commandHelp(l9_command);
+#line 363 "driver/main.byn"
+    if (((!(!t10.has)) && byn_main__asksHelp(l0_kept))) {
+#line 364 "driver/main.byn"
         return byn_main__helpCommand(l9_command);
     }
-#line 366 "driver/main.byn"
+#line 367 "driver/main.byn"
     if (((byn_str_eq(l9_command, BYN_STR("--version", 9)) || byn_str_eq(l9_command, BYN_STR("-v", 2))) || byn_str_eq(l9_command, BYN_STR("version", 7)))) {
-#line 367 "driver/main.byn"
+#line 368 "driver/main.byn"
         t12 = INT32_C(1);
-#line 367 "driver/main.byn"
+#line 368 "driver/main.byn"
         t11 = byn_strbuf_grow(byn_context);
-#line 367 "driver/main.byn"
+#line 368 "driver/main.byn"
         {
             byn_writer* w = &t11;
             w->file = byn_file_108;
-            w->line = 367;
+            w->line = 368;
             byn_w_str(w, byn_main__versionLine());
             byn_w_str(w, BYN_STR("\012", 1));
         }
-#line 367 "driver/main.byn"
-        (void)byn_io_write(t12, byn_strbuf_str(t11));
 #line 368 "driver/main.byn"
+        (void)byn_io_write(t12, byn_strbuf_str(t11));
+#line 369 "driver/main.byn"
         return ((int32_t)0);
-#line 366 "driver/main.byn"
+#line 367 "driver/main.byn"
         goto switch_end_1;
     }
-#line 369 "driver/main.byn"
+#line 370 "driver/main.byn"
     if (byn_str_eq(l9_command, BYN_STR("doctor", 6))) {
-#line 371 "driver/main.byn"
+#line 372 "driver/main.byn"
         return byn_main__doctorCommand((*p_d));
-#line 369 "driver/main.byn"
+#line 370 "driver/main.byn"
         goto switch_end_1;
     }
-#line 372 "driver/main.byn"
-    if (((byn_str_eq(l9_command, BYN_STR("--help", 6)) || byn_str_eq(l9_command, BYN_STR("-h", 2))) || byn_str_eq(l9_command, BYN_STR("help", 4)))) {
 #line 373 "driver/main.byn"
-        if (((l0_kept.len > INT64_C(1)) && byn_str_eq(l9_command, BYN_STR("help", 4)))) {
+    if (((byn_str_eq(l9_command, BYN_STR("--help", 6)) || byn_str_eq(l9_command, BYN_STR("-h", 2))) || byn_str_eq(l9_command, BYN_STR("help", 4)))) {
 #line 374 "driver/main.byn"
-            return byn_main__helpCommand((*bynh_at_list_str(l0_kept, (int64_t)INT64_C(1), false, byn_file_108, 374)));
+        if (((l0_kept.len > INT64_C(1)) && byn_str_eq(l9_command, BYN_STR("help", 4)))) {
+#line 375 "driver/main.byn"
+            return byn_main__helpCommand((*bynh_at_list_str(l0_kept, (int64_t)INT64_C(1), false, byn_file_108, 375)));
         }
-#line 376 "driver/main.byn"
+#line 377 "driver/main.byn"
         t14 = INT32_C(1);
-#line 376 "driver/main.byn"
+#line 377 "driver/main.byn"
         t13 = byn_strbuf_grow(byn_context);
-#line 376 "driver/main.byn"
+#line 377 "driver/main.byn"
         {
             byn_writer* w = &t13;
             w->file = byn_file_108;
-            w->line = 376;
+            w->line = 377;
             byn_w_str(w, BYN_STR("Usage: bayan <command> [options]\012\012  new              Create a project in a new directory\012  init             Add a project's missing files to a directory\012\012  build            Compile a program to an executable\012  run              Compile and run a program\012  test             Compile and run a program's tests\012  check            Report a program's diagnostics\012  <script>.byn     Run a script, so `#!/usr/bin/env bayan` works\012\012  format           Rewrite `.byn` files into their canonical form\012  fix              Apply every style lint's fix\012  audit            List every `because` bypass and `unsafe` or `extern`\012  explain          Explain a diagnostic, e.g. `bayan explain BYN0003`\012  doctor           Check the C compiler, zig, git and the build cache\012  clean            Remove out/, and dist/ or the build cache\012  dist             Build release binaries into dist/<version>/\012\012  lex              Print a file's token stream\012  parse            Check a file's syntax or print its syntax tree\012  types            Print each function's parameter and local types\012  features         Print the syntax, builtins and diagnostics a build used\012\012General options:\012  -h, --help       Print this help, or after a command that command's help\012  -v, --version    Print the version line, `bayan <version>`\012Run 'bayan help <command>' for a command's options.", 1333));
             byn_w_str(w, BYN_STR("\012", 1));
         }
-#line 376 "driver/main.byn"
-        (void)byn_io_write(t14, byn_strbuf_str(t13));
 #line 377 "driver/main.byn"
+        (void)byn_io_write(t14, byn_strbuf_str(t13));
+#line 378 "driver/main.byn"
         return ((int32_t)0);
-#line 372 "driver/main.byn"
+#line 373 "driver/main.byn"
         goto switch_end_1;
     }
-#line 378 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("lex", 3))) {
 #line 379 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("lex", 3))) {
+#line 380 "driver/main.byn"
         return byn_main__lexCommand(l0_kept);
-#line 378 "driver/main.byn"
+#line 379 "driver/main.byn"
         goto switch_end_1;
     }
-#line 380 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("parse", 5))) {
 #line 381 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("parse", 5))) {
+#line 382 "driver/main.byn"
         return byn_main__parseCommand(l0_kept, (*p_d));
-#line 380 "driver/main.byn"
+#line 381 "driver/main.byn"
         goto switch_end_1;
     }
-#line 382 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("types", 5))) {
 #line 383 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("types", 5))) {
+#line 384 "driver/main.byn"
         return byn_main__typesCommand(l0_kept, (*p_d));
-#line 382 "driver/main.byn"
+#line 383 "driver/main.byn"
         goto switch_end_1;
     }
-#line 384 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("format", 6))) {
 #line 385 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("format", 6))) {
+#line 386 "driver/main.byn"
         return byn_main__formatCommand(l0_kept, (*p_d));
-#line 384 "driver/main.byn"
+#line 385 "driver/main.byn"
         goto switch_end_1;
     }
-#line 386 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("fix", 3))) {
 #line 387 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("fix", 3))) {
+#line 388 "driver/main.byn"
         return byn_main__fixCommand(l0_kept, (*p_d));
-#line 386 "driver/main.byn"
+#line 387 "driver/main.byn"
         goto switch_end_1;
     }
-#line 388 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("audit", 5))) {
 #line 389 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("audit", 5))) {
+#line 390 "driver/main.byn"
         return byn_main__auditCommand(l0_kept, (*p_d));
-#line 388 "driver/main.byn"
+#line 389 "driver/main.byn"
         goto switch_end_1;
     }
-#line 390 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("features", 8))) {
 #line 391 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("features", 8))) {
+#line 392 "driver/main.byn"
         return byn_main__featuresCommand(l0_kept, (*p_d));
-#line 390 "driver/main.byn"
+#line 391 "driver/main.byn"
         goto switch_end_1;
     }
-#line 392 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("explain", 7))) {
 #line 393 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("explain", 7))) {
+#line 394 "driver/main.byn"
         return byn_main__explainCommand(l0_kept);
-#line 392 "driver/main.byn"
+#line 393 "driver/main.byn"
         goto switch_end_1;
     }
-#line 394 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("check", 5))) {
 #line 395 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("check", 5))) {
+#line 396 "driver/main.byn"
         return byn_main__checkCommand(l0_kept, (*p_d));
-#line 394 "driver/main.byn"
+#line 395 "driver/main.byn"
         goto switch_end_1;
     }
-#line 396 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("build", 5))) {
 #line 397 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("build", 5))) {
+#line 398 "driver/main.byn"
         return byn_main__buildCommand(l0_kept, &(*p_d));
-#line 396 "driver/main.byn"
+#line 397 "driver/main.byn"
         goto switch_end_1;
     }
-#line 398 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("run", 3))) {
 #line 399 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("run", 3))) {
+#line 400 "driver/main.byn"
         return byn_main__runProgram(byn_main__t2Rest(l0_kept), &(*p_d));
-#line 398 "driver/main.byn"
+#line 399 "driver/main.byn"
         goto switch_end_1;
     }
-#line 400 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("test", 4))) {
 #line 401 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("test", 4))) {
+#line 402 "driver/main.byn"
         return byn_main__testCommand(l0_kept, &(*p_d));
-#line 400 "driver/main.byn"
+#line 401 "driver/main.byn"
         goto switch_end_1;
     }
-#line 402 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("mutate", 6))) {
 #line 403 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("mutate", 6))) {
+#line 404 "driver/main.byn"
         return byn_main__mutateBinary(byn_main__t2Rest(l0_kept));
-#line 402 "driver/main.byn"
+#line 403 "driver/main.byn"
         goto switch_end_1;
     }
-#line 404 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("new", 3))) {
 #line 405 "driver/main.byn"
-        l15_newArgs = byn_main__t2Rest(l0_kept);
+    if (byn_str_eq(l9_command, BYN_STR("new", 3))) {
 #line 406 "driver/main.byn"
+        l15_newArgs = byn_main__t2Rest(l0_kept);
+#line 407 "driver/main.byn"
         return byn_main__scaffoldNew(bynh_span_list_str(l15_newArgs));
-#line 404 "driver/main.byn"
+#line 405 "driver/main.byn"
         goto switch_end_1;
     }
-#line 407 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("dist", 4))) {
 #line 408 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("dist", 4))) {
+#line 409 "driver/main.byn"
         return byn_main__distCommand(l0_kept, &(*p_d));
-#line 407 "driver/main.byn"
+#line 408 "driver/main.byn"
         goto switch_end_1;
     }
-#line 409 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("cache", 5))) {
 #line 410 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("cache", 5))) {
+#line 411 "driver/main.byn"
         return byn_main__cacheCommand(l0_kept);
-#line 409 "driver/main.byn"
+#line 410 "driver/main.byn"
         goto switch_end_1;
     }
-#line 411 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("clean", 5))) {
 #line 412 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("clean", 5))) {
+#line 413 "driver/main.byn"
         return byn_main__cleanCommand(l0_kept);
-#line 411 "driver/main.byn"
+#line 412 "driver/main.byn"
         goto switch_end_1;
     }
-#line 413 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("init", 4))) {
 #line 414 "driver/main.byn"
-        l16_initArgs = byn_main__t2Rest(l0_kept);
+    if (byn_str_eq(l9_command, BYN_STR("init", 4))) {
 #line 415 "driver/main.byn"
+        l16_initArgs = byn_main__t2Rest(l0_kept);
+#line 416 "driver/main.byn"
         return byn_main__scaffoldInit(bynh_span_list_str(l16_initArgs));
-#line 413 "driver/main.byn"
+#line 414 "driver/main.byn"
         goto switch_end_1;
     }
-#line 418 "driver/main.byn"
-    if ((byn_str_ends_with(l9_command, BYN_STR(".byn", 4)) && byn_main__t1FileExists(l9_command))) {
 #line 419 "driver/main.byn"
-        l17_script = ((bynt_list_str){NULL, 0, 0, byn_context});
+    if ((byn_str_ends_with(l9_command, BYN_STR(".byn", 4)) && byn_main__t1FileExists(l9_command))) {
 #line 420 "driver/main.byn"
-        (void)bynh_add_list_str(&l17_script, l9_command);
+        l17_script = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 421 "driver/main.byn"
+        (void)bynh_add_list_str(&l17_script, l9_command);
+#line 422 "driver/main.byn"
         (void)bynh_add_list_str(&l17_script, BYN_STR("--", 2));
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
         t19 = byn_main__t2Rest(l0_kept);
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
         t20 = INT64_C(0);
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
         for (;;) {
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
             if ((!(t20 < t19.len))) {
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
                 goto break_2;
             }
-#line 422 "driver/main.byn"
-            l18_a = t19.ptr[t20];
 #line 423 "driver/main.byn"
+            l18_a = t19.ptr[t20];
+#line 424 "driver/main.byn"
             (void)bynh_add_list_str(&l17_script, l18_a);
         continue_3:;
-#line 422 "driver/main.byn"
+#line 423 "driver/main.byn"
             t20 = byn_addw_i64(t20, INT64_C(1));
         }
     break_2:;
-#line 425 "driver/main.byn"
+#line 426 "driver/main.byn"
         return byn_main__runProgram(l17_script, &(*p_d));
     }
-#line 427 "driver/main.byn"
+#line 428 "driver/main.byn"
     t22 = INT32_C(2);
-#line 427 "driver/main.byn"
+#line 428 "driver/main.byn"
     t21 = byn_strbuf_grow(byn_context);
-#line 427 "driver/main.byn"
+#line 428 "driver/main.byn"
     {
         byn_writer* w = &t21;
         w->file = byn_file_108;
-        w->line = 427;
+        w->line = 428;
         byn_w_str(w, BYN_STR("bayan: unknown command `", 24));
         byn_w_str(w, l9_command);
         byn_w_str(w, BYN_STR("`\012", 2));
     }
-#line 427 "driver/main.byn"
-    (void)byn_io_write(t22, byn_strbuf_str(t21));
 #line 428 "driver/main.byn"
-    if (byn_str_eq(l9_command, BYN_STR("fmt", 3))) {
+    (void)byn_io_write(t22, byn_strbuf_str(t21));
 #line 429 "driver/main.byn"
+    if (byn_str_eq(l9_command, BYN_STR("fmt", 3))) {
+#line 430 "driver/main.byn"
         (void)byn_io_write(INT32_C(2), BYN_STR("the formatter is `bayan format`\012", 32));
     }
-#line 431 "driver/main.byn"
+#line 432 "driver/main.byn"
     t24 = INT32_C(2);
-#line 431 "driver/main.byn"
+#line 432 "driver/main.byn"
     t23 = byn_strbuf_grow(byn_context);
-#line 431 "driver/main.byn"
+#line 432 "driver/main.byn"
     {
         byn_writer* w = &t23;
         w->file = byn_file_108;
-        w->line = 431;
+        w->line = 432;
         byn_w_str(w, BYN_STR("Usage: bayan <command> [options]\012\012  new              Create a project in a new directory\012  init             Add a project's missing files to a directory\012\012  build            Compile a program to an executable\012  run              Compile and run a program\012  test             Compile and run a program's tests\012  check            Report a program's diagnostics\012  <script>.byn     Run a script, so `#!/usr/bin/env bayan` works\012\012  format           Rewrite `.byn` files into their canonical form\012  fix              Apply every style lint's fix\012  audit            List every `because` bypass and `unsafe` or `extern`\012  explain          Explain a diagnostic, e.g. `bayan explain BYN0003`\012  doctor           Check the C compiler, zig, git and the build cache\012  clean            Remove out/, and dist/ or the build cache\012  dist             Build release binaries into dist/<version>/\012\012  lex              Print a file's token stream\012  parse            Check a file's syntax or print its syntax tree\012  types            Print each function's parameter and local types\012  features         Print the syntax, builtins and diagnostics a build used\012\012General options:\012  -h, --help       Print this help, or after a command that command's help\012  -v, --version    Print the version line, `bayan <version>`\012Run 'bayan help <command>' for a command's options.", 1333));
         byn_w_str(w, BYN_STR("\012", 1));
     }
-#line 431 "driver/main.byn"
-    (void)byn_io_write(t24, byn_strbuf_str(t23));
 #line 432 "driver/main.byn"
+    (void)byn_io_write(t24, byn_strbuf_str(t23));
+#line 433 "driver/main.byn"
     return ((int32_t)2);
 switch_end_1:;
 }
@@ -268954,128 +268954,128 @@ bool byn_main__takeGlobalOptions(bynt_span_str p_args, bynt_list_str* p_kept, by
     byn_str l12_v = {0};
     byn_writer t13 = {0};
     int32_t t14 = {0};
-#line 439 "driver/main.byn"
-    l0_color = BYN_STR("auto", 4);
 #line 440 "driver/main.byn"
-    l1_command = false;
+    l0_color = BYN_STR("auto", 4);
 #line 441 "driver/main.byn"
+    l1_command = false;
+#line 442 "driver/main.byn"
     l2_i = INT64_C(0);
-#line 442 "driver/main.byn"
+#line 443 "driver/main.byn"
     for (;;) {
-#line 442 "driver/main.byn"
+#line 443 "driver/main.byn"
         if ((!(l2_i < p_args.len))) {
-#line 442 "driver/main.byn"
+#line 443 "driver/main.byn"
             goto break_1;
         }
-#line 443 "driver/main.byn"
+#line 444 "driver/main.byn"
         l3_value = ((bynt_opt_str){0});
-#line 445 "driver/main.byn"
-        if ((byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 445)), BYN_STR("--", 2)) || ((((!l1_command) && (!byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 446)), BYN_STR("-", 1)))) && byn_str_ends_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 446)), BYN_STR(".byn", 4))) && byn_main__t1FileExists((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 446)))))) {
-#line 447 "driver/main.byn"
+#line 446 "driver/main.byn"
+        if ((byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 446)), BYN_STR("--", 2)) || ((((!l1_command) && (!byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 447)), BYN_STR("-", 1)))) && byn_str_ends_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 447)), BYN_STR(".byn", 4))) && byn_main__t1FileExists((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 447)))))) {
+#line 448 "driver/main.byn"
             t5 = l2_i;
-#line 447 "driver/main.byn"
+#line 448 "driver/main.byn"
             t6 = p_args.len;
-#line 447 "driver/main.byn"
+#line 448 "driver/main.byn"
             for (;;) {
-#line 447 "driver/main.byn"
+#line 448 "driver/main.byn"
                 if ((!(t5 < t6))) {
-#line 447 "driver/main.byn"
+#line 448 "driver/main.byn"
                     goto break_3;
                 }
-#line 447 "driver/main.byn"
-                l4_k = t5;
 #line 448 "driver/main.byn"
-                (void)bynh_add_list_str(&(*p_kept), (*bynh_at_span_str(p_args, (int64_t)l4_k, false, byn_file_108, 448)));
+                l4_k = t5;
+#line 449 "driver/main.byn"
+                (void)bynh_add_list_str(&(*p_kept), (*bynh_at_span_str(p_args, (int64_t)l4_k, false, byn_file_108, 449)));
             continue_4:;
-#line 447 "driver/main.byn"
+#line 448 "driver/main.byn"
                 t5 = byn_addw_i64(t5, INT64_C(1));
             }
         break_3:;
-#line 450 "driver/main.byn"
+#line 451 "driver/main.byn"
             goto break_1;
         }
-#line 452 "driver/main.byn"
-        if ((!byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 452)), BYN_STR("-", 1)))) {
 #line 453 "driver/main.byn"
+        if ((!byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 453)), BYN_STR("-", 1)))) {
+#line 454 "driver/main.byn"
             l1_command = true;
         }
-#line 455 "driver/main.byn"
-        if (byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 455)), BYN_STR("--ascii", 7))) {
 #line 456 "driver/main.byn"
-            (*p_d).ascii = true;
+        if (byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 456)), BYN_STR("--ascii", 7))) {
 #line 457 "driver/main.byn"
-            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 457);
+            (*p_d).ascii = true;
 #line 458 "driver/main.byn"
+            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 458);
+#line 459 "driver/main.byn"
             goto continue_2;
         }
-#line 460 "driver/main.byn"
-        if ((byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 460)), BYN_STR("--color", 7)) && (byn_add_i64(l2_i, INT64_C(1), byn_file_108, 460) < p_args.len))) {
 #line 461 "driver/main.byn"
-            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 461);
+        if ((byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 461)), BYN_STR("--color", 7)) && (byn_add_i64(l2_i, INT64_C(1), byn_file_108, 461) < p_args.len))) {
 #line 462 "driver/main.byn"
-            t7 = ((bynt_opt_str){true, (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 462))});
-#line 462 "driver/main.byn"
+            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 462);
+#line 463 "driver/main.byn"
+            t7 = ((bynt_opt_str){true, (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 463))});
+#line 463 "driver/main.byn"
             l3_value = t7;
         } else {
-#line 463 "driver/main.byn"
-            if (byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 463)), BYN_STR("--color=", 8))) {
 #line 464 "driver/main.byn"
-                t8 = (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 464));
-#line 464 "driver/main.byn"
+            if (byn_str_starts_with((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 464)), BYN_STR("--color=", 8))) {
+#line 465 "driver/main.byn"
+                t8 = (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 465));
+#line 465 "driver/main.byn"
                 t9 = BYN_STR("--color=", 8).len;
-#line 464 "driver/main.byn"
-                t10 = ((bynt_opt_str){true, bynh_slice_str(t8, (int64_t)t9, 0, (int64_t)(*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 464)).len, 0, false, byn_file_108, 464)});
-#line 464 "driver/main.byn"
+#line 465 "driver/main.byn"
+                t10 = ((bynt_opt_str){true, bynh_slice_str(t8, (int64_t)t9, 0, (int64_t)(*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 465)).len, 0, false, byn_file_108, 465)});
+#line 465 "driver/main.byn"
                 l3_value = t10;
             } else {
-#line 465 "driver/main.byn"
-                if (byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 465)), BYN_STR("--color", 7))) {
 #line 466 "driver/main.byn"
+                if (byn_str_eq((*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 466)), BYN_STR("--color", 7))) {
+#line 467 "driver/main.byn"
                     t11 = ((bynt_opt_str){true, BYN_STR("", 0)});
-#line 466 "driver/main.byn"
+#line 467 "driver/main.byn"
                     l3_value = t11;
                 }
             }
         }
-#line 468 "driver/main.byn"
-        if ((!(l3_value.has && ((l12_v = l3_value.value), true)))) {
 #line 469 "driver/main.byn"
-            (void)bynh_add_list_str(&(*p_kept), (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 469)));
+        if ((!(l3_value.has && ((l12_v = l3_value.value), true)))) {
 #line 470 "driver/main.byn"
-            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 470);
+            (void)bynh_add_list_str(&(*p_kept), (*bynh_at_span_str(p_args, (int64_t)l2_i, false, byn_file_108, 470)));
 #line 471 "driver/main.byn"
+            l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 471);
+#line 472 "driver/main.byn"
             goto continue_2;
         }
-#line 473 "driver/main.byn"
+#line 474 "driver/main.byn"
         if ((((!byn_str_eq(l12_v, BYN_STR("auto", 4))) && (!byn_str_eq(l12_v, BYN_STR("always", 6)))) && (!byn_str_eq(l12_v, BYN_STR("never", 5))))) {
-#line 474 "driver/main.byn"
+#line 475 "driver/main.byn"
             t14 = INT32_C(2);
-#line 474 "driver/main.byn"
+#line 475 "driver/main.byn"
             t13 = byn_strbuf_grow(byn_context);
-#line 474 "driver/main.byn"
+#line 475 "driver/main.byn"
             {
                 byn_writer* w = &t13;
                 w->file = byn_file_108;
-                w->line = 474;
+                w->line = 475;
                 byn_w_str(w, BYN_STR("bayan: unknown color setting `", 30));
                 byn_w_str(w, l12_v);
                 byn_w_str(w, BYN_STR("` (expected auto, always or never)\012", 35));
             }
-#line 474 "driver/main.byn"
-            (void)byn_io_write(t14, byn_strbuf_str(t13));
 #line 475 "driver/main.byn"
+            (void)byn_io_write(t14, byn_strbuf_str(t13));
+#line 476 "driver/main.byn"
             return false;
         }
-#line 477 "driver/main.byn"
-        l0_color = l12_v;
 #line 478 "driver/main.byn"
-        l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 478);
+        l0_color = l12_v;
+#line 479 "driver/main.byn"
+        l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_108, 479);
     continue_2:;
     }
 break_1:;
-#line 480 "driver/main.byn"
-    (*p_d).color = l0_color;
 #line 481 "driver/main.byn"
+    (*p_d).color = l0_color;
+#line 482 "driver/main.byn"
     return true;
 }
 #line 269082 "main.c"
@@ -269089,66 +269089,66 @@ bynt_main__DStyle byn_main__decideStyle(byn_str p_colorFlag, bool p_ascii, bool 
     byn_str l5_term = {0};
     bynt_opt_str t6 = {0};
     int64_t t7 = {0};
-#line 486 "driver/main.byn"
-    l0_dumb = bynh_eq_opt_str(bynh_env_get(BYN_STR("TERM", 4)), ((bynt_opt_str){true, BYN_STR("dumb", 4)}));
 #line 487 "driver/main.byn"
+    l0_dumb = bynh_eq_opt_str(bynh_env_get(BYN_STR("TERM", 4)), ((bynt_opt_str){true, BYN_STR("dumb", 4)}));
+#line 488 "driver/main.byn"
     l1_color = false;
-#line 489 "driver/main.byn"
-    if (byn_str_eq(p_colorFlag, BYN_STR("always", 6))) {
 #line 490 "driver/main.byn"
+    if (byn_str_eq(p_colorFlag, BYN_STR("always", 6))) {
+#line 491 "driver/main.byn"
         l1_color = true;
-#line 489 "driver/main.byn"
+#line 490 "driver/main.byn"
         goto switch_end_1;
     }
-#line 491 "driver/main.byn"
-    if (byn_str_eq(p_colorFlag, BYN_STR("never", 5))) {
 #line 492 "driver/main.byn"
+    if (byn_str_eq(p_colorFlag, BYN_STR("never", 5))) {
+#line 493 "driver/main.byn"
         l1_color = false;
-#line 491 "driver/main.byn"
+#line 492 "driver/main.byn"
         goto switch_end_1;
     }
-#line 494 "driver/main.byn"
-    t2 = bynh_env_get(BYN_STR("NO_COLOR", 8));
-#line 494 "driver/main.byn"
-    if (((t2.has ? t2.value : BYN_STR("", 0)).len > INT64_C(0))) {
 #line 495 "driver/main.byn"
+    t2 = bynh_env_get(BYN_STR("NO_COLOR", 8));
+#line 495 "driver/main.byn"
+    if (((t2.has ? t2.value : BYN_STR("", 0)).len > INT64_C(0))) {
+#line 496 "driver/main.byn"
         l1_color = false;
     } else {
-#line 496 "driver/main.byn"
-        t3 = bynh_env_get(BYN_STR("FORCE_COLOR", 11));
-#line 496 "driver/main.byn"
-        if ((((t3.has ? t3.value : BYN_STR("", 0)).len > INT64_C(0)) && (!bynh_eq_opt_str(bynh_env_get(BYN_STR("FORCE_COLOR", 11)), ((bynt_opt_str){true, BYN_STR("0", 1)}))))) {
 #line 497 "driver/main.byn"
+        t3 = bynh_env_get(BYN_STR("FORCE_COLOR", 11));
+#line 497 "driver/main.byn"
+        if ((((t3.has ? t3.value : BYN_STR("", 0)).len > INT64_C(0)) && (!bynh_eq_opt_str(bynh_env_get(BYN_STR("FORCE_COLOR", 11)), ((bynt_opt_str){true, BYN_STR("0", 1)}))))) {
+#line 498 "driver/main.byn"
             l1_color = true;
         } else {
-#line 499 "driver/main.byn"
-            if (l0_dumb) {
 #line 500 "driver/main.byn"
+            if (l0_dumb) {
+#line 501 "driver/main.byn"
                 l1_color = false;
             } else {
-#line 502 "driver/main.byn"
+#line 503 "driver/main.byn"
                 l1_color = p_isTty;
             }
         }
     }
 switch_end_1:;
-#line 505 "driver/main.byn"
-    l4_palette = INT64_C(0);
 #line 506 "driver/main.byn"
+    l4_palette = INT64_C(0);
+#line 507 "driver/main.byn"
     if (l1_color) {
-#line 507 "driver/main.byn"
-        t6 = bynh_env_get(BYN_STR("COLORTERM", 9));
-#line 507 "driver/main.byn"
-        l5_term = (t6.has ? t6.value : BYN_STR("", 0));
 #line 508 "driver/main.byn"
+        t6 = bynh_env_get(BYN_STR("COLORTERM", 9));
+#line 508 "driver/main.byn"
+        l5_term = (t6.has ? t6.value : BYN_STR("", 0));
+#line 509 "driver/main.byn"
         if ((byn_str_eq(l5_term, BYN_STR("truecolor", 9)) || byn_str_eq(l5_term, BYN_STR("24bit", 5)))) {
-#line 509 "driver/main.byn"
+#line 510 "driver/main.byn"
             t7 = (byn_main__t7Light() ? INT64_C(1) : INT64_C(2));
-#line 509 "driver/main.byn"
+#line 510 "driver/main.byn"
             l4_palette = t7;
         }
     }
-#line 512 "driver/main.byn"
+#line 513 "driver/main.byn"
     return ((bynt_main__DStyle){l1_color, ((p_ascii || l0_dumb) || (!byn_main__t7Utf8())), ((p_isTty && (p_width > INT64_C(0))) ? p_width : INT64_C(100)), l4_palette});
 }
 #line 269155 "main.c"
@@ -269165,83 +269165,83 @@ bool byn_main__t7Light(void) {
     bynt_span_u8 t8 = {0};
     int64_t t9 = {0};
     int64_t t10 = {0};
-#line 522 "driver/main.byn"
+#line 523 "driver/main.byn"
     t1 = bynh_env_get(BYN_STR("BAYAN_THEME", 11));
-#line 522 "driver/main.byn"
+#line 523 "driver/main.byn"
     l0_theme = (t1.has ? t1.value : BYN_STR("", 0));
-#line 523 "driver/main.byn"
+#line 524 "driver/main.byn"
     if (byn_str_eq(l0_theme, BYN_STR("light", 5))) {
-#line 523 "driver/main.byn"
+#line 524 "driver/main.byn"
         return true;
     }
-#line 524 "driver/main.byn"
+#line 525 "driver/main.byn"
     if (byn_str_eq(l0_theme, BYN_STR("dark", 4))) {
-#line 524 "driver/main.byn"
+#line 525 "driver/main.byn"
         return false;
     }
-#line 525 "driver/main.byn"
+#line 526 "driver/main.byn"
     t3 = bynh_env_get(BYN_STR("COLORFGBG", 9));
-#line 525 "driver/main.byn"
+#line 526 "driver/main.byn"
     l2_fgbg = (t3.has ? t3.value : BYN_STR("", 0));
-#line 527 "driver/main.byn"
-    l4_bg = INT64_C(0);
 #line 528 "driver/main.byn"
-    l5_digits = ((int32_t)0);
+    l4_bg = INT64_C(0);
 #line 529 "driver/main.byn"
+    l5_digits = ((int32_t)0);
+#line 530 "driver/main.byn"
     l6_bad = false;
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
     t8 = bynh_str_bytes(l2_fgbg);
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
     t9 = INT64_C(0);
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
     for (;;) {
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
         if ((!(t9 < t8.len))) {
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
             goto break_1;
         }
-#line 530 "driver/main.byn"
-        l7_c = t8.ptr[t9];
 #line 531 "driver/main.byn"
-        if ((l7_c == ((uint8_t)59))) {
+        l7_c = t8.ptr[t9];
 #line 532 "driver/main.byn"
-            l4_bg = INT64_C(0);
+        if ((l7_c == ((uint8_t)59))) {
 #line 533 "driver/main.byn"
-            l5_digits = ((int32_t)0);
+            l4_bg = INT64_C(0);
 #line 534 "driver/main.byn"
+            l5_digits = ((int32_t)0);
+#line 535 "driver/main.byn"
             l6_bad = false;
         } else {
-#line 535 "driver/main.byn"
+#line 536 "driver/main.byn"
             if (((l7_c >= ((uint8_t)48)) && (l7_c <= ((uint8_t)57)))) {
-#line 536 "driver/main.byn"
-                t10 = byn_sub_i64(byn_add_i64(byn_mul_i64(l4_bg, INT64_C(10), byn_file_108, 536), ((int64_t)l7_c), byn_file_108, 536), INT64_C(48), byn_file_108, 536);
-#line 536 "driver/main.byn"
-                l4_bg = t10;
 #line 537 "driver/main.byn"
-                l5_digits = byn_add_i32(l5_digits, ((int32_t)1), byn_file_108, 537);
+                t10 = byn_sub_i64(byn_add_i64(byn_mul_i64(l4_bg, INT64_C(10), byn_file_108, 537), ((int64_t)l7_c), byn_file_108, 537), INT64_C(48), byn_file_108, 537);
+#line 537 "driver/main.byn"
+                l4_bg = t10;
 #line 538 "driver/main.byn"
-                if ((l4_bg > INT64_C(2147483647))) {
+                l5_digits = byn_add_i32(l5_digits, ((int32_t)1), byn_file_108, 538);
 #line 539 "driver/main.byn"
-                    l6_bad = true;
+                if ((l4_bg > INT64_C(2147483647))) {
 #line 540 "driver/main.byn"
+                    l6_bad = true;
+#line 541 "driver/main.byn"
                     l4_bg = INT64_C(0);
                 }
             } else {
-#line 543 "driver/main.byn"
+#line 544 "driver/main.byn"
                 l6_bad = true;
             }
         }
     continue_2:;
-#line 530 "driver/main.byn"
+#line 531 "driver/main.byn"
         t9 = byn_addw_i64(t9, INT64_C(1));
     }
 break_1:;
-#line 546 "driver/main.byn"
+#line 547 "driver/main.byn"
     if ((l6_bad || (l5_digits == ((int32_t)0)))) {
-#line 546 "driver/main.byn"
+#line 547 "driver/main.byn"
         return false;
     }
-#line 547 "driver/main.byn"
+#line 548 "driver/main.byn"
     return ((l4_bg == INT64_C(7)) || ((l4_bg >= INT64_C(9)) && (l4_bg <= INT64_C(15))));
 }
 #line 269248 "main.c"
@@ -269250,24 +269250,24 @@ byn_str byn_main__t7Prefix(int64_t p_palette, int64_t p_role) {
     bynt_arr5_str l0_rows = {0};
     bynt_arr5_str l1_rows = {0};
     bynt_arr5_str l2_rows = {0};
-#line 552 "driver/main.byn"
-    if ((p_palette == INT64_C(0))) {
 #line 553 "driver/main.byn"
-        l0_rows = ((bynt_arr5_str){{BYN_STR("\033[31m", 5), BYN_STR("\033[33m", 5), BYN_STR("\033[34m", 5), BYN_STR("\033[32m", 5), BYN_STR("\033[2m", 4)}});
+    if ((p_palette == INT64_C(0))) {
 #line 554 "driver/main.byn"
-        return (*bynh_at_arr5_str(&l0_rows, (int64_t)p_role, false, byn_file_108, 554));
+        l0_rows = ((bynt_arr5_str){{BYN_STR("\033[31m", 5), BYN_STR("\033[33m", 5), BYN_STR("\033[34m", 5), BYN_STR("\033[32m", 5), BYN_STR("\033[2m", 4)}});
+#line 555 "driver/main.byn"
+        return (*bynh_at_arr5_str(&l0_rows, (int64_t)p_role, false, byn_file_108, 555));
     }
-#line 556 "driver/main.byn"
-    if ((p_palette == INT64_C(1))) {
 #line 557 "driver/main.byn"
+    if ((p_palette == INT64_C(1))) {
+#line 558 "driver/main.byn"
         l1_rows = ((bynt_arr5_str){{BYN_STR("\033[38;2;180;35;24m", 17), BYN_STR("\033[38;2;138;83;0m", 16), BYN_STR("\033[38;2;31;58;95m", 16), BYN_STR("\033[38;2;47;107;31m", 17), BYN_STR("\033[38;2;95;94;90m", 16)}});
-#line 564 "driver/main.byn"
-        return (*bynh_at_arr5_str(&l1_rows, (int64_t)p_role, false, byn_file_108, 564));
+#line 565 "driver/main.byn"
+        return (*bynh_at_arr5_str(&l1_rows, (int64_t)p_role, false, byn_file_108, 565));
     }
-#line 566 "driver/main.byn"
+#line 567 "driver/main.byn"
     l2_rows = ((bynt_arr5_str){{BYN_STR("\033[38;2;255;138;128m", 19), BYN_STR("\033[38;2;242;193;78m", 18), BYN_STR("\033[38;2;141;184;242m", 19), BYN_STR("\033[38;2;143;214;148m", 19), BYN_STR("\033[38;2;180;178;169m", 19)}});
-#line 573 "driver/main.byn"
-    return (*bynh_at_arr5_str(&l2_rows, (int64_t)p_role, false, byn_file_108, 573));
+#line 574 "driver/main.byn"
+    return (*bynh_at_arr5_str(&l2_rows, (int64_t)p_role, false, byn_file_108, 574));
 }
 #line 269273 "main.c"
 
@@ -269277,41 +269277,41 @@ bool byn_main__t7Utf8(void) {
     int64_t t2 = {0};
     byn_str l3_locale = {0};
     bynt_opt_str t4 = {0};
-#line 579 "driver/main.byn"
+#line 580 "driver/main.byn"
     if (byn_str_eq(BYN_HOST_OS, BYN_STR("windows", 7))) {
-#line 581 "driver/main.byn"
+#line 582 "driver/main.byn"
         return true;
     }
-#line 583 "driver/main.byn"
+#line 584 "driver/main.byn"
     l0_names = ((bynt_arr3_str){{BYN_STR("LC_ALL", 6), BYN_STR("LC_CTYPE", 8), BYN_STR("LANG", 4)}});
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
     t2 = INT64_C(0);
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
     for (;;) {
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
         if ((!(t2 < ((void)l0_names, INT64_C(3))))) {
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
             goto break_1;
         }
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
         l1_name = l0_names.v[t2];
-#line 585 "driver/main.byn"
+#line 586 "driver/main.byn"
         t4 = bynh_env_get(l1_name);
-#line 585 "driver/main.byn"
+#line 586 "driver/main.byn"
         l3_locale = (t4.has ? t4.value : BYN_STR("", 0));
-#line 586 "driver/main.byn"
+#line 587 "driver/main.byn"
         if ((l3_locale.len == INT64_C(0))) {
-#line 586 "driver/main.byn"
+#line 587 "driver/main.byn"
             goto continue_2;
         }
-#line 587 "driver/main.byn"
+#line 588 "driver/main.byn"
         return (byn_str_contains(byn_str_case(l3_locale, false, byn_context), BYN_STR("utf-8", 5)) || byn_str_contains(byn_str_case(l3_locale, false, byn_context), BYN_STR("utf8", 4)));
     continue_2:;
-#line 584 "driver/main.byn"
+#line 585 "driver/main.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
-#line 590 "driver/main.byn"
+#line 591 "driver/main.byn"
     return true;
 }
 #line 269318 "main.c"
@@ -269325,44 +269325,44 @@ bool byn_main__t1FileExists(byn_str p_path) {
     byn_err t5 = {0};
     bynt_list_u8 t6 = {0};
     byn_alloc* ctx0 = byn_context;
-#line 596 "driver/main.byn"
-    l0_arena = byn_arena_new();
 #line 597 "driver/main.byn"
+    l0_arena = byn_arena_new();
+#line 598 "driver/main.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l0_arena);
-#line 598 "driver/main.byn"
+#line 599 "driver/main.byn"
     t2 = (byn_err){ .code = bynh_io_list_dir(p_path, &t3) };
-#line 598 "driver/main.byn"
+#line 599 "driver/main.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
-#line 599 "driver/main.byn"
+#line 600 "driver/main.byn"
         t5 = (byn_err){ .code = bynh_io_read_file(p_path, &t6) };
-#line 599 "driver/main.byn"
+#line 600 "driver/main.byn"
         if ((!(t5.code == ((uint32_t)0)))) {
-#line 597 "driver/main.byn"
+#line 598 "driver/main.byn"
             byn_context = ctx0;
-#line 596 "driver/main.byn"
+#line 597 "driver/main.byn"
             byn_arena_free(l0_arena);
-#line 599 "driver/main.byn"
+#line 600 "driver/main.byn"
             return false;
         }
-#line 599 "driver/main.byn"
-        l4__ = t6;
-#line 597 "driver/main.byn"
-        byn_context = ctx0;
-#line 596 "driver/main.byn"
-        byn_arena_free(l0_arena);
 #line 600 "driver/main.byn"
+        l4__ = t6;
+#line 598 "driver/main.byn"
+        byn_context = ctx0;
+#line 597 "driver/main.byn"
+        byn_arena_free(l0_arena);
+#line 601 "driver/main.byn"
         return true;
     }
-#line 598 "driver/main.byn"
+#line 599 "driver/main.byn"
     l1__ = t3;
-#line 597 "driver/main.byn"
+#line 598 "driver/main.byn"
     byn_context = ctx0;
-#line 596 "driver/main.byn"
+#line 597 "driver/main.byn"
     byn_arena_free(l0_arena);
-#line 603 "driver/main.byn"
+#line 604 "driver/main.byn"
     return false;
-#line 596 "driver/main.byn"
+#line 597 "driver/main.byn"
     byn_arena_free(l0_arena);
 }
 #line 269369 "main.c"
@@ -269371,51 +269371,51 @@ bool byn_main__t1IsScript(byn_str p_path) {
     bynt_list_u8 l0_bytes = {0};
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
-#line 608 "driver/main.byn"
-    if ((!byn_main__t1FileExists(p_path))) {
 #line 609 "driver/main.byn"
+    if ((!byn_main__t1FileExists(p_path))) {
+#line 610 "driver/main.byn"
         return false;
     }
-#line 612 "driver/main.byn"
-    t1 = (byn_err){ .code = bynh_io_read_file(p_path, &t2) };
-#line 612 "driver/main.byn"
-    if ((!(t1.code == ((uint32_t)0)))) {
-#line 612 "driver/main.byn"
-        return false;
-    }
-#line 612 "driver/main.byn"
-    l0_bytes = t2;
 #line 613 "driver/main.byn"
-    return (((l0_bytes.len >= INT64_C(2)) && ((*bynh_at_list_u8(l0_bytes, (int64_t)INT64_C(0), false, byn_file_108, 613)) == ((uint8_t)35))) && ((*bynh_at_list_u8(l0_bytes, (int64_t)INT64_C(1), false, byn_file_108, 613)) == ((uint8_t)33)));
+    t1 = (byn_err){ .code = bynh_io_read_file(p_path, &t2) };
+#line 613 "driver/main.byn"
+    if ((!(t1.code == ((uint32_t)0)))) {
+#line 613 "driver/main.byn"
+        return false;
+    }
+#line 613 "driver/main.byn"
+    l0_bytes = t2;
+#line 614 "driver/main.byn"
+    return (((l0_bytes.len >= INT64_C(2)) && ((*bynh_at_list_u8(l0_bytes, (int64_t)INT64_C(0), false, byn_file_108, 614)) == ((uint8_t)35))) && ((*bynh_at_list_u8(l0_bytes, (int64_t)INT64_C(1), false, byn_file_108, 614)) == ((uint8_t)33)));
 }
 #line 269392 "main.c"
 
 bool byn_main__refuseLibrary(bynt_semantics__Ctx p_compiled, byn_str p_command) {
     byn_writer t0 = {0};
     int32_t t1 = {0};
-#line 618 "driver/main.byn"
-    if ((!p_compiled.library)) {
 #line 619 "driver/main.byn"
+    if ((!p_compiled.library)) {
+#line 620 "driver/main.byn"
         return false;
     }
-#line 621 "driver/main.byn"
+#line 622 "driver/main.byn"
     t1 = INT32_C(2);
-#line 622 "driver/main.byn"
+#line 623 "driver/main.byn"
     t0 = byn_strbuf_grow(byn_context);
-#line 622 "driver/main.byn"
+#line 623 "driver/main.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_108;
-        w->line = 622;
+        w->line = 623;
         byn_w_str(w, BYN_STR("bayan: `", 8));
         byn_w_str(w, p_compiled.packageName);
         byn_w_str(w, BYN_STR("` is a library, so there is no program to ", 42));
         byn_w_str(w, p_command);
         byn_w_str(w, BYN_STR("; `bayan test` runs its tests\012", 30));
     }
-#line 621 "driver/main.byn"
+#line 622 "driver/main.byn"
     (void)byn_io_write(t1, byn_strbuf_str(t0));
-#line 624 "driver/main.byn"
+#line 625 "driver/main.byn"
     return true;
 }
 #line 269422 "main.c"
@@ -269423,31 +269423,31 @@ bool byn_main__refuseLibrary(bynt_semantics__Ctx p_compiled, byn_str p_command) 
 int32_t byn_main__refuse(byn_str p_what) {
     byn_writer t0 = {0};
     int32_t t1 = {0};
-#line 629 "driver/main.byn"
+#line 630 "driver/main.byn"
     t1 = INT32_C(2);
-#line 629 "driver/main.byn"
+#line 630 "driver/main.byn"
     t0 = byn_strbuf_grow(byn_context);
-#line 629 "driver/main.byn"
+#line 630 "driver/main.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_108;
-        w->line = 629;
+        w->line = 630;
         byn_w_str(w, BYN_STR("error: `", 8));
         byn_w_str(w, p_what);
         byn_w_str(w, BYN_STR("` is not available in this version of `bayan`\012", 46));
     }
-#line 629 "driver/main.byn"
-    (void)byn_io_write(t1, byn_strbuf_str(t0));
 #line 630 "driver/main.byn"
+    (void)byn_io_write(t1, byn_strbuf_str(t0));
+#line 631 "driver/main.byn"
     return ((int32_t)2);
 }
 #line 269445 "main.c"
 
 int32_t byn_main__main(bynt_span_str p_args) {
     bynt_main__DCtx l0_d = {0};
-#line 634 "driver/main.byn"
-    l0_d = byn_main__newDCtx();
 #line 635 "driver/main.byn"
+    l0_d = byn_main__newDCtx();
+#line 636 "driver/main.byn"
     return byn_main__run(p_args, &l0_d);
 }
 #line 269454 "main.c"
