@@ -17,7 +17,10 @@ test "stdin: one message is read while the pipe stays open" {
     let source = Path.combine(root, "message.byn")
     let program = Path.combine(root, "message")
     Io.remove(program) catch {}
-    Io.writeFile(source, (Io.readText("tests/cases/run/stdin-read-message.byn") catch "").bytes) catch { panic("cannot write the case") }
+    Io.writeFile(
+        source,
+        (Io.readText("tests/cases/run/stdin-read-message.byn") catch "").bytes,
+    ) catch { panic("cannot write the case") }
     let built = Io.run(exe, ["build", "-o", program, source]) catch { panic("cannot run the driver") }
     print(built.stderr)
     assert(built.exitCode == 0)
