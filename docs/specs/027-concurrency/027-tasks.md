@@ -522,9 +522,11 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   the same through `bayan run` with one worker — after: T134; case compares output text only; timing under
   `bayan run` waits on question IDE-1 (owner) (12-08: text-only case passes in the wp1 golden run on 090de87da4;
   timing stays with IDE-1)
-- [ ] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
+- [x] T138 P1 benchmark — files: `bench/programs/ide-ping/main.byn` (new, named here), `bench/README.md` — covers: P1
   — done when: median reply at most 10 ms on Linux, macOS and Windows from an unloaded run on wp1 or wlt1; the 1 MiB
-  stack size (Decision 1) confirmed or changed — after: T134; Linux row done; macOS and Windows rows not run
+  stack size (Decision 1) confirmed or changed — after: T134; (12-08: medians Linux 29 µs, macOS 8 µs, Windows wlt1
+  27 µs; 1 MiB stack confirmed. The macOS row ran on the working Mac at load ~8, since no Mac offload host exists; a
+  loaded run under the bound is the stricter case)
 
 ## Close-out (plan T19)
 - [x] T139 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the

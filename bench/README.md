@@ -50,8 +50,10 @@ tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve tmp/bench/ide-ping
 | OS | Machine | Samples | Median reply | p90 | Commit |
 | --- | --- | --- | --- | --- | --- |
 | Linux x86-64 | cloud container, 4 CPUs, load 0.28 | 5 runs × 1000 pings (100 warmup each) | 27–29 µs per run (median of medians 29 µs) | 31–36 µs | a9cf7d6a6 (`--mode fast`) |
-| macOS | not run here (main session) | | | | |
-| Windows | not run here (main session) | | | | |
+| macOS arm64 | Apple M1 Max, 10 CPUs, load ~8 (busy working machine, not unloaded) | 5 runs × 1000 pings (100 warmup each) | 8 µs every run | 10–11 µs | 5ba058fa26 (`--mode fast`) |
+| Windows x86-64 | wlt1, AMD Family 25 Model 80, 16 CPUs | 5 runs × 1000 pings (100 warmup each) | 26–27 µs per run (median of medians 27 µs) | 32–33 µs | a5dafb4a6 = 5ba058fa26 + row script (`--mode fast`) |
+
+All three medians are under 0.3% of the 10 ms bound, so P1's 1 MiB fiber stack (Decision 1) stands.
 
 ## Go column
 
