@@ -97,5 +97,15 @@ Tick each task in `030-tasks.md` as it lands.
   switch) and `src/driver/goldenprograms.byn` (BYN1087 joins the post-C# codes `CodesMatchDiagnosticCodes` skips),
   `src/driver/diagdocs.byn` (generated). Codes: BYN1087 (1086 is 027's, 1088 is plan); semantics will use BYN2837+
   (2834–2836 are plan), effects BYN6016+ (6014 plan, 6015 expected for 027).
+- **T3 done** (e737e195a source, e76d5000a docs, 64536b8c7/e051dd02f cases, bootstrap regen for T2+T3 after them).
+  `Seq<T>` return + a `yield` makes a generator: a compiler-made struct `Seq__f` (fields `state`, `ready`, `item`,
+  `p_<param>`), synthesized `moveNext(ref this)`/`current`, `IEnumerator` conformance only without `uses` (R1);
+  displayed `Seq<i32> (from f)`. `for n in evens(10)` binds. Codes BYN2837–BYN2849 with docs pages; T3 reports 2837
+  (Seq elsewhere), 2838 (no yield), 2839 (yield outside, fix-it to the return type), 2840 (generic/method), 2841
+  (`return e`), 2846 (yield in lambda/`if never`/provide/scope/shield), 2847 (any defer form, `using`), 2848 (fails
+  clause). 14 `diag/generator-*` cases. Ran: `diag/` 1034 passed and `run/` 428 passed + 3 pending before the new
+  cases (no existing verdict moved); `src/semantics` blocks 445 passed (the code-table tests skip the 030 codes like
+  BYN2833; four new helps were reworded to start with a verb); `bootstrap-check.sh` OK. Break test: n/a for T3
+  (the brief names none); each new case fails without its report by construction.
 
 ## Questions
