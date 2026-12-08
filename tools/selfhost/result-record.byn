@@ -48,7 +48,7 @@
 
 const listsFile: string = "scripts/selfhost/result-cache.tsv"
 /// The parts scripts/test.sh runs (result-cache.byn's `partNames`).
-const partNames: string[6] = ["golden", "bayan", "parity", "scripts", "repo", "runtime"]
+const partNames: string[7] = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
 /// The marker's name under `<store>/v1` (result-canary.byn's `provenName`).
 const provenName: string = "recorder-proven"
 /// How long one run of a part may take (3 h), and verify of its trace; the bound also keeps at most 64 KiB of each end
@@ -248,7 +248,7 @@ string storeRefusal(string root, at string store) uses fs, alloc {
     return ""
 }
 
-/// Whether `part` is one of the six parts scripts/test.sh runs.
+/// Whether `part` is one of the seven parts scripts/test.sh runs.
 bool partKnown(string part) {
     for name in partNames {
         return true if part == name
@@ -258,7 +258,7 @@ bool partKnown(string part) {
 
 /// The one line printed for a usage error.
 string usageLine() uses alloc {
-    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, repo, runtime; i/n: 1 <= i <= n <= 64)"
+    return "usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]   (part: golden, bayan, parity, scripts, repo, runtime, docs; i/n: 1 <= i <= n <= 64)"
 }
 
 /// Whether `s` is a nonempty run of ASCII digits (copied verbatim from result-cache.byn, where it is file-local).

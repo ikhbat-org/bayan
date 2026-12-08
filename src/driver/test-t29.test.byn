@@ -82,6 +82,7 @@ test "driver t29: t11ParseBuildOptions reads every option and refuses a bad one"
     t29Same(t29TestParse(["--mode", "--diagnostics", "--base", "--run", "--only", "--jobs", "--package"]), as: "null")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "driver t29: testCommand's golden arms and its refusals before a build" {
     let dir = t29TestDir("refuse")
     goldenWrite(dir, for: "good.byn", as: "test \"t29 one\" {\n    assert 1 + 1 == 2\n}\n")
@@ -141,6 +142,7 @@ test "driver t29: a test block reads an empty stdin, not the stdin of bayan test
     deleteWorkDir(dir)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "driver t29: testCommand on a cases directory with a case that passes, one that fails and one pending" {
     let dir = t29TestDir("cases")
     let source = Io.readText("tests/cases/lex/bad-chars.byn") catch { panic("source") }
