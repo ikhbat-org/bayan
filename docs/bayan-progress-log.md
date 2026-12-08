@@ -1100,3 +1100,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   handles but still needs relocatable, borrow-free fields (P10, P11); a module-level `Mutex<T>` under Needs decision 12
   (a) is a static block with a static lock initializer and a constant payload (P17), tested by T265.
 - Documents only.
+
+## 2026-12-08 — 027 T141: phase 1 close-out (wp1 e027w)
+
+- wp1 run e027w on `c763b5d4d` (T151 tick): bootstrap regen rc 0, bootstrap-check OK, `part:golden` and
+  `part:runtime` all passed, no new commits.
+- P1–P4 (T134–T137) cases pass in that run; `scripts/docs/gen-spec-index.sh --write` leaves `docs/specs/README.md`
+  unchanged.
+- Phase 1 stands at 164 of 169 tasks. Open: T143 (phase 3 plan, waits on spec 023 #17) and T154–T157 (L064/L065,
+  owner's (c) wait).
+- Documents only.

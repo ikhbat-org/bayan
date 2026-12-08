@@ -536,7 +536,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 - [x] T140 Changelog and spec 023 rows — files: `CHANGELOG.md`, `docs/specs/023-spec-catch-up/023-spec.md` (rows 23,
   25) — covers: R10, R13 — done when: the changelog lists phase 1 and the `sleep(for:)` and `#:io threaded` changes;
   both 023 rows point to spec 027 phase 1 — after: T139
-- [ ] T141 Progress log and index — files: `docs/bayan-progress-log.md` — covers: R14 — done when: the session entry
+- [x] T141 Progress log and index — files: `docs/bayan-progress-log.md` — covers: R14 — done when: the session entry
   is written; `docs/specs/README.md` regenerated; P1–P4 and every phase 1 case pass — after: T140
 
 ## Later phases
