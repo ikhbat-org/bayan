@@ -2026,6 +2026,9 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
             return mayBorrow(ref c, for: c.optionalTypes[i], by: ref seen)
         case .result:
             return mayBorrow(ref c, for: c.resultTypes[i].value, by: ref seen)
+                || mayBorrow(ref c, for: c.resultTypes[i].error, by: ref seen)
+        case .state:
+            return mayBorrow(ref c, for: structTypeOf(c.stateTypes[i].s), by: ref seen)
         case .array:
             return mayBorrow(ref c, for: c.arrayTypes[i].element, by: ref seen)
         case .tuple:
@@ -2044,6 +2047,11 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
             for f in c.structs[i].fields {
                 types.append(c.fields[f].type)
             }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
+            }
             for ft in types {
                 return true if mayBorrow(ref c, for: ft, by: ref seen)
             }
@@ -2056,6 +2064,28 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
                 for f in c.unionVariants[v].fields {
                     types.append(c.locals[f].type)
                 }
+            }
+            for ft in types {
+                return true if mayBorrow(ref c, for: ft, by: ref seen)
+            }
+            return false
+        case .errorSet:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            for v in c.errorSets[i].variants {
+                for f in c.errorVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+            for ft in types {
+                return true if mayBorrow(ref c, for: ft, by: ref seen)
+            }
+            return false
+        case .errorUnion:
+            var types = List<Type>()
+            for set in c.errorUnionTypes[i].sets {
+                types.append(errorSetTypeOf(set))
             }
             for ft in types {
                 return true if mayBorrow(ref c, for: ft, by: ref seen)

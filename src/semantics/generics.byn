@@ -688,7 +688,7 @@ bool t13CheckBound(
             let missing = t13MissingMember(ref c, for: arg, to: i)
             let shown = typeDisplay(ref c, by: resolved)
             let gen = kindOf(arg) == .structType ? generatorStructIndex(in c, for: typeIndex(arg)) : -1
-            if gen >= 0 && !c.generators[gen].pure {
+            if gen >= 0 && !c.generators[gen].pure && i == findInterface(ref c, for: "IEnumerator") {
                 // Spec 030 R1: `IEnumerator.moveNext` is pure, so generic code would run the generator's effects unseen.
                 let name = c.functions[c.generators[gen].function].name
                 report(
