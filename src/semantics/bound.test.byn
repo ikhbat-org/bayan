@@ -142,7 +142,7 @@ test "bound t4: every record has a struct" {
     want.append("StructRule: span field condition reads\n")
     want.append("BMethodGroup: span receiver function typeArgs\n")
     want.append("BVariantGroup: span variant\n")
-    want.append("BBuiltinGroup: span receiver name\n")
+    want.append("BBuiltinGroup: span receiver name narrowed\n")
     let structs = t4Structs(Io.readText("src/semantics/bound.byn") catch "")
     let expected = want.finish()
     var got = StrBuf()
