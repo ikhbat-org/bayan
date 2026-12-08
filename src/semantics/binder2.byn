@@ -1491,19 +1491,20 @@ List<NonNullPath> livePaths(in Binder b, for i64 body) {
     return live
 }
 
-/// A copy of `paths`, each path's fields copied.
+/// A copy of the paths in `paths` that have not ended, each path's fields copied.
 List<NonNullPath> copyPaths(in List<NonNullPath> paths) {
     var copied = List<NonNullPath>()
     for p in paths {
+        continue if p.ended
         copied.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
     }
     return copied
 }
 
-/// Whether `paths` holds the path `local` then `fields`.
+/// Whether `paths` holds the path `local` then `fields`, not ended.
 bool holdsPath(in List<NonNullPath> paths, for LocalId local, by in List<FieldId> fields) {
     for p in paths {
-        continue if p.local != local || p.fields.length != fields.length
+        continue if p.ended || p.local != local || p.fields.length != fields.length
         var same = true
         for k in 0..fields.length {
             if p.fields[k] != fields[k] {
@@ -1530,7 +1531,7 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
     return if ends.length == 0
     let scope = t16ScopeId(ref b)
     for p in paths[ends[0]] {
-        continue if narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
+        continue if p.ended || narrowedIndex(in b, for: p.local, by: in p.fields, ended: false) != -1
         var everywhere = true
         for k in ends {
             if !holdsPath(in paths[k], for: p.local, by: in p.fields) {
@@ -1593,7 +1594,27 @@ void nonNullCollect(in Ctx c, for BExpr cond, bool when, at i64 scope, to ref Li
         case .binary:
             let bin = c.bBinaries[boundIndex(cond)]
             if (bin.op is .logicalAnd or .logicalOr) && when == (bin.op == .logicalAnd) {
+                let start = found.length
                 nonNullCollect(in c, for: bin.left, when: when, at: scope, to: ref found)
+                // Both operands ran: a narrowing of the left that the right ended stays ended, with its note.
+                if c.rightEnds.contains(cond) {
+                    for g in c.rightEnds[cond] {
+                        for k in start..found.length {
+                            continue if found[k].local != g.local || found[k].fields.length != g.fields.length
+                            var same = true
+                            for f in 0..g.fields.length {
+                                if found[k].fields[f] != g.fields[f] {
+                                    same = false
+                                }
+                            }
+                            if same {
+                                found[k].ended = true
+                                found[k].end = g.end
+                                found[k].endedBy = g.endedBy
+                            }
+                        }
+                    }
+                }
                 nonNullCollect(in c, for: bin.right, when: when, at: scope, to: ref found)
             }
         default:

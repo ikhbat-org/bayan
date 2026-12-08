@@ -584,7 +584,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     var lvalues = List<bool>()
     lvalues.append(mutating && isLvalueShape(ref c, through: ref l, for: receiver))
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: 1, to: ref parts) {
         return ltree.addLNever(ref l.tree, from: T5LNever { span: span, type: type })
     }
     var lowered = parts[0]

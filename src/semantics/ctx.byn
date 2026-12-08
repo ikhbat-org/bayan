@@ -625,7 +625,9 @@ public struct Ctx {
     // ── T22 state
     // ── T23 state
     /// C# `((CatchExpr)c.Syntax).Variant.Span` (FlowAnalysis.cs:314), by the `catchExpr` handle; the catch binder fills it (Q632).
-    public Map<BExpr, TextSpan> catchVariantSpans = []
+    public Map<BExpr, TextSpan>          catchVariantSpans = []
+    /// The narrowings the left operand of an `&&` or `||` proved that its right operand ended (spec §7.2), by the binary.
+    public Map<BExpr, List<NonNullPath>> rightEnds         = []
     // ── T24 state
     // ── T25 state
     // ── T26 state
