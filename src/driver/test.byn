@@ -1131,7 +1131,8 @@ void testRemoveEntry(string path) uses alloc, fs {
 }
 
 /// Starts the block directories of run `runId` (spec 029 R7): creates `tmp/`, takes `testRunLock(runId)` for the rest of this process,
-/// then removes the block directories of every other run whose lock it can take (`tryLockFile` true), with that run's lock file. A run
+/// then removes the block directories of every other run whose lock file was already in `tmp/` and whose lock it can take
+/// (`tryLockFile` true), with that run's lock file. A directory with no lock file beside it (a user's `tmp/test-2024-01`) stays. A run
 /// that is still going holds its lock, so its directories stay; where a lock does not hold (null, Windows or WSL drvfs) nothing of
 /// another run's is removed. A lock file with no directory beside it is left alone: its run may be between creating and locking it.
 void testRunStart(string runId) uses alloc, fs {
@@ -1147,6 +1148,7 @@ void testRunStart(string runId) uses alloc, fs {
         }
     }
     for (id, _) in runs {
+        continue unless names.contains($"test-{id}.lock")
         continue unless Rt.Internal.tryLockFile(testRunLock(id)) ?? false
         for name in names {
             if (testRunOfEntry(name) is { } owner) {
