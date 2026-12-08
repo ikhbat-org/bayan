@@ -1,0 +1,9 @@
+void main() {
+    var guests: List<string>? = null
+    while true {
+        defer { let _ = guests.take() }
+        guests = ["Aisha"]
+        break
+    }
+    guests.append("Bilal") // the defer emptied guests on break
+}
