@@ -95,6 +95,8 @@ public enum BoundKind {
     methodGroup
     variantGroup
     builtinGroup
+    /// Spec 030 R3, after the C# records so their ordinals stay.
+    yieldStmt
 }
 
 /// C# `BuiltinMember`, in C# order.
@@ -1217,6 +1219,12 @@ public struct BFail {
     public BExpr    error
 }
 
+/// `yield e` in a generator (spec 030): `value` already converted to the generator's `T`.
+public struct BYield {
+    public TextSpan span
+    public BExpr    value
+}
+
 public struct BBecome {
     public TextSpan    span
     public VariantId   state
@@ -1749,6 +1757,11 @@ public BStmt addFail(ref Ctx c, from move BFail n) uses alloc {
     return makeBound(.failStmt, at: c.bFails.length - 1)
 }
 
+public BStmt addYield(ref Ctx c, from move BYield n) uses alloc {
+    c.bYields.append(move n)
+    return makeBound(.yieldStmt, at: c.bYields.length - 1)
+}
+
 public BStmt addBecome(ref Ctx c, from move BBecome n) uses alloc {
     c.bBecomes.append(move n)
     return makeBound(.becomeStmt, at: c.bBecomes.length - 1)
@@ -2009,6 +2022,7 @@ public TextSpan nodeSpan(in Ctx c, for BNode n) {
         case .assign: return c.bAssigns[i].span
         case .returnStmt: return c.bReturns[i].span
         case .failStmt: return c.bFails[i].span
+        case .yieldStmt: return c.bYields[i].span
         case .becomeStmt: return c.bBecomes[i].span
         case .breakStmt: return c.bBreaks[i].span
         case .continueStmt: return c.bContinues[i].span
@@ -2199,6 +2213,8 @@ public List<BNode> children(in Ctx c, for BNode n) uses alloc {
             }
         case .failStmt:
             result.append(c.bFails[i].error)
+        case .yieldStmt:
+            result.append(c.bYields[i].value)
         case .becomeStmt:
             for x in c.bBecomes[i].payload {
                 result.append(x)

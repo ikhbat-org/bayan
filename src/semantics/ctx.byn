@@ -483,6 +483,7 @@ public struct Ctx {
     public List<BAssign>            bAssigns            = []
     public List<BReturn>            bReturns            = []
     public List<BFail>              bFails              = []
+    public List<BYield>             bYields             = []
     public List<BBecome>            bBecomes            = []
     public List<BBreak>             bBreaks             = []
     public List<BContinue>          bContinues          = []
@@ -689,6 +690,14 @@ public struct Ctx {
     /// The C# `Naming.Grammars` cache (one `Grammar` per `Compilation`): the project dictionary `grammarOf` read, once `grammarKnown`. `Grammar` is unique, so `grammarOf` hands out copies.
     public Grammar grammarRead  = {}
     public bool    grammarKnown = false
+    // ── Spec 030 state (generators.byn)
+    /// Every generator's synthesized parts, in declaration order.
+    public List<Generator>    generators       = []
+    /// A generator's index in `generators` by its function (-1: its body yields but its signature was rejected), by its
+    /// state struct, and by its `moveNext` and `current` getter.
+    public Map<FuncId, i64>   generatorOf      = []
+    public Map<StructId, i64> generatorStructs = []
+    public Map<FuncId, i64>   generatorMembers = []
 }
 
 // ── The binder's cursors ─────────────────────────────────────────────────────

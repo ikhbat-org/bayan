@@ -1,0 +1,382 @@
+// Spec 030: generators (`yield` iterators), v1. A function whose own body holds a `yield` statement is a generator: it
+// declares `Seq<T>` and returns a compiler-made struct holding its state, its last item and its parameters (the lowering
+// adds a field per local of the body), stepped by a synthesized `moveNext(ref this)` and read through `current`. This file
+// detects generators, makes those symbols at the signature, and checks the v1 restrictions (R1b, R5–R8, R10, R11) once
+// every body is bound.
+
+import parser
+
+/// One generator's synthesized parts.
+public struct Generator {
+    public FuncId        function
+    public StructId      state
+    /// `bool moveNext(ref this)` and the `current` getter; neither has a bound body: the lowering writes both.
+    public FuncId        advance
+    public FuncId        item
+    public Type          element
+    /// The step to resume at (0 before the first step, -1 after the end), whether a value was yielded, and the last one.
+    public FieldId       stateField
+    public FieldId       readyField
+    public FieldId       itemField
+    /// The field holding each parameter, in parameter order.
+    public List<FieldId> parameterFields = []
+    /// No `uses` clause: the generator is pure and conforms to `IEnumerator` (R1).
+    public bool          pure
+}
+
+/// The generator `fn` is, or -1 (not one, or one rejected at its signature).
+public i64 generatorIndex(in Ctx c, for FuncId fn) => c.generatorOf.tryGet(at: fn) ?? -1
+
+public bool isGenerator(in Ctx c, for FuncId fn) => generatorIndex(in c, for: fn) >= 0
+
+/// The generator whose `moveNext` or `current` `fn` is, or -1.
+public i64 generatorMemberIndex(in Ctx c, for FuncId fn) => c.generatorMembers.tryGet(at: fn) ?? -1
+
+/// The generator whose state struct `s` is, or -1.
+public i64 generatorStructIndex(in Ctx c, for StructId s) => c.generatorStructs.tryGet(at: s) ?? -1
+
+/// R1: diagnostics name the value's type `Seq<T> (from f)`.
+string generatorDisplay(ref Ctx c, by i64 g) uses alloc {
+    let element = typeDisplay(ref c, by: c.generators[g].element)
+    return $"Seq<{element}> (from {c.functions[c.generators[g].function].name})"
+}
+
+// ── Syntax ───────────────────────────────────────────────────────────────────
+
+/// The first `yield` of a body, statements only: a lambda is an expression, so its `yield` is not the function's (R2).
+public TextSpan? firstYield(in parser.Stmt s) {
+    switch s {
+        case .yieldStmt(let n):
+            return n.value.span
+        case .blockStmt(let n):
+            for x in n.value.statements {
+                if (firstYield(in x) is { } y) {
+                    return y
+                }
+            }
+        case .ifStmt(let n):
+            if (firstYield(in n.value.then) is { } y) {
+                return y
+            }
+            return firstYield(in n.value.elseKeyword)
+        case .unlessStmt(let n):
+            return firstYield(in n.value.body)
+        case .guardedStmt(let n):
+            return firstYield(in n.value.statement)
+        case .whileStmt(let n):
+            return firstYield(in n.value.body)
+        case .doWhileStmt(let n):
+            return firstYield(in n.value.body)
+        case .whileLetStmt(let n):
+            return firstYield(in n.value.body)
+        case .forStmt(let n):
+            return firstYield(in n.value.body)
+        case .labeledStmt(let n):
+            return firstYield(in n.value.statement)
+        case .switchStmt(let n):
+            for section in n.value.sections {
+                for x in section.statements {
+                    if (firstYield(in x) is { } y) {
+                        return y
+                    }
+                }
+            }
+        case .deferStmt(let n):
+            return firstYield(in n.value.body)
+        case .contextStmt(let n):
+            return firstYield(in n.value.body)
+        case .scopeStmt(let n):
+            return firstYield(in n.value.body)
+        case .shieldStmt(let n):
+            return firstYield(in n.value.body)
+        default:
+            return null
+    }
+    return null
+}
+
+/// R8 on the syntax of a generator body: `yield` inside `if never`, `provide`/`context`, `scope` or `shield`, and any
+/// `defer` form or `using`. `inside` names the innermost enclosing block that forbids `yield`, "" for none.
+void checkGeneratorSyntax(ref Ctx c, from FileId file, for in parser.Stmt s, at string where) uses alloc {
+    switch s {
+        case .yieldStmt(let n):
+            if where != "" {
+                report(
+                    ref c,
+                    for: .yieldPlacement,
+                    from: file,
+                    at: n.value.span,
+                    by: (where, "", "", "", ""),
+                    help: "move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies",
+                )
+            }
+        case .localDecl(let n):
+            if n.value.usingKeyword {
+                report(
+                    ref c,
+                    for: .generatorCleanup,
+                    from: file,
+                    at: n.value.span,
+                    by: ("using", "", "", "", ""),
+                    label: "a generator left unfinished would never run it",
+                    help: "do the cleanup in the loop that steps the generator; in v1 a generator holds no value that needs it",
+                )
+            }
+        case .blockStmt(let n):
+            for x in n.value.statements {
+                checkGeneratorSyntax(ref c, from: file, for: in x, at: where)
+            }
+        case .ifStmt(let n):
+            let isNever = n.value.likelihood == .neverKeyword
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.then, at: isNever ? "an `if never` block" : where)
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.elseKeyword, at: where)
+        case .unlessStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .guardedStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.statement, at: where)
+        case .whileStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .doWhileStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .whileLetStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .forStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .labeledStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.statement, at: where)
+        case .switchStmt(let n):
+            for section in n.value.sections {
+                for x in section.statements {
+                    checkGeneratorSyntax(ref c, from: file, for: in x, at: where)
+                }
+            }
+        case .deferStmt(let n):
+            let form = n.value.kind switch {
+                .always    => "defer",
+                .failing   => "defer failing",
+                .panicking => "defer panicking",
+                .canceling => "defer canceling",
+            }
+            let keyword = TextSpan { start: n.value.span.start, length: "defer".length }
+            report(
+                ref c,
+                for: .generatorCleanup,
+                from: file,
+                at: keyword,
+                by: (form, "", "", "", ""),
+                label: "a generator left unfinished would never run it",
+                help: "do the cleanup in the loop that steps the generator; in v1 a generator holds no value that needs it",
+            )
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: where)
+        case .contextStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: "a `provide` block")
+        case .scopeStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: "a `scope` block")
+        case .shieldStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: in n.value.body, at: "a `shield` block")
+        default:
+            return
+    }
+}
+
+// ── Signature ────────────────────────────────────────────────────────────────
+
+/// The return type of `fn` when its declaration makes it a generator, or names `Seq<T>` without being one (R1, R2): the
+/// state struct's type, or the error type after a report. Null when neither, so the caller resolves the type as usual.
+Type? generatorReturn(
+    ref Ctx c,
+    for FuncId fn,
+    from in parser.FunctionDecl decl,
+    by FileId file,
+    through in TypeResolver types
+) uses alloc {
+    let owner = c.functions[fn].owner
+    var seqSpan: TextSpan? = null
+    var element: Type = -1
+    switch decl.returnType {
+        case .namedType(let n):
+            if n.value.path.length == 1 && t12Text(in c, from: file, at: n.value.path[0]) == "Seq"
+                    && n.value.args.length == 1 {
+                seqSpan = n.value.span
+                element = resolve(ref c, through: in types, for: in n.value.args[0])
+            }
+        default:
+            {}
+    }
+    let yieldAt = firstYield(in decl.body)
+    let isSeq = seqSpan is not null
+    if !isSeq {
+        // A `yield` in a function not declared `Seq<T>` is reported where it is bound (R2).
+        return null
+    }
+    let returnSpan = seqSpan ?? decl.name
+    if yieldAt is null {
+        report(
+            ref c,
+            for: .generatorWithoutYield,
+            from: file,
+            at: returnSpan,
+            by: (c.functions[fn].name, isError(element) ? "T" : typeDisplay(ref c, by: element), "", "", ""),
+            help: "add a `yield`, or return another type; a function returning `Seq<T>` produces its values with `yield`",
+        )
+        return errorType()
+    }
+    // R1b: a free or static, non-generic function.
+    var shape = ""
+    if decl.typeParams.length > 0 || (owner >= 0 && c.structs[owner].typeParams.length > 0) {
+        shape = "a generator cannot be generic in v1"
+    } else if c.functions[fn].kind != .function && !(c.functions[fn].kind == .method && c.functions[fn].isStatic) {
+        shape = "a generator cannot be an instance method in v1, since its value would hold `this`"
+    }
+    if shape != "" {
+        c.generatorOf[fn] = -1
+        report(
+            ref c,
+            for: .generatorShape,
+            from: file,
+            at: decl.name,
+            by: (c.functions[fn].name, shape, "", "", ""),
+            help: "make it a free (top-level) or `static` function with no type parameters",
+        )
+        return errorType()
+    }
+    if isError(element) {
+        c.generatorOf[fn] = -1
+        return errorType()
+    }
+    let module = c.functions[fn].module
+    let at = decl.name
+    let s = newStruct(ref c, by: StructSymbol {
+        name: $"Seq__{c.functions[fn].name}",
+        nameSpan: at,
+        span: at,
+        module: module,
+        file: file,
+        access: .module,
+    })
+    let stateField = generatorField(ref c, for: s, by: "state", as: prim(.i32), at: at, from: file)
+    let readyField = generatorField(ref c, for: s, by: "ready", as: prim(.bool), at: at, from: file)
+    let itemField = generatorField(ref c, for: s, by: "item", as: element, at: at, from: file)
+    let advance = newFunction(ref c, by: FunctionSymbol {
+        name: "moveNext",
+        nameSpan: at,
+        span: at,
+        module: module,
+        kind: .method,
+        access: .publicKeyword,
+        owner: s,
+        file: file,
+        returnType: prim(.bool),
+        isMutating: true,
+        refThis: at,
+    })
+    let item = newFunction(ref c, by: FunctionSymbol {
+        name: "current",
+        nameSpan: at,
+        span: at,
+        module: module,
+        kind: .getter,
+        access: .publicKeyword,
+        owner: s,
+        file: file,
+        returnType: element,
+    })
+    let currentProperty = newProperty(ref c, by: PropertySymbol {
+        name: "current",
+        nameSpan: at,
+        span: at,
+        owner: s,
+        file: file,
+        access: .publicKeyword,
+        type: element,
+        getter: item,
+    })
+    c.structs[s].methods.append(advance)
+    c.structs[s].properties.append(currentProperty)
+    let pure = decl.usesKeyword is null
+    if pure {
+        let iface = findInterface(ref c, for: "IEnumerator")
+        var witnesses = Map<FuncId, FuncId>()
+        witnesses[findInterfaceMethods(ref c, by: iface, for: "moveNext")[0]] = advance
+        witnesses[findInterfaceProperty(ref c, by: iface, for: "current")] = item
+        var associated = Map<string, Type>()
+        associated["Item"] = element
+        let k = newConformance(ref c, by: Conformance {
+            type: s,
+            iface: iface,
+            witnesses: move witnesses,
+            associatedTypes: move associated,
+        })
+        c.structs[s].conformances.append(k)
+    }
+    let g = c.generators.length
+    c.generators.append(Generator {
+        function: fn,
+        state: s,
+        advance: advance,
+        item: item,
+        element: element,
+        stateField: stateField,
+        readyField: readyField,
+        itemField: itemField,
+        pure: pure,
+    })
+    c.generatorOf[fn] = g
+    c.generatorStructs[s] = g
+    c.generatorMembers[advance] = g
+    c.generatorMembers[item] = g
+    return structTypeOf(s)
+}
+
+FieldId generatorField(ref Ctx c, for StructId s, by string name, as Type type, at TextSpan span, from FileId file) {
+    let f = newField(ref c, by: FieldSymbol {
+        name: name,
+        nameSpan: span,
+        span: span,
+        owner: s,
+        file: file,
+        access: .privateKeyword,
+        type: type,
+    })
+    c.structs[s].fields.append(f)
+    return f
+}
+
+/// After `declareParameters`: a field per parameter (R5 copies them into the value at the call), the R8 syntax checks,
+/// and R10's `fails` clause.
+void finishGeneratorSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) uses alloc {
+    let g = generatorIndex(in c, for: fn)
+    return if g < 0
+    let s = c.generators[g].state
+    for p in copyIds(in c.functions[fn].parameters) {
+        let f = generatorField(
+            ref c,
+            for: s,
+            by: $"p_{c.locals[p].name}",
+            as: c.locals[p].type,
+            at: c.locals[p].nameSpan,
+            from: file,
+        )
+        c.generators[g].parameterFields.append(f)
+    }
+    if (decl.failsKeyword is { } clause) {
+        report(
+            ref c,
+            for: .generatorFails,
+            from: file,
+            at: clause.span,
+            by: (c.functions[fn].name, "", "", "", ""),
+            label: "declared here",
+            help: "remove the `fails` clause; in v1 a generator handles its errors inside its body",
+        )
+    }
+    checkGeneratorSyntax(ref c, from: file, for: in decl.body, at: "")
+}
+
+// Spec 030 codes are Bayan only, with no `DiagnosticCodes.cs` descriptor to match (the code-table tests skip them).
+bool isGeneratorCode(SemaCode code) => code switch {
+    .seqOutsideGenerator or .generatorWithoutYield or .yieldOutsideGenerator or .generatorShape or .generatorReturnValue
+        or .generatorParameter or .yieldAcrossBorrow or .generatorDroppable or .generatorItemType or .yieldPlacement
+        or .generatorCleanup or .generatorFails or .generatorRecursive => true,
+    _ => false,
+}

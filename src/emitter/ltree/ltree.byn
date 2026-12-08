@@ -3,7 +3,7 @@
 //
 // The lowered tree shares the bound tree's handle space (bound.byn:3): a lowered node is
 // `(LKind << 32) | index` into a per-kind arena on `LTree`, -1 is null, and `LKind`'s ordinals start at 100,
-// above `BoundKind`'s 77 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
+// above `BoundKind`'s 78 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
 // tag. One struct per C# record, fields in C# order: `Node Syntax` is `TextSpan span`, a symbol is its
 // semantics handle, `T[]` is a `List<T>`, and a base type computed from a field (`LOptionalValue`'s `Type`)
 // is the field. The records that C# derives from `BoundStmt`/`BoundExpr` only for their `Syntax` and `Type`
@@ -28,7 +28,7 @@ public type LNode = i64
 
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
-/// The first `LKind` ordinal; `BoundKind` has 77 members (0..76).
+/// The first `LKind` ordinal; `BoundKind` has 78 members (0..77).
 const lKindBase: i64 = 100
 
 /// `LoweredNodes.cs` order. The handle's kind is `lKindBase + ordinal`.

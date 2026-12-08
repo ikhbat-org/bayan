@@ -846,7 +846,9 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .state: return stateDisplay(ref c, by: typeIndex(t))
         case .builtin: return builtinName(builtinKindOf(typeIndex(t)))
         case .errorUnion: return errorUnionDisplay(ref c, by: typeIndex(t))
-        case .structType: return structDisplayName(ref c, by: typeIndex(t))
+        case .structType:
+            let g = generatorStructIndex(in c, for: typeIndex(t))
+            return g >= 0 ? generatorDisplay(ref c, by: g) : structDisplayName(ref c, by: typeIndex(t))
         case .interfaceType: return interfaceDisplayName(ref c, by: typeIndex(t))
         case .enumType: return enumDisplayName(ref c, by: typeIndex(t))
         case .unionType: return unionDisplayName(ref c, by: typeIndex(t))
