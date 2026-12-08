@@ -1,6 +1,6 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4493
+cases	cli	4494
 cases	diag	1110
 cases	diag-json	2
 cases	emit	3
@@ -14000,6 +14000,9 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Te
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/RunsAnExtensionlessSourceAsCliApp/expected.stderr
 file	95a0957d7513bd0f8da87315ea1a717f3441b1f8	tests/cases/cli/SelfhostDriverT5Tests/RunsAnExtensionlessSourceAsCliApp/expected.stdout
 file	94027dacf14b156003a22b5a705100c889a2c491	tests/cases/cli/SelfhostDriverT5Tests/RunsAnExtensionlessSourceAsCliApp/expected.tree
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/Spec027IdeTests/p4-bayan-run/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/Spec027IdeTests/p4-bayan-run/expected.stderr
+file	8ee4cd726313ba1b291d6609fea9bca430cf674f	tests/cases/cli/Spec027IdeTests/p4-bayan-run/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SymbolLawTests/l015-seed-1-debug/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SymbolLawTests/l015-seed-1-debug/expected.stderr
 file	4c2fb8a1f02cba5f14c38da2e1dd5345401b6ab5	tests/cases/cli/SymbolLawTests/l015-seed-1-debug/expected.stdout
