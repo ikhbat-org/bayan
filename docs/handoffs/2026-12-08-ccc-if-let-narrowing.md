@@ -116,5 +116,30 @@ with a local `dishes` narrowed; a multi-line `while (\n true\n) { let t = xs.tak
 
 - 2026-12-08 brief written; waiting for the session to start.
 - 2026-12-08 ccc started: building stage1 and bayan-lsp, then step 1 (open items 1–4).
+- Step 1 done (`b7e819849` source, `37abcd828` inputs, `272f9d3be` recorded). Fixes in `isNarrowed`:
+  item 1: a `return|break|continue` counts as the block's exit only with no `if` later on its line;
+  item 2: probing showed the compiler narrows no field at all (bare `xs` and `this.xs` in a method both stay `T?`, even
+  with nothing between check and take), while a local or parameter in a method stays narrowed after a bare call
+  (`clear()`), since a call cannot reach it. So instead of "bare call or `this` → `T?`" the rule is: the path's root must
+  resolve to a local or parameter, else `T?` (covers the probe, `this.xs`, and the no-call case the brief's rule missed);
+  item 3: restored: the `is not null` test may be any term of a top-level `&&` chain on one line; `||`, `or`, `!`, `not`,
+  `?`, `:` anywhere → `T?`; a term inside parentheses is not seen (`T?`).
+- G5/G6 evidence (`hover-take-narrowing-shapes`; compiler = `tmp/ccc/bayan-stage1 types` on the snippet as its own module):
+  moved: id 3 `T?` → `T` (compiler `List<string>`). No id moved from `T` to `T?`; ids 2–39 otherwise unchanged.
+  New ids (hover / compiler): 40 `return 0 if c` in `is null` body: `T?`/`T?`; 41 `Pot.m1` field after `clear()`:
+  `T?`/`T?`; 42 `Pot.m2` field, nothing between: `T?`/`T?`; 43 `Pot.m3` `this.xs`: `T?`/`T?`; 44 `Pot.m4` local after
+  `clear()`: `T`/`T`; 45 `xs is not null && true`: `T`/`T`; 46 `c && (true && xs is not null)`: `T?`/`T` (accepted
+  loss); 47 `c ? true : xs is not null`: `T?`/`T?`; 48 `c && xs is not null || c`: `T?`/`T?`. Before this change ids
+  40–43 hovered `T` (the four wrong ones). Neon's five shapes (ids 28–31, 33) unchanged `T?` or no hover.
+- Break tests (each fix undone, bayan-lsp rebuilt, session re-recorded): item 1 → id 40 `T?`→`T`; item 2 (kind check
+  removed) → ids 41, 42 `T?`→`T`; item 3 (no `&&` terms) → id 3 `T`→`T?`. Restored; all same.
+- `record.sh --check` (= what `l044.law.test.sh` replays), all sessions: same except `bare-uri-case` and
+  `close-keeps-doc-when-reload-denied`, which differ identically with the pre-change server: they need a
+  case-insensitive file system and a non-root user (this container is Linux, root). Not run here: macOS, Windows.
+- G7 not met: `isNarrowed` grew 77 → 92 lines plus a 7-line `pathAt` helper (see Questions).
 
 ## Questions
+
+- Q-ccc-1 (G7): fixing items 1–3 grew `isNarrowed` by 15 lines (+7 for `pathAt`). Cheapest cut if wanted: drop the
+  `&&`-term restoration (item 3 allows `T?`) and the parenthesis depth, about 10 lines. Kept meanwhile, since id 3 then
+  matches the compiler again; say if G7 outranks it.
