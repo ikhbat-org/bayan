@@ -3,6 +3,8 @@
 # outside the patterns, puts scratch behind --delete-scratch and changes nothing; --execute removes what dev holds and
 # keeps the rest; a tracked tmp/ path is refused.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/017-spec-015-prep.sh"
 r="$root/tmp/cleanup-017-test"

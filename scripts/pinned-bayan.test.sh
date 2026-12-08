@@ -2,6 +2,7 @@
 # Tests scripts/pinned-bayan.sh on a scratch repo with a stub `cc` whose "build" writes a bayan that prints the commit's
 # bootstrap/stamp, and a `dotnet` that fails loudly: the pinned build must never reach for it.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$root/scripts/pinned-bayan.sh"
@@ -52,6 +53,16 @@ git worktree add -q --detach "$tmp/wt" feat/x
 
 # PINNED_BAYAN_REF picks another commit.
 [ "$(PINNED_BAYAN_REF=feat/x "$script" | xargs sh)" = two ] || fail "PINNED_BAYAN_REF was not honoured"
+
+# A clone with origin/dev and no local dev pins origin/dev; an explicit ref is not replaced; no dev at all is refused.
+git clone -q --branch feat/x "$r" "$tmp/clone"
+cbin=$(cd "$tmp/clone" && "$script") || fail "a clone without a local dev failed"
+[ "$cbin" = "$tmp/clone/.cache/bayan/$devsha/bin/bayan" ] && [ "$("$cbin")" = one ] || fail "the clone pinned '$cbin', not origin/dev"
+if (cd "$tmp/clone" && PINNED_BAYAN_REF=dev "$script") 2> "$tmp/err"; then fail "an explicit missing ref fell back"; fi
+grep -q "no commit for 'dev'" "$tmp/err" || fail "no message for an explicit missing dev: $(cat "$tmp/err")"
+git init -q -b main "$tmp/nodev"; (cd "$tmp/nodev" && git config core.hooksPath /dev/null && git commit -q --allow-empty -m e)
+if (cd "$tmp/nodev" && "$script") > /dev/null 2> "$tmp/err"; then fail "a repo with neither dev nor origin/dev was accepted"; fi
+grep -q "no commit for 'origin/dev'" "$tmp/err" || fail "no message for a repo without dev: $(cat "$tmp/err")"
 
 # A concurrent build of the same commit that finishes first wins; ours leaves nothing behind.
 git checkout -q -b race feat/x; echo race > bootstrap/stamp; git commit -qam race; racesha=$(git rev-parse race)

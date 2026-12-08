@@ -15,6 +15,8 @@ type T5CompilationOptions = semantics.CompilationOptions
 struct T5Options {
     string       path
     string       mode          = "safe"
+    /// `--cpu` (Q1322): `baseline`, any CPU of the target's arch, or `native`, the build machine's.
+    string       cpu           = "baseline"
     string?      output        = null
     bool         emitC         = false
     bool         json          = false
@@ -48,6 +50,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     var target: string? = null
     var package: string? = null
     var mode = "safe"
+    var cpu = "baseline"
     var json = false
     var all = false
     var verbose = false
@@ -70,6 +73,13 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
             mode = args[i]
             if mode != "debug" && mode != "safe" && mode != "fast" {
                 Io.stderr.write($"bayan: unknown mode `{args[i]}` (expected debug, safe or fast)\n")
+                return null
+            }
+        } else if a == "--cpu" && i + 1 < args.length {
+            i += 1
+            cpu = args[i]
+            if cpu != "baseline" && cpu != "native" {
+                Io.stderr.write($"bayan: unknown cpu `{args[i]}` (expected baseline or native)\n")
                 return null
             }
         } else if a == "--diagnostics" && i + 1 < args.length {
@@ -132,6 +142,10 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         Io.stderr.write("bayan: --counters needs --coverage\n")
         return null
     }
+    if cpu == "native" && target is not null && target != targetHost() {
+        Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {target ?? ""}\n")
+        return null
+    }
     // `File.Exists("package.byn")`: a relative name resolves against the working directory.
     if path is null && t1FileExists("package.byn") {
         path = "."
@@ -147,6 +161,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     return T5Options {
         path: p,
         mode: mode,
+        cpu: cpu,
         output: output,
         emitC: emitC,
         json: json,
@@ -446,7 +461,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
     return none if o.package is not null
     return none if !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
-    let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d)
+    let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d, cpu: o.cpu)
     return none if head == ""
     let root = Path.fullPath(o.path)
     let bytes = Io.readFile(Path.combine(root, "package.byn")) catch return none
@@ -687,7 +702,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     let name = nameBuf.finish()
     let native = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: o.target, through: ref d)
+    let built = t9Build(source, by: o.mode, to: output, for: o.target, through: ref d, cpu: o.cpu)
     done(ref progress)
     let nativeTime = Io.monotonicNanos() - native
     unless built.result.succeeded {
@@ -779,7 +794,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
-            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false)
+            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false, cpu: o.cpu)
             if head != "" {
                 key = t9ScriptOuterKey(head, from: bytes.span, by: o.mode, at: o.path, through: ref d)
             }
@@ -851,7 +866,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         output = outputBuf.finish()
     }
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d)
+    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
     done(ref progress)
     unless built.result.succeeded {
         t5ReportToolchain(built.result, by: o.json, for: symbols)
