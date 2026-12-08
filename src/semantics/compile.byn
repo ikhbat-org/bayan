@@ -1424,6 +1424,26 @@ void t11CheckAttributeList(
             )
         } else if name == "positional" {
             c.positional[declKey(file, at: declIndex)] = 1
+        } else if name == "serial" && !isTest {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: ("@serial", "", "", "", ""),
+                help: "put `@serial` on a test",
+            )
+        } else if name == "serial" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@serial` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "serial" {
+            c.serial[declKey(file, at: declIndex)] = 1
         } else {
             report(
                 ref c,
@@ -1602,7 +1622,14 @@ void t11DeclareTest(
     )
     let testId = newTest(
         ref c,
-        by: TestSymbol { title: title, span: span, function: fn, file: file, declIndex: declIndex },
+        by: TestSymbol {
+            title: title,
+            span: span,
+            function: fn,
+            file: file,
+            declIndex: declIndex,
+            serial: c.serial.contains(declKey(file, at: declIndex)),
+        },
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)

@@ -164,8 +164,9 @@ Options:
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
   --only <text>        only tests whose name contains <text>; repeatable
-  --jobs <n>           run up to <n> tests at once; default: 1 (one at a time)
-                       for test blocks, 4 for a directory of golden cases
+  --jobs <n>           run up to <n> tests at once; default: the CPU count
+                       (at most 8) for test blocks, 4 for a directory of
+                       golden cases
   -v                   also list the passing and pending tests
   --mutate             run every mutant against the tests that reach it
   --run <cmd>          with --mutate: run <cmd> once per mutant instead, with

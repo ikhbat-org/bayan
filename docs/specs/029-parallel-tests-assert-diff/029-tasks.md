@@ -77,16 +77,22 @@ land in separate commits.
   `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
 - [x] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
-- [ ] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
+- [x] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
   `diag/` case for misuse — covers: R8 — done when: serial blocks never overlap another block (timestamps) and run
   in the script after the pool, one at a time, in source order.
-- [ ] T12 `Test.tempDir()`, `BAYAN_TEST_RUN_ID` (runner-owned, hidden from `Env.get`), the run lock, keep-on-fail and
-  next-run cleanup, golden `{tmp}` — files: builtins, `runtime/bayan-rt.c` (`byn_env_get`), `src/driver/test.byn`,
-  `src/driver/golden.byn`, `bootstrap/` — covers: R7 — done when: two blocks writing `a.txt` never collide, a failed
-  block's dir survives until the next run, and a concurrent run's dirs stay.
-- [ ] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
+  Built: `@serial` (optional `because`) on a test sets `TestSymbol.serial`; misuse is BYN2837 (diag/serial-on-function, serial-on-field, serial-with-argument); the driver lists serial blocks in `<dir>/serial`, run by `--test-worker <dir> serial` after the pool's `wait`.
+- [x] T12a `Test.tempDir()`, `Rt.Internal.processId()`, `BAYAN_TEST_RUN_ID` hidden from `Env.get` — files: builtins,
+  `runtime/bayan-rt.c`, the C emitter — covers: R7 (runtime half) — done when: `Test.tempDir()` gives
+  `tmp/test-<runid>-<n>/`, created on the first call, and panics outside a test block or on a bad run id.
+  Built: `Test.tempDir()` (`byn_test_temp_dir`) reads `BAYAN_TEST_RUN_ID` (1–32 digits) and `byn_test_index`, set by the emitted `--test` dispatch only when a program calls it, else panics; `Rt.Internal.processId()` is `byn_rt_process_id`; `byn_env_get` never finds `BAYAN_TEST_RUN_ID` (any ASCII case on Windows). Tests: `src/driver/test-tempdir.test.byn`, `builtins t29`, `program t29`, run/test-temp-dir-outside-test.
+- [x] T12b the driver half of R7 (needs the regenerated bootstrap for `Rt.Internal.processId`) — files:
+  `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, the language server — covers: R7 — done
+  when: two blocks writing `a.txt` never collide, a failed block's dir survives until the next run, and a concurrent
+  run's dirs stay.
+  Built: `testRunId()` is `<processId><start ms>`, set as `BAYAN_TEST_RUN_ID` on every child over a caller's value (the pool passes it in its config file); `testRunStart` creates `tmp/` in the working directory (always, for `bayan test` and `--mutate`), takes `lockFile` on `tmp/test-<id>.lock`, then removes the `tmp/test-<id>-<n>` dirs and lock of each other run whose lock `tryLockFile` takes (null or false keeps them; a null own lock skips the sweep); symlinks are unlinked, not followed. A passed or pending block's dir goes at once, a failed one's stays with the run's lock; `testRunEnd` removes the lock otherwise. Lock-only files (a run killed before it made a dir) are never swept: a fresh run's lock looks the same. `--mutate` (`mutateTests`, `t13Exec`) gets a run id the same way and removes the block's dir after every run, so it keeps no failed dir. Golden `.test.byn` stdout reads `tmp/test-<id>-<n>` as `{tmp}` (`goldenTempDirs`). The language server completes `Test.tempDir` (`keywords.testMembers`). Tests: `src/driver/test-tempdir.test.byn` (overwrite and `--jobs 4`, keep-on-fail/sweep/overlapping runs, `--mutate`), run/test-temp-dir.test, session test-temp-dir-completion. For T13: on Windows and WSL drvfs locks are null, so other runs' dirs are never swept there. For T24: the law rests on the run id (pid + ms) and the block index; two runs in one process millisecond with the same pid cannot happen, but the id is not otherwise checked for uniqueness.
+- [x] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
   done when: the std suite passes under the default `--jobs` three times in a row on wp1.
-  R9 note (rv-029-wp1): landing this flips the `test` default worker count to `min(cpuCount, 8)` (`src/driver/test.byn` `testWorkers`, `cpuDefault`; 1 until then).
+  R9 note (rv-029-wp1): landing this flips the `test` default worker count to `min(cpuCount, 8)` (`src/driver/test.byn` `testWorkers`, `cpuWorkers`; landed 57e0cb84ed, pinned by `cpuWorkers(32)==8` in `src/driver/test-pool.test.byn`). wp1 Debian WSL (16 cores, default `--jobs`), 1eb591bdd7, `bayan test lib/std/<m>` per module as `scripts/test.sh` does: 3 runs in a row, 320 passed and 0 failed each (2026-12-06). The race found on the way: two L040 blocks shared the worktree's `tmp/cache` under the parallel default; their children now run in `Test.tempDir()` (cb6ba297a9).
 - [ ] T14 Docs: §20 and §21.2 of `docs/bayan-spec.md`, `work/tasklist.md` T6 — covers: spec *Spec changes* — done
   when: docs-check passes and each listed item is present.
 

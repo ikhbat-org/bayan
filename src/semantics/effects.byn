@@ -765,7 +765,7 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
 
 List<string> t23Builtin(BuiltinFunction f) {
     return ["console"] if f is .print or .ioStdout or .ioStderr or .ioStdin
-    return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath
+    return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath or .testTempDir
     return ["fs"] if f is .ioWriteFile
         or .ioRemove
         or .ioCreateDirectory
