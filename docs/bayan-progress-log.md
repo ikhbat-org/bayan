@@ -6,6 +6,10 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-08 — plan 024 steps 2–3 handoff, cloud session (`feat/ci-timed-shards-ccc`).**
+  - `origin/dev` already in the branch; bootstrap regenerated from the branch's own seed and found byte-identical (bootstrap-check OK, bootstrap-fresh exit 0).
+  - Touched tests pass (plan-shards, test.test, script-tests.test, golden runner `golden`/`Shard`/`timing` blocks); `--only scripts` failed only on this handoff's Release line (fixed) and env.test.sh under root.
+  - ci.yml read against plan 024 Rules; 31f6f1aed4 not on GitHub. Questions Q1–Q4 in `docs/handoffs/2026-12-08-ccc-ci-timed-shards.md`.
 - **2026-12-06 — Q1322 (c): host builds default to `-mcpu=baseline`, opt-in `--cpu native` (`worker-q1322-cpu`).**
   - Why: CI run 47534062117 built the compiler once and 9 of 24 shards on other runners died with `Illegal instruction`; `zig cc` told nothing tunes for the build machine.
   - src/driver: cc.byn `ccFlags` takes the compiler and `cpu` (default `baseline`) and gives `zig cc` `-mcpu=<cpu>` on a host build (`ccIsZig`, which `ccRefusal` now uses too); a cross build keeps `-target` only, other compilers get no flag. `--cpu baseline|native` is parsed next to `--mode` in build.byn `t5ParseBuildOptions` (build, run, check, types, features), test.byn `t11ParseBuildOptions` (test, mutate) and dist.byn; a bad value is `unknown cpu` (exit 2), `native` with a `--target` other than the host is refused (exit 2), and a directory of golden cases refuses `--cpu native`. `cpu` is a field of cache.byn `t9Key` and `t9KeyHead`, so baseline and native builds never share a program or a remembered build. Help text of build, run, test and dist, and dist's usage line.

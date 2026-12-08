@@ -1,6 +1,6 @@
 # Handoff to a cloud session (ccc): plan 024 steps 2–3 (timed shards), bring to mergeable
 Status: open
-Release: 0.5.0 (owner 12-06: 0.5.0 carries all pipeline work)
+Release: unscheduled (owner 12-06: 0.5.0 carries all pipeline work; 0.5.0 is not in CHANGELOG.md yet, so scripts/docs/check.sh refuses the number)
 Sources: docs/plans/2026-12-03-024-ci-speedups.md (steps 1–3, Rules), docs/handoffs/2026-12-08-unmerged-branch-plan.md row 2
 
 Written 2026-12-08 by the main session on the owner's Mac. You are a Claude Code cloud session on branch
@@ -46,7 +46,16 @@ Read `AGENTS.md` first, then the plan file above (whole).
 Out of scope: step 4 of plan 024 (docs-only skip), any change to the shard count, `main`, tags, `dev`.
 
 ## Status (edit in place, newest state only)
-`not started`. End with `SHARDS DONE <sha>` and one line per outcome item (done / question).
+SHARDS DONE 51303adeb (tested tree; this commit adds docs only)
+1. Merge dev: done, nothing to merge. `origin/dev` (4f5b1f9ba, 12-05) is already an ancestor of this branch; the branch carries a newer local `dev` (Q1322 at 54cc48c4c) that is not on GitHub's `dev`. No merge commit made.
+2. Bootstrap: done, no commit. seed0 from this branch's `bootstrap/bayan.c` → stage0 → stage1a → bayan → `--emit-c` is byte-identical to the committed `bootstrap/bayan.c`; runtime copies identical. `bootstrap-check.sh` OK; `bootstrap-fresh.sh origin/dev HEAD` exit 0.
+3. Cherry-pick 31f6f1aed4: question (Q1 below).
+4. Tests: done. `plan-shards.test.sh` ok, `test.test.sh` all passed, `script-tests.test.sh` all passed; `bayan test --package src src/driver --only golden` 24 passed, `--only Shard` 2 passed, `--only timing` 2 passed (no name contains `timings`). `test.sh --only scripts`: 2 failures, neither from the branch: `scripts/docs/check.sh` refused this handoff's `Release: 0.5.0` (fixed here), and `scripts/ci/env.test.sh` (unchanged vs `dev`) fails because the cloud container runs as root, so `chmod 555` does not stop `rm` (Q4).
+5. ci.yml read against plan 024 Rules: timings only from cache, restored by prefix, no timing file in git; save jobs only on a `main` push, only when all 12 files are present. Deviations listed as Q2, Q3.
+6. Pushed.
 
 ## Questions
-(none yet)
+- Q1. 31f6f1aed4 is on no GitHub ref (`git fetch origin 31f6f1aed4` fails; not in any branch after fetching all heads; `origin/feat/ci-compiler-once` ends at 268fe2b3c). Probably unpushed on the Mac. Push it (or the branch holding it) and the cherry-pick is one command.
+- Q2. Windows: `Test (Windows)` has `continue-on-error: true`, so `golden-win-x64` succeeds with failing cases and `timings-win-x64` (needs only `golden-win-x64`, not `windows-known-failures`) saves timings from a run with failures. The workflow comment says so on purpose; plan 024 *Saving* says "saves only when the run succeeded". Either the plan gains the Windows exception or `timings-win-x64` also needs `windows-known-failures` to succeed.
+- Q3. R17 (no job over 45 min): the golden jobs and `other` (Linux, macOS) keep `timeout-minutes: 55`, as on `dev`, so a 46–55 min job passes. Not introduced by this branch; the timeout does not enforce the cap.
+- Q4. `scripts/ci/env.test.sh` fails when run as root (the cloud container): its `chmod 555` entry is still removable. Not this branch's; the test could skip that clause when `id -u` is 0.
