@@ -1967,3 +1967,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (Q1326 stdin, 2026-12-08): `Io.Simulated`: stdin chunk read returns `IoError.unsupported` (027 plan Decision 7); test blocks need `provide io:`.
 - LOW (Q1326 stdin, 2026-12-08): LSP bounds block "realPath of a path with thousands of missing parts returns in bounded depth and keeps the path" fails on Windows (workspace.byn:1535); unrelated to stdin, not checked against the base.
 - LOW (Q1326 stdin, 2026-12-08): `tests/tooling/mcp/replay.sh` cannot run on Windows (400-byte working directory, "path longer than allowed"); the MCP and LSP servers were checked by piping one request into the built exe instead.
+- LOW (Q1326 review r2, 2026-12-08): `tests/cases/diag/stdin-chunk-crosses-channel.byn:3` never calls `Io.stdin.read`; it only declares the channel type, so it does not break-test the `.ioStdinRead` lend in `region2.byn:~516`.
+- LOW (Q1326 review r2, 2026-12-08): `editors/language-server/src/transport/transport.byn:~56`, `tools/mcp/src/transport/transport.byn:~65`: `catch { return false }` turns every `IoError` (incl. `unsupported`) into end of input; a read error exits 0.
+- LOW (Q1326 review r2, 2026-12-08): the T122 test (`src/stdin/stdin-message.test.byn`) removes its scratch files only on success; a panic or timeout leaves them in `tmp/stdin-open-message`.
