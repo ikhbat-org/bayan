@@ -583,14 +583,18 @@ bool heldDrops(ref Ctx c, for Type t) uses alloc {
     return generatorDrops(ref c, for: t, by: ref seen)
 }
 
-/// The emitter's `isLvalueShape`: a place the lowering steps in place; anything else it spills to a temp.
+/// The emitter's `isLvalueShape` and `lowerLvalue`: a place the lowering steps in place; anything else it spills to a temp.
+/// An index or map slot is in place only on a place: `lowerLvalue` spills an rvalue array, and an rvalue list or span
+/// target is an operand it stores first.
 bool heldInPlace(Ctx c, for BExpr e) {
     let i = boundIndex(e)
     switch boundKind(e) {
-        case .local or .thisRef or .index or .staticArray:
+        case .local or .thisRef or .staticArray:
             return true
+        case .index:
+            return heldInPlace(c, for: c.bIndexes[i].target)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+            return (c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot) && heldInPlace(c, for: c.bBuiltinCalls[i].receiver)
         case .field:
             return heldInPlace(c, for: c.bFields[i].receiver)
         case .tupleElement:
@@ -600,15 +604,33 @@ bool heldInPlace(Ctx c, for BExpr e) {
     }
 }
 
+/// The receiver or index target of `e` the lowering spills with it when `e` is not in place, or -1 when that is a place.
+BExpr spilledPart(Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    var part: BExpr = -1
+    switch boundKind(e) {
+        case .index:
+            part = c.bIndexes[i].target
+        case .builtinCall:
+            part = c.bBuiltinCalls[i].receiver if c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+        case .field:
+            part = c.bFields[i].receiver
+        case .tupleElement:
+            part = c.bTupleElements[i].receiver
+        default:
+            part = -1
+    }
+    return part != -1 && !heldInPlace(c, for: part) ? part : -1
+}
+
 bool heldBorrows(ref Ctx c, for Type t) uses alloc {
     var seen = List<Type>()
     return mayBorrow(ref c, for: t, by: ref seen)
 }
 
-/// R6: the first `yield` after offset `at` and inside the innermost scope around it, or null. A scope is a block, a `for`
-/// or `while` loop, a `switch` section, or an `if` whose condition's bindings end with it (a pattern binding's `if`
-/// counts whole, which only widens the check).
-TextSpan? yieldAfter(in List<TextSpan> yields, by in List<TextSpan> scopes, at i64 at) {
+/// R6: the first `yield` that runs after offset `at` (`runs`, each yield's offset in execution order) and inside the
+/// innermost scope around it, or null. A scope is a block, a `for` or `while` loop, or a `switch` section.
+TextSpan? yieldAfter(List<TextSpan> yields, by List<i64> runs, from List<TextSpan> scopes, at i64 at) {
     var end = 9223372036854775807
     var size = 9223372036854775807
     for sc in scopes {
@@ -617,8 +639,8 @@ TextSpan? yieldAfter(in List<TextSpan> yields, by in List<TextSpan> scopes, at i
             end = sc.start + sc.length
         }
     }
-    for y in yields {
-        return y if y.start > at && y.start < end
+    for k in 0..yields.length {
+        return yields[k] if runs[k] > at && yields[k].start < end
     }
     return null
 }
@@ -688,6 +710,7 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
     return if body < 0
     let nodes = descendants(in c, for: body)
     var yields = List<TextSpan>()
+    var guards = List<TextSpan>()
     var scopes = List<TextSpan>()
     for n in nodes {
         let k = boundKind(n)
@@ -699,14 +722,21 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
             for section in c.bSwitches[boundIndex(n)].sections {
                 scopes.append(section.span)
             }
-        } else if k == .ifStmt {
-            // The bindings of an `if`, `unless` or guard condition live in the enclosing block; the statement scopes them
-            // only when no branch exits (a branch that exits leaves them bound after it, as `narrowAfter` does).
-            let node = c.bIfs[boundIndex(n)]
-            if exits(in c, for: node.then) == (node.elseBranch != -1 && exits(in c, for: node.elseBranch)) {
-                scopes.append(nodeSpan(in c, for: n))
+        } else if k == .ifStmt && c.bIfs[boundIndex(n)].guarded {
+            guards.append(nodeSpan(c, for: n))
+        }
+    }
+    // The bindings of an `if`, `unless` or guard condition live in the enclosing block, as the binder puts them. A guarded
+    // statement runs after its condition, which ends it: a `yield` in one runs at that end.
+    var runs = List<i64>()
+    for y in yields {
+        var run = y.start
+        for gs in guards {
+            if gs.start <= y.start && y.start < gs.start + gs.length && run < gs.start + gs.length {
+                run = gs.start + gs.length
             }
         }
+        runs.append(run)
     }
     // R6, R7: every local becomes a field of the value.
     for l in copyIds(in c.functions[fn].locals) {
@@ -726,7 +756,7 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
                 help: "do the work that needs this value in the loop that steps the generator",
             )
         } else if heldBorrows(ref c, for: t) {
-            if (yieldAfter(in yields, by: in scopes, at: at.start) is { } y) {
+            if (yieldAfter(yields, by: runs, from: scopes, at: at.start) is { } y) {
                 report(
                     ref c,
                     for: .yieldAcrossBorrow,
@@ -744,12 +774,19 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
         continue if boundKind(n) != .forStmt
         let i = boundIndex(n)
         let iterable = c.bFors[i].iterable
-        let t = exprType(in c, for: iterable)
+        var t = exprType(in c, for: iterable)
         continue if t < 0 || isError(t)
         // An enumerator rvalue is the binder's `enumerator_N` local and an lvalue its own local, both checked above; an
-        // indexable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value.
+        // indexable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value, and so
+        // is each receiver or index target it spills on the way (the span of `a[0..1][0]`, the array of `make()[0]`).
         if (c.bFors[i].userIteration is { } u) {
             continue if u.kind == .enumerator || heldInPlace(c, for: iterable)
+            var part = iterable
+            while !heldDrops(ref c, for: t) && !heldBorrows(ref c, for: t) {
+                part = spilledPart(c, for: part)
+                break if part == -1
+                t = exprType(c, for: part)
+            }
         }
         let span = nodeSpan(in c, for: iterable)
         let loop = c.bFors[i].span
