@@ -1,0 +1,18 @@
+void show(bool a, by List<i64>? xs) {
+    print($"{a} {xs is null}")
+}
+
+void count(i64 n, by List<i64>? xs) {
+    print($"{n} {(xs ?? []).length}")
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        show(a: xs is null, by: xs.take())
+    }
+    var ys: List<i64>? = [1, 2, 3]
+    if ys is not null {
+        count(ys.length, by: ys.take())
+    }
+}

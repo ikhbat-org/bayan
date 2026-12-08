@@ -416,8 +416,33 @@ parser.BinaryOp? compoundOperator(parser.AssignOp op) {
     }
 }
 
+/// The value runs before the store: when it ended a narrowing that the target's reads `from`..`to` rely on (spec §7.2),
+/// the target is bound again, reading the `T?`, for the type error and its note; returns it, or -1.
+BExpr rebindEndedTarget(ref Binder b, through ref Ctx c, for in parser.AssignStmt a, from i64 reads, to i64 end) {
+    for k in reads..end {
+        let at = b.narrowedReads[k].item2
+        if at >= 0 && at < b.nonNullPaths.length && b.nonNullPaths[at].ended {
+            return bindExpr(ref b, through: ref c, for: in a.target)
+        }
+    }
+    return -1
+}
+
 BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
+    let reads = b.narrowedReads.length
     var target = bindExpr(ref b, through: ref c, for: in a.target)
+    let targetReads = b.narrowedReads.length
+    // `=` and `??=` write a narrowed path as its declared type (spec §7.2); `op=` writes the value in place.
+    if boundKind(target) == .conversion
+            && c.bConversions[boundIndex(target)].kind == .narrow
+            && (a.op is .assign or .coalesce) {
+        if a.op is .coalesce {
+            target = testedRead(ref b, through: ref c, for: target, by: "the `??` fallback is never used")
+        } else {
+            dropNarrowedRead(ref b, for: target)
+            target = c.bConversions[boundIndex(target)].operand
+        }
+    }
     // A local whose state is known is written as its declared type; the value's state is what it is known to be after.
     if boundKind(target) == .local && knownState(ref b, for: c.bLocals[boundIndex(target)].local) != -1 {
         target = shareSyntax(
@@ -442,6 +467,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     let targetType = exprType(in c, for: target)
     if op is null {
         let assigned = bindExpr(ref b, through: ref c, for: in a.value, to: targetType)
+        let _ = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         constrain(ref b, through: ref c, for: target, as: assigned, from: in a.value)
         // A `ref` parameter or `this` keeps its state: only a value in the one state its type names may replace it (BYN7012).
         let tk = boundKind(target)
@@ -499,6 +525,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             to: targetType,
             at: valueSpan,
             constrains: !pending,
+            assigned: true,
         )
         // A `Span` place needs a writable slice, which a `let` would not give (BYN2311).
         if targetType != -1 && kindOf(targetType) == .span && !c.spanTypes[typeIndex(targetType)].readOnly {
@@ -528,6 +555,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             for: in a.value,
             to: c.optionalTypes[typeIndex(targetType)],
         )
+        let _ = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         return recordAssignSyntax(
             ref c,
             for: addAssign(ref c, from: BAssign { span: a.span, target: target, value: converted, op: bop }),
@@ -540,7 +568,23 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         for: in a.value,
         to: bop == .shl || bop == .shr ? prim(.i32) : targetType,
     )
+    let rebound = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
     let valueType = exprType(in c, for: value)
+    // `op=` reads the target after the value: one whose narrowing the value ended is its declared `T?` there.
+    if rebound != -1 && exprType(in c, for: rebound) != targetType {
+        let reboundType = exprType(in c, for: rebound)
+        if !isError(reboundType) {
+            report(
+                ref b,
+                through: ref c,
+                for: .badBinaryOperands,
+                at: a.span,
+                by: (binaryText(bop), typeDisplay(ref c, by: reboundType), typeDisplay(ref c, by: valueType), "", ""),
+            )
+            noteNarrowingEnd(ref b, through: ref c, for: rebound)
+        }
+        return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
+    }
     return recordAssignSyntax(
         ref c,
         for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }),
@@ -630,7 +674,15 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
     }
     let pending = isPending(ref b, through: ref c, for: target)
-    let converted = convert(ref b, through: ref c, for: value, to: targetType, at: valueSpan, constrains: !pending)
+    let converted = convert(
+        ref b,
+        through: ref c,
+        for: value,
+        to: targetType,
+        at: valueSpan,
+        constrains: !pending,
+        assigned: true,
+    )
     return recordAssignSyntax(
         ref c,
         for: addAssign(ref c, from: BAssign { span: a.span, target: target, value: converted, op: bop }),
@@ -973,6 +1025,13 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
             return checkWritable(ref b, through: ref c, for: receiver, at: span, by: why)
         case .tupleElement:
             return checkWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span, by: why)
+        case .conversion:
+            // A narrowed path is written in place (spec §7.2).
+            if c.bConversions[i].kind == .narrow {
+                return checkWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span, by: why)
+            }
+            report(ref b, through: ref c, for: .mutateTemporary, at: span, by: ("", "", "", "", ""), label: why)
+            return false
         case .index:
             let indexed = c.bIndexes[i].target
             let tt = exprType(in c, for: indexed)
@@ -1068,6 +1127,8 @@ bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan s
             return isWritable(ref b, through: ref c, for: receiver, at: span)
         case .tupleElement:
             return isWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow && isWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span)
         case .index:
             let indexed = c.bIndexes[i].target
             let tt = exprType(in c, for: indexed)
@@ -1090,6 +1151,8 @@ LocalId writtenLocal(ref Ctx c, for BExpr e) {
         case .local: return c.bLocals[i].local
         case .field: return writtenLocal(ref c, for: c.bFields[i].receiver)
         case .tupleElement: return writtenLocal(ref c, for: c.bTupleElements[i].receiver)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow ? writtenLocal(ref c, for: c.bConversions[i].operand) : -1
         case .index:
             let indexed = c.bIndexes[i].target
             return writtenLocal(ref c, for: indexed) if boundKind(indexed) == .slice

@@ -1,0 +1,9 @@
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  5 │         let _ = xs.take()
+    │                 ------- `take` empties it here, which ends the narrowing
+    │
+  7 │     print($"{xs.length}")
+    │                 ^^^^^^
+    │
+  help: check it first: `if (xs is { } value) { … value.length … }`

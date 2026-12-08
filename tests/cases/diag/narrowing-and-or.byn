@@ -1,0 +1,22 @@
+struct Guest {
+    string name
+    i64 age
+}
+
+struct Seat {
+    Guest? guest
+}
+
+void host(Seat seat) {
+    if seat.guest is not null && seat.guest.age >= 18 {
+        print(seat.guest.name)
+    }
+    if seat.guest is null || seat.guest.age < 18 { return }
+    let guest: string = seat.guest
+}
+
+void either(Seat seat, by Seat other) {
+    if seat.guest is not null || other.guest is not null {
+        print(seat.guest.name)
+    }
+}

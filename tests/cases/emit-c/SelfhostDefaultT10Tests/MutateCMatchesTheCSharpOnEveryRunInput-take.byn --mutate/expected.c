@@ -322,7 +322,7 @@ void byn_main__main(void) {
     bynt_list_i64 l18_more = {0};
     bynt_list_i64 t19 = {0};
     bynt_opt_list_i64 t20 = {0};
-    bynt_opt_list_i64 l21_pending = {0};
+    bynt_list_i64 l21_pending = {0};
     bynt_opt_list_i64 t22 = {0};
     bynt_list_i64 l23_p = {0};
     bynt_opt_list_i64 l24_none = {0};
@@ -600,9 +600,9 @@ void byn_main__main(void) {
 #line 49 "take.byn"
     l0_ledger.pending = ((bynt_opt_list_i64){0});
 #line 49 "take.byn"
-    l21_pending = t22;
+    l21_pending = t22.value;
 #line 50 "take.byn"
-    if ((l21_pending.has && ((l23_p = l21_pending.value), true))) {
+    if (((l23_p = l21_pending), true)) {
 #line 50 "take.byn"
         if (byn_mutant_is(42)) {
         } else {

@@ -1,0 +1,6 @@
+error BYN2202: expected `string`, found `string?`
+
+  10 │         print(guest)
+     │               ^^^^^
+     │
+  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent

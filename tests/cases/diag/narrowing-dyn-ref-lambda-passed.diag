@@ -1,0 +1,32 @@
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  27 │     run(f)
+     │         - passed on as a function that may write through a `dyn ref` here, which ends the
+     │           narrowing
+     │
+  28 │     box.guests.append("b") // box.guests is null: f cleared it
+     │                ^^^^^^
+     │
+  help: check it first: `if (box.guests is { } value) { … value.append … }`
+
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  37 │     runRef(ref f)
+     │            ----- passed on as a function that may write through a `dyn ref` here, which ends
+     │                  the narrowing
+     │
+  38 │     box.guests.append("b") // box.guests is null: runRef called f
+     │                ^^^^^^
+     │
+  help: check it first: `if (box.guests is { } value) { … value.append … }`
+
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  47 │     run(() => f())
+     │         --------- passed on as a function that may write through a `dyn ref` here, which ends
+     │                   the narrowing
+     │
+  48 │     box.guests.append("b") // box.guests is null: run called f
+     │                ^^^^^^
+     │
+  help: check it first: `if (box.guests is { } value) { … value.append … }`

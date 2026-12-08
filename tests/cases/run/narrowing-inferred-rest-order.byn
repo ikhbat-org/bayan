@@ -1,0 +1,25 @@
+T pickRest<T>(i64 first, by move T value, rest ReadOnlySpan<i64> more) => value
+
+T? pickTail<T>(rest ReadOnlySpan<i64> items, move T? by = null) => by
+
+void touch<T, U>(ref T box, by U count) {}
+
+struct Box { List<string>? guests }
+
+void main() {
+    let xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        print($"{pickRest(xs[0], by: xs.length)}")
+        print($"{pickRest(by: xs.length, first: xs[0])}")
+        print($"{pickTail(xs[0], xs.length, by: xs[2]) ?? -1}")
+        var n: i64 = 0
+        touch(ref n, by: xs.length)
+        print($"{n + xs.length}")
+    }
+    let box = Box { guests: ["a"] }
+    if box.guests is not null {
+        var other = Box { guests: null }
+        touch(ref other, by: box.guests.length)
+        print($"{box.guests.length}")
+    }
+}

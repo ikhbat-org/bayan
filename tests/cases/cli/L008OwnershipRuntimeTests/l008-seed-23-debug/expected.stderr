@@ -338,6 +338,18 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
       │ 376 │             let v3: List<i64>? = move v2
       │     │             +++
 
+warning BYN2248: `v2` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-23-debug/main.byn:383:18
+
+  382 │         v2 = fresh(4)
+      │         ------------- holds a value from here
+      │
+  383 │         print($"{v2 is null}")
+      │                  ^^
+      │
+  help: `v2` is never set to null; declare it `var v2: List<i64>` (or `let v2: List<i64>`) and drop
+        the check
+
 warning BYN2311: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-23-debug/main.byn:389:17
 

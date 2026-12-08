@@ -1,0 +1,15 @@
+struct Guest {
+    string name
+}
+
+struct Seat {
+    Guest? guest
+    i64 plates
+}
+
+void host(Seat seat) {
+    if seat.guest is not null {
+        let plates: () -> i64 = () => seat.plates
+        print($"{plates()} {seat.guest.name}")
+    }
+}

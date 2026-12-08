@@ -1,0 +1,10 @@
+error BYN2202: expected `string`, found `string?`
+
+  20 │         print($"{h.label.length}")
+     │                  ^^^^^^^
+     │
+  21 │         let d: dyn ref IClear = h
+     │                                 - borrowed as a writable `dyn ref` here, which ends the
+     │                                   narrowing before the loop repeats
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats

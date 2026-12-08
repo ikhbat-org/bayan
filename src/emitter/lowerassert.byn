@@ -461,7 +461,11 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     if hasReceiver {
         let receiver = c.bCalls[i].receiver
         ops.append(receiver)
-        lvalues.append(isLvalueShape(ref c, through: ref l, for: receiver))
+        // A plain value a method only reads is copied in source order, before a later argument can change it.
+        let reads = c.functions[function].refThis is null
+            && c.functions[function].moveThis is null
+            && plainValue(ref c, for: semantics.exprType(in c, for: receiver), at: 0)
+        lvalues.append(!reads && isLvalueShape(ref c, through: ref l, for: receiver))
     }
     let offset: i64 = hasReceiver ? 1 : 0
     for k in 0..c.bCalls[i].arguments.length {
@@ -473,7 +477,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         )
     }
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: offset, to: ref parts) {
         return -1
     }
     var receiver: BExpr = -1
@@ -542,13 +546,19 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
             )
         }
         let taken = spill(ref c, through: ref l, for: read)
+        // `take` on a narrowed optional path is typed as the payload (spec §7.2): the place gets the optional's empty value.
+        let held = semantics.exprType(in c, for: receiver)
         var empty: BExpr = -1
         if member == .strBufTake {
             empty = semantics.addCall(ref c, from: BCall { span: span, function: c.builtinStrBufGrow, type: type })
         } else {
-            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: type })
+            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: held })
         }
         emitAssign(ref c, through: ref l, to: place, as: empty)
+        return ltree.addLOptionalValue(
+            ref l.tree,
+            from: T4LOptionalValue { span: span, optional: taken, type: type },
+        ) if member == .optionalTake && held != type
         return taken
     }
     let mutating = t5Mutating(member)
@@ -584,7 +594,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     var lvalues = List<bool>()
     lvalues.append(mutating && isLvalueShape(ref c, through: ref l, for: receiver))
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: 1, to: ref parts) {
         return ltree.addLNever(ref l.tree, from: T5LNever { span: span, type: type })
     }
     var lowered = parts[0]
