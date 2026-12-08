@@ -1908,3 +1908,8 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (same review): the test restores only a modified text file and a new file; binary files, deletions, mode changes and paths with spaces in the saved patch are untested. Fixing task: none yet.
 - LOW (same review): with `--delete-worktree-scratch`, ignored files go unsaved even under `--save-dirty`; the `saved:` line can read as if everything was kept. Fixing task: none yet.
 - LOW (fix-divergences-run-cases worktree, saved before its removal 2026-12-08): `src/driver/golden.byn` `diag/` cases cannot pass a target, so target-only diagnostics (BYN4003, spec 028) test through `cli/` cases; a per-case target for `diag/` would let them follow the AGENTS.md rule (2026-11-28). Fixing task: none yet.
+- LOW (review of feat/020-followups, 2026-12-08): `scripts/test.sh:479-484` quick groups let the docs group run inside the cacheable scripts part, bypassing the "never docs" cache row. Fixing task: none yet.
+- LOW (same review): `scripts/test.sh:495` docs could run twice if added to `repo=()`; no test checks it. Fixing task: none yet.
+- LOW (same review): `scripts/selfhost/preflight.sh:203` accepts any file at the record path; a truncated record counts. Fixing task: none yet.
+- LOW (same review): `scripts/selfhost/wp1-test.sh:166-171` two concurrent runs can race on the sampled-rerun probe. Fixing task: none yet.
+- LOW (same review): `scripts/selfhost/wp1-test.sh:148-153,169` with no cache key the tree is cloned and built twice. Fixing task: none yet.
