@@ -564,13 +564,14 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   `tests/cases/run/child-drop-kills.{byn,stdout}` — covers: R10 — done when: as T145 — after: T123, T125, T148
 - [x] T150 enact L062 live-children-never-exceed-the-limit — files:
   `docs/laws/062-live-children-never-exceed-the-limit.md` (new) — covers: R4 — done when: as T144 — after: T2
-- [ ] T151 prove L062 via /prove — files: `docs/laws/062-live-children-never-exceed-the-limit.md`,
+- [x] T151 prove L062 via /prove — files: `docs/laws/062-live-children-never-exceed-the-limit.md`,
   `tests/cases/run/scope-limit.{byn,stdout}` — covers: R4 — done when: as T145, and the proof makes children overlap
   (owner, 2026-12-04, R5-4): each child `Fiber.yieldNow()`s while counted, the counters are atomic or the case pins one
   worker, and a latch with a timeout holds children until `n` are alive, then the case asserts `peak == n`; a mutant
   that lets `n + 1` children in fails it — after: T63, T150 (12-08: the L062 check passes on wp1 at 5ba058fa26 and the
-  `>=`→`>` mutant fails it, and `run/scope-limit` asserts a peak of exactly 4 over measured intervals; still open
-  because no case holds children on a latch with a timeout until `n` are alive)
+  `>=`→`>` mutant fails it; `run/scope-limit-latch` holds 6 children under `limit: 3` on a latch with a 2 s timeout and
+  sees 3 alive and no fourth within 20 ms per round, and the mutant prints `round 1: 4 alive, over the limit`; wp1
+  e027v: L059 12 cases and L062 3 cases rc=0. Phase 1 pins one worker, so counters need no atomics)
 - [x] T152 enact L063 sibling-borrows-are-exclusive — files: `docs/laws/063-sibling-borrows-are-exclusive.md` (new) —
   covers: R2 — done when: as T144 — after: T2
 - [x] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,

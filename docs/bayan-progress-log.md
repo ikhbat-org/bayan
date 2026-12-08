@@ -12,8 +12,9 @@ One entry per working session, added at the end of the session. Entries are kept
   so refusing a program that suspends is a spec 024 requirement (`work/todo.md`). T137: the text-only case passes in the
   wp1 golden run on 090de87da4; timing stays with IDE-1. `run/child-drop-kills.byn` is tagged `Law=L061`
   (5ba058fa26), which leaves the emitted C byte-identical. On wp1 at 5ba058fa26 the checks for L059–L063 all pass:
-  11, 2, 5, 2 and 2 cases, rc=0. T145, T147, T149 and T153 are ticked. T151 stays open because the owner's latch shape
-  has no case yet (`work/todo.md`). T138 macOS row (M1 Max, 5ba058fa26): ide-ping median 8 µs, p90 10–11 µs.
+  11, 2, 5, 2 and 2 cases, rc=0. T145, T147, T149 and T153 are ticked. T151 is ticked with the new latch case
+  `run/scope-limit-latch` (owner R5-4 shape; the `>=`→`>` mutant prints 4 alive; wp1 e027v L062 3 cases rc=0). T138
+  ticked: Windows wlt1 median 27 µs, p90 32–33 µs; 1 MiB stack confirmed. T138 macOS row (M1 Max, 5ba058fa26): ide-ping median 8 µs, p90 10–11 µs.
 
 - **2026-12-08 — 027 IDE rows: T134–T138, P1–P4 and the P1 benchmark (ccc session, `feat/027-ide-ccc`).**
   - Cases: `run/ide-p1-ping` (ping replies print before the 2 s child's last line), `run/ide-p2-streams` with the stand-in `tests/cases/inputs/ide-p2-child.byn` (three fibers, 10,000 lines on each stream, first line read before stdin closes, exit 7), `run/ide-p3-cancel` (`defer canceling` runs, the child is reaped within 100 ms, a ticker in the outer scope is never canceled), `cli/Spec027IdeTests/p4-bayan-run` (T134's program through `bayan run`, same output; new EXPORT.tsv row). Each passed 5 of 5 runs and failed its break test.
