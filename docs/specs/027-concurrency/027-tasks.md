@@ -608,7 +608,7 @@ Draft (owner review pending): written for T142 from the plan's *Phase 2 — Draf
 review (`docs/handoffs/2026-12-08-027-p2-plan-neon-review.md`); T142 stays open until the owner approves both. Same
 line format and rules as phase 1, with one change: a case-only task (it records cases and touches no other source)
 lists every case it records in `files:`, at most six, plus the explain page of a code it is the first case of.
-Decision numbers P1–P18 and *Needs decision (phase 2)* items refer to that section. Task numbers T263–T292 were added
+Decision numbers P1–P18 and *Needs decision (phase 2)* items refer to that section. Task numbers T263–T296 were added
 by the revisions; tasks run in the order they appear, not in number order.
 
 ### Gate
@@ -635,7 +635,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   line 705) — covers: R15, R16, R17, R18, R18b, R18c — done when: §13 states workers, placement and their stop at the
   end of `provide io:`, sendable and shareable with the field-path rule, `.compute`, `Mutex`/`AsyncMutex`,
   `Arc`/`Atomic`/`@threadLocal`, the debug watchdog; §4.2 specifies module-level `var` storage restricted to
-  `@threadLocal`, `Atomic<T>`, and `Mutex<T>` with constant initializers (`static Mutex(<constant>)`), rejecting other
+  `@threadLocal`, `Atomic<T>`, and `Mutex<T>` with constant initializers (`static` `Mutex(<constant>)`), rejecting other
   module-level `var`s outside the entry module with `ModuleVarNotSynchronized`; the phase note no longer lists them
   as later; `bash scripts/docs/check.sh` passes — after: T202
 - [ ] T204 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§2, §5, §6),
@@ -657,8 +657,9 @@ by the revisions; tasks run in the order they appear, not in number order.
   every existing `run/` case and `bash scripts/test.sh --only runtime` pass — after: T206
 - [ ] T208 Worker threads and inboxes — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R15 — done when:
   `byn_worker`, lazy start, fiber `id` and `home`, the inbox drained by `byn_sched_run`, one wake message per fiber,
-  messages by id, the home check under `BYN_DEBUG`; `runtime/tests/worker-inbox.c` (new, named here) shows a message
-  for an ended fiber dropped — after: T207
+  messages by id, the home check under `BYN_DEBUG`; T293 shows a message for an ended fiber dropped — after: T207
+- [ ] T293 Worker inbox test — files: `runtime/tests/worker-inbox.c` (new, named here) — covers: R15 — done when: a
+  message for an ended fiber is dropped, a wake message reaches its fiber once — after: T208
 - [ ] T267 Worker stop — files: `runtime/bayan-rt.c` (`byn_worker_stop`), `runtime/tests/worker-stop.c` (new, named
   here) — covers: R15, R17 — done when: P1's stop: every started I/O and compute worker of an `Io.Evented` gets a stop
   message and is joined, its inbox and stack cache freed; a nested set is joined before the outer; the abort path does
@@ -687,14 +688,17 @@ by the revisions; tasks run in the order they appear, not in number order.
   covers: R15, R12c — done when: the `aborting` flag (P7); `run/panic-two-workers` (T223) exercises it — after: T213
 
 ### `Io.Evented(workers:)` and the manifest (plan P1, P9)
-- [ ] T218 `Io.Evented` overloads — files: `src/semantics/builtins.byn` (line 726), `src/semantics/types.byn` —
-  covers: R15 — done when: `WorkerCount.perCore` and both `Io.Evented` overloads (`workers: i64` and
-  `workers: WorkerCount`) bind, each accepting optional `compute:` and `blocking:` (`i64` or `WorkerCount`, defaulting
-  to the manifest / `.perCore`, 64); a block in `src/semantics/builtins-027.test.byn` covers each form — after: T200
+- [ ] T218 `Io.Evented` arguments — files: `src/semantics/builtins.byn` (line 726), `src/semantics/types.byn` —
+  covers: R15 — done when: `WorkerCount.perCore` and `Io.Evented(workers:, compute:, blocking:)` bind, each argument optional and checked as
+  an `i64` or a `WorkerCount` (not two overload signatures; defaulting to the manifest / `.perCore`, 64); T279's test
+  blocks cover each form — after: T200
 - [ ] T219 BYN6011 for a constant below 1 — files: `src/semantics/effects.byn` (`t102EventedWorkers`, line 457),
   `tests/cases/diag/io-evented-workers-zero.{byn,diag}` (new) — covers: R15, R14 — done when: a constant below 1 for
   `workers:`, `compute:`, or `blocking:` is BYN6011 and any other value is accepted; BYN6013 is retired and no longer
-  reported, and `diag/io-evented-workers` and `diag/provide-io-checked` are re-recorded — after: T218
+  reported; T294 re-records the two cases that named it — after: T218
+- [ ] T294 Re-record BYN6013's cases — files: `tests/cases/diag/io-evented-workers.{byn,diag}`,
+  `tests/cases/diag/provide-io-checked.{byn,diag}` — covers: R15, R14 — done when: both re-recorded without BYN6013
+  and read against P9 — after: T219
 - [ ] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
   retired in phase 2 and names BYN6011 — after: T219
 - [ ] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
@@ -705,7 +709,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/manifest/workers-in-lib.{byn,diag}` (new) — covers: R17, R12 — done when: recorded and read against
   P9 — after: T220
 - [ ] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
-  covers: R15, R17 — done when: a built program starts `byn_worker_start(io, compute)` from the manifest and stops
+  covers: R15, R17 — done when: a built program starts `byn_worker_start(io, compute, blocking)` from the manifest and stops
   with `byn_worker_stop` when `main` returns; `bayan run` and scripts use one I/O worker and the manifest's compute
   size; T272's `cli/` cases prove both — after: T220, T267
 - [ ] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
@@ -736,8 +740,9 @@ by the revisions; tasks run in the order they appear, not in number order.
   `AtomicTypeNotSupported` page (new) — covers: R18b, R14 — done when: recorded — after: T287 — lands with: T287
 - [ ] T279 `AsyncMutex.lock` suspends; built-in test blocks — files: `src/semantics/effects.byn`,
   `src/semantics/builtins-027.test.byn` — covers: R18, R18b — done when: `AsyncMutex.lock` has `suspend`; a block
-  "builtins 027 phase 2" binds every type of T241, T249 and T250 and refuses a wrong argument to each — after: T241,
-  T249, T250
+  "builtins 027 phase 2" binds every type of T241, T249 and T250 and refuses a wrong argument to each; a second block binds each
+  `Io.Evented` form of T218 (`workers:`, `compute:`, `blocking:` as an `i64` and as a `WorkerCount`) and refuses
+  another type — after: T241, T249, T250, T218
 
 ### Sendable and shareable (plan P10, P11)
 - [ ] T224 Derivation — files: `src/semantics/sendable.byn` (new), `src/semantics/ctx.byn` — covers: R16 — done when:
@@ -777,8 +782,8 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [ ] T229 `bayan audit` lists `@sendable because` — files: `src/driver/audit.byn` (`t6Bypasses`, line 87),
   `src/driver/audit-t29.test.byn` — covers: R16 — done when: the bypass list names `@sendable` with its reason, from
   the tokens — after: T228
-- [ ] T230 Sendability listing — files: `src/driver/audit.byn`, `src/driver/audit-t29.test.byn` (plus the driver
-  dispatch if `--sendable` parses there) — covers: R16 — done when: `bayan audit --sendable` runs semantic analysis on
+- [ ] T230 Sendability listing — files: `src/driver/audit.byn` (`auditCommand` parses `--sendable`; `main.byn` only
+  passes the arguments), `src/driver/audit-t29.test.byn` — covers: R16 — done when: `bayan audit --sendable` runs semantic analysis on
   the package or file and prints every public type's sendability sorted (sendable / not sendable with first
   non-sendable field), failing with compiler diagnostics when the package does not compile; plain `bayan audit` stays
   token-only; `audit-t29.test.byn` covers sorted output and a package that does not compile — after: T229
@@ -797,7 +802,9 @@ by the revisions; tasks run in the order they appear, not in number order.
   `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 — lands with: T234
 - [ ] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
   `byn_scope_spawn_compute`, placement on compute workers, end messages carrying the arena, the pool stopped by
-  `byn_worker_stop`; `runtime/tests/fiber-scope.c` extended with a compute child — after: T209, T211, T267
+  `byn_worker_stop`; T295 proves a compute child — after: T209, T211, T267
+- [ ] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
+  extended with a compute child that ends, is cancelled, and fails — after: T236
 - [ ] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
   104) — covers: R17 — done when: P6: arguments relocated into the child arena at spawn, result and payload relocated
   at `join()` on the parent, arena freed there; method and lambda spawns stay unlowered (P6); T238 proves it — after:
@@ -931,11 +938,11 @@ by the revisions; tasks run in the order they appear, not in number order.
 
 ### Debug watchdog and detector (plan P18)
 - [ ] T255 Watchdog thread — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18c — done when: under
-  `BYN_DEBUG` only, per-worker counters, the long-run report; off under `Io.Simulated` and `Io.Blocking`; the
-  bootstrap C has no call to it (R13); T258's `watchdog.c` proves the report — after: T208
+  `BYN_DEBUG` only, per-worker counters, the long-run report; `byn_shield` (`runtime/bayan-rt.h:971`) gains `file` and `line`; off under
+  `Io.Simulated` and `Io.Blocking`; the bootstrap C has no call to it (R13); T258's `watchdog.c` proves the report — after: T208
 - [ ] T256 Slow cancel names its `defer` — files: `src/emitter/lowerfiber.byn` (`t76LowerShielded`, line 266),
-  `runtime/bayan-rt.c` (`byn_shield`, `runtime/bayan-rt.h:971`) — covers: R18c — done when: the shield carries the
-  `defer`'s file and line and the report names it; T258's `watchdog.c` proves it — after: T255
+  `runtime/bayan-rt.c` (the report) — covers: R18c — done when: the emitter fills the
+  shield's `file` and `line` (T255) from the `defer` and the report names it; T258's `watchdog.c` proves it — after: T255
 - [ ] T257 Deadlock detector — files: `runtime/bayan-rt.c` — covers: R18c — done when: reports scope trees parked on
   `join()`, scope exits, and `AsyncMutex` locks held inside the tree, and the whole program when every fiber is parked
   on internal waits with no timer, descriptor, or child pending (no channel-end tracking); T258's `watchdog.c` proves
@@ -950,19 +957,21 @@ by the revisions; tasks run in the order they appear, not in number order.
   T212, T213, T214, T215, T216, T236, T237, T245, T255, T256, T257, T267, T272, T275, T276
 - [ ] T259 Bounds — files: `src/driver/bounds.byn`, `scripts/release/memory-gate.sh` — covers: R15, R17 — done when:
   `bound: ` blocks for 10,000 `.compute` spawns under `limit: 8` and 100 MB through a channel from a compute child,
-  measured with `scripts/release/peak-rss.sh`; numbers in `docs/memory-leaks.md` (T205's rows) — after: T205, T238,
-  T212
+  measured with `scripts/release/peak-rss.sh`; T296 records the numbers — after: T238, T212
+- [ ] T296 Bound numbers in the catalog — files: `docs/memory-leaks.md` — covers: R15, R17 — done when: T205's rows hold
+  the numbers T259 measured — after: T205, T259
 - [ ] T260 ThreadSanitizer run — files: `docs/bayan-progress-log.md` — covers: R15, R18 — done when: the runtime C
-  tests of T208–T215, T267, T273 and T275 (with T292's `Arc` drop race) pass under `-fsanitize=thread` on Linux and
-  macOS (wp1 or wlt1); findings fixed or logged — after: T208, T209, T210, T211, T212, T213, T214, T215, T267, T273,
-  T275, T292
+  tests of T208–T215, T293, T267, T273 and T275 (with T292's `Arc` drop race) pass under `-fsanitize=thread` on Linux and
+  macOS (wp1 or wlt1); findings fixed or logged — after: T208, T293, T209, T210, T211, T212, T213, T214, T215, T267,
+  T273, T275, T292
 - [ ] T261 Diagnostic index — files: `docs/diagnostics-allocated.txt` — covers: R14 — done when: `plan` rows of the
   now-live codes removed; BYN6013, BYN3217, and BYN3221 listed retired; regenerated `docs/DIAGNOSTICS.md` passes
   `bash scripts/docs/check.sh` — after: T219, T226, T227, T234, T243, T287, T252, T253, T277
 - [ ] T262 Changelog and progress log — files: `CHANGELOG.md`, `docs/bayan-progress-log.md` — covers: R15, R16, R17,
   R18, R18b, R18c, P5 — done when: phase 2 listed; every phase 2 case and P5 pass; `docs/specs/README.md` regenerated
   — after: T155, T157, T204, T217, T222, T223, T228, T230, T231, T232, T240, T244, T247, T254, T258, T259, T260, T261,
-  T265, T268, T269, T271, T272, T280, T281, T282, T283, T284, T285, T286, T288, T289, T290, T292
+  T265, T268, T269, T271, T272, T280, T281, T282, T283, T284, T285, T286, T288, T289, T290, T292, T293, T294, T295,
+  T296
 
 ## Coverage
 | R# | Tasks |
@@ -984,10 +993,10 @@ by the revisions; tasks run in the order they appear, not in number order.
 | R12b | T3, T4, T95, T96, T97, T98, T99, T100, T101, T120, T281 |
 | R12c | T3, T4, T24, T124, T125, T216, T223 |
 | R13 | T3, T30, T54, T130, T140 |
-| R14 | T2, T3, T5, T15, T17, T18, T32, T34, T35, T45, T47, T91, T97, T103, T127, T131, T132, T133, T139, T141, T160, T161, T201, T219, T226, T261, T277, T284, T287, T288, T289, T290 |
-| R15 | T142, T156, T157, T200, T202, T203, T204, T205, T206, T207, T208, T209, T210, T211, T213, T214, T215, T216, T217, T218, T219, T221, T222, T223, T259, T260, T262, T266, T267, T268, T272 |
+| R14 | T2, T3, T5, T15, T17, T18, T32, T34, T35, T45, T47, T91, T97, T103, T127, T131, T132, T133, T139, T141, T160, T161, T201, T219, T226, T261, T277, T284, T287, T288, T289, T290, T294 |
+| R15 | T142, T156, T157, T200, T202, T203, T204, T205, T206, T207, T208, T209, T210, T211, T213, T214, T215, T216, T217, T218, T219, T221, T222, T223, T259, T260, T262, T266, T267, T268, T272, T293, T294, T296 |
 | R16 | T142, T200, T201, T202, T203, T204, T211, T212, T224, T225, T226, T227, T228, T229, T230, T231, T232, T234, T262, T270, T271, T274, T278, T280, T282, T283, T284 |
-| R17 | T142, T200, T202, T203, T205, T220, T221, T233, T234, T235, T236, T237, T238, T239, T259, T262, T267, T269, T270, T271, T272, T281, T284 |
+| R17 | T142, T200, T202, T203, T205, T220, T221, T233, T234, T235, T236, T237, T238, T239, T259, T262, T267, T269, T270, T271, T272, T281, T284, T295, T296 |
 | R18 | T142, T154, T155, T200, T201, T202, T203, T204, T241, T242, T243, T244, T245, T246, T247, T260, T262, T273, T274, T279, T285, T286 |
 | R18b | T142, T200, T201, T202, T203, T204, T243, T246, T248, T249, T250, T251, T252, T253, T254, T262, T263, T264, T265, T274, T275, T276, T279, T282, T286, T287, T288, T289, T290, T291, T292 |
 | R18c | T142, T200, T202, T203, T255, T256, T257, T258, T262 |

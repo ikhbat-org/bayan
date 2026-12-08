@@ -445,7 +445,7 @@ Spec 026 lands before T1 (Tech / dependencies). Each task lands the explain page
 - T10 `Io.Blocking` with its panic, `Io.Simulated` with its virtual clock and deadlock panic, `provide io:` and its
   nesting, `#:io` selection, BYN6007's message, BYN6013.
 - T11 Suspending stdin reads on all three OSes, the shared read-ahead buffer and the waiter queue (the chunk read's
-  shape, phase 1 Decision 2).
+  shape, phase 1 Needs decision 2 (c)).
 - T12 `Io.start` and the child handles on POSIX: `SIGCHLD` reaping, fd transfer on `take*()`, default signals on both
   spawn paths, the parked kill-wait; `IoError.closed`, `lineTooLong` raised.
 - T13 The child handles on Windows (named pipes, the port, job objects).
@@ -735,8 +735,7 @@ P3. **Event loop per worker.** Chosen: keep phase 1's `poll(2)` loop and IOCP lo
     its own wake pipe (today one process-wide pair, `byn_loop_wake`, `runtime/bayan-rt.c:5450`). Rejected for phase 2:
     kqueue and epoll. Phase 1 Decision 2 deferred them to phase 2 because they pay off with many descriptors per
     worker; without sockets a worker still watches a handful. They land with the sockets spec. This reverses phase 1
-    Decision 2 and the owner's 2026-12-02 decision (`027-spec.md`, *Phases*), so it is Needs decision 7; T200 waits on
-    it.
+    Decision 2 and the owner's 2026-12-02 decision (`027-spec.md`, *Phases*); the owner agreed (Needs decision 7 (a)).
 P4. **Cross-worker cancellation.** Chosen: the `CancelSource` cell's flag becomes atomic, and its list of attached
     scopes gets a small runtime lock (`byn_cancel_cell`, `runtime/bayan-rt.h:994`). `src.cancel()` on any thread sets
     the flag, then, under the lock, cancels the attached scopes owned by its own worker directly and posts one message
@@ -757,7 +756,7 @@ P6. **`.compute` children and the allocators.** Chosen: a `.compute` child alway
     copied: they must be `IShareable` and nothing allocates through a read-only borrow. When the child ends, it does
     not relocate its result: it posts its end with the arena, and the parent's worker relocates the result or error
     payload at `join()` (or drops it at scope exit) and then frees the arena. So the parent's allocator is touched only
-    by the parent's thread. A `ref` argument is Needs decision 2. A `.compute` spawn of a method or a lambda is not
+    by the parent's thread. A `ref` argument is `ComputeRefArgument` (Needs decision 2 (a)). A `.compute` spawn of a method or a lambda is not
     lowered, as in phase 1: `t56LowerSpawn` panics on one (`src/emitter/lowerfiber.byn:182`); T234 still checks the
     receiver, so the check is ready when method thunks land (brief Questions).
 P7. **Process-wide runtime state.** Chosen, per item of T206's inventory:
@@ -772,7 +771,7 @@ P7. **Process-wide runtime state.** Chosen, per item of T206's inventory:
       either a whole slot or an empty one. Each worker keeps its own list for reaping. Rejected: a lock (not
       async-signal-safe) and a pointer to the child record (freed while a handler may read it).
     - `SIGCHLD`'s handler writes one byte to the wake pipe of every started worker; each worker reaps only its own pids
-      with `waitpid(pid, WNOHANG)`, as phase 1 Decision 2 does, so no worker steals another's child.
+      with `waitpid(pid, WNOHANG)`, as phase 1 does (T12), so no worker steals another's child.
     - The stdout buffer (`byn_out_buf`, line 294) is written under one lock per `print` and per flush, so one call's
       bytes are never split by another worker's.
     - Stdin's read-ahead buffer and FIFO waiter queue (T104) stay process-wide, under a lock; a waiter on another
@@ -785,8 +784,9 @@ P8. **`Symbol.intern` (R15).** Chosen: `byn_sym_intern` (line 2662) runs under o
     and the old ones are kept until exit, so a reader holding the old pointer stays valid. The kept arrays total at most
     the final size again (rule 6). Literals are interned by `byn_sym_init` before any second worker starts. Rejected:
     a reader lock on `sym.text`, which is on hot paths.
-P9. **`Io.Evented(workers:)` and the manifest (R15, R17).** Chosen: two overloads, `Io.Evented(workers: i64 n)` and
-    `Io.Evented(workers: WorkerCount.perCore)`, with `enum WorkerCount { perCore }` a new built-in. `.perCore` is
+P9. **`Io.Evented(workers:)` and the manifest (R15, R17).** Chosen: `Io.Evented(workers:, compute:, blocking:)`, each
+    argument optional (decision 3 (a)); `builtins.byn` checks each named argument as an `i64` or a `WorkerCount`, not
+    as two overload signatures, with `enum WorkerCount { perCore }` a new built-in. `.perCore` is
     `Rt.Internal.cpuCount` (`byn_rt_cpu_count`, line 3712). A constant `n` below 1 is BYN6011 (`CountBelowOne`,
     phase 1), a dynamic one traps. BYN6013 (`WorkersNotOne`) retires: its descriptor and page stay, marked retired in
     phase 2. `package.byn` gains `workers: Workers { io, compute, blocking }`, each `.perCore` or an integer of at least
@@ -798,8 +798,8 @@ P9. **`Io.Evented(workers:)` and the manifest (R15, R17).** Chosen: two overload
     as a leading expression of its block until phase 1 lowers it (`src/semantics/binder3.byn:1166`, T95, T98); phase 2
     extends that lowering: `.perCore` calls `byn_rt_cpu_count`, an integer is evaluated once, a value below 1 traps
     with BYN6011's message, and the block starts and stops its worker set (P1). Rejected: a union type for
-    `.perCore | n`, which needs a literal conversion rule nothing else uses. How code overrides `compute` and
-    `blocking` is Needs decision 3.
+    `.perCore | n`, which needs a literal conversion rule nothing else uses. Code overrides `compute` and
+    `blocking` with the manifest's names (Needs decision 3 (a), decided).
 P10. **Sendable and shareable derivation (R16).** Chosen: one derivation in a new `src/semantics/sendable.byn`, memoized
     per type and cycle-safe with a `seen` list as `t6Find` (`src/semantics/conversions.byn`) is. It returns null or the
     field path and the offending type, for the message ("`Session` can't move to another thread: `Session.cache` is
@@ -835,7 +835,7 @@ P10. **Sendable and shareable derivation (R16).** Chosen: one derivation in a ne
     - `ISendable` replaces BYN3217 and BYN3221 at `Channel<T>.open` (R9: "phase 2's `ISendable` replaces the rule"):
       both retire, and their `diag/` cases (`channel-borrowed-item`, T164's `chunk-crosses-channel`) are re-recorded
       with the new code. Rejected: keeping BYN3217 beside the new code, which gives one rule two codes (phase 1
-      Decision 10). Retiring three codes and re-recording phase 1 cases is Needs decision 8.
+      Decision 10). Retiring three codes and re-recording phase 1 cases is decided (Needs decision 8 (a)).
 P11. **`@sendable` (R16).** Chosen: `@sendable` on a type declaration is checked by `t11CheckAttributeList`
     (`src/semantics/compile.byn:1299`) beside `@positional`. That function tells only structs and tests apart today
     (`isStruct`, `isTest`, lines 1307–1315); it learns every nominal type declaration (`structDecl`, `unionDecl`,
@@ -850,8 +850,9 @@ P11. **`@sendable` (R16).** Chosen: `@sendable` on a type declaration is checked
     admits only the built-in non-sendable handles, and the `extern c` case is written when #17 lands (Tech /
     dependencies). `bayan audit` reads tokens only (`src/driver/audit.byn:1-2`: no parse, no package load, no
     checking), so listing `@sendable because` fits it (T229) but listing derived sendability does not: that needs the
-    checker. Where the listing runs is Needs decision 10, what it is compared against Needs decision 4; no task builds
-    it before both are answered.
+    checker. The listing runs as `bayan audit --sendable`, which compiles the package behind the flag (Needs decision
+    10 (a)); it prints every public type's sendability, sorted, and a change shows in the diff of two runs (Needs
+    decision 4 (a)), as T230 has it.
 P12. **`Mutex<T>` (R18).** Chosen: `Mutex(move value)` relocates `value` into the general heap (P13). `m.lock()`
     takes the OS lock (`pthread_mutex_t`, `SRWLOCK` on Windows) and returns a `unique` `MutexGuard<T>` that borrows `m`
     (§9.4 rule 8, as `Task<T>` borrows its scope), so the guard cannot be stored or returned past `m`. The lock is
@@ -859,8 +860,8 @@ P12. **`Mutex<T>` (R18).** Chosen: `Mutex(move value)` relocates `value` into th
     `unlock(move this)`, design §6), as `Sender.close(move this)` is called `tx.close()`. No `Mutex.with` (R18). The
     constructor is `Mutex(move value)` (Appendix A's `T()` form). L064's proposed text writes `Mutex<i64>.new(0)`
     and the free call `unlock(move g)`, which would not bind; T154 rewrites its counterexample in this spelling
-    (Needs decision 9). A `lock()` by the worker that already holds `m` panics, naming the mutex's declaration and the first lock's
-    line, instead of hanging (D7's rule, "never a silent hang"). How the guard reaches `T` is Needs decision 5.
+    (Needs decision 9 (a)). A `lock()` by the worker that already holds `m` panics, naming the mutex's declaration and the first lock's
+    line, instead of hanging (D7's rule, "never a silent hang"). The guard reaches `T` through a `value` member, a `ref` to `T` for the guard's life (Needs decision 5 (a)).
 P13. **Shared places allocate from the general heap.** Chosen: the content of a `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`
     and a `@threadLocal` variable lives in `byn_general` (`realloc`, thread-safe), never in a fiber's child arena or a
     request arena, because it outlives every fiber that touches it. Every value stored into such a place (by
@@ -887,9 +888,9 @@ P16. **`Arc<T>` and `Atomic<T>` (R18b).** Chosen: `Arc(move value)` relocates `v
     `unique` and gives read-only access only. `Atomic<T>` is `unique` too (a copy would be a second, independent
     cell) and holds `bool` or an integer type (another `T` is a 6xxx error); members `load()`, `store(_)`, `add(_)`
     (returns the old value), `exchange(_)` and `compareExchange(expect:, to:)` (returns whether it stored), all
-    sequentially consistent. `with` is an expression keyword (spec §2), so it cannot be the label. Names are
-    provisional until T250 checks them against the naming rules (BYN50xx, BYN51xx); both points are Needs decision
-    11. Rejected: memory-order parameters, which the
+    sequentially consistent. `with` is an expression keyword (spec §2), so it cannot be the label. T250 checks
+    the names against the naming rules (BYN50xx, BYN51xx); `unique` and `compareExchange(expect:, to:)` are decided
+    (Needs decision 11 (a)). Rejected: memory-order parameters, which the
     spec does not ask for and which are easy to misuse.
 P17. **`@threadLocal` (R18b).** Chosen: `@threadLocal` marks a module-level `var`; each worker (I/O and compute) has
     its own copy, a C `_Thread_local`, initialized from the declaration's constant initializer when the worker starts
@@ -1020,8 +1021,9 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
 ```cs
 // Io
 public enum WorkerCount { perCore }
-Io Io.Evented(workers: i64 n)               // n >= 1: BYN6011 for a constant, a trap otherwise
-Io Io.Evented(workers: WorkerCount count)   // .perCore
+Io Io.Evented(workers: i64 | WorkerCount, compute: i64 | WorkerCount, blocking: i64 | WorkerCount)
+// each argument optional; builtins.byn checks each named one as i64 or WorkerCount (not 2 overloads);
+// an i64 below 1 is BYN6011 for a constant, a trap otherwise; WorkerCount is .perCore
 
 // scope option
 scope(workers: .compute, …) { … }           // the only value; other options as in phase 1
@@ -1032,8 +1034,8 @@ Mutex<T> Mutex(move T value) uses alloc
 public struct unique MutexGuard<T> { public void unlock(move this) }    // borrows its Mutex; access is `.value` (Needs decision 5 (a))
 public struct unique AsyncMutex<T> { public AsyncMutexGuard<T> lock(this) uses suspend }
 AsyncMutex<T> AsyncMutex(move T value) uses alloc
-public struct unique AsyncMutexGuard<T> { public void unlock(move this) }
-public struct unique Arc<T> { public Arc<T> share(this) }             // T: ISendable and IShareable; read-only access
+public struct unique AsyncMutexGuard<T> { public void unlock(move this) }  // access is `.value`
+public struct unique Arc<T> { public Arc<T> share(this) }             // T: ISendable and IShareable; read-only access is `.value`
 Arc<T> Arc(move T value) uses alloc
 public struct unique Atomic<T> {                                       // T: bool or an integer type
     public T load(this); public void store(this, T value); public T add(this, T value)
@@ -1056,7 +1058,7 @@ workers: Workers {
 }
 ```
 
-- Runtime ABI (new, `runtime/bayan-rt.h`): `byn_worker`; `byn_worker_start(int64_t io, int64_t compute)` and
+- Runtime ABI (new, `runtime/bayan-rt.h`): `byn_worker`; `byn_worker_start(int64_t io, int64_t compute, int64_t blocking)` and
   `byn_worker_stop()` for the innermost `Io.Evented`;
   `byn_sched_post(byn_worker*, uint64_t fiber_id, …)`; `byn_scope_spawn_compute` beside `byn_scope_spawn`;
   `byn_mutex`, `byn_async_mutex`, `byn_arc`; `byn_watchdog_start` under `BYN_DEBUG`. `byn_fiber` gains `home` and `id`;
@@ -1232,13 +1234,13 @@ BYN3221.
 ### Coverage check (phase 2)
 | R | Covered by |
 |---|---|
-| R15 | Approach; P1, P2, P3, P7, P8, P9; Runtime; Testing `workers-*`, `io-evented-*`, `symbol-intern-workers`, `fiber-stays-on-worker.c` (L065), `worker-placement.c`, `worker-stop.c`; T206–T223, T259, T260, T266, T267, T268, T272; L065 proof T157 — kqueue/epoll deferred (Needs decision 7 (a)) |
+| R15 | Approach; P1, P2, P3, P7, P8, P9; Runtime; Testing `workers-*`, `io-evented-*`, `symbol-intern-workers`, `fiber-stays-on-worker.c` (L065), `worker-placement.c`, `worker-stop.c`; T206–T223, T259, T260, T266, T267, T268, T272, T293, T294, T296; L065 proof T157 — kqueue/epoll deferred (Needs decision 7 (a)) |
 | R16 | P4, P5, P10, P11; Semantics `sendable.byn`, `region2.byn`; Emitter `t68Relocate`; Driver `audit.byn`; Testing `not-sendable-*`, `compute-*-not-*`, `sendable-*`, `mutex-content-not-sendable`, `compute-untrusted-arg`, `cancel-source-across-workers`, `channel-across-workers`; T211, T212, T224–T232, T234, T270, T271, T274, T278, T280, T282–T284 — partial: the C-handle case waits on spec 023 #17 |
-| R17 | P6, P9; Semantics `bindScopeOptions`, `manifest.byn`; Emitter `lowerfiber.byn`; Testing `compute-*`, `simulated-compute-*`, `WorkersManifestTests`; T220, T221, T233–T238, T259, T267, T269–T272, T281, T284 |
+| R17 | P6, P9; Semantics `bindScopeOptions`, `manifest.byn`; Emitter `lowerfiber.byn`; Testing `compute-*`, `simulated-compute-*`, `WorkersManifestTests`; T220, T221, T233–T238, T259, T267, T269–T272, T281, T284, T295, T296 |
 | R18 | P12, P14, P15; Testing `mutex-*`, `async-mutex-*`, `lock-threads.c`; T241–T247, T273, T274, T279, T285, T286; L064 proof `diag/mutex-guard-across-suspend` (T155) |
 | R18b | P13, P15, P16, P17; Testing `arc-*`, `atomic-*`, `threadlocal-*`, `module-var-not-synchronized`; T246, T248–T254, T263–T265, T274–T276, T279, T282, T286–T292 |
 | R18c | P18; Testing `watchdog.c`; T255–T258 |
 | P5 | Testing `ide-p5-compute-diff`, the benchmark; T239, T240 |
-| R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277; the pages land in T231, T244, T283, T284, T288, T289, T290 |
+| R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277, T294; the pages land in T231, T244, T283, T284, T288, T289, T290 |
 
-Gaps: none beyond the partial rows above, each waiting on a named decision or dependency.
+Gaps: none beyond the partial row for R16 (the C-handle case), which waits on spec 023 #17.
