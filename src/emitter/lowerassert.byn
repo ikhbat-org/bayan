@@ -461,7 +461,11 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     if hasReceiver {
         let receiver = c.bCalls[i].receiver
         ops.append(receiver)
-        lvalues.append(isLvalueShape(ref c, through: ref l, for: receiver))
+        // A plain value a method only reads is copied in source order, before a later argument can change it.
+        let reads = c.functions[function].refThis is null
+            && c.functions[function].moveThis is null
+            && plainValue(ref c, for: semantics.exprType(in c, for: receiver), at: 0)
+        lvalues.append(!reads && isLvalueShape(ref c, through: ref l, for: receiver))
     }
     let offset: i64 = hasReceiver ? 1 : 0
     for k in 0..c.bCalls[i].arguments.length {

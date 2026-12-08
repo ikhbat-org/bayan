@@ -224,6 +224,11 @@ BExpr convert(
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
             endNarrowing(ref b, through: ref c, for: value, at: span, by: "borrowed as a writable `dyn ref` here")
+            var fields = List<FieldId>()
+            let root = pathOf(in c, for: value, to: ref fields)
+            if root != -1 {
+                b.dynRefOwners.append(NonNullPath { scope: t16ScopeId(ref b), local: root, fields: move fields })
+            }
         }
         if kind is .listToSpan or .arrayToSpan
                 && kindOf(target) == .span

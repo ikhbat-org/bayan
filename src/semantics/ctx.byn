@@ -799,6 +799,12 @@ public struct Binder {
     public Map<BExpr, string>          narrowingHelp  = []
     /// Each `break` bound so far: its target's id and the paths that held there, for the join after the loop.
     public List<(i64, List<NonNullPath>)> breakPaths  = []
+    /// Each path borrowed as a writable `dyn ref`: a `ref this` or `move this` call through one may change any of them.
+    public List<NonNullPath>           dynRefOwners   = []
+    /// Each `endPath` so far: the path it ended (`local`, `fields`), with its `end` and `endedBy`.
+    public List<NonNullPath>           pathEnds       = []
+    /// What the `defer` bodies of the open scopes end, each with its scope: applied when that scope closes.
+    public List<LoopEnd>               deferEnds      = []
     public List<(i64, LocalId, Type)>  stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>     errorNarrowed
@@ -843,6 +849,8 @@ public struct Binder {
     // ── T20 state
     /// The C# `_prebound` (BinderCalls.cs:248), keyed by the argument's span start in `file` for its identity (Q617).
     public Map<i64, BExpr>    prebound = []
+    /// For each `prebound` argument, the `narrowedReads` its binding added: from, to.
+    public Map<i64, (i64, i64)> preboundReads = []
     /// The C# `_covered` (BinderCalls.cs:14): while a `try` operand is bound, the failing calls it does not handle; null outside one.
     public List<CoveredCall>? covered  = null
     // ── T21 state

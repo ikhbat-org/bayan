@@ -73,6 +73,7 @@ BStmt bindBlock(ref Binder b, through ref Ctx c, for in parser.BlockStmt block) 
     for i in 0..block.statements.length {
         statements.append(bindStatement(ref b, through: ref c, for: in block.statements[i]))
     }
+    endDeferred(ref b, through: ref c)
     popScope(ref b)
     return recordNodeSyntax(
         ref c,
@@ -90,6 +91,7 @@ BStmt bindBody(ref Binder b, through ref Ctx c, for in parser.Stmt body) {
         default:
             pushScope(ref b)
             let s = bindStatement(ref b, through: ref c, for: in body)
+            endDeferred(ref b, through: ref c)
             popScope(ref b)
             return s
     }
@@ -508,6 +510,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let saved = b.stateFacts.copy()
             forgetChangingStates(ref b, through: ref c)
             let held = holdChangingNarrowings(ref b, through: ref c)
+            let logged = b.pathEnds.length
             var bound: BStmt = -1
             b.deferGuard = d.value.body is .guardedStmt(_)
             if d.value.kind == .always {
@@ -534,6 +537,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             for i in held {
                 b.nonNullPaths[i].ended = false
             }
+            // What the body ended while those narrowings were held ends them here too.
+            let replayed = b.pathEnds.length
+            for k in logged..replayed {
+                let fields = b.pathEnds[k].fields.copy()
+                let end = b.pathEnds[k].end
+                let what = b.pathEnds[k].endedBy
+                endPath(ref b, for: b.pathEnds[k].local, by: in fields, at: end, as: what)
+            }
             // The body runs when the scope exits, not here, so a path it empties stays narrowed to the end of this
             // scope; a use after the scope, or after a `break` out of it, would read it absent. Ending it here is the
             // simple, conservative rule.
@@ -548,6 +559,18 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                         break
                     }
                 }
+            }
+            // A narrowing that starts after the `defer`, in its scope, still holds when the body runs at scope exit.
+            let scope = t16ScopeId(ref b)
+            for end in ends {
+                b.deferEnds.append(LoopEnd {
+                    path: end.path.copy(),
+                    span: end.span,
+                    kind: end.kind,
+                    what: end.what,
+                    method: end.method,
+                    scope: scope,
+                })
             }
             return bound
         case .contextStmt(let cntx):
@@ -888,6 +911,9 @@ void endNarrowing(ref Binder b, through ref Ctx c, for BExpr e, at TextSpan span
 
 /// `endNarrowing` of the path `root` then `prefix`.
 void endPath(ref Binder b, for LocalId root, by in List<FieldId> prefix, at TextSpan span, as string what) {
+    b.pathEnds.append(
+        NonNullPath { scope: -1, local: root, fields: prefix.copy(), ended: true, end: span, endedBy: what },
+    )
     for i in 0..b.nonNullPaths.length {
         continue if b.nonNullPaths[i].local != root
             || b.nonNullPaths[i].ended
@@ -902,6 +928,32 @@ void endPath(ref Binder b, for LocalId root, by in List<FieldId> prefix, at Text
         b.nonNullPaths[i].ended = true
         b.nonNullPaths[i].end = span
         b.nonNullPaths[i].endedBy = what
+    }
+}
+
+/// The current scope's `defer` bodies run as it closes: what they end ends each narrowing that holds (spec §7.2).
+void endDeferred(ref Binder b, through ref Ctx c) {
+    let scope = t16ScopeId(ref b)
+    for i in 0..b.nonNullPaths.length {
+        for k in 0..b.deferEnds.length {
+            continue if b.nonNullPaths[i].ended || b.deferEnds[k].scope != scope
+            if loopEnds(ref c, by: in b.deferEnds[k], for: in b.nonNullPaths[i]) {
+                var what = b.deferEnds[k].what
+                if b.deferEnds[k].kind == 2 {
+                    what = loopEndCall(ref c, by: in b.deferEnds[k], for: in b.nonNullPaths[i])
+                }
+                b.nonNullPaths[i].ended = true
+                b.nonNullPaths[i].end = b.deferEnds[k].span
+                b.nonNullPaths[i].endedBy = what
+            }
+        }
+    }
+    var k = b.deferEnds.length - 1
+    while k >= 0 {
+        if b.deferEnds[k].scope == scope {
+            b.deferEnds.remove(at: k)
+        }
+        k -= 1
     }
 }
 
@@ -1092,13 +1144,14 @@ void helpAlwaysHolds(ref Ctx c) {
 /// A statement in a loop that may end a narrowing (spec §7.2): the path it writes, as names (`guest`, `plusOne`), where,
 /// and what it does. `kind` 0 ends the path and every longer one (an assignment, `ref`, `out`), 1 only the longer ones
 /// (`move`), 2 is a call of `method` on the path, which ends it when that is `take` on a `T?` or takes `ref this` or
-/// `move this`.
-struct LoopEnd {
+/// `move this`. `scope` is the scope of a `defer` that holds it.
+public struct LoopEnd {
     List<string> path
     TextSpan     span
     i64          kind
     string       what   = ""
     string       method = ""
+    i64          scope  = -1
 }
 
 /// The names of the path `e` spells (`guest.plusOne`), appended to `path`; false when `e` is not a path.
