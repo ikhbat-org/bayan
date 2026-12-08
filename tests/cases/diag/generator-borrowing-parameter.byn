@@ -1,0 +1,5 @@
+Seq<i64> lengths(string text) {
+    yield text.length
+}
+
+let n = 1

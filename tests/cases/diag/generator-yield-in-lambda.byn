@@ -1,9 +1,9 @@
 Seq<i32> each(i32 count) {
+    yield count
     let f: i32 -> i32 = x => {
         yield x
         return x
     }
-    yield count
 }
 
 let n = 1
