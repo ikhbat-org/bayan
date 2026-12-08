@@ -177,6 +177,12 @@ out="$(FAKE_SSH_ARGS="$r/args" PATH="$r/bin:$PATH" "${unset_rtc[@]}" "$BASH" "$s
 echo "$out" | grepq "^deleted: t-old " || fail "remote: idle clone not deleted"
 echo "$out" | grepq "^keep:  t-kept (--keep)$" || fail "remote: --keep not kept"
 [ ! -e "$r/q'r/t-old" ] && [ -d "$r/q'r/t-kept" ] || fail "remote: wrong clones deleted"
+mkdir -p "$r/q'r/t-old"
+touch -t 202001010000 "$r/q'r/t-old"
+out="$(FAKE_SSH_ARGS="$r/args" PATH="$r/bin:$PATH" "${unset_rtc[@]}" "$BASH" "$script" --host vm --root "$r/q'r" --match 't-*' --keep t-kept --idle-hours 0 --execute)"
+[ "$(cat "$r/args")" = "-- ghosthive incus exec bayan-test01 -- runuser -u bt -- bash -s" ] || fail "vm ssh command: $(cat "$r/args")"
+echo "$out" | grepq "^deleted: t-old " || fail "vm: idle clone not deleted"
+[ -d "$r/q'r/t-kept" ] || fail "vm: --keep clone deleted"
 
 # R2: the test-only variables are refused for a remote host before ssh; empty means unset; local takes only 1 or empty
 for v in RTC_IGNORE_CTIME=0 RTC_IGNORE_CTIME=1 RTC_PROC_ROOT="$p0" RTC_NO_READABLE=1 RTC_MOUNTINFO="$r/args"; do
