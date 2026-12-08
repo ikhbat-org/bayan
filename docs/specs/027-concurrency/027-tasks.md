@@ -695,10 +695,10 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [ ] T219 BYN6011 for a constant below 1 — files: `src/semantics/effects.byn` (`t102EventedWorkers`, line 457),
   `tests/cases/diag/io-evented-workers-zero.{byn,diag}` (new) — covers: R15, R14 — done when: a constant below 1 for
   `workers:`, `compute:`, or `blocking:` is BYN6011 and any other value is accepted; BYN6013 is retired and no longer
-  reported; T294 re-records the two cases that named it — after: T218
+  reported; T294 re-records the two cases that named it — after: T218 — lands with: T294
 - [ ] T294 Re-record BYN6013's cases — files: `tests/cases/diag/io-evented-workers.{byn,diag}`,
   `tests/cases/diag/provide-io-checked.{byn,diag}` — covers: R15, R14 — done when: both re-recorded without BYN6013
-  and read against P9 — after: T219
+  and read against P9 — after: T219 — lands with: T219
 - [ ] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
   retired in phase 2 and names BYN6011 — after: T219
 - [ ] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
@@ -739,7 +739,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [ ] T288 `AtomicTypeNotSupported` case — files: `tests/cases/diag/atomic-type-not-supported.{byn,diag}` (new), the
   `AtomicTypeNotSupported` page (new) — covers: R18b, R14 — done when: recorded — after: T287 — lands with: T287
 - [ ] T279 `AsyncMutex.lock` suspends; built-in test blocks — files: `src/semantics/effects.byn`,
-  `src/semantics/builtins-027.test.byn` — covers: R18, R18b — done when: `AsyncMutex.lock` has `suspend`; a block
+  `src/semantics/builtins-027.test.byn` — covers: R18, R18b, R15 — done when: `AsyncMutex.lock` has `suspend`; a block
   "builtins 027 phase 2" binds every type of T241, T249 and T250 and refuses a wrong argument to each; a second block binds each
   `Io.Evented` form of T218 (`workers:`, `compute:`, `blocking:` as an `i64` and as a `WorkerCount`) and refuses
   another type — after: T241, T249, T250, T218

@@ -954,13 +954,13 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
   (phase 1's rule for every new code)
 
 #### Semantics
-- `src/semantics/builtins.byn` — `WorkerCount`, the second `Io.Evented` overload (beside line 726), `Mutex<T>`,
+- `src/semantics/builtins.byn` — `WorkerCount`, `Io.Evented`'s optional `compute:` and `blocking:` (beside line 726), `Mutex<T>`,
   `MutexGuard<T>`, `AsyncMutex<T>`, `AsyncMutexGuard<T>`, `Arc<T>`, `Atomic<T>` with their members — R15, R18, R18b
 - `src/semantics/types.byn` — the new built-in types — R18, R18b
 - `src/semantics/conversions.byn` (`isUniqueHandle`, line 206) — guards and `Arc<T>` are `unique`; `unlock` consumes —
   R18, R18b
-- `src/semantics/effects.byn` (line 457) — the BYN6013 check removed; BYN6011 on a constant `workers:` below 1;
-  `suspend` on `AsyncMutex.lock` — R15, R18
+- `src/semantics/effects.byn` (line 457) — the BYN6013 check removed; BYN6011 on a constant `workers:`, `compute:` or
+  `blocking:` below 1; `suspend` on `AsyncMutex.lock` — R15, R18
 - `src/semantics/sendable.byn` (new) — P10's derivation — R16
 - `src/semantics/region2.byn` (`checkChannelItems`, line 2709) — asks `sendable.byn` instead of `itemHoldsBorrow` and
   `t68Shape`; a guard borrows its mutex; `Arc<T>`'s content must be shareable — R16, R18, R18b
@@ -991,7 +991,7 @@ P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the progr
   R18c
 - `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233) — the copy for each new shape (P10) — R16, R17
 - `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, which lowers only `provide alloc:` today) — the `provide io:`
-  lowering phase 1's T95 and T98 add gains `workers:`, the trap below 1, and the worker start and stop (P1, P9) — R15
+  lowering phase 1's T95 and T98 add gains `workers:`, `compute:`, `blocking:`, the trap below 1, and the worker start and stop (P1, P9) — R15
 
 #### Runtime
 - `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — `byn_worker`, inboxes, lazy worker start, `byn_worker_stop`,
