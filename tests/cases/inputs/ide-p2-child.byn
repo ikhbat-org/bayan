@@ -1,0 +1,21 @@
+// Spec 027 T135, P2: the Bayān stand-in child of `run/ide-p2-streams`. For each line read from stdin it prints
+// `out <line>` to stdout and `err <line>` to stderr, pausing 5 ms after every 1000 lines; at the end of stdin it
+// exits 7. Reading stdin writes out what `print` holds, so each reply leaves before the next request is read.
+import std.time
+
+i32 main() {
+    var n: i64 = 0
+    while true {
+        let line = Io.stdin.readLine(max: 1024) catch {
+            return 2
+        }
+        if line is null { return 7 }
+        let s: string = line.trustUnchecked() because "the parent test's own lines"
+        print($"out {s}")
+        Io.stderr.write($"err {s}\n")
+        n += 1
+        if n % 1000 == 0 {
+            Fiber.sleep(for: 5ms)
+        }
+    }
+}
