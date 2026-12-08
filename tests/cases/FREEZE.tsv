@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1182
+cases	diag	1184
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	478
+cases	run	481
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14460,6 +14460,7 @@ file	e9497a953f60d9d1dac3c0f529429e067dc8bf3d	tests/cases/diag/generator-fail.di
 file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-clause.diag
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
 file	e49d028adb9d0aeb2a96fc7f9dcfd6ac76e6d582	tests/cases/diag/generator-generic.diag
+file	98da89224d3040316230be7c0eb53781e226576a	tests/cases/diag/generator-if-let-scope.diag
 file	137bf15ae74c42c58e76ee30ffef38f0cc3112e8	tests/cases/diag/generator-indexable-field.diag
 file	3e9c9c239ce3067497f4df09613ab297f2332e25	tests/cases/diag/generator-indexable-rvalue.diag
 file	30e3c02557445b8517aa38182b93afad19b47d5b	tests/cases/diag/generator-indexable-unique.diag
@@ -14484,6 +14485,7 @@ file	b94ca9cd0b903d072766da8ec3f62a2190a91b35	tests/cases/diag/generator-unique-
 file	7d7fd27eeed25e02683f75e9cf0e95e3fdf277f9	tests/cases/diag/generator-unrelated-interface.diag
 file	33d611291e5bbb8438a66c8ea562d84188b38101	tests/cases/diag/generator-using.diag
 file	87090c4984ee6143f49f29a0400b4e76b55a74a5	tests/cases/diag/generator-without-yield.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/generator-yield-ends-narrowing.diag
 file	beba9ec73ae34426841cc24b713a085c1b702609	tests/cases/diag/generator-yield-in-if-never.diag
 file	f5f9063c04bd0e1a90edcb01e3b3e8fe1bf3c0be	tests/cases/diag/generator-yield-in-lambda.diag
 file	31f4a8c67761bbe8553a476f4a7265acbef12525	tests/cases/diag/generator-yield-in-provide.diag
@@ -27452,7 +27454,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	06bc36245c7f8c2febeebc542c7be364e2c96250	tests/cases/emit/run-c.sha256
+file	875f721584018746d0c22879aa868f9cee31fb0d	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49051,6 +49053,7 @@ file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-rec
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
 file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
 file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout
+file	7290ba859f4adbf90d68526fe0ab1f8cbcf65098	tests/cases/run/generator-by-value-hoisted-local.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/generator-catch-block-local.stdout
 file	e1f5a0fee77cd9228ddfb8e1ff773cd9e93252c8	tests/cases/run/generator-console.stdout
 file	2d6976f9b54866fa6afeb9080bfd843098f107bb	tests/cases/run/generator-do-while.stdout
@@ -49059,6 +49062,7 @@ file	0c01c190240ec94e5a7840e1c62810d266f0a715	tests/cases/run/generator-empty.st
 file	89c954185b48849fc588acbfcd85baebd59c382b	tests/cases/run/generator-evens.stdout
 file	cfbf48224d166c73faed800c9b42e081db7bc876	tests/cases/run/generator-generic-states.stdout
 file	7ed6ff82de6bcc2a78243fc9c54d3ef5ac14da69	tests/cases/run/generator-generic.stdout
+file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/generator-if-let-scope.stdout
 file	073337faeb93ea38f287c201bf2f5ac1663bae9f	tests/cases/run/generator-indexable-element.stdout
 file	ecf4fe30ffdc36b024ed2b22173266a287987d68	tests/cases/run/generator-indexable-rvalue.stdout
 file	300ed6fcd17373e06dd6ecdf001f55e0e9cd765f	tests/cases/run/generator-indexed-local.stdout
@@ -49071,6 +49075,7 @@ file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/generator-static-m
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/generator-switch-section-local.stdout
 file	493793756bf5299d6d160a2746a87af1a29c4aa4	tests/cases/run/generator-switch.stdout
 file	c5c64ee1019e37ddc40962367511986047e324dd	tests/cases/run/generator-two-instances.stdout
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/generator-yield-ends-narrowing.stdout
 file	22045a6074ab1cf173eb962eb580d1c8dfe8b730	tests/cases/run/generic-ref-known-state.stdout
 file	7a2c5e75cfc546e76b81e197f00b24641614d62b	tests/cases/run/generics-functions.stdout
 file	ee4da6b213fbda717554c01db9b13a47ce141122	tests/cases/run/generics-types.stdout

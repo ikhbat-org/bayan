@@ -1090,3 +1090,35 @@ test "emitter t29: array for-loop spills an index mutated by the loop body" {
     assert emitted.contains("        l5_v = (*bynh_at_list_arr2_i64(l2_arrs, (int64_t)t6, false, byn_file_0, 6)).v[t7];\n")
     assert emitted.contains("        l8_w = (*bynh_at_list_arr2_i64(l2_arrs, (int64_t)l1_j, false, byn_file_0, 10)).v[t9];\n")
 }
+
+test "emitter t29: a generator passed by value is copied before a later argument steps it, whatever its locals hold" {
+    let emitted = t29Emit(
+        """
+        Seq<i64> before() {
+            let d: Duration = 250ms
+            yield d == 250ms ? 9 : 8
+        }
+
+        i64 remaining<T>(move T a, by bool stepped) where T : IEnumerator {
+            var copy = move a
+            return stepped && copy.moveNext() ? 1 : 0
+        }
+
+        void main() {
+            var g = before()
+            print($"{remaining(g, by: g.moveNext())}")
+            var h = after()
+            print($"{remaining(h, by: h.moveNext())}")
+        }
+
+        Seq<i64> after() {
+            let d: Duration = 250ms
+            yield d == 250ms ? 9 : 8
+        }
+        """,
+    )
+    assert emitted.contains("    t1 = l0_g;\n")
+    assert emitted.contains("byn_main__remaining__main__0Seq__before(t1, byn_main__0Seq__before__moveNext(&l0_g))")
+    assert emitted.contains("    t3 = l2_h;\n")
+    assert emitted.contains("byn_main__remaining__main__0Seq__after(t3, byn_main__0Seq__after__moveNext(&l2_h))")
+}
