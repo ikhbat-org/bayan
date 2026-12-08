@@ -1336,6 +1336,8 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
             scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
         case .failStmt(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.error, to: ref ends)
+        case .yieldStmt(let x):
+            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
         case .becomeStmt(let x):
             scanLoopArgs(in b, through: in c, for: in x.value.args, to: ref ends)
         case .ifStmt(let x):
@@ -2220,6 +2222,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
         then: thenBranch,
         elseBranch: elseBranch,
         isNever: false,
+        letBinding: true,
     }), as: .ifStmt, at: i.span)
     joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
     joinPaths(ref b, through: ref c, for: node, by: in paths)
