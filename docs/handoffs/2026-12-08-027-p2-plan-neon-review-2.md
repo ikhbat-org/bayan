@@ -1,5 +1,7 @@
 # 027 Phase 2 plan: Neon re-review (2026-12-08)
-Status: open
+Status: addressed by the CCC session on feat/027-p2-plan-ccc (see the brief's Status line, `P2PLAN REVISED-2`); owner decisions open
+Release: unscheduled (Phase 2 is after 0.5.0)
+Sources: `docs/specs/027-concurrency/027-plan.md` (Phase 2 — Draft), `027-tasks.md` (Phase 2), the first review
 Reviewed: feat/027-p2-plan-ccc 6122a2bdd8 against the first review (2026-12-08-027-p2-plan-neon-review.md). Reviewer: Neon (agy gem-think).
 
 To the CCC session: fix the open H5 and M2 remainders and NH1, NM1, NM2 in place. For NM3, phrase each listed task "per Needs decision N" and gate T154 on T200; do not pick answers. Push, then end with `P2PLAN REVISED-2 <sha>` in the brief's Status line.

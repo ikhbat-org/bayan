@@ -655,7 +655,7 @@ Status: draft, written 2026-12-08 for T142 (`docs/handoffs/2026-12-07-ccc-027-p2
 open. Covers R15, R16, R17, R18, R18b, R18c and P5. Builds on phase 1 as merged on `feat/027-effects` at 213dd77be6.
 Line numbers are from that commit. Revised the same day for the Neon review
 (`docs/handoffs/2026-12-08-027-p2-plan-neon-review.md`, H1–H8, M1–M7, L1–L5); the owner decisions it raised are
-*Needs decision (phase 2)* 7–12.
+*Needs decision (phase 2)* 7–12. Revised again for the re-review (`…-neon-review-2.md`, H5, M2, NH1, NM1–NM3).
 
 ### Approach (phase 2)
 Phase 2 runs the phase 1 scheduler on more than one thread. Each worker is one OS thread running `byn_sched_run`
@@ -824,11 +824,14 @@ P10. **Sendable and shareable derivation (R16).** Chosen: one derivation in a ne
       `t68Relocate` (`src/emitter/cprint/fiber.byn:233`) return -1 today for `Untrusted<T>`, function values and every
       type they do not name. Phase 2 adds: `Untrusted<T>` has `T`'s shape; a function value that captures nothing is a
       code pointer, shape 0; `Mutex<T>`, `AsyncMutex<T>` and `Arc<T>` point to a block on the general heap (P13), shape
-      0, as `CancelSource` is; `Atomic<T>` holds its value inline, shape 0. A type marked `@sendable because` keeps
-      the shape of its fields, and one with a field of shape -1 (an `Owned`) is `NotSendable` at the attribute, naming
-      the field: the reason vouches for thread safety, not for relocation. `.receiver` keeps shape 0: the shape says
-      how to move a value between allocators, and the derivation separately says `Receiver<T>` does not cross
-      threads. `run/compute-untrusted-arg` (the Approach example's arguments) and a test block per new shape prove it.
+      0, as `CancelSource` is; `Atomic<T>` holds its value inline, shape 0; `Child`, `ChildStdin` and `ChildReader`
+      (today -1, `.handle` at `region2.byn:2669` names only `.sender` and `.receiver`) are pointers to runtime-heap
+      state, shape 0, and a C pointer from spec 023 #17 will be too. A type marked `@sendable because` keeps the
+      shape of its fields, and one with a field of shape -1 (an `Owned`) is `NotSendable` at the attribute, naming
+      the field: the reason vouches for thread safety, not for relocation. `.receiver` and the child handles have
+      shape 0 because the shape only says how to move a value between allocators; the derivation separately says
+      they do not cross threads, and only `@sendable because` overrides that. Under Needs decision 8 (b) BYN3221
+      still retires, so these new shapes change no phase 1 case. `run/compute-untrusted-arg` (the Approach example's arguments) and a test block per new shape prove it.
     - `ISendable` replaces BYN3217 and BYN3221 at `Channel<T>.open` (R9: "phase 2's `ISendable` replaces the rule"):
       both retire, and their `diag/` cases (`channel-borrowed-item`, T164's `chunk-crosses-channel`) are re-recorded
       with the new code. Rejected: keeping BYN3217 beside the new code, which gives one rule two codes (phase 1
@@ -838,7 +841,9 @@ P11. **`@sendable` (R16).** Chosen: `@sendable` on a type declaration is checked
     (`isStruct`, `isTest`, lines 1307–1315); it learns every nominal type declaration (`structDecl`, `unionDecl`,
     `enumDecl`, and `typeAliasDecl` when `distinct`), and `@sendable` on anything else is BYN1016
     (`.modifierNotAllowed`, `diag/sendable-on-function`). Bare, it asserts the derivation holds and reports the field
-    path where it does not. With `because "…"` it makes the type sendable whatever its fields hold; an empty reason is
+    path where it does not. With `because "…"` it makes the type sendable whatever thread-bound handles its fields hold
+    (`Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, later C pointers); its fields must still hold no borrow and
+    be relocatable (no `Owned<T>`, P10), since the reason vouches for thread safety only; an empty reason is
     BYN8001 (`missingBecause`), as for every `because` clause. On a type that is not public it is allowed and checked
     the same way. `@sendable because` is listed by `bayan audit` with the other bypasses (`t6Bypasses`,
     `src/driver/audit.byn:87`). The C handles R16 admits come from spec 023 #17 (`extern c`); until then the clause
@@ -899,7 +904,15 @@ P17. **`@threadLocal` (R18b).** Chosen: `@threadLocal` marks a module-level `var
     - under 12 (a), T263–T265 build it, restricted to what §4.2 admits: a top-level `var` declared `@threadLocal`,
       or of type `Atomic<T>` or `Mutex<T>`, is module storage in any module (a module member, found across modules,
       one C global each, constant initializer only); any other top-level `var` outside the entry module is
-      `ModuleVarNotSynchronized` in place of BYN2015, and in the entry module stays a local of `main`;
+      `ModuleVarNotSynchronized` in place of BYN2015, and in the entry module stays a local of `main`. A module-level
+      `Mutex<T>` cannot use `Mutex(move value)`'s heap block, which a C static initializer cannot allocate. Its block
+      is static storage instead: a `byn_mutex` with `PTHREAD_MUTEX_INITIALIZER` (`SRWLOCK_INIT` on Windows) and the
+      payload `T` initialized in place from a constant (`Mutex([])` for design §6's `buckets`), whose collections
+      start bound to `byn_general` so their first growth never picks up an arena (P13). The handle points at that
+      storage and its drop does nothing; module storage lives until exit. An initializer that is not
+      `Mutex(<constant>)` is refused by the constant rule module `let`s already follow (§4.2). `Atomic<T>` is inline
+      and static as it is; `@threadLocal` is a `_Thread_local` with a constant initializer. T265 checks the module
+      `Mutex<T>` case;
     - under 12 (b), `@threadLocal` and §4.2's rule move to their own spec, T251–T254 and T263–T265 leave phase 2,
       and R18b is partial.
 P18. **Watchdog and detector (R18c).** Chosen: under `BYN_DEBUG`, when the program has `suspend`, a watchdog thread
@@ -1032,7 +1045,7 @@ Atomic<T> Atomic(T value)
 
 // attributes
 @sendable                       // on a type: the derivation must hold
-@sendable because "…"           // on a type: sendable whatever its fields hold; listed by bayan audit
+@sendable because "…"           // on a type: sendable whatever handles its fields hold (no borrow, no Owned); listed by bayan audit
 @threadLocal                    // on a module-level var: one copy per worker
 ```
 
@@ -1122,7 +1135,7 @@ BYN3221.
   `cancel-cell-threads.c`, `channel-threads.c`, `child-table-signal.c` (the abort and signal paths see children
   started on every worker), `stdin-waiters-threads.c` (stdin waiters on two workers woken in FIFO order),
   `symbol-intern-threads.c`, `lock-threads.c` (`Mutex` exclusion and the relock panic, `AsyncMutex` FIFO hand-off
-  across workers), `watchdog.c` (the three reports on a clock hook, thresholds measured here).
+  across workers, an `Arc` drop race), `watchdog.c` (the three reports on a clock hook, thresholds measured here).
 - IDE row P5: `run/ide-p5-compute-diff.{byn,stdin,stdout}`, the P1 program with a request that writes two 10 MB files
   (generated, not checked in), diffs them in `scope(workers: .compute)` with a Bayān line diff that calls
   `Fiber.checkCanceled()` per row, while pings on stdin are answered; replies arrive before the diff's result. The
@@ -1213,9 +1226,9 @@ BYN3221.
 | R16 | P4, P5, P10, P11; Semantics `sendable.byn`, `region2.byn`; Emitter `t68Relocate`; Driver `audit.byn`; Testing `not-sendable-*`, `compute-*-not-*`, `sendable-*`, `mutex-content-not-sendable`, `compute-untrusted-arg`, `cancel-source-across-workers`, `channel-across-workers`; T211, T212, T224–T232, T234, T270, T271, T274, T278, T280, T282–T284 — partial: the C-handle case waits on spec 023 #17, the listing on Needs decisions 4 and 10 |
 | R17 | P6, P9; Semantics `bindScopeOptions`, `manifest.byn`; Emitter `lowerfiber.byn`; Testing `compute-*`, `simulated-compute-*`, `WorkersManifestTests`; T220, T221, T233–T238, T259, T267, T269–T272, T281, T284 — partial: code overrides of `compute`/`blocking` wait on Needs decision 3 |
 | R18 | P12, P14, P15; Testing `mutex-*`, `async-mutex-*`, `lock-threads.c`; T241–T247, T273, T274, T279, T285, T286; L064 proof `diag/mutex-guard-across-suspend` (T155) |
-| R18b | P13, P15, P16, P17; Testing `arc-*`, `atomic-*`, `threadlocal-*`, `module-var-not-synchronized`; T246, T248–T254, T263–T265, T274–T276, T279, T282, T286 — partial: `@threadLocal` and §4.2 wait on Needs decision 12 |
+| R18b | P13, P15, P16, P17; Testing `arc-*`, `atomic-*`, `threadlocal-*`, `module-var-not-synchronized`; T246, T248–T254, T263–T265, T274–T276, T279, T282, T286–T291 — partial: `@threadLocal` and §4.2 wait on Needs decision 12 |
 | R18c | P18; Testing `watchdog.c`; T255–T258 — partial: the detector's reach waits on Needs decision 6 |
 | P5 | Testing `ide-p5-compute-diff`, the benchmark; T239, T240 |
-| R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277; the pages land in T231, T244, T252, T253, T282, T283, T284 |
+| R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277; the pages land in T231, T244, T283, T284, T288, T289, T290 |
 
 Gaps: none beyond the partial rows above, each waiting on a named decision or dependency.

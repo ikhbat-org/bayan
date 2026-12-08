@@ -918,3 +918,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   C test, construction checks, split `Arc`/`Atomic` work, case tasks); every code task names its proving cases and
   `lands with:`; case-only tasks may list up to six cases; T154 and T157 follow the review.
 - Documents only.
+
+## 2026-12-08 — 027 T142: Phase 2 plan revised for the Neon re-review (ccc)
+
+- Tasks: T235 after T221 (the compute pool starts with `main`); T250 split from its code (T287, T288) so T282 no longer
+  lands with it (the cycle); T252 and T253 split into code and case/page tasks (T289, T290); T275 split into runtime
+  (`bayan-rt.h` added) and lowering (T291); T154 after T200; T218, T226, T241, T242, T246, T250, T252–T254, T263–T266,
+  T280 phrased per Needs decision 3, 8, 9, 11 or 12.
+- Plan: `Child`, `ChildStdin`, `ChildReader` get relocation shape 0, and `@sendable because` overrides thread-bound
+  handles but still needs relocatable, borrow-free fields (P10, P11); a module-level `Mutex<T>` under Needs decision 12
+  (a) is a static block with a static lock initializer and a constant payload (P17), tested by T265.
+- Documents only.
