@@ -115,6 +115,8 @@ The declaration-only keywords `error unit distinct open extensible type effect l
 
 **Control:** `if else unless switch case default for in while do break continue return yield defer using context provide become`
 
+`yield e` is the statement of a generator, a function declared `Seq<T>` (§7.4, revision 0029); to let other fibers run, a fiber calls `Fiber.yieldNow()` (§13).
+
 **Errors & effects:** `fails fail try catch never requires uses because`
 
 **Concurrency:** `async await` stay reserved and are not Bayān: in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()` (§13.8; not in 0.4: 0.4 reports BYN0012). The concurrency words `scope`, `shield`, `spawn` and `canceling` are contextual (below). (rev 0027)
@@ -542,6 +544,7 @@ interface IEnumerator {
 - Conformance by structs only; unions and enums are BYN2815.
 - Dyn-safe interfaces have no generic methods and no associated types; using an interface name as a plain type is BYN2816.
 - `for … in` over user `IIndexable` and `IEnumerator` conformers. Codes: BYN2800–BYN2816.
+- A generator without `uses` conforms to `IEnumerator` (`type Item = T`) by the compiler, with no declaration; one with `uses` does not, since `IEnumerator.moveNext` is pure (BYN6016, §7.4).
 - Deferred: retroactive conformance, `static abstract` members, generic interface methods called through constraints.
 
 **Self-hosting gaps** (what spec 009's port must work around):
@@ -1227,6 +1230,29 @@ do { … } while try socket.hasMore()
 - A fallible sequence is a value with the `moveNext`/`current` pattern; `for try` steps it until `moveNext()` returns `false`. Iterating one without `for try` reports BYN2221 with a fix-it inserting `try`.
 - (not in 0.4: lazy queries and readers)
 
+**Generators** (revision 0029):
+
+```csharp
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+for n in evens(10) { … }                      // 0 2 4 6 8
+var g = evens(3)                              // runs nothing yet
+while g.moveNext() { print($"{g.current}") }
+```
+
+- A function whose own body (not a nested lambda) holds `yield e` is a generator, and declares `Seq<T>` as its return type. `Seq<T>` names no other type in v1: as a parameter, field or local annotation it is BYN2837; `var g = evens(3)` infers it. `Seq<T>` without a `yield` is BYN2838; `yield` in a function not declared `Seq<T>` is BYN2839 (fix-it: the return type). `yield e` is a statement; `e` converts to `T` as a `return` value would. A bare `yield` is BYN1087 (`Fiber.yieldNow()` lets other fibers run).
+- The call runs none of the body and returns a value of a struct made for that function (diagnostics show `Seq<i32> (from evens)`) holding its parameters, a state number, the last item and the body's locals; its size is visible, and it allocates nothing. `moveNext()` runs the body to the next `yield` and returns `true`, or to the end and returns `false`, then keeps returning `false`. A bare `return` ends the sequence; `return e` is BYN2841. Reading `current` before the first item panics; after the end it is the last item. Copying the value copies its state.
+- v1 limits: free or `static`, non-generic functions only (BYN2840); parameters by value only, none that may borrow (`ref`, `out`, `rest`, `string`, spans, function types: BYN2842); no parameter or local that needs cleanup (`unique` types, `Owned<T>`, collections, buffers, handles: BYN2844); an item type that neither borrows nor needs cleanup (BYN2845, so `Seq<string>` waits). No `yield` in a lambda, an `if never` block or a `provide`, `scope` or `shield` block (BYN2846); no `defer` of any form and no `using` (BYN2847); no failure: a `fails` clause, `fail`, `try`, `for try` or a partial `catch` (BYN2848). A generator whose value would hold itself, directly or through other generators, is BYN2849: use an explicit stack.
+- Borrows across `yield` follow §9.4 rule 10. Effects: the call is pure; the generator's `uses` clause is its `moveNext`'s, which the `for` takes; a generator never infers its effects. Only a generator without `uses` conforms to `IEnumerator` (§3.15); an effectful one where `IEnumerator` is needed is BYN6016.
+
+> Revision 0029 (spec 030): generators are state-machine structs, not fibers, so their cost is visible and no stack moves; the borrow rule answers spec 023 OQ8. Codes: BYN1087, BYN2837–BYN2849, BYN6016.
+
 > Round 2 §4: one `for x in xs` form with no parentheses; fallibility is marked once, at the loop head. Codes: BYN1017, BYN1018, BYN1019, BYN2022, BYN2234.
 
 > Round 3 §25, §7: a loop binding is a local, so the name leads; `except` removes a filter loop for the common case. Codes: BYN1043, BYN1051, BYN1052.
@@ -1494,6 +1520,7 @@ let resp = signUp(form) catch switch {
    - lent by value, any change of the same path, a prefix of it or a path extending it: `greet(guest, by: rename(ref guest))`, `greet(party, by: rename(ref party.host))` and `show(xs, by: xs.take())` are errors;
    - lent by `ref`, only a change of a strict prefix whose storage can move (a list or map element under it, an optional payload, a resizable container), or that switches a union or optional variant or rebinds a handle on it: `bump(ref xs[0], by: grow(ref xs))` is an error, `f(ref c, by: g(ref c))` and `f(ref c.x, by: g(ref c))` are not.
    A value read before a later change (`show(a: xs is null, by: xs.take())`, `count(ys.length, by: ys.take())`) and a change before a later read (`greet(rename(ref guest), by: guest)`) are legal. Two overlapping `ref` arguments (`link(ref c, to: ref c)`, `f(ref c, to: ref c.x)`) are BYN3005 (rule 5). A `catch` handler's changes count unless it diverges, and a `?:` or `??` argument lends every branch: `f(true ? xs : o, by: grow(ref xs))` is an error.
+10. **A borrow does not live across a `yield`** (revision 0029, spec 023 OQ8). A generator's value may be moved between two steps, so a borrow of its own storage would dangle. In a generator, a local, pattern binding or capturing lambda whose type may borrow (rule 2, and function types) is an error when a `yield` follows it in its scope, and so is a `for` over a borrowing value whose body yields (`for x in a[0..3] { yield x }`): BYN2843. Parameters are copied into the value and may not borrow (BYN2842), and the item type may not borrow (BYN2845); rule 8 may later let a generator hold a borrowed parameter, bound to the referent's region. Fibers need no such rule: a fiber's stack never moves.
 
 > Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN2115.
 

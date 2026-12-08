@@ -120,7 +120,7 @@ Keywords whose status is not `built`; every keyword is in the generated table be
 | `extern` | SPEC §2.4, §18 | spec-only | `Keywords.cs:19`; no golden outside `lex/`; `extern c { … }` is BYN1001 and `extern i32 abs(i32 x)` is BYN1016 in `bayan 0.3.0`; SPEC §18 tagged (not in 0.3) |
 | `unsafe` | SPEC §2.4, §18 | spec-only | `Keywords.cs:20`; no golden outside `lex/`; an `unsafe { … }` block is BYN1002 in `bayan 0.3.0` |
 | `do` | SPEC §2.4 | built | `Keywords.cs:23`; `src/parser/stmts.byn:111`; `parse/statements.byn`, `diag/input-parenthesized-condition.byn:13`; a `do { … } while` loop runs in `bayan 0.3.0` |
-| `yield` | SPEC §2.4 | spec-only | `Keywords.cs:24`; no golden outside `lex/` |
+| `yield` | SPEC §2.4, §7.4 | built | revision 0029; `src/semantics/generators.byn`, `src/emitter/lowergen.byn`; `parse/generator-*`, `diag/generator-*`, `run/generator-*` |
 | `errdefer` | SPEC §2.4 (:127, not a keyword) | rejected | `Keywords.cs:25`; teaching error at `Parser.cs:2309`, `:2992`; `diag/input-errdefer.byn:7` |
 | `context` | SPEC §2.4, §7.7 | partial | `Keywords.cs:26`; the value `context.allocator` is built (`diag/path-escapes-context.byn`); the block form `context (…) { … }` is an input form for `provide` (`diag/context-block-input.byn:2`, BYN6006) |
 | `noalloc` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:27`; BYN6001 at `Parser.cs:1346-1355`; `diag/noalloc-removed.byn:1` |
