@@ -49,6 +49,13 @@ Type userElement(
                     receiver: iterable,
                 },
             )
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: iterable,
+                at: parser.exprSpan(in f.iterable),
+                by: "`moveNext` takes `ref this` here",
+            )
         }
         return typeParamTypeOf(associatedType(ref c, for: tp, by: "Item"))
     }
@@ -137,6 +144,13 @@ Type userElement(
         if k is .local or .thisRef or .field or .tupleElement or .index {
             c.mutationChecks.append(
                 MutationCheck { source: b.file, function: host(b, through: c), callee: advance, receiver: iterable },
+            )
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: iterable,
+                at: parser.exprSpan(in f.iterable),
+                by: "`moveNext` takes `ref this` here",
             )
         } else {
             let span = parser.exprSpan(in f.iterable)
@@ -1066,6 +1080,21 @@ BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
         if b.switchDepth > 0 {
             b.broken.append(t.id)
         }
+        // The `defer` bodies of the scopes it leaves, those inside the target, run first: what they end does not reach the code
+        // after the target.
+        var live = livePaths(in b, for: -1)
+        var k = live.length - 1
+        while k >= 0 {
+            for end in b.deferEnds {
+                continue if end.scope < t.scope
+                if loopEnds(ref c, by: in end, for: in live[k]) {
+                    live.remove(at: k)
+                    break
+                }
+            }
+            k -= 1
+        }
+        b.breakPaths.append((t.id, move live))
         return recordNodeSyntax(
             ref c,
             for: addBreak(ref c, from: BBreak { span: s.span, target: t.id }),
@@ -1350,6 +1379,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
     let brokenMark = b.broken.length
     b.switchDepth += 1
     var sawDefault = false
+    var after = branchStart(in b)
     for section in s.sections {
         b.stateFacts = before.copy()
         pushScope(ref b)
@@ -1383,16 +1413,25 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
             through: ref c,
             for: in section.label.guard,
         )
+        // Sections are mutually exclusive: what one body ends holds in the others only after the `switch` (spec §7.2).
+        let start = branchStart(in b)
+        // A guard that ends a narrowing may run and fail, leaving the `switch` with it ended.
+        branchDone(ref b, from: in start, to: ref after, exits: false)
         var body = List<BStmt>()
         for st in section.statements {
             body.append(bindStatement(ref b, through: ref c, for: in st))
         }
-        if body.length == 0 || !exits(in c, for: body[body.length - 1]) {
+        let sectionExits = body.length > 0 && exits(in c, for: body[body.length - 1])
+        if !sectionExits {
             ends.append(branchFacts(ref b, by: learned, at: -1))
         }
+        // A `break` to the `switch` or out of a loop reaches code after it with what the section ended.
+        let leaves = body.length > 0 && leavesFunction(c, for: body[body.length - 1])
+        branchDone(ref b, from: in start, to: ref after, exits: leaves)
         popScope(ref b)
         sections.append(BSwitchSection { span: section.span, pattern: pattern, guard: guard, body: move body })
     }
+    branchesJoined(ref b, from: in after)
     b.targets.remove(at: b.targets.length - 1)
     b.switchDepth -= 1
     b.stateFacts = before.copy()

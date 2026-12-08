@@ -109,7 +109,7 @@ Binder t13NewBinder(FileId file, FuncId fn = -1, StructId owner = -1) => Binder 
     pending: [],
     constraints: [],
     peers: [],
-    nonNullLocals: [],
+    nonNullPaths: [],
     stateFacts: [],
     errorNarrowed: [],
 }
@@ -252,6 +252,7 @@ void bindAll(ref Ctx c) {
             }
         }
     }
+    helpAlwaysHolds(ref c)
     // coverage-exempt: Q746
     if !t13HasErrors(in c) && c.instantiationErrors.length > 0 {
         // coverage-exempt: Q746

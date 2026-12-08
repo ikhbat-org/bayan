@@ -681,6 +681,8 @@ BExpr bindLambda(
         c.functions[lambda].parameters.append(l)
     }
     var lambdaBody: BStmt = -1
+    // The enclosing function's field-path narrowings do not hold in a lambda body.
+    let held = holdChangingNarrowings(ref b, through: ref c, fieldPaths: true)
     if (block is { } blk) {
         lambdaBody = bindBlock(ref b, through: ref c, for: in blk)
     } else if (body is { } e) {
@@ -694,6 +696,16 @@ BExpr bindLambda(
     }
     c.functions[lambda].body = lambdaBody
     popScope(ref b)
+    for i in held {
+        b.nonNullPaths[i].ended = false
+    }
+    // A lambda ends the narrowing of each path rooted at a local it captures (spec §7.2).
+    for l in copyIds(in c.functions[lambda].captures) {
+        endPath(ref b, for: l, by: in List<FieldId>(), at: span, as: "captured by a lambda here")
+        if kindOf(c.locals[l].type) == .dynRef && !c.dynRefTypes[typeIndex(c.locals[l].type)].readOnly {
+            endDynRefOwners(ref b, at: span, as: "captured as a writable `dyn ref` here")
+        }
+    }
     var captures = List<BExpr>()
     switch b.lambdas[b.lambdas.length - 1] {
         case (let _, let caps):

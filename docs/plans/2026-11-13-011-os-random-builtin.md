@@ -1,6 +1,6 @@
 # 011 — `Io.randomU64`: OS random for unique cache names
 
-Status: done (1d6d190c).
+Status: done (f34910fe).
 Release: 0.3.0
 Sources: Q1042, Q1111, Q1149
 

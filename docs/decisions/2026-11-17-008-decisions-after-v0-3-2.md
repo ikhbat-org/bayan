@@ -14,7 +14,7 @@ Sources: two independent Fable reviews (think workers, keys `fable-decisions-a` 
 | D3 | Q1282, `looseReal` | Keep the local copies; no std `normalize`. |
 | D4 | Spec 020 T2 (`result-cache.py`) | Deferred until after 019a. |
 | D5 | T15 under the C# freeze; BYN2022 wording | T15 goes ahead after T13; BYN2022 waits for 019. |
-| D6 | v0.3.2 release (skipped by L028) | Re-tag v0.3.2 on `984aa479` (the user's step). |
+| D6 | v0.3.2 release (skipped by L028) | Re-tag v0.3.2 on `9383244c` (the user's step). |
 | D7 | Spec 019 OQ3–OQ10 | Defaults for OQ3, OQ4, OQ5, OQ7, OQ9, OQ10; OQ6, OQ8 and the language server's part stay open. |
 
 ## D1. std.regex (`lib/std/regex/`)
@@ -55,7 +55,7 @@ After 019a, 020 is re-planned in Bayān on golden-case units.
 
 ## D6. v0.3.2 release
 
-The `release` job was skipped because L028 failed, so v0.3.2 has no GitHub release at all: no archives, no docs tarball, no `SHA256SUMS`. PDFs were never attached automatically; no workflow runs `docs-pdf.sh`. `fix/release-0.3.2-l028` (`984aa479`) is one test-only commit on top of the tag, and `VERSION` there is 0.3.2. Decision: the user moves `v0.3.2` to that commit (fast-forward `main`, re-tag, force-push the tag). This happens before 019 records the freeze commit. Compiler outputs are identical, since the diff touches a test skip list only.
+The `release` job was skipped because L028 failed, so v0.3.2 has no GitHub release at all: no archives, no docs tarball, no `SHA256SUMS`. PDFs were never attached automatically; no workflow runs `docs-pdf.sh`. `fix/release-0.3.2-l028` (`9383244c`) is one test-only commit on top of the tag, and `VERSION` there is 0.3.2. Decision: the user moves `v0.3.2` to that commit (fast-forward `main`, re-tag, force-push the tag). This happens before 019 records the freeze commit. Compiler outputs are identical, since the diff touches a test skip list only.
 
 ## D7. Spec 019 open questions
 

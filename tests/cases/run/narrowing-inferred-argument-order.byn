@@ -1,0 +1,17 @@
+T pick<T>(i64 n, by move T value) => value
+
+T pickAfter<T>(List<i64>? first, by move T value) => value
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        let ys = pick(xs.length, by: xs.take()) // xs.length is read before xs.take() empties xs
+        print($"{ys.length} {xs is null}")
+    }
+    var zs: List<i64>? = [4, 5]
+    let other: List<i64>? = [6]
+    if zs is not null {
+        let ws = pickAfter(other, by: zs.take())
+        print($"{ws.length} {zs is null}")
+    }
+}

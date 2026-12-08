@@ -1,0 +1,10 @@
+error BYN2211: `name` is not a member of `Guest?`; the value may be null
+
+  12 │         let plates: () -> i64 = () => seat.plates
+     │                                 ----------------- captured by a lambda here, which ends the
+     │                                                   narrowing
+     │
+  13 │         print($"{plates()} {seat.guest.name}")
+     │                                        ^^^^
+     │
+  help: check it first: `if (seat.guest is { } value) { … value.name … }`

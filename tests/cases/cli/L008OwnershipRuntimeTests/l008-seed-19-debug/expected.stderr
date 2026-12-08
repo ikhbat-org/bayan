@@ -228,6 +228,51 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
       │ 467 │         let v9 = move v8
       │     │         +++
 
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-19-debug/main.byn:476:22
+
+  475 │             v5 = fresh(2)
+      │             ------------- holds a value from here
+      │
+  476 │             print($"{v5 is null}")
+      │                      ^^
+
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-19-debug/main.byn:487:18
+
+  475 │             v5 = fresh(2)
+      │             ------------- holds a value from here
+      │
+  487 │         print($"{v5 is null}")
+      │                  ^^
+
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-19-debug/main.byn:490:22
+
+  475 │             v5 = fresh(2)
+      │             ------------- holds a value from here
+      │
+  490 │             print($"{v5 is null}")
+      │                      ^^
+
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-19-debug/main.byn:491:22
+
+  475 │             v5 = fresh(2)
+      │             ------------- holds a value from here
+      │
+  491 │             print($"{v5 is null}")
+      │                      ^^
+
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-19-debug/main.byn:492:22
+
+  475 │             v5 = fresh(2)
+      │             ------------- holds a value from here
+      │
+  492 │             print($"{v5 is null}")
+      │                      ^^
+
 warning BYN2311: `v15` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-19-debug/main.byn:498:13
 

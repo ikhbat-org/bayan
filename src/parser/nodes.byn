@@ -741,6 +741,8 @@ public struct IfStmt {
     public Stmt       elseKeyword
     public Likelihood likelihood = .none
     public List<AttributeSyntax> attributes = []
+    /// `if let x = e { … }`: the name `x`, with `e` in `condition`; empty for a plain `if`.
+    public TextSpan   variable   = TextSpan { start: 0, length: 0 }
 }
 
 public struct UnlessStmt {

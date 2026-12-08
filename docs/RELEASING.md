@@ -85,8 +85,8 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    **Fil-C gate.** Every release goes through Fil-C first (owner, 2026-12-05; decision 020): on a Linux x86_64 host with
    Fil-C (wp1's Debian WSL; `bash scripts/hardening/install-filc.sh` installs the version pinned in
    `scripts/hardening/versions.env`), build the candidate commit and run
-   `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it reports 0 findings. A
-   finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
+   `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it exits 0: 0 findings and
+   every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding.
 4. **Commit** the release as one commit and merge it to `main`.
 5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts.
@@ -108,4 +108,4 @@ Until the per-phase arenas finish (Q31), the stage-2 build of `src/driver` peaks
 
 ## Archive
 
-Git tags are the archive: a release's docs are the files at its `vX.Y.Z` tag and its `bayan-X.Y.Z-docs.tar.gz`; past versions are not in the repo. `docs/export/` is a dated snapshot (821afa40), not shipped; `check.sh` checks only its `Snapshot:` line.
+Git tags are the archive: a release's docs are the files at its `vX.Y.Z` tag and its `bayan-X.Y.Z-docs.tar.gz`; past versions are not in the repo. `docs/export/` is a dated snapshot (f2d6998b), not shipped; `check.sh` checks only its `Snapshot:` line.

@@ -1,0 +1,59 @@
+// What one branch ends stays narrowed in its siblings (spec §7.2); `if let` joins narrowings like `if`.
+string? opt() => "Bilal"
+
+i64 clear(ref string? s) {
+    s = null
+    return 0
+}
+
+void inIf(ref string? x, bool c) {
+    if x is not null {
+        if c { x = null } else { print(x) }
+    }
+}
+
+void inIfLet(ref string? x) {
+    if let v = opt() { x = v } else { x = "Hamza" }
+    print(x)
+}
+
+void inTernary(ref string? x, bool c) {
+    if x is not null {
+        let n = c ? clear(ref x) : x.length
+        print($"{n}")
+    }
+}
+
+void inSwitch(ref string? x, at i64 k) {
+    if x is not null {
+        switch k {
+            case 0:
+                x = null
+            default:
+                print(x)
+        }
+    }
+}
+
+i64 inSwitchArm(ref string? x, at i64 k) {
+    if x is not null {
+        return k switch {
+            0 => clear(ref x),
+            _ => x.length,
+        }
+    }
+    return -1
+}
+
+void main() {
+    var a: string? = "Aisha"
+    inIf(ref a, c: false)
+    var b: string? = null
+    inIfLet(ref b)
+    var d: string? = "Umar"
+    inTernary(ref d, c: false)
+    var e: string? = "Ali"
+    inSwitch(ref e, at: 1)
+    var g: string? = "Khalid"
+    print($"{inSwitchArm(ref g, at: 1)}")
+}

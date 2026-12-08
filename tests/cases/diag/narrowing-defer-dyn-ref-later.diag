@@ -1,0 +1,6 @@
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  15 │     box.guests.append("Bilal") // the defer cleared box.guests at `}`
+     │                ^^^^^^
+     │
+  help: check it first: `if (box.guests is { } value) { … value.append … }`

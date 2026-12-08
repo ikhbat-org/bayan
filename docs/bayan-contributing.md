@@ -46,7 +46,7 @@ bayan/
     tally-lite/…
 ```
 
-Plan 017 (2026-11-15) moved the tree (last pre-move commit `3c3ccc82`); done records keep old paths, `git log --follow` crosses it.
+Plan 017 (2026-11-15) moved the tree (last pre-move commit `c31c55b6`); done records keep old paths, `git log --follow` crosses it.
 
 | Before | After |
 |---|---|

@@ -18,8 +18,10 @@
 #         - no path in it has a modify or a status-change time (mtime or ctime) in the last --idle-hours (default 2,
 #           0 to 9999 whole hours); an error in this test keeps the clone.
 # usage: bash scripts/cleanup/remote-test-clones.sh --match 'byn3004-*' [--match ...] [--keep NAME ...]
-#        [--idle-hours N] [--host wp1|local] [--root DIR] [--execute]
+#        [--idle-hours N] [--host wp1|vm|local] [--root DIR] [--execute]
 #        Dry run by default; --execute deletes. --host local runs on this machine (tests use it with --root).
+#        --host vm runs as user bt inside the bayan-test01 VM through `ssh ghosthive incus exec` (default --root
+#        /home/bt/code); the VM must be running, the caller starts and stops it.
 #        Exit 2 on a refused argument or root, 1 when a delete failed. --root is resolved (cd, pwd -P) before use.
 #        Deleting is rename to <name>.rtc-deleting, the process check again, then rm -rf; if busy it is renamed back.
 #        A leftover *.rtc-deleting is reported ("note:") and is deleted only if it passes every check. The proc root must
@@ -30,7 +32,7 @@
 #        Needs bash 3.2 or newer; local mode runs the body with "$BASH".
 set -euo pipefail
 usage() { echo "usage: $0 --match GLOB [--match GLOB] [--keep NAME] [--idle-hours N] [--host H|local] [--root DIR] [--execute]" >&2; exit 2; }
-execute=0; idle=2; host=wp1; root=/home/sy/code; matches=(); keeps=()
+execute=0; idle=2; host=wp1; root=; matches=(); keeps=()
 while [ $# -gt 0 ]; do
   case "$1" in
     (--execute|-e) execute=1; shift; continue ;;
@@ -47,6 +49,9 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 [ ${#matches[@]} -gt 0 ] || { echo "refuse: give at least one --match glob" >&2; exit 2; }
+if [ -z "$root" ]; then
+  case "$host" in (vm) root=/home/bt/code ;; (*) root=/home/sy/code ;; esac
+fi
 case "$idle" in (0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;; (*) echo "refuse: --idle-hours takes a whole number from 0 to 9999" >&2; exit 2 ;; esac
 for g in "${matches[@]}" "${keeps[@]+"${keeps[@]}"}"; do
   case "$g" in (''|*[[:space:]/\'\"]*) echo "refuse: '$g' must not be empty or contain whitespace, / or a quote" >&2; exit 2 ;; esac
@@ -209,7 +214,11 @@ if [ "$host" = local ]; then
   "$BASH" -c "$script"
 else
   rc=0
-  out=$(printf '%s\n' "$script" | ssh -- "$host" "wsl -d Debian -- bash -s" 2>&1) || rc=$?
+  if [ "$host" = vm ]; then
+    out=$(printf '%s\n' "$script" | ssh -- ghosthive "incus exec bayan-test01 -- runuser -u bt -- bash -s" 2>&1) || rc=$?
+  else
+    out=$(printf '%s\n' "$script" | ssh -- "$host" "wsl -d Debian -- bash -s" 2>&1) || rc=$?
+  fi
   printf '%s\n' "$out" | grep -v -E 'post-quantum|store now|pq.html' || true
   exit $rc
 fi

@@ -1,0 +1,16 @@
+interface IClearable { void clear(ref this) }
+struct Box : IClearable {
+    List<string>? guests
+    void clear(ref this) { guests = null }
+}
+void main() {
+    var box = Box { guests: null }
+    if box.guests is null {
+        defer { 
+            let d: dyn ref IClearable = box
+            d.clear()
+        }
+        box.guests = ["Aisha"]
+    }
+    box.guests.append("Bilal") // the defer cleared box.guests at `}`
+}

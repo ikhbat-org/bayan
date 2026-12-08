@@ -98,6 +98,33 @@ warning BYN2311: `v17` is never reassigned; declare it with `let`
       │ 146 │         let v17: List<i64>? = move v13
       │     │         +++
 
+warning BYN2248: `v12` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-15-debug/main.byn:152:14
+
+  150 │     v12 = fresh(8)
+      │     -------------- holds a value from here
+      │
+  152 │     print($"{v12 is null}")
+      │              ^^^
+
+warning BYN2248: `v14` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-15-debug/main.byn:154:18
+
+  137 │     v14 = fresh(4)
+      │     -------------- holds a value from here
+      │
+  154 │         print($"{v14 is null}")
+      │                  ^^^
+
+warning BYN2248: `v12` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-15-debug/main.byn:157:18
+
+  150 │     v12 = fresh(8)
+      │     -------------- holds a value from here
+      │
+  157 │         print($"{v12 is null}")
+      │                  ^^^
+
 warning BYN2311: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-15-debug/main.byn:217:17
 

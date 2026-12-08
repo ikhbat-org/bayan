@@ -80,7 +80,7 @@ Binder t8Binder(in TypeResolver r) => Binder {
     pending: [],
     constraints: [],
     peers: [],
-    nonNullLocals: [],
+    nonNullPaths: [],
     stateFacts: [],
     errorNarrowed: [],
 }

@@ -1,0 +1,4 @@
+error BYN2202: expected `string`, found `List<string>`
+
+  9 │         let dishes: string = iftar.dishes
+    │                              ^^^^^^^^^^^^

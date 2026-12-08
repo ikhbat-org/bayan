@@ -1,0 +1,11 @@
+T pick<T>(List<i64>? first, by move T value) => value
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        let ys = pick(xs.take(), by: xs.take()) // the first take empties xs, so T is List<i64>?
+        print($"{ys.length}")
+    }
+    let n = pick(missing, by: 1) // the first argument is bound once: one error
+    print($"{n}")
+}

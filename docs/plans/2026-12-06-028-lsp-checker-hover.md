@@ -8,8 +8,8 @@ Sources: owner decision 2026-12-06; Neon `tmp/iflet/hover-a-neon.out`, review `t
 ## Context
 Hover must show the compiler's type at the cursor, narrowed types included. Today the server has no compiler link
 (`editors/language-server/src/app/main.byn:1-4`); hover goes through `symbolAt` (`server.byn:324`). The textual narrowing
-(`isNarrowed`, `optionalTake`) exists only on `chore/worker-hover-narrow` (b26d182b08), the compiler's path narrowing only on
-`feat/if-let-narrowing` (a5b208239f); neither is in `dev`. **This plan needs `feat/if-let-narrowing` landed first.**
+(`isNarrowed`, `optionalTake`) exists only on `chore/worker-hover-narrow` (554ff5a194), the compiler's path narrowing only on
+`feat/if-let-narrowing` (f0954604c8); neither is in `dev`. **This plan needs `feat/if-let-narrowing` landed first.**
 
 What the code gives (`dev` unless marked `@iflet`):
 - **Entry.** `checkCommand` (`src/driver/commands.byn:211`) → `t5Compile` (`build.byn:229`) → `t2Create`

@@ -11,7 +11,7 @@ flight.
 - **D1 (W3A-9): crash.** `Io.Evented` panics like `Io.Simulated` when every fiber is parked with nothing to wake one.
   A new task in `027-tasks.md`, added at the wave-3 merge into `feat/027-effects`.
 - **D2 (L060 counterexample): agent proposes, owner approves.** Proposal below; it compiles and runs with the wave-3
-  driver (stage1 at 1812ef1bf3), and neither "must not print" line prints. It replaces the section once you approve
+  driver (stage1 at a57db3a7d3), and neither "must not print" line prints. It replaces the section once you approve
   it.
 - **D3 (W3A-1–8, W3A-10): approved as built.**
 - **D4 (w1d `ReadFile` cancel line): keep.**
@@ -49,8 +49,8 @@ the proofs or any case split a channel. If you want that shape tested too, say s
 
 | Branch | Handoff | Covers |
 |---|---|---|
-| `feat/027-w3b-stdin-child-ccc` (pushed, base a27970d19e = w3a's `T98 DONE`) | `docs/handoffs/2026-12-07-ccc-027-w3b.md` | T106–T119, T121–T122, T125 (stdin readLine, POSIX child streaming and lifetime, abort cases) |
-| `feat/027-shield-ccc` (pushed, e8e8b0b7c3), if not started yet | `docs/handoffs/2026-12-07-ccc-027-shield.md` | T76 rest, T77, T78, T158 with your Q1 (a), Q4 (a) |
+| `feat/027-w3b-stdin-child-ccc` (pushed, base 742a146440 = w3a's `T98 DONE`) | `docs/handoffs/2026-12-07-ccc-027-w3b.md` | T106–T119, T121–T122, T125 (stdin readLine, POSIX child streaming and lifetime, abort cases) |
+| `feat/027-shield-ccc` (pushed, d1ca95a0cd), if not started yet | `docs/handoffs/2026-12-07-ccc-027-shield.md` | T76 rest, T77, T78, T158 with your Q1 (a), Q4 (a) |
 
 ## Questions from ccc w3a (`feat/027-w3a-io-impls-ccc`, T93–T95, T98–T102)
 
@@ -86,27 +86,27 @@ The branch implemented the option named first in each item. Its handoff
 ## w1d (T105, Windows stdin reader thread)
 
 - The fix "cancel the reader's pending `ReadFile` before spawning a child with piped stdin" is not caught by its test on
-  wlt1: with that line removed (`test/027-w1d-break-f`, 75eacd5929) the runtime part still passes. The hang the
+  wlt1: with that line removed (`test/027-w1d-break-f`, 13f579de41) the runtime part still passes. The hang the
   handoff predicts does not happen on wlt1's Windows build. Done meanwhile: the line stays (harmless, guards older
   Windows builds); a LOW in `work/todo.md`. Pick: keep the line, or drop it and its test part (f).
 
 ## Done without you (for the record)
 
-- w2b's expected file `cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297` was stale after fix 6285519cdf
+- w2b's expected file `cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297` was stale after fix 27567b65d0
   (function values moved from BYN3217 to BYN3221); regenerated from the compiler at the w2b merge.
 - The VM's 4-job suite kills `sem/SelfhostSemanticsT17Tests` builds for memory (exit 137, 8 GB VM); these classes are
   rerun at 1 job before a merge.
 - `scripts/docs/check.sh` rejected `Release: 0.5.0` in five 027 ccc handoffs (VERSION is 0.4.4-dev). They now read
-  `Release: unscheduled (planned for 0.5.0)`, as the 027 spec does (dbd058013e on `chore/027-w2b-merge`).
-- The Linux bound of the driver's `check` (590 MB) failed at 636–637 MB. On wp1 the base driver (7902e09820) and the
-  w2b driver (dbd058013e) both peak at 637 MB (3 runs each), so the growth predates w2b. Bound now 670 (637 + 5%,
-  rounded up), d50198f4af. w2b is on `feat/027-effects` (wp1 T17 118/118, explain 372/372; regen 213dd77be6).
+  `Release: unscheduled (planned for 0.5.0)`, as the 027 spec does (2af5e2eba0 on `chore/027-w2b-merge`).
+- The Linux bound of the driver's `check` (590 MB) failed at 636–637 MB. On wp1 the base driver (4ef1801075) and the
+  w2b driver (2af5e2eba0) both peak at 637 MB (3 runs each), so the growth predates w2b. Bound now 670 (637 + 5%,
+  rounded up), 33ff5b3529. w2b is on `feat/027-effects` (wp1 T17 118/118, explain 372/372; regen b9d2d6e8f2).
 - The dev review's wp1 suite found an L023 panic (slice out of range) in every driver back to w1a: a `#:io` line
   followed by an invalid UTF-8 byte. `ioModeOf` (src/parser/decls.byn) took offsets in the decoded text, where the bad
-  byte is 3 bytes long, and used them on the source. Fixed on `fix/review-2026-12-07-1` (40c5ea41f6, diag case
-  `io-directive-invalid-utf8`, regen fe506bc6c3); full wp1 suite rerunning before the merge to dev.
-- Both FIX1 rounds landed: laws 54ac86d16b (left open: only stale `bootstrap/`, which the regen at the merge fixes),
-  w3a 446a5e3692 (left open: see FIX2 below). T95's Windows half is being run on wlt1.
+  byte is 3 bytes long, and used them on the source. Fixed on `fix/review-2026-12-07-1` (1be28c351b, diag case
+  `io-directive-invalid-utf8`, regen 99f5c38218); full wp1 suite rerunning before the merge to dev.
+- Both FIX1 rounds landed: laws 89b4a2f4e8 (left open: only stale `bootstrap/`, which the regen at the merge fixes),
+  w3a c2dd471f84 (left open: see FIX2 below). T95's Windows half is being run on wlt1.
 
 ## Fix rounds sent to ccc chats (about 16:25 local)
 
@@ -136,9 +136,9 @@ LOW | tests/cases/emit-c/.../Synth_MatchesCSharp/expected.sections | The expecte
 MEDIUM | tests/cases/run/l060-nested-scopes.byn:79-80 (expected output `.stdout:9-13`) | In the `both` round, two `cancelLater` fibers each sleep 10ms. The inner one is spawned first, so its deadline is a few µs earlier. `byn_sched_run` (bayan-rt.c:6019-6027) only pops timers whose `wake <= now`. If `byn_sched_wait` returns between the two deadlines, the inner cancel runs alone. The fibers it wakes are queued ahead of the outer `cancelLater`, so the inner scope finishes normally and prints `both: after inner scope (canceled true)` / `both middle: continued`. That is valid behaviour, but it does not match the recorded `.stdout`. | The L060 gate can fail with no law violation whenever the wait returns early (timer resolution, load). The recorded output also depends on both timers firing in the same scheduler pass.
 MEDIUM | docs/laws/060-cancel-caught-only-by-its-scope.md:9,42 | The law's `scope:` is `runtime/bayan-rt.c (byn_fiber_cancel, byn_scope_exit)`, but the recorded mutation is in `src/emitter/lowerexpr.byn:1454` (the cancel point after a failing call). That only shows the tests notice a `catch` swallowing the cancel. Nothing breaks the boundary logic in scope (`byn_scope_exit`'s `f->cancel && !byn_scope_cancel_is_mine(s)` at ~7218, or `byn_fiber_cancel` propagating to inner scopes). Both cases failed at line 2 because of the `catch` change, so the record does not show that `l060-nested-scopes` detects an unwind that stops at an inner scope. | The "passes through every nested inner scope ... ends at the outermost canceled scope" half of the Statement has no evidence that the proof fails when it breaks. By reading, the plain round would probably catch it, but that was not run.
 MEDIUM | docs/laws/059-no-child-outlives-its-scope.md:11 | The `check:` runs only the C driver. The driver models `return`/`break`/`continue`/`try` as one call, `byn_scope_exit(&s, true)` (fiber-l059.c:114). At the runtime level those four forms are the same path, so the per-form coverage is nominal. The Statement is about source `scope` blocks left by those forms, which is the emitter's lowering. The run/ cases that cover that (`scope-return-cancels`, `scope-break-continue-try`, etc.) are listed in Proof notes but are not in the `check:`. L062's check does include its `run/scope-limit`. | If the emitter dropped `byn_scope_exit` on a `break` out of a scope, L059's gate would still pass.
-MEDIUM | docs/laws/060-*.md:10, 062-*.md:10, 063-*.md:10 | These `check:` commands start with `bash scripts/ci/bootstrap-check.sh`. The handoff (Questions 1) says that script exits 1 on this branch because `bootstrap/` is stale (`bootstrap/bayan-rt.h` has 7 cancel-cell/source symbols vs 12 in `runtime/bayan-rt.h`; last regenerated at 7902e09820, w2a). So none of the three checks has ever run as written. The proofs were run with a separately built stage-1 binary. | `laws-check.js --run` fails for L060/L062/L063 on this branch, so the gate blocks the merge until `bootstrap/` is regenerated. Nobody has confirmed the commands pass verbatim.
+MEDIUM | docs/laws/060-*.md:10, 062-*.md:10, 063-*.md:10 | These `check:` commands start with `bash scripts/ci/bootstrap-check.sh`. The handoff (Questions 1) says that script exits 1 on this branch because `bootstrap/` is stale (`bootstrap/bayan-rt.h` has 7 cancel-cell/source symbols vs 12 in `runtime/bayan-rt.h`; last regenerated at 4ef1801075, w2a). So none of the three checks has ever run as written. The proofs were run with a separately built stage-1 binary. | `laws-check.js --run` fails for L060/L062/L063 on this branch, so the gate blocks the merge until `bootstrap/` is regenerated. Nobody has confirmed the commands pass verbatim.
 LOW | docs/laws/060-cancel-caught-only-by-its-scope.md:21-35 | Known issue confirmed: the counterexample does not compile as written. No test or source in the repo uses `var (a, b) = ...` tuple destructuring; channel ends are always split with `switch move` (e.g. run/channel-three-senders.byn:12), and the parser's BYN1001 is `.expected`. The snippet also has top-level statements outside any function. I did not verify the BYN2783 claim for `spawn sendBlocked(ref sender)`. Impact is small because the section is prose and the gate never runs it. But the proof switched to `move Sender<i32>`, so the exact shape the owner described (a child parked while holding `ref Sender`) is untested. | The owner should rewrite the counterexample; the agent is not allowed to edit it. Until then a reader cannot reproduce the counterexample, and the `ref`-holding variant has no coverage.
-LOW | docs/laws/059-no-child-outlives-its-scope.md:36 | The recorded mutation output was captured at f467f2ba69. 061d77615c later changed the driver's violation printing (cap of 5 plus a total), and the mutation was not rerun. The run aborts on `panic: switch to a finished fiber` anyway, so the driver still fails. | The cosmetic output in Proof notes may no longer match the current driver exactly.
+LOW | docs/laws/059-no-child-outlives-its-scope.md:36 | The recorded mutation output was captured at d5461aee15. 63e1953e53 later changed the driver's violation printing (cap of 5 plus a total), and the mutation was not rerun. The run aborts on `panic: switch to a finished fiber` anyway, so the driver still fails. | The cosmetic output in Proof notes may no longer match the current driver exactly.
 ```
 
 ### w3a FIX2 (sent about 16:40 local; 0 HIGH, 1 MEDIUM)
@@ -243,14 +243,14 @@ Statements are yours: rewording, retiring and merging are owner edits; I draft t
 
 ### LAWS: applied (owner 12-07: "reword and retire the ones necessary and then have Neon double check")
 
-Merged to dev at 6ba78823d6 (`docs/laws-register-1207`). Register now: 37 enacted, 3 proposed, static check holds.
+Merged to dev at 4f6aec83fa (`docs/laws-register-1207`). Register now: 37 enacted, 3 proposed, static check holds.
 
 - Retired (17), each folded into the law named in its file or covered by CI goldens: L001 L016 L017 L020 L022 L024
   L026 L041 L042 L044 L048 L050 L053 L056 L067 L068 L071.
 - Reworded to carry the merged families: L003 (+L016), L040 (+41, 42), L049 (+50), L054 (+53), L055 (+56), L066
   (+67, 68), L070 (+71). LW1 paths fixed on 17 laws. LW4 kept separate, LW8 kept `dev` pinned, per my picks above.
 - Neon re-check: 3 fixes asked (L070 scope, L074 StrBuf example, L074 codes), all applied.
-- The merged laws' `check:` lines all pass on wp1 at 60b50347b1: L003 154 s, L040 29 s, L049 186 s, L054 1 s,
+- The merged laws' `check:` lines all pass on wp1 at 43c94b3956: L003 154 s, L040 29 s, L049 186 s, L054 1 s,
   L055 14 s, L066 147 s, L070 36 s. BAYAN_LAWS_LEFT ids L043 L004 L011 L014 are enacted.
 - **Your action:** read and enact (`status: enacted`) or edit L073 effect soundness, L074 borrow and mutability
   soundness, L075 bounded input nesting (`docs/laws/073-075`). L075 has no depth cap in the code yet; enacting it

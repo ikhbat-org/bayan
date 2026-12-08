@@ -1,0 +1,55 @@
+// In a loop, storing a value whose type the scan before the loop cannot see to be a `T` ends the narrowing at the loop's top.
+struct Plate {
+    i64? dates
+}
+
+struct Cell<T> {
+    T value
+}
+
+i64 two() => 2
+
+void optionalField(ref Plate p) {
+    var x: i64? = 1
+    var n = 0
+    if x is not null {
+        while n < 2 {
+            let y: i64 = x
+            x = p.dates
+            n += 1
+        }
+    }
+}
+
+void genericField(ref Cell<i64?> c) {
+    var x: i64? = 1
+    var n = 0
+    if x is not null {
+        while n < 2 {
+            let y: i64 = x
+            x = c.value
+            n += 1
+        }
+    }
+}
+
+void localHidesFunction() {
+    var x: i64? = 1
+    var n = 0
+    if x is not null {
+        while n < 2 {
+            let y: i64 = x
+            let two: (() -> i64?) = () => null
+            x = two()
+            n += 1
+        }
+    }
+}
+
+void main() {
+    var p = Plate { dates: null }
+    optionalField(ref p)
+    var c = Cell<i64?> { value: null }
+    genericField(ref c)
+    localHidesFunction()
+}

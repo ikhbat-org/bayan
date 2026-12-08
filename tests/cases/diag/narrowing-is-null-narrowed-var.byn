@@ -1,0 +1,9 @@
+void main() {
+    var guest: string? = "Aisha"
+    return if guest is null
+    if guest is null {
+        print("nobody")
+    }
+    guest = "Fatima"
+    print(guest)
+}

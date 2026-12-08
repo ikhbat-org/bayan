@@ -115,3 +115,20 @@ bc4af6dd7c82432aa722ed4d1988adb75e4c54a9  # plan 027 bare imported types review:
 c6efa89b95b3d77292f12eb5e5ffb734ad7d5cfa  # 030 Neon finding 1: expected-only, cause 13584cf350 (state struct names) not named
 f5ee278b04c931baa2972ae1e6791f390a362b6e  # 030 Neon finding 3: expected-only, cause c97a1ec81c (rvalue IIndexable check) not named
 93f0de178698257e120284580fbbcb67224beeee  # 030 Neon finding 3 gate round 2: expected-only, cause 66ae4951e3 (rvalue field check) not named
+e7e284b6f0d8928a0bb5964d1988c2c11a8ca953  # plan 028 if-let: expected-only (test: expected output for the if let cases), cause 8430672d17 not named
+55b95aa411423175ff2a11a0ba721979a610f08e  # plan 028 if-let: expected-only (test: expected output (iflet-w2)), cause cd0e76596b not named
+bd3797c8e0edd3dab4fc0447ca6de3a521b213ec  # plan 028 if-let: expected-only (test: expected output (iflet-w1)), cause 22298bc18f not named
+eacba60ce1cbd7aaf958de1cbf4903456960ebb2  # plan 028 if-let: expected-only (test(narrowing): expected output for the N1-N3d cases), cause 04bde42b82 not named
+260574d36c8b9fcfc62651141b4628f28f8ddd30  # plan 028 if-let: expected-only (test: expected output for narrowing-call-not-narrowed and the var-not-), cause 04bde42b82 not named
+6c1e81c14413952d14edc64fd8a9fbb2d53229dc  # plan 028 if-let: expected-only (test: narrowing-ended-by-move expected (W1 move rule)), cause 82358a8881 not named
+1a37d7bbcecb585564fa2b9c7b9f6a753ecd1985  # plan 028 if-let: expected-only (test(golden): emit/run-c.sha256 rows for run/narrowing-field-path and ), cause 82358a8881 not named
+40d62942cbca0e68892fcb433e412344e39f6fe3  # plan 028 if-let: expected-only (test: narrowing guard-statement expected), cause 82358a8881 not named
+3da5c23432036eff61cf33d4b9fd08e07f7e2a83  # plan 028 if-let: expected-only (test: expected output for the take-defer narrowing cases), cause eef035b460 not named
+8b4b21c802d821ff6772d0bb6dce571411cc8dfa  # plan 028 if-let: expected-only (test: expected output for the take-order narrowing cases), cause f628689ae8 not named
+162bdad41f3bb2340b6a1164ab8a2befc0c9b58e  # plan 028 if-let: expected-only (test: expected output for the take-dynref narrowing cases), cause a8d65d8121 not named
+a0ff966d7975bc3f8f669a0a5157dc9f86ab568d  # plan 028 if-let: expected-only (test: expected output for the reworked defer-then-break case), cause eef035b460 not named
+1febe32b5b106e37a9d91c0c070db3305ecb7d1e  # plan 028 if-let: expected-only (test(narrowing): expected output for the BYN2248 cases), cause bfd7a8b143 not named
+c6116f9f4c88d05b0d1024411be06b3e0971e823  # plan 028 if-let: expected-only (test(semantics): expected output for N2/N3 narrowing cases), cause f8e3698cc7 not named
+b5f7a695607f4760b9d60131d34f662825d28216  # plan 028 if-let: expected-only (test(semantics): expected output for the N3 position and bare-block ca), cause c1b78d4d82 not named
+913552e71a6e3775d23627a41e2a04f0155c6163  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause c1b78d4d82 not named
+1eabb0b07f6ff87e143f34212aff4c0870f84dcc  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause 7d418a68c9 not named

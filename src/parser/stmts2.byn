@@ -604,7 +604,7 @@ Stmt finishSimpleStatement(ref Parser p, at i64 start, for move Stmt statement) 
 /// A postfix `if`/`unless` alone on the next line, which still attaches (BYN1042).
 bool strandedPostfix(ref Parser p) =>
     (p.kind() is .ifKeyword or .unlessKeyword) && breaksLine(ref p, at: p.pos) && !hasBlankLineBefore(ref p, at: p.pos)
-    && p.peek(1) != .openParen && !bodyBraceFirst(ref p, from: p.pos + 1)
+    && p.peek(1) != .openParen && p.peek(1) != .letKeyword && !bodyBraceFirst(ref p, from: p.pos + 1)
 
 /// Whether a postfix `if`/`unless` that `finishSimpleStatement` attaches comes next.
 bool postfixFollows(ref Parser p) =>

@@ -1,0 +1,36 @@
+struct Guest {
+    string name
+}
+
+struct Seat {
+    Guest? guest
+    i64? plates
+}
+
+Guest? find(string name) => name == "Aisha" ? Guest { name: name } : null
+
+void ensure(ref Seat seat) {
+    if seat.guest is null {
+        seat.guest = Guest { name: "Aisha" }
+    }
+    let guest: string = seat.guest
+}
+
+void count(ref Seat seat) {
+    seat.plates = 2
+    seat.plates += 1
+    let plates: string = seat.plates
+}
+
+void replaceWithOptional(ref Seat seat) {
+    if seat.guest is not null {
+        seat.guest = find("Bilal")
+        print(seat.guest.name)
+    }
+}
+
+void clear(ref Seat seat) {
+    seat.guest = Guest { name: "Aisha" }
+    seat.guest = null
+    print(seat.guest.name)
+}
