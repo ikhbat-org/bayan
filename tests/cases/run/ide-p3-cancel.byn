@@ -1,9 +1,11 @@
+// os: unix
 // Spec 027 T136, P3, R6b, R10, plan Decision 4: canceling the request fiber that owns a running child. `request`
 // starts `sh` (which becomes `sleep 30`), sends its pid and parks on the child's stdout, which never gets a line.
 // `canceler` cancels the request's scope through a shared `CancelSource`. The unwind drops the `Child` (SIGKILL, then
 // the shielded wait for its exit) and runs `defer canceling`; the scope ends and control continues after it. `main`
-// then finds the child gone (`kill -0`) and the cancel-to-scope-end time under 100 ms. `ticker`, in the outer scope,
-// ticks 20 times 10 ms apart through all of it: it is never canceled and ends last.
+// then finds the child gone (`kill -0`) and the cancel-to-scope-end time under 100 ms (scaled by `BAYAN_TEST_TIME_SCALE`). `ticker`, in the outer scope,
+// ticks 20 times 10 ms apart through all of it: it is never canceled and ends last. After its ticks it waits for a
+// signal `main` sends after its last line in the scope, so the printed order does not depend on timing.
 // Q1311 (a): the drop kills the child alone, not its process tree, so no grandchild is checked here.
 void request(move Sender<string> pids) {
     defer canceling { print("request: defer canceling ran") }
@@ -32,14 +34,14 @@ void request(move Sender<string> pids) {
 
 void canceler(move CancelSource src, from move Receiver<string> pids, to move Sender<string> notes) {
     let pid = pids.receive() ?? ""
-    let at = Io.monotonicNanos()
     print("canceler: canceling the request")
+    let at = Io.monotonicNanos()
     src.cancel()
     notes.send(pid) catch return
     notes.send($"{at}") catch return
 }
 
-void ticker() {
+void ticker(until move Receiver<string> go) {
     var ticks: i64 = 0
     var canceled = false
     for _ in 0..20 {
@@ -47,6 +49,7 @@ void ticker() {
         ticks += 1
         canceled = canceled || Fiber.isCanceled()
     }
+    let _ = go.receive()
     print($"ticker: {ticks} ticks, canceled {canceled}")
 }
 
@@ -57,16 +60,28 @@ string probe(string pid) {
     return result.stdout.trimmed()
 }
 
+i64 timeScale() uses env, alloc {
+    if (Env.get("BAYAN_TEST_TIME_SCALE") is { } value) {
+        let n = i64.parse(value) catch 1
+        if n > 0 { return n }
+    }
+    return 1
+}
+
 void main() {
+    let scale = timeScale()
     let src = CancelSource()
     let toCanceler = Channel<string>.open(capacity: 1)
     let toMain = Channel<string>.open(capacity: 2)
+    let toTicker = Channel<string>.open(capacity: 1)
     switch move toCanceler {
         case (let pidTx, let pidRx):
             switch move toMain {
                 case (let noteTx, let noteRx):
+                  switch move toTicker {
+                    case (let goTx, let goRx):
                     scope {
-                        spawn ticker()
+                        spawn ticker(until: move goRx)
                         spawn canceler(src.share(), from: move pidRx, to: move noteTx)
                         scope(cancel: src) {
                             spawn request(move pidTx)
@@ -75,8 +90,10 @@ void main() {
                         print($"main: the request's scope ended, canceled {src.isCanceled}")
                         let pid = noteRx.receive() ?? ""
                         let at = i64.parse(noteRx.receive() ?? "") catch ended
-                        print($"main: the child is {probe(pid)}, within 100 ms: {ended - at < 100_000_000}")
+                        print($"main: the child is {probe(pid)}, within 100 ms: {ended - at < 100_000_000 * scale}")
+                        goTx.send("go") catch {}
                     }
+                  }
             }
     }
     print("main: done")

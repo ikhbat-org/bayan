@@ -40,11 +40,11 @@ Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`); the micro
 
 ## IDE ping (spec 027 P1)
 
-`bench/programs/ide-ping/main.byn` measures P1's reply time: the program started as `ide-ping serve` is the server (one fiber keeps a `sleep 30` child running, another answers `ping N` stdin lines with `pong N`); started with a server command it is the client, which waits for the server's `ready`, sends `--warmup` (default 100) unmeasured and `--runs` (default 1000) measured pings one at a time, times each from the write to the reply's line, and prints a `tools/bench/runner.byn`-style row `ide-ping\tmedian_ns\tiqr_ns\truns` and a microsecond summary. A wrong reply, a server that does not start or a non-zero server exit makes it exit 1; a bad argument exits 2. P1's bound is a median of at most 10 ms.
+`bench/programs/ide-ping/main.byn` measures P1's reply time: the program started as `ide-ping serve <self>` is the server (one fiber keeps a child running, the program itself started as `<self> sleep 30`, which sleeps with `Fiber.sleep`, so the bench needs no Unix command; another answers `ping N` stdin lines with `pong N`); started with a server command it is the client, which waits for the server's `ready`, sends `--warmup` (default 100) unmeasured and `--runs` (default 1000) measured pings one at a time, times each from the write to the reply's line, and prints a `tools/bench/runner.byn`-style row `ide-ping\tmedian_ns\tiqr_ns\truns` and a microsecond summary. A wrong reply, a server that does not start or a non-zero server exit makes it exit 1; a bad argument exits 2. P1's bound is a median of at most 10 ms.
 
 ```
 bayan build bench/programs/ide-ping/main.byn --mode fast -o tmp/bench/ide-ping
-tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve
+tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve tmp/bench/ide-ping
 ```
 
 | OS | Machine | Samples | Median reply | p90 | Commit |
