@@ -515,7 +515,7 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   is written; `docs/specs/README.md` regenerated; P1–P4 and every phase 1 case pass — after: T140
 
 ## Later phases
-- [ ] T142 Phase 2 plan — files: `docs/specs/027-concurrency/027-plan.md` (Phase 2 section) — covers: R15, R16, R17,
+- [x] T142 Phase 2 plan — files: `docs/specs/027-concurrency/027-plan.md` (Phase 2 section) — covers: R15, R16, R17,
   R18, R18b, R18c, P5 — done when: the section is planned with `/plan` to the depth of phase 1 (changes by area,
   cases, tasks) and the owner has approved it — after: T141
 - [ ] T143 Phase 3 plan — files: `docs/specs/027-concurrency/027-plan.md` (Phase 3 section) — covers: R19 — done

@@ -650,9 +650,9 @@ read is T162–T165 (Needs decision 2 answered (c) on 2026-12-06); everything el
 24. fixed: `// target:` comments for BYN1083, BYN1084, BYN6009–BYN6013 and BYN3220 in Semantics `codes.byn` and the diagnostics table.
 25. fixed: Decision 1 names each ABI's callee-saved registers (AArch64 `d8`–`d15` included) and sizes the guard page with `sysconf(_SC_PAGESIZE)`.
 
-## Phase 2 — Draft (owner review pending)
-Status: draft, written 2026-12-08 for T142 (`docs/handoffs/2026-12-07-ccc-027-p2-plan.md`). Not approved; T142 stays
-open. Covers R15, R16, R17, R18, R18b, R18c and P5. Builds on phase 1 as merged on `feat/027-effects` at 213dd77be6.
+## Phase 2 — Approved
+Status: approved by the owner 2026-12-08 (T142 done), written the same day for T142
+(`docs/handoffs/2026-12-07-ccc-027-p2-plan.md`). Covers R15, R16, R17, R18, R18b, R18c and P5. Builds on phase 1 as merged on `feat/027-effects` at 213dd77be6.
 Line numbers are from that commit. Revised the same day for the Neon review
 (`docs/handoffs/2026-12-08-027-p2-plan-neon-review.md`, H1–H8, M1–M7, L1–L5); the owner decisions it raised are
 *Needs decision (phase 2)* 7–12. Revised again for the re-review (`…-neon-review-2.md`, H5, M2, NH1, NM1–NM3).
