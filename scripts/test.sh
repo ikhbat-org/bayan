@@ -8,7 +8,7 @@
 #   parity   scripts/parity/run.sh <tool> --impl $BAYAN_EXE for each tests/parity/cli-<tool> (spec 019 T25); skipped on Windows
 #   scripts  scripts/ci/script-tests.sh: unix on macOS and Linux; SCRIPT_TESTS_GROUPS replaces the groups
 #            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the docs group (its own
-#            part) and the repo tests (`no-repo`); skipped on Windows, and with no group left
+#            part, except under `--only scripts`, where the scripts part keeps it and never reuses a cached pass) and the repo tests (`no-repo`); skipped on Windows, and with no group left
 #   repo     scripts/ci/script-tests.sh with the same groups, only the tests that read the checkout's own .git (`only-repo`;
 #            spec 020 T13c): a `never` row of scripts/selfhost/result-cache.tsv, so it is never cached; skipped on Windows
 #   runtime  runtime/tests/run.sh; skipped with no C compiler (no $CC, cc or zig)
@@ -172,6 +172,7 @@ parity_run() {
 # The result cache (spec 020 T9): rkey is the run's key when on or record computed it, else empty and nothing is recorded;
 # hits holds `<part>:<entry id>` words, sampled the hit parts that rerun, reused the R24 lines of the parts not started.
 rkey=""; allow=""; hits=""; sampled=" "; reused=""; nreused=0; treused=0; nrun=0; nsampled=0; nbarred=0
+scripts_docs=0  # 1: --only scripts merged docs into the scripts part, which then never reuses a cached pass
 
 # result_cache <sub-command> <args...>: tools/selfhost/result-cache.byn, run by the driver. Under --shard it sees
 # BAYAN_TEST_SHARD as the golden part does, so that env row's value is in every key, lookup and store of the run (R4): a
@@ -241,6 +242,7 @@ part() {
   [ -z "$only" ] || [ "$only" = "$name" ] || { unit_row "$name" skip 0 0; return 0; }
   case "$skips " in (*" $name "*) unit_row "$name" skip 0 0; return 0 ;; esac
   [ -z "$rkey" ] || [ $rcache != on ] || id=$(hit_of "$name")
+  [ "$name$scripts_docs" != scripts1 ] || id=""
   if [ -n "$id" ]; then
     case "$sampled" in (*" $name "*) ;; (*) reuse "$name" "$id"; return 0 ;; esac
   fi
@@ -339,7 +341,7 @@ for g in $groups; do
 done
 sgroups=${sgroups# }
 # --only scripts keeps the groups whole, docs included: callers know no docs part word (--skip, as ci.yml does, leaves them split)
-[ "$only" != scripts ] || sgroups=$groups
+[ "$only" != scripts ] || { sgroups=$groups; scripts_docs=$docs; }
 case " $groups " in (*" quick "*) docs=0 ;; esac
 if [ -n "${TEST_SH_SCRIPTS:-}" ]; then part scripts "$TEST_SH_SCRIPTS" "script tests" "$TEST_SH_SCRIPTS"
 elif [ $os = windows ]; then skip scripts "the script tests run on the Linux and macOS jobs only (ci.yml)"
