@@ -991,3 +991,9 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-08 — wlt1: Q1326 review fixes
 - `emit/run-c.sha256` regenerated (three stdin lines only); `emit/modes/*` are frozen C# hashes no selector runs. Spec §13.7/§15.1 and the 027 plan match the bound `read(to:)`; the `Io.Simulated` refusal is documented and `run/stdin-read-simulated.test` shows it (broken by deleting the check in a rebuilt driver: fails).
 - T122 unticked: `src/driver/stdin-message.test.byn` holds a child's stdin open while it reads one message, but child pipes are Windows T123, so it has not run; run it on Linux and break it before ticking. Two LOWs in `work/todo.md`. `bootstrap/bayan.c` not regenerated (no compiler or runtime source changed).
+
+## 2026-12-08 — wlt1: Q1326 review fixes, round 2
+- `.ioStdinRead` no longer sets `cc.runsFibers` (it moved LSP/MCP `main` onto a 1 MiB fiber). New `CCtx.readsStdinChunk`, read only by the test path in `program.byn` (`runsFibers || readsStdinChunk`), so test blocks still run under `Io.Simulated` and `main` stays on the thread stack: the smallest change. Test: `lower t29: Io.stdin.read(to:) puts the test blocks on Io.Simulated but leaves main on the thread stack` (`src/emitter/lower-t29.test.byn`); it fails with the old `runsFibers` line (checked in a rebuilt driver). `run/stdin*`, `run/io-stdin*`, `diag/stdin*` pass on Windows.
+- T122's test moved from `src/driver` to `src/stdin/stdin-message.test.byn` (own binary, so `Io.start` fibers affect nothing else; self-contained, uses `$BAYAN_EXE`). Pending on Windows (T123): it compiles but has not run; T122 stays unticked for the Linux host.
+- Spec §15.1 and 027 plan lines state the Q1326 shape. Three LOWs in `work/todo.md`.
+- For the dispatcher: `emit/run-c.sha256` line 224 (`run/io-stdin-read`) now differs again, regenerate on Linux; `bootstrap/bayan.c` not regenerated (the emitter source changed).
