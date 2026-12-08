@@ -5907,14 +5907,19 @@ static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
 static void byn_stdin_win_dispatch(void);
 static bool byn_stdin_win_busy(void);
 
-/* A fiber parked on a handle, on that fiber's stack: the zero-byte read's OVERLAPPED, the handle, where the result
- * goes, and whether the read's packet has been dequeued. f is NULL once a cancel took the fiber back. */
+/* A pending overlapped operation on a handle, on its caller's stack: the OVERLAPPED, the handle, where the
+ * BYN_WAIT_* result goes, whether its packet has been dequeued, and that packet's outcome (ok, err, bytes moved). f is
+ * the fiber parked on it, NULL once a cancel took the fiber back or when nothing parks (a child pipe's read of bytes
+ * already there, T123). A fiber may wait on several (byn_child_wait_io): the first packet wakes it. */
 typedef struct byn_loop_io {
     OVERLAPPED ov;
     HANDLE h;
     byn_fiber* f;
     int* result;
     bool done;
+    bool ok;
+    DWORD err;
+    DWORD bytes;
     struct byn_loop_io* next;
 } byn_loop_io;
 
@@ -5975,7 +5980,7 @@ static int byn_loop_io_result(BOOL ok, DWORD err) {
 
 /* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
  * released, a wake does nothing more. */
-static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err) {
+static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err, DWORD bytes) {
     if (key == BYN_LOOP_KEY_IO) {
         byn_loop_io* w = (byn_loop_io*)ov;
         for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
@@ -5985,9 +5990,12 @@ static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err)
                 break;
             }
         w->done = true;
+        w->ok = ok != FALSE;
+        w->err = ok ? 0 : err;
+        w->bytes = bytes;
         if (w->f) {
             *w->result = byn_loop_io_result(ok, err);
-            byn_sched_push(w->f);
+            if (w->f->parked == BYN_PARK_FD) byn_sched_push(w->f); /* a second of its waits finished: already woken */
         }
     } else if (key == BYN_LOOP_KEY_CHILD) {
         byn_loop_child* c = (byn_loop_child*)ov;
@@ -6022,7 +6030,7 @@ static int byn_loop_take(DWORD timeout) {
             if (err != WAIT_TIMEOUT) byn_panic("the completion port wait failed", NULL, 0);
             return n;
         }
-        byn_loop_dispatch(key, ov, ok, err);
+        byn_loop_dispatch(key, ov, ok, err, bytes);
         n++;
     }
 }
@@ -6173,18 +6181,53 @@ static void byn_sched_child_forget(int pid) {
     free(c);
 }
 
+/* The POSIX function of the same name on the port (T123, a Child's drop): parks the running fiber, shielded from
+ * cancel, until the registered child pid has exited or the scheduler's clock reaches `until`. When it exited, releases
+ * its record, stores its exit code and returns true; else leaves it registered and returns false. */
+static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
+    if (!c->exited && WaitForSingleObject(c->process, 0) == WAIT_OBJECT_0) { /* already gone: no registration needed */
+        DWORD code;
+        c->exited = true;
+        c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
+    }
+    if (!c->exited && byn_sched_now() < until) {
+        if (c->f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_port();
+        c->posted = 0;
+        if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
+            byn_panic("cannot wait for a child", NULL, 0);
+        byn_fiber* f = byn_fiber_self();
+        c->f = f;
+        byn_loop_child_waiters++;
+        f->timer = (byn_timer){.wake = until, .seq = byn_sched_seq++, .fiber = f};
+        byn_sched_heap_push(&f->timer);
+        f->parked = BYN_PARK_SHIELD;
+        byn_fiber_switch(byn_sched_home);
+    }
+    if (!c->exited) return false;
+    *status = c->status;
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+    return true;
+}
+
 /* Takes a fiber parked on a handle or a child off the loop, for a cancel, leaving no packet of its wait in the port:
  * a pending read is cancelled and its packet (aborted or completed) dequeued; a child's registration is released,
  * waiting out a running callback, and a packet it posted is dequeued, recording the exit for a later wait. */
 static void byn_loop_unpark(byn_fiber* f) {
     if (f->parked == BYN_PARK_FD) {
-        for (byn_loop_io* w = byn_loop_ios; w; w = w->next)
-            if (w->f == f) {
-                w->f = NULL;
-                CancelIoEx(w->h, &w->ov);
-                while (!w->done) byn_loop_take(INFINITE);
-                break;
-            }
+        for (;;) { /* every wait of f (byn_child_wait_io waits on two handles); dispatch unlinks each, so look again */
+            byn_loop_io* w = byn_loop_ios;
+            while (w && w->f != f) w = w->next;
+            if (!w) break;
+            w->f = NULL;
+            CancelIoEx(w->h, &w->ov);
+            while (!w->done) byn_loop_take(INFINITE);
+        }
     } else {
         for (int64_t i = 0; i < byn_loop_nchildren; i++) {
             byn_loop_child* c = byn_loop_children[i];
@@ -6518,20 +6561,53 @@ static HANDLE byn_win_job(void) {
     return job;
 }
 
-/* Starts the prepared program suspended inside a new Job object with three anonymous pipes, then resumes it. The
- * pipes are synchronous: the streamed reads and writes on them are T123's (overlapped named pipes on the port). */
-static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
+/* Each child pipe's buffer size (a hint to the pipe file system), one chunk read. */
+#define BYN_CHILD_PIPE_BUFFER 65536
+
+/* One pipe to a child (T123): a named pipe whose server end, ours, is overlapped and not inheritable (inbound: we read
+ * the child's output; else we write its stdin), and whose client end, theirs, is synchronous and inheritable, as a
+ * child's standard handle should be. A scheduled child's end is associated with the completion port, its synchronous
+ * successes queueing no packet, so a fiber waiting on it parks (byn_child_wait_io, byn_win_pipe_op). Returns 0 or the
+ * error; on an error neither handle is left open. */
+static DWORD byn_win_child_pipe(bool inbound, bool sched, HANDLE* ours, HANDLE* theirs) {
+    static volatile LONG serial;
+    char name[80];
+    snprintf(name, sizeof name, "\\\\.\\pipe\\bayan-child-%lu-%ld", (unsigned long)GetCurrentProcessId(),
+             (long)InterlockedIncrement(&serial));
+    *ours = *theirs = NULL;
+    HANDLE h = CreateNamedPipeA(name, (inbound ? PIPE_ACCESS_INBOUND : PIPE_ACCESS_OUTBOUND) | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
+                                BYN_CHILD_PIPE_BUFFER, BYN_CHILD_PIPE_BUFFER, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError();
     SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    HANDLE t = CreateFileA(name, inbound ? GENERIC_WRITE | FILE_READ_ATTRIBUTES : GENERIC_READ | FILE_WRITE_ATTRIBUTES, 0, &sa,
+                           OPEN_EXISTING, 0, NULL);
+    DWORD e = t == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    if (e == 0 && sched
+        && (!CreateIoCompletionPort(h, byn_loop_port(), BYN_LOOP_KEY_IO, 0)
+            || !SetFileCompletionNotificationModes(h, FILE_SKIP_COMPLETION_PORT_ON_SUCCESS)))
+        e = GetLastError();
+    if (e != 0) {
+        if (t != INVALID_HANDLE_VALUE) CloseHandle(t);
+        CloseHandle(h);
+        return e;
+    }
+    *ours = h;
+    *theirs = t;
+    return 0;
+}
+
+/* Starts the prepared program suspended inside a new Job object with three pipes (byn_win_child_pipe), then resumes
+ * it. */
+static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
     HANDLE reads[3] = {NULL, NULL, NULL}, writes[3] = {NULL, NULL, NULL};
     HANDLE job = byn_win_job();
     DWORD e = job ? 0 : GetLastError();
+    /* Ours: the write end of stdin [0], the read ends of stdout [1] and stderr [2]. */
     for (int i = 0; i < 3 && e == 0; i++)
-        if (!CreatePipe(&reads[i], &writes[i], &sa, 0)) e = GetLastError();
+        e = i == 0 ? byn_win_child_pipe(false, c->sched, &writes[0], &reads[0])
+                   : byn_win_child_pipe(true, c->sched, &reads[i], &writes[i]);
     if (e == 0) {
-        /* Ours are not inherited: the write end of stdin [0], the read ends of stdout [1] and stderr [2]. */
-        SetHandleInformation(writes[0], HANDLE_FLAG_INHERIT, 0);
-        SetHandleInformation(reads[1], HANDLE_FLAG_INHERIT, 0);
-        SetHandleInformation(reads[2], HANDLE_FLAG_INHERIT, 0);
         STARTUPINFOW si;
         memset(&si, 0, sizeof si);
         si.cb = sizeof si;
@@ -6949,16 +7025,10 @@ void byn_child_drop(byn_child* c) {
     bool exited;
     int64_t ms = byn_child_kill_wait_ms;
     if (c->sched) {
-#ifdef _WIN32
-        /* Blocking: Windows children on the port are T123. */
-        exited = WaitForSingleObject(c->process, (DWORD)ms) == WAIT_OBJECT_0;
-        byn_sched_child_forget(c->pid);
-#else
         int status;
         int64_t now = byn_sched_now();
         exited = byn_sched_child_wait_until(c->pid, ms > (INT64_MAX - now) / 1000000 ? INT64_MAX : now + ms * 1000000, &status);
         if (!exited) byn_sched_child_forget(c->pid);
-#endif
     } else {
 #ifdef _WIN32
         exited = WaitForSingleObject(c->process, (DWORD)ms) == WAIT_OBJECT_0;
@@ -7050,44 +7120,277 @@ static uint32_t byn_line_read(byn_bytes* ahead, const bool* eof, int64_t max, by
 }
 
 #ifdef _WIN32
-uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
-    byn_child_check_max(max);
-    (void)c, (void)alloc;
-    *from = 0, *ptr = NULL, *len = 0, *got = false;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+/* The Windows child I/O (T123) mirrors the POSIX functions below on the overlapped named pipes of byn_win_child_pipe:
+ * a wait for bytes is a zero-byte overlapped read (it consumes nothing, so a canceled wait loses no byte), as poll is
+ * on POSIX; the read that follows takes only what PeekNamedPipe says is there, so it completes at once; a write is one
+ * overlapped WriteFile a scheduled fiber parks on. A scheduled child's pipes are on the completion port; an unscheduled
+ * one's waits block the thread on an event. */
+
+/* The BYN_WAIT_* bits of a finished zero-byte read: one canceled by its own waiter reads as not ready. */
+static int byn_child_wait_result(bool ok, DWORD err) {
+    if (!ok && err == ERROR_OPERATION_ABORTED) return 0;
+    return byn_loop_io_result(ok ? TRUE : FALSE, err);
 }
 
-uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
-    byn_child_check_max(max);
-    (void)p, (void)alloc;
-    *ptr = NULL, *len = 0, *got = false;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+/* Waits until one of the n (at most 2) pipe handles has bytes or has ended: ready[i] gets the BYN_WAIT_* bits of each
+ * found so, 0 for the others. A scheduled fiber parks (a cancel returns BYN_STATUS_CANCELED); else the thread waits.
+ * No read is left pending on return. */
+static uint32_t byn_child_wait_io(bool sched, const HANDLE* hs, int n, int* ready) {
+    byn_loop_io w[2];
+    HANDLE ev[2] = {NULL, NULL};
+    memset(w, 0, sizeof w);
+    int issued = 0;
+    bool any = false;
+    for (int i = 0; i < n; i++) ready[i] = 0;
+    for (int i = 0; i < n && !any; i++) {
+        w[i].h = hs[i];
+        w[i].result = &ready[i];
+        if (!sched) {
+            ev[i] = w[i].ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+            if (!ev[i]) byn_panic("cannot create an event", NULL, 0);
+        }
+        char none;
+        BOOL ok = ReadFile(hs[i], &none, 0, NULL, &w[i].ov);
+        DWORD e = ok ? 0 : GetLastError();
+        if (ok || e != ERROR_IO_PENDING) { /* done at once: no packet comes (FILE_SKIP_COMPLETION_PORT_ON_SUCCESS) */
+            ready[i] = byn_child_wait_result(ok != FALSE, e);
+            any = true;
+            break;
+        }
+        issued = i + 1;
+        if (sched) {
+            w[i].f = byn_fiber_self();
+            w[i].next = byn_loop_ios;
+            byn_loop_ios = &w[i];
+            byn_loop_nios++;
+        }
+    }
+    uint32_t st = 0;
+    if (!any && issued > 0) {
+        if (sched) st = byn_sched_park_on(BYN_PARK_FD, "a child's output");
+        else WaitForMultipleObjects((DWORD)issued, ev, FALSE, INFINITE);
+    }
+    /* What is still pending is canceled and its completion taken; one that finished meanwhile keeps its result. */
+    for (int i = 0; i < issued; i++) {
+        if (sched) {
+            if (!w[i].done) {
+                w[i].f = NULL;
+                CancelIoEx(w[i].h, &w[i].ov);
+                while (!w[i].done) byn_loop_take(INFINITE);
+            }
+            ready[i] = byn_child_wait_result(w[i].ok, w[i].err);
+        } else {
+            DWORD moved;
+            if (WaitForSingleObject(ev[i], 0) != WAIT_OBJECT_0) CancelIoEx(w[i].h, &w[i].ov);
+            BOOL ok = GetOverlappedResult(w[i].h, &w[i].ov, &moved, TRUE);
+            ready[i] = byn_child_wait_result(ok != FALSE, ok ? 0 : GetLastError());
+        }
+    }
+    for (int i = 0; i < n; i++)
+        if (ev[i]) CloseHandle(ev[i]);
+    if (st) {
+        for (int i = 0; i < n; i++) ready[i] = 0;
+        return st;
+    }
+    return 0;
 }
 
-uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
-    byn_child_check_max(max);
-    (void)p, (void)too_long_code, (void)alloc;
-    *out = (byn_str){NULL, 0}, *got = false;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+/* One overlapped ReadFile (write false) or WriteFile of len bytes on h. A scheduled fiber parks on a pending one when
+ * `park` (a cancel cancels it and returns BYN_STATUS_CANCELED, with what it moved first in *moved), else takes its
+ * packet from the port at once; an unscheduled one waits on an event. *err gets 0 or the error. */
+static uint32_t byn_win_pipe_op(HANDLE h, bool sched, bool park, bool write, void* buf, DWORD len, DWORD* moved, DWORD* err) {
+    byn_loop_io w;
+    memset(&w, 0, sizeof w);
+    w.h = h;
+    int result = 0;
+    w.result = &result;
+    *moved = 0;
+    *err = 0;
+    if (!sched) {
+        w.ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+        if (!w.ov.hEvent) byn_panic("cannot create an event", NULL, 0);
+    }
+    BOOL ok = write ? WriteFile(h, buf, len, NULL, &w.ov) : ReadFile(h, buf, len, NULL, &w.ov);
+    DWORD e = ok ? 0 : GetLastError();
+    uint32_t st = 0;
+    if (ok) {
+        if (!GetOverlappedResult(h, &w.ov, moved, FALSE)) *err = GetLastError();
+    } else if (e != ERROR_IO_PENDING) {
+        *err = e;
+    } else if (!sched) {
+        if (!GetOverlappedResult(h, &w.ov, moved, TRUE)) *err = GetLastError();
+    } else {
+        w.next = byn_loop_ios;
+        byn_loop_ios = &w;
+        byn_loop_nios++;
+        if (park) {
+            w.f = byn_fiber_self();
+            st = byn_sched_park_on(BYN_PARK_FD, write ? "a child's stdin" : "a child's output");
+        }
+        while (!w.done) byn_loop_take(INFINITE); /* not parked, or a cancel: byn_loop_unpark already took it */
+        *moved = w.bytes;
+        *err = w.ok ? 0 : w.err;
+    }
+    if (w.ov.hEvent) CloseHandle(w.ov.hEvent);
+    return st;
 }
 
-uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
-    (void)p, (void)ptr, (void)n, (void)closed_code;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+/* One read of at most `want` bytes of what h holds now: > 0 bytes, 0 at the end, -1 when nothing is there yet, -2 on
+ * an error (the POSIX byn_child_read_once on a non-blocking descriptor). */
+static int64_t byn_child_read_once(HANDLE h, bool sched, uint8_t* buf, int64_t want) {
+    DWORD avail = 0;
+    if (!PeekNamedPipe(h, NULL, 0, NULL, &avail, NULL)) {
+        DWORD e = GetLastError();
+        return e == ERROR_BROKEN_PIPE || e == ERROR_PIPE_NOT_CONNECTED || e == ERROR_HANDLE_EOF ? 0 : -2;
+    }
+    if (avail == 0) return -1;
+    if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+    DWORD moved, err;
+    (void)byn_win_pipe_op(h, sched, false, false, buf, (DWORD)(want < (int64_t)avail ? want : (int64_t)avail), &moved, &err);
+    if (err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED || err == ERROR_HANDLE_EOF) return 0;
+    if (err != 0 && err != ERROR_MORE_DATA) return -2;
+    return moved > 0 ? (int64_t)moved : -1;
 }
 
 uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
     byn_child_check_buffer(len);
-    (void)c, (void)ptr;
     *from = 0, *got = 0;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+    if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    for (;;) {
+        HANDLE hs[2];
+        int which[2], n = 0;
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? c->next : 3 - c->next;
+            if (c->pipes[i] && !c->eof[i]) hs[n] = c->pipes[i], which[n++] = i;
+        }
+        if (n == 0) return 0; /* both streams ended or taken: null */
+        for (int k = 0; k < n; k++) {
+            int64_t r = byn_child_read_once(hs[k], c->sched, ptr, len);
+            if (r == -1) continue;
+            if (r == -2) return BYN_IO_OTHER;
+            if (r == 0) {
+                c->eof[which[k]] = true;
+                continue;
+            }
+            c->next = 3 - which[k]; /* the other stream goes first next time */
+            *from = which[k] - 1; /* ChildStream: stdout 0, stderr 1 */
+            *got = r;
+            return 0;
+        }
+        n = 0;
+        for (int i = 1; i <= 2; i++)
+            if (c->pipes[i] && !c->eof[i]) hs[n++] = c->pipes[i];
+        if (n == 0) continue;
+        int ready[2];
+        if (byn_child_wait_io(c->sched, hs, n, ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_read_into(c, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, from, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+/* Reads more into p's read-ahead, at most `want` bytes: 0 when bytes came or the end was reached (p->eof), else an
+ * IoError code or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
+    for (;;) {
+        if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+        byn_bytes_reserve(&p->ahead, want);
+        int64_t r = byn_child_read_once(p->h, p->sched, p->ahead.ptr + p->ahead.len, want);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r >= 0) {
+            if (r == 0) p->eof = true;
+            p->ahead.len += r;
+            return 0;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->h, 1, &ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
 uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got) {
     byn_child_check_buffer(len);
-    (void)p, (void)ptr;
+    byn_child_pipe_check(p, true);
     *got = 0;
-    return BYN_IO_UNSUPPORTED; /* T123 */
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (p->ahead.len > 0) { /* what a readLine took ahead comes first */
+        int64_t n = p->ahead.len < len ? p->ahead.len : len;
+        memcpy(ptr, p->ahead.ptr, (size_t)n);
+        byn_bytes_consume(&p->ahead, n);
+        *got = n;
+        return 0;
+    }
+    while (!p->eof) {
+        int64_t r = byn_child_read_once(p->h, p->sched, ptr, len);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r > 0) {
+            *got = r;
+            return 0;
+        }
+        if (r == 0) {
+            p->eof = true;
+            break;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->h, 1, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0; /* the end: null */
+}
+
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_pipe_read_into(p, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+static uint32_t byn_child_pipe_fill_some(void* ctx, int64_t want) {
+    return byn_child_pipe_fill((byn_child_pipe*)ctx, want);
+}
+
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    byn_child_pipe_check(p, true);
+    *out = (byn_str){NULL, 0}, *got = false;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    return byn_line_read(&p->ahead, &p->eof, max, out, got, too_long_code, alloc, byn_child_pipe_fill_some, p);
+}
+
+/* A write the child's end refuses because it closed its stdin (ERROR_NO_DATA: the pipe is being closed) or exited
+ * fails closed_code, as EPIPE does on POSIX; there is no SIGPIPE to ignore. */
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
+    byn_child_pipe_check(p, false);
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    int64_t sent = 0;
+    while (sent < n) {
+        int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
+        DWORD moved, err;
+        uint32_t st = byn_win_pipe_op(p->h, p->sched, true, true, (void*)(ptr + sent), (DWORD)want, &moved, &err);
+        if (st) return st;
+        if (err == ERROR_NO_DATA || err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED) return closed_code;
+        if (err != 0) return BYN_IO_OTHER;
+        sent += moved;
+    }
+    return 0;
 }
 #else
 /* Waits until one of the n descriptors is ready for `events`: parks a scheduled fiber, else blocks the thread in poll
