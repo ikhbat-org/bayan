@@ -542,39 +542,40 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
 
 ## Laws
 Enact tasks may run any time after T2. A prove task names the case `/prove` tags as the law's test.
-- [ ] T144 enact L059 no-child-outlives-its-scope — files: `docs/laws/059-no-child-outlives-its-scope.md` (new) —
+- [x] T144 enact L059 no-child-outlives-its-scope — files: `docs/laws/059-no-child-outlives-its-scope.md` (new) —
   covers: R2 — done when: drafted with `/laws new` and the owner has set `status: enacted` — after: T2
 - [ ] T145 prove L059 via /prove — files: `docs/laws/059-no-child-outlives-its-scope.md`,
   `tests/cases/run/scope-return-cancels.{byn,stdout}` — covers: R2 — done when: `proof` and `check` are filled and
   `laws-check.js --run` holds — after: T62, T144
-- [ ] T146 enact L060 cancel-caught-only-by-its-scope — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`
+- [x] T146 enact L060 cancel-caught-only-by-its-scope — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`
   (new) — covers: R6, R6b — done when: as T144 — after: T2
 - [ ] T147 prove L060 via /prove — files: `docs/laws/060-cancel-caught-only-by-its-scope.md`,
   `tests/cases/run/cancel-source-outer-and-inner.{byn,stdout}` — covers: R6, R6b — done when: as T145 — after: T83,
   T146
-- [ ] T148 enact L061 child-process-never-survives-its-owner — files:
+- [x] T148 enact L061 child-process-never-survives-its-owner — files:
   `docs/laws/061-child-process-never-survives-its-owner.md` (new) — covers: R10 — done when: as T144 — after: T2
 - [ ] T149 prove L061 via /prove — files: `docs/laws/061-child-process-never-survives-its-owner.md`,
   `tests/cases/run/child-drop-kills.{byn,stdout}` — covers: R10 — done when: as T145 — after: T123, T125, T148
-- [ ] T150 enact L062 live-children-never-exceed-the-limit — files:
+- [x] T150 enact L062 live-children-never-exceed-the-limit — files:
   `docs/laws/062-live-children-never-exceed-the-limit.md` (new) — covers: R4 — done when: as T144 — after: T2
 - [ ] T151 prove L062 via /prove — files: `docs/laws/062-live-children-never-exceed-the-limit.md`,
   `tests/cases/run/scope-limit.{byn,stdout}` — covers: R4 — done when: as T145, and the proof makes children overlap
   (owner, 2026-12-04, R5-4): each child `Fiber.yieldNow()`s while counted, the counters are atomic or the case pins one
   worker, and a latch with a timeout holds children until `n` are alive, then the case asserts `peak == n`; a mutant
   that lets `n + 1` children in fails it — after: T63, T150
-- [ ] T152 enact L063 sibling-borrows-are-exclusive — files: `docs/laws/063-sibling-borrows-are-exclusive.md` (new) —
+- [x] T152 enact L063 sibling-borrows-are-exclusive — files: `docs/laws/063-sibling-borrows-are-exclusive.md` (new) —
   covers: R2 — done when: as T144 — after: T2
 - [ ] T153 prove L063 via /prove — files: `docs/laws/063-sibling-borrows-are-exclusive.md`,
   `tests/cases/diag/spawn-ref-used-by-parent.{byn,diag}` — covers: R2 — done when: as T145 — after: T51, T152
 - [ ] T154 enact L064 no-os-lock-across-a-suspend-point — files:
   `docs/laws/064-no-os-lock-across-a-suspend-point.md` (new) — covers: R18 — done when: as T144, with the
-  counterexample written using `Mutex(move value)` and `g.unlock()` (phase 2 P12) — after: T2, T200
+  counterexample written using `Mutex(move value)` and `g.unlock()` (phase 2 P12) — after: T2, T200 (owner
+  2026-12-08: (c) wait; T154–T155 move with phase 2, after T200 and T244)
 - [ ] T155 prove L064 via /prove — files: `docs/laws/064-no-os-lock-across-a-suspend-point.md`,
   `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}` (T244; named by T142's draft) — covers: R18 — done when: as
   T145 — after: T244, T154
 - [ ] T156 enact L065 fiber-stays-on-its-worker — files: `docs/laws/065-fiber-stays-on-its-worker.md` (new) — covers:
-  R15 — done when: as T144 — after: T2
+  R15 — done when: as T144 — after: T2 (owner 2026-12-08: (c) wait; T156–T157 move with phase 2, after T210)
 - [ ] T157 prove L065 via /prove — files: `docs/laws/065-fiber-stays-on-its-worker.md`,
   `runtime/tests/fiber-stays-on-worker.c` (T210; named by T142's draft) — covers: R15 — done when: as T145; the
   law's `check:` is `bash runtime/tests/run.sh`, as L005's is (`scripts/selfhost/pre-push-laws.sh` runs each

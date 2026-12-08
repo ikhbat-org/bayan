@@ -1,7 +1,8 @@
 ---
 id: L061
 title: A child process never survives its owner
-status: proposed
+status: enacted
+enacted: 2026-12-08
 release: unscheduled
 sources: spec 027 R10
 kind: invariant
@@ -9,7 +10,7 @@ scope:
 ---
 
 ## Statement
-For every exit of a fiber that owns a running streamed child — normal return, failure, cancel, or controlled runtime abort — the child has exited, or the bounded kill-wait has expired and been reported, before the owner continues (R10). An abort the runtime cannot observe (`SIGKILL`, a crash) is outside this law. The child is the process `Io.start` started; on POSIX it shares the parent's process group, and processes it started itself are not tracked (Q1311 (a), 2026-12-06). There is no detached child until a detached API exists.
+For every exit of an owner holding a running streamed child (normal return/drop, failure, cancel, panic/OOM abort, or unhandled `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGQUIT`), the child started by `Io.start` has exited (or, if unkillable or ignoring a forwarded signal, the bounded wait expired and on terminating signals stderr reports its pid, program, and kill command) before the owner continues or the process exits (R10). Unobservable parent deaths (`SIGKILL`, crash) and processes started by the child are outside this law (Q1311 (a), 2026-12-06).
 
 ## Counterexample looks like
 An owner returns without waiting while its child runs:
