@@ -1,0 +1,43 @@
+// Spec 027 T122, R11 (Q1326 (a)): `Io.stdin.read(to:)` returns a message that has arrived while the writer keeps standard
+// input open. The case `run/stdin-read-message` feeds a file, which ends after the message, so a read that waited for the
+// end of input would pass it too. Here the parent holds the child's stdin pipe open until the child has printed what it
+// read, so such a read never answers and the block runs into its test timeout.
+
+// The child is the case program built with `exe`; the parent writes one message (a length byte and 15 bytes of text),
+// reads the child's one output line, and only then closes the pipe. Linux and macOS only: child pipes on Windows are
+// T123, so the block is pending there.
+test "stdin: one message is read while the pipe stays open" {
+    if Target.os == "windows" {
+        todo("child pipes on Windows are T123")
+    }
+    let exe = boundExe()
+    let root = boundFresh("stdin-open-message")
+    goldenWrite(root, for: "message.byn", as: Io.readText("tests/cases/run/stdin-read-message.byn") catch "")
+    let program = Path.combine(root, Target.os == "windows" ? "message.exe" : "message")
+    let built = boundStart(boundList([exe, "build", "-o", program, "message.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    var line = ""
+    var code = -1
+    provide io: Io.Evented(workers: 1) {
+        let child = Io.start(program, args: List<string>().span) catch { panic("cannot start the child") }
+        let input = child.takeStdin() ?? panic("no stdin")
+        let output = child.takeStdout() ?? panic("no stdout")
+        var message = List<u8>()
+        message.append(15)
+        for b in "hello, chunked!".bytes {
+            message.append(b)
+        }
+        input.write(message.span) catch { panic("cannot write the message") }
+        let reply = output.readLine(max: 256) catch { panic("cannot read the reply") }
+        if reply is not null {
+            line = reply.trustUnchecked() because "the child is the case program built above; the line is only compared"
+        }
+        input.close()
+        code = child.wait() catch -2
+    }
+    deleteWorkDir(root)
+    assert(line.startsWith("message of 15 bytes in "))
+    assert(line.endsWith(": hello, chunked!"))
+    assert(code == 0)
+}
