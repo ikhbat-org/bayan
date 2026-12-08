@@ -55,14 +55,15 @@ snapshot
 # busy WT: some open path is WT or under it. Unknown (empty snapshot) counts as busy.
 busy() { local w="$1"
   [ -z "$open_paths" ] && return 0
-  # lsof prints a backslash as \\ and a control character as an escape (\t, \xNN): write the path the same way, and
-  # count one holding a control character as busy rather than guess its escape.
-  case "$w" in *[[:cntrl:]]*) return 0 ;; esac
+  # lsof prints a backslash as \\: write the path the same way. (Other bytes it may escape are kept out by plain_path.)
   w="${w//\\/\\\\}"
   # A here-string, not a pipe: awk exits at the first hit, and under pipefail the writer's SIGPIPE would read as "not busy".
   # The path goes through ENVIRON: awk -v would read backslashes in it as escapes.
   BUSY_WT="$w" awk 'BEGIN { w = ENVIRON["BUSY_WT"] } $0 == w || index($0, w "/") == 1 { f = 1; exit } END { exit !f }' \
     <<<"$open_paths"; }
+# plain_path WT: WT is printable ASCII only. lsof escapes control characters always, and bytes above 0x7F under a C
+# locale (cron, launchd), so such a path cannot be matched against its output.
+plain_path() { ! LC_ALL=C grep -q '[^ -~]' <<<"$1"; }
 # in_progress WT: the name of a git operation paused in WT, empty when none; "unreadable" when the git dir is.
 in_progress() { local gd f
   gd="$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)" || { printf unreadable; return 0; }
@@ -123,6 +124,10 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
     printf 'hold:  %s (ignored files beyond build output: %s%s; needs --delete-worktree-scratch)\n' \
       "$rel" "$(printf '%s\n' "$other" | head -3 | tr '\n' ' ')" "$more"; held=$((held+1))
     continue
+  fi
+  if ! plain_path "$wt"; then
+    printf 'keep:  %s (its path has characters beyond printable ASCII; the open-files check cannot match it)\n' "$rel"
+    kept=$((kept+1)); continue
   fi
   if busy "$wt"; then
     if [ -z "$open_paths" ]; then printf 'keep:  %s (open-files check gave nothing; is lsof there?)\n' "$rel"
