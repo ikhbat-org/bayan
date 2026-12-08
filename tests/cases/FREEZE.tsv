@@ -14435,7 +14435,7 @@ file	9ee244e4ced46e8ec6652aa22f5165685f0df771	tests/cases/diag/function-typed-pa
 file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-call.diag
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
-file	6dcdb190679997d68379cdfa03e0dd42fb913158	tests/cases/diag/generator-bare-yield.diag
+file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
 file	1147a3ec56440ff5eef3e55ace9fa2f1d22c9ec7	tests/cases/diag/generator-borrow-local.diag
 file	ffd326130ec8bf09d63d5ddd586426b8b1c76a78	tests/cases/diag/generator-borrow-pattern.diag
 file	5727c7037c6487f18d37135f9195d4bb17372214	tests/cases/diag/generator-borrowing-parameter.diag
@@ -14454,13 +14454,13 @@ file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-c
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
 file	e49d028adb9d0aeb2a96fc7f9dcfd6ac76e6d582	tests/cases/diag/generator-generic.diag
 file	624d32a57e81122ee32cb4e72294d0d28a41b3fe	tests/cases/diag/generator-interpolated-item.diag
-file	c3c1117d6be4b72570274cd06067624e6abb319a	tests/cases/diag/generator-local-annotation.diag
+file	8ebae9379b46f6223f302ef1a04bd9ca40af8658	tests/cases/diag/generator-local-annotation.diag
 file	d4c694a1cca83e3ff6eb9b5783c2f5f36dcc31a0	tests/cases/diag/generator-method.diag
 file	f8401056aea33c5c9aa68d6338fc4b19cffb1a27	tests/cases/diag/generator-mutual-recursion.diag
 file	f79796f30d81a0ad0d0a207948192738b9fe912c	tests/cases/diag/generator-partial-catch.diag
 file	938d569b60de119c3ba8de4745d629446b6ce647	tests/cases/diag/generator-ref-parameter.diag
 file	e839bd71e3d7ecc473883a5fa8e58e09856e3b74	tests/cases/diag/generator-return-value.diag
-file	2686ad92f2311a89640617aa1b9ea47c9a93cd48	tests/cases/diag/generator-seq-outside-return.diag
+file	7378f709890a58a5ebd70244c95c309265606928	tests/cases/diag/generator-seq-outside-return.diag
 file	d86e2bde02fedfb690fc72cac320cf7fd94be023	tests/cases/diag/generator-slice-iterable.diag
 file	2a5776b9d8a6cfad68dc45e01f5725dcb364f0ec	tests/cases/diag/generator-stackalloc-string.diag
 file	73dc981f2d7cfd9c48afd5eda71555ef93c1919a	tests/cases/diag/generator-try.diag

@@ -1,4 +1,4 @@
-error BYN2837: `Seq<T>` is valid only as the return type of a generator
+error BYN2850: `Seq<T>` is valid only as the return type of a generator
 
   9 │ i32 sum(Seq<i32> values) {
     │         ^^^^^^^^

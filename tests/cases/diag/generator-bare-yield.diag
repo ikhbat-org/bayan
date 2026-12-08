@@ -1,4 +1,4 @@
-error BYN1087: `yield` needs a value
+error BYN1090: `yield` needs a value
 
   2 │     yield
     │     ^^^^^ a generator yields one value per step
