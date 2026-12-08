@@ -136,9 +136,18 @@ with a local `dishes` narrowed; a multi-line `while (\n true\n) { let t = xs.tak
 - `record.sh --check` (= what `l044.law.test.sh` replays), all sessions: same except `bare-uri-case` and
   `close-keeps-doc-when-reload-denied`, which differ identically with the pre-change server: they need a
   case-insensitive file system and a non-root user (this container is Linux, root). Not run here: macOS, Windows.
+- Step 2 blocked (merge aborted, tree clean at the step-1 head): `git merge --no-ff origin/dev` gave 6 conflicts,
+  all resolved (bootstrap/bayan.c: dev's, regenerated in step 3; questions, progress log, DIVERGENCES.tsv, todo: union of
+  both sides, questions sorted by number; docs/DIAGNOSTICS.md: `scripts/docs/gen-diagnostics.sh --write`), but the merge
+  commit was refused by the pre-commit hook installed as the brief says (see Q-ccc-2). Waiting for the owner's answer.
 - G7 not met: `isNarrowed` grew 77 → 92 lines plus a 7-line `pathAt` helper (see Questions).
 
 ## Questions
+
+- Q-ccc-2 (blocks step 2): the brief's two-line pre-commit wrapper runs `scripts/ci/pre-commit.sh` on every commit,
+  and the merge commit stages dev's expected files with other files, so it is refused. The script's header says the
+  global hook skips merges. This session may not commit with `--no-verify` or change the hook without the owner's
+  go-ahead; asked in the conversation. Meanwhile the merge was aborted.
 
 - Q-ccc-1 (G7): fixing items 1–3 grew `isNarrowed` by 15 lines (+7 for `pathAt`). Cheapest cut if wanted: drop the
   `&&`-term restoration (item 3 allows `T?`) and the parenthesis depth, about 10 lines. Kept meanwhile, since id 3 then
