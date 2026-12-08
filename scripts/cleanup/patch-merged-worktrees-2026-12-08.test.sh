@@ -110,4 +110,26 @@ grep -q "staged changes that differ" <<<"$out" && [ -d .worktrees/pin-g ] && [ !
   && [ ! -e saved/pin-g.status ] || fail "staged-then-edited worktree removed"
 grep -q "nested repository" <<<"$out" && [ -f .worktrees/pin-h/nested/f.txt ] && [ ! -e saved/pin-h.patch ] \
   && [ ! -e saved/pin-h.patch.raw ] || fail "nested repository removed"
+# a pinned branch whose worktree is stopped mid-rebase is listed detached by git worktree: still kept, ref intact
+g switch -q -c chore/pin-r dev~1 && echo r > r.txt && git add r.txt && g commit -q -m r && g switch -q dev
+g worktree add -q .worktrees/pin-r chore/pin-r
+g -C .worktrees/pin-r rebase -x false dev >/dev/null 2>&1 || true
+[ -d .worktrees/pin-r/.git ] || [ -f .worktrees/pin-r/.git ] || fail "fixture: no worktree"
+find .worktrees/pin-r -exec touch -h -t 202001010000 {} +
+printf 'chore/pin-r %s\n' "$(git rev-parse chore/pin-r)" > rebase.txt
+out="$(bash "$script" -e --pinned rebase.txt)"
+grep -q "^keep:  chore/pin-r (being rebased or bisected in .*/.worktrees/pin-r)$" <<<"$out" || fail "mid-rebase branch not kept"
+git rev-parse -q --verify chore/pin-r >/dev/null || fail "mid-rebase branch deleted"
+# the same with the worktree directory gone (prunable): its gitdir still records the rebase
+rm -rf .worktrees/pin-r
+out="$(bash "$script" -e --pinned rebase.txt)"
+grep -q "^keep:  chore/pin-r (being rebased or bisected in .*/.worktrees/pin-r)$" <<<"$out" || fail "mid-rebase branch of a pruned worktree not kept"
+# status.showUntrackedFiles=no must not hide an untracked file from the dirty check
+g switch -q -c chore/pin-u dev~1 && g switch -q dev && g worktree add -q .worktrees/pin-u chore/pin-u
+echo u > .worktrees/pin-u/untracked.txt
+find .worktrees/pin-u -exec touch -h -t 202001010000 {} +
+printf 'chore/pin-u %s\n' "$(git rev-parse chore/pin-u)" > untracked.txt
+out="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=status.showUntrackedFiles GIT_CONFIG_VALUE_0=no bash "$script" -e --pinned untracked.txt)"
+grep -q "^keep:  .*/.worktrees/pin-u (modified or untracked files)$" <<<"$out" || fail "untracked file hidden by status.showUntrackedFiles=no"
+[ -d .worktrees/pin-u ] || fail "pin-u removed"
 cd "$root"; echo ok
