@@ -1573,6 +1573,7 @@ test "a run of test blocks keeps the C# summary and results.json (L028): no gold
         && !results.contains("goldenCases"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cases directory refuses each option the golden run does not read, and keeps --only, --jobs, --json and --mode" {
     let dir = Path.combine(Path.fullPath("tmp"), "t11-golden-options")
     deleteWorkDir(dir)
