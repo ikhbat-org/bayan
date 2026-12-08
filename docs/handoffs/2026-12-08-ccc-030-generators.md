@@ -146,5 +146,23 @@ Tick each task in `030-tasks.md` as it lands.
   taken after a seeded number of items must yield the same rest. Output `200 trials, 6762 items, 0 failures`. Ran:
   `run/generator-` 12 passed, `emit/` 1 passed. Break test: T6's `state = k` store moved after the resume label → the
   case fails (`stepped differs: trial 0, item 1`); restored, 12 pass.
+- **T1 done** (spec commit before the `030-tasks.md` ticks): §2.4 (`yield` vs `Fiber.yieldNow()`), §3.15 (which
+  generators conform to `IEnumerator`), §7.4 **Generators** block (R1–R13 with codes), §9.4 rule 10 (borrow across
+  `yield`, BYN2843); revision `docs/revisions/0029-generators.md` (0028 is taken by the 2026-12-04 approvals) with its
+  README row; spec 023 OQ8 marked answered; `docs/STATUS.md` `yield` row `spec-only` → `built`. T1–T7 ticked in
+  `030-tasks.md`; T8 left open for the wp1 full suite.
+- **T8** (Linux, here): no `src/` change since the T6 regen; `bootstrap-check.sh` OK at HEAD in a clean worktree.
+  Whole selectors: `parse/` 933 passed + the 3 baseline failures (unchanged), `diag/` 1067 passed, `run/` 440 passed
+  + 3 pending, `diagnostic-codes.test.sh` ok (376 codes, 376 docs). Progress-log entry added.
+  Not run here: the wp1 full suite (`bash scripts/test.sh`), every Windows and macOS check, `laws-check.js --run`
+  (not in this checkout), mutation runs.
+- DONE 18e88d4e9
 
 ## Questions
+
+- Q1 (conservative option taken): a user type named `Seq` next to a generator. `Seq<T>` is read as the generator
+  return type only in a function whose body yields; elsewhere a user `Seq` resolves as usual (checked by hand: a user
+  `struct Seq<T>` and a generator live side by side). Not covered by a case;
+  the spec is silent.
+- Q2: debug printing (`{g}` of a generator value) shows the compiler-made fields (`state`, `ready`, `item`,
+  `l<n>_<name>`). The spec does not say what a generator value prints as; left as is, no case pins it.
