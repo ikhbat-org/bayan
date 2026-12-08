@@ -8,8 +8,9 @@
 # "filc panic"/"filc safety error" text). A case that did not build (a compile error) is not a finding, nor is Fil-C's abort():
 # exit 133 with "filc user error: abort() called" and no safety error, where the case expects SIGABRT's 134.
 # Output: audit count, golden counts, finding names (also in log/findings.txt), cases that did not build under Fil-C (also in
-# log/unbuilt.txt); logs in the cell dir. Exits 0 when every case built and none is a finding, 3 when a case is a finding or did
-# not build, 1 on harness failure, 2 on usage.
+# log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
+# cell dir. Exits 0 when every case built, ran and none is a finding, 3 when a case is a finding, did not build or is unchecked,
+# 1 on harness failure, 2 on usage.
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 wrap="$root/scripts/hardening/cc-wrap.sh"
@@ -61,14 +62,17 @@ done >"$selected"
 env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
     xargs -n 2 -P 4 bash "$root/scripts/hardening/differential.sh" --case "$dir" <"$selected"
 cat "$dir"/rec/* 2>/dev/null | LC_ALL=C sort >"$dir/records.tsv"
-: >"$dir/log/findings.txt"
+: >"$dir/log/findings.txt"; : >"$dir/log/unchecked.txt"
 while IFS=$'\t' read -r c rc _; do
     case "$rc" in build|debug) continue ;; esac
     n=${c#run/}
     f=$(awk -v n="$n" '$1 == n { print $2 }' "$selected")
     want=0; [ -f "${f%.byn}.exitcode" ] && want=$(tr -d ' \r\n' <"${f%.byn}.exitcode")
-    [ "$rc" != "$want" ] || continue
     e="$dir/out/run_${n//\//_}.stderr"
+    # The runtime has no fiber backend under Fil-C yet: a case that reached the stub ran no fiber code, whatever its exit (a
+    # case expecting 134 would otherwise pass through the abort exemption below unchecked).
+    if grep -qF 'fibers are not supported on this target' "$e" 2>/dev/null; then echo "$c" >>"$dir/log/unchecked.txt"; continue; fi
+    [ "$rc" != "$want" ] || continue
     # Fil-C reports abort() as exit 133 with "filc user error: abort() called" (and "filc panic: user thwarted themselves."),
     # where a native build gets SIGABRT's 134: a panic case doing that is the expected abort, unless a safety error came first.
     if [ "$want" = 134 ] && [ "$rc" = 133 ] && grep -qF 'filc user error: abort() called' "$e" && ! grep -qi 'filc safety' "$e"; then
@@ -79,10 +83,13 @@ done <"$dir/records.tsv"
 findings=$(wc -l <"$dir/log/findings.txt" | tr -d ' ')
 awk -F'\t' '$2 == "build" { print $1 }' "$dir/records.tsv" >"$dir/log/unbuilt.txt"
 unbuilt=$(wc -l <"$dir/log/unbuilt.txt" | tr -d ' ')
-echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt"
+unchecked=$(wc -l <"$dir/log/unchecked.txt" | tr -d ' ')
+echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt; fibers unchecked $unchecked"
 sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
-# A case Fil-C cannot build was never checked: the gate passes only when every case built and none is a finding.
-[ "$findings" = 0 ] && [ "$unbuilt" = 0 ] || exit 3
+sed 's/^/  unchecked /' "$dir/log/unchecked.txt"
+# A case Fil-C cannot build, or one that stopped at the fiber stub, was never checked: the gate passes only when every case
+# built, ran its own code, and none is a finding.
+[ "$findings" = 0 ] && [ "$unbuilt" = 0 ] && [ "$unchecked" = 0 ] || exit 3
 exit 0
