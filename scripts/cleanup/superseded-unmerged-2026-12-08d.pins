@@ -4,3 +4,5 @@
 # Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> [-e]
 chore/worker-rv-020-scratch 4e9ace8312fd8354b27dfe69b119c6a69d5a62b5
 chore/worker-byn020-shell b5ee247a96f355c9aab8e8a52e1c75fb898dec78
+# rv029-fix (plan row 1): all 4 patches are on feat/029-t11 (worker rv029-compare, 12-08).
+chore/worker-rv029-fix bae6c8a6174c6057982dcf3e258e67f9ab2577f9
