@@ -1,5 +1,7 @@
 # A Zed-like editor in assembly + Bayān: evaluation
 
+Snapshot: 2026-12-08; not maintained. Input to the owner's decision on whether and when to start the editor.
+
 Date: 2026-12-08. Asked by the owner: what would it take to write a stripped-down Zed (similar to zed-mini) in
 assembly plus Bayān, with code editing, optional git and full BiDi (Arabic, Hebrew), and how ready is Bayān for real
 work? Sources: shallow clones in `~/Developer/remote/{zed,zed-mini,rhun}` and the `feat/027-effects` checkout
