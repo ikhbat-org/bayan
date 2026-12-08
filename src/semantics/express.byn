@@ -124,7 +124,8 @@ BExpr convert(
     to Type target,
     at TextSpan span,
     bool argument = false,
-    bool constrains = true
+    bool constrains = true,
+    bool assigned = false
 ) {
     if constrains {
         constrain(ref b, through: ref c, for: value, to: target)
@@ -149,9 +150,9 @@ BExpr convert(
     if argument && kindOf(vt) == .function {
         endDynRefOwners(ref b, at: span, as: "passed on as a function that may write through a `dyn ref` here")
     }
-    // A narrowed read passed as its own `T?` is the path's value as is: a loop that ends the narrowing before it repeats
-    // has nothing to check (spec §7.2).
-    if argument && boundKind(value) == .conversion && c.bConversions[boundIndex(value)].kind == .narrow
+    // A narrowed read used as its own `T?` is the path's value as is: a loop that ends the narrowing before it repeats
+    // has nothing to check (spec §7.2). An assignment keeps it: `endAssigned` narrows the target from the `T` it stores.
+    if !assigned && boundKind(value) == .conversion && c.bConversions[boundIndex(value)].kind == .narrow
             && exprType(in c, for: c.bConversions[boundIndex(value)].operand) == target {
         dropNarrowedRead(ref b, for: value)
         return c.bConversions[boundIndex(value)].operand
