@@ -7,9 +7,11 @@
 #   - its branch or HEAD has not moved in the last $CLEANUP_RECENT_HOURS hours (default 24), so a worktree just cut from
 #     dev for new work, whose tip is still a dev commit, is kept;
 #   - it is not locked, not the worktree this runs from, not on dev, and has no modified or untracked files;
-#   - no process has its cwd or an open file inside it (one lsof snapshot; when lsof gives nothing, every worktree is kept);
-#   - no rebase, merge, cherry-pick, revert or bisect is in progress in it.
-# A `git status` that fails keeps the worktree (fail closed).
+#   - no process has its cwd or an open file inside it (one lsof snapshot for the list, a fresh one right before each
+#     removal; when lsof gives nothing, every worktree is kept);
+#   - no rebase, merge, cherry-pick, revert, sequencer run or bisect is in progress in it.
+# A `git status` that fails keeps the worktree (fail closed). Untracked files are always listed, whatever
+# status.showUntrackedFiles says (normal: an ignored directory shows as one entry, so the build-output match below holds).
 # `git worktree remove` also deletes ignored files. Build output (bin/, obj/, __pycache__/, .DS_Store) goes with
 # --execute; any other ignored content (a tmp/ of test runs, TestResults/, say) also needs --delete-worktree-scratch.
 # --into <branch> (repeatable) counts work held by that branch as merged too (e.g. a feature branch that collects task
@@ -47,16 +49,24 @@ if [ "$(git branch --show-current)" != "dev" ]; then
 fi
 main="$(git rev-parse --path-format=absolute --git-common-dir)"; main="${main%/.git}"
 
-# Every path a process has open or as its cwd, once. CLEANUP_LSOF replaces the command (tests).
-open_paths="$(${CLEANUP_LSOF:-lsof} -n -P -Fn 2>/dev/null | sed -n 's/^n//p' || true)"
+# Every path a process has open or as its cwd. CLEANUP_LSOF replaces the command (tests).
+snapshot() { open_paths="$(${CLEANUP_LSOF:-lsof} -n -P -Fn 2>/dev/null | sed -n 's/^n//p' || true)"; }
+snapshot
 # busy WT: some open path is WT or under it. Unknown (empty snapshot) counts as busy.
-busy() { [ -z "$open_paths" ] && return 0
+busy() { local w="$1"
+  [ -z "$open_paths" ] && return 0
+  # lsof prints a backslash as \\ and a control character as an escape (\t, \xNN): write the path the same way, and
+  # count one holding a control character as busy rather than guess its escape.
+  case "$w" in *[[:cntrl:]]*) return 0 ;; esac
+  w="${w//\\/\\\\}"
   # A here-string, not a pipe: awk exits at the first hit, and under pipefail the writer's SIGPIPE would read as "not busy".
-  awk -v w="$1" '$0 == w || index($0, w "/") == 1 { f = 1; exit } END { exit !f }' <<<"$open_paths"; }
+  # The path goes through ENVIRON: awk -v would read backslashes in it as escapes.
+  BUSY_WT="$w" awk 'BEGIN { w = ENVIRON["BUSY_WT"] } $0 == w || index($0, w "/") == 1 { f = 1; exit } END { exit !f }' \
+    <<<"$open_paths"; }
 # in_progress WT: the name of a git operation paused in WT, empty when none; "unreadable" when the git dir is.
 in_progress() { local gd f
   gd="$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)" || { printf unreadable; return 0; }
-  for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
+  for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD sequencer BISECT_LOG; do
     [ -e "$gd/$f" ] && { printf '%s' "$f"; return 0; }; done; return 0; }
 
 # reflog_time WT REF: the time of REF's newest reflog entry (not its commit's date), empty when it has none.
@@ -100,11 +110,11 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
   fi
   op="$(in_progress "$wt")"
   if [ -n "$op" ]; then printf 'keep:  %s (git operation in progress: %s)\n' "$rel" "$op"; kept=$((kept+1)); continue; fi
-  if ! st="$(git -C "$wt" status --porcelain --ignore-submodules=none 2>/dev/null)"; then
+  if ! st="$(git -C "$wt" status --porcelain --untracked-files=normal --ignore-submodules=none 2>/dev/null)"; then
     printf 'keep:  %s (git status failed)\n' "$rel"; kept=$((kept+1)); continue
   fi
   if [ -n "$st" ]; then printf 'keep:  %s (modified or untracked files)\n' "$rel"; kept=$((kept+1)); continue; fi
-  if ! ign="$(git -C "$wt" status --porcelain --ignored --ignore-submodules=none 2>/dev/null)"; then
+  if ! ign="$(git -C "$wt" status --porcelain --untracked-files=normal --ignored --ignore-submodules=none 2>/dev/null)"; then
     printf 'keep:  %s (git status --ignored failed)\n' "$rel"; kept=$((kept+1)); continue
   fi
   other="$(printf '%s\n' "$ign" | sed -n 's/^!! //p' | grep -Ev '(^|/)(bin|obj|__pycache__)/$|(^|/)\.DS_Store$' || true)"
@@ -126,6 +136,13 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
       else printf 'would: keep branch %s (in %s, not yet in dev)\n' "$br" "$into"; fi
     fi
     continue
+  fi
+  # The first snapshot can be minutes old by now: take a fresh one, and keep the worktree if anything opened it since.
+  snapshot
+  if busy "$wt"; then
+    if [ -z "$open_paths" ]; then printf 'keep:  %s (open-files check gave nothing; is lsof there?)\n' "$rel"
+    else printf 'keep:  %s (a process opened it during the run)\n' "$rel"; fi
+    kept=$((kept+1)); continue
   fi
   if ! git worktree remove "$wt"; then printf '  refused: %s (git said why above). Left alone.\n' "$rel"; failed=1; continue; fi
   printf 'removed: %s\n' "$rel"; removed=$((removed+1))
