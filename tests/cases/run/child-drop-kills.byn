@@ -1,6 +1,6 @@
-// Spec 027 T117, R10, plan Decision 4: a function that starts a child and returns without `wait()` drops the `Child`
-// at its end: the child is killed and reaped before the caller resumes, so `kill -0` on its pid finds no process.
-// Leaving an inner block drops it the same way.
+// Law=L061. Spec 027 T117, R10, plan Decision 4: a function that starts a child and returns without `wait()`
+// drops the `Child` at its end: the child is killed and reaped before the caller resumes, so `kill -0` on its pid
+// finds no process. Leaving an inner block drops it the same way.
 string startAndLeave(string name) {
     let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
         return "start failed"
