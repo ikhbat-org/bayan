@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1099
+cases	diag	1101
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	449
+cases	run	450
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14672,6 +14672,8 @@ file	284c71717e86ecfc6b4699e9e2059c2d7e3f880a	tests/cases/diag/narrowing-guard-s
 file	fd001819d9504eae17529c7f963af11f18370175	tests/cases/diag/narrowing-help-suppressed.diag
 file	07c569a00952a4b2ac17e663b0e6987850877928	tests/cases/diag/narrowing-index-not-narrowed.diag
 file	708b269ae0b2d9655fdfd3fad34289af48910862	tests/cases/diag/narrowing-inferred-argument-take-before.diag
+file	ceb58107d9c8ab84a492edf1ca7e4bbd5607e5fc	tests/cases/diag/narrowing-inferred-ref-before.diag
+file	5dcb5a0d9398b55e4833b8240f95fd49854fa762	tests/cases/diag/narrowing-inferred-rest-take-before.diag
 file	9709d272076b7a19968513506411557474d2ddde	tests/cases/diag/narrowing-inferred-take-then-take.diag
 file	9f2f0dc7dcca7af2df3b1f28542025e70bb9e065	tests/cases/diag/narrowing-is-not-null-always-true.diag
 file	81c193361e9dbd4da119379d6f033bd86f7f90c2	tests/cases/diag/narrowing-is-null-else.diag
@@ -49152,6 +49154,7 @@ file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/narrowing-break-ou
 file	7ed6ff82de6bcc2a78243fc9c54d3ef5ac14da69	tests/cases/run/narrowing-catch-switch-block-arm.stdout
 file	70eaaa9006e97bc0e5b5afe6f9d039256d73885e	tests/cases/run/narrowing-field-path.stdout
 file	eae993b04e13fbb2210758bb79cbb46ee06fb831	tests/cases/run/narrowing-inferred-argument-order.stdout
+file	bb0faad039ab74b040dfb6afcd15b35f68b73b99	tests/cases/run/narrowing-inferred-rest-order.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/narrowing-loop-check-again-joined.stdout
 file	4d4085ed6418c244fb978e63a59d95d5256a3358	tests/cases/run/narrowing-loop-stores-field.stdout
 file	70782befce5e44833143d6110e03a9bd75134675	tests/cases/run/narrowing-loop-stores-value.stdout
