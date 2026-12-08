@@ -112,3 +112,6 @@ df031e2922bce3cd2936dc2b0ab949ed70a71f34  # 026 review: expected .diag of extens
 bc4af6dd7c82432aa722ed4d1988adb75e4c54a9  # plan 027 bare imported types review: expected-only, cause 28de4f521 not named
 61020cb5f29a5bec16c48d6658a5490b2978b1f2  # plan 027 bare imported types re-review: expected-only, cause 05a2924b9 not named
 63c0195a9449ed516535fcb209cf26f821de7cb5  # BYN3004 ExplainsEveryDocumentedCode-278: expected-only, cause 4c4cf0bb74 (BYN3004 doc fix) not named
+c6efa89b95b3d77292f12eb5e5ffb734ad7d5cfa  # 030 Neon finding 1: expected-only, cause 13584cf350 (state struct names) not named
+f5ee278b04c931baa2972ae1e6791f390a362b6e  # 030 Neon finding 3: expected-only, cause c97a1ec81c (rvalue IIndexable check) not named
+93f0de178698257e120284580fbbcb67224beeee  # 030 Neon finding 3 gate round 2: expected-only, cause 66ae4951e3 (rvalue field check) not named
