@@ -633,6 +633,12 @@ string matchedSets(ref Ctx c, for in List<VariantId> matches) {
 
 // ── Binder.cs:1215 BindFail ──────────────────────────────────────────────────
 
+/// `yield e` (spec 030 R3): generators are not bound yet, so the statement is BYN2022.
+BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
+    report(ref b, through: ref c, for: .unsupported, at: y.span, by: ("`yield`", "", "", "", ""))
+    return recordNodeSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: y.span }), as: .yieldStmt, at: y.span)
+}
+
 /// `fail .x`, `fail Set.x` or `fail e`: leaves the function with the error.
 BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     return recordNodeSyntax(

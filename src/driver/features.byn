@@ -131,6 +131,7 @@ string t2NodeName(semantics.NodeSyntaxKind kind) {
         case .name: return "Name"
         case .param: return "Param"
         case .argument: return "Argument"
+        case .yieldStmt: return "YieldStmt"
     }
 }
 

@@ -585,6 +585,10 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                     sb.append("(fail ")
                     dumpExpr(in f.value.error, from: ref p, to: ref sb)
                     sb.append(")")
+                case .yieldStmt(let y):
+                    sb.append("(yield ")
+                    dumpExpr(in y.value.value, from: ref p, to: ref sb)
+                    sb.append(")")
                 case .breakStmt(let b):
                     sb.append("(break")
                     if (b.value.label is { } lbl) {

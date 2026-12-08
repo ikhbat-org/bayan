@@ -735,6 +735,8 @@ public enum NodeSyntaxKind {
     name
     param
     argument
+    /// Spec 030 R3; after the C# cases, so their ordinals stay.
+    yieldStmt
 }
 
 /// A recorded non-`Expr` syntax node: its case and span, and what `Mutator` reads from an `AssignStmt` (`Op`,
@@ -807,6 +809,8 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordReturnSyntax(ref c, for: n, from: in x.value)
         case .failStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .failStmt, at: span)
+        case .yieldStmt(_):
+            return recordNodeSyntax(ref c, for: n, as: .yieldStmt, at: span)
         case .breakStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .breakStmt, at: span)
         case .continueStmt(_):

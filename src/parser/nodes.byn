@@ -69,6 +69,7 @@
 //   IncDecStmt             IncDecStmt, Stmt.incDecStmt
 //   ReturnStmt             ReturnStmt, Stmt.returnStmt
 //   FailStmt               FailStmt, Stmt.failStmt
+//   YieldStmt              YieldStmt, Stmt.yieldStmt (spec 030 R3; no C# counterpart)
 //   BreakStmt              BreakStmt, Stmt.breakStmt
 //   ContinueStmt           ContinueStmt, Stmt.continueStmt
 //   BecomeStmt             BecomeStmt, Stmt.becomeStmt
@@ -604,6 +605,7 @@ public union Stmt {
     incDecStmt(Owned<IncDecStmt> node)
     returnStmt(Owned<ReturnStmt> node)
     failStmt(Owned<FailStmt> node)
+    yieldStmt(Owned<YieldStmt> node)
     breakStmt(Owned<BreakStmt> node)
     continueStmt(Owned<ContinueStmt> node)
     becomeStmt(Owned<BecomeStmt> node)
@@ -695,6 +697,13 @@ public struct ReturnStmt {
 public struct FailStmt {
     public TextSpan span
     public Expr     error
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1087).
+public struct YieldStmt {
+    public TextSpan span
+    public Expr     value
     public List<AttributeSyntax> attributes = []
 }
 
