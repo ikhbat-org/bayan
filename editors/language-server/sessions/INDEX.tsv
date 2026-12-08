@@ -86,3 +86,4 @@ request	-	completion	bare-comment-public	a comment ending in `public` above a no
 request	-	hover	bare-core-before-import	a bare core type name (`List`, `IoError`) never resolves to an imported type of the same name; hover and definition are null
 request	-	definition	bare-uri-case	definition of an imported bare type still resolves after didOpen of the file under a differently cased URI
 request	-	definition	bare-uri-dotdot	definition of an imported bare type still resolves after didOpen of the file under a `..` URI spelling
+request	-	completion	test-temp-dir-completion	`Test.` in a test block offers `tempDir` (spec 029 R7)

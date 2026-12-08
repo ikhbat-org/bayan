@@ -216,6 +216,8 @@ enum SemaCode {
     stringNotSymbol
     /// Bayan only (spec 029 N1): no `DiagnosticCodes.cs` descriptor.
     internalBuiltin
+    /// Bayan only (spec 029 R8): no `DiagnosticCodes.cs` descriptor.
+    misplacedSerial
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -510,6 +512,7 @@ string codeText(SemaCode code) => code switch {
     .keyPartNotHashable          => "BYN2831",
     .stringNotSymbol             => "BYN2832",
     .internalBuiltin             => "BYN2833",
+    .misplacedSerial             => "BYN2837",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -804,6 +807,7 @@ string messageFormat(SemaCode code) => code switch {
     .keyPartNotHashable => "`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`",
     .stringNotSymbol => "a `string` value is not a `Symbol`; only a string literal converts",
     .internalBuiltin => "`{0}` is internal to the compiler; only the package `bayan` can call it",
+    .misplacedSerial => "`{0}` goes only on a test block, with no arguments",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",

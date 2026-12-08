@@ -1,4 +1,4 @@
-// Tests of std.fs glob, over a tree the tests build in tmp/ below the working directory.
+// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
 
 import std.path
 
@@ -29,50 +29,49 @@ string joined(List<string> found) uses alloc {
 }
 
 test "glob lists the matching files, sorted, with / separators" {
-    let root = "tmp/glob-test"
+    let root = Test.tempDir()
     touch(root, at: "src/b.byn")
     touch(root, at: "src/a.byn")
     touch(root, at: "src/x/c.byn")
     touch(root, at: "src/x/y/d.byn")
     touch(root, at: "src/x/e.cs")
     touch(root, at: "lib/f.byn")
-    let all = glob("tmp/glob-test/src/**/*.byn")
-    assert joined(
-        all,
-    ) == "tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn tmp/glob-test/src/x/c.byn tmp/glob-test/src/x/y/d.byn"
-    assert joined(glob("tmp/glob-test/src/*.byn")) == "tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn"
-    assert joined(
-        glob("tmp/glob-test/{src,lib}/*.byn"),
-    ) == "tmp/glob-test/lib/f.byn tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn"
-    assert joined(glob("tmp/glob-test/src/x/?.cs")) == "tmp/glob-test/src/x/e.cs"
-    assert joined(glob("tmp/glob-test/src/[ab].byn")) == "tmp/glob-test/src/a.byn tmp/glob-test/src/b.byn"
-    assert joined(glob("tmp/glob-test/src/a.byn")) == "tmp/glob-test/src/a.byn"
+    let all = glob($"{root}/src/**/*.byn")
+    assert joined(all) == $"{root}/src/a.byn {root}/src/b.byn {root}/src/x/c.byn {root}/src/x/y/d.byn"
+    assert joined(glob($"{root}/src/*.byn")) == $"{root}/src/a.byn {root}/src/b.byn"
+    let open = "{"
+    let close = "}"
+    assert joined(glob($"{root}/{open}src,lib{close}/*.byn")) == $"{root}/lib/f.byn {root}/src/a.byn {root}/src/b.byn"
+    assert joined(glob($"{root}/src/x/?.cs")) == $"{root}/src/x/e.cs"
+    assert joined(glob($"{root}/src/[ab].byn")) == $"{root}/src/a.byn {root}/src/b.byn"
+    assert joined(glob($"{root}/src/a.byn")) == $"{root}/src/a.byn"
     for f in all {
-        assert Glob.matches("tmp/glob-test/src/**/*.byn", for: f)
+        assert Glob.matches($"{root}/src/**/*.byn", for: f)
     }
 }
 
 test "glob finds nothing for a directory, a missing base or a pattern no file fits" {
-    assert glob("tmp/glob-test/src").length == 0
-    assert glob("tmp/glob-test/none/*.byn").length == 0
-    assert glob("tmp/glob-test/src/*.rs").length == 0
-    assert glob("tmp/glob-test/src/?.byn/x").length == 0
+    let root = Test.tempDir()
+    touch(root, at: "src/a.byn")
+    assert glob($"{root}/src").length == 0
+    assert glob($"{root}/none/*.byn").length == 0
+    assert glob($"{root}/src/*.rs").length == 0
+    assert glob($"{root}/src/?.byn/x").length == 0
 }
 
 test "glob skips a directory it cannot read, and does not list it" {
-    let root = "tmp/glob-locked"
-    Io.createDirectory("tmp/glob-locked/locked.byn") catch { assert false }
+    let root = Test.tempDir()
+    let locked = $"{root}/locked.byn"
+    Io.createDirectory(locked) catch { assert false }
     touch(root, at: "a.byn")
-    touch("tmp/glob-locked/locked.byn", at: "b.byn")
-    let lock: string[2] = ["-c", "chmod 000 tmp/glob-locked/locked.byn"]
+    touch(locked, at: "b.byn")
+    let lock: string[2] = ["-c", $"chmod 000 {locked}"]
     // No `sh` (Windows): nothing to test.
     let _ = Io.run("sh", lock.span) catch { return }
-    let found = unreadable(
-        "tmp/glob-locked/locked.byn",
-    ) ? joined(glob("tmp/glob-locked/**/*.byn")) : "tmp/glob-locked/a.byn"
-    let unlock: string[2] = ["-c", "chmod 755 tmp/glob-locked/locked.byn"]
+    let found = unreadable(locked) ? joined(glob($"{root}/**/*.byn")) : $"{root}/a.byn"
+    let unlock: string[2] = ["-c", $"chmod 755 {locked}"]
     let _ = Io.run("sh", unlock.span) catch { panic("chmod 755 failed") }
-    assert found == "tmp/glob-locked/a.byn"
+    assert found == $"{root}/a.byn"
 }
 
 /// Whether listing `dir` fails (false when running as root, which reads it anyway).
@@ -121,22 +120,23 @@ test "glob finds a file through a link that a first visit by another path would 
 }
 
 test "glob walks each `{…}` alternative from its own base, an absolute one included" {
-    let root = "tmp/glob-brace"
+    let root = Test.tempDir()
     touch(root, at: "a/x.byn")
     touch(root, at: "b/y.byn")
     let abs = Path.fullPath(root)
     let open = "{"
     let close = "}"
     assert joined(glob($"{open}{abs}/a,{abs}/b{close}/*.byn")) == $"{abs}/a/x.byn {abs}/b/y.byn"
-    assert joined(glob($"{open}{abs}/a,tmp/glob-brace/b{close}/*.byn")) == $"{abs}/a/x.byn tmp/glob-brace/b/y.byn"
-    assert joined(glob("tmp/glob-brace/{a,b}/*.byn")) == "tmp/glob-brace/a/x.byn tmp/glob-brace/b/y.byn"
-    assert joined(glob("tmp/glob-brace/{a,a}/*.byn")) == "tmp/glob-brace/a/x.byn"
+    assert joined(glob($"{open}{abs}/a,{root}/b{close}/*.byn")) == $"{abs}/a/x.byn {root}/b/y.byn"
+    assert joined(glob($"{root}/{open}a,b{close}/*.byn")) == $"{root}/a/x.byn {root}/b/y.byn"
+    assert joined(glob($"{root}/{open}a,a{close}/*.byn")) == $"{root}/a/x.byn"
 }
 
 test "glob keeps a doubled `/` of the pattern in the paths it lists" {
-    touch("tmp/glob-brace", at: "a/x.byn")
-    assert joined(glob("tmp/glob-brace/a//*.byn")) == "tmp/glob-brace/a//x.byn"
-    assert joined(glob("tmp/glob-brace/a/*.byn")) == "tmp/glob-brace/a/x.byn"
+    let root = Test.tempDir()
+    touch(root, at: "a/x.byn")
+    assert joined(glob($"{root}/a//*.byn")) == $"{root}/a//x.byn"
+    assert joined(glob($"{root}/a/*.byn")) == $"{root}/a/x.byn"
 }
 
 test "the base of a pattern keeps the `/` after a drive, as after the root" {

@@ -236,6 +236,13 @@ public List<Member> stringMembers() uses alloc {
     return list
 }
 
+/// Members of `Test`, for test blocks.
+public List<Member> testMembers() uses alloc {
+    var list = List<Member>()
+    list.append(Member { name: "tempDir", signature: "string tempDir()", doc: "The running test block's own directory, `tmp/test-<run id>-<block>/`, created on the first call. Kept when the block fails; removed when it passes.", isMethod: true })
+    return list
+}
+
 /// Members of lists, sets and spans.
 public List<Member> collectionMembers() uses alloc {
     var list = List<Member>()

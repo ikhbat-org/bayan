@@ -2229,6 +2229,40 @@ string goldenTestSeconds(string text) uses alloc {
     return sb.finish()
 }
 
+/// Each `tmp/test-<run id>-<block index>` of a `Test.tempDir()` path in `text` read as `{tmp}`, what follows it kept (spec 029 R7,
+/// decision 2026-12-03-015 item 6): the run id differs on every run.
+string goldenTempDirs(string text) uses alloc {
+    let start = "tmp/test-"
+    var sb = StrBuf()
+    var rest = text
+    var at = goldenOffset(rest, for: start)
+    while at >= 0 {
+        let b = rest.bytes
+        var k = at + start.length
+        while k < rest.length && b[k] is 0x30..=0x39 {
+            k += 1
+        }
+        var end = -1
+        if k > at + start.length && k + 1 < rest.length && b[k] == 0x2d && b[k + 1] is 0x30..=0x39 {
+            end = k + 1
+            while end < rest.length && b[end] is 0x30..=0x39 {
+                end += 1
+            }
+        }
+        if end < 0 {
+            sb.append(rest[0..at + start.length])
+            rest = rest[at + start.length..rest.length]
+        } else {
+            sb.append(rest[0..at])
+            sb.append("{tmp}")
+            rest = rest[end..rest.length]
+        }
+        at = goldenOffset(rest, for: start)
+    }
+    sb.append(rest)
+    return sb.finish()
+}
+
 /// The driver arguments that build the `run` case `input` from `source` to `program`, in its `// mode:`.
 List<string> goldenBuildArgs(string input, as string program, from string source) uses alloc, fs {
     var args = List<string>()
@@ -2274,7 +2308,7 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
             through: ref failure,
             deadline: deadline,
         )
-        o.stdout = goldenTestSeconds(goldenLf(o.stdout))
+        o.stdout = goldenTempDirs(goldenTestSeconds(goldenLf(o.stdout)))
         return o
     }
     let build = Path.combine(Path.combine(tmp, "run-build"), flat)
@@ -2673,6 +2707,7 @@ test "out/dist gets the 10 minutes of one compile in the runner and in goldenFai
     assert(goldenCaseDeadline("out/out") == 0 && goldenCaseDeadline("out/results-fail") == 0)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "discovery finds each kind and ignores what is not a case" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-discover")
     deleteWorkDir(root)
@@ -2829,6 +2864,7 @@ void goldenWrite(string root, for string rel, as string text) uses alloc, fs {
     Io.writeFile(path, text.bytes) catch return
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "lex, parse and typed cases pass over tests/cases" {
     for kind in ["lex", "parse", "typed"] {
         var count: i64 = 0
@@ -2838,6 +2874,7 @@ test "lex, parse and typed cases pass over tests/cases" {
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "diag, manifest and diag-json cases pass over tests/cases" {
     var count: i64 = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "diag", to: ref count).length == 0)
@@ -2934,6 +2971,7 @@ test "the export host `macos-arm64` and the running host read as `<host>` when t
     assert(goldenHostMasked(got, for: "macos-arm64") == got)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a changed expected line fails with the input path and the first differing line" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-compare")
     deleteWorkDir(root)
@@ -2958,6 +2996,7 @@ test "a changed expected line fails with the input path and the first differing 
     assert(failure.contains($"expected line 3: changed line\nactual line 3: {want[2]}"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "CR LF in an expected file reads as LF" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-crlf")
     deleteWorkDir(root)
@@ -3035,6 +3074,7 @@ test "BAYAN_EXE names a driver that starts, and the report prints its path and v
 
 // spec 019 T29: under a `cases` prefix a `lex` case and a `run` case each start a child `test --golden-case` whose BAYAN_COVERAGE
 // is a prefix of its own, its bytes other than letters, digits and `-` written as `_` and hex
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cases prefix runs each case, a run case too, in a child with a BAYAN_COVERAGE of its own" {
     if Target.os == "windows" {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -3114,6 +3154,7 @@ void goldenStyleCopy(string root, for string shape) uses alloc, fs {
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the 17 CLI style shapes match through BAYAN_EXE and the five in-process shapes are skipped naming their test block" {
     var skips = List<string>()
     let failures = goldenStyleFailures(Path.fullPath("tests/cases"), to: ref skips)
@@ -3127,6 +3168,7 @@ test "the 17 CLI style shapes match through BAYAN_EXE and the five in-process sh
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a changed expected .color line fails naming the file and the first differing line" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-style-compare")
     deleteWorkDir(root)
@@ -3149,6 +3191,7 @@ test "a changed expected .color line fails naming the file and the first differi
     assert(failures[0].contains($"expected line 4: changed line\nactual line 4: {was}"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a style child killed by a signal fails that case and the next case still runs" {
     if Target.os == "windows" {
         todo(
@@ -3230,6 +3273,7 @@ void goldenLoopFixture(string root) uses alloc, fs {
     goldenWrite(root, for: "run/c-passes.stdout", as: stdout)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a failing case and a case that never exits are each reported and the cases after them still run" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-limit")
     goldenLoopFixture(root)
@@ -3247,6 +3291,7 @@ test "a failing case and a case that never exits are each reported and the cases
     assert(results[2].name == "run/c-passes" && results[2].status == "passed")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an in-process case that never exits is reported as timed out and the cases after it still run" {
     if Target.os == "windows" {
         todo("the hanging driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -3285,6 +3330,7 @@ test "an in-process case that never exits is reported as timed out and the cases
     assert(results[1].name == "lex/b-ok" && results[1].status == "passed")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "--only run/<name> runs that one case, in the runner and through bayan test" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-only")
     goldenLoopFixture(root)
@@ -3327,7 +3373,8 @@ void goldenJobsFixture(string root) uses alloc, fs {
     }
 }
 
-/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE`, its stdout with the seconds masked (`goldenTestSeconds`).
+/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE`, its stdout with the seconds masked (`goldenTestSeconds`). The child runs in the
+/// test block's `Test.tempDir()`, so its tmp/run and tmp/run-build (`goldenRunOutcome`) are not another block's over the same case names.
 GoldenOutcome goldenJobsRun(string root, as string jobs) uses alloc, clock, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -3335,12 +3382,13 @@ GoldenOutcome goldenJobsRun(string root, as string jobs) uses alloc, clock, env,
     for a in ["test", root, "--jobs", jobs] {
         args.append(a)
     }
-    var o = goldenChild(exe, by: in args, at: Path.fullPath("."), from: in List<u8>(), through: ref failure)
+    var o = goldenChild(exe, by: in args, at: Path.fullPath(Test.tempDir()), from: in List<u8>(), through: ref failure)
     o.stdout = goldenTestSeconds(goldenLf(o.stdout))
     return o
 }
 
 // L040: every selected case is reported once, the same under --jobs 1 and --jobs 4
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "--jobs 1 and --jobs 4 print the same report in case order, times masked, and exit the same" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-jobs")
     goldenJobsFixture(root)
@@ -3365,7 +3413,7 @@ test "--jobs 1 and --jobs 4 print the same report in case order, times masked, a
 }
 
 /// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null): its exit code, its stdout
-/// with the seconds masked (`goldenTestSeconds`) and its stderr.
+/// with the seconds masked (`goldenTestSeconds`) and its stderr. The child runs in the test block's `Test.tempDir()`, as `goldenJobsRun`'s.
 GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses alloc, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -3375,7 +3423,10 @@ GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses
     }
     var env = goldenEnv()
     env["BAYAN_TEST_SHARD"] = shard
-    let r = Io.run(exe, args.span, env: env) catch return GoldenOutcome { stdout: failure, exitCode: -1 }
+    let r = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return GoldenOutcome {
+        stdout: failure,
+        exitCode: -1,
+    }
     return GoldenOutcome { stdout: goldenTestSeconds(goldenLf(r.stdout)), stderr: r.stderr, exitCode: r.exitCode }
 }
 
@@ -3554,6 +3605,7 @@ test "--jobs 1 and --jobs 4 print the same report under BAYAN_TEST_SHARD 1/3" {
     assert(lines.length == 2 && lines[0] == "passed lex/bad-chars" && lines[1] == "failed run/b-fails")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a worker resumes at its next-<k> index and stops after a batch with more of its cases left" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-batch")
     deleteWorkDir(dir)
@@ -3577,6 +3629,7 @@ test "a worker resumes at its next-<k> index and stops after a batch with more o
     assert(second == exitOk && rest.startsWith("passed\n"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a worker reads only its cases-<k>, its line j the run's case k + j * n, not the run's whole list" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-slice")
     deleteWorkDir(dir)
@@ -3592,6 +3645,7 @@ test "a worker reads only its cases-<k>, its line j the run's case k + j * n, no
     assert(code == exitOk && first.startsWith("passed\n") && second.startsWith("passed\n") && local == "-")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a worker resumes in its cases-<k> at the run's index in next-<k>" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-slice-next")
     deleteWorkDir(dir)
@@ -3626,6 +3680,7 @@ test "goldenWriteSlices writes one line per case with no empty line when the cas
     assert(ok && total == 3 && s0 == "lex\ta\ta.byn\nlex\tc\tc.byn\n" && s1 == "lex\tb\tb.byn\n")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "goldenWritePrebuildSlices picks one case per shared program, and with the second phase no slice holds more than its share however many cases share one program" {
     let root = goldenPrebuildRoot("slices")
     let tokens = "1:1 Identifier `a`\n"
@@ -3697,6 +3752,7 @@ test "goldenWritePrebuildSlices picks one case per shared program, and with the 
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "goldenWritePrebuildSlices picks a case only for a shared program no earlier pick names: one naming two programs already picked is left to the second phase" {
     let root = goldenPrebuildRoot("union")
     let exe = goldenPrebuildFake(root, as: "echo ran", for: "0")
@@ -3723,6 +3779,7 @@ test "goldenWritePrebuildSlices picks a case only for a shared program no earlie
     assert(ok && s0 == astOnly && s1 == collectorsOnly)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "goldenWritePrebuildSlices plans no program for a case it does not export: a diag case listed first is not the lexer's pick" {
     let root = goldenPrebuildRoot("unexported")
     let tokens = "1:1 Identifier `a`\n"
@@ -3745,6 +3802,7 @@ test "goldenWritePrebuildSlices plans no program for a case it does not export: 
     assert(ok && s0 == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n" && s1 == "")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a prebuild process reads its <phase>-<k>, resumes at next-<phase>-<k>, and refuses a bad k, n, build limit or phase" {
     let root = goldenPrebuildRoot("worker")
     let tokens = "1:1 Identifier `a`\n"
@@ -3782,6 +3840,7 @@ test "a prebuild process reads its <phase>-<k>, resumes at next-<phase>-<k>, and
     assert(badK == exitUsage && badN == exitUsage && badLimit == exitUsage && badPhase == exitUsage)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the jobs script starts one prebuild process per worker in each phase and waits for all of a phase before the next phase or any worker starts" {
     if Target.os == "windows" {
         todo("the script and the fake driver are `sh` scripts")
@@ -3841,6 +3900,7 @@ test "--jobs 8 fails the changed case naming its path and the expected and actua
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a worker that panics fails the case it was on with its stderr, and its later cases naming that case" {
     if Target.os == "windows" {
         todo("the panicking worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -3860,6 +3920,7 @@ test "a worker that panics fails the case it was on with its stderr, and its lat
     assert(results[1].detail.contains("did not reach it: it stopped on run/a"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "one worker runs with no `sh` and is started again while it exits goldenWorkerMore, resuming where it stopped (T17e)" {
     if Target.os == "windows" {
         todo("the restarted worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -3881,6 +3942,7 @@ test "one worker runs with no `sh` and is started again while it exits goldenWor
     assert(results[1].status == "passed" && results[1].detail == "ran 1")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "one worker of the driver itself runs more than a batch of cases, started again after each batch, on every OS (T17e)" {
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -3911,6 +3973,7 @@ test "one worker of the driver itself runs more than a batch of cases, started a
 /// is not there yet, the first batch), `-` when no worker was seen.
 const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } END { print a + 0, b + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $p\""
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
@@ -4069,6 +4132,7 @@ const goldenPeakWordsScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test $2 > \"$4.
 // `goldenCliPlace` kept every input file of a case in the case's arena (largest worker 21,840 KB, macOS arm64, 2026-11-21); it now holds one
 // file at a time (largest worker 3,600 to 4,144 KB over three gate runs, runner 10,944 to 11,248 KB, same machine and day). A run of one case has no `--golden-worker` (the case runs in the
 // runner, `goldenTest`), so a second case is selected to start the workers; the heavy case runs in one of them.
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "bound: cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-13 keeps its peak under 15 MB" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
@@ -4190,6 +4254,7 @@ string goldenTree(string root) uses alloc, fs {
     return sb.finish()
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "BAYAN_UPDATE=1 with --jobs 4 rewrites only the differing expected files, lists them in case order, and leaves a .pending case alone" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-update")
     goldenUpdateFixture(root)
@@ -4219,6 +4284,7 @@ test "BAYAN_UPDATE=1 with --jobs 4 rewrites only the differing expected files, l
 }
 
 // L042: a run without BAYAN_UPDATE writes nothing under the cases directory
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run without BAYAN_UPDATE leaves the cases directory byte for byte the same, with --jobs 1 and --jobs 4" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-no-update")
     goldenUpdateFixture(root)
@@ -4233,6 +4299,7 @@ test "a run without BAYAN_UPDATE leaves the cases directory byte for byte the sa
     assert(before.contains("lex/b-changed.tokens") && after == before)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a .pending case that now matches fails saying to remove its .pending file" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-pending")
     deleteWorkDir(root)
@@ -4277,6 +4344,7 @@ void goldenPendingFixture(string root) uses alloc, fs {
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a .pending case that does not build fails with its build error, and one that builds and differs is skipped" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-pending-build")
     goldenPendingFixture(root)
@@ -4315,6 +4383,7 @@ GoldenOutcome goldenExeRun(string root, by string? value, as string jobs = "") u
     return GoldenOutcome { stdout: goldenTestSeconds(goldenLf(r.stdout)), stderr: r.stderr, exitCode: r.exitCode }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a .pending case with BAYAN_EXE unset or naming a missing file fails naming BAYAN_EXE, with --jobs 1 and the default jobs alike" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-pending-exe")
     goldenPendingFixture(root)
@@ -4347,6 +4416,7 @@ test "a .pending case with BAYAN_EXE unset or naming a missing file fails naming
         && missing.stdout.contains("\n◆ 0 passed · ✗ 3 failed · 0 pending · 0 test blocks, 3 golden cases · "))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "new, out, emit and quality cases pass over tests/cases" {
     for kind in ["new", "out", "emit", "quality"] {
         var count: i64 = 0
@@ -4359,6 +4429,7 @@ test "new, out, emit and quality cases pass over tests/cases" {
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .test.byn and an empty working directory" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-run")
     deleteWorkDir(root)
@@ -4383,6 +4454,7 @@ test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .tes
     assert(failures.length == 0)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a changed run expected line or a missing .exitcode fails naming the expected file and the first differing line" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-run-fail")
     deleteWorkDir(root)
@@ -4402,6 +4474,7 @@ test "a changed run expected line or a missing .exitcode fails naming the expect
         && failures[1].contains($"expected line 2: changed line\nactual line 2: {was}"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a changed new, emit or quality expected line fails naming the file and the first differing line" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-files-fail")
     deleteWorkDir(root)
