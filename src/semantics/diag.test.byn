@@ -1275,7 +1275,7 @@ test "diag t2: format matches string.Format" {
     var got = StrBuf()
     let args = (a0: "a0", a1: "a1", a2: "a2", a3: "a3", a4: "a4")
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1) and BYN2837–BYN2849 (spec 030), with no `DiagnosticCodes.cs`
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1) and BYN2838–BYN2850 (spec 030), with no `DiagnosticCodes.cs`
         // descriptor to match.
         if code != .endlessInstantiation && code != .internalBuiltin && !isGeneratorCode(code) {
             got.append($"{codeText(code)}\t{format(messageFormat(code), by: args)}\n")
@@ -1596,7 +1596,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN8006\t0\t`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data\n")
     var got = StrBuf()
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1) and BYN2837–BYN2849 (spec 030), with no `DiagnosticCodes.cs`
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1) and BYN2838–BYN2850 (spec 030), with no `DiagnosticCodes.cs`
         // descriptor to match.
         if code != .endlessInstantiation && code != .internalBuiltin && !isGeneratorCode(code) {
             let warning = isWarning(code) ? "1" : "0"

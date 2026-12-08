@@ -700,7 +700,7 @@ public struct FailStmt {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1087).
+/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1090).
 public struct YieldStmt {
     public TextSpan span
     public Expr     value
