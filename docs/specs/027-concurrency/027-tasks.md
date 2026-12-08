@@ -579,11 +579,15 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43
 
 ## 2026-12-06 decisions
-- [ ] T162 Chunk reads, shape (c) — files: `src/semantics/builtins.byn`, `runtime/bayan-rt.c`, `lib/std` stdin and
+- [x] T162 Chunk reads, shape (c) — files: `src/semantics/builtins.byn`, `runtime/bayan-rt.c`, `lib/std` stdin and
   child readers — covers: R11 — done when: `Io.stdin`, `ChildReader` and `Child` offer
   `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?` (`Child` returns `(ChildStream, chunk)?`), no
   allocation per chunk, a `run/` case each (owner, 2026-12-06, Needs decision 2 (c)) — after: T11, T12
   (`Io.stdin` half done, Q1326 (a): `run/stdin-read-message`, `run/io-stdin-read`, `run/stdin-stream`)
+  (checked 2026-12-08, ccc bounds: `run/child-combined-read` covers `Child` and `ChildReader`; the emitted C of all four
+  cases passes the caller's buffer to `byn_io_stdin_read`/`byn_child_read_into`/`byn_child_pipe_read_into`, which
+  `read(2)` into it; an LD_PRELOAD malloc/calloc/realloc count gives 4 calls for 1 MB and 100 MB of stdin, 25 for 1 MB
+  and 100 MB through both child reads)
 - [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
   done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
   removed — after: T162
