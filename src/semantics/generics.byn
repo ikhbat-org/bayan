@@ -892,6 +892,8 @@ Type instantiateType(ref Ctx c, for Type template, by in List<Type> args, from F
             let members = instantiatingBegin(ref c, from: site, at: span)
             c.declaringInstances.append((template, instance))
             declareMembers(ref c, for: id)
+            // Its states too, here in `General`: built lazily, a read in the region analysis's arena would leave them there.
+            let _ = statesOf(ref c, for: id)
             let _ = c.declaringInstances.removeLast()
             instantiatingEnd(ref c, by: members)
             if conformancesChecked(ref c) {
