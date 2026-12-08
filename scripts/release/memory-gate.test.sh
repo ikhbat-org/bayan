@@ -39,7 +39,8 @@ printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\ne
 mkdir -p "$w/tests/tooling/mcp"
 printf '#!/bin/bash\necho "mcp-bound exe=$BAYAN_EXE" >> "$LOG"\n[ "$FAIL_ON" = mcp ] && exit 1\nexit 0\n' > "$w/tests/tooling/mcp/bound.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
-# the block pending when PENDING is set and a failed block when RANFAIL is set.
+# the block pending when PENDING is set and a failed block when RANFAIL is set; for the `bound: ` run it lists the spec 027
+# blocks of $TITLES as passed, all but DROP.
 cat > "$tmp/bin/bayan" <<'STUB'
 #!/bin/bash
 echo "bayan timeout=$BAYAN_TEST_TIMEOUT_MS${BAYAN_GOLDEN_BOUND_SHARD:+ shard=$BAYAN_GOLDEN_BOUND_SHARD} $*" >> "$LOG"
@@ -50,13 +51,26 @@ echo "${ZIG_GLOBAL_CACHE_DIR-unset}" > "$LOG.zig"
 if [ -n "$PENDING" ]; then echo "  ◆ driver: $6 (pending)"; echo "◆ 0 passed · 1 pending · 1s"
 elif [ -n "$NOMATCH" ]; then echo "◆ 0 passed · 1s"
 elif [ -n "$RANFAIL" ]; then echo "◆ 0 passed · ✗ 1 failed · 0 pending · 1s"; exit 1
-else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*R22*) echo "◆ ${R22PASSED:-4} passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
+else case "$*" in (*TheInputsHash*) echo "◆ 2 passed · 1s" ;; (*"--only bound: "*) grep -vxF "$DROP" "$TITLES" | sed 's/^/  ◆ driver: /'; echo "◆ 4 passed · 1s" ;; (*R22*) echo "◆ ${R22PASSED:-4} passed · 1s" ;; (*) echo "◆ 1 passed · 1s" ;; esac; fi
 STUB
 chmod +x "$tmp/bin/bayan"
 printf '#!/bin/bash\necho "pinned ref=$PINNED_BAYAN_REF" >> "$LOG"\necho "$BIN/bayan"\n' > "$w/scripts/pinned-bayan.sh"
 title='a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 grep -qxF "test \"$title\" {" "$root/src/driver/golden.byn" || fail "src/driver/golden.byn has no test block titled: $title"
+# Spec 027 R14 (T132): the fiber, child and streaming bound blocks the gate must see pass, each a test block of bounds.byn
+# and each named in the gate.
+cat > "$tmp/titles" <<'TITLES'
+bound: 10,000 spawns under limit: 8 stay under 10 MB
+bound: a child streaming 100 MB through read(to:) stays under 10 MB
+bound: a child streaming 100 MB through readLine stays under 10 MB
+bound: stdin streamed through main stays under 10 MB
+TITLES
+while IFS= read -r t; do
+  grep -qxF "test \"$t\" {" "$root/src/driver/bounds.byn" || fail "src/driver/bounds.byn has no test block titled: $t"
+  grep -qxF "  \"$t\"" "$gate" || fail "memory-gate.sh does not require the spec 027 bound: $t"
+done < "$tmp/titles"
 export LOG="$tmp/log" BIN="$tmp/bin" BAYAN_EXE="$tmp/bin/bayan" PATH="$tmp/bin:$PATH" PENDING= NOMATCH= RANFAIL= R22PASSED=
+export TITLES="$tmp/titles" DROP=
 
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero: $(cat "$tmp/err")"
@@ -69,7 +83,7 @@ FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || 
 [ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "the gate did not run all 7 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
 grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"
-grep -qE "^bayan timeout=[0-9]* test --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks: $(cat "$LOG")"
+grep -qE "^bayan timeout=[0-9]* test -v --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks listing each pass: $(cat "$LOG")"
 ! grep -q 'dotnet' <(grep -v '^#' "$gate") || fail "memory-gate.sh still runs dotnet"
 grep -qxF "bayan timeout= test --package editors/language-server/src editors/language-server/src/bounds" "$LOG" || fail "the gate did not run the bayan-lsp bounds: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tools/selfhost/result-cache.byn --only (R22)" "$LOG" || fail "the gate did not run the result-store (R22) blocks: $(cat "$LOG")"
@@ -79,9 +93,17 @@ grep -q '^test "bound: ' "$root/src/driver/bounds.byn" || fail "src/driver/bound
 
 : > "$LOG"
 if FAIL_ON="bound: " bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a failing bound: run passed the gate"; fi
-grep -q "FAILED: $BAYAN_EXE test --package src src/driver --only bound: " "$tmp/err" || fail "the failing command was not named: $(cat "$tmp/err")"
+grep -q "FAILED: $BAYAN_EXE test -v --package src src/driver --only bound: " "$tmp/err" || fail "the failing command was not named: $(cat "$tmp/err")"
 [ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
 ! grep -q PASS "$tmp/out" || fail "a failing gate printed PASS"
+
+# A spec 027 bound block that did not pass (renamed, removed, pending) fails the gate, named.
+while IFS= read -r t; do
+  : > "$LOG"
+  if DROP="$t" FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a gate without a pass of '$t' exited 0"; fi
+  grep -qxF "memory-gate: FAILED: the spec 027 bound did not pass: $t" "$tmp/err" || fail "the missing spec 027 bound was not named: $(cat "$tmp/err")"
+  [ "$(grep -c 'spec 027 bound did not pass' "$tmp/err")" = 1 ] || fail "more than the dropped spec 027 bound was named: $(cat "$tmp/err")"
+done < "$tmp/titles"
 
 : > "$LOG"
 if R22PASSED=3 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a gate where 3 of the 4 (R22) blocks passed exited 0"; fi

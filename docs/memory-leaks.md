@@ -110,7 +110,7 @@ these fail:
 
 ```sh
 "$BAYAN_EXE" test --package editors/language-server/src editors/language-server/src/bounds     # LSP walk, budgets, retention, depth, buffers
-"$BAYAN_EXE" test --package src src/driver --only 'bound: '       # CLI capture, cache eviction, walks, timeouts
+"$BAYAN_EXE" test -v --package src src/driver --only 'bound: '    # CLI capture, cache eviction, walks, timeouts, fibers, child streams
 "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks  # inputs hash skips links
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
 "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
