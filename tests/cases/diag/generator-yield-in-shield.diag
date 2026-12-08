@@ -1,0 +1,11 @@
+error BYN2022: this statement is not supported in v0.1
+
+  2 │     shield {
+    │     ^^^^^^^^
+
+error BYN2846: `yield` is not allowed inside a `shield` block
+
+  3 │         yield count
+    │         ^^^^^^^^^^^
+    │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies
