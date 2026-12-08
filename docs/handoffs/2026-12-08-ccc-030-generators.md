@@ -118,5 +118,15 @@ Tick each task in `030-tasks.md` as it lands.
   Break test: the span-iterable check, the `defer` report and `checkGeneratorCycles` dropped → 6 cases fail
   (`slice-iterable`, `defer`, `defer-panicking`, `defer-panicking-block`, `direct-recursion`, `mutual-recursion`);
   restored, 35 pass.
+- **T5 done** (cc480c6dd source, 91064970a docs, 6f8e42d19 + its expected commit, bootstrap regen 21c9a7c32).
+  `effects.byn`: a generator never infers (its `uses` clause, or pure); a call to it is pure; its `moveNext` takes
+  its `uses` (so the `for` is charged), `current` is pure. BYN6016 replaces BYN2807 (whose help said to add `:
+  IEnumerator`) when an effectful generator meets `where S : IEnumerator`. Cases `diag/generator-effects-pure-caller`
+  (public pure fn over a `uses alloc` generator → BYN6002 at the `for`), `-effects-undeclared` (generator printing
+  without `uses` → BYN6002), `-effectful-enumerator` (Neon #1 → BYN6016). The `uses console` run case comes with T6
+  (it needs the lowering). Ran: `diag/` 1067 passed, `run/` 428 passed + 3 pending, `src/semantics` 445 passed,
+  `diagnostic-codes.test.sh` ok (376), `bootstrap-check.sh` OK (rerun in a clean worktree: the first run read my
+  uncommitted T6 files). Break test: every generator made pure → `diag/generator-effectful-enumerator` fails;
+  restored, 38 pass.
 
 ## Questions
