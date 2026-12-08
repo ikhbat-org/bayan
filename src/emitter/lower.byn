@@ -540,6 +540,8 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             }
             return true
         case .structType:
+            let g = semantics.generatorStructIndex(in c, for: i)
+            return semantics.generatorStatePlain(ref c, by: g, at: depth + 1) if g >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }

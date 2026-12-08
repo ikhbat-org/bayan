@@ -1248,6 +1248,8 @@ public struct BIf {
     public BStmt    elseBranch = -1
     public bool     isNever    = false
     public bool     guarded    = false
+    /// `if let`: the binding's scope ends with the first block.
+    public bool     letBinding = false
 }
 
 public struct BWhile {

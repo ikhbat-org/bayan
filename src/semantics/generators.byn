@@ -727,10 +727,15 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
             }
         } else if k == .ifStmt && c.bIfs[boundIndex(n)].guarded {
             guards.append(nodeSpan(c, for: n))
+        } else if k == .ifStmt && c.bIfs[boundIndex(n)].letBinding {
+            let start = c.bIfs[boundIndex(n)].span.start
+            let then = nodeSpan(c, for: c.bIfs[boundIndex(n)].then)
+            scopes.append(TextSpan { start: start, length: then.start + then.length - start })
         }
     }
-    // The bindings of an `if`, `unless` or guard condition live in the enclosing block, as the binder puts them. A guarded
-    // statement runs after its condition, which ends it: a `yield` in one runs at that end.
+    // An `if let` binding lives from the `if` to the end of its first block (`bindIfLet`). The bindings of any other `if`,
+    // `unless` or guard condition live in the enclosing block, as the binder puts them. A guarded statement runs after its
+    // condition, which ends it: a `yield` in one runs at that end.
     var runs = List<i64>()
     for y in yields {
         var run = y.start
@@ -950,6 +955,17 @@ public FieldId addGeneratorField(ref Ctx c, by i64 g, for string name, as Type t
 /// T6: whether a local of type `t` can live in the generator's value. A value that may borrow stays on the C stack of
 /// `moveNext`: R6 keeps every such local from living across a `yield`.
 public bool generatorMayHold(ref Ctx c, for Type t) uses alloc => !heldBorrows(ref c, for: t)
+
+/// L072: whether a bitwise copy of generator `g`'s value is that value, for region analysis and the lowering alike. The
+/// fields the lowering adds for the body's locals never borrow nor need cleanup (R6, R7), so the item and the parameters
+/// decide, whenever the lowering adds those fields.
+public bool generatorStatePlain(ref Ctx c, by i64 g, at i64 depth) {
+    return false unless t41PlainValue(ref c, for: c.fields[c.generators[g].itemField].type, at: depth)
+    for k in 0..c.generators[g].parameterFields.length {
+        return false unless t41PlainValue(ref c, for: c.fields[c.generators[g].parameterFields[k]].type, at: depth)
+    }
+    return true
+}
 
 // Spec 030 codes are Bayan only, with no `DiagnosticCodes.cs` descriptor to match (the code-table tests skip them).
 bool isGeneratorCode(SemaCode code) => code switch {
