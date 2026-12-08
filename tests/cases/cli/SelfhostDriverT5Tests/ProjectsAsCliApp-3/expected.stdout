@@ -2,5 +2,5 @@
   check      masked
   emit       masked
   compile    masked
-  out/safe/linux-x64/demo
-◆ built demo (safe, linux-x64) in masked
+  out/safe/macos-arm64/demo
+◆ built demo (safe, macos-arm64) in masked
