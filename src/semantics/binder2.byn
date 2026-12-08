@@ -1200,7 +1200,8 @@ void addLoopEnd(in Binder b, through in Ctx c, for in parser.Expr e, at TextSpan
 }
 
 /// Whether the unbound `e` is a `T`, not a `T?`: a literal other than `null`, a string with holes, a struct or collection
-/// literal, or a name of a local declared outside the loop whose type is not optional.
+/// literal, or a path (`declaredType`) whose declared type is not optional. A call is not one: a local declared in the loop
+/// before it may hide the function, and the loop's locals are not bound yet.
 bool storesValue(in Binder b, through in Ctx c, for in parser.Expr e) {
     switch e {
         case .literalExpr(let l):
@@ -1209,16 +1210,41 @@ bool storesValue(in Binder b, through in Ctx c, for in parser.Expr e) {
             return true
         case .parenExpr(let p):
             return storesValue(in b, through: in c, for: in p.value.inner)
+        case .nameExpr(_) or .memberExpr(_):
+            let t = declaredType(in b, through: in c, for: in e)
+            return t != -1 && kindOf(t) != .optional
+        default:
+            return false
+    }
+}
+
+/// The declared type of the unbound path `e`: a local declared outside the loop, then fields of structs that are not
+/// generic; -1 for anything else.
+Type declaredType(in Binder b, through in Ctx c, for in parser.Expr e) {
+    switch e {
+        case .parenExpr(let p):
+            return declaredType(in b, through: in c, for: in p.value.inner)
         case .nameExpr(let n):
             let name = t15Text(in c, from: b.file, at: n.value.name)
             var i = b.scopes.length - 1
             while i >= 0 {
-                return kindOf(c.locals[b.scopes[i][name]].type) != .optional if b.scopes[i].contains(name)
+                return c.locals[b.scopes[i][name]].type if b.scopes[i].contains(name)
                 i -= 1
             }
-            return false
+            return -1
+        case .memberExpr(let m):
+            return -1 if m.value.nullConditional
+            let t = declaredType(in b, through: in c, for: in m.value.target)
+            return -1 if t == -1 || kindOf(t) != .structType
+            let s = StructId(typeIndex(t))
+            return -1 if c.structs[s].template != -1 || c.structs[s].typeParams.length > 0
+            let name = t15Text(in c, from: b.file, at: m.value.member)
+            for f in c.structs[s].fields {
+                return c.fields[f].type if c.fields[f].name == name
+            }
+            return -1
         default:
-            return false
+            return -1
     }
 }
 
