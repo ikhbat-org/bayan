@@ -102,7 +102,14 @@ i32 client(ReadOnlySpan<string> args) {
         return 1
     }
     let input = child.takeStdin() ?? return 1
-    var output = child.takeStdout() ?? return 1
+    let taken = child.takeStdout()
+    if taken is null {
+        input.write("quit\n".bytes) catch {}
+        input.close()
+        let _ = child.wait() catch 0
+        return 1
+    }
+    var output = move taken
     let first = line(ref output) ?? "(end)"
     if !first.startsWith("ready") {
         Io.stderr.write($"ide-ping: the server said `{first}`, not `ready`\n")
@@ -116,6 +123,7 @@ i32 client(ReadOnlySpan<string> args) {
         let start = Io.monotonicNanos()
         input.write($"ping {i}\n".bytes) catch {
             Io.stderr.write("ide-ping: write failed\n")
+            input.write("quit\n".bytes) catch {}
             input.close()
             let _ = child.wait() catch 0
             return 1
