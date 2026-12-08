@@ -493,14 +493,16 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   program it cannot lower is recorded, and a `suspend` program gets that report — after: T125, T129
 
 ## Bounds (plan T17)
-- [ ] T131 Bound blocks — files: `src/driver/bounds.byn` — covers: R14 — done when: `bound: ` blocks for 10,000
-  spawns under `limit: 8` and a child streaming 100 MB through `readLine` and `read(max:)`, measured with
-  `scripts/release/peak-rss.sh` — after: T122
-- [ ] T132 Memory gate — files: `scripts/release/memory-gate.sh`, `scripts/release/memory-gate.test.sh` — covers: R14
-  — done when: the gate runs T131's blocks and its test covers them — after: T131
-- [ ] T133 Catalog rows and measurements — files: `docs/memory-leaks.md` — covers: R14 — done when: rows for fiber
+- [x] T131 Bound blocks — files: `src/driver/bounds.byn`, `tests/cases/run/child-stream.{byn,args,stdout}` (new) —
+  covers: R14 — done when: `bound: ` blocks for 10,000 spawns under `limit: 8` and a child streaming 100 MB through
+  `readLine` and `read(to:)` (shape (c), was `read(max:)`), measured with `scripts/release/peak-rss.sh` — after: T122
+- [x] T132 Memory gate — files: `scripts/release/memory-gate.sh`, `scripts/release/memory-gate.test.sh` — covers: R14
+  — done when: the gate runs T131's blocks and its test covers them (the gate runs `bound: ` with `-v` and fails on
+  Linux and macOS unless T131's and T165's four blocks are each listed as passed) — after: T131
+- [x] T133 Catalog rows and measurements — files: `docs/memory-leaks.md` — covers: R14 — done when: rows for fiber
   stacks, child arenas and child pipes; bounds from T131's numbers; the stack cache (Decision 1), chunk default and
-  docs line size (Decision 4) confirmed or changed — after: T132
+  docs line size (Decision 4) confirmed or changed — after: T132 (2026-12-08, Linux x86-64: all three confirmed; the
+  numbers are in the catalog rows; open points are questions BND-1–BND-3 of `docs/handoffs/2026-12-08-ccc-027-bounds.md`)
 
 ## IDE rows (plan T18)
 - [x] T134 P1 ping during a child — files: `tests/cases/run/ide-p1-ping.{byn,stdin,stdout}` (new, named here) —
@@ -586,21 +588,29 @@ Enact tasks may run any time after T2. A prove task names the case `/prove` tags
   cancel, and that a bare `defer failing` covers both (owner, 2026-12-04, L19) — after: T42, T43
 
 ## 2026-12-06 decisions
-- [ ] T162 Chunk reads, shape (c) — files: `src/semantics/builtins.byn`, `runtime/bayan-rt.c`, `lib/std` stdin and
+- [x] T162 Chunk reads, shape (c) — files: `src/semantics/builtins.byn`, `runtime/bayan-rt.c`, `lib/std` stdin and
   child readers — covers: R11 — done when: `Io.stdin`, `ChildReader` and `Child` offer
   `read(to: Untrusted<Span<u8>>) -> Untrusted<ReadOnlySpan<u8>>?` (`Child` returns `(ChildStream, chunk)?`), no
   allocation per chunk, a `run/` case each (owner, 2026-12-06, Needs decision 2 (c)) — after: T11, T12
   (`Io.stdin` half done, Q1326 (a): `run/stdin-read-message`, `run/io-stdin-read`, `run/stdin-stream`)
-- [ ] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`) — covers: R11 —
-  done when: an `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; T164's cases fail with the case
-  removed — after: T162
+  (checked 2026-12-08, ccc bounds: `run/child-combined-read` covers `Child` and `ChildReader`; the emitted C of all four
+  cases passes the caller's buffer to `byn_io_stdin_read`/`byn_child_read_into`/`byn_child_pipe_read_into`, which
+  `read(2)` into it; an LD_PRELOAD malloc/calloc/realloc count gives 4 calls for 1 MB and 100 MB of stdin, 25 for 1 MB
+  and 100 MB through both child reads)
+- [x] T163 `isBorrow` treats `.untrusted` as a borrow — files: `src/semantics/types.byn` (`isBorrow`),
+  `tests/cases/diag/chunk-untrusted-borrow.{byn,diag}` (new) — covers: R11 — done when: an
+  `Untrusted<ReadOnlySpan<u8>>` is a borrow to the region rules; `diag/chunk-untrusted-borrow` (a chunk in a struct
+  field, BYN3001, and in a union payload, BYN2708) fails with the `.untrusted` arm removed. T164's cases do not go
+  through `isBorrow` (the lend and the channel item check, w3b review round 1 MEDIUM 3) and pass without it — after:
+  T162
 - [x] T164 Chunk escape diag cases — files: `tests/cases/diag/chunk-escapes-buffer.{byn,diag}`,
   `chunk-alias-next-read.{byn,diag}`, `chunk-crosses-channel.{byn,diag}` (new) — covers: R11 — done when: a chunk
   outliving its `stackalloc` buffer reports BYN3002/BYN3003, a chunk held across the next `read` on the same buffer
   reports BYN3004, a chunk sent on a `Channel` reports BYN3217 — after: T163
-- [ ] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
+- [x] T165 Streaming RSS bound — files: `tests/cases/run/` (new streaming case), `src/driver/bounds.byn` — covers:
   R11 — done when: 100 MB streamed through `main` and through a long-lived child stay under a fixed RSS bound
-  (measured, peak + 5%) — after: T162
+  (measured, peak + 5%) — after: T162 (`run/stdin-stream` and `run/child-stream`; blocks "bound: stdin streamed
+  through main …" and "bound: a child streaming 100 MB through read(to:) …"/"… readLine …")
 - [x] T166 Q1311 (a): children in the parent's process group — files: `runtime/bayan-rt.c`
   (`byn_child_kill`, the signal handler), `runtime/tests/child-signal.c`, `docs/specs/027-concurrency/027-spec.md`
   (R10), `docs/laws/061-*.md` — covers: R10 — done when: streamed children no longer call `setpgid`; a drop or abort
