@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 T117, R10: a child killed by a signal fails `wait()` with `IoError.signaled(signal)` and two empty strings:
 // one that kills itself with `SIGKILL`, one the parent kills with `SIGTERM` while it sleeps.
 void report(string name, from i64 code) {
