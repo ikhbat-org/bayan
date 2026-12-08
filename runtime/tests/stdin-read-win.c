@@ -139,7 +139,7 @@ static void cancel_owner(void* p) {
     byn_scope s;
     byn_scope_open(&s, 0);
     byn_scope_spawn(&s, cancel_reader, p);
-    byn_sched_yield(); /* X asks the thread and parks */
+    byn_sched_sleep(20000000); /* X asks the thread and parks; the thread is in ReadFile when the cancel comes */
     byn_scope_cancel(&s);
     byn_scope_exit(&s, false);
 }
