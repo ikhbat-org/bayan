@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1064
+cases	diag	1067
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14446,6 +14446,9 @@ file	3442fab83cf71d6707ef8b3ce817a991e2fbb456	tests/cases/diag/generator-defer.d
 file	12551791c2c2697e294a5893b96e6702e976dcb0	tests/cases/diag/generator-direct-recursion.diag
 file	3a100228306f2d973e6734db4788c97997b98ea6	tests/cases/diag/generator-droppable-local.diag
 file	6a56a0cce5a7f598374da041343f1b0ea252d55a	tests/cases/diag/generator-droppable-parameter.diag
+file	2e41a312303f9dc8492aaa2cdd81bcc8fbd15ec2	tests/cases/diag/generator-effectful-enumerator.diag
+file	8b2aba6e39685885cf8516deb9286cd3524a00ad	tests/cases/diag/generator-effects-pure-caller.diag
+file	9daa641c3d12383a94ad9de515eb0905e68604eb	tests/cases/diag/generator-effects-undeclared.diag
 file	e9497a953f60d9d1dac3c0f529429e067dc8bf3d	tests/cases/diag/generator-fail.diag
 file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-clause.diag
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
