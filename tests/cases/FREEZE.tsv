@@ -1,7 +1,7 @@
 tag	v0.3.2	984aa479d5e5e9833402cf9975a43a956333145b
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4493
-cases	diag	1101
+cases	diag	1102
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	936
-cases	run	450
+cases	run	451
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14456,6 +14456,7 @@ file	8e7209f13b72ea243578bc4d6f5784296d129fbe	tests/cases/diag/if-let-and-or.dia
 file	9c209f031a974627ecb552bcb13592477767aba7	tests/cases/diag/if-let-name-after.diag
 file	db468d6e25c88734abdaa6e131aafbc35c7cda79	tests/cases/diag/if-let-name-in-else.diag
 file	39383a7d1a59be04162b8cf688e8f93bfbc9a70f	tests/cases/diag/if-let-not-optional.diag
+file	ba6b209a2cea4a206bff087db9e28733d56d4738	tests/cases/diag/if-let-postfix-same-line.diag
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
@@ -48973,6 +48974,7 @@ file	398641ed77732ea1055eccf06e7e4f6c00b7da49	tests/cases/run/generics-var-liter
 file	65b8e27885ba5cd2d53b3a4eda8e635f0bbe588d	tests/cases/run/hello.stdout
 file	2659db495bae6e1fee3a5c63214379abbce29b3f	tests/cases/run/hex-decode.stdout
 file	ef48ca8007a8b6e283e22f84d33255d61651eb71	tests/cases/run/hex-encode.stdout
+file	4748492e78af0885b4bac9933c5c4ee0d7a62905	tests/cases/run/if-let-after-statement.stdout
 file	090b3768f09967b2ba0a060b107c3b736cf89499	tests/cases/run/if-let-conditional-value.stdout
 file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
