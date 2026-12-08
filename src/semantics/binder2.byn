@@ -14,17 +14,18 @@ struct NarrowedScope {
 }
 
 /// The C# `labelTarget ?? new JumpTarget(null, isLoop)`; a new target takes the next `c.jumpTargets` id.
-JumpTarget t16Target(ref Ctx c, to JumpTarget? labelTarget, bool isLoop) {
+JumpTarget t16Target(ref Ctx c, to JumpTarget? labelTarget, bool isLoop, at i64 scope) {
     return labelTarget if labelTarget is not null
-    return t16NewTarget(ref c, for: null, isLoop: isLoop)
+    return t16NewTarget(ref c, for: null, isLoop: isLoop, at: scope)
 }
 
 /// The C# `new JumpTarget(label, isLoop)`.
-JumpTarget t16NewTarget(ref Ctx c, for string? label, bool isLoop) {
+JumpTarget t16NewTarget(ref Ctx c, for string? label, bool isLoop, at i64 scope) {
     let target = JumpTarget {
         label: label,
         isLoop: isLoop,
         id: c.jumpTargets.length,
+        scope: scope,
     }
     c.jumpTargets.append(target)
     return target
@@ -439,7 +440,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .whileStmt(let w):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in w.value.body, by: in w.value.condition)
             let breaks = b.breakPaths.length
@@ -462,7 +463,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .whileLetStmt(let w):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in w.value.body, by: in w.value.value)
             let breaks = b.breakPaths.length
@@ -473,7 +474,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .doWhileStmt(let d):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             endLoopNarrowings(ref b, through: ref c, for: in d.value.body, by: in d.value.condition)
             let breaks = b.breakPaths.length
@@ -494,7 +495,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .forStmt(let f):
             let live = liveNarrowings(in b)
             let reads = b.narrowedReads.length
-            let target = t16Target(ref c, to: labelTarget, isLoop: true)
+            let target = t16Target(ref c, to: labelTarget, isLoop: true, at: b.nextScopeId)
             forgetChangingStates(ref b, through: ref c)
             let breaks = b.breakPaths.length
             let node = bindFor(ref b, through: ref c, for: in f.value, to: target)
@@ -508,7 +509,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                 ref b,
                 through: ref c,
                 for: in s.value,
-                to: t16Target(ref c, to: labelTarget, isLoop: false),
+                to: t16Target(ref c, to: labelTarget, isLoop: false, at: b.nextScopeId),
             )
         case .deferStmt(let d):
             // The body runs at scope exit, after any later change: it may rely only on facts that cannot change.
@@ -1069,7 +1070,8 @@ void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i
     for i in live {
         continue if !b.nonNullPaths[i].ended || b.nonNullPaths[i].endedBy == ""
         for k in reads..b.narrowedReads.length {
-            continue if b.narrowedReads[k].item2 != i
+            let at = b.narrowedReads[k].item2
+            continue if at == -1 || (at != i && b.nonNullPaths[at].renews != i)
             let read = b.narrowedReads[k].item1
             b.narrowedReads[k] = (read, -1)
             let operand = c.bConversions[boundIndex(read)].operand
@@ -1546,7 +1548,13 @@ void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit
             }
         }
         if everywhere {
-            b.nonNullPaths.append(NonNullPath { scope: scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            b.nonNullPaths.append(NonNullPath {
+                scope: scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: p.renews,
+            })
         }
     }
 }
@@ -1630,10 +1638,18 @@ BStmt narrowAfter(ref Binder b, through ref Ctx c, for BStmt i) {
 /// The paths that hold now, and those of scope `body` (a branch's, just closed), for `joinPaths`.
 List<NonNullPath> livePaths(in Binder b, for i64 body) {
     var live = List<NonNullPath>()
+    var i = 0
     for p in b.nonNullPaths {
         if !p.ended && (p.scope == body || scopeOpen(in b, for: p.scope)) {
-            live.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            live.append(NonNullPath {
+                scope: p.scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: p.renews != -1 ? p.renews : i,
+            })
         }
+        i += 1
     }
     return live
 }
@@ -1690,7 +1706,13 @@ List<NonNullPath> copyPaths(in List<NonNullPath> paths) {
     var copied = List<NonNullPath>()
     for p in paths {
         continue if p.ended
-        copied.append(NonNullPath { scope: p.scope, local: p.local, fields: p.fields.copy(), from: p.from })
+        copied.append(NonNullPath {
+            scope: p.scope,
+            local: p.local,
+            fields: p.fields.copy(),
+            from: p.from,
+            renews: p.renews,
+        })
     }
     return copied
 }
@@ -1733,7 +1755,13 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
             }
         }
         if everywhere {
-            b.nonNullPaths.append(NonNullPath { scope: scope, local: p.local, fields: p.fields.copy(), from: p.from })
+            b.nonNullPaths.append(NonNullPath {
+                scope: scope,
+                local: p.local,
+                fields: p.fields.copy(),
+                from: p.from,
+                renews: p.renews,
+            })
         }
     }
 }
@@ -1866,7 +1894,7 @@ BStmt bindLabeled(ref Binder b, through ref Ctx c, for in parser.LabeledStmt l) 
             onLoop = true
         default:
     }
-    let target = t16NewTarget(ref c, for: text, isLoop: !isSwitch)
+    let target = t16NewTarget(ref c, for: text, isLoop: !isSwitch, at: b.nextScopeId)
     if !onLoop {
         report(ref b, through: ref c, for: .labelNotOnLoop, at: l.label, by: (text, "", "", "", ""))
         return bindStatement(ref b, through: ref c, for: in l.statement)

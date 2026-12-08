@@ -743,7 +743,7 @@ void bindArgumentListForRecovery(ref Binder b, through ref Ctx c, for in List<pa
         continue if t20IsLambda(a.value)
             || t20IsInterpolated(a.value)
             || t20MentionedIt(c, from: b.file, for: a.value) is not null
-        continue if b.prebound.remove(a.span.start)
+        continue if b.prebound.remove(a.span.start) || b.preboundArgs.remove(a.span.start)
         let _ = bindExprOrType(ref b, through: ref c, for: in a.value)
     }
 }
@@ -877,6 +877,10 @@ BExpr bindFunctionCall(
                 as: $"`{name}` takes `{what}` here",
             )
         }
+    }
+    // A function value may have captured a writable `dyn ref`, so calling it may change any path borrowed as one.
+    if kind == .invoke {
+        endDynRefOwners(ref b, at: call.span, as: $"`{name}` is called here and may write through a `dyn ref`")
     }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
@@ -1018,6 +1022,13 @@ FuncId t20Instantiate(
     var conflict = false
     var positional: i64 = 0
     var sawNamed = false
+    var targets = List<LocalId>()
+    var hasRest = false
+    for x in fps {
+        if (t20Param(c, for: x).syntax is { } s) && s.isRest {
+            hasRest = true
+        }
+    }
     for arg in call.args {
         var p: LocalId = -1
         if (arg.name is { } n) {
@@ -1032,13 +1043,36 @@ FuncId t20Instantiate(
             p = fps[positional]
             positional += 1
         }
-        continue if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+        targets.append(p)
+    }
+    // The last argument bound here for inference: the arguments before it whose parameter is not generic are bound first,
+    // once, in source order (spec §7.2), unless a `rest` tail or a builtin's flags decide how they bind.
+    var last: i64 = -1
+    for ai in 0..call.args.length {
+        if t20Infers(ref b, through: ref c, for: call.args[ai], by: targets[ai]) {
+            last = ai
+        }
+    }
+    if hasRest || c.functions[fn].builtin != .none {
+        last = -1
+    }
+    // A lambda or `it` argument binds later, at its place: a narrowing it ends makes an argument after it read here stale.
+    var skipped = false
+    var ai: i64 = -1
+    for arg in call.args {
+        ai += 1
+        let p = targets[ai]
+        if ai < last && p != -1 && !occurs(ref c, by: c.locals[p].type) && !b.preboundArgs.contains(arg.span.start) {
+            b.preboundArgs[arg.span.start] = t20BindArgument(ref b, through: ref c, for: arg, by: p, as: name)
+            continue
+        }
+        if !t20Infers(ref b, through: ref c, for: arg, by: p) {
+            if p != -1 && occurs(ref c, by: c.locals[p].type) && !b.prebound.contains(arg.span.start) {
+                skipped = true
+            }
+            continue
+        }
         let pt = c.locals[p].type
-        // A lambda or `it` argument never contributes to inference (R12).
-        continue if t20IsLambda(arg.value)
-        continue if kindOf(pt) == .function
-            && c.functionTypes[typeIndex(pt)].parameters.length == 1
-            && t20MentionedIt(c, from: b.file, for: arg.value) is not null
         let reads = b.narrowedReads.length
         let value = kindOf(
             pt,
@@ -1049,7 +1083,11 @@ FuncId t20Instantiate(
             to: pt,
         ) : bindExpr(ref b, through: ref c, for: in arg.value)
         b.prebound[arg.span.start] = value
-        b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
+        if skipped {
+            b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
+        } else {
+            let _ = b.preboundReads.remove(arg.span.start)
+        }
         // A known-state local passed `ref` or `out` is inferred from its declared type, as `BindArgument` passes it (Q295).
         // A module function named for a function-typed parameter is inferred from its signature (R12).
         var type = exprType(in c, for: value)
@@ -1114,6 +1152,17 @@ FuncId t20Instantiate(
         }
     }
     return instantiateFunction(ref c, for: fn, by: in args, from: b.file, at: call.span)
+}
+
+/// Whether `t20Instantiate` binds `arg`, for parameter `p` (-1 for none), to infer from it: a generic parameter's, unless it
+/// was bound already or is a lambda or `it` argument, which never contributes to inference (R12).
+bool t20Infers(ref Binder b, through ref Ctx c, for parser.Argument arg, by LocalId p) {
+    return false if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+    let pt = c.locals[p].type
+    return false if t20IsLambda(arg.value)
+    return !(kindOf(pt) == .function
+        && c.functionTypes[typeIndex(pt)].parameters.length == 1
+        && t20MentionedIt(c, from: b.file, for: arg.value) is not null)
 }
 
 /// BinderCalls.cs:312 Unify: matches a parameter type against an argument type, binding the type parameters of `fn`;
@@ -1528,6 +1577,14 @@ List<BExpr> t21BindArgumentList(
                 by: (label(ref c, for: p), "", "", "", ""),
             )
             let _ = b.prebound.remove(argSpan.start)
+            let _ = b.preboundArgs.remove(argSpan.start)
+            continue
+        }
+        // `t20Instantiate` bound it already, in source order.
+        if (b.preboundArgs.tryGet(at: argSpan.start) is { } early) {
+            let _ = b.preboundArgs.remove(argSpan.start)
+            result[o] = early
+            given[o] = true
             continue
         }
         result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
@@ -1728,6 +1785,11 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
         )
         markEmptied(ref c, for: place)
+        // The callee can write through a writable `dyn ref`, so any path borrowed as one may change (spec §7.2).
+        let borrowed = exprType(in c, for: place)
+        if kindOf(borrowed) == .dynRef && !c.dynRefTypes[typeIndex(borrowed)].readOnly {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a writable `dyn ref` here")
+        }
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {

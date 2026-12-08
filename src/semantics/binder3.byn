@@ -945,11 +945,13 @@ BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
         if b.switchDepth > 0 {
             b.broken.append(t.id)
         }
-        // The `defer` bodies of the scopes it leaves run first: what they end does not reach the code after the target.
+        // The `defer` bodies of the scopes it leaves, those inside the target, run first: what they end does not reach the code
+        // after the target.
         var live = livePaths(in b, for: -1)
         var k = live.length - 1
         while k >= 0 {
             for end in b.deferEnds {
+                continue if end.scope < t.scope
                 if loopEnds(ref c, by: in end, for: in live[k]) {
                     live.remove(at: k)
                     break
