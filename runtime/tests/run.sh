@@ -891,6 +891,18 @@ ok
 "
 fi
 
+# stdin-waiters-threads.c (spec 027 T214, P7): stdin readers queued on workers 0, 1, 2 and 0 get the lines in the order
+# they queued, each woken on its own worker; a waiter on worker 1 canceled by id leaves the queue; eight printers on
+# four workers write 1600 lines through a pipe on fd 1 and none is split.
+if [ $windows = 1 ]; then skip stdin-waiters-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check stdin-waiters-threads "fifo R0:[one] R1:[two] R2:[three] R0b:[four]
+cancel O:[five] W1:canceled W2:[six] W0:[seven]
+lines 1600 whole:1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
