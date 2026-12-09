@@ -684,9 +684,10 @@ int byn_rt_interrupt_depth(void);
 /* The groups listed for forwarding now (0 on Windows); for the runtime's tests. */
 int byn_rt_interrupt_groups(void);
 /* `Rt.Internal.runGroup`: `program` with `args`, as `Io.run` with no named argument, except that off Windows the child leads
-   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. The exit
-   code, or -1 when it did not start, the wait failed or a signal ended it. */
-int64_t byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs);
+   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. True with
+   `*code` (may be NULL) set to its exit code; false when it did not start, the wait failed, a signal ended it or its output
+   was not UTF-8 (`Io.run`'s `invalidUtf8`: the code is not kept). */
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code);
 
 /* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
    else -1. */
@@ -5429,14 +5430,14 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
                            alloc);
 }
 
-int64_t byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs) {
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code) {
     byn_process out = {0, {NULL, 0}, {NULL, 0}};
     uint32_t r = byn_io_run_impl(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
-    if (r == 0 || r == BYN_IO_INVALID_UTF8 || r == BYN_IO_SIGNALED) {
-        byn_release(&byn_general, (void*)out.out.ptr);
-        byn_release(&byn_general, (void*)out.err.ptr);
-    }
-    return r == 0 ? (int64_t)out.exit_code : -1;
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r != 0) return false;
+    if (code) *code = out.exit_code;
+    return true;
 }
 
 static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
