@@ -692,7 +692,9 @@ void byn_assert_diff_free(byn_str diff);
 /* A failed `assert a == b` whose sides qualify (R11, decided at compile time by type): panics with `message` (the
    power-assert text) and, when either side's one-line view (`left_view`, `right_view`: the string itself, or a struct's
    debug view) has more than one line or is over 80 columns, the diff of `left` and `right` (the sides one field per
-   line) under it. The message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
+   line) under it. A string side is passed as its own view (the same bytes): its `\` is escaped as byn_assert_diff
+   escapes it; a struct's view and lines are debug text, whose `\` is escaped already, so it is not escaped again. The
+   message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
 
@@ -5767,9 +5769,10 @@ static bool byn_diff_rtl(uint32_t r) {
     return byn_diff_in(r, rtl, sizeof rtl / sizeof *rtl) && byn_diff_width(r) != 0 && r != 0xFEFF;
 }
 
-/* R14: line `l` as printed: its `\n` dropped; `\` as `\\`, `\r` as `\r`, a tab as `\t`, another control character
- * as `\u{X}` (the escapes of a log line, byn_log), and each trailing space as `\u{20}`. */
-static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l) {
+/* R14: line `l` as printed: its `\n` dropped; `\` as `\\` (with `backslash`: a string side; a struct's lines come
+ * from the debug view, which has escaped it already), `\r` as `\r`, a tab as `\t`, another control character as
+ * `\u{X}` (the escapes of a log line, byn_log), and each trailing space as `\u{20}`. */
+static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l, bool backslash) {
     int64_t len = l->len;
     if (len > 0 && l->ptr[len - 1] == '\n') len--;
     int64_t trail = len;
@@ -5777,7 +5780,7 @@ static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l) {
     for (int64_t i = 0; i < len; i++) {
         uint8_t b = l->ptr[i];
         if (i >= trail) byn_diff_puts(w, "\\u{20}");
-        else if (b == '\\') byn_diff_puts(w, "\\\\");
+        else if (b == '\\' && backslash) byn_diff_puts(w, "\\\\");
         else if (b == '\r') byn_diff_puts(w, "\\r");
         else if (b == '\t') byn_diff_puts(w, "\\t");
         else if (b == '\n') byn_diff_puts(w, "\\n");
@@ -5828,10 +5831,10 @@ static void byn_diff_row_push(byn_diff_rows* rows, char kind, int64_t at) {
 
 /* R15: the first differing display column of the printed lines `a` and `b`, and whether either holds right-to-left
  * text. */
-static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, bool* rtl) {
+static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, bool backslash, bool* rtl) {
     byn_diff_text wa = {NULL, 0, 0}, wb = {NULL, 0, 0};
-    byn_diff_escaped(&wa, a);
-    byn_diff_escaped(&wb, b);
+    byn_diff_escaped(&wa, a, backslash);
+    byn_diff_escaped(&wb, b, backslash);
     int64_t same = 0;
     while (same < wa.len && same < wb.len && wa.buf[same] == wb.buf[same]) same++;
     *rtl = false;
@@ -5850,7 +5853,8 @@ static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, b
     return cols;
 }
 
-byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label) {
+/* byn_assert_diff, with `backslash` false for sides printed by the debug view (a struct one field per line). */
+static byn_str byn_diff_run(byn_str left, byn_str right, byn_str left_label, byn_str right_label, bool backslash) {
     bool lcut, rcut;
     int64_t lh, lt, rh, rt;
     byn_diff_lines a = byn_diff_side(left, &lcut, &lh, &lt);
@@ -5907,7 +5911,7 @@ byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str
      * line holds right-to-left text. */
     if (changed && !lcut && !rcut && a.n == 1 && b.n == 1) {
         bool rtl;
-        int64_t col = byn_diff_column(&a.at[0], &b.at[0], &rtl);
+        int64_t col = byn_diff_column(&a.at[0], &b.at[0], backslash, &rtl);
         byn_diff_row_push(&rows, rtl ? '#' : '^', col);
     }
 
@@ -5937,7 +5941,7 @@ byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str
             } else {
                 uint8_t mark[2] = {(uint8_t)row.kind, ' '};
                 byn_diff_put(&w, mark, 2);
-                byn_diff_escaped(&w, row.kind == '+' ? &b.at[row.at] : &a.at[row.at]);
+                byn_diff_escaped(&w, row.kind == '+' ? &b.at[row.at] : &a.at[row.at], backslash);
             }
         }
         if (rows.n > BYN_DIFF_SHOWN) {
@@ -5953,26 +5957,40 @@ byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str
     return (byn_str){w.buf, w.len};
 }
 
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label) {
+    return byn_diff_run(left, right, left_label, right_label, true);
+}
+
 void byn_assert_diff_free(byn_str diff) { free((void*)diff.ptr); }
 
 /* R11: a diff is printed when either side, as the power-assert tree would print it, has more than one line or is
- * wider than 80 columns (escaped as a diff line, R14). */
-static bool byn_diff_wanted(byn_str side) {
+ * wider than 80 columns, escaped as a diff line (R14, byn_diff_escaped). The columns are counted in place, up to the
+ * 81st, so the cost is bounded for a side of any length (R17). */
+static bool byn_diff_wanted(byn_str side, bool backslash) {
     for (int64_t i = 0; i + 1 < side.len; i++)
         if (side.ptr[i] == '\n') return true;
-    byn_diff_line l = {side.ptr, side.len, 0};
-    byn_diff_text t = {NULL, 0, 0};
-    byn_diff_escaped(&t, &l);
+    int64_t len = side.len;
+    if (len > 0 && side.ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && side.ptr[trail - 1] == ' ') trail--;
     int64_t cols = 0;
-    for (int64_t i = 0; i < t.len && cols <= 80;) cols += byn_diff_width(byn_diff_rune(t.buf, t.len, &i));
-    free(t.buf);
+    for (int64_t i = 0; i < len && cols <= 80;) {
+        uint8_t b = side.ptr[i];
+        if (i >= trail) cols += 6, i++;                                  /* \u{20} */
+        else if (b == '\\') cols += backslash ? 2 : 1, i++;
+        else if (b == '\r' || b == '\t') cols += 2, i++;
+        else if (b < 0x20 || b == 0x7F) cols += b < 0x10 ? 5 : 6, i++; /* \u{X}, \u{XX} */
+        else cols += byn_diff_width(byn_diff_rune(side.ptr, len, &i));
+    }
     return cols > 80;
 }
 
 void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                          byn_str left_label, byn_str right_label, const char* file, int line) {
-    if (!byn_diff_wanted(left_view) && !byn_diff_wanted(right_view)) byn_panic_str(message, file, line);
-    byn_str d = byn_assert_diff(left, right, left_label, right_label);
+    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
+    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
+    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) byn_panic_str(message, file, line);
+    byn_str d = byn_diff_run(left, right, left_label, right_label, backslash);
     if (d.len == 0) {
         byn_assert_diff_free(d);
         byn_panic_str(message, file, line);
