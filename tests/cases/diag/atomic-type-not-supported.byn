@@ -1,0 +1,16 @@
+// Spec 027 P16 (T287): `Atomic<T>` holds `bool` or an integer type; any other `T`, written or inferred from
+// `Atomic(value)`, is BYN6022. `bool` and every integer type are accepted.
+struct Point {
+    i64 x
+    i64 y
+}
+
+void written(Atomic<string> name, by Atomic<Point> point) {
+}
+
+void inferred() {
+    let ratio = Atomic(0.5)
+    let flag = Atomic(true)
+    let count = Atomic(0)
+    let small: Atomic<u8> = Atomic(1)
+}
