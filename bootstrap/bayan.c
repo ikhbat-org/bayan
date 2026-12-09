@@ -122841,7 +122841,7 @@ void byn_semantics__t17ReportMismatch(bynt_semantics__Binder* p_b, bynt_semantic
 #line 724 "semantics/express.byn"
             t11 = bynh_try_get_map_i64_str((*p_b).narrowingHelp, p_value);
 #line 724 "semantics/express.byn"
-            t12 = (t11.has ? t11.value : BYN_STR("unwrap it with `\077\077`, `is { } v`, or `\077\077 return`; the value may be absent", 72));
+            t12 = (t11.has ? t11.value : BYN_STR("unwrap it with `\077\077`, `if let v = \342\200\246`, or `\077\077 return`; the value may be absent", 78));
 #line 724 "semantics/express.byn"
             l1_help = t12;
         } else {
@@ -127780,9 +127780,9 @@ int64_t byn_semantics__t21BindValueMember(bynt_semantics__Binder* p_b, bynt_sema
                                         byn_writer* w = &t49;
                                         w->file = byn_file_45;
                                         w->line = 1284;
-                                        byn_w_str(w, BYN_STR("check it first: `if (", 21));
+                                        byn_w_str(w, BYN_STR("check it first: `if let value = ", 32));
                                         byn_w_str(w, l48_targetText);
-                                        byn_w_str(w, BYN_STR(" is { } value) { \342\200\246 value.", 27));
+                                        byn_w_str(w, BYN_STR(" { \342\200\246 value.", 13));
                                         byn_w_str(w, l0_name);
                                         byn_w_str(w, BYN_STR(" \342\200\246 }`", 7));
                                     }
@@ -235517,7 +235517,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 678 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2211", 7))) {
 #line 679 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2211: member of an optional value\012\012**Why.** An optional value must be checked before its members are used, so a null is handled where it can occur.\012\012**Example.**\012\012```\012struct Point {\012    i64 x\012}\012let p: Point\077 = null\012let x = p.x\012```\012\012**Fix.** Check it first: `if (p is { } point) { \342\200\246 point.x \342\200\246 }`, or supply a default: `(p \077\077 origin).x`.\012", 345)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2211: member of an optional value\012\012**Why.** An optional value must be checked before its members are used, so a null is handled where it can occur.\012\012**Example.**\012\012```\012struct Point {\012    i64 x\012}\012let p: Point\077 = null\012let x = p.x\012```\012\012**Fix.** Check it first: `if let point = p { \342\200\246 point.x \342\200\246 }`, or supply a default: `(p \077\077 origin).x`.\012", 342)});
 #line 678 "driver/diagdocs.byn"
         goto switch_end_1;
     }
