@@ -682,9 +682,10 @@ int byn_rt_interrupt_depth(void);
 /* The groups listed for forwarding now (0 on Windows); for the runtime's tests. */
 int byn_rt_interrupt_groups(void);
 /* `Rt.Internal.runGroup`: `program` with `args`, as `Io.run` with no named argument, except that off Windows the child leads
-   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. The exit
-   code, or -1 when it did not start, the wait failed or a signal ended it. */
-int64_t byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs);
+   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. True with
+   `*code` (may be NULL) set to its exit code; false when it did not start, the wait failed, a signal ended it or its output
+   was not UTF-8 (`Io.run`'s `invalidUtf8`: the code is not kept). */
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code);
 
 /* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
    else -1. */

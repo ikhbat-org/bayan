@@ -4727,14 +4727,14 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
                            alloc);
 }
 
-int64_t byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs) {
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code) {
     byn_process out = {0, {NULL, 0}, {NULL, 0}};
     uint32_t r = byn_io_run_impl(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
-    if (r == 0 || r == BYN_IO_INVALID_UTF8 || r == BYN_IO_SIGNALED) {
-        byn_release(&byn_general, (void*)out.out.ptr);
-        byn_release(&byn_general, (void*)out.err.ptr);
-    }
-    return r == 0 ? (int64_t)out.exit_code : -1;
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r != 0) return false;
+    if (code) *code = out.exit_code;
+    return true;
 }
 
 static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
