@@ -52,22 +52,25 @@ Sources: spec 027 (`docs/specs/027-concurrency/027-spec.md` R15–R18c, D8) and 
 ## Sections
 
 - SPEC Header: `Revisions applied: 0001–0029`.
+- SPEC §1: the `Async` row names one worker in phase 1 and one per core in phase 2.
 - SPEC §4.2: the module-level `var` rule (decision 13).
 - SPEC §5.2: `share()` names `Arc<T>` beside `Sender<T>` and `CancelSource` (decision 11, D8).
 - SPEC §9.4: rule 8's fiber bullet cites BYN6017 for channel items, and a guard borrows its mutex (decisions 6, 8).
 - SPEC §13: the opening paragraph's phase note lists only phase 3 as later.
 - SPEC §13.1: `Io.Evented(workers:, compute:, blocking:)`, `.perCore`, the manifest, workers and placement, the stop at the end of `provide io:` (decisions 1, 2); BYN6013 gone.
 - SPEC §13.2: the `workers:` option row (decision 5).
+- SPEC §13.5: the suspend points include `AsyncMutex.lock`.
 - SPEC §13.6: the item rule is `ISendable` (BYN6017) (decision 6).
 - SPEC §13.9 (new) *Sending and sharing*: decisions 3–7.
 - SPEC §13.10 (new) *Locks and shared state*: decisions 8–15.
 - SPEC §14: the `suspend` row names `AsyncMutex.lock`.
 - SPEC §15.1: a channel of stdin chunks is BYN6017.
-- SPEC Appendix A: three rows (a fiber never moves; sendability is derived; no `Mutex.with`).
+- SPEC §23: a script's default `Io` is one I/O worker, as for `bayan run` (no longer "as for every entry point").
+- SPEC Appendix A: one row with three settlements (a fiber never moves; sendability is derived; no `Mutex.with`).
 - `docs/bayan-concurrency.md` §2, §5, §6: point to §13; one `poll`/IOCP loop per worker; guard examples use `.value`.
 - `docs/bayan-library-tiers.md`: the marker-interface row and the `std.fiber` row.
 - `docs/memory-leaks.md`: rows for worker inboxes, per-worker stack caches, the compute pool, the child slot table, the kept symbol arrays and the watchdog thread.
-- `docs/bayan-feature-history.md`: rows under §4, §5, §9, §13, §14, §15 and the Appendix A note.
+- `docs/bayan-feature-history.md`: rows under §4 and §13 (the §13 row names the companion sections).
 
 ## Codes
 
