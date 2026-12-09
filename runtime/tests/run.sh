@@ -903,6 +903,16 @@ ok
 "
 fi
 
+# symbol-intern-threads.c (spec 027 T215, P8): eight threads intern 5000 overlapping texts in their own orders while
+# reading texts back as the table grows: one id per text on every thread, distinct ids, each text reads back, literals
+# from byn_sym_init keep their ids. Plain threads, so the ThreadSanitizer run (T260) sees every access.
+if [ $windows = 1 ]; then skip symbol-intern-threads.c "POSIX only (the driver uses pthreads)"
+else
+    check symbol-intern-threads "threads:8 texts:5000 equal:1 distinct:1 text-ok:1 reads-ok:1 literals-kept:1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
