@@ -265,12 +265,16 @@ check rt-internal "ok
 check uptime-clock "ok
 "
 
-# assert-diff.c: byn_assert_diff (spec 029 T15a–T15c), under AddressSanitizer (leaks included) where the compiler links it;
+# assert-diff.c: byn_assert_diff (spec 029 T15a–T15c), under AddressSanitizer (leaks included on Linux) where the compiler links it;
 # elsewhere plainly, with a skip line for the sanitizer. Then the R17 bound without ASan: the 1 MiB pair grows the peak RSS
-# by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s.
+# by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s; the width test of R11 on two 32 MiB sides keeps the same
+# bound; a struct's debug lines keep their `\\` as written (`fields`).
 if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -I "$rt" \
         "$here/assert-diff.c" "$rt/bayan-rt.c" -o "$work/assert-diff-asan.exe" $lib >"$work/assert-diff-asan.build" 2>&1; then
-    out=$(ASAN_OPTIONS=detect_leaks=1 "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
+    # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
+    # without the leak check.
+    leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
+    out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
     [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
 else
     skip "assert-diff.c (asan)" "no AddressSanitizer"
@@ -281,6 +285,12 @@ if build assert-diff; then
     read -r _ kib _ ms <<<"$("$work/assert-diff.exe" rss | tr -d '\r')"
     if [ -n "$kib" ] && [ "$kib" -lt 65536 ] && [ "$ms" -lt 2000 ]; then ok "assert-diff.c rss"
     else bad "assert-diff.c rss" "rss ${kib:-?} KiB, ${ms:-?} ms"; fi
+    # R11's width test on two 32 MiB one-line sides stays under the same 64 MiB bound (Windows prints 0).
+    read -r _ kib <<<"$("$work/assert-diff.exe" wide | tr -d '\r')"
+    if [ -n "$kib" ] && [ "$kib" -lt 65536 ]; then ok "assert-diff.c wide"
+    else bad "assert-diff.c wide" "rss ${kib:-?} KiB"; fi
+    out=$("$work/assert-diff.exe" fields 2>&1 | tr -d '\r')
+    [ "$out" = ok ] && ok "assert-diff.c fields" || bad "assert-diff.c fields" "$out"
 else bad assert-diff.c "build failed: $(cat "$work/assert-diff.build")"; fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
