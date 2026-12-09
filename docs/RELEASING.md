@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.0-dev (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
