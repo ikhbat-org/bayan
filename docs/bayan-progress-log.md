@@ -857,3 +857,6 @@ One entry per working session, added at the end of the session. Entries are kept
 - feat/027-effects: wave 3 and the shield work merged (ff 929b2cfb45, bootstrap regen f3b27957ab, 2 LOWs in todo). T79 (shield grace-expiry case) still open. L058 fails there: the Io.Simulated clock wrapper breaks the per-OS `byn_uptime_now` rule; Neon picks amending the statement (a), owner's call (`docs/handoffs/2026-12-07-owner-decisions.md`).
 - dev → feat/027-effects sync (clears L025/L046/L047 drift): trial merge on `chore/027-dev-sync` hit 15 conflicts; resolutions in `tmp/027/dev-sync-criteria.md` (027's spawn-block BYN1085 renumbered to BYN1086, dev owns BYN1085). Writer not started: the Mac sat at <1% idle CPU (other workloads), under the writer gate.
 - Cleanup: `scripts/cleanup/unattended-2026-12-07.sh` (not run).
+
+## 2026-12-10 (cloud: review of 020 T13b)
+- Reviewed 4df7f1581c..8dc6494515 (and the 849021b40 shell side it ticks). 2 MEDIUM fixed: `quick` groups made the scripts part, which then runs docs, cacheable (a818a4d16); test.test.sh now fails when a docs-group file is also in unix or slow (63901a1e4). 4 LOWs to work/todo.md. Result: docs/handoffs/2026-12-10-ccc-review-020-t13b-result.md.
