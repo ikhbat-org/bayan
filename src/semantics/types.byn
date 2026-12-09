@@ -540,7 +540,8 @@ public Type internUntrusted(ref Ctx c, by Type inner) uses alloc {
     return makeType(.untrusted, at: id)
 }
 
-/// The `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>` of `item` (spec 027).
+/// The `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>` or phase 2 lock, `Arc` or `Atomic` handle of `item`
+/// (spec 027).
 public Type internHandle(ref Ctx c, by HandleKind kind, for Type item) uses alloc {
     let key = $"{kind.ordinal},{item}"
     let found = c.handleIntern.tryGet(at: key)
@@ -551,6 +552,35 @@ public Type internHandle(ref Ctx c, by HandleKind kind, for Type item) uses allo
     return makeType(.handle, at: id)
 }
 
+/// Spec 027 phase 2: the handle kind a built-in lock, `Arc` or `Atomic` type name names, or null.
+HandleKind? t241SyncKind(string name) {
+    switch name {
+        case "Mutex": return .mutex
+        case "MutexGuard": return .mutexGuard
+        case "AsyncMutex": return .asyncMutex
+        case "AsyncMutexGuard": return .asyncMutexGuard
+        case "Arc": return .arc
+        case "Atomic": return .atomic
+    }
+    return null
+}
+
+/// Spec 027 P16 (T287): whether `Atomic<item>` can be built: `item` is `bool` or an integer type.
+bool t287AtomicItem(Type item) => isError(item) || isBool(item) || isInteger(item)
+
+/// Spec 027 P16 (T287): `AtomicTypeNotSupported` at `span`, where `Atomic<item>`'s argument is written or inferred.
+void t287ReportAtomicItem(ref Ctx c, from FileId file, at TextSpan span, for Type item) {
+    report(
+        ref c,
+        for: .atomicTypeNotSupported,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: item), "", "", "", ""),
+        label: "not `bool` or an integer",
+        help: "keep other values in a `Mutex<T>`",
+    )
+}
+
 /// The type name of a handle kind.
 public string handleName(HandleKind k) {
     switch k {
@@ -558,6 +588,12 @@ public string handleName(HandleKind k) {
         case .channel: return "Channel"
         case .sender: return "Sender"
         case .receiver: return "Receiver"
+        case .mutex: return "Mutex"
+        case .mutexGuard: return "MutexGuard"
+        case .asyncMutex: return "AsyncMutex"
+        case .asyncMutexGuard: return "AsyncMutexGuard"
+        case .arc: return "Arc"
+        case .atomic: return "Atomic"
     }
 }
 

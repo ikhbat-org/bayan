@@ -999,6 +999,10 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["suspend", "alloc"] if f == .senderSend
     return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
+    // Spec 027 phase 2 (P14, T279): `AsyncMutex.lock` parks when the mutex is held; P13: the constructors move the
+    // value into the general heap.
+    return ["suspend"] if f == .asyncMutexLock
+    return ["alloc"] if f is .mutexNew or .asyncMutexNew or .arcNew
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow

@@ -745,7 +745,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   covers: R15, R12c — done when: the `aborting` flag (P7); `run/panic-two-workers` (T223) exercises it — after: T213
 
 ### `Io.Evented(workers:)` and the manifest (plan P1, P9)
-- [ ] T218 `Io.Evented` arguments — files: `src/semantics/builtins.byn` (line 726), `src/semantics/types.byn` —
+- [x] T218 `Io.Evented` arguments — files: `src/semantics/builtins.byn` (line 726), `src/semantics/types.byn` —
   covers: R15 — done when: `WorkerCount.perCore` and `Io.Evented(workers:, compute:, blocking:)` bind, each argument optional and checked as
   an `i64` or a `WorkerCount` (not two overload signatures; defaulting to the manifest / `.perCore`, 64); T279's test
   blocks cover each form — after: T200
@@ -780,22 +780,22 @@ by the revisions; tasks run in the order they appear, not in number order.
   clean exit while `worker-placement.c` and `worker-stop.c` prove start and join — after: T266
 
 ### Built-in types (plan P12, P14, P16)
-- [ ] T241 Lock types — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18 — done when:
+- [x] T241 Lock types — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18 — done when:
   `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`, `AsyncMutexGuard<T>` bind with `Mutex(move value)` /
   `AsyncMutex(move value)`, `lock()`, `unlock(move this)` (`g.unlock()`), and guard `.value` (`ref T` for the guard's
   lifetime); T279's test block proves it — after: T200
-- [ ] T249 `Arc<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done when:
+- [x] T249 `Arc<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done when:
   `Arc(move value)`, `share()`, `unique`, and read-only `.value` returning a read-only borrow of `T` bind; T279's test
   block proves it — after: T200
-- [ ] T250 `Atomic<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done
+- [x] T250 `Atomic<T>` type — files: `src/semantics/builtins.byn`, `src/semantics/types.byn` — covers: R18b — done
   when: `Atomic<T>` binds as a `unique` handle kind with `load()`, `store(_)`, `add(_)`, `exchange(_)`, and
   `compareExchange(expect:, to:)`, names checked against BYN50xx/BYN51xx; T279's test block proves it — after: T200
-- [ ] T287 `AtomicTypeNotSupported` — files: `src/semantics/types.byn` (where `Atomic<T>`'s argument is bound),
+- [x] T287 `AtomicTypeNotSupported` — files: `src/semantics/types.byn` (where `Atomic<T>`'s argument is bound),
   `src/semantics/codes.byn` — covers: R18b, R14 — done when: a `T` other than `bool` or an integer type is
   `AtomicTypeNotSupported`; T288 proves it — after: T250, T201 — lands with: T288
-- [ ] T288 `AtomicTypeNotSupported` case — files: `tests/cases/diag/atomic-type-not-supported.{byn,diag}` (new), the
+- [x] T288 `AtomicTypeNotSupported` case — files: `tests/cases/diag/atomic-type-not-supported.{byn,diag}` (new), the
   `AtomicTypeNotSupported` page (new) — covers: R18b, R14 — done when: recorded — after: T287 — lands with: T287
-- [ ] T279 `AsyncMutex.lock` suspends; built-in test blocks — files: `src/semantics/effects.byn`,
+- [x] T279 `AsyncMutex.lock` suspends; built-in test blocks — files: `src/semantics/effects.byn`,
   `src/semantics/builtins-027.test.byn` — covers: R18, R18b, R15 — done when: `AsyncMutex.lock` has `suspend`; a block
   "builtins 027 phase 2" binds every type of T241, T249 and T250 and refuses a wrong argument to each; a second block binds each
   `Io.Evented` form of T218 (`workers:`, `compute:`, `blocking:` as an `i64` and as a `WorkerCount`) and refuses

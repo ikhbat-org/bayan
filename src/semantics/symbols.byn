@@ -150,6 +150,21 @@ public enum BuiltinFunction {
     childRead
     rtInternalProcessId
     testTempDir
+    // Spec 027 phase 2 (P12, P14, P16): bound for the checker; the runtime and lowering come with T245, T275, T276.
+    mutexNew
+    asyncMutexNew
+    arcNew
+    atomicNew
+    mutexLock
+    mutexGuardUnlock
+    asyncMutexLock
+    asyncMutexGuardUnlock
+    arcShare
+    atomicLoad
+    atomicStore
+    atomicAdd
+    atomicExchange
+    atomicCompareExchange
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

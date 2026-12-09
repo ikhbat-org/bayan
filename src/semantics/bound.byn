@@ -208,6 +208,10 @@ public enum BuiltinMember {
     cancelSourceIsCanceled
     childChunkFrom
     childChunkBytes
+    // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value`, a `ref` to its `T`; P16: an `Arc<T>`'s read-only
+    // `value`.
+    guardValue
+    arcValue
 }
 
 /// C# `ConversionKind`, in C# order.

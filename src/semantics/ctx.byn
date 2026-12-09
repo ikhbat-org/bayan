@@ -269,9 +269,17 @@ public enum HandleKind {
     channel
     sender
     receiver
+    // Spec 027 phase 2 (P12, P14, P16).
+    mutex
+    mutexGuard
+    asyncMutex
+    asyncMutexGuard
+    arc
+    atomic
 }
 
-/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>`.
+/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`, `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`,
+/// `AsyncMutexGuard<T>`, `Arc<T>` or `Atomic<T>`.
 public struct HandleData {
     public HandleKind kind
     public Type       item

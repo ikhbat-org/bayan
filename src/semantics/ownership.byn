@@ -844,6 +844,9 @@ bool t24IsPlace(ref Ctx c, for BExpr e) {
                     return false
                 case .ownedValue or .resultValue or .mapIndex or .mapIndexSet or .mapSlot or .mapTryGet or .listTryGet:
                     return true
+                // Spec 027 phase 2: a guard's and an `Arc`'s `value` is the content they reach.
+                case .guardValue or .arcValue:
+                    return true
                 default:
                     return false
             }

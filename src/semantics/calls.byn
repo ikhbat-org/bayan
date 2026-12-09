@@ -184,6 +184,8 @@ BExpr bindCall(
                 )
             case .trust:
                 return bindTrust(ref b, through: ref c, for: in call)
+            case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
+                return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
             default:
                 break
         }

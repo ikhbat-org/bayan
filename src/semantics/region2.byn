@@ -630,7 +630,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             let m = c.bBuiltinCalls[i].member
             let receiver = c.bBuiltinCalls[i].receiver
             // An `Owned` value lives in the box its holder owns, which replacing the holder frees.
-            if m is .mapIndex or .mapSlot or .ownedValue {
+            if m is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
                 return false if !argPath(ref c, for: receiver, to: ref path)
                 path.append(argPathElement)
                 return true
@@ -1765,7 +1765,7 @@ void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId
                 t41Roots(ref r, through: ref c, for: c.bIndexes[i].target, to: ref roots)
             }
         case .builtinCall:
-            if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue {
+            if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
                 t41Roots(ref r, through: ref c, for: c.bBuiltinCalls[i].receiver, to: ref roots)
             }
         default: {}
