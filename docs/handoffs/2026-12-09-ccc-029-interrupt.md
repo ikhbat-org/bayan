@@ -1,5 +1,5 @@
 # Handoff to a cloud session (ccc): spec 029, interrupt forwarding (T5, T6, T9)
-Status: open
+Status: open (T5, T6, T9 built; macOS and wp1 runs owed)
 Release: unscheduled (merges into `dev` after 0.5.0 ships)
 Sources: docs/specs/029-parallel-tests-assert-diff/029-tasks.md (T5, T6, T9), 029-spec.md (R6), 029-plan.md
 (*Changes by area*: **Interrupt forwarding (R6)**, **Worker `sh` in its own group (R6)**, **Windows (R3, R6)**;
@@ -48,9 +48,51 @@ Read each task line in 029-tasks.md whole; it is the acceptance.
 
 ## Status
 
-Status line (edit in place, newest state only): not started.
+Status line (edit in place, newest state only): T5, T6 and T9 done on Linux (this VM); macOS runs and the wp1 Windows run owed.
 
 For each task: the commit(s), the tests run and their counts, measured times, and what is owed on macOS or Windows.
+
+Branch: `claude/autocontext-250k-zjmk0d` (the session's assigned branch, cut from this handoff's commit 54590e0d3, in place of
+`feat/029-interrupt-ccc`). VM: Linux 6.18, 4 CPUs, cc (gcc 13.3), zig 0.17.0 from the `ziglang` pip package (for L066 and the Windows
+cross-compile only; `PATH` kept without it otherwise). Timing note: this VM's PID 1 (`process_api`) reaps orphans about 1.2 s late, so
+an orphaned member keeps its group non-empty to `kill(-g, 0)` (a zombie) until then; the times below are upper bounds for a host whose
+init reaps at once.
+
+- **T5** — 0c92a857c (runtime: list, handler, depth, PDEATHSIG, `runGroup` path), d8e591092 (runtime.byn), 5f5785876 (result-cache
+  `env` row and `interruptDepthDelivered`).
+  - `bash runtime/tests/run.sh`: 20 ok, 0 failed, 15 skipped (Windows-only and no-Linux-export rows), with `interrupt.c` (14 checks)
+    and `interrupt.c unreaped` (a fault build whose timeout SIGKILL fails). Measured: each forwarded signal to a sleeping timed child
+    10–11 ms; a child ignoring the signal killed after the grace in 1516 ms (depth 0, limit 2 s); a second signal 300 ms into the grace
+    ends the parent at 317 ms; ECHILD (SIGCHLD ignored) 11 ms. Break tests: ECHILD clause, PDEATHSIG, `runGroup`'s SIGTERM, the
+    second-signal check, the inherited-ignore check and the child mask restore each removed fails its check.
+  - `run/` cases with the new runtime: 454 passed, 3 pending (all of `run/`), the 35 `io-`/`env-` ones among them (Linux: fork path).
+  - `tools/selfhost/result-cache.byn`: 137 passed, 2 failed of 139; the two are "unreadable" tests that cannot fail as root (uid 0
+    here), unrelated. The depth table test and L066 pass (L066 needs zig on `PATH`).
+  - Owed on macOS: `bash runtime/tests/run.sh` (interrupt.c builds there; the PDEATHSIG line is Linux only; macOS timed children take
+    the spawn path with `POSIX_SPAWN_SETSIGMASK`) and the `run/io-run-*` cases (spawn path).
+- **T6** — e7e405497 (runtime: `byn_rt_run_group` gives the code through an out parameter), ab0f5d4b2 (runtime.byn), d0f745b89
+  (`interrupt-windows.c`), b570825f8 (builtin, lowering, golden `--package` for subdirectory run cases), 2716a0aa8
+  (`run/rt-internal-run-group`, recorded with the built compiler), 03045be37 (`chore(bootstrap): regenerate bayan.c`; bootstrap-check
+  OK).
+  - `interrupt.c` "runGroup child gets SIGTERM": own group, listed, SIGTERM (not SIGINT) when the parent gets SIGINT.
+  - `src/semantics` blocks 448 passed; `src/emitter` blocks 560 passed; `run/rt-internal-run-group` and `diag/rt-internal-*` pass;
+    driver "run case" blocks 4 passed.
+  - Owed on wp1: `runtime/tests/interrupt-windows.c` (cross-compiled here with zig for x86_64-windows-gnu; not run).
+- **T9** — 68fe26c78 (drivers), 5138df79a and 142f8331c (`src/driver/test-interrupt.test.byn`, 7 blocks, all `@serial`).
+  - The R6 runs, each started through `env -u BAYAN_INTERRUPT_DEPTH` with SIGINT at its default, SIGINT to the driver alone, every
+    descendant and recorded pid gone (ms from SIGINT, harness runs): pool `--jobs 4` with a timed child ignoring SIGTERM 1762;
+    `@serial` worker with a timed child ignoring SIGTERM 1635; `--jobs 1` 1230–1629; golden `--jobs 4` 1769; `bayan mutate --jobs 2`
+    1663; nested (outer pool → outer test child → inner `bayan test` → inner test child → a timed child ignoring SIGTERM and SIGINT)
+    1714, everything below the driver gone by about 830 ms. Driver exit 130 each time, and the caller (the harness, in the
+    driver's process group) runs on. All 7 blocks pass; against the pre-029 driver the five SIGINT blocks fail with every process
+    left.
+  - `stty tostop` under `script`: the progress line draws and the run ends (3.05 s for three 3 s blocks). Watcher killed mid-run:
+    exit 3, `test: the progress watcher stopped early` on each block, no live process.
+  - Driver blocks: `pool:`, `serial:`, `mutate`, `tempDir`, `golden` filters 75 passed, 1 failed: L023 (`bayan-check --many` over every
+    golden) times out at 60 s, as it does on the baseline compiler on this 4-CPU VM.
+  - Owed on macOS: `bayan test --package src src/driver --only 'interrupt:'` (BSD `script` form is in the test).
+  - `bootstrap/` was regenerated after T6 only, as the handoff says; T9's driver change is not in it yet (the main session regenerates at
+    merge).
 
 ## Questions
 
@@ -65,8 +107,8 @@ alternatives. Number them I029-1, I029-2, ….
 - **I029-2 (T5) The list's size and a full list.** 8 entries (0.x runs one child at a time, plus a `runGroup` child). A full
   list refuses the start with `EAGAIN`, which `Io.run` reports as `other`. Alternative: a larger array.
 - **I029-3 (T5) PR_SET_PDEATHSIG on `runGroup` children.** Only timed children get it, as the plan's *Linux parent death*
-  names them. A driver killed with SIGKILL on Linux therefore leaves its `runGroup` `sh` and the workers running (each worker's
-  timed test child dies with its worker only if the worker dies). Alternative: give `runGroup` children PDEATHSIG too.
+  names them. A driver killed with SIGKILL on Linux therefore leaves its `runGroup` `sh` and the workers running until they finish
+  their blocks (outside R6, as a macOS parent killed with SIGKILL is). Alternative: give `runGroup` children PDEATHSIG too.
 - **I029-4 (T5) `scripts/test.sh` normalization (decision 017 *Consequences*).** Not done: T5's files are the runtime, the 020
   tool and its lists file. The tool hashes min(its own depth + 1, 6), the string a child of the tool receives; the parts
   `scripts/test.sh` starts receive the inherited value as it is (the `env` row keeps it through `scrubbed`). Consequence: two
@@ -87,3 +129,9 @@ alternatives. Number them I029-1, I029-2, ….
   Windows now always builds an environment block (it passed NULL, inheriting, when `env:` was absent) with the variable set.
   `Io.runBatch` still passes NULL (the handoff's "no other Windows runtime change"): a batch file inherits the caller's value,
   not min(depth + 1, 6). Alternative: set it there too.
+- **I029-8 (T9) The watcher's start and the early-exit check.** The plan's script always runs the watcher; T8 runs it only for a terminal
+  (`BAYAN_TERMINAL`), and the driver has no isatty, so a `BAYAN_TERMINAL` run with no controlling terminal could not open `/dev/tty`,
+  started no watcher, and with the T9 line `[ -e finished ] || kill -TERM 0` would have failed every block. The script now starts the
+  watcher only when `true 2>/dev/tty` succeeds (a regular utility, so a failed redirection does not end `sh`), and `testPoolRun`
+  reports `test: the progress watcher stopped early` only when `sh` did not end normally (`runGroup` null) and `finished` is missing.
+  Alternatives: the plan's always-on watcher (draws nothing off a terminal), or no probe (a run without a terminal fails).

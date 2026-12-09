@@ -73,7 +73,7 @@ land in separate commits.
 - [x] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
-- [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
+- [x] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
   `Rt.Internal.runGroup` in the test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s `t13Workers`;
   the watcher ignores SIGTTOU, runs until `finished`, and on an early exit the script runs
   `[ -e finished ] || kill -TERM 0` before `wait` and the run fails) — files: `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, `bootstrap/` —
@@ -83,6 +83,10 @@ land in separate commits.
   nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
   down ended too, decision 2026-12-03-017); the harness starts the driver through
   `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
+  Built (ccc): `testPoolRun`, `goldenWorkers`, `t13Workers` start `sh` through `Rt.Internal.runGroup`; the pool's watcher starts only when
+  `/dev/tty` opens, then `[ -e finished ] || kill -TERM 0` (`test: the progress watcher stopped early`). Tests:
+  `src/driver/test-interrupt.test.byn` (7 blocks: pool, `@serial` and `--jobs 1`, golden `--jobs 4`, `mutate` workers, nested, `stty
+  tostop`, watcher early exit). Linux VM 1.6–1.8 s per run; the macOS run is owed.
 - [x] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [x] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
