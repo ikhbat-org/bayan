@@ -1,0 +1,26 @@
+interface IClickHandler {
+    void handle(from string name) uses console
+}
+
+struct Greeter : IClickHandler {
+    string greeting
+
+    void handle(from string name) uses console => print($"{greeting}, {name}!")
+}
+
+struct Shouter : IClickHandler {
+    i64 times
+
+    void handle(from string name) uses console => print($"{name} x{times}")
+}
+
+void main() {
+    var g = Greeter { greeting: "Salam" }
+    var s = Shouter { times: 2 }
+    var xs = List<dyn ref IClickHandler>()
+    xs.append(g)
+    xs.append(s)
+    for h in xs {
+        h.handle(from: "Aisha")
+    }
+}

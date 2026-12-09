@@ -1,0 +1,6 @@
+type Handler = string -> void uses console
+
+const greet: Handler = s => print(s)
+
+void main() {
+}

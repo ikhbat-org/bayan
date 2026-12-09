@@ -1,0 +1,7 @@
+interface IClick {
+    void clicked(string by)
+}
+
+void main() {
+    let xs = List<Owned<IClick>>()
+}

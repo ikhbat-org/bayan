@@ -1,0 +1,9 @@
+struct App {
+    i64 clicks
+}
+
+void bump(ref App app, by (ref App -> void) h) => h(ref app)
+
+void main() {
+    var app = App { clicks: 0 }
+}

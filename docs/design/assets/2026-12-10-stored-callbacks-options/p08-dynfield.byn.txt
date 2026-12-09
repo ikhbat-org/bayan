@@ -1,0 +1,11 @@
+interface IClick {
+    void clicked(ref this, string by)
+}
+
+struct Button {
+    string label
+    dyn ref IClick handler
+}
+
+void main() {
+}

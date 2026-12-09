@@ -1,0 +1,34 @@
+union Pending {
+    hover(i64 line)
+    definition(string word)
+}
+
+struct Client {
+    Map<i64, Pending> pending
+    i64 nextId
+
+    i64 send(ref this, as Pending p) {
+        nextId += 1
+        pending[nextId] = p
+        return nextId
+    }
+
+    void reply(ref this, for i64 id, as string body) uses console {
+        switch pending[id] {
+            case .hover(let line):
+                print($"hover at {line}: {body}")
+            case .definition(let word):
+                print($"definition of {word}: {body}")
+        }
+        let gone = pending.remove(id)
+    }
+}
+
+void main() {
+    var c = Client { pending: Map<i64, Pending>(), nextId: 0 }
+    let a = c.send(as: Pending.hover(line: 3))
+    let b = c.send(as: Pending.definition(word: "Bilal"))
+    c.reply(for: b, as: "Salam, world!")
+    c.reply(for: a, as: "i64")
+    print($"{c.pending.length}")
+}

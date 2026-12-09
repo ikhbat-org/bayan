@@ -1,0 +1,9 @@
+type Handler = string -> void uses console
+
+struct Button {
+    string label
+    Handler clicked
+}
+
+void main() {
+}

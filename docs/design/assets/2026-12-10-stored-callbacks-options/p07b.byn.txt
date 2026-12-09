@@ -1,0 +1,26 @@
+interface IClickHandler {
+    void handle(ref this, from string name) uses console
+}
+
+struct Greeter : IClickHandler {
+    string greeting
+    i64 times
+
+    void handle(ref this, from string name) uses console {
+        times += 1
+        print($"{greeting}, {name}! ({times})")
+    }
+}
+
+struct Button<H> where H : IClickHandler {
+    string label
+    H handler
+
+    void press(ref this, from string name) uses console => handler.handle(from: name)
+}
+
+void main() {
+    var b = Button<Greeter> { label: "ok", handler: Greeter { greeting: "Salam", times: 0 } }
+    b.press(from: "Bilal")
+    b.press(from: "Aisha")
+}

@@ -1,0 +1,33 @@
+union Action {
+    greet(string name)
+    count(i64 step)
+}
+
+struct Node {
+    string label
+    Action clicked
+}
+
+struct Ui {
+    List<Node> nodes
+    i64 total
+}
+
+void run(ref Ui ui, at i64 index) {
+    switch ui.nodes[index].clicked {
+        case .greet(let name):
+            print($"Salam, {name}!")
+        case .count(let step):
+            ui.total += step
+            print($"total {ui.total}")
+    }
+}
+
+void main() {
+    var ui = Ui { nodes: [], total: 0 }
+    ui.nodes.append(Node { label: "hello", clicked: Action.greet(name: "Aisha") })
+    ui.nodes.append(Node { label: "plus", clicked: Action.count(step: 5) })
+    run(ref ui, at: 0)
+    run(ref ui, at: 1)
+    run(ref ui, at: 1)
+}

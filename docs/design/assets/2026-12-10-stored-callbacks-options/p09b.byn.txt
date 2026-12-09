@@ -1,0 +1,31 @@
+interface IClickHandler {
+    void handle(ref this, from string name) uses console
+}
+
+struct Greeter : IClickHandler {
+    string greeting
+
+    void handle(ref this, from string name) uses console => print($"{greeting}, {name}!")
+}
+
+struct Counter : IClickHandler {
+    i64 n
+
+    void handle(ref this, from string name) uses console {
+        n += 1
+        print($"{name} clicked {n}")
+    }
+}
+
+void main() {
+    var g = Greeter { greeting: "Salam" }
+    var c = Counter { n: 0 }
+    var xs = List<dyn ref IClickHandler>()
+    xs.append(g)
+    xs.append(c)
+    for h in xs {
+        h.handle(from: "Aisha")
+    }
+    xs[1].handle(from: "Bilal")
+    print($"{c.n}")
+}

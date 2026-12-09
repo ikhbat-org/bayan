@@ -1,0 +1,27 @@
+interface IClickHandler {
+    void handle(from string name) uses console
+}
+
+struct Greeter : IClickHandler {
+    string greeting
+
+    void handle(from string name) uses console => print($"{greeting}, {name}!")
+}
+
+struct Ui {
+    List<dyn ref IClickHandler> handlers
+}
+
+Ui make() {
+    let g = Greeter { greeting: "Salam" }
+    var ui = Ui { handlers: [] }
+    ui.handlers.append(g)
+    return ui
+}
+
+void main() {
+    let ui = make()
+    for h in ui.handlers {
+        h.handle(from: "Bilal")
+    }
+}

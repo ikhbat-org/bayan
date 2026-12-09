@@ -1,0 +1,6 @@
+extern c {
+    void qsort(u8* base, u64 n, u64 size, (u8*, u8*) -> i32 cmp)
+}
+
+void main() {
+}

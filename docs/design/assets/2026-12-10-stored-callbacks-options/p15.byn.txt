@@ -1,0 +1,16 @@
+interface IClickHandler {
+    void handle(ref this, from string name) uses console
+}
+
+struct Greeter : IClickHandler {
+    string greeting
+
+    void handle(ref this, from string name) uses console => print($"{greeting}, {name}!")
+}
+
+struct Ui {
+    List<dyn ref IClickHandler> handlers
+}
+
+void main() {
+}

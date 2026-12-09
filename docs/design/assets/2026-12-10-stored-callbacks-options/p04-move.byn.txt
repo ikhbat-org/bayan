@@ -1,0 +1,5 @@
+void main() {
+    let name = "Aisha"
+    let f: () -> void uses console = move () => print($"Salam, {name}!")
+    f()
+}

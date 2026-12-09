@@ -1,0 +1,7 @@
+struct Button {
+    string label
+    dyn (string -> void) clicked
+}
+
+void main() {
+}

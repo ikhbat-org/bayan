@@ -1,0 +1,6 @@
+type Handler = string -> void uses console
+
+void main() {
+    var handlers = List<Handler>()
+    let m = Map<string, Handler>()
+}

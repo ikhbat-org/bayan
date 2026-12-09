@@ -1,0 +1,4 @@
+void main() {
+    Panic.handler = p => print($"{p}", to: .stderr)
+    print("Salam, world!")
+}

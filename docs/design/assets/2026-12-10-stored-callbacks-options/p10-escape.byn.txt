@@ -1,0 +1,15 @@
+type Handler = i64 -> i64
+
+i64 apply(Handler h, to i64 x) => h(x)
+
+void main() {
+    let k = 10
+    var hs: Handler = x => x + k
+    var i: i64 = 0
+    while i < 2 {
+        let j = i
+        hs = x => x + j
+        i += 1
+    }
+    print($"{apply(hs, to: 1)}")
+}
