@@ -178,11 +178,13 @@ void byn_main__main(void) {
             byn_w_bool(w, t16);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, t13);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 15);
+            byn_str dlv = t13;
+            byn_str drv = t15;
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("name", 4), BYN_STR("c.name", 6), byn_file_0, 15);
         }
     }
 }
-#line 186 "main.c"
+#line 188 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
