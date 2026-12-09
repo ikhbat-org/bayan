@@ -1,0 +1,23 @@
+running 3 tests in 1 module
+
+  ✗ run_assert-diff-short.test: short strings
+      assert "Salam, world!" == "Salam, world?"
+                             │
+                             false
+      assert-diff-short.test.byn:8
+
+  ✗ run_assert-diff-short.test: a short struct
+      assert p == Point { x: 1, y: 3 }
+               │
+               false
+      assert-diff-short.test.byn:13
+
+  ✗ run_assert-diff-short.test: integers
+      assert n == 42
+             │ │
+             │ false
+             41
+      assert-diff-short.test.byn:18
+
+◆ 0 passed · ✗ 3 failed · 0 pending · Ts
+  rerun the failures: bayan test --only "short strings" --only "a short struct" --only "integers"
