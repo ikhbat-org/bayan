@@ -193,6 +193,10 @@ repofiles="$(cd "$root" && bash scripts/ci/script-tests.sh list only-repo)"
 printf '%s\n' "$docsfiles" > "$tmp/docs-files"
 twice="$(grep -Fx -f "$tmp/docs-files" <<<"$repofiles" || true)"
 [ -z "$twice" ] || fail "docs-group tests the repo part runs too: $twice"
+# and no docs-group file is in unix or slow, which the scripts part runs beside the docs part: `list` prints the three groups'
+# files, so a file in two of them is printed twice (review 020-t13b).
+twice="$(cd "$root" && bash scripts/ci/script-tests.sh list | sort | uniq -d)"
+[ -z "$twice" ] || fail "tests in two of the unix, slow and docs groups, so run by two parts: $twice"
 
 # units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
 # from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
