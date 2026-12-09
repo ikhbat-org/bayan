@@ -4,7 +4,7 @@
 
 *Syntax is a contract. Ten axioms for a language that says what it means, explained for developers who have never written Bayān or studied Arabic.*
 
-Version: 0.5.0-dev (matches `bayan --version`)
+Version: 0.5.0 (matches `bayan --version`)
 
 Edition 1 · November 2026 · written against the Bayān specification at commit 821afa40 (revisions 0001–0019) and compiler 0.2.0
 
