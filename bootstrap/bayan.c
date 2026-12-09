@@ -255849,7 +255849,7 @@ byn_str byn_main__distBuildInfo(byn_str p_name, byn_str p_release, byn_str p_mod
         w->file = byn_file_105;
         w->line = 430;
         byn_w_str(w, BYN_STR("  \042compiler\042: \042bayan ", 21));
-        byn_w_str(w, BYN_STR("0.4.4-dev", 9));
+        byn_w_str(w, BYN_STR("0.4.4", 5));
         byn_w_str(w, BYN_STR("\042,\012", 3));
     }
 #line 431 "driver/dist.byn"
@@ -256303,7 +256303,7 @@ int32_t byn_main__doctorCommand(bynt_main__DCtx p_d) {
         byn_writer* w = &t1;
         w->file = byn_file_106;
         w->line = 55;
-        byn_w_str(w, BYN_STR("0.4.4-dev", 9));
+        byn_w_str(w, BYN_STR("0.4.4", 5));
     }
 #line 55 "driver/doctor.byn"
     (void)bynh_add_list_main__T5Check(&l0_checks, ((bynt_main__T5Check){((byn_main_T5Level)0), BYN_STR("bayan", 5), byn_strbuf_str(t1), ((bynt_opt_str){0})}));
@@ -277022,7 +277022,7 @@ byn_str byn_main__goldenCliVersionLine(byn_str p_line) {
         w->file = byn_file_112;
         w->line = 934;
         byn_w_str(w, BYN_STR("bayan ", 6));
-        byn_w_str(w, BYN_STR("0.4.4-dev", 9));
+        byn_w_str(w, BYN_STR("0.4.4", 5));
     }
 #line 934 "driver/goldenexport.byn"
     if (byn_str_eq(p_line, byn_strbuf_str(t0))) {
@@ -291568,7 +291568,7 @@ byn_str byn_main__versionLine(void) {
         w->file = byn_file_115;
         w->line = 343;
         byn_w_str(w, BYN_STR("bayan ", 6));
-        byn_w_str(w, BYN_STR("0.4.4-dev", 9));
+        byn_w_str(w, BYN_STR("0.4.4", 5));
     }
 #line 343 "driver/main.byn"
     return byn_strbuf_str(t0);

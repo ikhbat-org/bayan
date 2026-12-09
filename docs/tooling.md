@@ -1,6 +1,6 @@
 # Tooling
 
-Version: 0.4.4-dev (matches `bayan --version`)
+Version: 0.4.4 (matches `bayan --version`)
 
 Tools that sit beside the compiler. Plan 021 (`docs/plans/2026-11-27-021-tooling.md`) is where they are planned.
 
