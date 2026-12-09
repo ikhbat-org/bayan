@@ -22,7 +22,9 @@ if [ -n "$trailer" ]; then
   named="$(git log -1 --format=%B "$trailer" | sed -nE 's/^Bootstrap-unchanged: ([0-9a-f]{7,40})$/\1/p' | head -n 1)"
   git merge-base --is-ancestor "$named" "$trailer" 2>/dev/null || trailer=""
 fi
-src="$(git rev-list -1 "$sha" --not "${boot:-$base}" $trailer -- "${spec[@]}")"
+# the base stays excluded even with a regeneration in range: a merge can bring in a regeneration the base does not descend
+# from, and the base's own ancestors were checked when it was published
+src="$(git rev-list -1 "$sha" --not "$base" $boot $trailer -- "${spec[@]}")"
 [ -n "$src" ] || exit 0
 echo "bootstrap-fresh: FAIL ${src:0:10} changes src/ or runtime/ and no later commit in ${base:0:10}..${sha:0:10} regenerates bootstrap/" >&2
 echo "  land the branch with scripts/selfhost/land.sh, or regenerate bootstrap/ as it does and commit the result" >&2
