@@ -56,3 +56,34 @@ For each task: the commit(s), the tests run and their counts, measured times, an
 
 Spec gaps and choices you had to make go here, each with the option you took (the most conservative one) and the
 alternatives. Number them I029-1, I029-2, ….
+
+- **I029-1 (T5) Depth "read once at startup".** The runtime has no hook every program runs at startup (`byn_args` runs only when
+  a program reads its arguments), so `byn_rt_interrupt_depth` reads `BAYAN_INTERRUPT_DEPTH` once at its first call: the first
+  spawn, which is also where the handler gets installed (it reads the value before installing). The runtime never sets the
+  variable, so the value is the one the process started with. Alternatives: read in `byn_args` (not every program calls it); a
+  constructor attribute (not C11).
+- **I029-2 (T5) The list's size and a full list.** 8 entries (0.x runs one child at a time, plus a `runGroup` child). A full
+  list refuses the start with `EAGAIN`, which `Io.run` reports as `other`. Alternative: a larger array.
+- **I029-3 (T5) PR_SET_PDEATHSIG on `runGroup` children.** Only timed children get it, as the plan's *Linux parent death*
+  names them. A driver killed with SIGKILL on Linux therefore leaves its `runGroup` `sh` and the workers running (each worker's
+  timed test child dies with its worker only if the worker dies). Alternative: give `runGroup` children PDEATHSIG too.
+- **I029-4 (T5) `scripts/test.sh` normalization (decision 017 *Consequences*).** Not done: T5's files are the runtime, the 020
+  tool and its lists file. The tool hashes min(its own depth + 1, 6), the string a child of the tool receives; the parts
+  `scripts/test.sh` starts receive the inherited value as it is (the `env` row keeps it through `scrubbed`). Consequence: two
+  inherited values that clamp alike (unset and `abc`) share a key while the parts see different strings. Owed: `test.sh`
+  exports the normalized decimal (0 when unset) before the key, and the tool, started by `bayan run` (one more Bayān level),
+  then hashes from that value; that needs a way to pass the delivered value to the tool (an argument), which 017 does not name.
+- **I029-5 (T6) `Rt.Internal.runGroup`'s signature.** `runGroup(program: string, args: Span<string>) -> i32?`: the exit code,
+  null when the child did not start, the wait failed, a signal ended it, or its output was not UTF-8 (`Io.run`'s
+  `invalidUtf8` drops the code). Streams are captured and dropped, as the three callers ignored them. The test driver's message
+  for null is `test: cannot start the worker pool, or it did not end normally` (it was `…: <IoError>`). Alternatives: mirror
+  `Io.run` (`ProcessResult`, throws `IoError`), which needs `Io.run`'s special cases in calls, regions and ownership; inherit
+  the streams.
+- **I029-6 (T6) A `run/` case that calls `Rt.Internal.*`.** Golden run cases were never built as package `bayan`, so none could
+  call the builtin (BYN2833). `goldenBuildArgs` now passes `--package <dir>` for a subdirectory case (`<name>/main.byn`) with a
+  `package.byn` beside it, as `goldenDiag` reads a diag case's `package.byn`; `run/rt-internal-run-group/package.byn` copies
+  `src/package.byn`. Alternatives: test `runGroup` only through `src/driver` test blocks; a `cli` case.
+- **I029-7 (T6) Windows.** 017 item 5 has every child see the depth on Windows too, which T6's wp1 test checks, so `Io.run` on
+  Windows now always builds an environment block (it passed NULL, inheriting, when `env:` was absent) with the variable set.
+  `Io.runBatch` still passes NULL (the handoff's "no other Windows runtime change"): a batch file inherits the caller's value,
+  not min(depth + 1, 6). Alternative: set it there too.
