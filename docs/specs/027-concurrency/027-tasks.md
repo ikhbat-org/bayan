@@ -723,25 +723,25 @@ by the revisions; tasks run in the order they appear, not in number order.
   not join; `worker-stop.c` checks all three — after: T208
 - [x] T209 Placement — files: `runtime/bayan-rt.c`, `runtime/tests/worker-placement.c` (new, named here) — covers: R15
   — done when: least-loaded by resident count, ties to the lowest id (P2) — after: T208
-- [ ] T211 Cancel cells across workers — files: `runtime/bayan-rt.c` (`byn_cancel_cell_cancel`, line 7427),
+- [x] T211 Cancel cells across workers — files: `runtime/bayan-rt.c` (`byn_cancel_cell_cancel`, line 7427),
   `runtime/tests/cancel-cell-threads.c` (new, named here) — covers: R15, R16 — done when: the atomic flag, the cell
   lock, per-worker cancel messages holding a shared handle, child cancels by id (P4) — after: T208
-- [ ] T212 Channels across workers — files: `runtime/bayan-rt.c` (channels, from `byn_channel_open`),
+- [x] T212 Channels across workers — files: `runtime/bayan-rt.c` (channels, from `byn_channel_open`),
   `runtime/tests/channel-threads.c` (new, named here) — covers: R16 — done when: the channel lock, parked parties by
   (worker, id), relocation outside the lock (P5) — after: T208
-- [ ] T213 Children on several workers — files: `runtime/bayan-rt.c` (`byn_children_live`, line 6083;
+- [x] T213 Children on several workers — files: `runtime/bayan-rt.c` (`byn_children_live`, line 6083;
   `byn_kill_all_children`, line 6413), `runtime/tests/child-table-signal.c` (new, named here) — covers: R15 — done
   when: the slot table read by the abort and signal paths, `SIGCHLD` writing every started worker's wake pipe, each
   worker reaping its own pids; `child-signal.c` still passes (P7) — after: T208
-- [ ] T214 Shared streams and counters — files: `runtime/bayan-rt.c` (`byn_out_buf`, line 294; the stdin waiter
+- [x] T214 Shared streams and counters — files: `runtime/bayan-rt.c` (`byn_out_buf`, line 294; the stdin waiter
   queue), `runtime/tests/stdin-waiters-threads.c` (new, named here) — covers: R15 — done when: the stdout lock per
   `print` and flush, the stdin queue under a lock with inbox wakes, atomic coverage and stats counters (P7);
   `stdin-waiters-threads.c` shows waiters on two workers woken in FIFO order; `run/stdout-lines-whole` (T223) shows
   whole lines; T260 runs the counters under ThreadSanitizer — after: T208
-- [ ] T215 `Symbol.intern` from every worker — files: `runtime/bayan-rt.c` (`byn_sym_intern`, line 2662; `byn_sym_add`),
+- [x] T215 `Symbol.intern` from every worker — files: `runtime/bayan-rt.c` (`byn_sym_intern`, line 2662; `byn_sym_add`),
   `runtime/tests/symbol-intern-threads.c` (new, named here) — covers: R15 — done when: P8's lock and published arrays;
   eight threads interning overlapping texts get equal ids — after: T208
-- [ ] T216 One abort for several panics — files: `runtime/bayan-rt.c` (`byn_panic_resume`, the abort sites) —
+- [x] T216 One abort for several panics — files: `runtime/bayan-rt.c` (`byn_panic_resume`, the abort sites) —
   covers: R15, R12c — done when: the `aborting` flag (P7); `run/panic-two-workers` (T223) exercises it — after: T213
 
 ### `Io.Evented(workers:)` and the manifest (plan P1, P9)
