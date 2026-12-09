@@ -98,7 +98,17 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
     else fputc('\n', stderr);
 }
 
+/* A message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, freed by the next one. */
+static _Thread_local uint8_t* byn_panic_long;
+
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
+
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
+    byn_panic_raise_as(msg, len, file, line, NULL);
+}
+
+/* With `owned` (malloc'd `msg`), the message is kept whole instead of copied and cut. */
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned) {
     byn_stdout_flush();
     if (byn_panicking) {
         byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
@@ -108,6 +118,14 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
         abort();
     }
     byn_panicking = true;
+    if (owned) {
+        free(byn_panic_long);
+        byn_panic_long = owned;
+        byn_panic_now.message = (byn_str){owned, (int64_t)len};
+        byn_panic_file = file;
+        byn_panic_line = line;
+        byn_panic_resume();
+    }
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
         len = sizeof byn_panic_text;
@@ -5235,3 +5253,33 @@ byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str
 }
 
 void byn_assert_diff_free(byn_str diff) { free((void*)diff.ptr); }
+
+/* R11: a diff is printed when either side, as the power-assert tree would print it, has more than one line or is
+ * wider than 80 columns (escaped as a diff line, R14). */
+static bool byn_diff_wanted(byn_str side) {
+    for (int64_t i = 0; i + 1 < side.len; i++)
+        if (side.ptr[i] == '\n') return true;
+    byn_diff_line l = {side.ptr, side.len, 0};
+    byn_diff_text t = {NULL, 0, 0};
+    byn_diff_escaped(&t, &l);
+    int64_t cols = 0;
+    for (int64_t i = 0; i < t.len && cols <= 80;) cols += byn_diff_width(byn_diff_rune(t.buf, t.len, &i));
+    free(t.buf);
+    return cols > 80;
+}
+
+void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                         byn_str left_label, byn_str right_label, const char* file, int line) {
+    if (!byn_diff_wanted(left_view) && !byn_diff_wanted(right_view)) byn_panic_str(message, file, line);
+    byn_str d = byn_assert_diff(left, right, left_label, right_label);
+    if (d.len == 0) {
+        byn_assert_diff_free(d);
+        byn_panic_str(message, file, line);
+    }
+    byn_diff_text t = {NULL, 0, 0};
+    byn_diff_put(&t, message.ptr, message.len);
+    byn_diff_puts(&t, "\n");
+    byn_diff_put(&t, d.ptr, d.len);
+    byn_assert_diff_free(d);
+    byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
+}

@@ -126,6 +126,12 @@ public struct LWrite {
     public BExpr        target = -1
     public List<BInterpolationPart> parts
     public List<BExpr>? guards = null
+    /// A failed `assert a == b` whose sides qualify for a diff (spec 029 R11): the two sides' values, -1 for none, and
+    /// their source text (the panic sink only).
+    public BExpr        diffLeft = -1
+    public BExpr        diffRight = -1
+    public string       diffLeftLabel = ""
+    public string       diffRightLabel = ""
 }
 
 /// Panics with a fixed message (failed `assert`, unmatched `switch`).

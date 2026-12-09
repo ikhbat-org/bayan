@@ -687,5 +687,11 @@ void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
    differs and neither was cut. The bytes are from malloc: free them with byn_assert_diff_free. */
 byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label);
 void byn_assert_diff_free(byn_str diff);
+/* A failed `assert a == b` whose sides qualify (R11, decided at compile time by type): panics with `message` (the
+   power-assert text) and, when either side's one-line view (`left_view`, `right_view`: the string itself, or a struct's
+   debug view) has more than one line or is over 80 columns, the diff of `left` and `right` (the sides one field per
+   line) under it. The message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
+BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                                      byn_str left_label, byn_str right_label, const char* file, int line);
 
 #endif
