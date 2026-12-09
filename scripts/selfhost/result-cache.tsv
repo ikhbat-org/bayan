@@ -34,6 +34,7 @@ env	BAYAN_GOLDEN_BOUND_SHARD	src/driver/golden.byn's runner bound test block sam
 env	PATH	src/driver/goldenexport.byn puts it into the PATH of cli cases, and every part finds its programs through it
 env	HOME	runtime/tests' std-env-get-matches-dotnet case reads it from the host, and tools resolve ~/.cache through it
 env	ZIG_GLOBAL_CACHE_DIR	src/driver/goldenexport.byn passes it to cli cases' zig cc; the driver trims its own zig cache when it is unset
+env	BAYAN_INTERRUPT_DEPTH	the runtime reads a process's interrupt grace from it and gives every child min(depth + 1, 6) (spec 029 T5, decision 2026-12-03-017); tests that interrupt their own children can depend on it, and the key holds the string a unit of this tool receives
 input	tools	scripts/bayan-tool.sh runs tools/<name>.byn for scripts/quality/coverage.sh (coverage-gate) and for the script tests that call it
 input	tests/quality-baseline.json	scripts/quality/coverage.sh ratchets the bayan part's coverage against it under --coverage
 input	tests/cases/inputs	scripts/ci/input-blobs.test.sh (scripts part) checks every tracked store file, named by a case or not, against its name (from its git blob)
