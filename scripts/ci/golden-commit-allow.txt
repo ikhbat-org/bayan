@@ -184,3 +184,4 @@ cdf3a58769a0a5704ce3505563a6b81dc22c3316  # 027 phase 1 (expected-only, cause no
 9b04e38684bfec497f7504186212bf0e9a72ffc1  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
 fd89a49ae21a6ee854c6769d2c3e7681bc8fb8bf  # 027 phase 1 (expected-only, cause not named): test: expected output for scope-limit-latch
 279d8ce1ccd892ba5da4eebad5648a319c0838ae  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
+6b29e318c7e7df8e425ab24ecc4523f12ad2a95a  # BYN3004 (expected-only, cause not named): test(goldens): regenerate ExplainsEveryDocumentedCode-278 for BYN3004
