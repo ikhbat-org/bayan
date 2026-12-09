@@ -3,7 +3,7 @@ nav: Start
 order: 15
 template: docs
 ---
-<p class="lede">The current release is Bayan 0.4.4, a prerelease. Download the archive for your machine, or build the compiler from source with only a C compiler.</p>
+<p class="lede">The current release is Bayan 0.5.0, a prerelease. Download the archive for your machine, or build the compiler from source with only a C compiler.</p>
 
 <h2 id="requirements">What you need</h2>
 <ul>
@@ -16,16 +16,16 @@ template: docs
 <p>A downloaded binary is built for the baseline CPU of its platform, so it runs on any x86-64 or arm64 machine of that operating system. To tune the compiler for your own machine, build it from source with <code>--cpu native</code> (below).</p>
 <p>Check it against <code>SHA256SUMS</code>, unpack, and put <code>bayan</code> on your <code>PATH</code>:</p>
 <pre><code>grep macos-arm64.tar.gz SHA256SUMS | shasum -a 256 -c
-tar -xzf bayan-0.4.4-macos-arm64.tar.gz
-cp bayan-0.4.4-macos-arm64/bayan ~/.local/bin/</code></pre>
+tar -xzf bayan-0.5.0-macos-arm64.tar.gz
+cp bayan-0.5.0-macos-arm64/bayan ~/.local/bin/</code></pre>
 <p>On Linux, <code>sha256sum -c</code> replaces <code>shasum -a 256 -c</code>; on Windows, unzip and put <code>bayan.exe</code> on your <code>PATH</code>:</p>
-<pre><code>Expand-Archive bayan-0.4.4-windows-x64.zip -DestinationPath .
-$env:Path += ";$PWD\bayan-0.4.4-windows-x64"</code></pre>
+<pre><code>Expand-Archive bayan-0.5.0-windows-x64.zip -DestinationPath .
+$env:Path += ";$PWD\bayan-0.5.0-windows-x64"</code></pre>
 
 <h2 id="check">Check the install</h2>
 <pre><code>bayan --version
 bayan doctor</code></pre>
-<p><code>--version</code> prints <code>bayan 0.4.4</code>. <code>doctor</code> checks the C compiler, zig, git and the build cache and gives fixes; on a working machine every line starts with a diamond and names a path. Without a C compiler, <code>bayan run</code> and <code>bayan build</code> exit 4.</p>
+<p><code>--version</code> prints <code>bayan 0.5.0</code>. <code>doctor</code> checks the C compiler, zig, git and the build cache and gives fixes; on a working machine every line starts with a diamond and names a path. Without a C compiler, <code>bayan run</code> and <code>bayan build</code> exit 4.</p>
 <p>Run the first program:</p>
 <example name="hello"/>
 <pre><code>bayan run hello.byn</code></pre>
