@@ -291,15 +291,66 @@ void byn_own_forget(const void* lo, const void* hi) {
 }
 #endif
 
+/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
+
+/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
+#if defined(_MSC_VER) && !defined(__clang__)
+static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#else
+static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
+
+#ifdef _WIN32
+typedef SRWLOCK byn_lock;
+#define BYN_LOCK_INIT SRWLOCK_INIT
+static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
+static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
+static void byn_lock_fini(byn_lock* l) { (void)l; }
+#else
+typedef pthread_mutex_t byn_lock;
+#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
+static void byn_lock_take(byn_lock* l) {
+    if (pthread_mutex_lock(l) != 0) abort();
+}
+static void byn_lock_give(byn_lock* l) {
+    if (pthread_mutex_unlock(l) != 0) abort();
+}
+static void byn_lock_init(byn_lock* l) {
+    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
+}
+static void byn_lock_fini(byn_lock* l) {
+    pthread_mutex_destroy(l);
+}
+#endif
+
 /* ── Output ──────────────────────────────────────────────────────────────── */
 
+/* The stdout buffer, the process's: every worker writes it under byn_out_lock, held for one `print` (its text and its
+ * newline) or one flush, so no call's bytes are split by another worker's (spec 027 P7). Never held across a switch. */
 static uint8_t byn_out_buf[1 << 14];
 static int64_t byn_out_len;
+static byn_lock byn_out_lock = BYN_LOCK_INIT;
 
-static void byn_out(const uint8_t* p, int64_t n) {
+static void byn_stdout_flush_locked(void) {
+    byn_stdio_binary();
+    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
+    byn_out_len = 0;
+    fflush(stdout);
+}
+
+static void byn_out_locked(const uint8_t* p, int64_t n) {
     if (n <= 0) return; /* an empty string has a null pointer; memcpy(NULL, 0) is undefined */
     if (byn_out_len + n > (int64_t)sizeof byn_out_buf) {
-        byn_stdout_flush();
+        byn_stdout_flush_locked();
         if (n > (int64_t)sizeof byn_out_buf) {
             fwrite(p, 1, (size_t)n, stdout);
             return;
@@ -309,11 +360,24 @@ static void byn_out(const uint8_t* p, int64_t n) {
     byn_out_len += n;
 }
 
+static void byn_out(const uint8_t* p, int64_t n) {
+    byn_lock_take(&byn_out_lock);
+    byn_out_locked(p, n);
+    byn_lock_give(&byn_out_lock);
+}
+
+/* p then a newline, as one write to the buffer. */
+static void byn_out_line(const uint8_t* p, int64_t n) {
+    byn_lock_take(&byn_out_lock);
+    byn_out_locked(p, n);
+    byn_out_locked((const uint8_t*)"\n", 1);
+    byn_lock_give(&byn_out_lock);
+}
+
 void byn_stdout_flush(void) {
-    byn_stdio_binary();
-    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
-    byn_out_len = 0;
-    fflush(stdout);
+    byn_lock_take(&byn_out_lock);
+    byn_stdout_flush_locked();
+    byn_lock_give(&byn_out_lock);
 }
 
 static void byn_err(const uint8_t* p, int64_t n) {
@@ -328,8 +392,7 @@ void byn_print(byn_builtin_Stream stream, byn_str s) {
         fflush(stderr);
         return;
     }
-    byn_out(s.ptr, s.len);
-    byn_out((const uint8_t*)"\n", 1);
+    byn_out_line(s.ptr, s.len);
 }
 
 void byn_report_error(byn_str summary) {
@@ -415,8 +478,7 @@ void byn_w_println(byn_writer* w) {
         byn_err((const uint8_t*)"\n", 1);
         fflush(stderr);
     } else {
-        byn_out(w->buf, w->len);
-        byn_out((const uint8_t*)"\n", 1);
+        byn_out_line(w->buf, w->len);
     }
     w->len = 0;
 }
@@ -1447,8 +1509,15 @@ size_t malloc_size(const void* p); /* <malloc/malloc.h>, which does not build un
 size_t malloc_usable_size(void* p); /* <malloc.h> (glibc, musl) */
 #define byn_stats_block_size(p) ((int64_t)malloc_usable_size(p))
 #endif
+/* Process totals, added to by every worker with relaxed atomics (spec 027 P7); the peak by a compare-exchange. */
 static int64_t byn_stats_alloc_calls, byn_stats_alloc_bytes, byn_stats_live, byn_stats_peak, byn_stats_arena_calls, byn_stats_arena_bytes;
-static bool byn_stats_hooked;
+static int64_t byn_stats_hooked;
+
+static void byn_stats_live_add(int64_t d) {
+    int64_t live = byn_atomic_add_relaxed(&byn_stats_live, d);
+    int64_t peak = __atomic_load_n(&byn_stats_peak, __ATOMIC_RELAXED);
+    while (live > peak && !__atomic_compare_exchange_n(&byn_stats_peak, &peak, live, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
+}
 
 static void byn_stats_write(void) {
     const char* path = getenv("BYN_ALLOC_STATS_OUT");
@@ -1459,8 +1528,7 @@ static void byn_stats_write(void) {
 }
 
 static void byn_stats_hook(void) {
-    if (byn_stats_hooked) return;
-    byn_stats_hooked = true;
+    if (__atomic_load_n(&byn_stats_hooked, __ATOMIC_ACQUIRE) || byn_atomic_exchange(&byn_stats_hooked, 1)) return;
     atexit(byn_stats_write);
 }
 #endif
@@ -1470,15 +1538,14 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
     (void)old_size;
 #ifdef BYN_ALLOC_STATS
     byn_stats_hook();
-    byn_stats_alloc_calls++;
-    byn_stats_alloc_bytes += new_size;
-    if (old) byn_stats_live -= byn_stats_block_size(old);
+    byn_atomic_add_relaxed(&byn_stats_alloc_calls, 1);
+    byn_atomic_add_relaxed(&byn_stats_alloc_bytes, new_size);
+    if (old) byn_stats_live_add(-byn_stats_block_size(old));
 #endif
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
 #ifdef BYN_ALLOC_STATS
-    byn_stats_live += byn_stats_block_size(p);
-    if (byn_stats_live > byn_stats_peak) byn_stats_peak = byn_stats_live;
+    byn_stats_live_add(byn_stats_block_size(p));
 #endif
     return p;
 }
@@ -1489,7 +1556,7 @@ _Thread_local byn_alloc* byn_context = &byn_general;
 void byn_release(byn_alloc* from, void* p) {
     if (from != &byn_general) return;
 #ifdef BYN_ALLOC_STATS
-    if (p) byn_stats_live -= byn_stats_block_size(p);
+    if (p) byn_atomic_add_relaxed(&byn_stats_live, -byn_stats_block_size(p));
 #endif
     free(p);
 }
@@ -1512,8 +1579,8 @@ static void* byn_arena_take(byn_arena* a, int64_t n) {
     n = (n + 15) & ~(int64_t)15;
 #ifdef BYN_ALLOC_STATS
     byn_stats_hook();
-    byn_stats_arena_calls++;
-    byn_stats_arena_bytes += n;
+    byn_atomic_add_relaxed(&byn_stats_arena_calls, 1);
+    byn_atomic_add_relaxed(&byn_stats_arena_bytes, n);
 #endif
     byn_chunk* c = a->chunks;
     if (!c || n > c->size - c->used) {
@@ -4964,47 +5031,6 @@ byn_time byn_time_now(void) {
 #endif
 }
 
-/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
-
-/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
-#if defined(_MSC_VER) && !defined(__clang__)
-static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
-static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
-static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
-static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
-static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
-#else
-static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
-static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
-#endif
-
-#ifdef _WIN32
-typedef SRWLOCK byn_lock;
-#define BYN_LOCK_INIT SRWLOCK_INIT
-static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
-static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
-static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
-static void byn_lock_fini(byn_lock* l) { (void)l; }
-#else
-typedef pthread_mutex_t byn_lock;
-#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
-static void byn_lock_take(byn_lock* l) {
-    if (pthread_mutex_lock(l) != 0) abort();
-}
-static void byn_lock_give(byn_lock* l) {
-    if (pthread_mutex_unlock(l) != 0) abort();
-}
-static void byn_lock_init(byn_lock* l) {
-    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
-}
-static void byn_lock_fini(byn_lock* l) {
-    pthread_mutex_destroy(l);
-}
-#endif
-
 /* ── Fibers ──────────────────────────────────────────────────────────────── */
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
@@ -8398,11 +8424,20 @@ uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, 
 static byn_bytes byn_stdin_ahead;
 /* Set by a fill that read the end; each read call clears it first, so a terminal's Ctrl-D ends one read, not stdin. */
 static bool byn_stdin_eof;
-/* The scheduled fiber reading stdin, NULL when none; others wait their turn in a FIFO queue linked through `queued`
- * (free while parked), so one readable fd 0 wakes one reader and no second blocking read stalls the worker. */
+/* The scheduled fiber reading stdin, NULL when none; others wait their turn in a FIFO queue of nodes on their stacks, so
+ * one readable fd 0 wakes one reader and no second blocking read stalls a worker. Process-wide, under byn_stdin_qlock
+ * (spec 027 P7): a waiter on another worker is woken on its home (byn_sched_wake_at). The owner alone touches the
+ * read-ahead; the hand-off under the lock orders its reads after the previous owner's. */
+typedef struct byn_stdin_wait {
+    byn_fiber* f;
+    uint64_t seq; /* the park it waits in */
+    bool linked;
+    struct byn_stdin_wait* next;
+} byn_stdin_wait;
+static byn_lock byn_stdin_qlock = BYN_LOCK_INIT;
 static byn_fiber* byn_stdin_owner;
-static byn_fiber* byn_stdin_head;
-static byn_fiber* byn_stdin_tail;
+static byn_stdin_wait* byn_stdin_head;
+static byn_stdin_wait* byn_stdin_tail;
 
 static int64_t byn_stdin_drain(uint8_t* dst, int64_t n) {
     int64_t k = byn_stdin_ahead.len < n ? byn_stdin_ahead.len : n;
@@ -8421,32 +8456,50 @@ static int64_t byn_stdin_drain(uint8_t* dst, int64_t n) {
 static uint32_t byn_stdin_acquire(void) {
     byn_fiber* f = byn_fiber_self();
     if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_lock_take(&byn_stdin_qlock);
     if (!byn_stdin_owner) {
         byn_stdin_owner = f;
+        byn_lock_give(&byn_stdin_qlock);
         return 0;
     }
-    f->queued = NULL;
-    if (byn_stdin_tail) byn_stdin_tail->queued = f;
-    else byn_stdin_head = f;
-    byn_stdin_tail = f;
+    byn_stdin_wait w = {.f = f, .seq = f->park_seq + 1, .linked = true};
+    if (byn_stdin_tail) byn_stdin_tail->next = &w;
+    else byn_stdin_head = &w;
+    byn_stdin_tail = &w;
+    byn_lock_give(&byn_stdin_qlock);
     uint32_t st = byn_sched_park_on(BYN_PARK_STDIN, "Io.stdin");
-    if (st && byn_stdin_owner == f) byn_stdin_release();
+    byn_lock_take(&byn_stdin_qlock);
+    bool mine = byn_stdin_owner == f;
+    if (w.linked) { /* left by a wake that was not the hand-off: take w off the queue before its frame goes */
+        byn_stdin_wait* prev = NULL;
+        for (byn_stdin_wait* q = byn_stdin_head; q; prev = q, q = q->next) {
+            if (q != &w) continue;
+            if (prev) prev->next = q->next;
+            else byn_stdin_head = q->next;
+            if (byn_stdin_tail == q) byn_stdin_tail = prev;
+            break;
+        }
+    }
+    byn_lock_give(&byn_stdin_qlock);
+    if (st && mine) byn_stdin_release();
     return st;
 }
 
-/* Hands stdin to the first waiter, which is made ready owning it. */
+/* Hands stdin to the first waiter, which is woken on its home owning it. */
 static void byn_stdin_release(void) {
-    byn_fiber* next = byn_stdin_head;
-    byn_stdin_owner = next;
-    if (!next) {
-#ifdef _WIN32
-        byn_stdin_win_cancel();
-#endif
-        return;
+    byn_lock_take(&byn_stdin_qlock);
+    byn_stdin_wait* next = byn_stdin_head;
+    byn_stdin_owner = next ? next->f : NULL;
+    if (next) {
+        byn_stdin_head = next->next;
+        if (!byn_stdin_head) byn_stdin_tail = NULL;
+        next->linked = false;
+        byn_sched_wake_at(next->f, next->seq);
     }
-    byn_stdin_head = next->queued;
-    if (!byn_stdin_head) byn_stdin_tail = NULL;
-    byn_sched_push(next);
+    byn_lock_give(&byn_stdin_qlock);
+#ifdef _WIN32
+    if (!next) byn_stdin_win_cancel();
+#endif
 }
 
 #ifdef _WIN32
@@ -8652,14 +8705,17 @@ static void byn_stdin_unpark(byn_fiber* f) {
         return;
     }
 #endif
-    byn_fiber* prev = NULL;
-    for (byn_fiber* w = byn_stdin_head; w; prev = w, w = w->queued) {
-        if (w != f) continue;
-        if (prev) prev->queued = w->queued;
-        else byn_stdin_head = w->queued;
+    byn_lock_take(&byn_stdin_qlock);
+    byn_stdin_wait* prev = NULL;
+    for (byn_stdin_wait* w = byn_stdin_head; w; prev = w, w = w->next) {
+        if (w->f != f) continue;
+        if (prev) prev->next = w->next;
+        else byn_stdin_head = w->next;
         if (byn_stdin_tail == w) byn_stdin_tail = prev;
-        return;
+        w->linked = false;
+        break;
     }
+    byn_lock_give(&byn_stdin_qlock);
 }
 
 /* One read(2) of fd 0 into buf, at most want bytes. In a scheduled fiber it first parks until poll says fd 0 is
