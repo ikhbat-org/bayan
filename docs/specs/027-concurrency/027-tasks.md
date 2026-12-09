@@ -802,13 +802,13 @@ by the revisions; tasks run in the order they appear, not in number order.
   another type — after: T241, T249, T250, T218
 
 ### Sendable and shareable (plan P10, P11)
-- [ ] T224 Derivation — files: `src/semantics/sendable.byn` (new), `src/semantics/ctx.byn` — covers: R16 — done when:
+- [x] T224 Derivation — files: `src/semantics/sendable.byn` (new), `src/semantics/ctx.byn` — covers: R16 — done when:
   P10's rules with the field path, memoized and cycle-safe, rows for every built-in of T241, T249, T250 included
   (`Mutex<T>` and `AsyncMutex<T>` only when `T` is sendable, `Arc<T>` when `T` is sendable and shareable, `Sender<T>`
   shareable, `Span<T>` not) — after: T279 — lands with: T278
-- [ ] T278 Derivation test blocks — files: `src/semantics/sendable.test.byn` (new) — covers: R16 — done when: a block
+- [x] T278 Derivation test blocks — files: `src/semantics/sendable.test.byn` (new) — covers: R16 — done when: a block
   per row of P10, each naming the field path it reports — after: T224 — lands with: T224
-- [ ] T270 Relocation shapes — files: `src/semantics/region2.byn` (`t68Shape`, line 2658),
+- [x] T270 Relocation shapes — files: `src/semantics/region2.byn` (`t68Shape`, line 2658),
   `src/semantics/sendable.test.byn` — covers: R16, R17 — done when: P10's relocation bullet (`Untrusted<T>`,
   capture-free functions, `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`, `Atomic<T>`, `Child`, `ChildStdin`, `ChildReader`;
   `.receiver` kept); a test block per new shape — after: T278

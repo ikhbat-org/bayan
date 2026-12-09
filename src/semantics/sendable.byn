@@ -1,0 +1,184 @@
+// Spec 027 phase 2, plan P10 (T224): `ISendable` and `IShareable`, derived from a type's parts.
+//
+// A type is sendable when a value of it may move to another thread: it holds no borrow, `t68Shape` can relocate it
+// between allocators, and it holds no handle bound to one worker. It is shareable when a read-only borrow of it may be
+// read from another thread: no unsynchronized mutation is reachable through that borrow. Each answer is `SendCheck`:
+// `ok`, or the field path where the derivation failed and the type found there, for the message ("`Session` can't move
+// to another thread: `Session.cache` is `Receiver<string>`", design §5). The path starts at the outermost named type
+// (a struct, union or error set) on the way down, or is the whole type when none is named; a struct field adds
+// `.field`, a union or error case's field `.case.field`, a tuple element `.name` (`.itemN` when unnamed); the items
+// of a `List`, `Map`, optional, array, `Result` or `Untrusted` add nothing. Answers are memoized per type in
+// `Ctx`; a type met again on its own path (a recursive type) is taken as holding for that path, as `t6Find` does.
+
+/// Spec 027 P10: whether a value of `t` may move to another thread; the first part that may not otherwise.
+public SendCheck sendableCheck(ref Ctx c, for Type t) uses alloc {
+    if c.sendableMemo.contains(t) {
+        return c.sendableMemo[t]
+    }
+    var seen = List<Type>()
+    var result = t224Walk(ref c, for: t, at: null, by: ref seen, shareable: false)
+    // A type `t68Shape` cannot relocate (one nested deeper than it walks, a recursive one) does not move between
+    // allocators, whatever its parts are.
+    if result.ok && t68Shape(ref c, for: t, at: 0) < 0 {
+        result = SendCheck { ok: false, path: typeDisplay(ref c, by: t), type: t }
+    }
+    c.sendableMemo[t] = SendCheck { ok: result.ok, path: result.path, type: result.type }
+    return result
+}
+
+/// Spec 027 P10: whether a read-only borrow of `t` may be read from another thread; the first part that may not
+/// otherwise.
+public SendCheck shareableCheck(ref Ctx c, for Type t) uses alloc {
+    if c.shareableMemo.contains(t) {
+        return c.shareableMemo[t]
+    }
+    var seen = List<Type>()
+    let result = t224Walk(ref c, for: t, at: null, by: ref seen, shareable: true)
+    c.shareableMemo[t] = SendCheck { ok: result.ok, path: result.path, type: result.type }
+    return result
+}
+
+/// `sendableCheck(t).ok`.
+public bool isSendable(ref Ctx c, for Type t) uses alloc => sendableCheck(ref c, for: t).ok
+
+/// `shareableCheck(t).ok`.
+public bool isShareable(ref Ctx c, for Type t) uses alloc => shareableCheck(ref c, for: t).ok
+
+/// The answer for `t` at `path` (null until a named type is met): `ok`, or where it failed. `shareable` asks the
+/// shareable question, else the sendable one.
+SendCheck t224Walk(ref Ctx c, for Type t, at string? path, by ref List<Type> seen, bool shareable) uses alloc {
+    let here = path ?? typeDisplay(ref c, by: t)
+    let failed = SendCheck { ok: false, path: here, type: t }
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .error or .nullType or .primitive or .enumType or .unitType: return SendCheck {}
+        // A type parameter may stand for a type that is neither.
+        case .typeParam: return failed
+        // Borrows: none moves to another thread (R16). A read-only one may be read from another thread when what it
+        // reaches may be.
+        case .span:
+            return failed if !shareable || !c.spanTypes[i].readOnly
+            let element = c.spanTypes[i].element
+            let read = t224Walk(ref c, for: element, at: path, by: ref seen, shareable: true)
+            return read if read.ok || path is not null || read.path != typeDisplay(ref c, by: element)
+            return SendCheck { ok: false, path: here, type: read.type }
+        case .textView: return shareable ? SendCheck {} : failed
+        case .dynRef: return failed
+        // A function value's type does not say whether it captures anything, so none is either (P2W2-3).
+        case .function: return failed
+        // `t68Shape` cannot relocate an `Owned<T>` (its box), so it moves to no other allocator (P10).
+        case .owned: return failed
+        case .builtin: return builtinKindOf(i) == .cancelSource ? SendCheck {} : failed
+        case .handle:
+            switch c.handleTypes[i].kind {
+                // P5: the channel is locked, so a `Sender<T>` moves and is shared when its items move. P12, P14: a
+                // lock hands `T` to whichever thread holds it.
+                case .sender or .mutex or .asyncMutex:
+                    return t224Item(ref c, for: t, at: path, by: ref seen, shareable: false)
+                // P16: the last drop runs `T`'s drop on whichever thread drops it, and every holder reads `T`.
+                case .arc:
+                    let moves = t224Item(ref c, for: t, at: path, by: ref seen, shareable: false)
+                    return moves if !moves.ok
+                    return t224Item(ref c, for: t, at: path, by: ref seen, shareable: true)
+                case .atomic: return SendCheck {}
+                // `Task<T>` borrows its `scope`, a guard its mutex; a `Receiver<T>` is registered with one worker.
+                default: return failed
+            }
+        case .structType:
+            return failed if c.states.contains(i)
+            return t224Parts(ref c, for: t, at: path, by: ref seen, shareable: shareable)
+        case .state: return failed
+        case .optional or .list or .map or .untrusted or .array or .result or .tuple or .unionType or .errorSet:
+            return t224Parts(ref c, for: t, at: path, by: ref seen, shareable: shareable)
+        default: return failed
+    }
+}
+
+/// The item of `handle`, a `Sender<T>`, lock or `Arc<T>`, asked `shareable` or sendable. An item that failed with no
+/// named type on its path is reported as the handle.
+SendCheck t224Item(ref Ctx c, for Type handle, at string? path, by ref List<Type> seen, bool shareable) uses alloc {
+    let item = c.handleTypes[typeIndex(handle)].item
+    let result = t224Walk(ref c, for: item, at: path, by: ref seen, shareable: shareable)
+    return result if result.ok || path is not null || result.path != typeDisplay(ref c, by: item)
+    return SendCheck { ok: false, path: typeDisplay(ref c, by: handle), type: result.type }
+}
+
+/// `t`'s parts, each with its step of the path: the answer holds when it holds for every part.
+SendCheck t224Parts(ref Ctx c, for Type t, at string? path, by ref List<Type> seen, bool shareable) uses alloc {
+    let i = typeIndex(t)
+    let named = kindOf(t) is .structType or .unionType or .errorSet
+    if named {
+        return SendCheck {} if t37HasId(in seen, for: t)
+        seen.append(t)
+    }
+    var base: string? = path
+    if base is null && named {
+        base = typeDisplay(ref c, by: t)
+    }
+    var types = List<Type>()
+    var steps = List<string>()
+    switch kindOf(t) {
+        case .optional:
+            types.append(c.optionalTypes[i])
+            steps.append("")
+        case .list:
+            types.append(c.listTypes[i])
+            steps.append("")
+        case .map:
+            types.append(c.mapTypes[i].key)
+            steps.append("")
+            types.append(c.mapTypes[i].value)
+            steps.append("")
+        case .untrusted:
+            types.append(c.untrustedTypes[i])
+            steps.append("")
+        case .array:
+            types.append(c.arrayTypes[i].element)
+            steps.append("")
+        case .result:
+            types.append(c.resultTypes[i].value)
+            steps.append("")
+            types.append(c.resultTypes[i].error)
+            steps.append("")
+        case .tuple:
+            let fields = copyTupleFields(in c.tupleTypes[i])
+            for k in 0..fields.length {
+                types.append(fields[k].type)
+                let name = fields[k].name ?? $"item{k + 1}"
+                steps.append($".{name}")
+            }
+        case .structType:
+            for f in c.structs[i].fields {
+                types.append(c.fields[f].type)
+                steps.append($".{c.fields[f].name}")
+            }
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    types.append(c.locals[f].type)
+                    steps.append($".{c.unionVariants[v].name}.{c.locals[f].name}")
+                }
+            }
+        case .errorSet:
+            for v in c.errorSets[i].variants {
+                for f in c.errorVariants[v].fields {
+                    types.append(c.locals[f].type)
+                    steps.append($".{c.errorVariants[v].name}.{c.locals[f].name}")
+                }
+            }
+        default: {}
+    }
+    for k in 0..types.length {
+        let next: string? = base is { } b ? $"{b}{steps[k]}" : null
+        let part = t224Walk(ref c, for: types[k], at: next, by: ref seen, shareable: shareable)
+        if !part.ok {
+            // A part that failed with no named type on its path is reported as the whole type.
+            return part if base is not null || part.path != typeDisplay(ref c, by: types[k])
+            return SendCheck { ok: false, path: typeDisplay(ref c, by: t), type: part.type }
+        }
+    }
+    if named {
+        seen.remove(at: seen.length - 1)
+    }
+    return SendCheck {}
+}

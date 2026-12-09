@@ -303,6 +303,14 @@ public struct FunctionData {
     public List<parser.ParamModifier> modifiers = []
 }
 
+/// Spec 027 P10: why a type is not sendable or not shareable: the field path from the outermost named type (or the
+/// whole type when none is named) and the type found there; `ok` when it is.
+public struct SendCheck {
+    public bool   ok   = true
+    public string path = ""
+    public Type   type = -1
+}
+
 /// The value and error of a `Result<T, E>`.
 public struct ResultData {
     public Type value
@@ -465,6 +473,9 @@ public struct Ctx {
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
     public Map<string, i64> handleIntern     = []
+    /// Spec 027 P10 (`sendable.byn`): the derivation per type, memoized.
+    public Map<Type, SendCheck> sendableMemo  = []
+    public Map<Type, SendCheck> shareableMemo = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
