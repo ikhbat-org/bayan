@@ -2269,6 +2269,13 @@ List<string> goldenBuildArgs(string input, as string program, from string source
     args.append("build")
     args.append("--mode")
     args.append(goldenMode(input))
+    // a subdirectory case with a `package.byn` builds as that package, as `goldenDiag` reads it (`Rt.Internal.*` needs the
+    // compiler's name: spec 029 T6, run/rt-internal-run-group)
+    let dir = Path.directoryName(input) ?? ""
+    if Path.fileName(input) == "main.byn" && source == input && Fs.fileExists(Path.combine(dir, "package.byn")) {
+        args.append("--package")
+        args.append(dir)
+    }
     args.append("-o")
     args.append(program)
     args.append(source)
