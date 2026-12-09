@@ -213,6 +213,14 @@ ok finished child, empty list
     fi
 fi
 
+# interrupt-windows.c (spec 029 T6): a timed child's Job object ends its grandchild with the parent, and the child sees
+# BAYAN_INTERRUPT_DEPTH 1. Windows only.
+if [ $windows = 0 ]; then skip interrupt-windows.c "Windows only"
+else check interrupt-windows "ok child depth 1
+ok grandchild ends with the parent
+"
+fi
+
 # wait-status.c: a real SIGKILL status exists on POSIX only.
 want="failed raw 0: 5 code -1 detail -1
 query failed raw 259: 5 code -1 detail -1
