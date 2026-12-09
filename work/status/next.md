@@ -1,3 +1,3 @@
 # Next
 
-Queue (owner, 2026-12-02): cut 0.4.3 (the owner tags) → close spec 020 (test result cache) → finish the spec 027 text and enact its core laws before any code. Parked: spec 015 (tooling ports), spec 025, the full `work/todo.md` triage.
+- **T2 — Dev batch PR #11**: refresh `chore/dev-batch-2026-12-09` from `dev` (1d8b8cd5e0) after #12 merges, one CI run, triage, then the owner merges.
