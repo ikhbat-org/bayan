@@ -132,3 +132,13 @@ c6116f9f4c88d05b0d1024411be06b3e0971e823  # plan 028 if-let: expected-only (test
 b5f7a695607f4760b9d60131d34f662825d28216  # plan 028 if-let: expected-only (test(semantics): expected output for the N3 position and bare-block ca), cause c1b78d4d82 not named
 913552e71a6e3775d23627a41e2a04f0155c6163  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause c1b78d4d82 not named
 1eabb0b07f6ff87e143f34212aff4c0870f84dcc  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause 7d418a68c9 not named
+ab64dff3e70d36a5f0d0ccc178b7385308e4d60f  # spec 030 generators: expected-only (test(diag): expected output for generator binding cases), cause bcb8d8abac not named
+ff79c5924355a33fe9f31246051c235da202dfe8  # spec 030 generators: expected-only (test(diag): expected output for generator restriction cases), cause 9cbca86d95 not named
+a65c441ca2971c57708c7e1726a05b365493bf24  # spec 030 generators: expected-only (test(diag): expected output for generator effect cases), cause bf3e1f771f not named
+37ec52f53f7daf9599b9460a49a59b633db0286f  # spec 030 generators: expected-only (test(run): add expected output for generator run cases), cause f9afeb12e4 not named
+558f0be186b4b3af21ee0ed70bda7cf6d38af619  # spec 030 generators: expected-only (test(run): add expected output for generator property case), cause 9f9f0a980b not named
+6fa2e48017b423c7a7a95762eb80bb85e1b16759  # spec 030 generators: expected-only (test(030): generator diag goldens follow BYN1090 and BYN2850), cause d9b9aefaa1 not named
+05dfcfb79cafcd64da3d9a7c2f4599cfa279d755  # spec 030 generators: expected-only (test(030): expected output for the rvalue IIndexable generat), cause 94a382807f not named
+38eb7f86d608c6355af3e5d0cbf4092d167e6581  # spec 030 generators: expected-only (test(030): expected output for the static-method and overloa), cause 06b3279c3e not named
+80dd202cc313c660de33379323cfe89a10b5bed2  # spec 030 generators: expected-only (test(030): expected output for the rvalue field generator ca), cause e9376b1bd1 not named
+6d51dcd2e2bf740b346964d54c9d2430ee1a91a6  # spec 030 generators: expected-only (test(030): expected output for the rr3 generator cases), cause 7559a06caf not named
