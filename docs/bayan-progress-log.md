@@ -1188,3 +1188,19 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Phase 1 stands at 164 of 169 tasks. Open: T143 (phase 3 plan, waits on spec 023 #17) and T154–T157 (L064/L065,
   owner's (c) wait).
 - Documents only.
+
+## 2026-12-09 — merges for 0.5.0, the 0.5.0 tag, and ccc offload
+
+- Merged into `dev`: `if let`, field-path and `take()` narrowing (a3ddaf2851); generators, spec 030 (1dded74dc4, wp1 golden and bayan pass, wlt1 golden pass); bootstrap regen after them (9ea2bd08d8); spec 027 phase 1, covering effects, concurrency, shield, IDE and Windows (81f8b8c93c, wlt1 bayan 1034 s and runtime 123 s pass); `filc.sh --compiler` sets `BAYAN_EXE` (9003a4a434); remote-test-clones `--host vm` (75a86a0463); bootstrap-fresh keeps its base (a99a5ddeca).
+- Release 0.5.0: release commit and goldens on `docs/release-0.5.0`, merged to `main` as PR #10, tagged by the owner. The release run failed, so nothing was published. The wp1 full run found the `run/child-drop-evented` order flake (todo, ed4fb253cb).
+- ccc: briefs for 023 C FFI and 023 derive merged (3b884bd42c, 4d688e0478); sessions started on `feat/023-ffi` and `feat/023-derive`. Seven review sessions (020 T2/T13b, 029 interrupt and assert-diff, 027 P2 w1–w3) started from `docs/ccc-review-*` branches; ids are in `tmp/ccc1209/review-sessions.txt`.
+- Lawh and Midad (extrode repos): ccc work collected and merged there (lawh 002 fixes, node-table LOWs; midad buffer todo and r2).
+
+## 2026-12-10 — 0.5.0 gate fixes, 0.5.1 release PR, work/ refreshed
+
+- Fixed the 0.5.0 release gates on `fix/050-release-gates` and merged them to `dev` at bcbb9b94c2: the memory gate's prebuild went from 4.66 GB to 78.5 MB (the break-check fails on the broken code and passes on the fix). The `child-drop-evented` order was made deterministic (ff6c006679).
+- The owner chose to cut 0.5.1 instead of re-running 0.5.0, with the L058 Statement reworded to name `byn_uptime_os`. `chore/release-0.5.1` is PR #12: L058 reword, release commit, goldens and FREEZE, bootstrap regen, and a refreshed `emit/run-c` digest for `run/child-drop-evented` (ae341a576e). The first CI run failed on that stale digest (linux golden 6); the same fix is on `dev` at 1d8b8cd5e0. The second run is in progress.
+- PR #11 (dev batch, `chore/dev-batch-2026-12-09`) waits until #12 merges, then gets refreshed from `dev`.
+- None of the 8 Bayān ccc sessions (7 reviews plus the callback-options doc) has pushed anything yet; they get a nudge, then a relaunch.
+- `work/` was out of date: the tasklist was last edited 2026-12-03 and still listed the 0.3.0 release, and the status trio was last edited 2026-12-04. From then on, sessions tracked work only in their own task list. The old tasklist is archived as `work/archive/2026-12-10-tasklist-0.3.0-to-0.5.0.md`, the stale previous status is `work/done/016-spec-024-sabk-phase-1.md`, and `work/tasklist.md`, `work/status/` and `work/milestones.md` are rewritten for 0.5.1 and the 0.5.x queue.
+- Documents only, apart from the release branch and the two merged fixes above.

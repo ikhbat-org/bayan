@@ -1,54 +1,38 @@
 # Tasklist — bayan
 
-Every task for the body of work currently underway. This file **stays put** while work moves
-through it: the `status/` rotation is a three-deep sliding window over this list, not a copy of
-it.
+Every task for the body of work underway. This file stays put: the `status/` trio is a three-deep window over
+it, and only the ticks change. `todo.md` is the unscheduled backlog; spec task lists (`docs/specs/<NNN>-*/<NNN>-tasks.md`)
+hold the detail and are pointed at, not copied. Previous list: `archive/2026-12-10-tasklist-0.3.0-to-0.5.0.md`.
 
-The unit is one body of work, not one task and not the whole project. "Migrate the storage layer"
-is a tasklist. When that work is done the file is emptied and refilled for the next body of work,
-and what shipped is summarised in `CHANGELOG.md`.
+## Current work: 0.5.1 and the 0.5.x queue (from 2026-12-10)
 
-## How it feeds the rotation
+Order (owner, 2026-12-08/12-10): publish 0.5.1 → bring back the finished ccc branches → 027 phase 2 → 023 FFI.
 
-```
-tasklist.md        T1 [x]  T2 [x]  T3 [x]  T4 [ ]  T5 [ ]  T6 [ ]  T7 [ ]
-                            |       |       |
-                            v       v       v
-status/          previous.md  current.md  next.md      <- one task each
-```
+- [ ] **T1 — Release 0.5.1** — done when: PR #12 (`chore/release-0.5.1`) is green and merged, v0.5.1 is tagged and published (the owner merges and tags), then installed here with `bayan --version` and `bayan doctor` passing. 0.5.0 was tagged but never published (release run failed); the owner chose 0.5.1 on 2026-12-10, with the L058 reword.
+- [ ] **T2 — Dev batch PR #11** — done when: `chore/dev-batch-2026-12-09` is refreshed from `dev` after #12 merges, CI is green once, and the owner merges it.
+- [ ] **T3 — Bring back the ccc review results** — done when: the review sessions for 020 T2, 020 T13b, 029 interrupt, 029 assert-diff and 027 P2 w1–w3 have pushed, each branch is read, tested, reviewed (0 HIGH / 0 MEDIUM) and merged, or relaunched if still silent. Session ids: `tmp/ccc1209/review-sessions.txt`. No pushes yet on 2026-12-10.
+- [ ] **T4 — Fil-C option (c), fiber thread backend** — done when: `feat/filc-fiber-thread` is merged (owner 2026-12-09: 0.5.1; SIGPIPE option A guarded). Landed on the branch at 028f1ed68f with wp1 golden and runtime passing.
+- [ ] **T5 — Fil-C option A, nightly** — done when: goldens run under the Fil-C-built compiler on wp1 (`filc.sh --compiler`, fixed in 9003a4a434) and the result is recorded.
+- [ ] **T6 — Spec 027 phase 2** — done when: the phase 2 tasks in `docs/specs/027-concurrency/027-tasks.md` are done (100 open on 2026-12-10).
+- [ ] **T7 — Spec 023 #17, C FFI and derive** — done when: the ccc branches `feat/023-ffi` and `feat/023-derive` are back, reviewed and merged after 0.5.1. Unblocks 027 T143.
+- [ ] **T8 — Stored callbacks, design options** — done when: the ccc doc (`docs/handoffs/2026-12-10-0000-ccc-callback-options.md`, branch `docs/ccc-callback-options`) is back and the owner has picked an option.
+- [ ] **T9 — Hover plan 028 T0** — done when: the Linux repeat on wp1 is measured (macOS done, A2-lite by owner rule 1).
+- [ ] **T10 — Interleaving fuzz rerun** — done when: cases 0–20 rerun on wp1 on an idle host (triage: the build failures and stdout loss were the disk filling up).
 
-On each task completion, in this order:
-1. `current.md` -> `previous.md`
-2. `next.md` -> `current.md`
-3. the next unchecked task here -> `next.md`, and tick it off here when it lands
+## Waiting on the owner
 
-`/status roll` does exactly this. `tasklist.md` is not touched by the rotation except for the
-tick.
+- [ ] **T11 — BAYAN_CC (#88)** — Neon and Fable both pick option 2 (make the PATH hit absolute); they differ on the doctor test shape (golden vs helper).
+- [ ] **T12 — Open asks** — Fil-C (c) target version, M1 Max reference machine, Lawh 003 Q6/Q8 and RI>128, Midad 002/003 questions, std.text normalization.
 
-## Relationship to the neighbours
+## Carried over (open specs and earlier queue)
 
-- `todo.md` is the *unscheduled* backlog: things worth doing that nobody has committed to. A task
-  arrives here from there, or from a spec, or from the user directly.
-- For Durable-tier work this list is `docs/specs/<NNN>-*/<NNN>-tasks.md`. Point at it rather than
-  duplicating it — two copies of a task list is one stale copy.
-- `milestones.md` is where the project is going. A tasklist is how one milestone gets done.
-
-## Current work: the 0.3.0 release and its follow-ups (detail: `docs/RELEASING.md`, `docs/bayan-progress-log.md`)
-
-- [x] **T1 — Preflight done, dev ready** — done when: the three-host preflight is fixed and merged into dev (`docs/bayan-progress-log.md`, "0.3.0 release preflight on three hosts")
-- [ ] **T2 — Release 0.3.0** — done when: dev is pushed and merged to main, the `0.3.0-rc.1` dry run passes, tag v0.3.0 is published (the user does these)
-- [ ] **T3 — Recheck `CliMemoryBoundsTests` on the dry run** — done when: the 25 rows pass on Linux in the release dry run (failed the 2026-11-12 dry run)
-- [ ] **T4 — Write spec 019, the .NET exit** — done when: `docs/specs/019-*/` holds spec, plan and tasks (`docs/bayan-milestones.md`, Target: zero dependencies)
-- [ ] **T5 — Spec 015 ports T9–T17** — done when: the listed scripts are Bayān tools with parity tests (`docs/specs/015-tooling/015-tasks.md`)
-
-## Queued after spec 020 (owner, 2026-12-02)
-
-Order: 0.4.3 tag (at eed14699f, the 028 close) → 020 (with decision 9, the `tmp/` own-writes rule) → T6 → spec 027 → T7 → T8 → T9 → T10 (float engine). Side tasks between waves: T11 (measurement baseline). Side track, now: plan 021 T4, the MCP server.
-
-- [ ] **T6 — Spec: parallel test blocks plus diffs on a failed `==`** (before spec 027, owner 2026-12-02) — done when: a spec under `docs/specs/` is written and built. `bayan test --jobs` runs test blocks in parallel (it is refused at `src/driver/test.byn:268` today; 113 blocks took 188 s serially). A failed `assert a == b` on strings, lists or structs prints a line diff under the power-assert tree.
-- [ ] **T7 — Build the spec'd test features that are not built yet** — done when: each one has a `run/` case and passes: `@cases(constList)`, property tests (`requires`-driven), doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly`. These are all designed in spec §20 already. Order: after spec 027.
-- [ ] **T8 — Spec 023, catch-up** — done when: `docs/specs/023-spec-catch-up/023-tasks.md` is written and built (the spec is approved and the plan is drafted; there is no tasks file yet).
-- [ ] **T9 — Revision 0024, numeric conversions** — done when: the compiler implements `docs/revisions/0024-numeric-conversions-and-dec.md`, with `diag/` and `run/` cases (the text is applied; no code yet).
-- [ ] **T10 — Float engine (Zig PR #37793 / rsc unrounded scaling)** (owner, 2026-12-03: "make sure it gets addressed, now or later") — done when: the handoff's *Done means* holds (`docs/handoffs/2026-12-03-float-engine.md` §8): F1 oracles pass on the new engine, no libc float text on any path, goldens byte-identical, table verified, `docs/float.md` current, draft revisions F-R1–F-R4 written and not applied. Order: after T9; F0 (read-only inventory) may run earlier as a side task between waves. First step: resolve its *Notes on receipt* (no C# oracle since 019b). F0 also records the float baseline (Neon, 2026-12-03): format and parse ns/op, binary size, and the locale the numbers were taken under, checked in under T11's dated baselines.
-- [ ] **T11 — Measure-first performance baseline** (owner via Neon, 2026-12-03: keep in the pipeline, do not block current work) — done when: a dated baseline is checked in under `bench/results/` covering 3 macro workloads plus 1 micro suite on four axes (wall time, peak RSS, binary size, allocations), and a run more than 10% worse on any axis fails. Plan: `docs/plans/2026-12-03-025-bench-harness.md`. Extends what exists: `bench/baseline.sh` (build time, rebuild time, binary sizes) and `.github/workflows/bench-nightly.yml` (Bayān/C ratios on hash and parse, 10% gate); new scripts are Bayān under `tools/bench/`. Areas the numbers will rank: build-pipeline split, I/O buffering, non-float text primitives, emitted C quality, allocations, binary size. Order: side task between waves; its numbers pick what to improve, nothing is optimized before them.
-- [ ] **Side track — Plan 021 T4, MCP server** — done when: `tools/mcp/` serves `check`, `explain`, `test --only` and `format --check`, plus `format` and `fix` behind `--allow-write`, with the protocol revision pinned in the plan (`docs/plans/2026-11-27-021-tooling.md` T4).
+- [ ] **T13 — Spec 029 rest** (17 open) — `docs/specs/029-parallel-tests-assert-diff/029-tasks.md`.
+- [ ] **T14 — Spec 020 rest** (4 open; T15 deferred) — `docs/specs/020-test-result-cache/020-tasks.md`.
+- [ ] **T15 — Spec 025, LLM eval set** (19 open) — `docs/specs/025-llm-eval-set/025-tasks.md`.
+- [ ] **T16 — Spec 015, tooling ports** (2 open) — `docs/specs/015-tooling/015-tasks.md`.
+- [ ] **T17 — Spec 030, generators** (1 open) — `docs/specs/030-generators/030-tasks.md`.
+- [ ] **T18 — Spec'd test features not built yet** — `@cases(constList)`, property tests, doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly` (spec §20); each with a `run/` case.
+- [ ] **T19 — Revision 0024 in the compiler** — numeric conversions and `dec`, with `diag/` and `run/` cases.
+- [ ] **T20 — Float engine** — `docs/handoffs/2026-12-03-float-engine.md` §8.
+- [ ] **T21 — Measure-first performance baseline** — `docs/plans/2026-12-03-025-bench-harness.md`.
+- [ ] **T22 — Plan 021 T4, MCP server** — check what `tools/mcp/` already serves against `docs/plans/2026-11-27-021-tooling.md` T4, then tick or finish.

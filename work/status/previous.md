@@ -1,3 +1,3 @@
 # Previous
 
-Spec 024, sabk phase 1 (arm64 encoder, Mach-O writer, register allocator): done and merged into `dev`, unpushed. L046/L047 proven; R9 full suite passed on wp1, wlt1 and bayan-test01 (`docs/bayan-progress-log.md`, "2026-11-17 — Spec 024 T15–T18 and the R9 suite").
+- **0.5.0 release gates** (2026-12-09/10): tagged v0.5.0 but the release run failed, so nothing was published. Fixed on `fix/050-release-gates`, merged to `dev` at bcbb9b94c2: the memory gate's prebuild went from 4.66 GB to 78.5 MB, and the stale `emit/run-c` digest for `run/child-drop-evented` was refreshed (dev 1d8b8cd5e0). The owner chose to cut 0.5.1 instead (decision 2026-12-10, with the L058 reword).
