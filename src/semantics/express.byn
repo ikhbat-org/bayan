@@ -1603,7 +1603,8 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "ChannelError"
             or "ValidationError"
             or "ProcessResult"
-            or "Panic" {
+            or "Panic"
+            or "WorkerCount" {
         var path = List<TextSpan>()
         path.append(n.name)
         let t = resolveType(
