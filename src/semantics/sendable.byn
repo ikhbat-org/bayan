@@ -215,3 +215,40 @@ SendCheck t224Parts(
     }
     return SendCheck {}
 }
+
+/// Spec 027 T230 (`bayan audit --sendable`): each public struct, union, enum and `type distinct` the package declares
+/// (std modules left out, generic instances too), one line each, sorted: `Name  sendable`, or `Name  not sendable:`
+/// and the first part that is not. A type outside the entry module is named `module.Name`.
+public List<string> sendableListing(ref Ctx c) uses alloc {
+    var lines = List<string>()
+    for m in 0..c.modules.length {
+        continue if c.modules[m].directory.startsWith("<std>/")
+        let prefix = m == c.entryModule ? "" : $"{c.modules[m].name}."
+        var types = List<Type>()
+        for s in copyIds(in c.modules[m].structs) {
+            if c.structs[s].access == .publicKeyword && c.structs[s].template == -1 {
+                types.append(structTypeOf(s))
+            }
+        }
+        for u in copyIds(in c.modules[m].unions) {
+            if c.unions[u].access == .publicKeyword && c.unions[u].template == -1 {
+                types.append(unionTypeOf(u))
+            }
+        }
+        for e in copyIds(in c.modules[m].enums) {
+            if c.enums[e].access == .publicKeyword {
+                types.append(enumTypeOf(e))
+            }
+        }
+        for t in types {
+            let check = sendableCheck(ref c, for: t)
+            var status = "sendable"
+            unless check.ok {
+                status = $"not sendable: `{check.path}` is `{typeDisplay(ref c, by: check.type)}`"
+            }
+            lines.append($"{prefix}{typeDisplay(ref c, by: t)}  {status}")
+        }
+    }
+    lines.sort()
+    return lines
+}
