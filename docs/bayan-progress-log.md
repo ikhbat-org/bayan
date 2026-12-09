@@ -6,6 +6,21 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-09 — 027 phase 2 wave 2, types and sendability (ccc session, `claude/ccc-027-p2-w2-types-sendable-4csqro`).**
+  - Landed and ticked: T218, T219, T294, T277 (`Io.Evented(workers:, compute:, blocking:)`, `WorkerCount`, BYN6011
+    below 1, BYN6013 retired); T220, T269 (manifest `workers: Workers { … }`, refused in a library); T241, T249, T250,
+    T287, T288, T279 (`Mutex`, `AsyncMutex`, their guards, `Arc`, `Atomic`, BYN6022); T224, T278, T270 (sendable and
+    shareable derivation, `src/semantics/sendable.byn`); T225, T280, T231, T226 (BYN6017 `NotSendable` at
+    `Channel<T>.open`, replacing BYN3217 and BYN3221); T227, T283, T228 (`@sendable`, BYN6019, `@sendable because`);
+    T229, T230 (`bayan audit` lists `@sendable because`; `bayan audit --sendable`).
+  - T280, re-recorded from BYN3217/BYN3221 to BYN6017: `diag/channel-borrowed-containers`, `channel-borrowed-item`,
+    `channel-task-item`, `channel-unrelocatable-item`, `chunk-crosses-channel`, `stdin-chunk-crosses-channel`.
+  - Each new check was break-tested; the handoff's Status names the break and the case that failed. Questions P2W2-1
+    to P2W2-7 are in the handoff.
+  - Runs (Linux): `diag/` 1124 passed, 1 pending (`sendable-because-c-handle`, spec 023 #17); `run/` 547 passed, 3
+    pending; `src/semantics` blocks; `manifest/` 23. Not run: the full suite, Windows, mutation runs. No lowering for
+    the new sync types yet (T246, T276, T291); `bootstrap/bayan.c` not regenerated.
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
