@@ -819,16 +819,19 @@ public string call(
         case .ioStdin:
             return "INT32_C(0)"
         // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
-        // that no constant check caught (BYN6013) traps (R12, T102).
+        // traps (R12, T102). Phase 2 (P9): `compute:` and `blocking:` are evaluated, in order, and not used until
+        // T266 lowers the sizes; a `.perCore` is a `WorkerCount` (0), so it traps as well.
         case .ioEvented:
             let name = helper(
                 ref cc,
                 for: "bynh_io_evented",
-                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
-                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
+                from: "static int32_t bynh_io_evented(int64_t workers, int64_t compute, int64_t blocking, const char* file, int line)",
+                as: "{\n    (void)compute;\n    (void)blocking;\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
             )
             let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
-            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+            let compute = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            let blocking = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])
+            return $"{name}({workers}, {compute}, {blocking}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .ioBlocking:
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:

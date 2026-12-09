@@ -110,8 +110,19 @@ SendCheck t224Walk(
     }
 }
 
-/// Whether the walk below `t` is under `@sendable because "…"`: already, or `t` is marked so (P11, T228).
-bool t224Vouched(ref Ctx c, for Type t, by bool vouched) => vouched || c.sendableBecause.contains(t)
+/// Whether the walk below `t` is under `@sendable because "…"`: already, or `t` is marked so (P11, T228). The mark is
+/// on a generic declaration's template, so an instance (`Holder<i32>`) is marked when its template is.
+bool t224Vouched(ref Ctx c, for Type t, by bool vouched) {
+    return true if vouched || c.sendableBecause.contains(t)
+    let i = typeIndex(t)
+    if kindOf(t) == .structType && c.structs[i].template != -1 {
+        return c.sendableBecause.contains(structTypeOf(c.structs[i].template))
+    }
+    if kindOf(t) == .unionType && c.unions[i].template != -1 {
+        return c.sendableBecause.contains(unionTypeOf(c.unions[i].template))
+    }
+    return false
+}
 
 /// The item of `handle`, a `Sender<T>`, lock or `Arc<T>`, asked `shareable` or sendable. An item that failed with no
 /// named type on its path is reported as the handle.

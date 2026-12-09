@@ -1699,6 +1699,11 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return rootLocal(ref c, for: c.bIndexes[i].target) if k is .array or .list
             return -1
+        // Spec 027 P12, P14: a guard's `value` is written through the guard, so the guard's local is its root: a
+        // borrow of `g.value` and a write to it meet at `g` (BYN3004, BYN3005).
+        case .builtinCall:
+            return rootLocal(ref c, for: c.bBuiltinCalls[i].receiver) if c.bBuiltinCalls[i].member == .guardValue
+            return -1
         default:
             return -1
     }

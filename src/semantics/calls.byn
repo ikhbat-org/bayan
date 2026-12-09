@@ -1519,7 +1519,7 @@ List<BExpr> t21BindArgumentList(
             continue
         }
         if fn != -1 && c.functions[fn].builtin == .ioEvented {
-            result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], as: name)
+            result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], by: p, as: name)
         } else {
             result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
         }
@@ -1773,8 +1773,18 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
 
 /// Spec 027 P9 (T218): a size of `Io.Evented` is an `i64` or a `WorkerCount`, one parameter checked as either rather
 /// than two overloads. `.perCore` binds against `WorkerCount`; any other value binds alone, stays a `WorkerCount` if it
-/// is one, and is converted to `i64` otherwise, so another type is `.typeMismatch` against `i64`.
-BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+/// is one, and is converted to `i64` otherwise, so another type is `.typeMismatch` against `i64`. The size is a plain
+/// value, so `ref` or `out` before it is `.argumentModifierMismatch`, as `t20BindArgument` reports it.
+BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument arg, by LocalId p, as string callee) {
+    if arg.modifier is .refKeyword or .outKeyword {
+        report(
+            ref b,
+            through: ref c,
+            for: .argumentModifierMismatch,
+            at: arg.span,
+            by: (c.locals[p].name, "a plain value", "", "", ""),
+        )
+    }
     let workerCount = t9Type(ref c, for: "WorkerCount")
     switch arg.value {
         case .targetMemberExpr(let _):

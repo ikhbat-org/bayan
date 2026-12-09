@@ -822,6 +822,8 @@ typedef struct byn_child_pipe byn_child_pipe;
 #define BYN_CHILD_STDERR 2
 /* std.process's `ChildStream` (stdout 0, stderr 1), the stream a `Child.read(to:)` chunk came from (027 T121). */
 typedef int32_t byn_builtin_ChildStream;
+/* `Io.Evented`'s `WorkerCount` (perCore 0), spec 027 P9; the sizes reach the runtime with T221 and T266. */
+typedef int32_t byn_builtin_WorkerCount;
 /* `Io.start(program, args:, directory:, env:)`: byn_io_run_with's refusals and lookup (no shell, `.bat`/`.cmd`
  * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN2786). The
  * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
