@@ -679,6 +679,17 @@ extern int64_t byn_test_index;
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
+   entry or field per line) and their source text: a header naming the sides (R12), the R17 note when a side is over
+   128 KiB, at most 40 diff lines (unchanged lines as `  x`, removed `- x`, added `+ x`, a run of unchanged lines left
+   out as `  …`) and `… N more lines`; lines escaped (R14), a caret or column under two single-line sides (R15). Each
+   line starts with PowerAssert's indent; no trailing newline. Empty (len 0) when the printed sides have no line that
+   differs and neither was cut. The bytes are from malloc: free them with byn_assert_diff_free. */
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label);
+void byn_assert_diff_free(byn_str diff);
+
 #endif
 """
 
@@ -5493,4 +5504,430 @@ byn_time byn_time_now(void) {
     return (byn_time){(int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec};
 #endif
 }
+
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The text under a failed `assert a == b` (byn_assert_diff, bayan-rt.h). Every line starts with BYN_DIFF_INDENT,
+ * PowerAssert's `Indent`, so the diff sits under the statement after `panic: ` and `bayan test` moves it left with
+ * the diagram. Lines are compared with their `\n`, so a side that lacks the last one differs on that line. */
+#define BYN_DIFF_INDENT "       "
+#define BYN_DIFF_SHOWN 40          /* R16: diff lines printed */
+#define BYN_DIFF_MAX_EDITS 1000    /* plan: past this edit distance the rest is one replaced block */
+#define BYN_DIFF_CUT (128 * 1024)  /* R17: a side over this is diffed on its ends */
+#define BYN_DIFF_END (64 * 1024)   /* R17: the length of each end */
+#define BYN_DIFF_LABEL 60          /* R12: a longer source label is shortened */
+#define BYN_DIFF_CONTEXT 3         /* unchanged lines kept around a change (D029-3) */
+
+typedef struct byn_diff_line {
+    const uint8_t* ptr;
+    int64_t len; /* with the `\n`, when there is one */
+    uint64_t hash;
+} byn_diff_line;
+
+typedef struct byn_diff_lines {
+    byn_diff_line* at;
+    int64_t n;
+} byn_diff_lines;
+
+/* An edit: '=' (a[ai] is b[bi]), '-' (a[ai] removed), '+' (b[bi] added). */
+typedef struct byn_diff_op {
+    char kind;
+    int32_t ai, bi;
+} byn_diff_op;
+
+typedef struct byn_diff_ops {
+    byn_diff_op* at;
+    int64_t n, cap;
+} byn_diff_ops;
+
+/* Text from malloc, grown with realloc (a GROW writer needs a byn_alloc and keeps each outgrown block). */
+typedef struct byn_diff_text {
+    uint8_t* buf;
+    int64_t len, cap;
+} byn_diff_text;
+
+static void byn_diff_put(byn_diff_text* t, const void* p, int64_t n) {
+    if (t->len + n > t->cap) {
+        int64_t cap = t->cap ? t->cap * 2 : 256;
+        while (cap < t->len + n) cap *= 2;
+        uint8_t* buf = (uint8_t*)realloc(t->buf, (size_t)cap);
+        if (!buf) byn_panic("out of memory", NULL, 0);
+        t->buf = buf;
+        t->cap = cap;
+    }
+    if (n > 0) memcpy(t->buf + t->len, p, (size_t)n);
+    t->len += n;
+}
+
+static void byn_diff_puts(byn_diff_text* t, const char* s) { byn_diff_put(t, s, (int64_t)strlen(s)); }
+
+static void byn_diff_put_i64(byn_diff_text* t, int64_t v) {
+    char d[24];
+    int n = snprintf(d, sizeof d, "%lld", (long long)v);
+    byn_diff_put(t, d, n);
+}
+
+static void* byn_diff_alloc(size_t n) {
+    void* p = malloc(n ? n : 1);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    return p;
+}
+
+static void byn_diff_push(byn_diff_ops* ops, char kind, int64_t ai, int64_t bi) {
+    if (ops->n == ops->cap) {
+        int64_t cap = ops->cap ? ops->cap * 2 : 64;
+        byn_diff_op* at = (byn_diff_op*)realloc(ops->at, (size_t)cap * sizeof *at);
+        if (!at) byn_panic("out of memory", NULL, 0);
+        ops->at = at;
+        ops->cap = cap;
+    }
+    ops->at[ops->n++] = (byn_diff_op){kind, (int32_t)ai, (int32_t)bi};
+}
+
+/* The bytes of `s` from `from` to `to`, each line with its `\n`, appended to `out` (sized by the caller). */
+static void byn_diff_split(const uint8_t* s, int64_t from, int64_t to, byn_diff_lines* out) {
+    int64_t start = from;
+    for (int64_t i = from; i < to; i++) {
+        if (s[i] != '\n' && i + 1 < to) continue;
+        int64_t end = i + 1;
+        uint64_t h = UINT64_C(14695981039346656037);
+        for (int64_t k = start; k < end; k++) h = (h ^ s[k]) * UINT64_C(1099511628211);
+        out->at[out->n++] = (byn_diff_line){s + start, end - start, h};
+        start = end;
+    }
+}
+
+static int64_t byn_diff_count(const uint8_t* s, int64_t from, int64_t to) {
+    int64_t n = from < to ? 1 : 0;
+    for (int64_t i = from; i < to - 1; i++) n += s[i] == '\n';
+    return n;
+}
+
+/* R17: the part of side `s` that is diffed, as its lines: all of it, or its first and its last BYN_DIFF_END bytes, the
+ * head cut back after its last `\n` and the tail started after its first one (at a code point when there is none). */
+static byn_diff_lines byn_diff_side(byn_str s, bool* cut, int64_t* head_end, int64_t* tail_start) {
+    int64_t h = s.len, t = s.len;
+    *cut = s.len > BYN_DIFF_CUT;
+    if (*cut) {
+        h = BYN_DIFF_END;
+        while (h > 0 && (s.ptr[h] & 0xC0) == 0x80) h--;
+        int64_t nl = h;
+        while (nl > 0 && s.ptr[nl - 1] != '\n') nl--;
+        if (nl > 0) h = nl;
+        t = s.len - BYN_DIFF_END;
+        while (t < s.len && (s.ptr[t] & 0xC0) == 0x80) t++;
+        int64_t first = t;
+        while (first < s.len && s.ptr[first - 1] != '\n') first++;
+        if (first < s.len) t = first;
+    }
+    *head_end = h;
+    *tail_start = t;
+    byn_diff_lines lines = {NULL, 0};
+    int64_t n = byn_diff_count(s.ptr, 0, h) + (*cut ? byn_diff_count(s.ptr, t, s.len) : 0);
+    lines.at = (byn_diff_line*)byn_diff_alloc((size_t)n * sizeof *lines.at);
+    byn_diff_split(s.ptr, 0, h, &lines);
+    if (*cut) byn_diff_split(s.ptr, t, s.len, &lines);
+    return lines;
+}
+
+static bool byn_diff_same(const byn_diff_line* a, const byn_diff_line* b) {
+    return a->hash == b->hash && a->len == b->len && memcmp(a->ptr, b->ptr, (size_t)a->len) == 0;
+}
+
+/* Myers' greedy diff of a[a0..a1) and b[b0..b1), at most BYN_DIFF_MAX_EDITS edits; past that, every line of the
+ * region is removed and every line of the other added (one replaced block). Time O((n+m)·D), memory O(D²). */
+static void byn_diff_myers(const byn_diff_lines* a, int64_t a0, int64_t a1, const byn_diff_lines* b, int64_t b0,
+                           int64_t b1, byn_diff_ops* ops) {
+    int64_t n = a1 - a0, m = b1 - b0, max = n + m < BYN_DIFF_MAX_EDITS ? n + m : BYN_DIFF_MAX_EDITS;
+    /* v[d*d + k + d]: the furthest x on diagonal k after d edits. */
+    int32_t* v = (int32_t*)byn_diff_alloc((size_t)(max + 1) * (size_t)(max + 1) * sizeof *v);
+    int64_t found = -1;
+    for (int64_t d = 0; d <= max && found < 0; d++) {
+        int32_t* vd = v + d * d + d;
+        int32_t* vp = d > 0 ? v + (d - 1) * (d - 1) + (d - 1) : NULL;
+        for (int64_t k = -d; k <= d; k += 2) {
+            int64_t x;
+            if (d == 0) x = 0;
+            else if (k == -d || (k != d && vp[k - 1] < vp[k + 1])) x = vp[k + 1];
+            else x = vp[k - 1] + 1;
+            int64_t y = x - k;
+            while (x < n && y < m && byn_diff_same(&a->at[a0 + x], &b->at[b0 + y])) x++, y++;
+            vd[k] = (int32_t)x;
+            if (x >= n && y >= m) { found = d; break; }
+        }
+    }
+    if (found < 0) {
+        for (int64_t i = a0; i < a1; i++) byn_diff_push(ops, '-', i, -1);
+        for (int64_t j = b0; j < b1; j++) byn_diff_push(ops, '+', -1, j);
+        free(v);
+        return;
+    }
+    /* Back from (n, m): each step is a snake after one edit; the ops come out reversed. */
+    int64_t start = ops->n, x = n, y = m;
+    for (int64_t d = found; d > 0; d--) {
+        int32_t* vp = v + (d - 1) * (d - 1) + (d - 1);
+        int64_t k = x - y;
+        int64_t pk = (k == -d || (k != d && vp[k - 1] < vp[k + 1])) ? k + 1 : k - 1;
+        int64_t px = vp[pk], py = px - pk;
+        int64_t sx = pk == k + 1 ? px : px + 1; /* where the snake starts */
+        while (x > sx) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+        if (pk == k + 1) byn_diff_push(ops, '+', -1, b0 + py);
+        else byn_diff_push(ops, '-', a0 + px, -1);
+        x = px, y = py;
+    }
+    while (x > 0) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+    for (int64_t i = start, j = ops->n - 1; i < j; i++, j--) {
+        byn_diff_op t = ops->at[i];
+        ops->at[i] = ops->at[j];
+        ops->at[j] = t;
+    }
+    free(v);
+}
+
+/* Code point at s[*i] (advancing *i), U+FFFD for a byte that starts no valid sequence. */
+static uint32_t byn_diff_rune(const uint8_t* s, int64_t len, int64_t* i) {
+    uint8_t c = s[*i];
+    int n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+    if (n == 0 || *i + n > len) { (*i)++; return 0xFFFD; }
+    uint32_t r = n == 1 ? c : n == 2 ? (c & 0x1Fu) : n == 3 ? (c & 0x0Fu) : (c & 0x07u);
+    for (int k = 1; k < n; k++) {
+        if ((s[*i + k] & 0xC0) != 0x80) { (*i)++; return 0xFFFD; }
+        r = (r << 6) | (s[*i + k] & 0x3Fu);
+    }
+    *i += n;
+    return r;
+}
+
+static bool byn_diff_in(uint32_t r, const uint32_t (*ranges)[2], size_t n) {
+    for (size_t k = 0; k < n; k++)
+        if (r >= ranges[k][0] && r <= ranges[k][1]) return true;
+    return false;
+}
+
+/* R15: display columns of code point `r`: 0 for combining marks and format characters, 2 for East Asian wide and
+ * fullwidth characters and emoji, else 1 (D029-5). */
+static int byn_diff_width(uint32_t r) {
+    static const uint32_t zero[][2] = {
+        {0x0300, 0x036F}, {0x0483, 0x0489}, {0x0591, 0x05BD}, {0x05BF, 0x05BF}, {0x05C1, 0x05C2}, {0x05C4, 0x05C5},
+        {0x05C7, 0x05C7}, {0x0610, 0x061A}, {0x061C, 0x061C}, {0x064B, 0x065F}, {0x0670, 0x0670}, {0x06D6, 0x06DC},
+        {0x06DF, 0x06E4}, {0x06E7, 0x06E8}, {0x06EA, 0x06ED}, {0x0711, 0x0711}, {0x0730, 0x074A}, {0x07A6, 0x07B0},
+        {0x07EB, 0x07F3}, {0x0816, 0x082D}, {0x0859, 0x085B}, {0x0898, 0x089F}, {0x08CA, 0x0903}, {0x093A, 0x093C},
+        {0x0941, 0x0948}, {0x094D, 0x094D}, {0x0951, 0x0957}, {0x0E31, 0x0E31}, {0x0E34, 0x0E3A}, {0x0E47, 0x0E4E},
+        {0x1AB0, 0x1AFF}, {0x1DC0, 0x1DFF}, {0x200B, 0x200F}, {0x202A, 0x202E}, {0x2060, 0x2064}, {0x2066, 0x206F},
+        {0x20D0, 0x20FF}, {0xFE00, 0xFE0F}, {0xFE20, 0xFE2F}, {0xFEFF, 0xFEFF}, {0xE0100, 0xE01EF},
+    };
+    static const uint32_t wide[][2] = {
+        {0x1100, 0x115F}, {0x231A, 0x231B}, {0x2329, 0x232A}, {0x23E9, 0x23EC}, {0x23F0, 0x23F0}, {0x23F3, 0x23F3},
+        {0x25FD, 0x25FE}, {0x2614, 0x2615}, {0x2648, 0x2653}, {0x267F, 0x267F}, {0x2693, 0x2693}, {0x26A1, 0x26A1},
+        {0x26AA, 0x26AB}, {0x26BD, 0x26BE}, {0x26C4, 0x26C5}, {0x26CE, 0x26CE}, {0x26D4, 0x26D4}, {0x26EA, 0x26EA},
+        {0x26F2, 0x26F3}, {0x26F5, 0x26F5}, {0x26FA, 0x26FA}, {0x26FD, 0x26FD}, {0x2705, 0x2705}, {0x270A, 0x270B},
+        {0x2728, 0x2728}, {0x274C, 0x274C}, {0x274E, 0x274E}, {0x2753, 0x2755}, {0x2757, 0x2757}, {0x2795, 0x2797},
+        {0x27B0, 0x27B0}, {0x27BF, 0x27BF}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2B55, 0x2B55}, {0x2E80, 0x303E},
+        {0x3041, 0x33FF}, {0x3400, 0x4DBF}, {0x4E00, 0x9FFF}, {0xA000, 0xA4CF}, {0xA960, 0xA97F}, {0xAC00, 0xD7A3},
+        {0xF900, 0xFAFF}, {0xFE10, 0xFE19}, {0xFE30, 0xFE6F}, {0xFF00, 0xFF60}, {0xFFE0, 0xFFE6}, {0x16FE0, 0x16FE4},
+        {0x17000, 0x18CFF}, {0x1B000, 0x1B2FF}, {0x1F004, 0x1F004}, {0x1F0CF, 0x1F0CF}, {0x1F18E, 0x1F18E},
+        {0x1F191, 0x1F19A}, {0x1F200, 0x1F251}, {0x1F300, 0x1F64F}, {0x1F680, 0x1F6FF}, {0x1F7E0, 0x1F7EB},
+        {0x1F90C, 0x1F9FF}, {0x1FA70, 0x1FAFF}, {0x20000, 0x2FFFD}, {0x30000, 0x3FFFD},
+    };
+    if (byn_diff_in(r, zero, sizeof zero / sizeof *zero)) return 0;
+    if (byn_diff_in(r, wide, sizeof wide / sizeof *wide)) return 2;
+    return 1;
+}
+
+/* R15: whether `r` is a right-to-left letter (Hebrew, Arabic, Syriac, Thaana, N'Ko and the scripts and presentation
+ * forms after them, and the right-to-left supplementary blocks). */
+static bool byn_diff_rtl(uint32_t r) {
+    static const uint32_t rtl[][2] = {
+        {0x0590, 0x08FF}, {0xFB1D, 0xFDFF}, {0xFE70, 0xFEFF}, {0x10800, 0x10FFF}, {0x1E800, 0x1EFFF},
+    };
+    return byn_diff_in(r, rtl, sizeof rtl / sizeof *rtl) && byn_diff_width(r) != 0 && r != 0xFEFF;
+}
+
+/* R14: line `l` as printed: its `\n` dropped; `\` as `\\`, `\r` as `\r`, a tab as `\t`, another control character
+ * as `\u{X}` (the escapes of a log line, byn_log), and each trailing space as `\u{20}`. */
+static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l) {
+    int64_t len = l->len;
+    if (len > 0 && l->ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && l->ptr[trail - 1] == ' ') trail--;
+    for (int64_t i = 0; i < len; i++) {
+        uint8_t b = l->ptr[i];
+        if (i >= trail) byn_diff_puts(w, "\\u{20}");
+        else if (b == '\\') byn_diff_puts(w, "\\\\");
+        else if (b == '\r') byn_diff_puts(w, "\\r");
+        else if (b == '\t') byn_diff_puts(w, "\\t");
+        else if (b == '\n') byn_diff_puts(w, "\\n");
+        else if (b < 0x20 || b == 0x7F) {
+            char hex[16];
+            int n = snprintf(hex, sizeof hex, "\\u{%X}", b);
+            byn_diff_put(w, hex, n);
+        } else byn_diff_put(w, &b, 1);
+    }
+}
+
+/* R12: `- left: <source>`, or bare `left` when the source is longer than BYN_DIFF_LABEL columns or spans lines. */
+static void byn_diff_label(byn_diff_text* w, const char* side, byn_str label) {
+    byn_diff_puts(w, side);
+    int64_t cols = 0;
+    bool fits = label.len > 0;
+    for (int64_t i = 0; i < label.len && fits;) {
+        uint32_t r = byn_diff_rune(label.ptr, label.len, &i);
+        if (r == '\n' || r == '\r') fits = false;
+        cols += byn_diff_width(r);
+    }
+    if (!fits || cols > BYN_DIFF_LABEL) return;
+    byn_diff_puts(w, ": ");
+    byn_diff_put(w, label.ptr, label.len);
+}
+
+/* One printed row: a line of `a` or `b` with its mark, the caret or column row (R15), or a gap of unchanged lines. */
+typedef struct byn_diff_row {
+    char kind; /* ' ', '-', '+', '^' (caret), '#' (column text), '.' (gap) */
+    int64_t at; /* the line, or the caret's column */
+} byn_diff_row;
+
+typedef struct byn_diff_rows {
+    byn_diff_row* at;
+    int64_t n, cap;
+} byn_diff_rows;
+
+static void byn_diff_row_push(byn_diff_rows* rows, char kind, int64_t at) {
+    if (rows->n == rows->cap) {
+        int64_t cap = rows->cap ? rows->cap * 2 : 64;
+        byn_diff_row* p = (byn_diff_row*)realloc(rows->at, (size_t)cap * sizeof *p);
+        if (!p) byn_panic("out of memory", NULL, 0);
+        rows->at = p;
+        rows->cap = cap;
+    }
+    rows->at[rows->n++] = (byn_diff_row){kind, at};
+}
+
+/* R15: the first differing display column of the printed lines `a` and `b`, and whether either holds right-to-left
+ * text. */
+static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, bool* rtl) {
+    byn_diff_text wa = {NULL, 0, 0}, wb = {NULL, 0, 0};
+    byn_diff_escaped(&wa, a);
+    byn_diff_escaped(&wb, b);
+    int64_t same = 0;
+    while (same < wa.len && same < wb.len && wa.buf[same] == wb.buf[same]) same++;
+    *rtl = false;
+    int64_t cols = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        byn_diff_text* w = pass ? &wb : &wa;
+        for (int64_t i = 0; i < w->len;) {
+            uint32_t r = byn_diff_rune(w->buf, w->len, &i);
+            if (byn_diff_rtl(r)) *rtl = true;
+            /* The prefix is whole code points: count up to the code point the first difference falls in. */
+            if (pass == 0 && i <= same) cols += byn_diff_width(r);
+        }
+    }
+    free(wa.buf);
+    free(wb.buf);
+    return cols;
+}
+
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label) {
+    bool lcut, rcut;
+    int64_t lh, lt, rh, rt;
+    byn_diff_lines a = byn_diff_side(left, &lcut, &lh, &lt);
+    byn_diff_lines b = byn_diff_side(right, &rcut, &rh, &rt);
+
+    /* The common head and tail are matched at once; Myers runs on what lies between. */
+    byn_diff_ops ops = {NULL, 0, 0};
+    int64_t p = 0;
+    while (p < a.n && p < b.n && byn_diff_same(&a.at[p], &b.at[p])) p++;
+    int64_t s = 0;
+    while (s < a.n - p && s < b.n - p && byn_diff_same(&a.at[a.n - 1 - s], &b.at[b.n - 1 - s])) s++;
+    for (int64_t i = 0; i < p; i++) byn_diff_push(&ops, '=', i, i);
+    byn_diff_myers(&a, p, a.n - s, &b, p, b.n - s, &ops);
+    for (int64_t i = s; i > 0; i--) byn_diff_push(&ops, '=', a.n - i, b.n - i);
+
+    /* Rows: each run of changes with its removed and added lines paired (`-` then `+`), the rest of the longer side
+     * after; BYN_DIFF_CONTEXT unchanged lines on each side of a change, one gap row for the unchanged lines between. */
+    byn_diff_rows rows = {NULL, 0, 0};
+    bool changed = false;
+    int64_t i = 0;
+    while (i < ops.n) {
+        if (ops.at[i].kind == '=') {
+            int64_t j = i;
+            while (j < ops.n && ops.at[j].kind == '=') j++;
+            bool before = i > 0, after = j < ops.n;
+            int64_t head = before ? BYN_DIFF_CONTEXT : 0, tail = after ? BYN_DIFF_CONTEXT : 0;
+            if (before || after) {
+                if (j - i <= head + tail) head = j - i, tail = 0;
+                for (int64_t k = i; k < i + head; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+                if (j - i > head + tail) byn_diff_row_push(&rows, '.', 0);
+                for (int64_t k = j - tail; k < j; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+            }
+            i = j;
+            continue;
+        }
+        changed = true;
+        int64_t j = i, dels = 0, adds = 0;
+        while (j < ops.n && ops.at[j].kind != '=') (ops.at[j].kind == '-' ? dels++ : adds++), j++;
+        int64_t* del = (int64_t*)byn_diff_alloc((size_t)(dels + adds) * sizeof *del);
+        int64_t* add = del + dels;
+        int64_t nd = 0, na = 0;
+        for (int64_t k = i; k < j; k++) {
+            if (ops.at[k].kind == '-') del[nd++] = ops.at[k].ai;
+            else add[na++] = ops.at[k].bi;
+        }
+        for (int64_t k = 0; k < dels || k < adds; k++) {
+            if (k < dels) byn_diff_row_push(&rows, '-', del[k]);
+            if (k < adds) byn_diff_row_push(&rows, '+', add[k]);
+        }
+        free(del);
+        i = j;
+    }
+    /* R15: two single-line sides that differ get a caret under the first differing column, or its number when either
+     * line holds right-to-left text. */
+    if (changed && !lcut && !rcut && a.n == 1 && b.n == 1) {
+        bool rtl;
+        int64_t col = byn_diff_column(&a.at[0], &b.at[0], &rtl);
+        byn_diff_row_push(&rows, rtl ? '#' : '^', col);
+    }
+
+    byn_diff_text w = {NULL, 0, 0};
+    if (changed || lcut || rcut) {
+        byn_diff_puts(&w, BYN_DIFF_INDENT "diff (");
+        byn_diff_label(&w, "- left", left_label);
+        byn_diff_puts(&w, ", ");
+        byn_diff_label(&w, "+ right", right_label);
+        byn_diff_puts(&w, "):");
+        if (lcut || rcut) {
+            const char* note = changed
+                ? "\n" BYN_DIFF_INDENT "… the middle of each side over 128 KiB is omitted: its first and last 64 KiB are diffed"
+                : "\n" BYN_DIFF_INDENT "… the difference lies in the omitted middle: each side over 128 KiB is diffed on its first and last 64 KiB";
+            byn_diff_puts(&w, note);
+        }
+        for (int64_t r = 0; r < rows.n && r < BYN_DIFF_SHOWN; r++) {
+            byn_diff_row row = rows.at[r];
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT);
+            if (row.kind == '.') byn_diff_puts(&w, "  …");
+            else if (row.kind == '^') {
+                for (int64_t k = 0; k < row.at + 2; k++) byn_diff_puts(&w, " ");
+                byn_diff_puts(&w, "^");
+            } else if (row.kind == '#') {
+                byn_diff_puts(&w, "  first difference at column ");
+                byn_diff_put_i64(&w, row.at + 1);
+            } else {
+                uint8_t mark[2] = {(uint8_t)row.kind, ' '};
+                byn_diff_put(&w, mark, 2);
+                byn_diff_escaped(&w, row.kind == '+' ? &b.at[row.at] : &a.at[row.at]);
+            }
+        }
+        if (rows.n > BYN_DIFF_SHOWN) {
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT "… ");
+            byn_diff_put_i64(&w, rows.n - BYN_DIFF_SHOWN);
+            byn_diff_puts(&w, " more lines");
+        }
+    }
+    free(a.at);
+    free(b.at);
+    free(ops.at);
+    free(rows.at);
+    return (byn_str){w.buf, w.len};
+}
+
+void byn_assert_diff_free(byn_str diff) { free((void*)diff.ptr); }
 """
