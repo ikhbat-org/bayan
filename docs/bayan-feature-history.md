@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0028
+Revisions applied: 0001–0029
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -276,6 +276,8 @@ Design sources:
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
   - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
     Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
+  - `0029-concurrency-phase-2.md`: phase 2 of spec 027: workers and placement (`Io.Evented(workers:, compute:, blocking:)`, `.perCore`, `package.byn` `workers:`), new §13.9 *Sending and sharing* (derived `ISendable`/`IShareable`, `@sendable`, `scope(workers: .compute)`) and §13.10 *Locks and shared state* (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`, the suspend rule, the debug watchdog); BYN6017–BYN6024; BYN6013, BYN3217 and BYN3221 retired. Companion edits in §4.2 (module-level `var` storage), §5.2, §9.4, §14, §15.1 and Appendix A.
+    Why: spec 027 phase 2 builds them after 0.5.0 (owner approval of the phase 2 plan, 2026-12-08).
 
 ### §14. Effects and capabilities
 

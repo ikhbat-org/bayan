@@ -684,7 +684,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `ComputeRefArgument`; `bash scripts/docs/check.sh` passes — after: T200, T248
 
 ### Spec and documents
-- [ ] T202 Phase 2 spec revision — files: `docs/revisions/<next>-concurrency-phase-2.md` (new) — covers: R15, R16,
+- [x] T202 Phase 2 spec revision — files: `docs/revisions/<next>-concurrency-phase-2.md` (new) — covers: R15, R16,
   R17, R18, R18b, R18c — done when: the sections of `docs/revisions/README.md`; Sections lists §4.2, §5.2, §13.1,
   §13.9, §13.10, §14, Appendix A; Codes lists T201's codes and retires BYN6013, BYN3217, and BYN3221; the owner's
   approved answers to Needs decisions 1–12 (1a–12a) are quoted — after: T201
