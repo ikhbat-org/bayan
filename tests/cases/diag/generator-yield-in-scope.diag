@@ -1,7 +1,11 @@
-error BYN2022: this statement is not supported in v0.1
+error BYN6002: `each` uses `suspend` but does not declare it
 
   2 │     scope {
-    │     ^^^^^^^
+    │           ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 1 │ Seq<i32> each(i32 count) uses suspend {
+    │   │                         +++++++++++++
 
 error BYN2846: `yield` is not allowed inside a `scope` block
 
