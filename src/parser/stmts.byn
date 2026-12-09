@@ -1248,6 +1248,7 @@ public TextSpan stmtSpan(in Stmt s) => s switch {
     .incDecStmt(let n)   => n.value.span,
     .returnStmt(let n)   => n.value.span,
     .failStmt(let n)     => n.value.span,
+    .yieldStmt(let n)    => n.value.span,
     .breakStmt(let n)    => n.value.span,
     .continueStmt(let n) => n.value.span,
     .becomeStmt(let n)   => n.value.span,

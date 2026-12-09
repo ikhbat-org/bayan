@@ -201,6 +201,10 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
             }
+        case .yieldStmt(let n):
+            for a in n.value.attributes {
+                bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
+            }
         case .breakStmt(let n):
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
@@ -331,6 +335,8 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             return bindReturn(ref b, through: ref c, for: in r.value)
         case .failStmt(let f):
             return bindFail(ref b, through: ref c, for: in f.value)
+        case .yieldStmt(let y):
+            return bindYield(ref b, through: ref c, for: in y.value)
         case .breakStmt(let brk):
             return bindBreak(ref b, through: ref c, for: in brk.value)
         case .continueStmt(let cont):
@@ -1330,6 +1336,8 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
             scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
         case .failStmt(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.error, to: ref ends)
+        case .yieldStmt(let x):
+            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
         case .becomeStmt(let x):
             scanLoopArgs(in b, through: in c, for: in x.value.args, to: ref ends)
         case .ifStmt(let x):
@@ -2214,6 +2222,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
         then: thenBranch,
         elseBranch: elseBranch,
         isNever: false,
+        letBinding: true,
     }), as: .ifStmt, at: i.span)
     joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
     joinPaths(ref b, through: ref c, for: node, by: in paths)

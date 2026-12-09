@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0028
+Revisions applied: 0001–0029
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -187,6 +187,8 @@ Design sources:
     Why: contract clauses had no purity rule.
   - `0023-syntax-freeze-provisional-sections.md`: §7.7 `io:` tagged `not in 0.x`.
     Why: tagged text describes a design, not a promise, and 0.x has no fibers.
+  - `0029-generators.md`: §7.4 gains a **Generators** block (a function whose body has `yield` returns an `IEnumerator`); companion edits in §2.4 (`yield`), §3.15 (which types conform to `IEnumerator`) and §9.4 (BYN2843, no borrow across a `yield`).
+    Why: `yield` was a keyword with no meaning, and spec 023 OQ8 left the borrow rule across a `yield` open.
 
 ### §8. Errors
 

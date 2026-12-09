@@ -1,0 +1,62 @@
+// Spec 030 R6, R7: a state type and an error union count their payloads, as their struct and sets do.
+struct Doc {
+    i64 id
+    states {
+        draft
+        named(string title)
+    }
+}
+
+struct Order {
+    i64 id
+    states {
+        draft
+        paid(List<i32> items)
+    }
+}
+
+struct Box<T> {
+    i64 id
+    states {
+        empty
+        full(T value)
+    }
+}
+
+union error Named {
+    missing(string name)
+}
+
+union error Bag {
+    full(List<i32> items)
+}
+
+union error Plain {
+    gone
+}
+
+union error Either = Named, Plain
+
+union error Both = Bag, Plain
+
+Seq<Doc.draft> docs(Doc.draft d) {
+    yield d
+}
+
+Seq<i64> orders(Order.draft o) {
+    yield o.id
+}
+
+Seq<i64> boxed(Box<string> b) {
+    yield b.id
+}
+
+Seq<i64> either(Either e) {
+    yield 1
+}
+
+Seq<i64> both(Both e) {
+    yield 1
+}
+
+let n = 1

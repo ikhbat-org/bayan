@@ -80,7 +80,9 @@ void t23Run(ref Flow f, through ref Ctx c) {
     let closing = TextSpan { start: bodyEnd - 1 > 0 ? bodyEnd - 1 : 0, length: 1 }
     let returns = c.functions[fn].returnType
     let kind = c.functions[fn].kind
-    if !isVoid(returns) && !isError(returns) && kind != .main && kind != .testKeyword && kind != .constructor {
+    // A generator's end is the end of its sequence (spec 030 R4).
+    let generator = c.generatorOf.contains(fn)
+    if !isVoid(returns) && !isError(returns) && kind != .main && kind != .testKeyword && kind != .constructor && !generator {
         if isNever(returns) {
             report(
                 ref c,
@@ -190,6 +192,8 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
             return move state
         case .exprStmt:
             return t23Expr(ref f, through: ref c, for: c.bExprStmts[i].expr, by: move state)
+        case .yieldStmt:
+            return t23Expr(ref f, through: ref c, for: c.bYields[i].value, by: move state)
         case .assertStmt:
             return t23Expr(ref f, through: ref c, for: c.bAsserts[i].condition, by: move state)
         case .assign:
@@ -559,6 +563,19 @@ void t23CheckPropagation(ref Flow f, through ref Ctx c, at TextSpan span, for BE
         var names = List<string>()
         for s in sets {
             names.append(errorSetDisplayName(ref c, by: s))
+        }
+        if c.generatorOf.contains(fn) {
+            // Spec 030 R10: a generator has no `fails` clause to add.
+            report(
+                ref c,
+                for: .generatorFails,
+                from: f.file,
+                at: span,
+                by: (c.functions[fn].name, "", "", "", ""),
+                label: $"this passes on `{t23JoinText(in names, by: "`, `")}`",
+                help: "handle every error with a total `catch` inside the generator",
+            )
+            return
         }
         report(
             ref c,

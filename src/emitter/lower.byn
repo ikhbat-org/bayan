@@ -47,6 +47,10 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+            if semantics.isGenerator(in c, for: fn) {
+                lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
+                continue
+            }
             functions.append(lowerFunction(ref c, through: ref l, for: fn))
         }
         for i in 0..c.modules[m].tests.length {
@@ -74,21 +78,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
 
 /// Lowerer.cs:78 `FunctionLowerer.Lower`, after resetting `l`'s per-function fields (`new FunctionLowerer(fn, …)`).
 LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses alloc {
-    l.fn = fn
-    l.outs = List<List<BStmt>>()
-    l.outs.append(List<BStmt>())
-    l.locals = List<LocalId>()
-    l.seen = Map<LocalId, bool>()
-    l.scopes = List<LScope>()
-    l.targets = Map<i64, LTarget>()
-    l.labelCount = 0
-    l.contextSlots = 0
-    l.panicSlots = 0
-    l.showing = false
-    l.shown = Map<BExpr, BExpr>()
-    l.ran = Map<BExpr, LocalId>()
-    l.plain = Map<semantics.BNode, bool>()
-    l.probing = Map<semantics.BNode, bool>()
+    beginFunction(ref l, for: fn)
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
@@ -135,6 +125,27 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
         panicSlots: l.panicSlots,
         body: block,
     }
+}
+
+/// The per-function fields of `l`, reset as `new FunctionLowerer` would.
+void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
+    l.fn = fn
+    l.outs = List<List<BStmt>>()
+    l.outs.append(List<BStmt>())
+    l.locals = List<LocalId>()
+    l.seen = Map<LocalId, bool>()
+    l.scopes = List<LScope>()
+    l.targets = Map<i64, LTarget>()
+    l.labelCount = 0
+    l.contextSlots = 0
+    l.panicSlots = 0
+    l.showing = false
+    l.shown = Map<BExpr, BExpr>()
+    l.ran = Map<BExpr, LocalId>()
+    l.plain = Map<semantics.BNode, bool>()
+    l.probing = Map<semantics.BNode, bool>()
+    l.generator = -1
+    l.resumes = 0
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -529,6 +540,8 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             }
             return true
         case .structType:
+            let g = semantics.generatorStructIndex(in c, for: i)
+            return semantics.generatorStatePlain(ref c, by: g, at: depth + 1) if g >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }

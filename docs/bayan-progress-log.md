@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-08 — spec 030 generators v1 (`feat/030-generators`, ccc, Linux cloud).**
+  - Parser: `yield e` statement; bare `yield` is BYN1090. Semantics (`src/semantics/generators.byn`): `Seq<T>` + `yield` makes a generator, a compiler-made struct with synthesized `moveNext`/`current`, `IEnumerator` only without `uses`; restrictions BYN2838–BYN2850 (borrow across `yield` is BYN2843, answering 023 OQ8); effects: the call is pure, `moveNext` takes the `uses` clause, BYN6016 for an effectful generator where `IEnumerator` is needed.
+  - Emitter (`src/emitter/lowergen.byn`): jump-table `moveNext` over a `state` field, body locals hoisted into the struct, `current` panics before the first item.
+  - Tests: 38 `diag/generator-*`, 12 `run/generator-*` (one a 200-trial seeded property test against hand-written structs), `parse/generator-yield`. Spec §2.4, §3.15, §7.4, §9.4 rule 10; revision 0029; docs pages for the 15 codes.
+  - Not run here: wp1 full suite, Windows, macOS, `laws-check.js --run`. Details and break tests: `docs/handoffs/2026-12-08-ccc-030-generators.md`.
 - **2026-12-06 — plan 028 W1fix follow-up: a narrowed `take()` returns the payload (`worker-take-payload`).**
   - Owner rulings (work/todo.md, "Plan 028 W1fix follow-up (0.5)"): BYN2247 is dropped for `take()` on a narrowed optional everywhere. `t21BindValueMember` (express2.byn) marks the rebound `BBuiltinGroup` `narrowed`; the call (calls.byn) wraps the `T?` result in a `.narrow` conversion, so it has type `T` and lowers to `.value` with no check. Un-narrowed `take()` keeps `T?`; `xs.take() ?? []` on a narrowed `xs` warns BYN2248.
   - BYN2247 retired through `docs/diagnostics-allocated.txt` (descriptor kept); page, diagdocs and `docs/DIAGNOSTICS.md` regenerated. Spec §7.2 and book chapter 13 say a narrowed `take()` returns the payload.

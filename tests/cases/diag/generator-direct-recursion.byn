@@ -1,0 +1,10 @@
+Seq<i32> countdown(i32 n) {
+    yield n
+    if n > 0 {
+        for m in countdown(n - 1) {
+            yield m
+        }
+    }
+}
+
+let x = 1

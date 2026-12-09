@@ -472,6 +472,18 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             )
             return errorType()
         }
+        if text == "Seq" {
+            // Spec 030 R1: a generator's declared return type, resolved by `generatorReturn`; nowhere else in v1.
+            report(
+                ref c,
+                for: .seqOutsideGenerator,
+                from: r.file,
+                at: n.span,
+                by: ("", "", "", "", ""),
+                help: "let the type be inferred (`var g = gen()`), or step the generator where it is made",
+            )
+            return errorType()
+        }
         let suggestion = suggestType(ref c, through: in r, for: text)
         var help = ""
         if suggestion is not null {

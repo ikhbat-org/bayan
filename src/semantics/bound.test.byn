@@ -111,7 +111,7 @@ test "bound t4: every record has a struct" {
     want.append("BBecome: span state payload\n")
     want.append("BBreak: span target\n")
     want.append("BContinue: span target\n")
-    want.append("BIf: span condition then elseBranch isNever guarded\n")
+    want.append("BIf: span condition then elseBranch isNever guarded letBinding\n")
     want.append("BWhile: span condition body target\n")
     want.append("BDoWhile: span body condition target\n")
     want.append("BFor: span variable iterable body target userIteration\n")

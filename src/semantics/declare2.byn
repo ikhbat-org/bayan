@@ -574,7 +574,12 @@ Fix refReceiverFix(in parser.FunctionDecl decl) {
 
 void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, StructId owner = -1) {
     let types = TypeResolver { file: file, container: owner, typeArgs: t11CopyMap(in c.functions[fn].typeMap) }
-    c.functions[fn].returnType = resolve(ref c, through: in types, for: in decl.returnType, allowVoid: true)
+    // Spec 030: a body that yields makes `Seq<T>` its state struct (generators.byn).
+    if (generatorReturn(ref c, for: fn, from: in decl, by: file, through: in types) is { } seq) {
+        c.functions[fn].returnType = seq
+    } else {
+        c.functions[fn].returnType = resolve(ref c, through: in types, for: in decl.returnType, allowVoid: true)
+    }
     if functionTypeNotHere(
         ref c,
         for: c.functions[fn].returnType,
@@ -636,6 +641,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         )
     }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
+    finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
         c.functions[fn].hasFails = true
         if clause.errors.length == 0 {

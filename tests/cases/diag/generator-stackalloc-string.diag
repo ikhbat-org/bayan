@@ -1,0 +1,23 @@
+error BYN2845: a generator cannot yield `string` in v1
+
+  2 │ Seq<string> words() {
+    │ ^^^^^^^^^^^ the item may borrow or needs cleanup
+    │
+  help: yield a plain value, such as an index into data the caller holds; `Seq<string>` waits for
+        v1.1
+
+error BYN2843: `b`, a `Span<u8>`, may borrow, and a `yield` follows in its scope
+
+  3 │     let b = stackalloc u8[8]
+    │         ^ a `yield` follows on line 5
+    │
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead
+
+error BYN2843: `s`, a `string`, may borrow, and a `yield` follows in its scope
+
+  4 │     let s = StrBuf(b).finish()
+    │         ^ a `yield` follows on line 5
+    │
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead

@@ -1924,10 +1924,10 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     }
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
-        // BYN1081 (spec 027 D6), BYN1082–BYN1084 (R12) and BYN1086–BYN1087 (plan 028 `if let`) came after the C# reference,
-        // so they have no descriptor to match
+        // BYN1081 (spec 027 D6), BYN1082–BYN1084 (R12), BYN1086–BYN1087 (plan 028 `if let`) and BYN1090 (spec 030 R3) came
+        // after the C# reference, so they have no descriptor to match
         let post = line.startsWith("BYN1081\t") || line.startsWith("BYN1082\t") || line.startsWith("BYN1083\t")
-            || line.startsWith("BYN1084\t") || line.startsWith("BYN1086\t") || line.startsWith("BYN1087\t")
+            || line.startsWith("BYN1084\t") || line.startsWith("BYN1086\t") || line.startsWith("BYN1087\t") || line.startsWith("BYN1090\t")
         if line.length > 0 && !post {
             got.append(line)
         }

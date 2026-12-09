@@ -143,6 +143,8 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             lowerProvide(ref c, through: ref l, for: s)
         case .becomeStmt:
             lowerBecome(ref c, through: ref l, for: s)
+        case .yieldStmt:
+            lowerYield(ref c, through: ref l, for: s)
         // coverage-exempt: Q769 through `cannot lower {semantics.boundKind(s)}`
         default:
             panic($"cannot lower {semantics.boundKind(s)}")
@@ -275,6 +277,11 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         }
     }
     emitCleanups(ref c, through: ref l, at: 0, for: -1)
+    if l.generator >= 0 {
+        // Spec 030 R4: a bare `return` ends the sequence.
+        generatorEnd(ref c, through: ref l, at: span)
+        return
+    }
     emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
 }
 

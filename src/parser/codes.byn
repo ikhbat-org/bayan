@@ -73,6 +73,7 @@ public enum ParseCode {
     ioThreadedInput // target: 19xx input form
     unknownIoDirective // target: 0xxx project
     ioDirectiveMisplaced // target: 0xxx project
+    bareYield // spec 030 R3
     ifLetOneValue
     unlessLet
     duplicateDeclaration
@@ -152,6 +153,7 @@ string codeText(ParseCode code) => code switch {
     .ioThreadedInput            => "BYN1082",
     .unknownIoDirective         => "BYN1083",
     .ioDirectiveMisplaced       => "BYN1084",
+    .bareYield                  => "BYN1090",
     .ifLetOneValue              => "BYN1086",
     .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
@@ -232,6 +234,7 @@ string messageFormat(ParseCode code) => code switch {
     .ioThreadedInput => "`#:io threaded` is now `#:io evented`",
     .unknownIoDirective => "`#:io {0}` is not an `Io` choice; write `evented` or `blocking`",
     .ioDirectiveMisplaced => "`#:io` chooses the program's `Io`, so it belongs once, in the entry file",
+    .bareYield => "`yield` needs a value",
     .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
     .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",

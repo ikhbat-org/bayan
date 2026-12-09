@@ -305,6 +305,7 @@ Ctx t2Create(
     buildLexicon(ref c)
     declare(ref c)
     bindAll(ref c)
+    checkGenerators(ref c)
     checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.

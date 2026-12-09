@@ -1,0 +1,6 @@
+error BYN2848: the generator `digits` cannot fail
+
+  5 │         fail .empty
+    │              ^^^^^^ this fails with `.empty`
+    │
+  help: handle the error inside the generator, or yield a value that carries the outcome
