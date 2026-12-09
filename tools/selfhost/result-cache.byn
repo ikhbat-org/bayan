@@ -5592,6 +5592,27 @@ test "the tree's never row for repo bars it: lookup repo is a barred miss and st
     assert(!listable(Path.combine(fix.store, "v1")))
 }
 
+test "the tree's never row for docs bars it: lookup docs is a barred miss and store docs records nothing (T13b)" {
+    let shared = keyShared("t13b-shared-docs")
+    let fix = t7Fixture("t13b-docs", at: shared, as: "docs\tpass\t14\t29\n")
+    var row = ""
+    for line in read(listsFile).parts(by: "\n") { row = $"{line}" if line.startsWith("never\tdocs\t") }
+    assert(row != "")
+    write(fix.repo, for: listsFile, as: $"{read(Path.combine(fix.repo, listsFile))}{row}\n")
+    let why = $"never row: {row[11..row.length]}"
+    var lines = List<string>()
+    assert(lookupPart("docs", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss docs: barred: {why}")
+    lines = List<string>()
+    assert(storePart("docs", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"docs: barred: {why}; not stored (R11)")
+    assert(!listable(Path.combine(fix.store, "v1")))
+    // after the refused store the next lookup is the same barred miss: the docs group runs on every cache-on run
+    lines = List<string>()
+    assert(lookupPart("docs", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    assert(lines.length == 1 && lines[0] == $"miss docs: barred: {why}")
+}
+
 /// One part of the L067 sequence and, when it is barred, the reason its lookup names (`why` "" for the part whose
 /// outcome is not a pass).
 struct L067Case {
