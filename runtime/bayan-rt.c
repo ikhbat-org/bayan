@@ -283,6 +283,9 @@ typedef struct byn_own_rec {
 static byn_own_rec* byn_own_table;
 static size_t byn_own_cap;
 static size_t byn_own_count;
+/* Every worker's fibers claim and drop into the one table (spec 027 P7, T206's inventory): the public calls below hold
+ * this lock, never across a switch, and let it go before a panic. */
+static byn_lock byn_own_lock = BYN_LOCK_INIT;
 
 static size_t byn_own_home(const void* storage) {
     return (size_t)(((uint64_t)(uintptr_t)storage * UINT64_C(0x9E3779B97F4A7C15)) >> 20) & (byn_own_cap - 1);
@@ -338,27 +341,42 @@ static void byn_own_remove(byn_own_rec* r) {
 
 void byn_own_claim(const void* storage, const void* place, const char* type, const char* file, int line) {
     if (!storage) return;
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = byn_own_insert(storage);
-    if (r->place == place) return;
+    if (r->place == place) {
+        byn_lock_give(&byn_own_lock);
+        return;
+    }
     if (r->place) {
         char msg[512];
         int n = snprintf(msg, sizeof msg, "second owner of %s: owned since %s:%d", type, r->file, r->line);
+        byn_lock_give(&byn_own_lock);
         byn_panic_raise((const uint8_t*)msg, n < 0 ? 0 : (size_t)n < sizeof msg ? (size_t)n : sizeof msg - 1, file, line);
     }
     r->place = place;
     r->type = type;
     r->file = file;
     r->line = line;
+    byn_lock_give(&byn_own_lock);
 }
 
-void byn_own_release(const void* storage) {
+/* Under byn_own_lock. */
+static void byn_own_release_locked(const void* storage) {
     byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
     if (r) byn_own_remove(r);
 }
 
+void byn_own_release(const void* storage) {
+    byn_lock_take(&byn_own_lock);
+    byn_own_release_locked(storage);
+    byn_lock_give(&byn_own_lock);
+}
+
 void byn_own_drop(const void* storage, const void* place) {
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
     if (r && r->place == place) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, int line) {
@@ -371,21 +389,26 @@ void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, 
 
 void byn_own_rekey(const void* from, const void* to) {
     if (from == to) return;
+    byn_lock_take(&byn_own_lock);
     /* Nothing stale may stay at the new address; released first, as its backward shift can move `from`. */
-    byn_own_release(to);
+    byn_own_release_locked(to);
     byn_own_rec* r = from ? byn_own_find(from) : NULL;
-    if (!r) return;
-    byn_own_rec moved = *r;
-    byn_own_remove(r);
-    moved.storage = to;
-    *byn_own_insert(to) = moved;
+    if (r) {
+        byn_own_rec moved = *r;
+        byn_own_remove(r);
+        moved.storage = to;
+        *byn_own_insert(to) = moved;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_forget(const void* lo, const void* hi) {
+    byn_lock_take(&byn_own_lock);
     for (size_t i = 0; i < byn_own_cap; i++)
         while (byn_own_table[i].storage && (const uint8_t*)byn_own_table[i].storage >= (const uint8_t*)lo
                && (const uint8_t*)byn_own_table[i].storage < (const uint8_t*)hi)
             byn_own_remove(&byn_own_table[i]);
+    byn_lock_give(&byn_own_lock);
 }
 #endif
 
