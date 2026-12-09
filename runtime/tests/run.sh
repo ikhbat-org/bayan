@@ -815,6 +815,16 @@ if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" 
     if [ $rc -eq 0 ] && cmp -s "$work/cae.lf" "$work/cae.want" && cmp -s "$work/cae.ef" "$work/cae.ewant"; then ok callbacks-close-at-exit.c
     else bad callbacks-close-at-exit.c "exit $rc: $(cat "$work/cae.lf") / $(cat "$work/cae.ef")"; fi
 else bad callbacks-close-at-exit.c "build failed: $(cat "$work/callbacks-close-at-exit.build")"; fi
+# worker-inbox.c (spec 027 T208, T293): fibers placed on worker 1 get ids and their home; two wakes for one parked fiber
+# wake it once; a wake for an ended fiber, or an unknown id, is dropped; the started thread is joined at the stop.
+if [ $windows = 1 ]; then skip worker-inbox.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-inbox "wake home:1 woken:1 status:0 delivered:1 dropped:1
+ended dropped:1 unknown dropped:1 drops:2 delivered:0 woken:1
+stop threads:0
+ok
+"
+fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

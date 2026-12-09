@@ -5534,6 +5534,47 @@ byn_time byn_time_now(void) {
 #endif
 }
 
+/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
+
+/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
+#if defined(_MSC_VER) && !defined(__clang__)
+static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#else
+static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
+
+#ifdef _WIN32
+typedef SRWLOCK byn_lock;
+#define BYN_LOCK_INIT SRWLOCK_INIT
+static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
+static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
+static void byn_lock_fini(byn_lock* l) { (void)l; }
+#else
+typedef pthread_mutex_t byn_lock;
+#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
+static void byn_lock_take(byn_lock* l) {
+    if (pthread_mutex_lock(l) != 0) abort();
+}
+static void byn_lock_give(byn_lock* l) {
+    if (pthread_mutex_unlock(l) != 0) abort();
+}
+static void byn_lock_init(byn_lock* l) {
+    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
+}
+static void byn_lock_fini(byn_lock* l) {
+    pthread_mutex_destroy(l);
+}
+#endif
+
 /* ── Fibers ──────────────────────────────────────────────────────────────── */
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
@@ -5584,7 +5625,12 @@ typedef struct byn_fiber_saved {
     int site_line; \
     const char* waits_on; /* the operation it is parked on, for that panic */ \
     byn_fiber* live_prev; /* its scheduler's live list */ \
-    byn_fiber* live_next;
+    byn_fiber* live_next; \
+    uint64_t id; /* unique in the process, never 0; set by byn_sched_spawn (spec 027 P1) */ \
+    struct byn_worker* home; /* the worker it was placed on and never leaves (L065), NULL outside a worker set */ \
+    uint64_t park_seq; /* counts its parks, so a cross-worker wake applies only to the park it settled */ \
+    uint64_t wake_seq; /* atomic: the park a cross-worker wake settled (byn_sched_wake_at) */ \
+    int64_t wake_posted; /* atomic: a wake message for it is in its home's inbox, so no second one is posted */
 
 #if defined(BYN_FIBER_WINDOWS)
 
@@ -5998,6 +6044,7 @@ static byn_sched_state* byn_sched_state_now(void) {
 /* Where a fiber waits on another fiber: the operation the deadlock panic names (spec 027 D7). */
 #define BYN_PARK_INLINE 8 /* Io.Blocking: a parent waiting for the child its `spawn` runs inline */
 #define BYN_PARK_PROVIDE 9 /* the end of a `provide io:` block, waiting for the block's other fibers (T95) */
+#define BYN_PARK_POST 10 /* byn_sched_await_post: a wake message from another worker (spec 027 P1) */
 
 static int64_t byn_sched_now(void) {
     byn_sched_state* st = byn_sched_state_now();
@@ -6039,9 +6086,137 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
     st->wait = wait;
 }
 
+/* ── Workers: records and residents (spec 027 P1) ────────────────────────── */
+
+/* An inbox message. WAKE: a structure settled the park numbered `seq` of fiber `id` (byn_sched_wake_at). POST:
+ * byn_sched_post. SPAWN: create fiber `id` running fn(arg). STOP: the worker ends once nothing is left to run. */
+#define BYN_MSG_WAKE 1
+#define BYN_MSG_POST 2
+#define BYN_MSG_SPAWN 3
+#define BYN_MSG_STOP 4
+typedef struct byn_msg {
+    int kind;
+    uint64_t id;
+    byn_fiber_fn* fn;
+    void* arg;
+    void* p;
+    struct byn_msg* next;
+} byn_msg;
+
+struct byn_worker_set;
+
+struct byn_worker {
+    int64_t index; /* its place in its pool: 0 is the thread that started the set */
+    bool compute;
+    bool own; /* a thread this runtime started (worker 0 is the thread that started a set) */
+    struct byn_worker_set* set; /* the set that started it (for worker 0: the first one started on its thread) */
+    byn_lock lock; /* the inbox and the start */
+    byn_msg* head; /* the inbox, oldest first, under lock */
+    byn_msg* tail;
+    int64_t pending; /* atomic: the inbox may hold messages */
+    int64_t stop; /* atomic: the stop message was posted */
+    int64_t started; /* atomic: its thread runs (worker 0: always) */
+    int64_t resident; /* atomic: fibers placed here and not yet ended */
+    int64_t delivered; /* atomic, for tests */
+    int64_t dropped;
+#ifndef _WIN32
+    pthread_t thread;
+    int wake[2]; /* its wake pipe; worker 0's is its thread's byn_loop_wake */
+#endif
+    /* Owner thread only: its resident fibers by id, open addressing with linear probing (NULL empty). */
+    byn_fiber** table;
+    int64_t tcap;
+    int64_t tcount;
+};
+
+/* This thread's worker (NULL outside any set) and its innermost set. */
+static _Thread_local byn_worker* byn_worker_now;
+static _Thread_local struct byn_worker_set* byn_worker_set_now;
+static uint64_t byn_fiber_next_id;
+static int64_t byn_worker_alive;
+void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached);
+
+static int64_t byn_worker_slot(const byn_worker* w, uint64_t id) {
+    return (int64_t)((id * UINT64_C(0x9E3779B97F4A7C15)) >> 17) & (w->tcap - 1);
+}
+
+static byn_fiber* byn_worker_find(const byn_worker* w, uint64_t id) {
+    if (w->tcap == 0) return NULL;
+    for (int64_t i = byn_worker_slot(w, id);; i = (i + 1) & (w->tcap - 1)) {
+        byn_fiber* f = w->table[i];
+        if (!f) return NULL;
+        if (f->id == id) return f;
+    }
+}
+
+static void byn_worker_table_put(byn_worker* w, byn_fiber* f) {
+    if ((w->tcount + 1) * 2 > w->tcap) {
+        int64_t cap = w->tcap ? w->tcap * 2 : 64;
+        byn_fiber** old = w->table;
+        int64_t oldcap = w->tcap;
+        w->table = calloc((size_t)cap, sizeof *w->table);
+        if (!w->table) byn_panic("out of memory", NULL, 0);
+        w->tcap = cap;
+        for (int64_t i = 0; i < oldcap; i++)
+            if (old[i]) {
+                int64_t j = byn_worker_slot(w, old[i]->id);
+                while (w->table[j]) j = (j + 1) & (cap - 1);
+                w->table[j] = old[i];
+            }
+        free(old);
+    }
+    int64_t i = byn_worker_slot(w, f->id);
+    while (w->table[i]) i = (i + 1) & (w->tcap - 1);
+    w->table[i] = f;
+    w->tcount++;
+}
+
+/* Removes f, shifting later entries of its probe run back so no tombstone is left. */
+static void byn_worker_table_drop(byn_worker* w, const byn_fiber* f) {
+    if (w->tcap == 0) return;
+    int64_t i = byn_worker_slot(w, f->id), mask = w->tcap - 1;
+    while (w->table[i] && w->table[i] != f) i = (i + 1) & mask;
+    if (!w->table[i]) return;
+    w->table[i] = NULL;
+    w->tcount--;
+    for (int64_t j = (i + 1) & mask; w->table[j]; j = (j + 1) & mask) {
+        int64_t home = byn_worker_slot(w, w->table[j]->id);
+        /* the entry at j may move to the hole at i when its home is not cyclically within (i, j] */
+        bool stays = i <= j ? (home > i && home <= j) : (home > i || home <= j);
+        if (stays) continue;
+        w->table[i] = w->table[j];
+        w->table[j] = NULL;
+        i = j;
+    }
+}
+
+/* A fiber made by byn_sched_spawn on this thread: its id unless the placing worker gave one, its home and its entry in
+ * the home's resident table. A remote placement counted it already (byn_worker_spawn). */
+static void byn_worker_adopt(byn_fiber* f, uint64_t id, bool counted) {
+    f->id = id ? id : (uint64_t)byn_atomic_add((int64_t*)&byn_fiber_next_id, 1);
+    f->home = byn_worker_now;
+    f->park_seq = 0;
+    f->wake_seq = 0;
+    f->wake_posted = 0;
+    if (!f->home) return;
+    if (!counted) byn_atomic_add(&f->home->resident, 1);
+    byn_worker_table_put(f->home, f);
+}
+
+/* A fiber of this thread ended: it leaves its home's table and count, so a later message for its id is dropped. */
+static void byn_worker_forget(byn_fiber* f) {
+    if (!f->home) return;
+    byn_worker_table_drop(f->home, f);
+    byn_atomic_add(&f->home->resident, -1);
+    f->home = NULL;
+}
+
 /* Makes f ready on its own scheduler's queue: an outer scheduler's fiber woken while a `provide io:` block runs waits
  * in the outer queue until the block ends. */
 static void byn_sched_push(byn_fiber* f) {
+#ifdef BYN_DEBUG
+    if (f->home && f->home != byn_worker_now) byn_panic("a fiber was made ready off its home worker (L065)", NULL, 0);
+#endif
     byn_sched_state* st = f->sched ? f->sched : byn_sched_state_now();
     f->parked = BYN_PARK_NONE;
     f->queued = NULL;
@@ -6204,8 +6379,9 @@ static void byn_sched_live_unlink(byn_fiber* f) {
     f->live_prev = f->live_next = NULL;
 }
 
-static byn_fiber* byn_sched_spawn_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+static byn_fiber* byn_sched_spawn_id(byn_fiber_fn* fn, void* arg, size_t size, uint64_t id) {
     byn_fiber* f = byn_fiber_create_sized(fn, arg, size);
+    byn_worker_adopt(f, id, id != 0);
     f->sched = byn_sched_state_now();
     f->site_name = f->site_file = NULL;
     f->site_line = 0;
@@ -6216,11 +6392,15 @@ static byn_fiber* byn_sched_spawn_sized(byn_fiber_fn* fn, void* arg, size_t size
 }
 
 byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
-    return byn_sched_spawn_sized(fn, arg, BYN_FIBER_STACK);
+    return byn_sched_spawn_id(fn, arg, BYN_FIBER_STACK, 0);
 }
 
 byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg) {
-    return byn_sched_spawn_sized(fn, arg, byn_fiber_main_stack());
+    return byn_sched_spawn_id(fn, arg, byn_fiber_main_stack(), 0);
+}
+
+uint64_t byn_fiber_id(const byn_fiber* f) {
+    return f->id;
 }
 
 void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line) {
@@ -6283,6 +6463,7 @@ static uint32_t byn_sched_park_on(int where, const char* op) {
     if (byn_sched_state_now()->kind == BYN_IO_BLOCKING
         && (where == BYN_PARK_SCOPE || where == BYN_PARK_CHANNEL || where == BYN_PARK_STDIN))
         byn_sched_deadlock(f);
+    f->park_seq++;
     f->parked = where;
     byn_fiber_switch(byn_sched_home);
     f->waits_on = NULL;
@@ -7039,6 +7220,354 @@ static void byn_loop_unpark(byn_fiber* f) {
 }
 #endif
 
+/* ── Workers: sets, threads, inboxes, placement (spec 027 P1, P2) ────────── */
+
+typedef struct byn_worker_set {
+    int64_t nio;
+    int64_t ncompute;
+    int64_t blocking;
+    byn_worker** io; /* io[0] is the thread that started the set */
+    byn_worker** compute;
+    struct byn_worker_set* outer;
+} byn_worker_set;
+
+static byn_worker* byn_worker_new(int64_t index, bool compute, byn_worker_set* set) {
+    byn_worker* w = calloc(1, sizeof *w);
+    if (!w) byn_panic("out of memory", NULL, 0);
+    w->index = index;
+    w->compute = compute;
+    w->set = set;
+    byn_lock_init(&w->lock);
+#ifndef _WIN32
+    w->wake[0] = w->wake[1] = -1;
+#endif
+    return w;
+}
+
+/* Frees a record whose thread has been joined (or never started): its leftover messages and its table. */
+static void byn_worker_free(byn_worker* w) {
+    for (byn_msg* m = w->head; m;) {
+        byn_msg* next = m->next;
+        free(m);
+        m = next;
+    }
+    free(w->table);
+    byn_lock_fini(&w->lock);
+    free(w);
+}
+
+/* Wakes w's loop: one byte to its wake pipe (EAGAIN: full, so a wake is pending), or a packet on Windows. */
+static void byn_worker_wake(byn_worker* w) {
+#ifdef _WIN32
+    (void)w;
+    byn_sched_wake();
+#else
+    char b = 0;
+    ssize_t put = write(w->wake[1], &b, 1);
+    (void)put;
+#endif
+}
+
+#ifndef _WIN32
+static void byn_sched_loop(void);
+
+/* Frees the calling thread's stack cache and event-loop tables, as its thread ends. */
+static void byn_worker_thread_release(void) {
+#if defined(BYN_FIBER_ASM)
+    while (byn_fiber_cached > 0) munmap(byn_fiber_cache[--byn_fiber_cached], byn_fiber_page() + BYN_FIBER_STACK);
+#endif
+    free(byn_loop_pfds);
+    free(byn_loop_waits);
+    free(byn_loop_children);
+    byn_loop_pfds = NULL;
+    byn_loop_waits = NULL;
+    byn_loop_children = NULL;
+    byn_loop_nfds = byn_loop_fdcap = byn_loop_nchildren = byn_loop_childcap = 0;
+}
+
+static void byn_sched_run_worker(void);
+
+static void* byn_worker_main(void* p) {
+    byn_worker* w = p;
+    byn_worker_now = w;
+    byn_worker_set_now = w->set;
+    byn_loop_wake[0] = w->wake[0];
+    byn_loop_wake[1] = w->wake[1];
+    byn_loop_grow();
+    byn_sched_run_worker();
+    byn_worker_thread_release();
+    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, byn_fiber_cache_count());
+    return NULL;
+}
+#endif
+
+/* Starts w's thread unless it runs; under w's lock, so two placements start it once. */
+static void byn_worker_ensure(byn_worker* w) {
+    if (byn_atomic_load(&w->started)) return;
+    byn_lock_take(&w->lock);
+    if (!w->started) {
+#ifdef _WIN32
+        byn_lock_give(&w->lock);
+        byn_panic("worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", NULL, 0);
+#else
+        byn_wake_take(w->wake);
+        w->own = true;
+        sigset_t all, old;
+        sigfillset(&all);
+        pthread_sigmask(SIG_SETMASK, &all, &old); /* signals go to threads that run user code (worker 0) */
+        int e = pthread_create(&w->thread, NULL, byn_worker_main, w);
+        pthread_sigmask(SIG_SETMASK, &old, NULL);
+        if (e != 0) {
+            byn_lock_give(&w->lock);
+            byn_panic("cannot start a worker thread", NULL, 0);
+        }
+        byn_atomic_add(&byn_worker_alive, 1);
+        byn_atomic_store(&w->started, 1);
+#endif
+    }
+    byn_lock_give(&w->lock);
+}
+
+/* Appends m to w's inbox and wakes w. Callable from any thread; w's lock is held only around the append. */
+static void byn_worker_post_msg(byn_worker* w, byn_msg* m) {
+    byn_worker_ensure(w);
+    m->next = NULL;
+    byn_lock_take(&w->lock);
+    if (w->tail) w->tail->next = m;
+    else w->head = m;
+    w->tail = m;
+    byn_atomic_store(&w->pending, 1);
+    byn_lock_give(&w->lock);
+    if (w != byn_worker_now) byn_worker_wake(w);
+}
+
+static byn_msg* byn_msg_new(int kind, uint64_t id) {
+    byn_msg* m = calloc(1, sizeof *m);
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->kind = kind;
+    m->id = id;
+    return m;
+}
+
+/* Makes f ready for the park numbered seq, from any thread, while the caller's lock keeps f parked (so alive): on its
+ * home directly, else through one wake message (P1). A message that finds f in a later park is dropped. */
+static void byn_sched_wake_at(byn_fiber* f, uint64_t seq) {
+    if (!f->home || f->home == byn_worker_now) {
+        if (f->parked != BYN_PARK_NONE && f->park_seq == seq) byn_sched_push(f);
+        return;
+    }
+    __atomic_store_n(&f->wake_seq, seq, __ATOMIC_SEQ_CST);
+    if (byn_atomic_exchange(&f->wake_posted, 1)) return; /* one in flight: its drain reads wake_seq afresh */
+    byn_worker_post_msg(f->home, byn_msg_new(BYN_MSG_WAKE, f->id));
+}
+
+/* Acts on every message in this thread's inbox, oldest first. */
+static void byn_worker_drain(void) {
+    byn_worker* w = byn_worker_now;
+    if (!w || !byn_atomic_load(&w->pending)) return;
+    byn_lock_take(&w->lock);
+    byn_msg* m = w->head;
+    w->head = w->tail = NULL;
+    byn_atomic_store(&w->pending, 0);
+    byn_lock_give(&w->lock);
+    while (m) {
+        byn_msg* next = m->next;
+        byn_fiber* f;
+        switch (m->kind) {
+        case BYN_MSG_SPAWN:
+            (void)byn_sched_spawn_id(m->fn, m->arg, BYN_FIBER_STACK, m->id);
+            break;
+        case BYN_MSG_WAKE:
+            f = byn_worker_find(w, m->id);
+            if (!f) {
+                byn_atomic_add(&w->dropped, 1);
+                break;
+            }
+            byn_atomic_exchange(&f->wake_posted, 0); /* before wake_seq is read, so a later settle posts again */
+            if (f->parked != BYN_PARK_NONE && f->park_seq == __atomic_load_n(&f->wake_seq, __ATOMIC_SEQ_CST)) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_sched_push(f);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        case BYN_MSG_POST:
+            f = byn_worker_find(w, m->id);
+            if (f && f->parked == BYN_PARK_POST) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_sched_push(f);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        default: /* BYN_MSG_STOP: w->stop is set; the loop ends once nothing is left */
+            break;
+        }
+        free(m);
+        m = next;
+    }
+}
+
+/* Whether this thread's loop, with nothing runnable, timed or polled, waits for its inbox instead of ending (or
+ * reporting a deadlock): a started worker until its stop; worker 0 while a fiber of st is parked and another worker
+ * of its sets runs, which may wake it. */
+static bool byn_worker_waits(const byn_sched_state* st) {
+    byn_worker* w = byn_worker_now;
+    if (!w) return false;
+    if (w->own) return !byn_atomic_load(&w->stop) || byn_atomic_load(&w->pending);
+    if (!st->live_first) return false;
+    for (byn_worker_set* s = byn_worker_set_now; s; s = s->outer) {
+        for (int64_t i = 1; i < s->nio; i++)
+            if (byn_atomic_load(&s->io[i]->started)) return true;
+        for (int64_t i = 0; i < s->ncompute; i++)
+            if (byn_atomic_load(&s->compute[i]->started)) return true;
+    }
+    return false;
+}
+
+#ifndef _WIN32
+static void byn_sched_run_worker(void) {
+    byn_sched_run();
+}
+#endif
+
+void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
+    if (io < 1) byn_panic("a worker set needs at least one I/O worker", NULL, 0);
+    if (compute < 0) byn_panic("negative compute worker count", NULL, 0);
+    byn_worker_set* s = calloc(1, sizeof *s);
+    if (!s) byn_panic("out of memory", NULL, 0);
+    s->nio = io;
+    s->ncompute = compute;
+    s->blocking = blocking;
+    s->io = calloc((size_t)io, sizeof *s->io);
+    s->compute = calloc(compute > 0 ? (size_t)compute : 1, sizeof *s->compute);
+    if (!s->io || !s->compute) byn_panic("out of memory", NULL, 0);
+    if (!byn_worker_now) { /* this thread becomes a worker: kept until it ends (one per thread that starts a set) */
+        byn_worker_now = byn_worker_new(0, false, s);
+        byn_worker_now->started = 1;
+#ifndef _WIN32
+        byn_loop_wake_open();
+        byn_loop_grow();
+        byn_worker_now->wake[0] = byn_loop_wake[0];
+        byn_worker_now->wake[1] = byn_loop_wake[1];
+#endif
+    }
+    s->io[0] = byn_worker_now;
+    for (int64_t i = 1; i < io; i++) s->io[i] = byn_worker_new(i, false, s);
+    for (int64_t i = 0; i < compute; i++) s->compute[i] = byn_worker_new(i, true, s);
+    s->outer = byn_worker_set_now;
+    byn_worker_set_now = s;
+}
+
+/* Stops and joins w if it started, then frees it. */
+static void byn_worker_join(byn_worker* w) {
+    if (byn_atomic_load(&w->started)) {
+#ifndef _WIN32
+        byn_atomic_store(&w->stop, 1);
+        byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
+        if (pthread_join(w->thread, NULL) != 0) byn_panic("cannot join a worker thread", NULL, 0);
+        byn_atomic_add(&byn_worker_alive, -1);
+        byn_wake_give(w->wake);
+#endif
+    }
+    byn_worker_free(w);
+}
+
+void byn_worker_stop(void) {
+    byn_worker_set* s = byn_worker_set_now;
+    if (!s) byn_panic("byn_worker_stop with no worker set", NULL, 0);
+    for (int64_t i = 1; i < s->nio; i++) byn_worker_join(s->io[i]);
+    for (int64_t i = 0; i < s->ncompute; i++) byn_worker_join(s->compute[i]);
+    byn_worker_set_now = s->outer;
+    free(s->io);
+    free(s->compute);
+    free(s);
+}
+
+byn_worker* byn_worker_current(void) {
+    return byn_worker_now;
+}
+
+byn_worker* byn_worker_io(int64_t k) {
+    byn_worker_set* s = byn_worker_set_now;
+    return s && k >= 0 && k < s->nio ? s->io[k] : NULL;
+}
+
+byn_worker* byn_worker_compute(int64_t k) {
+    byn_worker_set* s = byn_worker_set_now;
+    return s && k >= 0 && k < s->ncompute ? s->compute[k] : NULL;
+}
+
+byn_worker* byn_worker_place(bool compute) {
+    byn_worker_set* s = byn_worker_set_now;
+    if (!s) byn_panic("placement with no worker set", NULL, 0);
+    int64_t n = compute ? s->ncompute : s->nio;
+    byn_worker** pool = compute ? s->compute : s->io;
+    if (n == 0) byn_panic("placement on an empty compute pool", NULL, 0);
+    byn_worker* best = pool[0];
+    int64_t least = byn_atomic_load(&best->resident);
+    for (int64_t i = 1; i < n; i++) {
+        int64_t r = byn_atomic_load(&pool[i]->resident);
+        if (r < least) { /* strictly fewer: a tie keeps the lower index */
+            least = r;
+            best = pool[i];
+        }
+    }
+    return best;
+}
+
+int64_t byn_worker_index(const byn_worker* w) {
+    return w->index;
+}
+
+bool byn_worker_is_compute(const byn_worker* w) {
+    return w->compute;
+}
+
+bool byn_worker_started(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->started) != 0;
+}
+
+int64_t byn_worker_resident(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->resident);
+}
+
+int64_t byn_worker_delivered(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->delivered);
+}
+
+int64_t byn_worker_dropped(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->dropped);
+}
+
+int64_t byn_worker_threads(void) {
+    return byn_atomic_load(&byn_worker_alive);
+}
+
+uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg) {
+    uint64_t id = (uint64_t)byn_atomic_add((int64_t*)&byn_fiber_next_id, 1);
+    byn_atomic_add(&w->resident, 1); /* counted now, so the next placement sees it */
+    byn_msg* m = byn_msg_new(BYN_MSG_SPAWN, id);
+    m->fn = fn;
+    m->arg = arg;
+    byn_worker_post_msg(w, m);
+    return id;
+}
+
+uint64_t byn_fiber_current_id(void) {
+    return byn_sched_in_fiber() ? byn_fiber_self()->id : 0;
+}
+
+void byn_sched_post(byn_worker* w, uint64_t fiber_id) {
+    byn_worker_post_msg(w, byn_msg_new(BYN_MSG_POST, fiber_id));
+}
+
+uint32_t byn_sched_await_post(void) {
+    byn_sched_check("await outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    return byn_sched_park_on(BYN_PARK_POST, "a worker message");
+}
+
 /* The fiber to name when every fiber of the scheduler is parked and nothing can wake one: the oldest parked on another
  * fiber's operation (a channel, stdin's turn), else the oldest parked at all. */
 static byn_fiber* byn_sched_stuck(void) {
@@ -7087,6 +7616,7 @@ static int64_t byn_sched_next_wake(const byn_sched_state* st) {
  * runnable, sleeping or parked on the event loop. */
 static void byn_sched_loop(void) {
     for (;;) {
+        byn_worker_drain();
         byn_sched_state* st = byn_sched_state_now();
         if (st->head && st->kind != BYN_IO_SIMULATED && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
         for (byn_sched_state* a = st; a; a = a->outer)
@@ -7095,6 +7625,10 @@ static void byn_sched_loop(void) {
         if (!f) {
             int64_t next = byn_sched_next_wake(st);
             bool os = st->kind != BYN_IO_SIMULATED && byn_loop_busy();
+            if (next == INT64_MAX && !os && byn_worker_waits(st)) {
+                byn_sched_wait(INT64_MAX); /* until a message (spec 027 P1) */
+                continue;
+            }
             if (next == INT64_MAX && !os) {
                 /* A fiber still parked can never wake: no fiber runs, no timer is pending and no stdin or child wait
                  * is registered with the event loop (R12, R12b; T168 for Io.Evented). */
@@ -7109,6 +7643,7 @@ static void byn_sched_loop(void) {
         byn_fiber_switch(f);
         if (byn_fiber_done(f)) {
             byn_sched_live_unlink(f);
+            byn_worker_forget(f);
             byn_fiber_destroy(f);
             byn_fiber* w = st->exit_waiter;
             if (w && st->live_first == w && st->live_last == w) { /* the block's last other fiber ended */
@@ -8777,6 +9312,8 @@ static void byn_sched_unpark(byn_fiber* f) {
         break;
     case BYN_PARK_STDIN:
         byn_stdin_unpark(f);
+        break;
+    case BYN_PARK_POST:
         break;
     default:
         return; /* running or already ready */

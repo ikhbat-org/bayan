@@ -852,6 +852,56 @@ void byn_io_provide_exit(byn_io_frame* fr);
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 
+/* ── Workers (internal, spec 027 phase 2, plan P1, P2) ─────────────────── */
+
+/* A worker is one OS thread running the scheduler over its own ready queue, timers and event loop (R15). A fiber is
+ * placed on one worker at spawn, its home, and never moves (L065): only its home makes it ready. Another thread wakes it
+ * by a message in the home's inbox naming the fiber by id, never by pointer, so a message for a fiber that has ended
+ * finds nothing and is dropped. Workers belong to the innermost worker set (`Io.Evented(workers:, compute:)`): the
+ * thread that starts the set is its I/O worker 0, and every other I/O and compute worker starts lazily, the first time
+ * a fiber is placed on it. POSIX only for now: on Windows a worker other than 0 panics when it would start. */
+typedef struct byn_worker byn_worker;
+/* Starts a worker set on this thread with `io` I/O workers (this thread is worker 0) and `compute` compute workers;
+ * `blocking` is recorded for phase 3. No thread starts here. Sets nest: the innermost is the current one. */
+void byn_worker_start(int64_t io, int64_t compute, int64_t blocking);
+/* Stops the innermost set: each started worker other than this thread gets a stop message and is joined, and its
+ * inbox and stack cache are freed; then the outer set is current again. Every fiber placed on those workers must have
+ * ended (each scope waits for its children). The abort path never calls it. */
+void byn_worker_stop(void);
+/* This thread's worker, NULL when no set was started on it (phase 1). */
+byn_worker* byn_worker_current(void);
+/* The innermost set's I/O worker k (0 is the thread that started it) or compute worker k; NULL when out of range. */
+byn_worker* byn_worker_io(int64_t k);
+byn_worker* byn_worker_compute(int64_t k);
+/* P2: the innermost set's least-loaded I/O (compute false) or compute worker: the fewest resident fibers (running,
+ * ready or parked, plus those placed and not yet created), ties to the lowest index. The counts are read without a
+ * lock, a hint. */
+byn_worker* byn_worker_place(bool compute);
+/* A worker's index in its pool, whether it is a compute worker, whether its thread runs, and its resident count. */
+int64_t byn_worker_index(const byn_worker* w);
+bool byn_worker_is_compute(const byn_worker* w);
+bool byn_worker_started(const byn_worker* w);
+int64_t byn_worker_resident(const byn_worker* w);
+/* Messages w's inbox delivered to a fiber, and dropped (its fiber had ended, or was not parked for it); for tests. */
+int64_t byn_worker_delivered(const byn_worker* w);
+int64_t byn_worker_dropped(const byn_worker* w);
+/* Worker threads alive in the process (started and not yet joined), for tests. */
+int64_t byn_worker_threads(void);
+/* Called on a worker thread just before it ends, after it freed its stack cache, with its index, its pool and the
+ * stacks left in its cache (0); for tests. NULL for none. */
+extern void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached);
+/* Places a new fiber running fn(arg) on w, starting w's thread if it has not started; w creates the fiber when it
+ * drains its inbox. Returns the fiber's id. Callable from any thread. */
+uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg);
+/* A fiber's id, unique in the process and never 0, and the running fiber's (0 outside a scheduled fiber). */
+uint64_t byn_fiber_id(const byn_fiber* f);
+uint64_t byn_fiber_current_id(void);
+/* Posts a wake for fiber `fiber_id` to w's inbox, from any thread: when w drains it, a fiber of that id parked in
+ * byn_sched_await_post is made ready, once; for an id that ended, or a fiber not parked there, it is dropped. */
+void byn_sched_post(byn_worker* w, uint64_t fiber_id);
+/* Parks the running fiber until a byn_sched_post names it. Returns 0, or BYN_STATUS_CANCELED. */
+uint32_t byn_sched_await_post(void);
+
 /* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
 
 /* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
