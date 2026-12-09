@@ -4,7 +4,7 @@ BYN8001 8:13 `trustUnchecked()` bypasses a safety rule and needs `because "…"`
   label bypasses a safety rule
   help explain the bypass in a `because` clause
 BYN2211 8:15 `trustUnchecked` is not a member of `string?`; the value may be null
-  help check it first: `if (s is { } value) { … value.trustUnchecked … }`
+  help check it first: `if let value = s { … value.trustUnchecked … }`
 BYN2003 9:18 `tryFrom` is not a member of `bool`
 BYN2001 10:14 `Nope` is not defined
 BYN2003 11:18 `tryParse` is not a member of `bool`

@@ -1,7 +1,7 @@
 # Handoff: std call shape `module.Type.verb` (2026-12-04)
 Status: decided 2026-12-04 (owner approved Neon's five rules; plan docs/plans/2026-12-04-027-bare-imported-types.md)
 Release: unscheduled
-Sources: the owner, Neon (agy gem-think, two rounds), dev ac9c1f7d2
+Sources: the owner, Neon (agy gem-think, two rounds), dev 9d228f6fe
 
 Owner question (2026-12-04): why `regex.Regex.parse(...)` and not `regex.parse(...)` or `Regex.parse(...)`? `encoding.Base64.encode`
 reads acceptably (a type from a module, then its verb); `regex.Regex.parse` says `regex` twice. Is there a better, more elegant
@@ -19,7 +19,7 @@ design? Status: **asked Neon; no change made.** Decision is the owner's.
    the name repeats. Appendix A (settled decisions) says nothing on imports or statics, so this is open.
 4. Free public functions in a module are allowed today: `fs.glob(pattern)` (`lib/std/fs/glob.byn:17`).
 
-## Every std API of this shape (dev ac9c1f7d2)
+## Every std API of this shape (dev 9d228f6fe)
 
 | Call as written by a user | Defined at | Owner type is |
 |---|---|---|

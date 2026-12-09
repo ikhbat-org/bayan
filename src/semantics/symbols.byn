@@ -120,6 +120,36 @@ public enum BuiltinFunction {
     rtInternalCreateExclusive
     rtInternalLockFile
     rtInternalTryLockFile
+    // Spec 027 (T31): bound for the checker; the runtime comes with T34/T35.
+    ioStart
+    ioEvented
+    ioBlocking
+    ioSimulated
+    ioStdinReadLine
+    fiberYieldNow
+    fiberSleep
+    fiberCheckCanceled
+    fiberIsCanceled
+    cancelSourceNew
+    cancelSourceCancel
+    cancelSourceShare
+    channelOpen
+    taskJoin
+    senderSend
+    senderShare
+    senderClose
+    receiverReceive
+    childTakeStdin
+    childTakeStdout
+    childTakeStderr
+    childWait
+    childReaderReadLine
+    childStdinWrite
+    childStdinClose
+    childReaderRead
+    childRead
+    rtInternalProcessId
+    testTempDir
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
@@ -268,6 +298,8 @@ public struct LocalSymbol {
     public TextSpan? keywordSpan    = null
     public TextSpan? guardSpan      = null
     public bool      written        = false
+    /// A `null` or `T?` value was stored in it, or `take()`, `ref`, `out`, or a `ref this` or `move this` call could have emptied it.
+    public bool      emptied        = false
     /// The local a writable `Span` local views (`xs` for `let j = xs[0..2]`), written when `j` is; -1 for none.
     public LocalId   spanSource     = -1
     /// `ParameterSymbol`'s fields:
@@ -333,6 +365,8 @@ public struct TestSymbol {
     public FuncId   function  = -1
     public FileId   file      = -1
     public i64      declIndex = -1
+    /// spec 029 R8: marked `@serial`; the block runs alone, after the pool.
+    public bool     serial    = false
 }
 
 public struct EnumSymbol {

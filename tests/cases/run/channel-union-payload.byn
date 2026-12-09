@@ -1,0 +1,35 @@
+// Spec 027 R9: a union item is relocated by its active case: a `string` payload, a `List<string>` payload, and a
+// case without one, sent by a child that ends before the parent receives them.
+union Note {
+    text(string body)
+    tags(List<string> names)
+    blank
+}
+
+void produce(move Sender<Note> sink, from string who) fails ChannelError {
+    try sink.send(Note.text($"hello from {who}"))
+    var names = List<string>()
+    for i in 0..3 {
+        names.append($"{who}-tag{i}")
+    }
+    try sink.send(Note.tags(move names))
+    try sink.send(Note.blank)
+}
+
+void main() fails ChannelError {
+    let ends = Channel<Note>.open(capacity: 3)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn produce(move tx, from: "child")
+            }
+            print("child ended")
+            while let got = rx.receive() {
+                switch got {
+                    case .text(let body): print($"text {body}")
+                    case .tags(let names): print($"tags {names.length} {names[0]} {names[2]}")
+                    case .blank: print("blank")
+                }
+            }
+    }
+}

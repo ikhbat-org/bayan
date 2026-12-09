@@ -45,6 +45,10 @@ public CFunc functionEmitter(ref CCtx cc, from ref Ctx c, for in ltree.LoweredFu
         fe.names[l] = c.locals[l].kind == .temp ? $"t{n}" : $"l{n}_{c.locals[l].name}"
         n += 1
     }
+    // Spec 030: a generator's `moveNext` keeps its parameters and most locals in its value.
+    for (l, field) in f.hoisted {
+        fe.names[l] = $"(*self).{fieldName(c.fields[field].name)}"
+    }
     return fe
 }
 
@@ -152,8 +156,9 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
     }
     for l in f.locals {
         let lt = c.locals[l].type
-        continue if semantics.isVoid(lt) || semantics.isNever(lt)
-        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)} {fe.names[l]} = {{0}};")
+        continue if semantics.isVoid(lt) || semantics.isNever(lt) || f.hoisted.contains(l)
+        let star = isPointerTemp(c, for: l) ? "*" : ""
+        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {{0}};")
     }
     var owned = t9Copy(c.functions[fn].parameters)
     for l in f.locals {
@@ -161,7 +166,8 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
     }
     for l in owned {
         if hasSlot(ref cc, for: ref fe, from: ref c, at: l) {
-            line(ref sb, by: in fe, for: $"byn_own_slot {slot(ref cc, for: ref fe, from: ref c, at: l)} = {{0}};")
+            let ownSlot = slot(ref cc, for: ref fe, from: ref c, at: l)
+            line(ref sb, by: in fe, for: $"byn_own_slot {ownSlot} = {{0}};")
         }
     }
     for i in 0..f.contextSlots {
@@ -216,6 +222,9 @@ bool isOwner(Ctx c, for LocalId l) {
         || (c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword)
 }
 
+/// A temporary holding the address of a place (`hoistLvalue`): declared `T*`, set to `&place`, read as `(*t)`.
+public bool isPointerTemp(Ctx c, for LocalId l) => c.locals[l].kind == .temp && c.locals[l].modifier == .refKeyword
+
 /// CEmitter.cs:1261 `HasSlot` (Q845): whether local `l` has a moved slot (ownership checks on, an owned local of a unique type).
 public bool hasSlot(ref CCtx cc, for ref CFunc f, from ref Ctx c, at semantics.LocalId l) uses alloc {
     return cc.ownershipChecks && isOwner(c, for: l) && semantics.isUnique(ref c, for: c.locals[l].type)
@@ -257,7 +266,8 @@ string placeOf(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
         switch semantics.boundKind(e) {
             case .local:
                 let l = c.bLocals[i].local
-                return c.locals[l].isParameter && semantics.paramIsByRef(ref c, by: l) ? $"(*{f.names[l]})" : f.names[l]
+                let pointer = semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
+                return pointer ? $"(*{f.names[l]})" : f.names[l]
             case .field:
                 let receiver = placeOf(ref cc, for: ref f, from: ref c, through: t, at: c.bFields[i].receiver)
                 return $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
@@ -440,29 +450,21 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 returnStmt(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
                 f.afterCalls = List<string>()
             case .returnError:
-                line(
-                    ref sb,
-                    by: in f,
-                    for: $"return {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.returnErrors[i].code)};",
-                )
+                let code = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.returnErrors[i].code)
+                line(ref sb, by: in f, for: $"return {code};")
             case .failingCall:
                 let result: string? = t.failingCalls[i].result == -1 ? null : $"&{f.names[t.failingCalls[i].result]}"
                 let callee = c.bCalls[t.failingCalls[i].call & 0xFFFFFFFF].function
                 let builtin = c.functions[callee].builtin
                 let error = f.names[t.failingCalls[i].error]
-                if builtin == .none {
-                    line(
-                        ref sb,
-                        by: in f,
-                        for: $"{error} = {call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)};",
-                    )
-                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse {
+                if builtin == .none || builtin == .taskJoin {
+                    let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
+                    line(ref sb, by: in f, for: $"{error} = {failing};")
+                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse
+                    && builtin != .ioStdinReadLine && builtin != .childReaderReadLine && builtin != .childWait {
                     // A built-in failing call returns the runtime's bare code.
-                    line(
-                        ref sb,
-                        by: in f,
-                        for: $"{error} = ({errorCType(ref cc, from: ref c)}){{ .code = {call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)} }};",
-                    )
+                    let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
+                    line(ref sb, by: in f, for: $"{error} = ({errorCType(ref cc, from: ref c)}){{ .code = {failing} }};")
                 } else {
                     // One that can carry a payload also writes the detail slot, which fills the payload of each
                     // detail-carrying variant of its error sets (plan 007 §1).
@@ -523,6 +525,21 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                             }
                         }
                     }
+                    // Spec 027 T106, T112: `.lineTooLong(limit)` is filled for the `readLine(max:)`s only, so `Io.run`'s C
+                    // is unchanged.
+                    if builtin is .ioStdinReadLine or .childReaderReadLine {
+                        for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
+                            if c.errorVariants[v].name == "lineTooLong" {
+                                let code = c.errorVariants[v].code
+                                let field = c.errorVariants[v].fields[0]
+                                line(
+                                    ref sb,
+                                    by: in f,
+                                    for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = detail;",
+                                )
+                            }
+                        }
+                    }
                     f.indent -= 1
                     line(ref sb, by: in f, for: "}")
                 }
@@ -534,20 +551,14 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
             case .setContext:
                 if t.setContexts[i].arena != -1 {
                     line(ref sb, by: in f, for: $"ctx{t.setContexts[i].slot} = byn_context;")
-                    line(
-                        ref sb,
-                        by: in f,
-                        for: $"byn_context = byn_arena_alloc({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.setContexts[i].arena)});",
-                    )
+                    let arena = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.setContexts[i].arena)
+                    line(ref sb, by: in f, for: $"byn_context = byn_arena_alloc({arena});")
                 } else {
                     line(ref sb, by: in f, for: $"byn_context = ctx{t.setContexts[i].slot};")
                 }
             case .freeArena:
-                line(
-                    ref sb,
-                    by: in f,
-                    for: $"byn_arena_free({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.freeArenas[i].arena)});",
-                )
+                let arena = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.freeArenas[i].arena)
+                line(ref sb, by: in f, for: $"byn_arena_free({arena});")
             case .pushPanicHandler:
                 // The runtime longjmps here on a panic; the handler reads only `let`s and parameters, unchanged since the
                 // setjmp, and a constructor's `this`, whose `self_v` is then in the caller of the setjmp's function.
@@ -572,6 +583,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     let claim = ownClaim(ref cc, from: ref c, for: c.locals[l].type)
                     line(ref sb, by: in f, for: $"{claim}(&{f.names[l]}, {loc(in c, by: in f, at: t.claims[i].span)});")
                 }
+            case .fiber:
+                t56FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
             // coverage-exempt: Q800
             default: panic($"cannot emit {t9StmtNames()[t9BoundStmtCount + i64(lk.ordinal)]}")
         }
@@ -582,11 +595,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 block(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
                 line(ref sb, by: in f, for: "}")
             case .exprStmt:
-                line(
-                    ref sb,
-                    by: in f,
-                    for: $"(void){emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bExprStmts[i].expr)};",
-                )
+                let expr = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bExprStmts[i].expr)
+                line(ref sb, by: in f, for: $"(void){expr};")
             case .assign:
                 let target = c.bAssigns[i].target
                 let value = c.bAssigns[i].value
@@ -596,6 +606,11 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 }
                 if (store is { } stored) {
                     line(ref sb, by: in f, for: $"(void){stored};")
+                } else if !ltree.isLowered(target)
+                        && semantics.boundKind(target) == .local
+                        && isPointerTemp(c, for: c.bLocals[target & 0xFFFFFFFF].local) {
+                    let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+                    line(ref sb, by: in f, for: $"{f.names[c.bLocals[target & 0xFFFFFFFF].local]} = &{vx};")
                 } else {
                     let tx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
                     let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
@@ -603,11 +618,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 }
                 claimMapEntry(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
             case .ifStmt:
-                line(
-                    ref sb,
-                    by: in f,
-                    for: $"if ({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bIfs[i].condition)}) {{",
-                )
+                let condition = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bIfs[i].condition)
+                line(ref sb, by: in f, for: $"if ({condition}) {{")
                 let after = f.afterCalls.take()
                 afterCalls(ref sb, for: ref f, at: after)
                 block(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: c.bIfs[i].then)
@@ -664,11 +676,8 @@ void returnStmt(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     let value = t.returnStmts[r & 0xFFFFFFFF].value
     if c.functions[fn].hasFails {
         if value != -1 {
-            line(
-                ref sb,
-                by: in f,
-                for: $"*byn_out = {returned(ref cc, for: ref f, from: ref c, through: t, at: value)};",
-            )
+            let stored = returned(ref cc, for: ref f, from: ref c, through: t, at: value)
+            line(ref sb, by: in f, for: $"*byn_out = {stored};")
         }
         line(ref sb, by: in f, for: $"return ({errorCType(ref cc, from: ref c)}){{0}};")
         return
@@ -676,7 +685,8 @@ void returnStmt(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     if value == -1 {
         line(ref sb, by: in f, for: "return;")
     } else {
-        line(ref sb, by: in f, for: $"return {returned(ref cc, for: ref f, from: ref c, through: t, at: value)};")
+        let result = returned(ref cc, for: ref f, from: ref c, through: t, at: value)
+        line(ref sb, by: in f, for: $"return {result};")
     }
 }
 
@@ -700,11 +710,8 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
     line(ref sb, by: in f, for: "{")
     f.indent += 1
     if sink == .strBuf {
-        line(
-            ref sb,
-            by: in f,
-            for: $"byn_writer* w = &{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)};",
-        )
+        let writer = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
+        line(ref sb, by: in f, for: $"byn_writer* w = &{writer};")
         line(ref sb, by: in f, for: $"w->file = {f.file};")
         line(ref sb, by: in f, for: $"w->line = {lineOf(in c, by: in f, at: span)};")
     } else {
@@ -736,11 +743,8 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
             guard = guards[k]
         }
         if guard != -1 {
-            line(
-                ref sb,
-                by: in f,
-                for: $"if ({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: guard)}) {{ {w} }}",
-            )
+            let condition = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: guard)
+            line(ref sb, by: in f, for: $"if ({condition}) {{ {w} }}")
         } else {
             line(ref sb, by: in f, for: w)
         }
@@ -754,11 +758,8 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
     } else if sink == .panic {
         line(ref sb, by: in f, for: $"byn_panic_str((byn_str){{wb, wv.len}}, {loc(in c, by: in f, at: span)});")
     } else if sink == .log {
-        line(
-            ref sb,
-            by: in f,
-            for: $"byn_log({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)}, (byn_str){{wb, wv.len}});",
-        )
+        let log = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
+        line(ref sb, by: in f, for: $"byn_log({log}, (byn_str){{wb, wv.len}});")
     }
     f.indent -= 1
     line(ref sb, by: in f, for: "}")
@@ -957,6 +958,7 @@ List<string> t9StmtNames() uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ] {
         r.append(n)
     }

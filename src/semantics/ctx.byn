@@ -212,6 +212,8 @@ public struct JumpTarget {
     public string? label  = null
     public bool    isLoop = false
     public i64     id     = -1
+    /// The id the first scope opened inside it gets: a scope with an id from it on is inside.
+    public i64     scope  = -1
 }
 
 // ── The 128-bit integer ──────────────────────────────────────────────────────
@@ -261,6 +263,20 @@ public struct ArrayData {
 public struct TupleField {
     public string? name = null
     public Type    type
+}
+
+/// Which concurrency handle a `handle` type is (spec 027).
+public enum HandleKind {
+    task
+    channel
+    sender
+    receiver
+}
+
+/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>`.
+public struct HandleData {
+    public HandleKind kind
+    public Type       item
 }
 
 /// The parts of a function type `(A, B) -> R uses net fails E`.
@@ -326,6 +342,15 @@ public struct TestBody {
 }
 
 /// A parser's `TypedLint` in its file, with every binding of its operand (the C# `_lintOperands` entry).
+/// The bound options of a `scope` (spec 027 R3–R6b), each the converted option value or -1 when absent.
+public struct ScopeOptions {
+    public BExpr limit      = -1
+    public BExpr timeout    = -1
+    public BExpr until      = -1
+    public BExpr cancel     = -1
+    public bool  collectAll = false
+}
+
 public struct TypedLintSite {
     public lexer.Diagnostic      lint
     public FileId                file
@@ -343,6 +368,9 @@ public struct Ctx {
     public List<Diag>          styleLints   = []
     /// The C# `_typedLints` and `_lintOperands`: the style lints that wait on how their operand binds, each with the operand's bindings.
     public List<TypedLintSite> typedLints   = []
+    /// Each BYN2248 reported: its file and span, and the `let` or `var` local it tests (-1 for any other path); the help
+    /// line waits on the whole function (`helpAlwaysHolds`).
+    public List<(FileId, TextSpan, LocalId)> alwaysHolds = []
     /// Nested sinks; empty for the outermost.
     public List<DiagBag>       bags
     /// The bag index new diagnostics go to, or -1 for `diagnostics`.
@@ -395,6 +423,7 @@ public struct Ctx {
     public List<ResultData>       resultTypes     = []
     public List<StateData>        stateTypes      = []
     public List<ErrorUnionData>   errorUnionTypes = []
+    public List<HandleData>       handleTypes     = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
     public Map<string, i64> optionalIntern   = []
@@ -411,6 +440,7 @@ public struct Ctx {
     public Map<string, i64> resultIntern     = []
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
+    public Map<string, i64> handleIntern     = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -429,6 +459,21 @@ public struct Ctx {
     public Map<i64, i64> states              = []
     public Map<i64, i64> distinct            = []
     public Map<i64, i64> positional          = []
+    /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
+    public Map<i64, i64> cancelScopes        = []
+    /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
+    public Map<i64, i64> spawnCalls          = []
+    /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
+    /// inferred with it (`inferErrorSets`).
+    public Map<i64, i64> inferredJoins       = []
+    /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
+    public Map<i64, i64> scopeBodies         = []
+    /// Each `scope` body's options, keyed like `scopeBodies`.
+    public Map<i64, ScopeOptions> scopeOptions = []
+    /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
+    public Map<i64, ScopeOptions> shieldOptions = []
+    /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
+    public Map<i64, i64> serial              = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
@@ -483,6 +528,7 @@ public struct Ctx {
     public List<BAssign>            bAssigns            = []
     public List<BReturn>            bReturns            = []
     public List<BFail>              bFails              = []
+    public List<BYield>             bYields             = []
     public List<BBecome>            bBecomes            = []
     public List<BBreak>             bBreaks             = []
     public List<BContinue>          bContinues          = []
@@ -497,6 +543,9 @@ public struct Ctx {
     public List<BPanicDefer>        bPanicDefers        = []
     public List<BSetOnPanic>        bSetOnPanics        = []
     public List<BContext>           bContexts           = []
+    /// Spec 027 R12b (T95): a `provide io:` body block's index and how many leading expression statements of it hold
+    /// the `io:` values (bound there so every pass sees them); the last is the block's `Io`.
+    public Map<i64, i64>            provideIo           = []
     public List<BErrorStmt>         bErrorStmts         = []
     public List<BConstantPattern>   bConstantPatterns   = []
     public List<BRelationalPattern> bRelationalPatterns = []
@@ -524,6 +573,9 @@ public struct Ctx {
     /// C# `Compilation.Checks`: each struct's `requires` check; `checksOf` maps a `StructId` to its index.
     public List<StructChecks>       checks              = []
     public Map<StructId, i64>       checksOf            = []
+    /// `defer canceling` (027 T43): the `bErrdefers` indexes bound from one. The passes walk it as `defer failing`; the emitter
+    /// skips it until cancellation lands.
+    public Map<i64, bool>           cancelErrdefers     = []
 
     // ── Shared state (Q714): written by one task, read by another; only the dispatcher adds fields here.
     /// C# `_exitCodes` (T12 fills it in `declareVariants`, T13 `bindAll` binds each).
@@ -620,7 +672,9 @@ public struct Ctx {
     // ── T22 state
     // ── T23 state
     /// C# `((CatchExpr)c.Syntax).Variant.Span` (FlowAnalysis.cs:314), by the `catchExpr` handle; the catch binder fills it (Q632).
-    public Map<BExpr, TextSpan> catchVariantSpans = []
+    public Map<BExpr, TextSpan>          catchVariantSpans = []
+    /// The narrowings the left operand of an `&&` or `||` proved that its right operand ended (spec §7.2), by the binary.
+    public Map<BExpr, List<NonNullPath>> rightEnds         = []
     // ── T24 state
     // ── T25 state
     // ── T26 state
@@ -678,6 +732,9 @@ public struct Ctx {
     /// Whether each function uses `alloc`, declared or inferred, by FuncId: filled by `analyzeEffects` into a list
     /// allocated in `General` before its arena (only bools are written there), read by the regions (0.4.0 audit 05 #3).
     public List<bool>                   allocates       = []
+    /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
+    /// by the emitter's cancel points (`callSuspends`).
+    public List<bool>                   usesSuspend     = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []
@@ -689,6 +746,14 @@ public struct Ctx {
     /// The C# `Naming.Grammars` cache (one `Grammar` per `Compilation`): the project dictionary `grammarOf` read, once `grammarKnown`. `Grammar` is unique, so `grammarOf` hands out copies.
     public Grammar grammarRead  = {}
     public bool    grammarKnown = false
+    // ── Spec 030 state (generators.byn)
+    /// Every generator's synthesized parts, in declaration order.
+    public List<Generator>    generators       = []
+    /// A generator's index in `generators` by its function (-1: its body yields but its signature was rejected), by its
+    /// state struct, and by its `moveNext` and `current` getter.
+    public Map<FuncId, i64>   generatorOf      = []
+    public Map<StructId, i64> generatorStructs = []
+    public Map<FuncId, i64>   generatorMembers = []
 }
 
 // ── The binder's cursors ─────────────────────────────────────────────────────
@@ -737,6 +802,22 @@ public struct CoveredCall {
     public bool     structLiteral
 }
 
+/// A path a null check narrowed (spec §7.2): `local` then `fields`, holding while scope `scope` is open. `ended` is set by
+/// the first statement that could have changed it, `end` and `endedBy` say where and how (an empty `endedBy` gives no note).
+/// `from` is the check or assignment that narrowed it; `atLoop` says a loop ended it at its top (spec §7.2). `renews` is the
+/// index of the narrowing a path copies from before an `if` (`livePaths`), or -1: a read of it is a read of that one.
+public struct NonNullPath {
+    public i64           scope
+    public LocalId       local
+    public List<FieldId> fields
+    public bool          ended   = false
+    public TextSpan      end     = TextSpan { start: 0, length: 0 }
+    public string        endedBy = ""
+    public TextSpan      from    = TextSpan { start: 0, length: 0 }
+    public bool          atLoop  = false
+    public i64           renews  = -1
+}
+
 /// The C# `Binder`'s per-body state: the file and function being bound, the scopes, the jump targets
 /// and the narrowing facts. Every field is a T1 handle or a parser type.
 public struct Binder {
@@ -751,6 +832,14 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>            targets
     public i64                         deferDepth     = 0
+    /// The `scope` blocks the statement being bound sits inside.
+    public i64                         scopeDepth     = 0
+    /// Whether the innermost `scope` block has `policy: .collectAll`.
+    public bool                        collectAll     = false
+    /// The function whose body holds the innermost `scope` block: a lambda body inside it is its own task context.
+    public FuncId                      scopeFn        = -1
+    /// The `defer` being bound has a guard (`defer stmt if c`): the next guarded statement is that guard.
+    public bool                        deferGuard     = false
     public bool                        inPanicHandler = false
     /// The first statement of the body being bound, or -1.
     public i64                         firstStatement = -1
@@ -766,8 +855,24 @@ public struct Binder {
     public Map<i64, i64>               pending
     public Map<i64, i64>               constraints
     public Map<i64, i64>               peers
-    /// Locals known to be non-null, and their span start.
-    public List<(i64, LocalId)>        nonNullLocals
+    /// Paths known to be non-null (spec §7.2), in the order they were learned.
+    public List<NonNullPath>           nonNullPaths
+    /// Each read a narrowing gave the non-null type: the read, its `nonNullPaths` index, and the index of the narrowing it
+    /// copies (`renews`) or, without one, its own again (a loop's back edge checks them by that one).
+    public List<(BExpr, i64, i64)>     narrowedReads  = []
+    /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
+    public Map<BExpr, Related>         narrowingEnds  = []
+    /// A read of a path a loop's top ended (`atLoop`), and the help its type error gives.
+    public Map<BExpr, string>          narrowingHelp  = []
+    /// Each `break` bound so far: its target's id and the paths that held there, for the join after the loop.
+    public List<(i64, List<NonNullPath>)> breakPaths  = []
+    /// Each path borrowed as a writable `dyn ref`: a `ref this` or `move this` call through one may change any of them.
+    public List<NonNullPath>           dynRefOwners   = []
+    /// Each `endPath` so far: the path it ended (`local`, `fields`), with its `end` and `endedBy`; `ended` is false when
+    /// it ended only the longer paths.
+    public List<NonNullPath>           pathEnds       = []
+    /// What the `defer` bodies of the open scopes end, each with its scope: applied when that scope closes.
+    public List<LoopEnd>               deferEnds      = []
     public List<(i64, LocalId, Type)>  stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>     errorNarrowed
@@ -812,6 +917,11 @@ public struct Binder {
     // ── T20 state
     /// The C# `_prebound` (BinderCalls.cs:248), keyed by the argument's span start in `file` for its identity (Q617).
     public Map<i64, BExpr>    prebound = []
+    /// For each `prebound` argument after a lambda or `it` argument, the `narrowedReads` its binding added: from, to.
+    public Map<i64, (i64, i64)> preboundReads = []
+    /// The arguments of a generic call before the last one it infers from, bound (`t20BindArgument`) in source order
+    /// before it, keyed as `prebound`.
+    public Map<i64, BExpr>    preboundArgs = []
     /// The C# `_covered` (BinderCalls.cs:14): while a `try` operand is bound, the failing calls it does not handle; null outside one.
     public List<CoveredCall>? covered  = null
     // ── T21 state

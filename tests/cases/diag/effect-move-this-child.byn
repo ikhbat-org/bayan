@@ -1,0 +1,11 @@
+// A `move this` receiver whose struct holds a `Child` is dropped at the end, so the method suspends (spec 027 R8b).
+struct Job {
+    Child child
+
+    public void finish(move this) {
+    }
+}
+
+public void close(move Job job) {
+    job.finish()
+}

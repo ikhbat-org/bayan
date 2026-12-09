@@ -1,0 +1,24 @@
+interface IClear {
+    void clear(ref this)
+}
+
+struct Holder : IClear {
+    string? label
+
+    void clear(ref this) {
+        label = null
+    }
+}
+
+i64 peek(string? v) => v is null ? 0 : 1
+
+void main() {
+    var h = Holder { label: "l" }
+    return if h.label is null
+    for _ in 0..2 {
+        print($"{peek(h.label)}")
+        print($"{h.label.length}")
+        let d: dyn ref IClear = h
+        d.clear()
+    }
+}

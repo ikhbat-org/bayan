@@ -1,0 +1,56 @@
+// Spec 027 R2: a child's borrow lasts until its task is joined or the scope ends. A `join()` that surely runs ends it;
+// one that may be skipped does not.
+void bump(ref i64 total) {
+    total += 1
+}
+
+i32 add(ref i64 total) {
+    total += 1
+    return 1
+}
+
+void joined() {
+    var total: i64 = 0
+    scope {
+        let t = spawn bump(ref total)
+        t.join()
+        total += 1
+    }
+}
+
+void joinedMaybe(bool b) {
+    var total: i64 = 0
+    scope {
+        let t = spawn bump(ref total)
+        if b {
+            t.join()
+        }
+        total += 1
+    }
+}
+
+void joinedOrNot(bool b) {
+    var total: i64 = 0
+    scope {
+        let t = spawn add(ref total)
+        let n = b && t.join() > 0
+        total += 1
+    }
+}
+
+// A spawn assigned to a local still borrows its arguments.
+void assigned() {
+    var total: i64 = 0
+    scope {
+        var t: Task<i32>? = null
+        t = spawn add(ref total)
+        total += 1
+    }
+}
+
+void main() {
+    joined()
+    joinedMaybe(b: true)
+    joinedOrNot(b: true)
+    assigned()
+}

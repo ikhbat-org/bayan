@@ -41,6 +41,8 @@ public struct CCtx {
     public List<string>                symbolTexts     = []
     public Map<string, i64>            symbolIds       = []
     public bool                        symbols         = false
+    /// Whether the program calls `Test.tempDir`, so `main` records the running test's index (spec 029 R7).
+    public bool                        testTempDir     = false
     /// `_testIndex`: a test function's position in the program's tests.
     public Map<semantics.FuncId, i64>  testIndex       = []
     // ── T7 state
@@ -52,6 +54,11 @@ public struct CCtx {
     public semantics.FileId lineFile   = -1
     /// The line starts of `c.files[lineFile]`, built once and lent to each frame while its function is emitted (`List.take`).
     public List<i64>        lineStarts = []
+    // ── spec 027 T54 state
+    /// A call that suspends was emitted (`Fiber.*`, `join`, a `scope`), so `main` runs as a scheduled fiber.
+    public bool             runsFibers = false
+    /// `Io.stdin.read(to:)` was emitted: test blocks run as a fiber of `Io.Simulated` (it fails `unsupported` there), `main` stays on the thread stack.
+    public bool             readsStdinChunk = false
 }
 
 /// `SymbolMark` (`'\u0001'`): the code point that stands for a symbol index until `Run` substitutes it.
@@ -104,4 +111,9 @@ public struct CFunc {
     public List<i64> lineStarts = []
     /// A constructor with a panic handler is emitted as a body function on `T* self` and a wrapper; set while its body is emitted.
     public bool ctorBody = false
+    // ── T56 state
+    /// The scope slots of this function whose `scopeOpen` keeps tasks (declares `byn_sN_tasks`), set as each is emitted.
+    public Map<i64, bool> slotTasks = []
+    /// T81: the scope slots with `cancel:` (declare `byn_sN_cell`), set as each `scopeOpen` is emitted.
+    public Map<i64, bool> slotCells = []
 }

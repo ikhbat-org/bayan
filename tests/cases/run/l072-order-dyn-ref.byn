@@ -1,0 +1,25 @@
+interface IGrower {
+    i64 grow(ref this) uses alloc
+}
+
+struct G : IGrower {
+    List<i64> xs
+
+    i64 grow(ref this) {
+        for i in 0..100 {
+            xs.append(i)
+        }
+        return 0
+    }
+}
+
+i64 bump(dyn ref IGrower d) => d.grow()
+
+void show(i64 v, by G g) {
+    print($"{v} {g.xs.length}")
+}
+
+void main() {
+    var g = G { xs: [1] }
+    show(bump(g), by: g)
+}

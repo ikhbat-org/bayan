@@ -1,0 +1,13 @@
+error BYN3004: `b` is modified while `a[0]` still borrows it
+
+  20 │     print($"{bump(ref a[0], by: grow(ref b.items))}")
+     │                                          ^^^^^^^ `a[0]` is still passed to `bump`
+     │
+  help: store the argument that changes `b` in a local before the call
+
+error BYN3004: `b` is modified while `a[0]` still borrows it
+
+  30 │     print($"{bump(ref a[0], by: grow(ref b.items))}")
+     │                                          ^^^^^^^ `a[0]` is still passed to `bump`
+     │
+  help: store the argument that changes `b` in a local before the call

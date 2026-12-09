@@ -1,0 +1,24 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+    List<string> served
+
+    void serve(ref this, string name) {
+        served.append(name)
+    }
+}
+
+struct Iftar {
+    Table table
+}
+
+void host(Iftar iftar, by Iftar other) {
+    if iftar.table.guest is not null {
+        let seat: string = iftar.table.guest
+        print(other.table.guest.name)
+    }
+}

@@ -1,0 +1,22 @@
+// Neon #8: the partial `catch` lets `.b` through.
+union error E {
+    a
+    b
+}
+
+i32 parse(i32 n) fails E {
+    if n < 0 {
+        fail .a
+    }
+    if n > 9 {
+        fail .b
+    }
+    return n
+}
+
+Seq<i32> g(i32 n) {
+    let v = parse(n) catch (E.a) 0
+    yield v
+}
+
+let n = 1

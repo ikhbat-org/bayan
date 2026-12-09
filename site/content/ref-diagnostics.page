@@ -2457,7 +2457,7 @@ let path = "/usr" + "/lib"</code></pre>
 
 <h3 id="byn2211">BYN2211: member of an optional value</h3>
 <p><strong>Why.</strong> An optional value must be checked before its members are used, so a null is handled where it can occur.</p>
-<p><strong>Fix.</strong> Check it first: <code>if (p is { } point) { … point.x … }</code>, or supply a default: <code>(p ?? origin).x</code>.</p>
+<p><strong>Fix.</strong> Check it first: <code>if let point = p { … point.x … }</code>, or supply a default: <code>(p ?? origin).x</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Point {
     i64 x
@@ -2472,7 +2472,7 @@ let x = p.x</code></pre>
   6 │ let x = p.x
     │           ^
     │
-  help: check it first: `if (p is { } value) { … value.x … }`</pre>
+  help: check it first: `if let value = p { … value.x … }`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2211</code> prints the long form.</figcaption>
 </figure>
 

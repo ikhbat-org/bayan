@@ -12,7 +12,7 @@ bayan_version() {
 }
 
 # bayan_valid_version <v>: X.Y.Z with an optional -suffix.
-bayan_valid_version() { printf '%s\n' "$1" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?'; }
+bayan_valid_version() { grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' <<<"$1"; }
 
 # bayan_latest_revision <root>: NNNN of the highest docs/revisions/NNNN-*.md.
 bayan_latest_revision() {

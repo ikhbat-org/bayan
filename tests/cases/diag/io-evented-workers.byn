@@ -1,0 +1,7 @@
+// A constant `workers:` other than 1 is BYN6013; 1 and a value known only at run time are not (spec 027 R12).
+void constants(i64 n) {
+    let two = Io.Evented(workers: 2)
+    let none = Io.Evented(workers: 0)
+    let one = Io.Evented(workers: 1)
+    let later = Io.Evented(workers: n)
+}

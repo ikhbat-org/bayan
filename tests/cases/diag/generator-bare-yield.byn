@@ -1,0 +1,3 @@
+Seq<i32> ticks() {
+    yield
+}

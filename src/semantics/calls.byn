@@ -280,7 +280,38 @@ BExpr bindCall(
             at: syntax,
         ) if name == "read"
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
-        return bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        // `Io.stdin.readLine(max: n)` fails the same way.
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: t9Function(ref c, for: "Io.stdin.readLine"),
+            from: -1,
+            at: syntax,
+        ) if name == "readLine"
+            && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
+        // The spec 027 members (`task.join()`, `sender.send(v)`, `child.wait()`, …) keep their receiver.
+        let receiverType = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+        var spawned = t9Member(ref c, for: receiverType, by: name)
+        if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+        }
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: spawned,
+            from: c.bBuiltinGroups[i].receiver,
+            at: syntax,
+        ) if spawned >= 0
+        let n = bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        // `take` on a narrowed optional path returns the payload it moved out (spec §7.2): the call is typed as the payload,
+        // one node as the C# tree has it; the lowerer reads the payload out of the optional it takes.
+        let taken = exprType(in c, for: n)
+        if c.bBuiltinGroups[i].narrowed && kindOf(taken) == .optional && boundKind(n) == .builtinCall {
+            c.bBuiltinCalls[boundIndex(n)].type = c.optionalTypes[typeIndex(taken)]
+        }
+        return n
     }
     return bindConstruction(ref b, through: ref c, for: in call, as: c.bTypeRefs[i].referenced) if kind == .typeRef
     if kind == .variantGroup {
@@ -708,8 +739,10 @@ BExpr bindParse(
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
 /// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
 void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
-    if b.covered is not null {
-        var covered = b.covered.take() ?? List<CoveredCall>()
+    // `take` before a null check; `b.covered.append` once the seed narrows fields.
+    let collecting = b.covered is not null
+    var covered = b.covered.take() ?? List<CoveredCall>()
+    if collecting {
         covered.append(CoveredCall { span: span, name: name, structLiteral: false })
         b.covered = move covered
     } else {
@@ -728,7 +761,7 @@ void bindArgumentListForRecovery(ref Binder b, through ref Ctx c, for in List<pa
         continue if t20IsLambda(a.value)
             || t20IsInterpolated(a.value)
             || t20MentionedIt(c, from: b.file, for: a.value) is not null
-        continue if b.prebound.remove(a.span.start)
+        continue if b.prebound.remove(a.span.start) || b.preboundArgs.remove(a.span.start)
         let _ = bindExprOrType(ref b, through: ref c, for: in a.value)
     }
 }
@@ -777,7 +810,11 @@ BExpr bindFunctionCall(
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
     b.printArgument = builtin is .print or .log
+    // `Io.start` keeps `Io.run`'s rules: its program and arguments are a sink (spec 027 R10).
     b.sinkArgument = builtin == .ioRun ? "Io.run" : builtin == .ioRunBatch ? "Io.runBatch" : null
+    if builtin == .ioStart {
+        b.sinkArgument = "Io.start"
+    }
     // An invoke symbol's parameters have no names or particles, so a call through a value is positional (R9).
     let kind = c.functions[target].kind
     let name = kind == .invoke ? t15Text(
@@ -837,6 +874,35 @@ BExpr bindFunctionCall(
                 help: $"take `{param}` by `move` and return the new state as a value",
             )
         }
+    }
+    // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
+    if recv != -1 && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null) {
+        markEmptied(ref c, for: recv)
+    }
+    if recv != -1 && c.functions[target].refThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `ref this` here")
+    } else if recv != -1 && c.functions[target].moveThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `move this` here")
+    }
+    // Through a writable `dyn ref` the call may change any path borrowed as one (spec §7.2).
+    if recv != -1
+            && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null)
+            && kindOf(exprType(in c, for: recv)) == .dynRef {
+        let what = c.functions[target].refThis is not null ? "ref this" : "move this"
+        for k in 0..b.dynRefOwners.length {
+            let fields = b.dynRefOwners[k].fields.copy()
+            endPath(
+                ref b,
+                for: b.dynRefOwners[k].local,
+                by: in fields,
+                at: call.span,
+                as: $"`{name}` takes `{what}` here",
+            )
+        }
+    }
+    // A function value may have captured a writable `dyn ref`, so calling it may change any path borrowed as one.
+    if kind == .invoke {
+        endDynRefOwners(ref b, at: call.span, as: $"`{name}` is called here and may write through a `dyn ref`")
     }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
@@ -978,8 +1044,18 @@ FuncId t20Instantiate(
     var conflict = false
     var positional: i64 = 0
     var sawNamed = false
+    var targets = List<LocalId>()
+    // A `rest` tail takes every positional argument from its place on, as `t21BindArgumentList` binds it.
+    var rest: i64 = -1
+    for x in fps {
+        if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
+            rest = c.locals[x].ordinal
+        }
+    }
+    var collected = List<bool>()
     for arg in call.args {
         var p: LocalId = -1
+        collected.append(arg.name is null && rest != -1 && positional >= rest)
         if (arg.name is { } n) {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
@@ -992,13 +1068,38 @@ FuncId t20Instantiate(
             p = fps[positional]
             positional += 1
         }
-        continue if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+        targets.append(p)
+    }
+    // The last argument bound here for inference: the arguments before it whose parameter is not generic are bound first,
+    // once, in source order (spec §7.2), unless the `rest` tail collects them or a builtin's flags decide how they bind.
+    var last: i64 = -1
+    for ai in 0..call.args.length {
+        if t20Infers(ref b, through: ref c, for: call.args[ai], by: targets[ai]) {
+            last = ai
+        }
+    }
+    if c.functions[fn].builtin != .none {
+        last = -1
+    }
+    // An argument not bound here binds later, at its place: a narrowing it ends makes an argument after it read here stale.
+    var skipped = false
+    var ai: i64 = -1
+    for arg in call.args {
+        ai += 1
+        let p = targets[ai]
+        if ai < last && p != -1 && !collected[ai] && !occurs(ref c, by: c.locals[p].type)
+                && !b.preboundArgs.contains(arg.span.start) {
+            b.preboundArgs[arg.span.start] = t20BindArgument(ref b, through: ref c, for: arg, by: p, as: name)
+            continue
+        }
+        if !t20Infers(ref b, through: ref c, for: arg, by: p) {
+            if !b.prebound.contains(arg.span.start) && !b.preboundArgs.contains(arg.span.start) {
+                skipped = true
+            }
+            continue
+        }
         let pt = c.locals[p].type
-        // A lambda or `it` argument never contributes to inference (R12).
-        continue if t20IsLambda(arg.value)
-        continue if kindOf(pt) == .function
-            && c.functionTypes[typeIndex(pt)].parameters.length == 1
-            && t20MentionedIt(c, from: b.file, for: arg.value) is not null
+        let reads = b.narrowedReads.length
         let value = kindOf(
             pt,
         ) == .function ? bindExprFor(
@@ -1008,6 +1109,21 @@ FuncId t20Instantiate(
             to: pt,
         ) : bindExpr(ref b, through: ref c, for: in arg.value)
         b.prebound[arg.span.start] = value
+        // A `ref` or `out` argument ends its narrowing here, before the arguments after it read the path (spec §7.2).
+        if c.locals[p].modifier is .refKeyword or .outKeyword {
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: value,
+                at: arg.span,
+                by: c.locals[p].modifier == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+            )
+        }
+        if skipped {
+            b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
+        } else {
+            let _ = b.preboundReads.remove(arg.span.start)
+        }
         // A known-state local passed `ref` or `out` is inferred from its declared type, as `BindArgument` passes it (Q295).
         // A module function named for a function-typed parameter is inferred from its signature (R12).
         var type = exprType(in c, for: value)
@@ -1072,6 +1188,17 @@ FuncId t20Instantiate(
         }
     }
     return instantiateFunction(ref c, for: fn, by: in args, from: b.file, at: call.span)
+}
+
+/// Whether `t20Instantiate` binds `arg`, for parameter `p` (-1 for none), to infer from it: a generic parameter's, unless it
+/// was bound already or is a lambda or `it` argument, which never contributes to inference (R12).
+bool t20Infers(ref Binder b, through ref Ctx c, for parser.Argument arg, by LocalId p) {
+    return false if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+    let pt = c.locals[p].type
+    return false if t20IsLambda(arg.value)
+    return !(kindOf(pt) == .function
+        && c.functionTypes[typeIndex(pt)].parameters.length == 1
+        && t20MentionedIt(c, from: b.file, for: arg.value) is not null)
 }
 
 /// BinderCalls.cs:312 Unify: matches a parameter type against an argument type, binding the type parameters of `fn`;
@@ -1376,6 +1503,26 @@ List<BExpr> t21BindArgumentList(
     for ai in 0..args.length {
         let argSpan = args[ai].span
         var p: LocalId = -1
+        // The tail binds before a named argument after it, in source order, unless a positional argument after that joins it:
+        // a narrowing it ends is ended there (spec §7.2).
+        var joined = false
+        for x in ai..args.length {
+            if args[x].name is null {
+                joined = true
+            }
+        }
+        if args[ai].name is not null && tail.length > 0 && !joined && !given[c.locals[rest].ordinal] {
+            result[c.locals[rest].ordinal] = t20BindRestTail(
+                ref b,
+                through: ref c,
+                for: in args,
+                at: span,
+                by: rest,
+                from: tail,
+                to: syntax,
+            )
+            given[c.locals[rest].ordinal] = true
+        }
         if args[ai].name is null && rest != -1 && positional >= c.locals[rest].ordinal {
             tail.append(ai)
             continue
@@ -1461,8 +1608,8 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: TextSpan { start: argSpan.start, length: 0 },
                     fixReplacement: $"{pname}: ",
                 )
-            } else if fn != -1 && c.functions[fn].builtin == .ioRun && c.locals[p].ordinal >= 2 {
-                // `Io.run`'s options after `args` are named only (015 S6).
+            } else if fn != -1 && (c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2 {
+                // `Io.run`'s and `Io.start`'s options after `args` are named only (015 S6).
                 report(
                     ref b,
                     through: ref c,
@@ -1486,6 +1633,14 @@ List<BExpr> t21BindArgumentList(
                 by: (label(ref c, for: p), "", "", "", ""),
             )
             let _ = b.prebound.remove(argSpan.start)
+            let _ = b.preboundArgs.remove(argSpan.start)
+            continue
+        }
+        // `t20Instantiate` bound it already, in source order.
+        if (b.preboundArgs.tryGet(at: argSpan.start) is { } early) {
+            let _ = b.preboundArgs.remove(argSpan.start)
+            result[o] = early
+            given[o] = true
             continue
         }
         result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
@@ -1530,7 +1685,7 @@ List<BExpr> t21BindArgumentList(
             )
             continue
         }
-        if fn != -1 && c.functions[fn].builtin == .ioRun && c.locals[p].ordinal >= 2 {
+        if fn != -1 && (c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2 {
             result[i] = recordSyntaxNode(
                 ref c,
                 for: addDefault(ref c, from: BDefault { span: span, type: c.locals[p].type }),
@@ -1656,7 +1811,11 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         )
     }
     if wanted is .refKeyword or .outKeyword {
-        let early = b.prebound.tryGet(at: arg.span.start)
+        var early = b.prebound.tryGet(at: arg.span.start)
+        if early is not null && preboundStale(in b, at: arg.span.start) {
+            let _ = b.prebound.remove(arg.span.start)
+            early = null
+        }
         var place: BExpr = -1
         if early is not null {
             let _ = b.prebound.remove(arg.span.start)
@@ -1665,6 +1824,30 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             place = bindExpr(ref b, through: ref c, for: in arg.value, to: ptype)
         }
         return place if isError(exprType(in c, for: place))
+        // A narrowed path goes as its declared type when the parameter's is that, or to `out`; either way the narrowing ends
+        // (spec §7.2).
+        if boundKind(place) == .conversion && c.bConversions[boundIndex(place)].kind == .narrow {
+            let operand = c.bConversions[boundIndex(place)].operand
+            if wanted == .outKeyword || exprType(in c, for: operand) == ptype {
+                dropNarrowedRead(ref b, for: place)
+                place = operand
+            }
+        }
+        endNarrowing(
+            ref b,
+            through: ref c,
+            for: place,
+            at: arg.span,
+            by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+        )
+        markEmptied(ref c, for: place)
+        // The callee can write through a writable `dyn ref`, so any path borrowed as one may change (spec §7.2).
+        let borrowed = exprType(in c, for: place)
+        if kindOf(borrowed) == .dynRef && !c.dynRefTypes[typeIndex(borrowed)].readOnly {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a writable `dyn ref` here")
+        } else if kindOf(borrowed) == .function {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a function that may write through a `dyn ref` here")
+        }
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {
@@ -1733,6 +1916,20 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     return t20BindArgumentValue(ref b, through: ref c, for: arg, as: ptype, by: callee)
 }
 
+/// Whether an argument bound early, for inference, read a narrowing that an argument before it in source order has
+/// since ended (spec §7.2): it is bound again in its place, as a read of the `T?`.
+bool preboundStale(in Binder b, at i64 start) {
+    return false if !b.preboundReads.contains(start)
+    let range = b.preboundReads[start]
+    for k in range.item1..range.item2 {
+        let at = b.narrowedReads[k].item2
+        if at >= 0 && at < b.nonNullPaths.length && b.nonNullPaths[at].ended && b.nonNullPaths[at].end.start < start {
+            return true
+        }
+    }
+    return false
+}
+
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.
 BExpr t20BindArgumentValue(
     ref Binder b,
@@ -1742,7 +1939,11 @@ BExpr t20BindArgumentValue(
     by string? callee = null
 ) {
     let valueSpan = parser.exprSpan(in arg.value)
-    let early = b.prebound.tryGet(at: arg.span.start)
+    var early = b.prebound.tryGet(at: arg.span.start)
+    if early is not null && preboundStale(in b, at: arg.span.start) {
+        let _ = b.prebound.remove(arg.span.start)
+        early = null
+    }
     var value: BExpr = -1
     if early is not null {
         let _ = b.prebound.remove(arg.span.start)

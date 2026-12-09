@@ -1,0 +1,6 @@
+error BYN3004: `buffer` is modified while `first` still borrows it
+
+  8 │     let second = Io.stdin.read(to: buffer) catch {
+    │                                    ^^^^^^ `first` is used again on line 11
+    │
+  help: finish using `first` first, or copy what it needs before changing `buffer`

@@ -289,6 +289,18 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             )
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
         }
+        // `Channel<T>.open(capacity: n)` (spec 027).
+        if tk == .handle && c.handleTypes[typeIndex(refType)].kind == .channel && name == "open" {
+            let open = channelOpen(ref c, for: c.handleTypes[typeIndex(refType)].item)
+            return recordSyntaxNode(
+                ref c,
+                for: addMethodGroup(
+                    ref c,
+                    from: BMethodGroup { span: m.span, receiver: -1, function: open, typeArgs: List<TextSpan>() },
+                ),
+                at: syntax,
+            )
+        }
         if tk == .builtin {
             let bKind = builtinKindOf(typeIndex(refType))
             if bKind == .io {
@@ -311,6 +323,10 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                             "stdout",
                             "stderr",
                             "stdin",
+                            "start",
+                            "Evented",
+                            "Blocking",
+                            "Simulated",
                         ],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
@@ -344,6 +360,8 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 ) if c.functions[member].builtin is .ioStdout
                     or .ioStderr
                     or .ioStdin
+                    or .ioBlocking
+                    or .ioSimulated
                 return recordSyntaxNode(
                     ref c,
                     for: addMethodGroup(
@@ -564,6 +582,62 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     at: syntax,
                 )
             }
+            if bKind == .fiber {
+                let member = findFiber(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["yieldNow", "sleep", "checkCanceled", "isCanceled"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if bKind == .testing {
+                let member = findTest(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["tempDir"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
             if bKind == .uptime {
                 let member = findUptime(ref c, for: name)
                 if member == -1 {
@@ -613,7 +687,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .rtInternal {
                 let member = findRtInternal(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile"])
+                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
@@ -1005,6 +1079,23 @@ BExpr t21BindValueMember(
     from i64 syntax
 ) {
     let name = t18Text(in c, from: b.file, at: member)
+    if name == "take" {
+        markEmptied(ref c, for: target)
+    }
+    // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent; the
+    // call returns the payload (spec §7.2).
+    if boundKind(target) == .conversion
+            && c.bConversions[boundIndex(target)].kind == .narrow
+            && hasMethod(ref c, for: exprType(in c, for: c.bConversions[boundIndex(target)].operand), by: name) {
+        let optional = c.bConversions[boundIndex(target)].operand
+        dropNarrowedRead(ref b, for: target)
+        endNarrowing(ref b, through: ref c, for: optional, at: span, by: $"`{name}` empties it here")
+        let group = t21BindValueMember(ref b, through: ref c, at: span, for: optional, by: member, from: syntax)
+        if boundKind(group) == .builtinGroup {
+            c.bBuiltinGroups[boundIndex(group)].narrowed = true
+        }
+        return group
+    }
     let targetType = exprType(in c, for: target)
     var lookupType = targetType
     if kindOf(targetType) == .state {
@@ -1025,7 +1116,7 @@ BExpr t21BindValueMember(
                 by: c.structs[s].module,
                 at: member,
             )
-            return recordSyntaxNode(
+            let read = recordSyntaxNode(
                 ref c,
                 for: addField(
                     ref c,
@@ -1033,6 +1124,7 @@ BExpr t21BindValueMember(
                 ),
                 at: syntax,
             )
+            return narrowRead(ref b, through: ref c, for: read, at: syntax)
         }
 
         let foundProp = findProperty(ref c, by: s, for: name)
@@ -1235,8 +1327,9 @@ BExpr t21BindValueMember(
                 for: .memberOfOptional,
                 at: member,
                 by: (name, typeDisplay(ref c, by: lookupType), "", "", ""),
-                help: $"check it first: `if ({targetText} is {{ }} value) {{ … value.{name} … }}`",
+                help: $"check it first: `if let value = {targetText} {{ … value.{name} … }}`",
             )
+            noteNarrowingEnd(ref b, through: ref c, for: target)
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     } else if lk == .error {
@@ -1549,9 +1642,8 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
     } else if isArrayT && name == "toList" {
         renamed = "span.copy"
     }
-    return false if renamed is null
+    let ren = renamed ?? return false
     let call = (name is "asString" or "toList") ? "()" : ""
-    let ren = renamed ?? ""
     report(
         ref b,
         through: ref c,

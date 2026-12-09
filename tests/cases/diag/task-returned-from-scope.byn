@@ -1,0 +1,36 @@
+// Spec 027 R3, §9.4 rule 8: a `Task<T>` borrows its `scope`; it cannot be returned (BYN3003) or stored in a place
+// that outlives the scope body (BYN3002).
+i32 work(i32 n) => n
+
+Task<i32> leak() {
+    scope {
+        let t = spawn work(1)
+        return t
+    }
+}
+
+Task<i32> leakDirect() {
+    scope {
+        return spawn work(2)
+    }
+}
+
+void store() {
+    var held: Task<i32>? = null
+    scope {
+        held = spawn work(3)
+    }
+}
+
+// A task kept and joined inside its scope: no report.
+void kept() {
+    scope {
+        let t = spawn work(4)
+        let n = t.join()
+        print($"{n}")
+    }
+}
+
+void main() {
+    kept()
+}

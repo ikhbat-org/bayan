@@ -1,0 +1,14 @@
+// Spec 027 R2: a `spawn` passed as an argument borrows like a kept one: `x` is in use while the task holds `ref` to it.
+i64 mutate(ref i64 x) {
+    x += 1
+    return x
+}
+
+void main() {
+    var x: i64 = 0
+    scope {
+        var tasks = List<Task<i64>>()
+        tasks.append(spawn mutate(ref x))
+        print($"{x}")
+    }
+}

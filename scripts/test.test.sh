@@ -8,12 +8,14 @@
 # part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
 # uname) get that row too, under --only and under --skip.
 # The result cache (spec 020 T9), with a stand-in for result-cache.byn: off prints `result cache: off` and calls nothing; another
-# value exits 2; a key that cannot be computed runs every part with no lookup or store; the sample count for 0, 1, 20, 21, 40, 41
-# hits; every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
+# value exits 2; a key that cannot be computed runs every part with no lookup or store; the per-hit sample rule (the first 5% of
+# sha256 of commit + part; a run may rerun none); every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
 # SOUNDNESS:; misses run and are stored; record never looks up; under on and record a part gets a new empty BAYAN_CACHE and no
 # variable off the allow-list.
 # No driver is built: every part is stubbed.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 s="$root/scripts/test.sh"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/test-sh-test.XXXXXX")"
@@ -22,13 +24,13 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 
 # stub <name> <exit>: records its arguments in $tmp/<name>.args and exits <exit>.
 stub() { printf '#!/bin/sh\necho "$@" > "%s/%s.args"\nexit %s\n' "$tmp" "$1" "$2" > "$tmp/$1"; chmod +x "$tmp/$1"; }
-for p in golden bayan parity scripts repo runtime; do stub "$p" 0; done
-export TEST_SH_GOLDEN="$tmp/golden" TEST_SH_BAYAN="$tmp/bayan" TEST_SH_PARITY="$tmp/parity" TEST_SH_SCRIPTS="$tmp/scripts" TEST_SH_REPO="$tmp/repo" TEST_SH_RUNTIME="$tmp/runtime"
+for p in golden bayan parity scripts repo runtime docs; do stub "$p" 0; done
+export TEST_SH_GOLDEN="$tmp/golden" TEST_SH_BAYAN="$tmp/bayan" TEST_SH_PARITY="$tmp/parity" TEST_SH_SCRIPTS="$tmp/scripts" TEST_SH_REPO="$tmp/repo" TEST_SH_RUNTIME="$tmp/runtime" TEST_SH_DOCS="$tmp/docs"
 unset BAYAN_EXE
 
 rc=0; out="$("$BASH" "$s" --jobs 3 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "all parts passing exited $rc: $out"
-for p in golden bayan parity scripts repo runtime; do
+for p in golden bayan parity scripts repo runtime docs; do
   [ "$(grep -c "^test: $p  *pass " <<<"$out")" = 1 ] || fail "no one pass line for $p: $out"
 done
 [ "$(cat "$tmp/golden.args")" = "--jobs 3" ] || fail "--jobs 3 did not reach the golden part: $(cat "$tmp/golden.args")"
@@ -60,16 +62,16 @@ rc=0; out="$("$BASH" "$s" --only runtime --jobs 5 2>&1)" || rc=$?
 rm -f "$tmp"/*.args
 rc=0; out="$("$BASH" "$s" --skip golden 2>&1)" || rc=$?
 [ $rc = 0 ] && [ ! -f "$tmp/golden.args" ] && ! grep -q '^test: golden ' <<<"$out" || fail "--skip golden ran the golden part (exit $rc): $out"
-for p in bayan parity scripts repo runtime; do
+for p in bayan parity scripts repo runtime docs; do
   [ -f "$tmp/$p.args" ] || fail "--skip golden did not run $p: $out"
 done
-for p in golden bayan parity scripts repo runtime; do
+for p in golden bayan parity scripts repo runtime docs; do
   printf '#!/bin/sh\necho "${BAYAN_TEST_SHARD-unset}" > "%s/%s.shard"\n' "$tmp" "$p" > "$tmp/$p"; chmod +x "$tmp/$p"
 done
 rc=0; out="$(BAYAN_TEST_SHARD=9/9 "$BASH" "$s" --shard 2/5 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "--shard 2/5 exited $rc: $out"
 [ "$(cat "$tmp/golden.shard")" = 2/5 ] || fail "the golden part saw BAYAN_TEST_SHARD=$(cat "$tmp/golden.shard"), not 2/5"
-for p in bayan parity scripts repo runtime; do
+for p in bayan parity scripts repo runtime docs; do
   [ "$(cat "$tmp/$p.shard")" = unset ] || fail "the $p part saw BAYAN_TEST_SHARD=$(cat "$tmp/$p.shard")"
 done
 grep -q '^test: golden  *pass .*shard 2/5' <<<"$out" || fail "the golden summary line does not name the shard: $out"
@@ -82,7 +84,7 @@ for v in 0/4 5/4 a/b 3 /4 4/ 1/65 1/3/3 ""; do
   fi
 done
 rc=0; "$BASH" "$s" --skip nope >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "--skip nope exited $rc, not 2"
-for p in golden bayan parity scripts repo runtime; do stub "$p" 0; done
+for p in golden bayan parity scripts repo runtime docs; do stub "$p" 0; done
 
 
 printf '#!/bin/sh\necho "$ZIG_GLOBAL_CACHE_DIR" > "%s/zig.dir"\n' "$tmp" > "$tmp/runtime"; chmod +x "$tmp/runtime"
@@ -135,13 +137,38 @@ rc=0; out="$("$BASH" "$s" --skip repo 2>&1)" || rc=$?
 [ $rc = 0 ] && [ ! -f "$tmp/repo.args" ] && ! grep -q '^test: repo  *pass ' <<<"$out" || fail "--skip repo ran the repo part (exit $rc): $out"
 for p in golden bayan parity scripts runtime; do [ -f "$tmp/$p.args" ] || fail "--skip repo did not run $p: $out"; done
 printf '#!/bin/sh\necho "$@" >> "%s/st.args"\necho "script-tests: 0 passed (bash x)"\n' "$tmp" > "$tmp/fake/scripts/ci/script-tests.sh"
-dflt=unix; [ "$(uname -s)" = Linux ] && dflt="unix docs"
-for g in "" "fast docs"; do
-  rm -f "$tmp/st.args"; want="${g:-$dflt}"
-  rc=0; out="$(env -u TEST_SH_SCRIPTS -u TEST_SH_REPO SCRIPT_TESTS_GROUPS="$g" "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
-  [ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "$want no-repo
-$want only-repo" ] || fail "SCRIPT_TESTS_GROUPS='$g': the scripts and repo parts ran script-tests.sh with $(cat "$tmp/st.args" 2>&1) (exit $rc): $out"
+# docs is its own part (spec 020 T13b): the scripts part gets the groups less `docs`, the docs part runs `script-tests.sh docs` when
+# the groups hold it (Linux by default; none on macOS), and a script test never runs in both. A caller's groups still decide.
+# Columns: groups, the scripts part's arguments, the docs part's ("-" when it did not run script-tests.sh).
+dflt="unix|unix no-repo|-"; [ "$(uname -s)" = Linux ] && dflt="unix docs|unix no-repo|docs"
+for c in "$dflt" "fast docs|fast no-repo|docs" "fast|fast no-repo|-" "docs|-|docs" "slow docs|slow no-repo|docs" "quick|quick no-repo|-"; do
+  g=${c%%|*}; rest=${c#*|}; wantS=${rest%%|*}; wantD=${rest#*|}
+  [ "$c" != "$dflt" ] || g=""
+  rm -f "$tmp/st.args"; : > "$tmp/st.args"
+  rc=0; out="$(env -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS SCRIPT_TESTS_GROUPS="$g" "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
+  [ $rc = 0 ] || fail "SCRIPT_TESTS_GROUPS='$g' exited $rc: $out"
+  gs=${g:-${c%%|*}}
+  gotS=$(awk '$NF == "no-repo"' "$tmp/st.args"); gotR=$(awk '$NF == "only-repo"' "$tmp/st.args"); gotD=$(awk '$NF != "no-repo" && $NF != "only-repo"' "$tmp/st.args")
+  [ "$wantS" != - ] || wantS=""; [ "$wantD" != - ] || wantD=""
+  [ "$gotS" = "$wantS" ] || fail "SCRIPT_TESTS_GROUPS='$g': the scripts part ran script-tests.sh with '$gotS', not '$wantS': $out"
+  [ "$gotR" = "$gs only-repo" ] || fail "SCRIPT_TESTS_GROUPS='$g': the repo part ran script-tests.sh with '$gotR': $out"
+  [ "$gotD" = "$wantD" ] || fail "SCRIPT_TESTS_GROUPS='$g': the docs part ran script-tests.sh with '$gotD', not '$wantD': $out"
+  if [ -n "$wantD" ]; then grep -q '^test: docs  *pass' <<<"$out" || fail "SCRIPT_TESTS_GROUPS='$g': no docs pass line: $out"
+  else grep -q '^test: docs  *skip' <<<"$out" || fail "SCRIPT_TESTS_GROUPS='$g': no docs skip line: $out"; fi
 done
+
+# The Linux default whatever the host: a fake uname makes os=linux, so the scripts part runs `unix` and the docs part `docs`.
+mkdir -p "$tmp/lbin"; printf '#!/bin/sh\necho Linux\n' > "$tmp/lbin/uname"; chmod +x "$tmp/lbin/uname"
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix no-repo
+unix docs only-repo
+docs" ] || fail "on Linux the parts ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
+
+# --only scripts on Linux keeps the docs group in the scripts part (callers know no docs part word)
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix docs no-repo" ] || fail "--only scripts on Linux ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
 
 # units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
 # from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
@@ -161,8 +188,8 @@ case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing
 [ -f "$logs/units.tsv" ] || fail "the failing run wrote no units.tsv in $logs: $out"
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
 [ $rc = 1 ] || fail "the failing golden part exited $rc, not 1: $out"
-[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 6 ] || fail "units.tsv has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
-[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts repo runtime " ] || fail "units.tsv rows are not one per part in part order: $rows"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 7 ] || fail "units.tsv has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts repo runtime docs " ] || fail "units.tsv rows are not one per part in part order: $rows"
 n=0
 while IFS= read -r row; do
   n=$((n + 1))
@@ -188,9 +215,9 @@ logs="$(sed -n 's#.*log: \(.*\)/runtime\.log).*#\1#p' <<<"$out")"
 case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing run: $out" ;; esac
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
 [ $rc = 1 ] || fail "the failing runtime part exited $rc, not 1: $out"
-[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 6 ] || fail "an --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 7 ] || fail "an --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
 grep -qx "runtime${tab}fail${tab}3${tab}[0-9]*" <<<"$rows" || fail "the runtime part's row does not count its ok, FAIL and skip lines: $rows"
-for p in golden bayan parity scripts repo; do
+for p in golden bayan parity scripts repo docs; do
   grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part --only excluded has no skip row: $rows"
 done
 
@@ -205,8 +232,8 @@ logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
 case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
 [ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
-[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 6 ] || fail "a windows --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
-for p in bayan parity scripts repo runtime; do
+[ "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" = 7 ] || fail "a windows --only run has $(printf '%s\n' "$rows" | wc -l) rows, not one per part: $rows"
+for p in bayan parity scripts repo runtime docs; do
   grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --only: $rows"
 done
 rm -f "$tmp"/*.args
@@ -215,14 +242,14 @@ logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
 case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
 [ $rc = 1 ] || fail "the failing golden part on windows exited $rc, not 1: $out"
-[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts repo runtime " ] \
+[ "$(printf '%s\n' "$rows" | cut -f 1 | tr '\n' ' ')" = "golden bayan parity scripts repo runtime docs " ] \
   || fail "a windows --skip run's rows are not one per part in part order: $rows"
 grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row: $rows"
 grep -qx "scripts${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --skip: $rows"
 grep -qx "repo${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the repo part is not skipped on windows: $rows"
 grep -q "^test: repo  *skip .*the script tests run on the Linux and macOS jobs only" <<<"$out" || fail "the repo part on windows has no skip line naming why: $out"
 rm -rf "$tmp/bin"
-for p in golden bayan parity scripts repo runtime; do stub "$p" 0; done
+for p in golden bayan parity scripts repo runtime docs; do stub "$p" 0; done
 
 # The result cache (spec 020 T9). A stand-in for result-cache.byn (TEST_SH_RESULT_CACHE) logs each call to $tmp/rc.calls and
 # answers from files in $tmp/rc: nokey makes `key` unavailable (exit 2), hit-<part> makes `lookup` a hit of entry e<part>, whose
@@ -243,13 +270,13 @@ EOF
 chmod +x "$tmp/rcache"
 export TEST_SH_RESULT_CACHE="$tmp/rcache" BAYAN_RESULT_CACHE_DIR="$tmp/store"
 unset BAYAN_RESULT_CACHE
-for p in golden bayan parity scripts repo runtime; do
+for p in golden bayan parity scripts repo runtime docs; do
   mkdir -p "$tmp/store/v1/parts/$p"
   printf '{"version":1,"part":"%s","tests":[{"name":"%s","count":12,"seconds":3}],"recorded":{"commit":"abcdef0123456789","date":"2026-11-29T10:00:00Z","host":"mb1"},"checksum":"x"}' \
     "$p" "$p" > "$tmp/store/v1/parts/$p/e$p.json"
 done
 rc_reset() { rm -rf "$tmp/rc" "$tmp/rc.calls" "$tmp"/*.args; mkdir -p "$tmp/rc"; touch "$tmp/rc.calls"; }
-ran() { local p r=""; for p in golden bayan parity scripts repo runtime; do [ ! -f "$tmp/$p.args" ] || r="$r $p"; done; echo "$r"; }
+ran() { local p r=""; for p in golden bayan parity scripts repo runtime docs; do [ ! -f "$tmp/$p.args" ] || r="$r $p"; done; echo "$r"; }
 
 # off, unset or named: one `result cache: off` line and no call to the tool; another value is a usage error naming the three.
 for v in unset off; do
@@ -257,7 +284,7 @@ for v in unset off; do
   rc=0; if [ $v = unset ]; then out="$("$BASH" "$s" 2>&1)" || rc=$?; else out="$(BAYAN_RESULT_CACHE=off "$BASH" "$s" 2>&1)" || rc=$?; fi
   [ $rc = 0 ] && [ "$(grep -cx 'result cache: off' <<<"$out")" = 1 ] || fail "BAYAN_RESULT_CACHE $v has no one 'result cache: off' line (exit $rc): $out"
   [ ! -s "$tmp/rc.calls" ] || fail "BAYAN_RESULT_CACHE $v called the result cache: $(cat "$tmp/rc.calls")"
-  [ "$(ran)" = " golden bayan parity scripts repo runtime" ] || fail "BAYAN_RESULT_CACHE $v did not run every part: $(ran)"
+  [ "$(ran)" = " golden bayan parity scripts repo runtime docs" ] || fail "BAYAN_RESULT_CACHE $v did not run every part: $(ran)"
 done
 rc=0; out="$(BAYAN_RESULT_CACHE=yes "$BASH" "$s" 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "BAYAN_RESULT_CACHE must be off, on or record, got 'yes'" <<<"$out" || fail "BAYAN_RESULT_CACHE=yes exited $rc: $out"
@@ -269,39 +296,55 @@ for v in on record; do
   [ $rc = 0 ] || fail "$v with no key exited $rc: $out"
   grep -qx 'result cache: key unavailable: no zig on this host' <<<"$out" || fail "$v with no key does not say why: $out"
   [ "$(cat "$tmp/rc.calls")" = "key $root" ] || fail "$v with no key called more than key once: $(cat "$tmp/rc.calls")"
-  [ "$(ran)" = " golden bayan parity scripts repo runtime" ] || fail "$v with no key did not run every part: $(ran)"
+  [ "$(ran)" = " golden bayan parity scripts repo runtime docs" ] || fail "$v with no key did not run every part: $(ran)"
 done
 
-# sample_count: max(1, ceil 5%) of the hits (R16).
-eval "$(grep '^sample_count() ' "$s")"
-for c in 0:0 1:1 20:1 21:2 40:2 41:3; do
-  [ "$(sample_count "${c%%:*}")" = "${c#*:}" ] || fail "sample_count ${c%%:*} is $(sample_count "${c%%:*}"), not ${c#*:}"
+# in_sample: the first 5% of the range of a hit's SHA-256(commit + part), per hit (R16, Q1291 (b)): the first 8 hex digits times 20 under 2^32.
+eval "$(grep '^in_sample() ' "$s")"
+for c in 00000000:0 0ccccccc:0 0ccccccd:1 ffffffff:1; do
+  in_sample "${c%%:*}" && got=0 || got=1
+  [ $got = "${c#*:}" ] || fail "in_sample ${c%%:*} is $got (0 in), not ${c#*:}"
 done
 
-# on, every part a hit: the key once, one lookup per part, the sample (the hit first by sha256 of HEAD's commit + part) runs and
-# is stored, the other four are reported from their entries and not started.
+# on, every part a hit: the key once, one lookup per part, the hits whose sha256 of HEAD's commit + part is in the first 5% run and are
+# stored, the others are reported from their entries and not started. A fake git on PATH gives HEAD's commit: one where some parts
+# are sampled and one where none are.
 sha() { if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1; }
-commit="$(git -C "$root" rev-parse HEAD)"
-first="$(for p in golden bayan parity scripts repo runtime; do echo "$(sha "$commit$p") $p"; done | sort | head -n 1 | cut -d ' ' -f 2)"
-rc_reset; for p in golden bayan parity scripts repo runtime; do touch "$tmp/rc/hit-$p"; done
-rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+mkdir -p "$tmp/gbin"; realgit="$(command -v git)"
+printf '#!/bin/sh\n[ "$1 $2" = "rev-parse HEAD" ] && { echo "$FAKE_COMMIT"; exit 0; }\nexec %s "$@"\n' "$realgit" > "$tmp/gbin/git"; chmod +x "$tmp/gbin/git"
+smp_of() { local p r=""; for p in golden bayan parity scripts repo runtime docs; do in_sample "$(sha "$1$p")" && r="$r $p"; done; echo "$r"; }
+c0=""; c1=""; i=0
+while [ -z "$c0" ] || [ -z "$c1" ]; do
+  i=$((i + 1)); [ $i -lt 3000 ] || fail "no fake commit with and without a sample in 3000"
+  if [ -z "$(smp_of "c$i")" ]; then [ -n "$c0" ] || c0="c$i"; else [ -n "$c1" ] || c1="c$i"; fi
+done
+smp="$(smp_of "$c1")"; first="${smp# }"; first="${first%% *}"; nsmp=$(echo $smp | wc -w | tr -d ' ')
+rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
+rc=0; out="$(FAKE_COMMIT=$c1 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "on with every part a hit exited $rc: $out"
-[ "$(grep -c '^key ' "$tmp/rc.calls")" = 1 ] && [ "$(grep -c '^lookup ' "$tmp/rc.calls")" = 6 ] \
+[ "$(grep -c '^key ' "$tmp/rc.calls")" = 1 ] && [ "$(grep -c '^lookup ' "$tmp/rc.calls")" = 7 ] \
   || fail "on did not compute the key once and look each part up once: $(cat "$tmp/rc.calls")"
-[ "$(ran)" = " $first" ] || fail "on with every part a hit ran$(ran), not the sample $first"
-[ "$(grep '^store ' "$tmp/rc.calls" | cut -d ' ' -f 2)" = "$first" ] || fail "on stored other than the sample $first: $(cat "$tmp/rc.calls")"
+[ "$(ran)" = "$smp" ] || fail "on with every part a hit ran$(ran), not the sample$smp"
+[ "$(grep '^store ' "$tmp/rc.calls" | cut -d ' ' -f 2 | tr '\n' ' ')" = "${smp# } " ] || fail "on stored other than the sample$smp: $(cat "$tmp/rc.calls")"
 grep -qx "$first${tab}pass${tab}0${tab}[0-9]*" "$tmp/rc/stored-$first" || fail "the sample's stored row is not its pass: $(cat "$tmp/rc/stored-$first")"
-for p in golden bayan parity scripts repo runtime; do
-  [ $p = "$first" ] && continue
+for p in golden bayan parity scripts repo runtime docs; do
+  case "$smp " in (*" $p "*) continue ;; esac
   grep -q "^test: $p  *reused  *0s  12 tests from abcdef01 2026-11-29T10:00:00Z mb1, not run" <<<"$out" || fail "the hit $p has no reused summary line: $out"
   grep -qx "reused $p (12 tests) from abcdef01 2026-11-29T10:00:00Z mb1" <<<"$out" || fail "the hit $p has no report line: $out"
 done
-grep -qx 'result cache: 5 parts (60 tests) reused from cache, 1 parts run, 1 reused parts rerun as a sample, 0 barred' <<<"$out" \
+grep -qx "result cache: $((7 - nsmp)) parts ($(((7 - nsmp) * 12)) tests) reused from cache, $nsmp parts run, $nsmp reused parts rerun as a sample, 0 barred" <<<"$out" \
   || fail "on with every part a hit has no count line: $out"
 
+# no hit in the first 5%: nothing runs and nothing is stored (a run may rerun none)
+rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -z "$(ran)" ] && ! grep -q '^store ' "$tmp/rc.calls" \
+  && grep -qx 'result cache: 7 parts (84 tests) reused from cache, 0 parts run, 0 reused parts rerun as a sample, 0 barred' <<<"$out" \
+  || fail "on with every part a hit and none sampled did not reuse all seven (exit $rc, ran$(ran)): $out"
+
 # The sample that does not pass fails the run with a SOUNDNESS: line and its bar row, and its fail row goes to store.
-rc_reset; for p in golden bayan parity scripts repo runtime; do touch "$tmp/rc/hit-$p"; done; stub "$first" 1
-rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done; stub "$first" 1
+rc=0; out="$(FAKE_COMMIT=$c1 PATH="$tmp/gbin:$PATH" BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
 logs="$(sed -n "s#.*log: \(.*\)/$first\.log).*#\1#p" <<<"$out")"; case "$logs" in "$root"/tmp/test.*) rm -rf "$logs" ;; esac
 [ $rc = 1 ] && grep -q "^SOUNDNESS: $first: entry e$first was a reused pass and did not pass" <<<"$out" \
   && grep -q "^bar${tab}$first${tab}" <<<"$out" || fail "a failing sample did not fail the run with SOUNDNESS: (exit $rc): $out"
@@ -311,19 +354,36 @@ stub "$first" 0
 # on, every part a miss but one barred: every part runs and is stored from its pass row; the barred one is counted.
 rc_reset; touch "$tmp/rc/bar-scripts"
 rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
-[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts repo runtime" ] || fail "on with every part a miss exited $rc, ran$(ran): $out"
-for p in golden bayan parity scripts repo runtime; do
+[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts repo runtime docs" ] || fail "on with every part a miss exited $rc, ran$(ran): $out"
+for p in golden bayan parity scripts repo runtime docs; do
   grep -qx "$p${tab}pass${tab}0${tab}[0-9]*" "$tmp/rc/stored-$p" 2>/dev/null || fail "the miss $p was not stored from its pass row: $out"
 done
-grep -qx 'result cache: 0 parts (0 tests) reused from cache, 6 parts run, 0 reused parts rerun as a sample, 1 barred' <<<"$out" \
+grep -qx 'result cache: 0 parts (0 tests) reused from cache, 7 parts run, 0 reused parts rerun as a sample, 1 barred' <<<"$out" \
   || fail "on with every part a miss has no count line: $out"
 
+# docs barred (the tree's never row, T13b): every other part a hit, docs a barred miss: docs runs every time and is counted barred.
+rc_reset; for p in golden bayan parity scripts repo runtime; do touch "$tmp/rc/hit-$p"; done; touch "$tmp/rc/bar-docs"
+rc=0; out="$(BAYAN_RESULT_CACHE=on "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -f "$tmp/docs.args" ] && grep -q ', 1 barred$' <<<"$out" && grep -q '^test: docs  *pass' <<<"$out" \
+  || fail "a barred docs part did not run (exit $rc): $out"
+[ "$(awk -F '\t' '$1 == "never" && $2 == "docs"' "$root/scripts/selfhost/result-cache.tsv" | wc -l | tr -d ' ')" = 1 ] \
+  || fail "result-cache.tsv has no one never row for docs"
+
+# --only scripts with docs in the groups: the scripts part runs docs too, so a cached `scripts` pass (stored by a run that split docs
+# out) is not reused; without docs in the groups it is.
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix docs" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " scripts" ] || fail "--only scripts with docs in the groups reused a cached pass (exit $rc, ran$(ran)): $out"
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -z "$(ran)" ] || fail "--only scripts without docs in the groups did not reuse a cached pass (exit $rc, ran$(ran)): $out"
+
 # record never looks up, a hit in the store or not: every part runs and is stored.
-rc_reset; for p in golden bayan parity scripts repo runtime; do touch "$tmp/rc/hit-$p"; done
+rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
 rc=0; out="$(BAYAN_RESULT_CACHE=record "$BASH" "$s" 2>&1)" || rc=$?
-[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts repo runtime" ] || fail "record exited $rc, ran$(ran): $out"
+[ $rc = 0 ] && [ "$(ran)" = " golden bayan parity scripts repo runtime docs" ] || fail "record exited $rc, ran$(ran): $out"
 ! grep -q '^lookup ' "$tmp/rc.calls" || fail "record looked a part up: $(cat "$tmp/rc.calls")"
-[ "$(grep -c '^store ' "$tmp/rc.calls")" = 6 ] || fail "record did not store every part: $(cat "$tmp/rc.calls")"
+[ "$(grep -c '^store ' "$tmp/rc.calls")" = 7 ] || fail "record did not store every part: $(cat "$tmp/rc.calls")"
 
 # --shard i/n: key, lookup and store see BAYAN_TEST_SHARD as the golden part does, so the env row's value is in the key (R4)
 # and a shard's pass is never reused by a full run; without --shard they see none.

@@ -1,6 +1,6 @@
 # Working on Bayān: rules, stack, layout and conventions
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.0 (matches `bayan --version`)
 
 How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGENTS.md`; this file holds only what neither says. Milestones: `docs/bayan-milestones.md`. How a change travels from decision to release, and which machine does what: `docs/bayan-dev-process.md`.
 
@@ -46,7 +46,7 @@ bayan/
     tally-lite/…
 ```
 
-Plan 017 (2026-11-15) moved the tree (last pre-move commit `3c3ccc82`); done records keep old paths, `git log --follow` crosses it.
+Plan 017 (2026-11-15) moved the tree (last pre-move commit `c31c55b6`); done records keep old paths, `git log --follow` crosses it.
 
 | Before | After |
 |---|---|

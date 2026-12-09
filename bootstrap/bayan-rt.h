@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 6
+#define BYN_RUNTIME_VERSION 8
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -112,7 +112,8 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
-/* Ends a handler: runs the next one, then `Panic.onPanic`, then prints the trace and aborts. */
+/* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
+ * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -434,7 +435,7 @@ byn_str byn_utf8_decode_replace(const uint8_t* p, int64_t n, byn_alloc* to);
  * On Windows they come from the UTF-16 command line instead of `argv`, and `*argc` is set to their count. */
 byn_str* byn_args(int* argc, char** argv);
 
-/* `IoError` codes 1 to 11: the compiler numbers its variants first, then `Utf8Error` (12); user error variants start at 13. */
+/* `IoError` codes 1 to 13: the compiler numbers its variants first, then `Utf8Error` (14); user error variants start at 19. */
 #define BYN_IO_NOT_FOUND 1u
 #define BYN_IO_PERMISSION_DENIED 2u
 #define BYN_IO_INVALID_UTF8 3u
@@ -450,7 +451,10 @@ byn_str* byn_args(int* argc, char** argv);
  * captured streams are in `*out`, as for `BYN_IO_SIGNALED`. */
 #define BYN_IO_TIMEOUT 11u
 /* `Utf8Error.invalidSequence(i64 at)`: no runtime detail; `bynh_utf8_decode` writes it. */
-#define BYN_UTF8_INVALID_SEQUENCE 12u
+/* `IoError.closed` and `IoError.lineTooLong(i64 limit)`: no runtime call fails them yet (spec 027 T32 added the cases). */
+#define BYN_IO_CLOSED 12u
+#define BYN_IO_LINE_TOO_LONG 13u
+#define BYN_UTF8_INVALID_SEQUENCE 14u
 
 /* Reads a whole file into memory from `alloc`. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc);
@@ -464,6 +468,19 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc);
  * stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
  * when `len` is 0. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got);
+/* Spec 027 T104, R11: the suspending stdin reads. Every stdin read, these and the three above, drains one shared
+ * read-ahead first. Each flushes stdout first. In a scheduled fiber a read takes stdin in FIFO order (other readers
+ * park behind it) and parks until poll(2) says fd 0 is readable; fd 0's flags are never changed (no O_NONBLOCK on
+ * fds 0-2). Outside a fiber (Io.Blocking) the read blocks the thread. Windows reads blocking until T105.
+ * byn_io_stdin_read: `Io.stdin.read(to:)` on an untrusted buffer (T162): the read-ahead, else one read of at most len
+ * bytes into ptr; *got 0 at the end (the null). len below 1 traps. Returns 0, an IoError code or BYN_STATUS_CANCELED.
+ * byn_io_stdin_read_line: `Io.stdin.readLine(max:)`, as byn_child_pipe_read_line: the line without "\n" or "\r\n",
+ * a last unterminated line, then 0 with *got false; never buffers more than max + 2 bytes; too_long_code after
+ * consuming max bytes; an invalid line is consumed and fails BYN_IO_INVALID_UTF8. max below 1 traps.
+ * Under Io.Simulated both fail BYN_IO_UNSUPPORTED at once, reading nothing (027 plan Decision 7); the blocking reads
+ * above keep working there. */
+uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got);
+uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc);
 uint32_t byn_io_write_file(byn_str path, const uint8_t* ptr, int64_t len);
 /* `Io.listDir`: entry names without `.` and `..`, sorted by byte order, allocated from `alloc`. */
 uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc);
@@ -664,5 +681,433 @@ int byn_rt_lock_file(byn_str path, bool wait);
 
 /* Whether `flock` holds across processes on a Linux file system of `statfs` type `f_type`: true only for a known local type. */
 bool byn_rt_flock_holds_on(int64_t f_type);
+
+/* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
+
+/* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
+ * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
+ * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
+ * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
+ * handlers, and with its creator's byn_context. */
+typedef struct byn_fiber byn_fiber;
+typedef void byn_fiber_fn(void* arg);
+/* At most this many freed stacks are kept for reuse; byn_fiber_destroy unmaps the rest. */
+#define BYN_FIBER_CACHE_MAX 16
+/* A fiber that runs fn(arg) when first switched to; the calling fiber (or the thread) is its creator. When fn
+ * returns the fiber is done and control goes back to the creator. */
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg);
+/* Suspends the running fiber (or the thread) and resumes `to`, which must not be done. */
+void byn_fiber_switch(byn_fiber* to);
+/* Suspends the running fiber and resumes its creator. */
+void byn_fiber_return(void);
+/* Whether fn has returned. */
+bool byn_fiber_done(const byn_fiber* f);
+/* Frees a fiber that is not running; its stack goes to the cache while the cache holds fewer than 16. */
+void byn_fiber_destroy(byn_fiber* f);
+/* Stacks in the cache, for tests. */
+int byn_fiber_cache_count(void);
+/* The first byte of the guard page below the fiber's stack, for tests; NULL on Windows. */
+void* byn_fiber_guard(const byn_fiber* f);
+
+/* ── Scheduler (internal, spec 027 T26) ──────────────────────────────────── */
+
+/* One scheduler per thread: a FIFO ready queue of fibers and a timer heap of sleeping ones, run by byn_sched_run
+ * from the thread (or a fiber) that calls it. Time is read only through the clock hook. */
+/* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
+ * and the scheduler destroys it. */
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* Puts the running fiber at the back of the ready queue and runs the next one. Returns 0, or BYN_STATUS_CANCELED
+ * when a cancel is pending (then without parking). Panics outside a scheduled fiber. */
+uint32_t byn_sched_yield(void);
+/* Parks the running fiber until the clock reads at least now + nanos; equal wake times wake in the order their
+ * sleeps began. Returns 0, or BYN_STATUS_CANCELED when a cancel is pending, which also wakes a sleeping fiber at once.
+ * Panics outside a scheduled fiber. */
+uint32_t byn_sched_sleep(int64_t nanos);
+/* Runs fibers until none is runnable or sleeping. While none is runnable it waits for the earliest wake. */
+void byn_sched_run(void);
+/* The `Io` implementations (spec 027 §13.1): `Io.Evented(workers: 1)`, `Io.Blocking`, `Io.Simulated`. */
+#define BYN_IO_EVENTED 0
+#define BYN_IO_BLOCKING 1
+#define BYN_IO_SIMULATED 2
+/* byn_sched_run as `Io` kind:
+ * - BYN_IO_EVENTED is byn_sched_run.
+ * - BYN_IO_BLOCKING (R12): byn_scope_spawn runs the child inline to its end before the parent continues;
+ *   byn_sched_yield does nothing; a wait on another fiber (a channel, `join`, the `limit:` cap, a scope's end, another
+ *   stdin reader) panics at once with the deadlock text below; a sleep or an OS wait blocks the thread, bounded by the
+ *   armed deadlines, which fire and cancel as under Io.Evented.
+ * - BYN_IO_SIMULATED (R12b): the clock hook is a virtual clock starting at 0, which a wait moves to the earliest wake
+ *   at once (byn_uptime_now reads it too), and the event loop is not polled while fibers are ready. When no fiber is
+ *   runnable and no timer is pending while a fiber is still parked, it panics with the deadlock text, naming the oldest
+ *   fiber parked on a channel or stdin's turn, else the oldest parked.
+ * The deadlock text names the fiber, its location in parentheses and the operation, for example
+ * `fiber `main` (main.byn:1) waits on `receive`, which no running fiber can complete`, with the name and location of
+ * byn_sched_site; the operation is `receive`, `send`, `join`, `limit:`, `scope` or `Io.stdin`. */
+void byn_sched_run_io(int kind);
+/* Whether the running scheduler is Io.Simulated. */
+bool byn_sched_simulated(void);
+/* Names f and its source location for the deadlock panic (spec 027 D7); the strings must outlive f. */
+void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line);
+/* `provide io: X { … }` (R12b): byn_io_provide_enter makes a new scheduler of kind X current on this thread; the running
+ * fiber (or the thread) becomes its fiber and runs the block, and the scheduler's loop runs on a fiber of its own
+ * whenever the block's fibers park. The outer scheduler's fibers, timers and clock wait meanwhile: a fiber of it woken
+ * during the block is made ready on its own queue. byn_io_provide_exit, on every exit of the block, after every fiber
+ * the block started has ended, frees that scheduler and makes the outer one current again. On Windows the thread is
+ * converted to a fiber only when IsThreadAFiber() is false, and back at the exit only if it was converted. The frame
+ * lives in the caller's frame from enter to exit. */
+typedef struct byn_io_frame {
+    struct byn_sched_state* outer;
+    struct byn_sched_state* state;
+    byn_fiber* entering;
+    struct byn_sched_state* entering_sched;
+    bool converted;
+} byn_io_frame;
+void byn_io_provide_enter(byn_io_frame* fr, int kind);
+void byn_io_provide_exit(byn_io_frame* fr);
+/* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
+ * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
+ * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
+
+/* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
+
+/* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
+ * sleeper's (none when no fiber sleeps, 0 while fibers are ready). A SIGCHLD handler (SA_RESTART | SA_NOCLDSTOP),
+ * installed by the first byn_sched_child_register, writes one byte to the wake pipe; each poll then calls
+ * waitpid(pid, WNOHANG) for the registered pids only, so a child it was not given (Io.run's) is never reaped here.
+ * Descriptors are only polled: no flag of theirs, fds 0-2 included, is changed.
+ * Windows: the wait is GetQueuedCompletionStatus on one completion port per process, created on first use, with the
+ * same timeouts. A descriptor wait is a zero-byte overlapped ReadFile on the descriptor's handle, which must be a pipe
+ * opened with FILE_FLAG_OVERLAPPED (others return BYN_WAIT_ERR at once); a child wait registers
+ * RegisterWaitForSingleObject on the child, whose callback posts a packet naming it. */
+#define BYN_WAIT_READ 1
+#define BYN_WAIT_WRITE 2
+#define BYN_WAIT_HUP 4
+#define BYN_WAIT_ERR 8
+/* Parks the running fiber until fd is ready for `events` (BYN_WAIT_READ, BYN_WAIT_WRITE or both), hung up or in
+ * error (an invalid fd is an error), and stores the BYN_WAIT_* bits that hold in *ready. Returns 0, or
+ * BYN_STATUS_CANCELED (*ready 0) when a cancel is pending. Panics outside a scheduled fiber. */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready);
+/* Puts a started child on the live list, which the loop reaps; the first call creates the wake pipe and installs
+ * the SIGCHLD handler. */
+void byn_sched_child_register(int pid);
+/* Parks the running fiber until the registered child pid exits, takes it off the live list, stores its raw waitpid
+ * status in *status (-1 if it stopped being this process's child) and returns 0. On Windows the status is the exit
+ * code (-1 if GetExitCodeProcess fails). When a cancel is pending it returns BYN_STATUS_CANCELED and leaves the child
+ * registered for a later wait. Panics outside a scheduled fiber, for a pid not registered, or when another fiber
+ * waits for it. */
+uint32_t byn_sched_wait_child(int pid, int* status);
+#ifdef _WIN32
+/* Posts a wake packet, from any thread: the loop's wait returns and the scheduler rereads the clock. A wake with no
+ * wait in progress is dequeued by the next one. */
+void byn_sched_wake(void);
+/* Dequeues and acts on whatever packets the port holds, without waiting; returns how many. For tests. */
+int byn_sched_port_drain(void);
+#endif
+
+/* ── Streamed children (spec 027 T110, T111, R10, D4) ────────────────────── */
+
+/* `Io.start`'s child on the runtime heap, freed by byn_child_wait or byn_child_drop: its pid, its process group (POSIX)
+ * or Job object (Windows), and the parent ends of the pipes not yet taken. A started child is on the process's
+ * live-children list until then, which byn_kill_all_children walks. Started in a scheduled fiber (Io.Evented) its
+ * waits park the fiber and the event loop reaps it; elsewhere (Io.Blocking) they block the thread. */
+typedef struct byn_child byn_child;
+/* A pipe split off a child by byn_child_take (`ChildStdin`, `ChildReader`), on the runtime heap, freed by
+ * byn_child_pipe_drop; it holds the descriptor and a reader's read-ahead, and points nowhere into its child. */
+typedef struct byn_child_pipe byn_child_pipe;
+#define BYN_CHILD_STDIN 0
+#define BYN_CHILD_STDOUT 1
+#define BYN_CHILD_STDERR 2
+/* std.process's `ChildStream` (stdout 0, stderr 1), the stream a `Child.read(to:)` chunk came from (027 T121). */
+typedef int32_t byn_builtin_ChildStream;
+/* `Io.start(program, args:, directory:, env:)`: byn_io_run_with's refusals and lookup (no shell, `.bat`/`.cmd`
+ * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN2786). The
+ * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
+ * included) and an empty signal mask on both the posix_spawn and the fork (`directory:`) path, and gets three pipes
+ * whose parent ends are close-on-exec and non-blocking. Returns 0 with *out set, an IoError code, or
+ * BYN_STATUS_CANCELED (nothing started) when the running fiber has a pending cancel. Under Io.Simulated it fails
+ * BYN_IO_UNSUPPORTED at once and starts nothing (027 plan Decision 7, T120). */
+uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                         const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         byn_child** out);
+/* `takeStdin()`/`takeStdout()`/`takeStderr()` (which: BYN_CHILD_*): moves the pipe's descriptor (Windows: handle) into
+ * a new byn_child_pipe; NULL when it was taken before. */
+byn_child_pipe* byn_child_take(byn_child* c, int which);
+/* `child.read(max:)`, spec 023 R14's combined next-chunk read: at most min(max, 64 KiB) bytes from whichever untaken
+ * stream has some (alternating when both have), into alloc; *from is the ChildStream (stdout 0, stderr 1). With both
+ * streams ended or taken: 0 with *got false (the null). Returns 0, BYN_IO_OTHER on a read error, or BYN_STATUS_CANCELED.
+ * max below 1 panics. Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc);
+/* `child.wait()`: closes an untaken stdin, waits for the exit and frees c. 0 with the exit code in *code;
+ * BYN_IO_SIGNALED with the signal in *detail (`IoError.signaled` with two empty strings); BYN_IO_OTHER when the status
+ * cannot be read. A cancel while it waits drops the child (byn_child_drop) and returns BYN_STATUS_CANCELED. */
+uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail);
+/* A Child's drop: SIGKILL to its process group and to itself unless the event loop already reaped it
+ * (TerminateJobObject on Windows), then a wait of at most 1 s for its exit, shielded from cancel (other fibers run
+ * meanwhile); past that one stderr line names the pid, and the event loop reaps the child later (under Io.Blocking it
+ * stays unreaped). Frees c; NULL does nothing. */
+void byn_child_drop(byn_child* c);
+/* `ChildReader.read(max:)`: the read-ahead first, else one read of at most min(max, 64 KiB) bytes; 0 with *got false at
+ * the end. Returns 0, BYN_IO_OTHER or BYN_STATUS_CANCELED. Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc);
+/* Spec 027 T162, shape (c): the chunk reads into a caller buffer, with no allocation per chunk. `ChildReader.read(to:)`:
+ * the read-ahead first, else one read of at most len bytes into ptr; *got 0 at the end (the null). `Child.read(to:)`:
+ * the combined read of byn_child_read into ptr, *from the ChildStream. len below 1 traps. Returns 0, BYN_IO_OTHER or
+ * BYN_STATUS_CANCELED; byn_child_read and byn_child_pipe_read are these into a stack buffer, then copied. Windows:
+ * BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got);
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got);
+/* `ChildReader.readLine(max:)`: the next line without its "\n" or "\r\n" (a last line without one at the end), at most
+ * max bytes, into alloc; 0 with *got false at the end. Never buffers more than max + 2 bytes. A longer line fails
+ * too_long_code (the program's IoError.lineTooLong) after consuming max bytes, so the next read goes on inside it; a
+ * line that is not UTF-8 is consumed and fails BYN_IO_INVALID_UTF8. Also BYN_IO_OTHER or BYN_STATUS_CANCELED.
+ * Windows: BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc);
+/* `ChildStdin.write(bytes)`: writes all n bytes, parking on back-pressure. SIGPIPE is ignored around each write(2), so
+ * the parent never gets it; once the child closed its stdin the write fails closed_code (the program's
+ * IoError.closed). Also BYN_IO_OTHER or BYN_STATUS_CANCELED (some bytes may have been written). Windows:
+ * BYN_IO_UNSUPPORTED until T123. */
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code);
+/* A taken pipe's drop, and `ChildStdin.close()`: closes it (EOF for the child's stdin) and frees p; NULL does nothing. */
+void byn_child_pipe_drop(byn_child_pipe* p);
+/* The abort path (R12c): SIGKILL to each live child (TerminateJobObject on Windows, which ends its tree), with no
+ * allocation and no wait; a child the event loop already reaped gets no signal. byn_panic_resume and the
+ * panic-in-a-handler abort call it first, before any hook or flush. On POSIX streamed children share this process's
+ * group (Q1311 (a), T166), and the first started child installs an SA_SIGINFO handler for SIGINT, SIGTERM, SIGHUP and
+ * SIGQUIT, each where still SIG_DFL, that forwards a sent signal (byn_child_signal_sent) to each live child and
+ * re-raises it under SIG_DFL; a terminal's signal already reached the children through the group. */
+void byn_kill_all_children(void);
+#ifndef _WIN32
+/* Whether the handler forwards sig with this si_code and si_pid: SIGTERM always; SIGINT, SIGQUIT and SIGHUP only when
+ * sent by kill(2) or sigqueue(3), not by the terminal. */
+bool byn_child_signal_sent(int sig, int code, int pid);
+/* After forwarding, the handler waits at most this long (default 100 ms; < 0 restores it) for the children to exit,
+ * then writes one stderr line per child still running, `kill <pids>`, `kill -9 <pids>`, and `kill -- -<pgid>` when this
+ * process leads its group (T167). For tests. */
+void byn_child_set_notice_wait(int64_t ms);
+#endif
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, the number of children this
+ * thread's event loop has registered and not yet given back (a reaped orphan leaves it; w3b review B), and the drop's
+ * signal (0: SIGKILL; on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
+int64_t byn_child_pid(const byn_child* c);
+int byn_child_pipe_fd(const byn_child_pipe* p);
+int64_t byn_child_live_count(void);
+int64_t byn_sched_child_count(void);
+void byn_child_set_kill(int sig, int64_t wait_ms);
+
+/* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
+
+/* The status a suspending call returns when a cancel is pending. Error codes are numbered 1..n over the program's
+ * byn_errors[] rows (the built-in variants, then the user ones; byn_w_error treats code > n as no error), and n, a
+ * count of declared variants, never comes near 2^32 - 1, so no row uses this value. */
+#define BYN_STATUS_CANCELED UINT32_MAX
+
+typedef struct byn_scope byn_scope;
+typedef struct byn_scope_child byn_scope_child;
+typedef struct byn_cancel_cell byn_cancel_cell;
+typedef struct byn_shield byn_shield;
+/* An entry of the scheduler's timer heap: a sleeping fiber's wake, or a scope's deadline (spec 027 T70). index is its
+ * place in the heap, -1 while it is not there. */
+typedef struct byn_timer {
+    int64_t wake;
+    uint64_t seq;
+    int64_t index;
+    byn_fiber* fiber; /* the sleeper, or NULL for a deadline */
+    byn_scope* scope; /* the scope whose deadline this is */
+    byn_shield* shield; /* or the shield whose time limit this is (T76), else NULL */
+    struct byn_sched_state* heap; /* the scheduler whose heap it was pushed on (`provide io:` nests schedulers, T95) */
+} byn_timer;
+/* A child's body: returns 0, an error code with *payload set to what the rethrow needs, or BYN_STATUS_CANCELED. */
+typedef uint32_t byn_scope_fn(void* arg, void** payload);
+/* A scope opened by a scheduled fiber, its owner, on storage the owner keeps until byn_scope_exit returns. Each
+ * fiber also holds its pending cancel's target scope: a cancel of a scope targets its owner and, through every scope
+ * inside it, each unfinished child, and a fiber keeps the outermost target (lowest depth) of those requested. */
+struct byn_scope {
+    byn_fiber* owner;
+    byn_scope* outer; /* the owner's enclosing scope, or the scope the owner was spawned into */
+    int64_t depth; /* 1 for an outermost scope, outer->depth + 1 otherwise */
+    int64_t limit; /* the most children running at once; 0 for no cap */
+    int64_t live; /* children spawned and not yet ended */
+    byn_scope_child* children; /* the live children */
+    uint32_t failure; /* the first child failure's code, 0 while none */
+    void* payload; /* and its payload */
+    bool canceled; /* a cancel targeting this scope was requested */
+    bool waiting; /* the owner is parked until a child ends */
+    byn_timer deadline; /* the `timeout:`/`until:` deadline on the timer heap; index -1 when none is armed */
+    uint32_t deadline_code; /* the DeadlineError.exceeded code it fails the scope with */
+    byn_cancel_cell* cell; /* the attached CancelSource's cell (T80), or NULL */
+    byn_scope* cell_prev; /* the cell's other attached scopes */
+    byn_scope* cell_next;
+    const char* site_name; /* the next spawn's name and location for the deadlock panic (byn_scope_site), else NULL */
+    const char* site_file;
+    int site_line;
+};
+/* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
+void byn_scope_open(byn_scope* s, int64_t limit);
+/* Spawns a child running fn(arg) into s, the running fiber's innermost scope. At the cap it first parks until a
+ * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
+ * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* Names the next child spawned into s, and its source location, for the deadlock panic (spec 027 D7). */
+void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
+/* Requests cancel of s: its owner and every unfinished child, with s as target. */
+void byn_scope_cancel(byn_scope* s);
+/* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
+bool byn_scope_cancel_is_mine(const byn_scope* s);
+/* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
+ * children, then parks until every child has ended. Returns BYN_STATUS_CANCELED when a cancel of an enclosing scope is
+ * pending (it continues outward); otherwise clears a cancel that targets s and returns the first failure (its payload
+ * in s->payload), else 0. */
+uint32_t byn_scope_exit(byn_scope* s, bool early);
+/* Arms a deadline on s (`until:`, a time on the scheduler's clock hook): when the clock reaches `until` before s
+ * exits, and no child failure or other cancel of s came first, s fails with `code` (the program's
+ * DeadlineError.exceeded) and is canceled as a first failure cancels it. A deadline at or before now fires at once.
+ * Called again it keeps the earlier deadline. The deadline counts while the owner waits for children at a normal
+ * exit; an early exit disarms it, so a `return` never turns into a DeadlineError. */
+void byn_scope_deadline(byn_scope* s, int64_t until, uint32_t code);
+/* byn_scope_deadline at now + nanos (`timeout:`); nanos <= 0 fires at once. */
+void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code);
+
+/* ── Tasks (spec 027 T56, R3) ─────────────────────────────────────────────── */
+
+/* A kept `spawn` (`let t = spawn f(…)`): the child's end, at the start of a malloc'ed block the owner keeps on its
+ * scope's list of tasks. When the child ends, done is set with its status: 0, an error code, or BYN_STATUS_CANCELED.
+ * Under the default policy a failure goes to the scope as a bare spawn's does (the first failure fails and cancels it,
+ * payload and all) and payload stays NULL; with `collect` (`policy: .collectAll`) it stays here, payload included, and
+ * the scope does not see it. */
+typedef struct byn_task byn_task;
+struct byn_task {
+    byn_scope* scope;
+    byn_scope_fn* fn;
+    void* arg;
+    bool collect;
+    bool done;
+    uint32_t status;
+    void* payload;
+    byn_task** list; /* the list's head, NULL until spawned */
+    byn_task* prev;
+    byn_task* next;
+};
+/* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
+ * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list);
+/* `t.join()`, called by the owner of t's scope: parks until the child has ended. Returns BYN_STATUS_CANCELED when a
+ * cancel is pending on the owner (under the default policy a child failure cancels the owner first, so the scope's
+ * exit reports it), else the child's status; a collected failure's payload is in t->payload. */
+uint32_t byn_task_join(byn_task* t);
+/* After a join has read t: when its child has ended, unlinks t and frees it and its payload, so a loop that spawns and
+ * joins keeps no block per round; a child still running (a join that returned the cancel status) leaves t to
+ * byn_task_free_all. */
+void byn_task_release(byn_task* t);
+/* Frees each task left on the list at *list and its payload, then empties the list. Called after the tasks' scope has
+ * exited, when every child has ended. */
+void byn_task_free_all(byn_task** list);
+
+/* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
+
+/* Fiber.yieldNow() is byn_sched_yield and Fiber.sleep(for: d) is byn_sched_sleep(d in nanoseconds): both park and
+ * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
+ * cancel, else 0, without suspending (0 outside a scheduled fiber). */
+uint32_t byn_fiber_check_canceled(void);
+
+/* ── Shields (spec 027 T76, R7) ───────────────────────────────────────────── */
+
+/* A `shield(timeout: d) { }` or a `defer` body that reaches a suspend call, on storage the running fiber keeps until
+ * byn_shield_exit returns. While it is active, a cancel targeting a scope around it is held, not delivered: the
+ * fiber's suspend points do not see it and its waits park as usual. `region` is the shield's region as a cancel
+ * target: its depth is above every scope and shield the fiber had open, so the scopes opened inside it are deeper
+ * still, and its deadline is the shield's time limit on the timer heap. Each shield keeps its own budget (owner Q4):
+ * every active shield inside a cancel's target holds it, and a `defer` shield arms its grace when a cancel first
+ * reaches it, even one an enclosing shield holds already. When a limit passes, that shield stops holding: its held
+ * cancel goes on outward and its region is canceled, so the body unwinds at its next suspend point that no shield
+ * inside it still holds. An explicit shield's limit is capped at the time left on the enclosing armed shields. */
+struct byn_shield {
+    byn_shield* outer; /* the fiber's enclosing shield, or NULL */
+    byn_scope region;
+    byn_scope* held; /* the outermost cancel it holds while active, or NULL */
+    int64_t nanos; /* the time limit */
+    bool grace; /* a `defer` shield: the limit is armed only once a cancel is held, with the full time */
+    bool expired; /* the limit passed: the shield holds nothing more */
+    bool outward; /* it expired holding a cancel, which went on outward */
+    struct byn_sched_state* sched; /* the scheduler current at its entry, which its limit is armed on: it outlives sh */
+};
+/* Enters sh in the running scheduled fiber (outside one it does nothing, and byn_shield_exit returns 0). An explicit
+ * shield (grace false) arms its limit now, nanos <= 0 expiring at once; a `defer` shield (grace true) arms it when it
+ * first holds a cancel. A cancel already pending on the fiber is held from now on. */
+void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace);
+/* Leaves sh, the running fiber's innermost shield, and hands a held cancel on (an enclosing active shield may hold it
+ * again). Returns BYN_STATUS_CANCELED when a cancel is now pending on the fiber or the limit passed while sh held one
+ * (an enclosing shield may hold it still), so the unwind continues outward; when the limit passed with no cancel held,
+ * `code` (an explicit shield's DeadlineError.exceeded, 0 for a `defer` shield);
+ * else 0. */
+uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
+
+/* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
+
+/* A CancelSource's shared state, on storage its creator keeps (context.allocator, plan Decision 8): the canceled flag
+ * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. */
+struct byn_cancel_cell {
+    bool canceled;
+    byn_scope* scopes;
+    int64_t handles; /* the live handles of a byn_cancel_source_new cell; unused by an init'ed one */
+};
+/* A source not yet canceled and attached to no scope. */
+void byn_cancel_cell_init(byn_cancel_cell* c);
+/* `CancelSource()` (T81, plan Decision 8): a cell made by byn_cancel_cell_init on the runtime heap, not
+ * context.allocator, with a handle count of 1, so a child arena that made or holds it may end before it. */
+byn_cancel_cell* byn_cancel_source_new(void);
+/* `src.share()`: one more handle to the same cell, counted atomically. */
+byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c);
+/* A handle's drop: one handle fewer; the last frees the cell. NULL (a moved handle) does nothing. An attached scope
+ * holds its own handle until its exit, so the cell outlives every scope on its list. */
+void byn_cancel_source_drop(byn_cancel_cell* c);
+/* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
+ * calls, and calls after every attached scope ended, change nothing more. */
+void byn_cancel_cell_cancel(byn_cancel_cell* c);
+/* src.isCanceled: whether a cancel was requested. */
+bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);
+/* `scope(cancel: src)`: links s, opened and not exited, into c's list; byn_scope_exit unlinks it. A canceled cell
+ * cancels s at once. A scope attaches at most one cell. */
+void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
+
+/* ── Channels (spec 027 T85, R9, D5) ────────────────────────────────────── */
+
+/* A channel of fixed-size items on the runtime heap: a ring of `capacity` slot buffers of item_size bytes each, a
+ * count of live senders and one receiver. The emitter relocates an item's heap data into what the slot holds before
+ * byn_channel_send copies the item in, and out of it after byn_channel_receive copies it out (plan Decision 5). Parked
+ * senders are served in the order they parked: a receive that frees a slot moves the first parked sender's item into
+ * it. The channel is freed once the receiver and every sender are dropped. */
+typedef struct byn_channel byn_channel;
+/* Channel<T>.open(capacity: n): one sender, one receiver. A capacity below 1 panics at file:line. */
+byn_channel* byn_channel_open(int64_t capacity, int64_t item_size, const char* file, int line);
+/* Sender.share(): one more sender. */
+void byn_channel_share(byn_channel* ch);
+/* Sender.send: copies item_size bytes from item into a slot, parking while the channel is full. Returns 0 once the item
+ * is in the channel; closed_code (the program's ChannelError.closed) when the receiver is gone, before or while it
+ * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
+ * that must park outside a scheduled fiber panics. */
+uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Receiver.receive: copies the oldest item into item and sets *got, parking while the channel is empty and a sender
+ * lives. With the channel empty and every sender dropped it returns 0 with *got false (the `null`). Returns
+ * BYN_STATUS_CANCELED (*got false, nothing taken) when a cancel is pending on entry or wakes it. */
+uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got);
+/* Sender.close() and a sender's drop: one sender fewer; the last one wakes a parked receiver. */
+void byn_channel_sender_drop(byn_channel* ch);
+/* The receiver's drop: drop_item (NULL for none) runs on each buffered item, and parked senders wake to fail with
+ * their closed_code; later sends fail at once. */
+void byn_channel_receiver_drop(byn_channel* ch, void (*drop_item)(void* item));
+/* Items buffered, for tests. */
+int64_t byn_channel_count(const byn_channel* ch);
+/* `Rt.Internal.processId`: this process's id. */
+int64_t byn_rt_process_id(void);
+
+/* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
+   else -1. */
+extern int64_t byn_test_index;
+
+/* `Test.tempDir` (spec 029 R7): `tmp/test-<runid>-<n>/`, `<runid>` from `$BAYAN_TEST_RUN_ID` (decimal) and `<n>` from
+   `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
+   `bayan test` run and when the directory cannot be created. */
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
 #endif

@@ -111,3 +111,77 @@ df031e2922bce3cd2936dc2b0ab949ed70a71f34  # 026 review: expected .diag of extens
 6c6db862f2545a7bcbc837cfc30cd7026d174c37  # 028 option C: expected-only, cause 846f4f007 not named
 bc4af6dd7c82432aa722ed4d1988adb75e4c54a9  # plan 027 bare imported types review: expected-only, cause 28de4f521 not named
 61020cb5f29a5bec16c48d6658a5490b2978b1f2  # plan 027 bare imported types re-review: expected-only, cause 05a2924b9 not named
+63c0195a9449ed516535fcb209cf26f821de7cb5  # BYN3004 ExplainsEveryDocumentedCode-278: expected-only, cause 4c4cf0bb74 (BYN3004 doc fix) not named
+c6efa89b95b3d77292f12eb5e5ffb734ad7d5cfa  # 030 Neon finding 1: expected-only, cause 13584cf350 (state struct names) not named
+f5ee278b04c931baa2972ae1e6791f390a362b6e  # 030 Neon finding 3: expected-only, cause c97a1ec81c (rvalue IIndexable check) not named
+93f0de178698257e120284580fbbcb67224beeee  # 030 Neon finding 3 gate round 2: expected-only, cause 66ae4951e3 (rvalue field check) not named
+e7e284b6f0d8928a0bb5964d1988c2c11a8ca953  # plan 028 if-let: expected-only (test: expected output for the if let cases), cause 8430672d17 not named
+55b95aa411423175ff2a11a0ba721979a610f08e  # plan 028 if-let: expected-only (test: expected output (iflet-w2)), cause cd0e76596b not named
+bd3797c8e0edd3dab4fc0447ca6de3a521b213ec  # plan 028 if-let: expected-only (test: expected output (iflet-w1)), cause 22298bc18f not named
+eacba60ce1cbd7aaf958de1cbf4903456960ebb2  # plan 028 if-let: expected-only (test(narrowing): expected output for the N1-N3d cases), cause 04bde42b82 not named
+260574d36c8b9fcfc62651141b4628f28f8ddd30  # plan 028 if-let: expected-only (test: expected output for narrowing-call-not-narrowed and the var-not-), cause 04bde42b82 not named
+6c1e81c14413952d14edc64fd8a9fbb2d53229dc  # plan 028 if-let: expected-only (test: narrowing-ended-by-move expected (W1 move rule)), cause 82358a8881 not named
+1a37d7bbcecb585564fa2b9c7b9f6a753ecd1985  # plan 028 if-let: expected-only (test(golden): emit/run-c.sha256 rows for run/narrowing-field-path and ), cause 82358a8881 not named
+40d62942cbca0e68892fcb433e412344e39f6fe3  # plan 028 if-let: expected-only (test: narrowing guard-statement expected), cause 82358a8881 not named
+3da5c23432036eff61cf33d4b9fd08e07f7e2a83  # plan 028 if-let: expected-only (test: expected output for the take-defer narrowing cases), cause eef035b460 not named
+8b4b21c802d821ff6772d0bb6dce571411cc8dfa  # plan 028 if-let: expected-only (test: expected output for the take-order narrowing cases), cause f628689ae8 not named
+162bdad41f3bb2340b6a1164ab8a2befc0c9b58e  # plan 028 if-let: expected-only (test: expected output for the take-dynref narrowing cases), cause a8d65d8121 not named
+a0ff966d7975bc3f8f669a0a5157dc9f86ab568d  # plan 028 if-let: expected-only (test: expected output for the reworked defer-then-break case), cause eef035b460 not named
+1febe32b5b106e37a9d91c0c070db3305ecb7d1e  # plan 028 if-let: expected-only (test(narrowing): expected output for the BYN2248 cases), cause bfd7a8b143 not named
+c6116f9f4c88d05b0d1024411be06b3e0971e823  # plan 028 if-let: expected-only (test(semantics): expected output for N2/N3 narrowing cases), cause f8e3698cc7 not named
+b5f7a695607f4760b9d60131d34f662825d28216  # plan 028 if-let: expected-only (test(semantics): expected output for the N3 position and bare-block ca), cause c1b78d4d82 not named
+913552e71a6e3775d23627a41e2a04f0155c6163  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause c1b78d4d82 not named
+1eabb0b07f6ff87e143f34212aff4c0870f84dcc  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause 7d418a68c9 not named
+ab64dff3e70d36a5f0d0ccc178b7385308e4d60f  # spec 030 generators: expected-only (test(diag): expected output for generator binding cases), cause bcb8d8abac not named
+ff79c5924355a33fe9f31246051c235da202dfe8  # spec 030 generators: expected-only (test(diag): expected output for generator restriction cases), cause 9cbca86d95 not named
+a65c441ca2971c57708c7e1726a05b365493bf24  # spec 030 generators: expected-only (test(diag): expected output for generator effect cases), cause bf3e1f771f not named
+37ec52f53f7daf9599b9460a49a59b633db0286f  # spec 030 generators: expected-only (test(run): add expected output for generator run cases), cause f9afeb12e4 not named
+558f0be186b4b3af21ee0ed70bda7cf6d38af619  # spec 030 generators: expected-only (test(run): add expected output for generator property case), cause 9f9f0a980b not named
+6fa2e48017b423c7a7a95762eb80bb85e1b16759  # spec 030 generators: expected-only (test(030): generator diag goldens follow BYN1090 and BYN2850), cause d9b9aefaa1 not named
+05dfcfb79cafcd64da3d9a7c2f4599cfa279d755  # spec 030 generators: expected-only (test(030): expected output for the rvalue IIndexable generat), cause 94a382807f not named
+38eb7f86d608c6355af3e5d0cbf4092d167e6581  # spec 030 generators: expected-only (test(030): expected output for the static-method and overloa), cause 06b3279c3e not named
+80dd202cc313c660de33379323cfe89a10b5bed2  # spec 030 generators: expected-only (test(030): expected output for the rvalue field generator ca), cause e9376b1bd1 not named
+6d51dcd2e2bf740b346964d54c9d2430ee1a91a6  # spec 030 generators: expected-only (test(030): expected output for the rr3 generator cases), cause 7559a06caf not named
+581d49bde082a7e0c379ce7e820cb8c46b583e5b  # islet help text: expected-only (test(golden): regenerate help text for the if let suggestion), cause 83d0cd10c1 not named
+4b4591acea5518232d7b41a86f432ee5a699913d  # islet help text: expected-only (chore(worker): islet-text: Reverted the unrelated BYN2032 ca), cause 83d0cd10c1 not named
+# 027 phase 1 (effects): commits on feat/027-effects from before the cause rule reached that branch (2026-12-09).
+4e6381ffa9650f235de4cb72c17e2d32d2190a53  # 027 phase 1 (expected-only, cause not named): test(diag): record defer canceling body diagnostics now that the passe
+9656d675c029ea95ab926d4a0d264c5c4617aecb  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the unique-handle cases with uses be
+cba23cc23b6092837f70759d465e9ba388b1ff0a  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for spawn-collectall-lost-failure (cause
+48cb6727f975fb309f72f76bbd590b4874cf7236  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for scope-limit-zero (cause: BYN6011 now
+7eb96911141de0e18c729139a301d7d82395bdd0  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for channel-capacity-zero (cause: BYN601
+5e500fe6f686e939d5ec83f0bab062791928ee8d  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for scope-cancel-definite-assignment (ca
+b0dc000f03e4fb8db769e959f2c96a486d50dce1  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the spawn borrow cases (cause: BYN32
+cca32dfc275f54ab852f8705720ec8bc92938da4  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the round-1 spawn cases (cause: file
+0f558226dfb669437c85f63339a2e3800b85e697  # 027 phase 1 (expected-only, cause not named): test(diag): expected files for the do-while and for-iterable spawn cas
+ff1df1b033d69032a14f9df4477ce3aaab39e8f5  # 027 phase 1 (expected-only, cause not named): test: expected output for the 027 effects diag cases
+c24e6990dd97deba6f48de6705f032898f47ad66  # 027 phase 1 (expected-only, cause not named): test: expected output (p027-effects)
+30deee4860defe7f64a7b882ad2490b6dd43e4e4  # 027 phase 1 (expected-only, cause not named): test: expected output for cancel-panic-defer-shield
+21bada84c386f5adb800d598672a4ede6c20afc5  # 027 phase 1 (expected-only, cause not named): test(027): expected files for the cancel-point rework
+d1b33e2c06a37175bb0311e6957da322139c8f04  # 027 phase 1 (expected-only, cause not named): test(027): suspend-on-wasm32 expected output: check() suspends via che
+3f8dcf5fddcceee768976309abad7f78e703de08  # 027 phase 1 (expected-only, cause not named): test: L063 sibling borrows guard table (expected, BAYAN_UPDATE=1)
+fedf9699f0f60a37c087c08ab2b4b7fc7f930b7b  # 027 phase 1 (expected-only, cause not named): test: L060 cancel passes every catch form and nested scopes (expected,
+1902f651dea5c4bbc1fe17d69b39b4df3f6e272a  # 027 phase 1 (expected-only, cause not named): test: L060 nested-scopes cancels both sources from one fiber (expected
+8927d15c3bc7b5ede577897448a39f7b85a56b18  # 027 phase 1 (expected-only, cause not named): test: run-c hashes for run/l060-catch-forms and run/l060-nested-scopes
+ccee3b91c08b291a5d1a3ad47e5817de24d7d5e9  # 027 phase 1 (expected-only, cause not named): test(027): expected output for w3b review 2 A: run-c digest of child-d
+2f6c6b29e56b028e37010ff325846e4f06e9cf2a  # 027 phase 1 (expected-only, cause not named): test: regenerate FREEZE.tsv and run-c.sha256 after the dev merge
+0843088734fa1fc00afd320d799e57dbc8689500  # 027 phase 1 (expected-only, cause not named): test(027): expected output for the chunk-crosses-channel comment (line
+46d484963b768c8617cd4a2d03afd26550fe7b62  # 027 phase 1 (expected-only, cause not named): test: regenerate L072 order emit-c expected files after the dev merge
+e1588c05778612243e95bf1cfa5790b9714a3b39  # 027 phase 1 (expected-only, cause not named): test: spawn-block-operand expected output after the BYN1089 renumber
+eebb0dc6d46b18b56c0aa52d1efb4ce62c15b620  # 027 phase 1 (expected-only, cause not named): tests: expected files for the stdin chunk read cases
+3a6e01153ad6069869d6c9d386bc093f6b770998  # 027 phase 1 (expected-only, cause not named): test: expected output for defer-shield-grace-expires
+e9371081d84388c075cf5d4162b08335af6a73b5  # 027 phase 1 (expected-only, cause not named): test(run): expected output for 027 7B cases
+c7d100b3ff8dbec97cf3f3b5aabcb2b69d5cd419  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes for 027 7B
+59185132ab368b8febffb99e1cb53683a33f36ee  # 027 phase 1 (mixed: expected files with source): fix(emitter): early scope exit takes the cancel route and drops a retu
+22a87d4b9d163d16a11925441b3ac5335eab92b1  # 027 phase 1 (mixed: expected files with source): test(run): early scope exit cases for cancel, continue, defer order, r
+2d01bcd014f6c52e13269b5a01929d3cfb6e406e  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes for 027 7B round 2
+695103200c14aa738bf60469ed8c14b138048237  # 027 phase 1 (expected-only, cause not named): test(run): expected output for scope-early-return-handle-canceled
+8638eb1c9a40e926080c672f230c0674b362e483  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hash for scope-early-return-handle-canceled
+5b53529aad828abb56ef077e61dae928c1e15bc8  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes after merging 027 w3b
+ba4c595f907e40306737cc1bff242dbf62884910  # 027 phase 1 (expected-only, cause not named): tests: regenerate emit/run-c.sha256 for the stdin cases
+b4b02aafaa7231640021dccc0c28a24ed152faec  # 027 phase 1 (expected-only, cause not named): tests: expected output for stdin-read-simulated
+cdf3a58769a0a5704ce3505563a6b81dc22c3316  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes after merging the 027 IDE work
+9b04e38684bfec497f7504186212bf0e9a72ffc1  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
+fd89a49ae21a6ee854c6769d2c3e7681bc8fb8bf  # 027 phase 1 (expected-only, cause not named): test: expected output for scope-limit-latch
+279d8ce1ccd892ba5da4eebad5648a319c0838ae  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
+6b29e318c7e7df8e425ab24ecc4523f12ad2a95a  # BYN3004 (expected-only, cause not named): test(goldens): regenerate ExplainsEveryDocumentedCode-278 for BYN3004

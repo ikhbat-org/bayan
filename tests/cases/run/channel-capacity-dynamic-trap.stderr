@@ -1,0 +1,2 @@
+panic: channel capacity must be at least 1
+  at channel-capacity-dynamic-trap.byn:7

@@ -185,6 +185,8 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             return move state
         case .exprStmt:
             return t24Expr(ref a, through: ref c, for: c.bExprStmts[i].expr, by: move state)
+        case .yieldStmt:
+            return t24Expr(ref a, through: ref c, for: c.bYields[i].value, by: move state)
         case .assertStmt:
             return t24Expr(ref a, through: ref c, for: c.bAsserts[i].condition, by: move state)
         case .assign:
@@ -615,6 +617,13 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             let arguments = copyIds(in c.bCalls[i].arguments)
             if receiver != -1 {
                 state = t24Expr(ref a, through: ref c, for: receiver, by: move state)
+                // A `move this` member (`join`, `wait`, `close`) consumes its receiver.
+                if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
+                    let moved = c.bLocals[boundIndex(receiver)].local
+                    if isUnique(ref c, for: c.locals[moved].type) {
+                        t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
+                    }
+                }
             }
             var outs = List<LocalId>()
             let parameters = copyIds(in c.functions[function].parameters)
@@ -1275,7 +1284,8 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .pathFullPath
             or .envGet
             or .fsRealPath
-            or .rtInternalExecutablePath:
+            or .rtInternalExecutablePath
+            or .testTempDir:
             return true
         default:
             return false

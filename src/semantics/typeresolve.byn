@@ -80,7 +80,7 @@ Binder t8Binder(in TypeResolver r) => Binder {
     pending: [],
     constraints: [],
     peers: [],
-    nonNullLocals: [],
+    nonNullPaths: [],
     stateFacts: [],
     errorNarrowed: [],
 }
@@ -403,13 +403,50 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             let t = expand(ref c, through: in r, for: found)
             return construct(ref c, through: in r, for: in n, by: t, at: name)
         }
-        if text is "IoError" or "Utf8Error" or "ParseError" {
+        if text is "IoError" or "Utf8Error" or "ParseError" or "DeadlineError" or "ChannelError" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t8BuiltinSet(in c, for: text)
         }
         if text == "Time" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.time)
+        }
+        // `std.fiber` and `std.process` (spec 027): compiler built-ins, so a user type of the same name comes first.
+        if text is "CancelSource" or "Child" or "ChildStdin" or "ChildReader" or "ChildChunk" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return builtinType(.cancelSource) if text == "CancelSource"
+            return builtinType(.child) if text == "Child"
+            return builtinType(.childStdin) if text == "ChildStdin"
+            return builtinType(.childReader) if text == "ChildReader"
+            return builtinType(.childChunk)
+        }
+        // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
+        if text == "ChildStream" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return t9Type(ref c, for: "ChildStream")
+        }
+        if text is "Task" or "Channel" or "Sender" or "Receiver" {
+            if n.args.length != 1 {
+                report(
+                    ref c,
+                    for: .wrongTypeArgumentCount,
+                    from: r.file,
+                    at: n.span,
+                    by: (text, "1", string(n.args.length), "", ""),
+                )
+                return errorType()
+            }
+            let item = resolve(ref c, through: in r, for: in n.args[0])
+            return item if isError(item)
+            // `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9).
+            if text != "Task" && kindOf(item) == .optional {
+                let shown = typeDisplay(ref c, by: item)
+                report(ref c, for: .nestedOptional, from: r.file, at: t8TypeSpan(in n.args[0]), by: (shown, "", "", "", ""))
+            }
+            return internHandle(ref c, by: .task, for: item) if text == "Task"
+            return internHandle(ref c, by: .channel, for: item) if text == "Channel"
+            return internHandle(ref c, by: .sender, for: item) if text == "Sender"
+            return internHandle(ref c, by: .receiver, for: item)
         }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
@@ -469,6 +506,18 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 at: name,
                 by: (text, $"{modules.finish()}", "", "", ""),
                 help: $"write {spellings.finish()}",
+            )
+            return errorType()
+        }
+        if text == "Seq" {
+            // Spec 030 R1: a generator's declared return type, resolved by `generatorReturn`; nowhere else in v1.
+            report(
+                ref c,
+                for: .seqOutsideGenerator,
+                from: r.file,
+                at: n.span,
+                by: ("", "", "", "", ""),
+                help: "let the type be inferred (`var g = gen()`), or step the generator where it is made",
             )
             return errorType()
         }
@@ -1154,6 +1203,8 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "IoError",
         "Utf8Error",
         "ParseError",
+        "DeadlineError",
+        "ChannelError",
         "ValidationError",
         "Violation",
         "Rule",

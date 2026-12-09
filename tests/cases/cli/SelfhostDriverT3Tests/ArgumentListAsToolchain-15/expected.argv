@@ -1,5 +1,6 @@
 zig
 cc
+-mcpu=baseline
 -std=c11
 -fwrapv
 -ffp-contract=off

@@ -63,26 +63,69 @@ test "pool: the report of --jobs 4 equals that of --jobs 1, over pass, fail, pen
     assert(four.stderr == one.stderr)
 }
 
-// 029 R2: default stays 1 until R7-R9 land
-test "pool: without --jobs the blocks run one at a time in this process, --jobs N still pools, and the CPU default is capped at 8" {
+test "pool: without --jobs the blocks pool at min(cpuCount, 8), --jobs N still pools, and the CPU default is capped at 8" {
+    assert(cpuWorkers(32) == 8 && cpuWorkers(9) == 8 && cpuWorkers(8) == 8 && cpuWorkers(4) == 4 && cpuWorkers(1) == 1)
     var o = T11Options { path: "." }
-    assert(testWorkers(in o, for: 100) == 0)
-    let cpus = testWorkers(in o, for: 100, cpuDefault: true)
-    assert(cpus == (Target.os == "windows" ? 0 : cpus) && cpus <= 8 && (Target.os == "windows" || cpus >= 1))
+    let cpus = testWorkers(in o, for: 100)
+    let want = cpuWorkers(i64(Rt.Internal.cpuCount()))
+    assert(cpus == (Target.os == "windows" || want <= 1 ? 0 : want))
+    assert(cpus <= 8)
+    assert(testWorkers(in o, for: 2) <= 2)
     o.jobs = 3
     assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 3))
     assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
     assert(testWorkers(in o, for: 0) == 0)
     let help = commandHelp("test") ?? ""
-    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: 1 (one at a time)\n                       for test blocks, 4"))
+    assert(help.contains("--jobs <n>           run up to <n> tests at once; default: the CPU count\n                       (at most 8) for test blocks, 4 for a directory of"))
+}
+
+test "serial: one worker runs in process, never through sh: --jobs 1, one block, no --jobs when nested" {
+    var o = T11Options { path: "." }
+    o.jobs = 1
+    assert(testWorkers(in o, for: 100) == 0)
+    o.jobs = 2
+    assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 2))
+    o.jobs = 8
+    assert(testWorkers(in o, for: 1) == 0)
+    o.jobs = null
+    assert(testWorkers(in o, for: 100, nested: true) == 0)
+}
+
+/// A package of a passing, a failing and a `@serial` block, `bayan test --jobs jobs` of it.
+GoldenOutcome serialRunFixture(string name, by string jobs, through ref string failure) uses alloc, clock, env, fs, process {
+    let exe = goldenExe(through: ref failure)
+    let dir = poolTestDir(name)
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/serialrep\", version: \"0.1.0\" }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: "test \"alpha passes\" { assert(1 + 1 == 2) }\ntest \"beta fails\" { assert(1 + 1 == 3) }\n@serial\ntest \"gamma serial\" { assert(true) }\n")
+    var args = List<string>()
+    for a in ["test", "--jobs", jobs] {
+        args.append(a)
+    }
+    let outcome = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    deleteWorkDir(dir)
+    return outcome
+}
+
+test "serial: bayan test --jobs 1 reports what --jobs 2 reports, over pass, fail and @serial blocks" {
+    if Target.os == "windows" {
+        todo("--jobs 2 runs in process on Windows")
+    }
+    var failure = ""
+    let one = serialRunFixture("serial-one", by: "1", through: ref failure)
+    let two = serialRunFixture("serial-two", by: "2", through: ref failure)
+    assert(failure == "")
+    assert(one.exitCode == exitTestFailure && two.exitCode == exitTestFailure)
+    assert(one.stdout.contains("2 passed") && one.stdout.contains("1 failed"))
+    assert(poolMasked(one.stdout) == poolMasked(two.stdout))
+    assert(one.stderr == two.stderr)
 }
 
 test "pool: a run nested in a pool's worker stays serial whatever the default, keeps an explicit --jobs, and workers get BAYAN_TEST_WORKER" {
     assert(testNestedOf("0") && testNestedOf("") && !testNestedOf(null))
     var o = T11Options { path: "." }
-    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == 0)
+    assert(testWorkers(in o, for: 100, nested: true) == 0)
     o.jobs = 2
-    assert(testWorkers(in o, for: 100, nested: true, cpuDefault: true) == (Target.os == "windows" ? 0 : 2))
+    assert(testWorkers(in o, for: 100, nested: true) == (Target.os == "windows" ? 0 : 2))
     if Target.os == "windows" {
         todo("the pool runs through `sh`")
     }
@@ -95,7 +138,8 @@ test "pool: a run nested in a pool's worker stays serial whatever the default, k
     t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
     let selected: List<i64> = [0]
     let titles: List<string> = ["a"]
-    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false]
+    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, at: serial, to: 1)
     let only = testPoolOutcome(run, at: 0, as: 1)
     deleteWorkDir(dir)
     assert(setup == "")
@@ -186,7 +230,8 @@ test "pool: a worker killed mid-block still writes done-<k>, and its claimed blo
     let standIn = poolStandIn(dir)
     let selected: List<i64> = [0, 1, 2]
     let titles: List<string> = ["a", "b", "c"]
-    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, to: 2)
+    let serial: List<bool> = [false, false, false]
+    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, at: serial, to: 2)
     let first = testPoolOutcome(run, at: 0, as: 2)
     let second = testPoolOutcome(run, at: 1, as: 2)
     let third = testPoolOutcome(run, at: 2, as: 2)
@@ -215,13 +260,84 @@ test "pool: a block no worker reached fails and says so" {
     // one worker: block 1 kills it, so block 2 is never claimed
     let selected: List<i64> = [0, 1, 2]
     let titles: List<string> = ["a", "b", "c"]
-    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false, false, false]
+    let setup = testPoolRun(run, by: driver, for: standIn, through: null, as: selected, from: titles, at: serial, to: 1)
     let last = testPoolOutcome(run, at: 2, as: 1)
     deleteWorkDir(dir)
     assert(setup == "" && last.exitCode == 1)
     // where the shell reports the SIGKILL (Linux `sh` prints "Killed"), the worker's stderr follows the first line
     let head = "test: no worker reached this block (1 workers started)"
     assert(last.stdout == head || last.stdout.startsWith($"{head}\nworker 0 exited with status 137:\n"))
+}
+
+// spec 029 T11 (R8): each block logs its start and end; the `@serial` blocks start only after every pooled block ended, one at a time
+test "pool: @serial blocks run alone after the pool, one at a time in source order" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let driver = goldenExe(through: ref failure)
+    assert(failure == "")
+    let dir = poolTestDir("serial")
+    let run = Path.combine(dir, "run")
+    let log = Path.combine(dir, "log")
+    goldenWrite(dir, for: "stand-in.sh", as: $"#!/bin/sh\necho start $2 >>'{log}'\nsleep 0.2\necho end $2 >>'{log}'\necho ran $2\n")
+    t29WalkRun("chmod", by: ["755", Path.combine(dir, "stand-in.sh")])
+    let selected: List<i64> = [0, 1, 2, 3, 4]
+    let titles: List<string> = ["a", "b", "c", "d", "e"]
+    let serial: List<bool> = [false, true, false, true, false]
+    let setup = testPoolRun(run, by: driver, for: Path.combine(dir, "stand-in.sh"), through: null, as: selected, from: titles, at: serial, to: 3)
+    let second = testPoolOutcome(run, at: 1, as: 3)
+    let fourth = testPoolOutcome(run, at: 3, as: 3)
+    let lines = (Io.readText(log) catch "").trimmed(from: .end)
+    let owner = (Io.readText(Path.combine(run, "claim-3")) catch "").trimmed(from: .end)
+    deleteWorkDir(dir)
+    assert(setup == "" && owner == "serial")
+    assert(second.exitCode == 0 && second.stdout == "ran 1\n" && fourth.exitCode == 0 && fourth.stdout == "ran 3\n")
+    var all = List<string>()
+    for line in lines.parts(by: "\n") {
+        all.append(line)
+    }
+    assert(all.length == 10)
+    for line in all[0..6] {
+        assert(line.endsWith(" 0") || line.endsWith(" 2") || line.endsWith(" 4"))
+    }
+    assert(all[6..10].joined(by: "\n") == "start 1\nend 1\nstart 3\nend 3")
+}
+
+// spec 029 T11 (R8): the `@serial` mark of a real block reaches the pool: `bayan test --jobs 3` runs the marked blocks last, one at a time
+test "pool: bayan test --jobs runs the @serial blocks after the others, one at a time in source order" {
+    if Target.os == "windows" {
+        todo("the pool runs through `sh`")
+    }
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    let dir = poolTestDir("serial-run")
+    let log = Path.combine(dir, "log")
+    goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/serial\", version: \"0.1.0\" }\n")
+    var source = StrBuf()
+    source.append($"const logPath: string = \"{log}\"\n")
+    source.append("void span(string name) uses alloc, process {\n    let _ = Io.run(\"sh\", [\"-c\", $\"echo start {name} >>'{logPath}'; sleep 0.2; echo end {name} >>'{logPath}'\"]) catch panic(\"sh\")\n}\n")
+    source.append("test \"p1\" { span(\"p1\") }\n@serial because \"shared\"\ntest \"s1\" { span(\"s1\") }\ntest \"p2\" { span(\"p2\") }\n")
+    source.append("@serial\ntest \"s2\" { span(\"s2\") }\ntest \"p3\" { span(\"p3\") }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: source.finish())
+    var args = List<string>()
+    for a in ["test", "--jobs", "3"] {
+        args.append(a)
+    }
+    let outcome = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let lines = (Io.readText(log) catch "").trimmed(from: .end)
+    deleteWorkDir(dir)
+    assert(failure == "" && outcome.exitCode == 0)
+    var all = List<string>()
+    for line in lines.parts(by: "\n") {
+        all.append(line)
+    }
+    assert(all.length == 10)
+    for line in all[0..6] {
+        assert(line.endsWith(" p1") || line.endsWith(" p2") || line.endsWith(" p3"))
+    }
+    assert(all[6..10].joined(by: "\n") == "start s1\nend s1\nstart s2\nend s2")
 }
 
 test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and the default and --jobs 1 print nothing" {
@@ -336,7 +452,8 @@ test "pool: a driver that cannot start fails every block with the worker's stder
     let run = Path.combine(dir, "run")
     let selected: List<i64> = [0, 1]
     let titles: List<string> = ["a", "b"]
-    let setup = testPoolRun(run, by: "", for: "unused", through: null, as: selected, from: titles, to: 2)
+    let serial: List<bool> = [false, false]
+    let setup = testPoolRun(run, by: "", for: "unused", through: null, as: selected, from: titles, at: serial, to: 2)
     let first = testPoolOutcome(run, at: 0, as: 2)
     let second = testPoolOutcome(run, at: 1, as: 2)
     deleteWorkDir(dir)
@@ -368,7 +485,8 @@ test "pool: a pool that cannot be set up reports its cause" {
     goldenWrite(dir, for: "blocked", as: "a file, not a directory")
     let selected: List<i64> = [0]
     let titles: List<string> = ["a"]
-    let setup = testPoolRun(Path.combine(Path.combine(dir, "blocked"), "run"), by: "x", for: "y", through: null, as: selected, from: titles, to: 1)
+    let serial: List<bool> = [false]
+    let setup = testPoolRun(Path.combine(Path.combine(dir, "blocked"), "run"), by: "x", for: "y", through: null, as: selected, from: titles, at: serial, to: 1)
     deleteWorkDir(dir)
     assert(setup.startsWith("test: cannot write ") && setup.contains("cases"))
 }
@@ -381,7 +499,7 @@ test "pool: bayan test --jobs fails every block with the cause when the pool can
     let exe = goldenExe(through: ref failure)
     let dir = poolTestDir("setup-fails")
     goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/pool\", version: \"0.1.0\" }\n")
-    goldenWrite(dir, for: "src/app/a.test.byn", as: "test \"alpha passes\" { assert(true) }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: "test \"alpha passes\" { assert(true) }\ntest \"beta passes\" { assert(true) }\n")
     goldenWrite(dir, for: "blocked", as: "a file, not a directory")
     var env = goldenEnv()
     env["TMPDIR"] = Path.combine(dir, "blocked")
@@ -400,7 +518,7 @@ test "pool: bayan test --jobs fails every block with the cause when sh cannot be
     let exe = goldenExe(through: ref failure)
     let dir = poolTestDir("no-sh")
     goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/pool\", version: \"0.1.0\" }\n")
-    goldenWrite(dir, for: "src/app/a.test.byn", as: "test \"alpha passes\" { assert(true) }\n")
+    goldenWrite(dir, for: "src/app/a.test.byn", as: "test \"alpha passes\" { assert(true) }\ntest \"beta passes\" { assert(true) }\n")
     let empty = Path.combine(dir, "empty")
     Io.createDirectory(empty) catch { panic($"cannot create {empty}") }
     var env = goldenEnv()

@@ -82,6 +82,7 @@ test "driver t29: t11ParseBuildOptions reads every option and refuses a bad one"
     t29Same(t29TestParse(["--mode", "--diagnostics", "--base", "--run", "--only", "--jobs", "--package"]), as: "null")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "driver t29: testCommand's golden arms and its refusals before a build" {
     let dir = t29TestDir("refuse")
     goldenWrite(dir, for: "good.byn", as: "test \"t29 one\" {\n    assert 1 + 1 == 2\n}\n")
@@ -90,10 +91,11 @@ test "driver t29: testCommand's golden arms and its refusals before a build" {
     t29Same(t29TestRun(["--list-cases", Path.combine(dir, "missing")]), as: "1")
     t29Same(t29TestRun(["--golden-worker", dir, "x", "1", "1"]), as: "2")
     t29Same(t29TestRun(["--golden-prebuild", dir, "exe", "x"]), as: "2")
-    t29Same(t29TestRun(["--golden-prebuild", dir, "x", "2", "exe", "1"]), as: "2")
-    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "0", "exe", "1"]), as: "2")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "x", "2", "exe", "1", "prebuild"]), as: "2")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "0", "exe", "1", "prebuild"]), as: "2")
     // slice 1 of 2 parses and reads dir/prebuild-1, which is not there
-    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "2", "exe", "1"]), as: "1")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "2", "exe", "1", "prebuild"]), as: "1")
+    t29Same(t29TestRun(["--golden-prebuild", dir, "1", "2", "exe", "1", "other"]), as: "2")
     t29Same(t29TestRun(["--golden-case", "lex", "bad-chars", "tests/cases/lex/bad-chars.byn"]), as: "0")
     t29Same(t29TestRun(["--jobs", "2", good]), as: "0")
     t29Same(t29TestRun([Path.combine(Path.combine(dir, "bad"), "bad.byn")]), as: "1")
@@ -140,6 +142,7 @@ test "driver t29: a test block reads an empty stdin, not the stdin of bayan test
     deleteWorkDir(dir)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "driver t29: testCommand on a cases directory with a case that passes, one that fails and one pending" {
     let dir = t29TestDir("cases")
     let source = Io.readText("tests/cases/lex/bad-chars.byn") catch { panic("source") }

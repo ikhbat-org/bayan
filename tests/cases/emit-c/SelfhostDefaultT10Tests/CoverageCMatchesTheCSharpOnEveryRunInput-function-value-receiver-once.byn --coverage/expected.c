@@ -24,8 +24,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -41,17 +42,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -109,7 +114,7 @@ int64_t byn_main__inc(int64_t p_n) {
 #line 1 "function-value-receiver-once.byn"
     return byn_add_i64(p_n, INT64_C(1), byn_file_0, 1);
 }
-#line 113 "main.c"
+#line 118 "main.c"
 
 int64_t byn_main__call(bynt_fn0_fn1_i64_i64 p_pick) {
     bynt_fn1_i64_i64 t0 = {0};
@@ -118,7 +123,7 @@ int64_t byn_main__call(bynt_fn0_fn1_i64_i64 p_pick) {
 #line 3 "function-value-receiver-once.byn"
     return t0.fn(t0.env, INT64_C(2));
 }
-#line 122 "main.c"
+#line 127 "main.c"
 
 void byn_main__main(void) {
 #line 6 "function-value-receiver-once.byn"
@@ -132,7 +137,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 136 "main.c"
+#line 141 "main.c"
 
 bynt_fn1_i64_i64 byn_main__main__lambda1(void* env) {
     (void)env;
@@ -145,7 +150,7 @@ bynt_fn1_i64_i64 byn_main__main__lambda1(void* env) {
 #line 8 "function-value-receiver-once.byn"
     return ((bynt_fn1_i64_i64){bynh_fnthunk_byn_main__inc, NULL});
 }
-#line 149 "main.c"
+#line 154 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

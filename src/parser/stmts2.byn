@@ -328,6 +328,27 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
                 value: move value,
                 attributes: takeStatementAttributes(ref p, at: key),
             }))
+        case .yieldKeyword:
+            // Spec 030 R3: `yield e` hands one value to the generator's consumer; a bare `yield` has none to hand.
+            let keyword = p.advance()
+            var value: Expr = .none
+            if canStartExpression(p.kind()) && !breaksLine(ref p, at: p.pos) && !isStatementKeyword(p.kind()) {
+                value = parseExpression(ref p)
+            } else {
+                let _ = p.report(
+                    .bareYield,
+                    at: spanOf(keyword),
+                    label: "a generator yields one value per step",
+                    help: "write `yield e` to produce a value; to let other fibers run, call `Fiber.yieldNow()`",
+                )
+            }
+            let span = p.spanFrom(start)
+            let key = simpleKey(ref p, at: start, to: ref ended)
+            return Stmt.yieldStmt(Owned(YieldStmt {
+                span: statementSpan(ref p, at: key, from: span),
+                value: move value,
+                attributes: takeStatementAttributes(ref p, at: key),
+            }))
         case .failKeyword:
             let keyword = p.advance()
             if breaksLine(ref p, at: p.pos) && !hasBlankLineBefore(ref p, at: p.pos) && canStartExpression(p.kind())
@@ -583,7 +604,7 @@ Stmt finishSimpleStatement(ref Parser p, at i64 start, for move Stmt statement) 
 /// A postfix `if`/`unless` alone on the next line, which still attaches (BYN1042).
 bool strandedPostfix(ref Parser p) =>
     (p.kind() is .ifKeyword or .unlessKeyword) && breaksLine(ref p, at: p.pos) && !hasBlankLineBefore(ref p, at: p.pos)
-    && p.peek(1) != .openParen && !bodyBraceFirst(ref p, from: p.pos + 1)
+    && p.peek(1) != .openParen && p.peek(1) != .letKeyword && !bodyBraceFirst(ref p, from: p.pos + 1)
 
 /// Whether a postfix `if`/`unless` that `finishSimpleStatement` attaches comes next.
 bool postfixFollows(ref Parser p) =>

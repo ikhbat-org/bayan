@@ -1,0 +1,27 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+    List<string> served
+
+    void serve(ref this, string name) {
+        served.append(name)
+    }
+}
+
+struct Iftar {
+    Table table
+}
+
+Seat? find(string name) => name == "Aisha" ? Seat { name: name, plates: 1 } : null
+
+void host() {
+    var guest = find("Aisha")
+    if guest is not null {
+        let seat: string = guest
+    }
+    guest = find("Bilal")
+}

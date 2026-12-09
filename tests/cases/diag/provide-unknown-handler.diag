@@ -1,0 +1,12 @@
+error BYN2202: expected `Io`, found `i32`
+
+  6 │     provide io: 3 {
+    │                 ^
+
+error BYN6007: `fibers` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`,
+`env`, `process`, `console`, `log` or `io`
+
+  9 │     provide fibers: Io.Evented(workers: 1) {
+    │             ^^^^^^ not a handler
+    │
+  help: choose one of the handler names; `suspend` has no handler

@@ -1,0 +1,38 @@
+// Spec 027 R3, §9.4 rule 8: a task handed down a chain of locals reaches the store into a local declared outside the
+// `scope` only after as many iterations as the chain is long, and still reports BYN3002 there.
+i32 work(i32 n) => n
+
+void chainOfTwo() {
+    var outer: Task<i32>? = null
+    scope {
+        var a: Task<i32>? = null
+        var b: Task<i32>? = null
+        for i in 0..3 {
+            outer = move a
+            a = move b
+            b = spawn work(i)
+        }
+    }
+}
+
+void chainOfThree() {
+    var outer: Task<i32>? = null
+    scope {
+        var a: Task<i32>? = null
+        var b: Task<i32>? = null
+        var d: Task<i32>? = null
+        var i = 0
+        while i < 4 {
+            outer = move a
+            a = move b
+            b = move d
+            d = spawn work(3)
+            i += 1
+        }
+    }
+}
+
+void main() {
+    chainOfTwo()
+    chainOfThree()
+}

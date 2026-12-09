@@ -1,21 +1,22 @@
-// `Io.stdin.read(to:)` fills a buffer the caller owns and returns the count: framed messages (a `Content-Length` header,
-// a blank line, then that many bytes) read through a 5-byte buffer, so each read returns at most 5 bytes and the
-// program loops; at the end of input it returns 0, and the program goes on after each message and after the end.
+// `Io.stdin.read(to:)` fills a buffer the caller owns and returns the filled part as an `Untrusted` view of it: framed messages (a
+// `Content-Length` header, a blank line, then that many bytes) read through a 5-byte buffer, so each read returns at most 5 bytes
+// and the program loops; at the end of input it returns null, and the program goes on after each message and after the end.
 void main() {
-    var chunk: u8[5] = [0, 0, 0, 0, 0]
+    let buffer = Untrusted(stackalloc u8[5])
     var pending = List<u8>()
     var reads = 0
     while true {
-        let n = Io.stdin.read(to: chunk.mutableSpan()) catch {
+        let chunk = Io.stdin.read(to: buffer) catch {
             print("read failed")
             return
         }
         reads += 1
-        if n == 0 {
-            print($"read returned 0 after {reads} reads")
+        if chunk is null {
+            print($"read returned null after {reads} reads")
             break
         }
-        for i in 0..n { pending.append(chunk[i]) }
+        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the framing below checks the header and takes only the declared length"
+        for i in 0..bytes.length { pending.append(bytes[i]) }
         while true {
             let header = headerEnd(pending.span)
             if header < 0 { break }

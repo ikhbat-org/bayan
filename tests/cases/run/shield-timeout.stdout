@@ -1,0 +1,3 @@
+shield: defer
+main: deadline exceeded
+main: at least 100 ms true, under 1 s true

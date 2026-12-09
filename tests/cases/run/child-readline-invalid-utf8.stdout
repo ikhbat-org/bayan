@@ -1,0 +1,4 @@
+line: good
+invalidUtf8
+line: after
+exit 0

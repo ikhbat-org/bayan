@@ -12,8 +12,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e18;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -29,22 +30,26 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
+    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
+    BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
     BYN_STR("Not an address.", 15),
     BYN_STR("Already registered.", 19),
     BYN_STR("The database took too long.", 27),
     BYN_STR("The connection dropped.", 23),
     BYN_STR("The row is gone.", 16),
-    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
-    BYN_STR("The number does not fit the type.", 33),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 23) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -104,8 +109,9 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
-    case 18: return (a.p.e18.at == b.p.e18.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 14: return (a.p.e14.at == b.p.e14.at);
+    case 15: return (a.p.e15.at == b.p.e15.at);
     }
     return true;
 }
@@ -121,9 +127,9 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
 #line 20 "errors-catch-switch.byn"
     if (((p_n == INT64_C(1)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
 #line 20 "errors-catch-switch.byn"
-        t0 = ((byn_err){ .code = UINT32_C(13) });
+        t0 = ((byn_err){ .code = UINT32_C(19) });
 #line 20 "errors-catch-switch.byn"
-        if ((t0.code == ((uint32_t)13))) {
+        if ((t0.code == ((uint32_t)19))) {
 #line 20 "errors-catch-switch.byn"
             (void)byn_cov[3]++;
         }
@@ -135,9 +141,9 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
 #line 21 "errors-catch-switch.byn"
     if (((p_n == INT64_C(2)) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
 #line 21 "errors-catch-switch.byn"
-        t1 = ((byn_err){ .code = UINT32_C(14) });
+        t1 = ((byn_err){ .code = UINT32_C(20) });
 #line 21 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)14))) {
+        if ((t1.code == ((uint32_t)20))) {
 #line 21 "errors-catch-switch.byn"
             (void)byn_cov[7]++;
         }
@@ -149,9 +155,9 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
 #line 22 "errors-catch-switch.byn"
     if (((p_n == INT64_C(3)) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
 #line 22 "errors-catch-switch.byn"
-        t2 = ((byn_err){ .code = UINT32_C(15) });
+        t2 = ((byn_err){ .code = UINT32_C(21) });
 #line 22 "errors-catch-switch.byn"
-        if ((t2.code == ((uint32_t)15))) {
+        if ((t2.code == ((uint32_t)21))) {
 #line 22 "errors-catch-switch.byn"
             (void)byn_cov[11]++;
         }
@@ -163,9 +169,9 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
 #line 23 "errors-catch-switch.byn"
     if (((p_n == INT64_C(4)) ? (byn_cov[13]++, true) : (byn_cov[14]++, false))) {
 #line 23 "errors-catch-switch.byn"
-        t3 = ((byn_err){ .code = UINT32_C(16) });
+        t3 = ((byn_err){ .code = UINT32_C(22) });
 #line 23 "errors-catch-switch.byn"
-        if ((t3.code == ((uint32_t)16))) {
+        if ((t3.code == ((uint32_t)22))) {
 #line 23 "errors-catch-switch.byn"
             (void)byn_cov[15]++;
         }
@@ -177,9 +183,9 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
 #line 24 "errors-catch-switch.byn"
     if (((p_n == INT64_C(5)) ? (byn_cov[17]++, true) : (byn_cov[18]++, false))) {
 #line 24 "errors-catch-switch.byn"
-        t4 = ((byn_err){ .code = UINT32_C(17) });
+        t4 = ((byn_err){ .code = UINT32_C(23) });
 #line 24 "errors-catch-switch.byn"
-        if ((t4.code == ((uint32_t)17))) {
+        if ((t4.code == ((uint32_t)23))) {
 #line 24 "errors-catch-switch.byn"
             (void)byn_cov[19]++;
         }
@@ -192,13 +198,13 @@ byn_err byn_main__signUp(int64_t p_n, int64_t* byn_out) {
     *byn_out = byn_mul_i64(p_n, INT64_C(100), byn_file_0, 25);
     return (byn_err){0};
 }
-#line 196 "main.c"
+#line 202 "main.c"
 
 int64_t byn_main__code(byn_err p_e) {
 #line 28 "errors-catch-switch.byn"
-    return ((bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(16) })) ? (byn_cov[21]++, true) : (byn_cov[22]++, false)) ? INT64_C(40) : INT64_C(50));
+    return ((bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(22) })) ? (byn_cov[21]++, true) : (byn_cov[22]++, false)) ? INT64_C(40) : INT64_C(50));
 }
-#line 202 "main.c"
+#line 208 "main.c"
 
 int64_t byn_main__handle(int64_t p_n) {
     byn_err t0 = {0};
@@ -213,21 +219,21 @@ int64_t byn_main__handle(int64_t p_n) {
 #line 30 "errors-catch-switch.byn"
         t2 = t0;
 #line 31 "errors-catch-switch.byn"
-        if ((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(13) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(14) })))) {
+        if ((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(20) })))) {
 #line 31 "errors-catch-switch.byn"
             t3 = INT64_C(10);
 #line 31 "errors-catch-switch.byn"
             goto switch_end_1;
         }
 #line 32 "errors-catch-switch.byn"
-        if (bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(15) }))) {
+        if (bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(21) }))) {
 #line 32 "errors-catch-switch.byn"
             t3 = INT64_C(30);
 #line 32 "errors-catch-switch.byn"
             goto switch_end_1;
         }
 #line 33 "errors-catch-switch.byn"
-        if ((((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(15) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(16) }))) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(17) }))) && ((l4_e = t2), true))) {
+        if ((((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(21) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(22) }))) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(23) }))) && ((l4_e = t2), true))) {
 #line 33 "errors-catch-switch.byn"
             t3 = byn_main__code(l4_e);
 #line 33 "errors-catch-switch.byn"
@@ -242,7 +248,7 @@ int64_t byn_main__handle(int64_t p_n) {
 #line 30 "errors-catch-switch.byn"
     return t1;
 }
-#line 246 "main.c"
+#line 252 "main.c"
 
 byn_err byn_main__check(int64_t p_n) {
     int64_t l0__ = {0};
@@ -255,27 +261,27 @@ byn_err byn_main__check(int64_t p_n) {
 #line 37 "errors-catch-switch.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 37 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)13))) {
+        if ((t1.code == ((uint32_t)19))) {
 #line 37 "errors-catch-switch.byn"
             (void)byn_cov[24]++;
         }
 #line 37 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)14))) {
+        if ((t1.code == ((uint32_t)20))) {
 #line 37 "errors-catch-switch.byn"
             (void)byn_cov[25]++;
         }
 #line 37 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)15))) {
+        if ((t1.code == ((uint32_t)21))) {
 #line 37 "errors-catch-switch.byn"
             (void)byn_cov[26]++;
         }
 #line 37 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)16))) {
+        if ((t1.code == ((uint32_t)22))) {
 #line 37 "errors-catch-switch.byn"
             (void)byn_cov[27]++;
         }
 #line 37 "errors-catch-switch.byn"
-        if ((t1.code == ((uint32_t)17))) {
+        if ((t1.code == ((uint32_t)23))) {
 #line 37 "errors-catch-switch.byn"
             (void)byn_cov[28]++;
         }
@@ -286,7 +292,7 @@ byn_err byn_main__check(int64_t p_n) {
     l0__ = t2;
     return (byn_err){0};
 }
-#line 290 "main.c"
+#line 296 "main.c"
 
 void byn_main__report(int64_t p_n) {
     byn_err t0 = {0};
@@ -301,16 +307,16 @@ void byn_main__report(int64_t p_n) {
 #line 41 "errors-catch-switch.byn"
         t1 = t0;
 #line 42 "errors-catch-switch.byn"
-        if (bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(14) }))) {
+        if (bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(20) }))) {
 #line 42 "errors-catch-switch.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("taken", 5));
 #line 42 "errors-catch-switch.byn"
             goto switch_end_1;
         }
 #line 43 "errors-catch-switch.byn"
-        if (((bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(13) })) || bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(14) }))) && ((l3_e = t1), true))) {
+        if (((bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(20) }))) && ((l3_e = t1), true))) {
 #line 43 "errors-catch-switch.byn"
-            (void)byn_print(((byn_builtin_Stream)0), ((bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(13) })) ? (byn_cov[30]++, true) : (byn_cov[31]++, false)) ? BYN_STR("invalid", 7) : BYN_STR("\077", 1)));
+            (void)byn_print(((byn_builtin_Stream)0), ((bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(19) })) ? (byn_cov[30]++, true) : (byn_cov[31]++, false)) ? BYN_STR("invalid", 7) : BYN_STR("\077", 1)));
 #line 43 "errors-catch-switch.byn"
             goto switch_end_1;
         }
@@ -326,7 +332,7 @@ void byn_main__report(int64_t p_n) {
     switch_end_1:;
     }
 }
-#line 330 "main.c"
+#line 336 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_i = {0};
@@ -377,7 +383,7 @@ break_1:;
 #line 54 "errors-catch-switch.byn"
     (void)byn_main__report(INT64_C(4));
 }
-#line 381 "main.c"
+#line 387 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

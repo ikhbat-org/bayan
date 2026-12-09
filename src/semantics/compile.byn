@@ -305,6 +305,7 @@ Ctx t2Create(
     buildLexicon(ref c)
     declare(ref c)
     bindAll(ref c)
+    checkGenerators(ref c)
     checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.
@@ -847,6 +848,9 @@ void declare(ref Ctx c) {
     t9RunTimeoutIsDuration(ref c)
     t11DeclareBuiltinVariants(ref c, for: "IoError")
     t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
+    t11DeclareBuiltinVariants(ref c, for: "ParseError")
+    t11DeclareBuiltinVariants(ref c, for: "DeadlineError")
+    t11DeclareBuiltinVariants(ref c, for: "ChannelError")
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
@@ -867,7 +871,6 @@ void declare(ref Ctx c) {
             declareVariants(ref c, for: set)
         }
     }
-    t11DeclareBuiltinVariants(ref c, for: "ParseError")
     // Bounds are resolved once every type is declared, so `where T : IOrder<T>` can name `T` and later types.
     for i in 0..c.wheres.length {
         let work = t11CopyWork(in c.wheres[i])
@@ -1085,7 +1088,7 @@ void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
 }
 
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
-/// to 11 directly; `Utf8Error` follows (12). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
+/// to 13 directly; `Utf8Error` follows (14). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
 /// `ErrorVariantSymbol` takes the next code (Q572).
 void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
     let set = typeIndex(t9Type(ref c, for: name))
@@ -1423,6 +1426,26 @@ void t11CheckAttributeList(
             )
         } else if name == "positional" {
             c.positional[declKey(file, at: declIndex)] = 1
+        } else if name == "serial" && !isTest {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: ("@serial", "", "", "", ""),
+                help: "put `@serial` on a test",
+            )
+        } else if name == "serial" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@serial` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "serial" {
+            c.serial[declKey(file, at: declIndex)] = 1
         } else {
             report(
                 ref c,
@@ -1601,7 +1624,14 @@ void t11DeclareTest(
     )
     let testId = newTest(
         ref c,
-        by: TestSymbol { title: title, span: span, function: fn, file: file, declIndex: declIndex },
+        by: TestSymbol {
+            title: title,
+            span: span,
+            function: fn,
+            file: file,
+            declIndex: declIndex,
+            serial: c.serial.contains(declKey(file, at: declIndex)),
+        },
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)

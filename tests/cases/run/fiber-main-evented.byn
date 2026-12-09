@@ -1,0 +1,9 @@
+// Spec 027 R12, R13 (T54): a program that suspends runs `main` as the one fiber of `Io.Evented(workers: 1)`, so
+// `Fiber.yieldNow()` and `Fiber.sleep(for:)` park and resume it.
+i32 main() {
+    print("before")
+    Fiber.yieldNow()
+    Fiber.sleep(for: 2ms)
+    print("after")
+    return 3
+}

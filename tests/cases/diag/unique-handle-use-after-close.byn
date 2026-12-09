@@ -1,0 +1,8 @@
+// A `Sender<T>` is consumed by `close()`: it cannot be used again (BYN2781).
+void finish(move Sender<i32> s) uses suspend, alloc fails ChannelError {
+    s.close()
+    try s.send(1)
+}
+
+void main() {
+}

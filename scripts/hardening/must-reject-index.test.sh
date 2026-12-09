@@ -12,7 +12,7 @@ check() { # <name> <expected exit> <expected output substring> <index lines...>
     printf '# fixture\n%s\n' "$@" > "$t/index.md"
     local out rc
     out=$(bash "$tool" "$t/index.md" "$t/cases"); rc=$?
-    if [ $rc = "$want" ] && printf '%s' "$out" | grep -qF -- "$sub"; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAIL $name"; fi
+    if [ $rc = "$want" ] && grep -qF -- "$sub" <<<"$out"; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAIL $name"; fi
 }
 check present-with-code 0 "cases 1, missing 0, code-mismatch 0" '- diag/ok: BYN1111'
 check directory-case 0 "cases 1, missing 0, code-mismatch 0" '- diag/dircase: BYN2222'

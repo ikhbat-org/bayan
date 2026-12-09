@@ -146,11 +146,11 @@ const scaffoldCi: string = """
 /// Scaffold.cs:18 `New`.
 i32 scaffoldNew(ReadOnlySpan<string> args) uses alloc, console, env, fs, process {
     let o = scaffoldParseOptions(args, for: "new") ?? return exitUsage
+    let target = o.target ?? ""
     if o.target is null {
         Io.stderr.write("bayan: expected a name, e.g. `bayan new tally`\n")
         return exitUsage
     }
-    let target = o.target ?? ""
     let full = scaffoldTrimEnd(Path.fullPath(target))
     let dirName = Path.fileName(full)
     let names = scaffoldNames(dirName, for: o.layout) ?? return exitUsage
@@ -401,6 +401,7 @@ Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses a
 }
 
 // Spec 029 N1: `new bayan` (app or library) is refused before anything is written; the name is the compiler's own package.
+@serial because "tmp/scaffold, which goldenTest empties when it ends"
 test "scaffold: new refuses the package name bayan" {
     let dir = Path.combine(Path.fullPath("tmp"), "scaffold/reserved")
     assert(goldenFresh(dir))
@@ -415,6 +416,7 @@ test "scaffold: new refuses the package name bayan" {
 
 // SelfhostDefaultT4Tests.cs:146 `ScriptWithAnEmptyPathPanicsAtChmod`: `new tally --script` with `PATH` empty fails with "cannot make",
 // leaves tally.byn and gives it no execute bit. No builtin reads a file's mode, so the bits are the user, group and other `x` of `ls -l`.
+@serial because "tmp/scaffold, which goldenTest empties when it ends"
 test "scaffold: a script with an empty PATH panics at chmod" {
     if Target.os != "windows" {
         var failure = ""

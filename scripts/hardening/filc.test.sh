@@ -14,11 +14,13 @@ if [ "$1" = test ]; then echo "passed run/fake"; exit 0; fi
 # build --mode <m> -o <out> <src>
 out=$5; src=$6
 case "${src##*/}" in
+    assert-or-skipped.byn) echo "Invalid directive: .text" >&2; exit 1 ;;
     assert-plain.byn) body='echo "filc panic: out of bounds" >&2; exit 1' ;;
     assert-pass.byn) body='echo "filc safety error: x" >&2; exit 0' ;;
     assert-side-effect.byn) body='echo "plain failure" >&2; exit 1' ;;
     assert-and-right.byn) body='echo "filc user error: abort() called" >&2; echo "[1] filc panic: user thwarted themselves." >&2; exit 133' ;;
     assert-nested.byn) body='echo "filc safety error: cannot read pointer with ptr < lower." >&2; echo "filc user error: abort() called" >&2; exit 133' ;;
+    assert-values.byn) body='echo "panic: fibers are not supported on this target" >&2; echo "filc user error: abort() called" >&2; exit 133' ;;
     *) body='exit 0' ;;
 esac
 printf '#!/bin/sh\n%s\n' "$body" >"$out"; chmod +x "$out"
@@ -27,13 +29,68 @@ chmod +x "$tmp/driver"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/cc"; chmod +x "$tmp/cc"
 
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert- 2>&1); rc=$?
-[ $rc = 0 ]; check "filc.sh exits 0 when it ran" $?
-printf '%s\n' "$out" | grep -qx '  finding run/assert-plain'; check "a failing program with the marker on stderr is a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-pass'; [ $? != 0 ]; check "the marker with the expected exit is not a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-side-effect'; [ $? != 0 ]; check "a failing program without the marker is not a finding" $?
-printf '%s\n' "$out" | grep -q 'finding run/assert-and-right'; [ $? != 0 ]; check "Fil-C's abort() (exit 133) where 134 is expected is not a finding" $?
-printf '%s\n' "$out" | grep -qx '  finding run/assert-nested'; check "exit 133 after a Fil-C safety error is a finding" $?
-printf '%s\n' "$out" | grep -q 'findings 2$'; check "the findings are counted" $?
+[ $rc = 3 ]; check "filc.sh exits 3 when a case is a finding, did not build or is unchecked" $?
+grep -qx '  unbuilt run/assert-or-skipped' <<<"$out"; check "a case Fil-C cannot build is listed" $?
+grep -q 'did not build 1;' <<<"$out"; check "the unbuilt cases are counted" $?
+grep -qx '  finding run/assert-plain' <<<"$out"; check "a failing program with the marker on stderr is a finding" $?
+grep -q 'finding run/assert-pass' <<<"$out"; [ $? != 0 ]; check "the marker with the expected exit is not a finding" $?
+grep -q 'finding run/assert-side-effect' <<<"$out"; [ $? != 0 ]; check "a failing program without the marker is not a finding" $?
+grep -q 'finding run/assert-and-right' <<<"$out"; [ $? != 0 ]; check "Fil-C's abort() (exit 133) where 134 is expected is not a finding" $?
+grep -qx '  finding run/assert-nested' <<<"$out"; check "exit 133 after a Fil-C safety error is a finding" $?
+grep -q 'findings 2;' <<<"$out"; check "the findings are counted" $?
+grep -qx '  unchecked run/assert-values' <<<"$out"; check "a case that stopped at the fiber stub is listed as unchecked" $?
+grep -q 'finding run/assert-values' <<<"$out"; [ $? != 0 ]; check "an unchecked case is not also a finding" $?
+grep -q 'fibers unchecked 1$' <<<"$out"; check "the unchecked cases are counted" $?
+
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-or-skipped 2>&1); rc=$?
+[ $rc = 3 ]; check "every case failing to build exits 3, not a clean pass" $?
+grep -q 'findings 0; did not build 1; fibers unchecked 0$' <<<"$out"; check "0 findings with an unbuilt case is reported as such" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
+[ $rc = 3 ]; check "a case expecting 134 that stopped at the fiber stub exits 3, not through the abort exemption" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
+[ $rc = 0 ]; check "filc.sh exits 0 when every case built and none is a finding" $?
+
+# --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
+cat >"$tmp/filc-cc" <<'F'
+#!/bin/sh
+[ "$FAKE" = cc ] && { echo "clang: error: inline asm" >&2; exit 1; }
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
+cat >"$out" <<'D'
+#!/bin/sh
+if [ "$1" = build ]; then
+    [ "$FAKE" = stage1 ] && { echo "filc panic: out of bounds in emit"; exit 1; }
+    : >"$7"; exit 0
+fi
+[ "$1" = test ] || exit 2
+[ "$BAYAN_EXE" = "$0" ] || { echo "BAYAN_EXE is not set: set it to the path of the bayan driver"; exit 1; }
+[ "$4" = "$FAKE_ONLY" ] || { echo "wrong filter '$4'"; exit 1; }
+echo "passed run/a"
+case "$FAKE" in
+    golden) echo "failed diag/b"; exit 1 ;;
+    marker) echo "filc safety error: cannot read pointer"; exit 0 ;;
+    fiber) echo "panic: fibers are not supported on this target"; exit 0 ;;
+    none) exit 3 ;;
+esac
+exit 0
+D
+chmod +x "$out"
+F
+chmod +x "$tmp/filc-cc"
+fc() { out=$(FAKE=$1 FAKE_ONLY=$2 FILC_CC="$tmp/filc-cc" env -u BAYAN_EXE bash "$root/scripts/hardening/filc.sh" --compiler $3 2>&1); rc=$?; }
+
+fc ok ""; [ $rc = 0 ]; check "--compiler exits 0 when both stages built and every golden case passed" $?
+grep -q 'compiler golden 1 passed, 0 failed; Fil-C or fiber-stub lines 0$' <<<"$out"; check "--compiler reports the golden counts" $?
+fc ok diag/ "--only diag/"; [ $rc = 0 ]; check "--compiler passes --only to the golden run" $?
+fc cc ""; [ $rc = 3 ]; check "--compiler exits 3 when bayan.c does not build under Fil-C" $?
+grep -q 'compiler did not build under Fil-C: bootstrap-build.sh: stage 0 failed' <<<"$out"; check "a stage-0 failure is named" $?
+fc stage1 ""; [ $rc = 3 ]; check "--compiler exits 3 when the Fil-C compiler cannot build src/driver" $?
+grep -qx '  filc panic: out of bounds in emit' <<<"$out"; check "the Fil-C line from the self-build is shown" $?
+fc golden ""; [ $rc = 3 ]; check "--compiler exits 3 on a failed golden case" $?
+grep -qx '  golden failed diag/b' <<<"$out"; check "the failed golden case is listed" $?
+fc marker ""; [ $rc = 3 ]; check "--compiler exits 3 on a Fil-C safety line even when every case passed" $?
+grep -q 'Fil-C or fiber-stub lines 1$' <<<"$out"; check "the Fil-C lines are counted" $?
+fc fiber ""; [ $rc = 3 ]; check "--compiler exits 3 when the compiler reached the fiber stub" $?
+fc none ""; [ $rc = 3 ]; check "--compiler exits 3 when the golden runner ran no case" $?
 
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]

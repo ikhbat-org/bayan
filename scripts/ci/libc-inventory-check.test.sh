@@ -34,6 +34,9 @@ static int byn_f(const char* s) {
         (s, 1);
 }
 int byn_g(void) { return byn_f("a"); }
+#if (defined(__x86_64__))
+#elif (defined(__aarch64__))
+#endif
 EOF
   printf '#define BYN_X(a) memcpy(a, a, 0)\nvoid* byn_h(void);\n' > "$t/runtime/bayan-rt.h"
   printf 'memcmp\nmemcpy\nstrchr\nstrlen\n' > "$t/runtime/libc-uses.txt"

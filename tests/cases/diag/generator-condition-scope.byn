@@ -1,0 +1,45 @@
+// Spec 030 R6: a pattern binding of an `if`, `unless` or guard condition lives in the enclosing block, as the binder puts
+// it, whether or not a branch exits; a guarded `yield` runs after its condition binds.
+string? maybe() => "abc"
+
+Seq<i64> plain() {
+    if "abc" is let s {
+        let _ = s.length
+    }
+    yield 1
+    yield s.length
+}
+
+Seq<i64> switchExit(i32 k) {
+    if !(maybe() is { } s) {
+        switch k {
+            default:
+                return
+        }
+    }
+    yield 1
+    yield s.length
+}
+
+Seq<i64> assigned() {
+    var x = 0
+    x = 1 if ("abc" is let s)
+    yield x
+    yield s.length
+}
+
+Seq<i64> guardedYield() {
+    yield 1 if maybe() is { } s
+    yield s.length
+}
+
+Seq<i64> inBlock() {
+    {
+        if "abc" is let s {
+            let _ = s.length
+        }
+    }
+    yield 1
+}
+
+let n = 1

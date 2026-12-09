@@ -103,6 +103,9 @@ enum SemaCode {
     minutesNotMeters
     retiredDoubleSuffix
     unitFamilyMismatch
+    ifLetNotOptional
+    optionalMethodWins
+    alwaysHoldsValue
     builtinTypeArguments
     missingArgument
     tooManyArguments
@@ -216,6 +219,22 @@ enum SemaCode {
     stringNotSymbol
     /// Bayan only (spec 029 N1): no `DiagnosticCodes.cs` descriptor.
     internalBuiltin
+    /// Bayan only (spec 029 R8): no `DiagnosticCodes.cs` descriptor.
+    misplacedSerial
+    seqOutsideGenerator
+    generatorWithoutYield
+    yieldOutsideGenerator
+    generatorShape
+    generatorReturnValue
+    generatorParameter
+    yieldAcrossBorrow
+    generatorDroppable
+    generatorItemType
+    yieldPlacement
+    generatorCleanup
+    generatorFails
+    generatorRecursive
+    generatorNotPure // spec 030 R1
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -238,6 +257,8 @@ enum SemaCode {
     borrowCrossesFiber
     requiresMixesFields
     unknownMutationOperator
+    usedWhileFiberBorrows // target: 3xxx borrows
+    channelItemNotRelocatable
     manifestNotData
     manifestUnknownField
     manifestInvalidValue
@@ -284,6 +305,12 @@ enum SemaCode {
     effectBoundExceeded
     contextBlockInput
     unknownHandler
+    spawnOutsideScope // target: 6xxx concurrency
+    spawnFailureLost // target: 6xxx concurrency
+    countBelowOne // target: 6xxx concurrency
+    suspendOnWasm // target: 6xxx concurrency
+    workersNotOne // target: 6xxx concurrency
+    deferFailingSkipsCancel // target: 6xxx concurrency
     wrongState
     payloadNotInState
     becomeUndeclared
@@ -399,6 +426,9 @@ string codeText(SemaCode code) => code switch {
     .minutesNotMeters            => "BYN2242",
     .retiredDoubleSuffix         => "BYN2243",
     .unitFamilyMismatch          => "BYN2244",
+    .ifLetNotOptional            => "BYN2246",
+    .optionalMethodWins          => "BYN2247",
+    .alwaysHoldsValue            => "BYN2248",
     .builtinTypeArguments        => "BYN2742",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
@@ -510,6 +540,21 @@ string codeText(SemaCode code) => code switch {
     .keyPartNotHashable          => "BYN2831",
     .stringNotSymbol             => "BYN2832",
     .internalBuiltin             => "BYN2833",
+    .misplacedSerial             => "BYN2837",
+    .seqOutsideGenerator         => "BYN2850",
+    .generatorWithoutYield       => "BYN2838",
+    .yieldOutsideGenerator       => "BYN2839",
+    .generatorShape              => "BYN2840",
+    .generatorReturnValue        => "BYN2841",
+    .generatorParameter          => "BYN2842",
+    .yieldAcrossBorrow           => "BYN2843",
+    .generatorDroppable          => "BYN2844",
+    .generatorItemType           => "BYN2845",
+    .yieldPlacement              => "BYN2846",
+    .generatorCleanup            => "BYN2847",
+    .generatorFails              => "BYN2848",
+    .generatorRecursive          => "BYN2849",
+    .generatorNotPure            => "BYN6016",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -532,6 +577,8 @@ string codeText(SemaCode code) => code switch {
     .borrowCrossesFiber          => "BYN3217",
     .requiresMixesFields         => "BYN3218",
     .unknownMutationOperator     => "BYN3219",
+    .usedWhileFiberBorrows       => "BYN3220",
+    .channelItemNotRelocatable   => "BYN3221",
     .manifestNotData             => "BYN3100",
     .manifestUnknownField        => "BYN3101",
     .manifestInvalidValue        => "BYN3102",
@@ -578,6 +625,12 @@ string codeText(SemaCode code) => code switch {
     .effectBoundExceeded         => "BYN6005",
     .contextBlockInput           => "BYN6006",
     .unknownHandler              => "BYN6007",
+    .spawnOutsideScope           => "BYN6009",
+    .spawnFailureLost            => "BYN6010",
+    .countBelowOne               => "BYN6011",
+    .suspendOnWasm               => "BYN6012",
+    .workersNotOne               => "BYN6013",
+    .deferFailingSkipsCancel     => "BYN6015",
     .wrongState                  => "BYN7001",
     .payloadNotInState           => "BYN7002",
     .becomeUndeclared            => "BYN7003",
@@ -693,6 +746,9 @@ string messageFormat(SemaCode code) => code switch {
     .minutesNotMeters => "no unit has the symbol `m`",
     .retiredDoubleSuffix => "`d` is not a suffix",
     .unitFamilyMismatch => "`{0}` is not a coarser unit in the family of `{1}`",
+    .ifLetNotOptional => "`if let` needs a `T?` value, got `{0}`",
+    .optionalMethodWins => "`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`",
+    .alwaysHoldsValue => "`{0}` always holds a value here, so {1}",
     .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
@@ -727,7 +783,7 @@ string messageFormat(SemaCode code) => code switch {
     .publicInferredFails => "public function `{0}` must list its errors",
     .notAnErrorSet => "`{0}` is not an error enum",
     .emptyErrorSet => "error enum `{0}` has no variants",
-    .jumpOutOfDefer => "`{0}` cannot leave a `defer` or `defer failing` body",
+    .jumpOutOfDefer => "`{0}` cannot leave a `defer`, `defer failing` or `defer canceling` body",
     .catchBlockCompletes => "this `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic",
     .panicHandlerRestricted => "{0} is not allowed in a panic handler",
     .panicHandlerReads => "a panic handler reads only `let` bindings and parameters",
@@ -804,6 +860,21 @@ string messageFormat(SemaCode code) => code switch {
     .keyPartNotHashable => "`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`",
     .stringNotSymbol => "a `string` value is not a `Symbol`; only a string literal converts",
     .internalBuiltin => "`{0}` is internal to the compiler; only the package `bayan` can call it",
+    .misplacedSerial => "`{0}` goes only on a test block, with no arguments",
+    .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
+    .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
+    .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",
+    .generatorShape => "`{0}` cannot be a generator: {1}",
+    .generatorReturnValue => "`return` with a value in the generator `{0}`",
+    .generatorParameter => "`{0}` cannot be a parameter of the generator `{1}`: {2}",
+    .yieldAcrossBorrow => "{0} may borrow, and a `yield` follows in its scope",
+    .generatorDroppable => "{0} is a `{1}`, which a generator cannot hold in v1",
+    .generatorItemType => "a generator cannot yield `{0}` in v1",
+    .yieldPlacement => "`yield` is not allowed inside {0}",
+    .generatorCleanup => "a generator cannot contain `{0}` in v1",
+    .generatorFails => "the generator `{0}` cannot fail",
+    .generatorRecursive => "the value of the generator `{0}` would contain itself",
+    .generatorNotPure => "`{0}` conforms to `{1}` only when its generator is pure",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -823,9 +894,11 @@ string messageFormat(SemaCode code) => code switch {
     .restEscapes => "`{0}` is borrowed for the call and cannot be stored",
     .ambiguousOverloadReference => "`{0}` is overloaded; give the reference a function type",
     .fieldWriteOutside => "`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}",
-    .borrowCrossesFiber => "`{0}` holds a reference into `{1}` and cannot be passed to a fiber that may outlive it",
+    .borrowCrossesFiber => "`{0}` holds a reference and cannot be a channel item",
     .requiresMixesFields => "this `requires` reads `it` and other fields",
     .unknownMutationOperator => "`{0}` is not a mutation operator",
+    .usedWhileFiberBorrows => "`{0}` is used while the task `{1}` holds `ref` to it",
+    .channelItemNotRelocatable => "`{0}` cannot be moved between fibers and cannot be a channel item",
     .manifestNotData => "`package.byn` is data only: expected {0}",
     .manifestUnknownField => "`{0}` is not a field of `{1}`",
     .manifestInvalidValue => "`{0}` must be {1}",
@@ -871,7 +944,13 @@ string messageFormat(SemaCode code) => code switch {
     .capabilityExceeded => "`{0}` uses `{1}`, which package `{2}` does not declare in `capabilities`",
     .effectBoundExceeded => "`{0}` uses `{1}`, beyond the bound `{2}` declared by `{3}`",
     .contextBlockInput => "`context (…) {{ }}` is now `provide … {{ }}`",
-    .unknownHandler => "`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`",
+    .unknownHandler => "`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`",
+    .spawnOutsideScope => "`spawn` is allowed only inside a `scope` block",
+    .spawnFailureLost => "`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost",
+    .countBelowOne => "`{0}` must be at least 1",
+    .suspendOnWasm => "`{0}` suspends, and `wasm32` has no fibers",
+    .workersNotOne => "phase 1 runs one worker; write `Io.Evented(workers: 1)`",
+    .deferFailingSkipsCancel => "`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled",
     .wrongState => "`{0}` needs `{1}` to be `.{2}`, but it is `{3}`",
     .payloadNotInState => "`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`",
     .becomeUndeclared => "`become` needs `becomes .{0}` on `{1}`",
@@ -901,7 +980,8 @@ bool isWarning(SemaCode code) => code switch {
         or .numberAgreementOne
         or .countName
         or
-        .doerWithoutVerb or .instrumentChangesThis => true,
+        .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins or .alwaysHoldsValue
+        or .deferFailingSkipsCancel => true,
     _ => false,
 }
 

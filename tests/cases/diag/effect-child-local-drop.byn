@@ -1,0 +1,4 @@
+// A local that holds a `Child` charges `suspend` with no call that suspends (spec 027 Decision 4).
+public void holds() {
+    let slot: Child? = null
+}

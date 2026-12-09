@@ -49,6 +49,7 @@ TextSpan t15StmtSpan(in parser.Stmt s) {
         case .incDecStmt(let n): return n.value.span
         case .returnStmt(let n): return n.value.span
         case .failStmt(let n): return n.value.span
+        case .yieldStmt(let n): return n.value.span
         case .breakStmt(let n): return n.value.span
         case .continueStmt(let n): return n.value.span
         case .becomeStmt(let n): return n.value.span

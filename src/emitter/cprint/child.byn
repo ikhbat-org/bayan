@@ -1,0 +1,140 @@
+// Spec 027 T112: the C of `Io.start`, the `Child` handles and their reads and writes (POSIX runtime: T110, T111).
+//
+// A `Child` is a `byn_child*`, a `ChildReader` or `ChildStdin` a `byn_child_pipe*`, all on the runtime heap (plan
+// Decision 5). `take*()` moves a pipe out of the child (`byn_child_take`, null when taken before). `wait(move this)` and
+// `close(move this)` clear their receiver, as `Sender<T>.close` does (channel.byn), so the drop at its block's end does
+// nothing. A cancel returns 0 and a zero result from every suspending call here, as `receive()` does: the cancel point
+// after the call unwinds (a cancel inside `wait()` has already dropped the child). A `Child` local is dropped with
+// `byn_child_drop` (T116, a suspend point), a `ChildReader` or `ChildStdin` one with `byn_child_pipe_drop`
+// (lowerchannel.byn).
+
+import semantics
+import emitter.ltree
+
+/// The code of `IoError.<name>` in the error set `fn` fails with.
+i64 t112Code(ref Ctx c, for semantics.FuncId fn, by string name) {
+    for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
+        return c.errorVariants[v].code if c.errorVariants[v].name == name
+    }
+    // coverage-exempt: the child members always fail `IoError`, which has every variant named here
+    panic($"no IoError.{name}")
+}
+
+/// The C text of a call of `Io.start` or a `Child`, `ChildReader` or `ChildStdin` member (`e`, a call of `fn`), with
+/// `outArg` its out argument and `detail` its detail slot.
+string t112Call(
+    ref CCtx cc,
+    for ref CFunc f,
+    from ref Ctx c,
+    through ltree.LTree t,
+    at BExpr e,
+    to string outArg,
+    by string detail
+) uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    // A suspending child operation makes the program run its fibers, as `send` and `receive` do (channel.byn): `main`
+    // under `Io.Evented`, `test` blocks under `Io.Simulated` (where `Io.start` is refused, T120).
+    if builtin is .ioStart or .childWait or .childReaderReadLine or .childStdinWrite or .childReaderRead or .childRead {
+        cc.runsFibers = true
+    }
+    if builtin == .ioStart {
+        let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
+        let dir = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[2]].type)
+        let env = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[3]].type)
+        // The live map entries are repacked as `Io.run`'s are (a null value unsets).
+        let name = helper(
+            ref cc,
+            for: "bynh_io_start",
+            from: $"static uint32_t bynh_io_start(byn_str program, {span} args, {dir} directory, {env} env, byn_child** out)",
+            as: "{\n    int64_t n = 0;\n    byn_str* keys = NULL;\n    byn_str* vals = NULL;\n    bool* unset = NULL;\n    if (env.has && env.value.h.len > 0) {\n        keys = (byn_str*)malloc(sizeof(byn_str) * (size_t)env.value.h.len);\n        vals = (byn_str*)malloc(sizeof(byn_str) * (size_t)env.value.h.len);\n        unset = (bool*)malloc(sizeof(bool) * (size_t)env.value.h.len);\n        if (!keys || !vals || !unset) byn_panic(\"out of memory\", NULL, 0);\n        for (int64_t i = 0; i < env.value.h.len; i++) {\n            if (env.value.h.dead[i]) continue;\n            keys[n] = env.value.keys[i];\n            unset[n] = !env.value.vals[i].has;\n            vals[n] = env.value.vals[i].has ? env.value.vals[i].value : (byn_str){NULL, 0};\n            n++;\n        }\n    }\n    byn_child* c = NULL;\n    uint32_t err = byn_child_start(program, args.ptr, args.len, directory.has ? &directory.value : NULL,\n        keys, vals, unset, n, &c);\n    free(keys);\n    free(vals);\n    free(unset);\n    if (err == BYN_STATUS_CANCELED) err = 0;\n    if (err == 0 && out) *out = c;\n    else if (err == 0) byn_child_drop(c);\n    return err;\n}\n",
+        )
+        let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+        let args = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+        let directory = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])
+        let vars = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[3])
+        return $"{name}({program}, {args}, {directory}, {vars}, {outArg})"
+    }
+    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    switch builtin {
+        case .childTakeStdin or .childTakeStdout or .childTakeStderr:
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let which = builtin == .childTakeStdin ? "BYN_CHILD_STDIN" : builtin == .childTakeStdout ? "BYN_CHILD_STDOUT" : "BYN_CHILD_STDERR"
+            let name = $"bynh_child_take_{key(ref c, for: c.functions[fn].returnType)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {opt} {name}(byn_child* c, int which)",
+                as: $"{{\n    {opt} r = {{0}};\n    r.value = byn_child_take(c, which);\n    r.has = r.value != NULL;\n    return r;\n}}\n",
+            )
+            return $"{name}({receiver}, {which})"
+        case .childWait:
+            let name = helper(
+                ref cc,
+                for: "bynh_child_wait",
+                from: "static uint32_t bynh_child_wait(byn_child** c, int32_t* out, int64_t* detail)",
+                as: "{\n    byn_child* ch = *c;\n    *c = NULL;\n    int32_t code = 0;\n    int64_t signal = 0;\n    uint32_t err = byn_child_wait(ch, &code, &signal);\n    if (err == BYN_STATUS_CANCELED) err = 0;\n    if (err == BYN_IO_SIGNALED && detail) *detail = signal;\n    if (err == 0 && out) *out = code;\n    return err;\n}\n",
+            )
+            return $"{name}(&{receiver}, {outArg}, {detail})"
+        case .childReaderReadLine:
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let tooLong = t112Code(ref c, for: fn, by: "lineTooLong")
+            let name = helper(
+                ref cc,
+                for: "bynh_child_read_line",
+                from: $"static uint32_t bynh_child_read_line(byn_child_pipe* p, int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_child_pipe_read_line(p, max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+            )
+            let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({receiver}, {limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        // T121, Needs decision 2 (c): one chunk into the caller's buffer; the chunk is the buffer's first `got` bytes,
+        // null at the end. A buffer of no bytes traps at the call, as `readLine`'s `max:` does.
+        case .childReaderRead or .childRead:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let combined = builtin == .childRead
+            var name = "bynh_child_pipe_read_into"
+            var proto = $"static uint32_t {name}(byn_child_pipe* p, {span} buffer, {opt}* out, const char* file, int line)"
+            var body = StrBuf()
+            body.append("{\n    if (buffer.len < 1) byn_panic(\"a read buffer must hold at least 1 byte\", file, line);\n    int64_t got = 0;\n")
+            if combined {
+                let pair = c.optionalTypes[i64(c.functions[fn].returnType & 0xFFFFFFFF)]
+                let stream = cType(ref cc, from: ref c, for: c.tupleTypes[i64(pair & 0xFFFFFFFF)][0].type)
+                name = "bynh_child_read_into"
+                proto = $"static uint32_t {name}(byn_child* c, {span} buffer, {opt}* out, const char* file, int line)"
+                body.append("    int32_t from = 0;\n    uint32_t err = byn_child_read_into(c, buffer.ptr, buffer.len, &from, &got);\n")
+                body.append("    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n")
+                body.append("    if (err == 0 && out) {\n        out->has = got > 0;\n")
+                body.append($"        out->value.item1 = ({stream})from;\n        out->value.item2.ptr = buffer.ptr;\n        out->value.item2.len = got;\n    }}\n")
+            } else {
+                body.append("    uint32_t err = byn_child_pipe_read_into(p, buffer.ptr, buffer.len, &got);\n")
+                body.append("    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n")
+                body.append("    if (err == 0 && out) {\n        out->has = got > 0;\n        out->value.ptr = buffer.ptr;\n        out->value.len = got;\n    }\n")
+            }
+            body.append("    return err;\n}\n")
+            let _ = helper(ref cc, for: name, from: proto, as: body.finish())
+            let buffer = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({receiver}, {buffer}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .childStdinWrite:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let closed = t112Code(ref c, for: fn, by: "closed")
+            let name = helper(
+                ref cc,
+                for: "bynh_child_write",
+                from: $"static uint32_t bynh_child_write(byn_child_pipe* p, {span} bytes)",
+                as: $"{{\n    uint32_t err = byn_child_pipe_write(p, bytes.ptr, bytes.len, UINT32_C({closed}));\n    return err == BYN_STATUS_CANCELED ? 0 : err;\n}}\n",
+            )
+            let bytes = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({receiver}, {bytes})"
+        default:
+            // `close(move this)`: the pipe is closed and its place cleared.
+            let name = helper(
+                ref cc,
+                for: "bynh_child_stdin_close",
+                from: "static void bynh_child_stdin_close(byn_child_pipe** p)",
+                as: "{\n    byn_child_pipe_drop(*p);\n    *p = NULL;\n}\n",
+            )
+            return $"{name}(&{receiver})"
+    }
+}

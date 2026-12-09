@@ -4,9 +4,9 @@
 
 *Syntax is a contract. Ten axioms for a language that says what it means, explained for developers who have never written Bayān or studied Arabic.*
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.0 (matches `bayan --version`)
 
-Edition 1 · November 2026 · written against the Bayān specification at commit 8d5e5c71 (revisions 0001–0019) and compiler 0.2.0
+Edition 1 · November 2026 · written against the Bayān specification at commit 821afa40 (revisions 0001–0019) and compiler 0.2.0
 
 ---
 
@@ -1338,7 +1338,7 @@ error[BYN2209]: strings cannot be joined with `+`; use interpolation
 
 At the commit this book was written against, the compiler emits **314 live diagnostics**. Codes are grouped by thousands into areas, the way HTTP status codes are grouped by hundreds. (A tidier renumbering is planned; the counts below use today's numbers.)
 
-![Live diagnostics by area at commit 8d5e5c71 (November 2026). Counted from the diagnostics registry.](assets/diagnostics-chart.svg)
+![Live diagnostics by area at commit 821afa40 (November 2026). Counted from the diagnostics registry.](assets/diagnostics-chart.svg)
 
 **Status:** Plain-English diagnostics with codes, explain pages and fixes `built` · JSON output and `bayan audit` are specified for the toolchain
 
@@ -1407,7 +1407,7 @@ The point of all of it is the eighth. A language whose names keep their promises
 
 # Appendix C: status at the time of writing
 
-Written against the specification snapshot at commit `8d5e5c71` (9 November 2026, revisions 0001 to 0019) and the compiler line that shipped as 0.2.0.
+Written against the specification snapshot at commit `821afa40` (9 November 2026, revisions 0001 to 0019) and the compiler line that shipped as 0.2.0.
 
 | Feature | Axiom | Status |
 |---|---|---|

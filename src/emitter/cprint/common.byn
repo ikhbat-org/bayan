@@ -41,7 +41,8 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             switch semantics.builtinKindOf(i) {
                 case .arena: return "byn_arena*"
                 case .strBuf: return "byn_writer"
-                case .ioStream or .ioInput: return "int32_t"
+                // Spec 027 §13.1: an `Io` is its runtime kind, `BYN_IO_EVENTED`, `BYN_IO_BLOCKING` or `BYN_IO_SIMULATED`.
+                case .ioStream or .ioInput or .io: return "int32_t"
                 case .processResult: return "byn_process"
                 case .panic: return "byn_panic_info"
                 case .formatSpec: return "byn_format_spec"
@@ -49,6 +50,11 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .time: return "byn_time"
                 // `Uptime` is its signed 64-bit nanosecond count (spec 028 R14).
                 case .uptime: return "int64_t"
+                // Spec 027 T81: a pointer to the source's cell on the runtime heap.
+                case .cancelSource: return "byn_cancel_cell*"
+                // Spec 027 T112: runtime-heap handles (cprint/child.byn).
+                case .child: return "byn_child*"
+                case .childStdin or .childReader: return "byn_child_pipe*"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
         case .textView: return "byn_text_view"
@@ -62,6 +68,12 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             let k = key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
             return named(ref cc, from: ref c, for: t, as: $"byn_dyn_{k}")
         case .range: return cType(ref cc, from: ref c, for: semantics.rangeLayout(ref c, by: t))
+        // Spec 027 T56: a `Task<T>` carries nothing until `join()` is lowered.
+        case .handle:
+            return "void*" if c.handleTypes[i].kind == .task
+            // T86: both ends point to the channel on the runtime heap.
+            return "byn_channel*" if c.handleTypes[i].kind is .sender or .receiver
+            return named(ref cc, from: ref c, for: t, as: null)
         // A unit has no runtime representation: it is its storage type (spec 028 R1).
         case .unitType: return cType(ref cc, from: ref c, for: c.units[i].storage)
         default: return named(ref cc, from: ref c, for: t, as: null)
@@ -93,6 +105,10 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .symbol: return "sym"
                 case .time: return "time"
                 case .uptime: return "uptime"
+                case .cancelSource: return "cancelsource"
+                case .child: return "child"
+                case .childStdin: return "childstdin"
+                case .childReader: return "childreader"
                 default: return "iostream"
             }
         case .structType:
@@ -115,6 +131,13 @@ public string key(ref Ctx c, for Type t) uses alloc {
         case .textView: return "textview"
         case .list: return $"list_{key(ref c, for: c.listTypes[i])}"
         case .owned: return $"own_{key(ref c, for: c.ownedTypes[i])}"
+        // Spec 027 T63: a `Task<T>` (`void*`) in a list or another generic type; other handles have no key yet.
+        case .handle:
+            return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task
+            return $"sender_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .sender
+            return $"receiver_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .receiver
+            // coverage-exempt: Q1286 `default: panic`
+            panic($"no C type for {semantics.typeDisplay(ref c, by: t)}")
         case .untrusted: return key(ref c, for: c.untrustedTypes[i])
         case .state: return key(ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .map: return $"map_{key(ref c, for: c.mapTypes[i].key)}_{key(ref c, for: c.mapTypes[i].value)}"
@@ -135,6 +158,8 @@ public string key(ref Ctx c, for Type t) uses alloc {
             return $"{sb.finish()}"
         case .range: return key(ref c, for: semantics.rangeLayout(ref c, by: t))
         case .unitType: return key(ref c, for: c.units[i].storage)
+        // Spec 027: a debug build's ownership helpers name a `Task<T>` local's type too.
+        case .handle: return $"{semantics.handleName(c.handleTypes[i].kind)}_{key(ref c, for: c.handleTypes[i].item)}"
         // The fails and uses markers come before the return key, so a nested function type cannot share a key with an outer one.
         case .function:
             var parameters = List<Type>()

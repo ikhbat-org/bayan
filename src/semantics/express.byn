@@ -101,7 +101,8 @@ bool t17Constructible(in Ctx c, for StructId s) =>
 BExpr bindStatementExpression(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     let bound = bindExpr(ref b, through: ref c, for: in e)
     let t = exprType(in c, for: bound)
-    if !isVoid(t) && !isNever(t) && !isError(t) {
+    // A bare `spawn f(…)` is allowed whatever `f` returns (spec 027 R3).
+    if !isVoid(t) && !isNever(t) && !isError(t) && !(e is .spawnExpr(_)) {
         let span = parser.exprSpan(in e)
         let text = t15Text(in c, from: b.file, at: span)
         report(
@@ -124,7 +125,8 @@ BExpr convert(
     to Type target,
     at TextSpan span,
     bool argument = false,
-    bool constrains = true
+    bool constrains = true,
+    bool assigned = false
 ) {
     if constrains {
         constrain(ref b, through: ref c, for: value, to: target)
@@ -139,6 +141,22 @@ BExpr convert(
     // A `Span` passed as a writable `Span` argument can change the local it views, so that local is written (BYN2311).
     if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
         markSpanViewed(ref c, for: value)
+    }
+    // A writable `dyn ref` passed on as one may change any path borrowed as one (spec §7.2).
+    if argument && kindOf(vt) == .dynRef && !c.dynRefTypes[typeIndex(vt)].readOnly
+            && target != -1 && kindOf(target) == .dynRef && !c.dynRefTypes[typeIndex(target)].readOnly {
+        endDynRefOwners(ref b, at: span, as: "passed on as a writable `dyn ref` here")
+    }
+    // So may a function value passed on: it may have captured one, and the callee may call it.
+    if argument && kindOf(vt) == .function {
+        endDynRefOwners(ref b, at: span, as: "passed on as a function that may write through a `dyn ref` here")
+    }
+    // A narrowed read used as its own `T?` is the path's value as is: a loop that ends the narrowing before it repeats
+    // has nothing to check (spec §7.2). An assignment keeps it: `endAssigned` narrows the target from the `T` it stores.
+    if !assigned && boundKind(value) == .conversion && c.bConversions[boundIndex(value)].kind == .narrow
+            && exprType(in c, for: c.bConversions[boundIndex(value)].operand) == target {
+        dropNarrowedRead(ref b, for: value)
+        return c.bConversions[boundIndex(value)].operand
     }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
@@ -223,6 +241,12 @@ BExpr convert(
                 at: span,
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
+            endNarrowing(ref b, through: ref c, for: value, at: span, by: "borrowed as a writable `dyn ref` here")
+            var fields = List<FieldId>()
+            let root = pathOf(in c, for: value, to: ref fields)
+            if root != -1 {
+                b.dynRefOwners.append(NonNullPath { scope: t16ScopeId(ref b), local: root, fields: move fields })
+            }
         }
         if kind is .listToSpan or .arrayToSpan
                 && kindOf(target) == .span
@@ -698,7 +722,7 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         hasFix = true
         fixReplacement = $"{targetDisp}({text})"
     } else if kindOf(vt) == .optional && c.optionalTypes[typeIndex(vt)] == target {
-        help = "unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent"
+        help = b.narrowingHelp.tryGet(at: value) ?? "unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent"
     } else if kindOf(vt) == .list && kindOf(target) == .span {
         help = "use `.span` here; a `List` becomes a `Span` implicitly only as a call argument"
     }
@@ -713,6 +737,7 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         fixSpan: span,
         fixReplacement: fixReplacement,
     )
+    noteNarrowingEnd(ref b, through: ref c, for: value)
 }
 
 string t17RangeHelp(PrimitiveKind k) {
@@ -784,7 +809,12 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
         case .castExpr(let cast):
             return bindCast(ref b, through: ref c, for: in cast.value, from: e)
         case .isExpr(let isE):
-            let val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            var val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            let nullKind = nullTest(in isE.value.pattern)
+            if nullKind != -1 {
+                let outcome = nullKind == 0 ? "`is null` is always false" : "`is not null` is always true"
+                val = testedRead(ref b, through: ref c, for: val, by: outcome)
+            }
             if c.typedLints.length > 0 {
                 noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in isE.value.value), by: val)
             }
@@ -915,10 +945,51 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 for: addErrorExpr(ref c, from: BErrorExpr { span: eNode.value.span }),
                 from: in e,
             )
+        case .spawnExpr(let sp):
+            report(ref b, through: ref c, for: .spawnOutsideScope, at: sp.value.span, by: ("", "", "", "", "")) if b.scopeDepth == 0
+            return bindSpawn(ref b, through: ref c, for: in sp.value.operand, at: sp.value.span)
         default:
             let span = parser.exprSpan(in e)
             report(ref b, through: ref c, for: .unsupported, at: span, by: ("this expression", "", "", "", ""))
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in e)
+    }
+}
+
+/// `spawn f(…)` (spec 027 R3). A bare `spawn` statement (`bindStatementOrSpawn` marks its call handled) keeps the
+/// call, whose failure belongs to the scope. A kept one is a `Task<T>`: the call is handled here, its failure reaches
+/// its `join()` (`t9TaskJoin`), and under the default policy also the scope, so the enclosing function must be able to
+/// fail with it. The task is the call under a `.identity` conversion to `Task<T>`.
+BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at TextSpan span) {
+    switch operand {
+        case .callExpr(let call):
+            c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
+            if (b.handled is { } h) && h == call.value.span {
+                return bindExpr(ref b, through: ref c, for: in operand)
+            }
+            let saved = b.handled
+            b.handled = call.value.span
+            let bound = bindExpr(ref b, through: ref c, for: in operand)
+            b.handled = saved
+            let t = exprType(in c, for: bound)
+            return bound if isError(t) || isNever(t)
+            if boundKind(bound) == .call && b.scopeDepth > 0 && !(b.collectAll && b.fn == b.scopeFn) {
+                let fn = c.bCalls[boundIndex(bound)].function
+                if c.functions[fn].hasFails {
+                    for set in errorSetsOf(ref c, for: fn) {
+                        checkCanFailWith(ref b, through: ref c, for: set, at: call.value.span)
+                    }
+                }
+            }
+            return addConversion(
+                ref c,
+                from: BConversion {
+                    span: span,
+                    operand: bound,
+                    type: internHandle(ref c, by: .task, for: t),
+                    kind: .identity,
+                },
+            )
+        default: return bindExpr(ref b, through: ref c, for: in operand)
     }
 }
 
@@ -1378,7 +1449,8 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             return t21ConstantLiteral(ref c, at: n.span, as: t, by: in cVal, from: syntax)
         }
         var read: BExpr = -1
-        if isNonNull(ref b, for: local) {
+        let narrowed = narrowedIndex(in b, for: local, by: in List<FieldId>(), ended: false)
+        if narrowed != -1 {
             let locNode = recordSyntaxNode(ref c, for: addLocalNode(ref c, at: n.span, for: local), at: syntax)
             let optInner = c.optionalTypes[typeIndex(c.locals[local].type)]
             read = recordSyntaxNode(
@@ -1389,6 +1461,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 ),
                 at: syntax,
             )
+            addNarrowedRead(ref b, for: read, at: narrowed)
         } else {
             let known = knownState(ref b, for: local)
             let locType = known != -1 ? known : c.locals[local].type
@@ -1397,6 +1470,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 for: addLocal(ref c, from: BLocal { span: n.span, local: local, type: locType }),
                 at: syntax,
             )
+            keepNarrowingEnd(ref b, through: in c, for: read, by: local, at: in List<FieldId>())
         }
         let readType = exprType(in c, for: read)
         return capture(
@@ -1523,6 +1597,8 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "IoError"
             or "Utf8Error"
             or "ParseError"
+            or "DeadlineError"
+            or "ChannelError"
             or "ValidationError"
             or "ProcessResult"
             or "Panic" {
@@ -1592,6 +1668,16 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
         at: syntax,
     ) if name == "Rt"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.fiber) }),
+        at: syntax,
+    ) if name == "Fiber"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.testing) }),
+        at: syntax,
+    ) if name == "Test"
     // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
     if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()

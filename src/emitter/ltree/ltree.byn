@@ -3,7 +3,7 @@
 //
 // The lowered tree shares the bound tree's handle space (bound.byn:3): a lowered node is
 // `(LKind << 32) | index` into a per-kind arena on `LTree`, -1 is null, and `LKind`'s ordinals start at 100,
-// above `BoundKind`'s 77 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
+// above `BoundKind`'s 78 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
 // tag. One struct per C# record, fields in C# order: `Node Syntax` is `TextSpan span`, a symbol is its
 // semantics handle, `T[]` is a `List<T>`, and a base type computed from a field (`LOptionalValue`'s `Type`)
 // is the field. The records that C# derives from `BoundStmt`/`BoundExpr` only for their `Syntax` and `Type`
@@ -28,7 +28,7 @@ public type LNode = i64
 
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
-/// The first `LKind` ordinal; `BoundKind` has 77 members (0..76).
+/// The first `LKind` ordinal; `BoundKind` has 78 members (0..77).
 const lKindBase: i64 = 100
 
 /// `LoweredNodes.cs` order. The handle's kind is `lKindBase + ordinal`.
@@ -61,6 +61,7 @@ public enum LKind {
     mutantIs
     count
     voidValue
+    fiber
 }
 
 /// `WriteSink`.
@@ -265,6 +266,68 @@ public struct LCount {
 }
 
 /// The value of a `void` expression whose effects were already emitted.
+/// What an `LFiber` does (spec 027 T55, T56).
+public enum LFiberOp {
+    /// `byn_scope sN; byn_scope_open(&sN, limit);` (`value` the `limit:`, -1 for none), and the list of its kept tasks
+    /// when `tasks`.
+    scopeOpen
+    /// `status = byn_scope_exit(&sN, early);`, or the status dropped when `status` is -1.
+    scopeExit
+    /// Spawns `call` (a lowered call of a user function) into scope `slot`; a kept task (`task` not -1) stores its
+    /// handle in local `task`, collecting a failure when `collect`.
+    spawn
+    /// The `bool` whether the running fiber has a pending cancel.
+    pending
+    /// The `bool` whether `status` is the cancel status.
+    canceled
+    /// The `bool` whether `status` is a failure (not 0, not the cancel status).
+    failed
+    /// The scope `slot`'s first failure, of the error type `type`, from `status` and the scope's payload.
+    scopeError
+    /// Spec 027 T71: arms scope `slot`'s deadline, `value` (a `Duration`) from now (`timeout:`).
+    scopeTimeout
+    /// Spec 027 T71: arms scope `slot`'s deadline at `value` (an `Uptime`, `until:`).
+    scopeUntil
+    /// Spec 027 T76: `byn_shield byn_shN; byn_shield_enter(&byn_shN, …)`, a `defer` body's implicit shield with the
+    /// 5 s grace, or with `explicitShield` a `shield` statement's, its limit `value` (-1 for the 5 s default).
+    shieldEnter
+    /// Spec 027 T76: `byn_shield_exit(&byn_shN, 0)`, its status dropped when `status` is -1; else (an explicit shield)
+    /// `status = byn_shield_exit(&byn_shN, code)` with the code of `DeadlineError.exceeded`.
+    shieldExit
+    /// Spec 027 T76: the `DeadlineError.exceeded` error, of the error type `type`, from an explicit shield's `status`.
+    shieldError
+    /// T81: `scope(cancel: value)`: scope `slot` takes a handle of its own to the source `value` and attaches it.
+    attach
+    /// T81, T86: drops the runtime handle in local `local` (of type `type`) unless it was moved, then clears it.
+    drop
+    /// Spec 027 T95: `provide io:`: `byn_io_frame byn_ioN; byn_io_provide_enter(&byn_ioN, value);` (`slot` N, `value`
+    /// the `Io`), a new scheduler for the block.
+    ioEnter
+    /// Spec 027 T95: `byn_io_provide_exit(&byn_ioN);`, the outer scheduler back on every exit of the block.
+    ioExit
+}
+
+/// A `scope`/`spawn` operation, statement or expression by `op`.
+public struct LFiber {
+    public TextSpan span
+    public LFiberOp op
+    public i64      slot   = -1
+    public LocalId  status = -1
+    public BExpr    call   = -1
+    public bool     early  = false
+    public Type     type   = -1
+    public BExpr    value  = -1
+    public LocalId  task   = -1
+    public bool     collect = false
+    /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
+    public bool     cell    = false
+    /// T81, T86: the local a `drop` drops.
+    public LocalId  local   = -1
+    public bool     tasks  = false
+    /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
+    public bool     explicitShield = false
+}
+
 public struct LVoid {
     public TextSpan span
 }
@@ -313,6 +376,8 @@ public struct LoweredFunction {
     public i64           contextSlots
     public i64           panicSlots
     public BStmt         body
+    /// Spec 030: a generator's `moveNext` keeps these locals (and the generator's parameters) in fields of `this`.
+    public Map<LocalId, FieldId> hoisted = []
 }
 
 /// `LoweredProgram`, with a `Ctx` passed alongside instead of `Compilation`. C#'s `CoverageProbes? Coverage` is
@@ -359,6 +424,7 @@ public struct LTree {
     public List<LMutantIs>         mutantIss         = []
     public List<LCount>            counts            = []
     public List<LVoid>             voidValues        = []
+    public List<LFiber>            fibers            = []
 }
 
 // ── Constructors ─────────────────────────────────────────────────────────────
@@ -498,6 +564,11 @@ public LNode addLCount(ref LTree t, from move LCount n) uses alloc {
     return lNode(.count, at: t.counts.length - 1)
 }
 
+public LNode addLFiber(ref LTree t, from move LFiber n) uses alloc {
+    t.fibers.append(move n)
+    return lNode(.fiber, at: t.fibers.length - 1)
+}
+
 public LNode addLVoid(ref LTree t, from move LVoid n) uses alloc {
     t.voidValues.append(move n)
     return lNode(.voidValue, at: t.voidValues.length - 1)
@@ -526,6 +597,7 @@ public Type typeOf(in semantics.Ctx c, through in LTree t, for LNode e) {
         case .mutantIs: return semantics.prim(.bool)
         case .count: return semantics.prim(.void)
         case .voidValue: return semantics.prim(.void)
+        case .fiber: return t.fibers[i].type
         // coverage-exempt: Q766
         default: return semantics.errorType()
     }
@@ -567,5 +639,6 @@ public TextSpan spanOf(in semantics.Ctx c, through in LTree t, for LNode n) {
         case .mutantIs: return t.mutantIss[i].span
         case .count: return t.counts[i].span
         case .voidValue: return t.voidValues[i].span
+        case .fiber: return t.fibers[i].span
     }
 }

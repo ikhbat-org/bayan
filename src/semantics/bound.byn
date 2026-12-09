@@ -95,6 +95,8 @@ public enum BoundKind {
     methodGroup
     variantGroup
     builtinGroup
+    /// Spec 030 R3, after the C# records so their ordinals stay.
+    yieldStmt
 }
 
 /// C# `BuiltinMember`, in C# order.
@@ -205,6 +207,9 @@ public enum BuiltinMember {
     unitFloor
     unitCeiling
     unitRounded
+    cancelSourceIsCanceled
+    childChunkFrom
+    childChunkBytes
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -735,6 +740,8 @@ public enum NodeSyntaxKind {
     name
     param
     argument
+    /// Spec 030 R3; after the C# cases, so their ordinals stay.
+    yieldStmt
 }
 
 /// A recorded non-`Expr` syntax node: its case and span, and what `Mutator` reads from an `AssignStmt` (`Op`,
@@ -807,6 +814,8 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordReturnSyntax(ref c, for: n, from: in x.value)
         case .failStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .failStmt, at: span)
+        case .yieldStmt(_):
+            return recordNodeSyntax(ref c, for: n, as: .yieldStmt, at: span)
         case .breakStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .breakStmt, at: span)
         case .continueStmt(_):
@@ -1213,6 +1222,12 @@ public struct BFail {
     public BExpr    error
 }
 
+/// `yield e` in a generator (spec 030): `value` already converted to the generator's `T`.
+public struct BYield {
+    public TextSpan span
+    public BExpr    value
+}
+
 public struct BBecome {
     public TextSpan    span
     public VariantId   state
@@ -1236,6 +1251,8 @@ public struct BIf {
     public BStmt    elseBranch = -1
     public bool     isNever    = false
     public bool     guarded    = false
+    /// `if let`: the binding's scope ends with the first block.
+    public bool     letBinding = false
 }
 
 public struct BWhile {
@@ -1404,6 +1421,8 @@ public struct BBuiltinGroup {
     public TextSpan span
     public BExpr    receiver
     public string   name
+    /// `take` on a narrowed optional path: the call returns the payload (spec §7.2).
+    public bool     narrowed = false
 }
 
 public struct BSwitchArm {
@@ -1745,6 +1764,11 @@ public BStmt addFail(ref Ctx c, from move BFail n) uses alloc {
     return makeBound(.failStmt, at: c.bFails.length - 1)
 }
 
+public BStmt addYield(ref Ctx c, from move BYield n) uses alloc {
+    c.bYields.append(move n)
+    return makeBound(.yieldStmt, at: c.bYields.length - 1)
+}
+
 public BStmt addBecome(ref Ctx c, from move BBecome n) uses alloc {
     c.bBecomes.append(move n)
     return makeBound(.becomeStmt, at: c.bBecomes.length - 1)
@@ -2005,6 +2029,7 @@ public TextSpan nodeSpan(in Ctx c, for BNode n) {
         case .assign: return c.bAssigns[i].span
         case .returnStmt: return c.bReturns[i].span
         case .failStmt: return c.bFails[i].span
+        case .yieldStmt: return c.bYields[i].span
         case .becomeStmt: return c.bBecomes[i].span
         case .breakStmt: return c.bBreaks[i].span
         case .continueStmt: return c.bContinues[i].span
@@ -2195,6 +2220,8 @@ public List<BNode> children(in Ctx c, for BNode n) uses alloc {
             }
         case .failStmt:
             result.append(c.bFails[i].error)
+        case .yieldStmt:
+            result.append(c.bYields[i].value)
         case .becomeStmt:
             for x in c.bBecomes[i].payload {
                 result.append(x)

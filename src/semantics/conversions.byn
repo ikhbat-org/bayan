@@ -201,6 +201,16 @@ Type common(ref Ctx c, for Type a, as Type b) {
 /// generic body, and anything holding one of these by value.
 public bool isUnique(ref Ctx c, for Type t) uses alloc => uniquePart(ref c, for: t) != -1
 
+/// A `StrBuf`, `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` or `CancelSource`: the
+/// built-in types that own a resource. `t9IsUnique` shares this list. A `CancelSource` is `unique` so a second handle
+/// comes only from `share()` (spec 027 R6b, L16).
+bool isUniqueHandle(ref Ctx c, for Type t) {
+    let i = typeIndex(t)
+    return builtinKindOf(i) is .strBuf or .child or .childStdin or .childReader or .cancelSource if kindOf(t) == .builtin
+    return c.handleTypes[i].kind != .channel if kindOf(t) == .handle
+    return false
+}
+
 /// The innermost unique type `t` holds by value (`t` itself for a `List`), or -1.
 Type uniquePart(ref Ctx c, for Type t) {
     var seen = List<Type>()
@@ -229,11 +239,11 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
     switch kindOf(t) {
         case .list or .map or .owned:
             return T6Unique { part: t, why: $"`{typeDisplay(ref c, by: t)}` is unique: it owns its storage" }
-        case .builtin:
+        case .builtin or .handle:
             return T6Unique {
                 part: t,
                 why: $"`{typeDisplay(ref c, by: t)}` is unique: it owns its storage",
-            } if builtinKindOf(typeIndex(t)) == .strBuf
+            } if isUniqueHandle(ref c, for: t)
             return null
         case .typeParam:
             return T6Unique {

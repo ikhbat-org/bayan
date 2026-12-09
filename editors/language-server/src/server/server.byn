@@ -36,7 +36,7 @@ public struct Server {
     }
 
     /// Answers messages until `exit` or the end of input; returns the exit code.
-    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs {
+    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
         while true {
             // Each message is read, answered and dropped inside its own arena; what outlives it is copied into an arena of its own.
             using let arena = Arena()
@@ -49,7 +49,7 @@ public struct Server {
     }
 
     /// Reads and answers one message; returns the exit code, or -1 to go on.
-    i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs {
+    i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
         let msg = rpc.read() ?? return 0
         let root = msg.root
         return -1 if !(msg.kind(root) is .object)
@@ -346,6 +346,166 @@ public struct Server {
         return ws.resolve(doc, for: word, at: i64(tok.start))
     }
 
+    /// Whether tokens `a` and `b` have the same text.
+    bool sameToken(ref this, workspace.Document doc, at i64 a, as i64 b) uses alloc => doc.textOf(doc.tokens[a]) == doc.textOf(doc.tokens[b])
+
+    /// Whether the statement whose line ends at newline token `j` goes on: a binary operator ends this line or starts the next.
+    bool continues(ref this, workspace.Document doc, at i64 j) => j >= 1 && j + 1 < doc.tokens.length && (isJoiner(doc, at: j - 1) || isJoiner(doc, at: nextCode(doc, from: j)))
+
+    /// The first token after `j` that is not a newline or comment.
+    i64 nextCode(ref this, workspace.Document doc, from i64 j) {
+        var n = j + 1
+        while n < doc.tokens.length && doc.tokens[n].kind is .newline or .comment or .docComment or .blockComment {
+            n += 1
+        }
+        return n
+    }
+
+    bool isJoiner(ref this, workspace.Document doc, at i64 i) => doc.isTextAt(i, as: "&&") || doc.isTextAt(i, as: "||") || doc.isTextAt(i, as: "and") || doc.isTextAt(i, as: "or") || doc.isTextAt(i, as: ".") || doc.isTextAt(i, as: "?.")
+
+    /// Whether the token scan over `doc.tokens[0..start]` shows the path at `start` (`length` identifiers joined by `.`) narrowed to
+    /// its payload. A whitelist: only a null check on exactly that path in one of four shapes narrows it, the check and its
+    /// `{` or end of statement on one line: the body of `if path is not null` (also as one term of a top-level `&&` chain), the
+    /// `else` of `if path is null`, and what follows `return|break|continue if path is null` or an `if path is null { ...; return }`
+    /// (an unconditional last statement, not after `else`) in the same block or `switch` section. The path's root must be a local
+    /// or parameter (a field, `this.xs` or `xs` in a method, is not narrowed); after the check it must not occur again and no
+    /// `while`, `for`, `loop` or `defer` may open. Anything else, including a condition with `||`, `!`, `?` or `:`, or (for
+    /// `is null`) `&&`, is not narrowed.
+    bool isNarrowed(ref this, workspace.Document doc, at i64 start, for i64 length) uses alloc, fs {
+        return false if start > 0 && (doc.isTextAt(start - 1, as: ".") || doc.isTextAt(start - 1, as: "?.") || doc.isTextAt(start - 1, as: "]") || doc.isTextAt(start - 1, as: ")") || doc.isTextAt(start - 1, as: ">"))
+        // The root is a local or parameter: the compiler does not narrow a field (`this.xs`, or `xs` in a method).
+        let root = ws.resolve(doc, for: doc.textOf(doc.tokens[start]), at: i64(doc.tokens[start].start)) ?? return false
+        return false if !(ws.symbol(root, for: doc).kind is .local or .param)
+        // Per open block: the token index of the null check that narrows it (-1 for none), whether it is the body of an
+        // `if path is null` (its check index, else -1), and whether it ends in return, break or continue.
+        var pts = List<i64>()
+        var nul = List<i64>()
+        var ext = List<bool>()
+        var opened = List<i64>()
+        var nextPt: i64 = -1
+        var nextNul: i64 = -1
+        var elsePt: i64 = -1
+        for k in 0..start {
+            let tok = doc.tokens[k]
+            let pendingPt = elsePt
+            elsePt = -1
+            let prevNewline = k == 0 || doc.tokens[k - 1].kind is .newline
+            if prevNewline && ext.length > 0 && !(tok.kind is .newline or .comment or .docComment or .blockComment) && !doc.isText(tok, as: "}") {
+                ext[ext.length - 1] = false
+            }
+            if doc.isText(tok, as: "{") {
+                let inherit = pts.length > 0 ? pts[pts.length - 1] : -1
+                pts.append(nextNul >= 0 ? -1 : (nextPt >= 0 ? nextPt : inherit))
+                opened.append(pts[pts.length - 1])
+                nul.append(nextNul)
+                ext.append(false)
+                nextPt = -1
+                nextNul = -1
+            } else if doc.isText(tok, as: "}") {
+                continue if pts.length == 0
+                let check = nul.removeLast()
+                let exits = ext.removeLast()
+                let _ = pts.removeLast()
+                let _ = opened.removeLast()
+                // An `else if path is null { ...; return }` does not narrow what follows: the branches before it skip the check.
+                let elseIf = check >= 0 && doc.isTextAt(check - 2 * length - 2, as: "else")
+                if check >= 0 && exits && !elseIf && pts.length > 0 {
+                    pts[pts.length - 1] = check
+                }
+                elsePt = check
+            } else if (doc.isText(tok, as: "case") || doc.isText(tok, as: "default")) && pts.length > 0 {
+                // A `switch` section starts again from what held when the `switch` opened.
+                pts[pts.length - 1] = opened[opened.length - 1]
+            } else if doc.isText(tok, as: "else") {
+                nextPt = doc.isTextAt(k + 1, as: "{") ? pendingPt : -1
+            } else if doc.isText(tok, as: "return") || doc.isText(tok, as: "break") || doc.isText(tok, as: "continue") {
+                // Only an unconditional exit counts: no `if` or `unless` later on its line.
+                var j = k + 1
+                while j < start && !(doc.tokens[j].kind is .newline or .eof) && !doc.isTextAt(j, as: "if") && !doc.isTextAt(j, as: "unless") {
+                    j += 1
+                }
+                if prevNewline && ext.length > 0 && !doc.isTextAt(j, as: "if") && !doc.isTextAt(j, as: "unless") {
+                    ext[ext.length - 1] = true
+                }
+            } else if doc.isText(tok, as: "if") {
+                // `is null`: the condition is exactly the receiver path, `is`, `null`.
+                let isAt = k + 2 * length
+                if !(pathAt(doc, at: k + 1, as: start, for: length) && doc.isTextAt(isAt + 1, as: "null")) {
+                    // `is not null`: one line of terms joined by top-level `&&`, one of them exactly the path, `is not null`;
+                    // no `||`, `or`, `!`, `not`, `?` or `:` elsewhere in it.
+                    var j = k + 1
+                    var term = true
+                    var depth = 0
+                    var hit: i64 = -1
+                    var bad = false
+                    while j < start && !(doc.tokens[j].kind is .newline or .eof) && !(depth == 0 && doc.isTextAt(j, as: "{")) {
+                        let at = j + 2 * length - 1
+                        if term && pathAt(doc, at: j, as: start, for: length) && doc.isTextAt(at + 1, as: "not") && doc.isTextAt(at + 2, as: "null") && (doc.isTextAt(at + 3, as: "&&") || doc.isTextAt(at + 3, as: "{")) {
+                            hit = at + 2
+                            j = at + 3
+                            continue
+                        }
+                        let t = doc.tokens[j]
+                        depth += doc.isText(t, as: "(") || doc.isText(t, as: "[") ? 1 : (doc.isText(t, as: ")") || doc.isText(t, as: "]") ? -1 : 0)
+                        bad = bad || doc.isText(t, as: "||") || doc.isText(t, as: "or") || doc.isText(t, as: "!") || doc.isText(t, as: "not") || doc.isText(t, as: "?") || doc.isText(t, as: ":")
+                        term = depth == 0 && doc.isText(t, as: "&&")
+                        j += 1
+                    }
+                    if hit >= 0 && !bad && doc.isTextAt(j, as: "{") {
+                        nextPt = hit
+                    }
+                } else if doc.isTextAt(isAt + 2, as: "{") {
+                    nextNul = isAt + 1
+                } else if pts.length > 0 && k > 0 && isAt + 2 < doc.tokens.length && (doc.tokens[isAt + 2].kind is .newline or .eof || doc.isTextAt(isAt + 2, as: "}")) && !continues(doc, at: isAt + 2) {
+                    let p = doc.tokens[k - 1]
+                    if doc.isText(p, as: "return") || doc.isText(p, as: "break") || doc.isText(p, as: "continue") {
+                        pts[pts.length - 1] = isAt + 1
+                    }
+                }
+            }
+        }
+        return false if pts.length == 0 || pts[pts.length - 1] < 0
+        for q in pts[pts.length - 1] + 1..start {
+            return false if sameToken(doc, at: q, as: start)
+            return false if doc.isText(doc.tokens[q], as: "while") || doc.isText(doc.tokens[q], as: "for") || doc.isText(doc.tokens[q], as: "loop") || doc.isText(doc.tokens[q], as: "do") || doc.isText(doc.tokens[q], as: "defer")
+        }
+        return true
+    }
+
+    /// Whether the path at `start` (`length` identifiers joined by `.`) is written at token `j`, followed by `is`.
+    bool pathAt(ref this, workspace.Document doc, at i64 j, as i64 start, for i64 length) uses alloc {
+        for i in 0..length {
+            return false if j + 2 * i >= start || !sameToken(doc, at: j + 2 * i, as: start + 2 * i) || (i > 0 && !doc.isTextAt(j + 2 * i - 1, as: "."))
+        }
+        return doc.isTextAt(j + 2 * length - 1, as: "is")
+    }
+
+    /// The hover of `take` at token `ti` on a receiver declared `T?`: `T?.take() -> T` when the receiver is narrowed by a null
+    /// check (see `isNarrowed`), else `-> T?`; null for any other receiver.
+    string? optionalTake(ref this, workspace.Document doc, at i64 ti) uses alloc, fs {
+        return null if ti < 2 || !(doc.tokens[ti - 2].kind is .ident)
+        let name = doc.textOf(doc.tokens[ti - 2])
+        var r: workspace.SymbolRef? = null
+        if ti >= 4 && doc.isTextAt(ti - 3, as: ".") {
+            // A receiver the scan cannot type (`items[0].name`, `f().name`) gets no hover here.
+            let outer = ws.typeOfReceiver(doc, at: ti - 4)
+            r = ws.member(outer ?? return null, for: name)
+        } else {
+            r = ws.resolve(doc, for: name, at: i64(doc.tokens[ti - 2].start))
+        }
+        let found = r ?? return null
+        let declared = ws.symbol(found, for: doc).typeName ?? return null
+        return null if !declared.endsWith("?")
+        let payload = declared[0..declared.length - 1]
+        var start = ti - 2
+        while start >= 2 && doc.isTextAt(start - 1, as: ".") && (doc.tokens[start - 2].kind is .ident or .keyword) {
+            start -= 2
+        }
+        let narrowed = isNarrowed(doc, at: start, for: (ti - 2 - start) / 2 + 1)
+        let returns = narrowed ? payload : declared
+        return $"```bayan\n{declared}.take() -> {returns}\n```\n\nMoves the value out and empties the optional: `{name}` is null afterwards."
+    }
+
     void hover(ref this, Request r) uses alloc, console, fs fails transport.JsonUseError {
         let at = try locate(r)
         if at < 0 {
@@ -411,6 +571,9 @@ public struct Server {
                         md = $"```bayan\n{b.signature}\n```\n\n{b.doc}"
                         break
                     }
+                }
+                if word == "take" {
+                    md = optionalTake(doc, at: ti) ?? md
                 }
             }
         }
@@ -1015,6 +1178,7 @@ bool isTargetTyped(workspace.Document doc, at i64 recv) {
 List<keywords.Member> builtinMembers(string? type) uses alloc {
     let t = type ?? return List<keywords.Member>()
     return keywords.stringMembers() if t == "string"
+    return keywords.testMembers() if t == "Test"
     if t == "List" || t == "Set" || t == "Map" || t == "Span" || t == "ReadOnlySpan" || t == "Array" {
         return keywords.collectionMembers()
     }

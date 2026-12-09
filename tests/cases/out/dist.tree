@@ -2,13 +2,14 @@
 {
   "package": "local/tally",
   "version": "0.1.0",
-  "compiler": "bayan 0.4.4",
+  "compiler": "bayan 0.5.0",
   "mode": "safe",
   "targets": [
     "linux-x64",
     "macos-arm64",
     "windows-x64"
   ],
+  "cpu": "baseline",
   "source": null,
   "inputs": "sha256:e04356b31a67296eec0b78e44aad6f2c1001f117342bfa070dc64dde955401a0"
 }
@@ -23,13 +24,14 @@
 {
   "package": "local/tally",
   "version": "0.1.0",
-  "compiler": "bayan 0.4.4",
+  "compiler": "bayan 0.5.0",
   "mode": "safe",
   "targets": [
     "linux-x64",
     "macos-arm64",
     "windows-x64"
   ],
+  "cpu": "baseline",
   "source": null,
   "inputs": "sha256:e04356b31a67296eec0b78e44aad6f2c1001f117342bfa070dc64dde955401a0"
 }

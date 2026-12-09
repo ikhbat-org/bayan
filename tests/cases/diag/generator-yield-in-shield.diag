@@ -1,0 +1,13 @@
+error BYN2603: `DeadlineError` is not in the `fails` clause of `each`
+
+  2 │     shield {
+    │     ^^^^^^^^
+    │
+  help: add it to the signature: `fails DeadlineError`
+
+error BYN2846: `yield` is not allowed inside a `shield` block
+
+  3 │         yield count
+    │         ^^^^^^^^^^^
+    │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies

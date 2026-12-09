@@ -1,0 +1,22 @@
+// Spec 027 R3: reassigning a task-holding local to `null` clears its held task, while returning a held task still
+// reports BYN3003.
+i32 work(i32 n) => n
+
+Task<i32>? cleared() {
+    scope {
+        var t: Task<i32>? = spawn work(1)
+        t = null
+        return t
+    }
+}
+
+Task<i32>? stillHeld() {
+    scope {
+        let t: Task<i32>? = spawn work(1)
+        return t
+    }
+}
+
+void main() {
+    let _ = cleared()
+}

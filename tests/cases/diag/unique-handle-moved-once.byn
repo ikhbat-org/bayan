@@ -1,0 +1,13 @@
+// A handle moved once and consumed once is accepted.
+i64 finish(move Task<i64> t) uses suspend => t.join()
+
+void drain(move Sender<i32> s) uses suspend, alloc fails ChannelError {
+    let extra = s.share()
+    extra.close()
+    try s.send(1)
+    let owner = move s
+    owner.close()
+}
+
+void main() {
+}

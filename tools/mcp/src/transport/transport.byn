@@ -45,7 +45,7 @@ public struct Transport {
     public i64 bufferBytes => input.length
 
     /// Refills `input` from standard input, or from `feed`; false at the end of input (a read error ends it too).
-    bool fill(ref this) uses console {
+    bool fill(ref this) uses console, suspend {
         var n: i64 = 0
         if fromFeed {
             n = feed.length - fed
@@ -60,8 +60,12 @@ public struct Transport {
             }
             fed += n
         } else {
-            let r = Io.stdin.read(to: input.mutableSpan()) catch { return false }
-            n = r
+            // The chunk is a view of `input` itself, so only its length is taken; the bytes stay in `input`, and the framing
+            // below splits them into lines, caps their length and hands each to the JSON parser, which validates it.
+            let got = Io.stdin.read(to: Untrusted(input.mutableSpan())) catch { return false }
+            return false if got is null
+            let bytes: ReadOnlySpan<u8> = got.trustUnchecked() because "only the length is used; the transport splits `input` into lines itself and the JSON parser validates each"
+            n = bytes.length
         }
         return false if n <= 0
         pos = 0
@@ -72,7 +76,7 @@ public struct Transport {
     /// The next line that is not blank (empty, or JSON whitespace only), or null at the end of input. A last line without its `\n` is
     /// still a line. The line is allocated in the current allocator: `run` reads each in the arena of its request. Blank lines skipped
     /// before it reuse its buffer, cleared, so a run of them costs one line's bytes in that arena, not one buffer each.
-    public Line? read(ref this) uses alloc, console {
+    public Line? read(ref this) uses alloc, console, suspend {
         var line = List<u8>()
         while true {
             line.clear()
@@ -157,7 +161,7 @@ public List<u8> bytesOf(string text) uses alloc {
 }
 
 /// The text of each line `t` reads until the end of input; a dropped line reads `<too long>`.
-List<string> lines(ref Transport t) uses alloc, console {
+List<string> lines(ref Transport t) uses alloc, console, suspend {
     var all = List<string>()
     while true {
         let line = t.read() ?? return all

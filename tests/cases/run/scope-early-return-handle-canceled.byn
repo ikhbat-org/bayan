@@ -1,0 +1,48 @@
+union error NetError { timeout }
+
+void failLater() fails NetError {
+    Fiber.yieldNow()
+    fail NetError.timeout
+}
+
+void slow() {
+    Fiber.yieldNow()
+    Fiber.yieldNow()
+}
+
+void drain(move Receiver<i32> source) {
+    while let item = source.receive() {
+        print($"got {item}")
+    }
+    print("receiver done")
+}
+
+Sender<i32> make(move Sender<i32> tx) fails NetError {
+    scope {
+        spawn failLater()
+        scope {
+            spawn slow()
+            defer { Fiber.yieldNow() }
+            return move tx
+        }
+    }
+}
+
+void attempt(move Sender<i32> tx) {
+    let kept = make(move tx) catch {
+        print("caught")
+        return
+    }
+    print("not reached")
+}
+
+void main() {
+    let ends = Channel<i32>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn drain(move rx)
+                attempt(move tx)
+            }
+    }
+}

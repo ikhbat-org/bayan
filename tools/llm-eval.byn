@@ -555,7 +555,7 @@ Scored scoreSample(
             let outFile = Path.combine(outputs, "test.json")
             let started = Io.monotonicNanos()
             let tested = try launch(
-                $"{p.bayan}\ttest\t--json\t{src}",
+                $"{p.bayan}\ttest\t--json\t--jobs\t1\t{src}",
                 at: p,
                 to: outFile,
                 from: null,

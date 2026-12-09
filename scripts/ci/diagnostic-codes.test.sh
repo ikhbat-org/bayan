@@ -24,10 +24,11 @@ work="$root/tmp/diagnostic-codes"; rm -rf "$work"; mkdir -p "$work"
 # The C# skip lists (DiagnosticCodesTests.cs UncompilableExamples, StructuralExamples, AllowedExtras, CompleteFixBlocks); the reasons
 # are in the C# file.
 uncompilable="BYN0001 BYN0005 BYN0015 BYN0016 BYN1030 BYN1032 BYN1049 BYN2005 BYN2006 BYN2010 BYN2011 BYN1072 BYN1073 BYN1074 BYN1075
-  BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
-  BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004"
+  BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
+  BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004 BYN6012"
+# Bayan only: BYN2247 is retired (plan 028, `take` on a narrowed optional returns the payload), so its example no longer reports it.
 structural="BYN0001 BYN0005 BYN0015 BYN0016 BYN1072 BYN1073 BYN1074 BYN1075 BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2005 BYN2010
-  BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004"
+  BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004 BYN6012"
 extras="BYN1066/BYN1016 BYN5004/BYN5006 BYN5006/BYN5004"
 # Bayan only (BYN2745, Decision 2026-11-19): its doc example `G<i64> {}` also leaves the field `g` unset (BYN2109).
 extras="$extras BYN2745/BYN2109"
@@ -102,7 +103,7 @@ for c in $uncompilable; do
   n="$(blocks "$docs/$c.md" "**Example" "$work/skip-$c-")"
   if [ "$n" = 0 ]; then failures="$failures
 $c: the doc has no Bayan example block; add it to StructuralExamples"
-  elif compile "$c" "$work/skip-$c-1" "skip-$c" | grep -q "^$c "; then failures="$failures
+  elif compile "$c" "$work/skip-$c-1" "skip-$c" | grep "^$c " >/dev/null; then failures="$failures
 $c: the example now reports its own code; remove the skip entry"; fi
 done
 [ -z "$failures" ] || fail "skip-list-names-existing-docs-and-still-needs-it:$failures"
@@ -115,7 +116,7 @@ $key: names no doc; remove the entry"; continue; }
   in_list "$c" "$uncompilable" && { failures="$failures
 $key: the doc is in the skip list; remove the entry"; continue; }
   n="$(blocks "$docs/$c.md" "**Example" "$work/extra-$c-")"
-  { [ "$n" != 0 ] && compile "$c" "$work/extra-$c-1" "extra-$c" | grep -q "^$x "; } || failures="$failures
+  { [ "$n" != 0 ] && compile "$c" "$work/extra-$c-1" "extra-$c" | grep "^$x " >/dev/null; } || failures="$failures
 $key: the example no longer reports $x; remove the entry"
 done
 [ -z "$failures" ] || fail "allowed-extras-name-live-docs-and-still-need-them:$failures"

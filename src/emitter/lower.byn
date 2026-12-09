@@ -7,6 +7,7 @@
 import semantics
 import emitter.ltree
 
+type LFiber           = ltree.LFiber
 type LFreeArena       = ltree.LFreeArena
 type LPopPanicHandler = ltree.LPopPanicHandler
 type LReturn          = ltree.LReturn
@@ -47,6 +48,10 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+            if semantics.isGenerator(in c, for: fn) {
+                lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
+                continue
+            }
             functions.append(lowerFunction(ref c, through: ref l, for: fn))
         }
         for i in 0..c.modules[m].tests.length {
@@ -74,24 +79,11 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
 
 /// Lowerer.cs:78 `FunctionLowerer.Lower`, after resetting `l`'s per-function fields (`new FunctionLowerer(fn, …)`).
 LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses alloc {
-    l.fn = fn
-    l.outs = List<List<BStmt>>()
-    l.outs.append(List<BStmt>())
-    l.locals = List<LocalId>()
-    l.seen = Map<LocalId, bool>()
-    l.scopes = List<LScope>()
-    l.targets = Map<i64, LTarget>()
-    l.labelCount = 0
-    l.contextSlots = 0
-    l.panicSlots = 0
-    l.showing = false
-    l.shown = Map<BExpr, BExpr>()
-    l.ran = Map<BExpr, LocalId>()
-    l.plain = Map<semantics.BNode, bool>()
-    l.probing = Map<semantics.BNode, bool>()
+    beginFunction(ref l, for: fn)
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
+    t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -135,6 +127,32 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
         panicSlots: l.panicSlots,
         body: block,
     }
+}
+
+/// The per-function fields of `l`, reset as `new FunctionLowerer` would.
+void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
+    l.fn = fn
+    l.outs = List<List<BStmt>>()
+    l.outs.append(List<BStmt>())
+    l.locals = List<LocalId>()
+    l.seen = Map<LocalId, bool>()
+    l.scopes = List<LScope>()
+    l.targets = Map<i64, LTarget>()
+    l.labelCount = 0
+    l.contextSlots = 0
+    l.panicSlots = 0
+    l.showing = false
+    l.shown = Map<BExpr, BExpr>()
+    l.ran = Map<BExpr, LocalId>()
+    l.plain = Map<semantics.BNode, bool>()
+    l.probing = Map<semantics.BNode, bool>()
+    l.fiberScopes = List<LFiberScope>()
+    l.scopeSlots = 0
+    l.unwinding = 0
+    l.shields = List<LShield>()
+    l.shieldSlots = 0
+    l.generator = -1
+    l.resumes = 0
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -529,6 +547,8 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             }
             return true
         case .structType:
+            let g = semantics.generatorStructIndex(in c, for: i)
+            return semantics.generatorStatePlain(ref c, by: g, at: depth + 1) if g >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }
@@ -548,13 +568,15 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
 /// Lowerer.cs:248 `Operands`: lowers operands so they are evaluated left to right: when a later operand needs
 /// statements first, or two operands have effects (C leaves their order unspecified), earlier operands are stored in
 /// temporaries. Operand `i` stays addressable when `lvalues[i]` is true (C#'s `lvalues?.Invoke(i) ?? false`; an
-/// empty list is C#'s null). Returns false for C#'s null, with `values` the lowered operands otherwise.
+/// empty list is C#'s null). Returns false for C#'s null, with `values` the lowered operands otherwise. `store`: the
+/// operands of an assignment, whose target is computed at the store (a map slot inserts there).
 bool operands(
     ref Ctx c,
     through ref LCtx l,
     for in List<BExpr> ops,
     as in List<bool> lvalues,
-    to ref List<BExpr> values
+    to ref List<BExpr> values,
+    bool store = false
 ) uses alloc {
     let n = ops.length
     var pres = List<List<BStmt>>()
@@ -584,17 +606,34 @@ bool operands(
     // An operand reading a plain value (`plainValue`: a number, `bool`, a `rune`, an enum, or an aggregate of only such) from a
     // local a later call takes by `ref` is stored first, so the read sees the value before the call. A list, a string or a
     // struct holding one is not copied: a shallow copy could outlive storage the call frees, so it stays a view of the local.
-    // An operand calling with a local by `ref`/`out` or as its `ref this` receiver, where a later operand reads that local, is
-    // stored first, so the read sees the call's write.
+    // An operand calling with a local or `this` by `ref`/`out`, as its `ref this` receiver or through a writable `dyn ref`,
+    // or a builtin changing one (`m.slot(k)`, `xs.take()`), where a later operand reads it, is stored first, so the read sees
+    // the change (L072). An addressable operand keeps its address: its operands are stored first instead (`hoistLvalue`).
+    // An operand reading a local a later operand changes (`o[k]` before `inc(ref k)`) reads it first: a plain value is
+    // stored, else its index and key operands are (`hoistLvalue` with `reads`). Not for an assignment (`store`).
     var movedFirst = List<bool>()
+    var readsWritten = List<bool>()
+    for i in 0..n {
+        var written = false
+        for j in i + 1..n {
+            written = anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(values[j]))
+            for s in pres[j] {
+                written = written || anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(s))
+            }
+            break if written
+        }
+        readsWritten.append(written && !store)
+    }
     for i in 0..n {
         let type = t2Type(in c, through: in l, for: values[i])
         let scalar = plainValue(ref c, for: type, at: 0)
         let read = scalar ? rootLocal(c, through: l, for: values[i]) : -1
+        let writesThis = i + 1 < n && anyNode(in c, through: in l, for: values[i], by: .writesThis)
         var moved = false
         for j in i + 1..n {
             if anyNode(in c, through: in l, for: values[j], by: .readsLocalMovedBy(values[i]))
                     || anyNode(in c, through: in l, for: values[j], by: .readsLocalWrittenBy(values[i]))
+                    || writesThis && anyNode(in c, through: in l, for: values[j], by: .readsThis)
                     || read != -1 && anyNode(in c, through: in l, for: values[j], by: .writesLocal(read)) {
                 moved = true
                 break
@@ -602,6 +641,7 @@ bool operands(
             for s in pres[j] {
                 if anyNode(in c, through: in l, for: s, by: .readsLocalMovedBy(values[i]))
                         || anyNode(in c, through: in l, for: s, by: .readsLocalWrittenBy(values[i]))
+                        || writesThis && anyNode(in c, through: in l, for: s, by: .readsThis)
                         || read != -1 && anyNode(in c, through: in l, for: s, by: .writesLocal(read)) {
                     moved = true
                     break
@@ -618,13 +658,175 @@ bool operands(
         return false if isNeverExpr(values[i])
         let lvalue = i < lvalues.length && lvalues[i]
         // coverage-exempt: Q774
-        if (i < barrier && !isTrivial(in c, through: in l, for: values[i]) || movedFirst[i]) && !lvalue
+        let scalar = readsWritten[i] && plainValue(ref c, for: t2Type(in c, through: in l, for: values[i]), at: 0)
+        if (i < barrier && !isTrivial(in c, through: in l, for: values[i]) || movedFirst[i] || scalar) && !lvalue
                 // coverage-exempt: Q1286 a value `isTrivial` passes is never void here (also Q774, the marker above)
                 && !isVoidExpr(values[i]) {
             values[i] = spill(ref c, through: ref l, for: values[i])
+        } else if movedFirst[i] && lvalue || readsWritten[i] {
+            values[i] = hoistLvalue(ref c, through: ref l, for: values[i], reads: readsWritten[i], slots: !store)
         }
     }
     return true
+}
+
+/// `operands` for a call's arguments or a struct literal's fields (`ops[first..]`, in declared order) within `span`: they
+/// are evaluated in source order, where named arguments and field initializers may differ from the declared one. An
+/// operand the source does not hold there (a default, a `rest` tail, an implicit argument) stays after the one before it.
+bool sourceOperands(
+    ref Ctx c,
+    through ref LCtx l,
+    for List<BExpr> ops,
+    as List<bool> lvalues,
+    at TextSpan span,
+    from i64 first,
+    to ref List<BExpr> values
+) uses alloc {
+    var keys = List<i64>()
+    var last: i64 = -1
+    var sorted = true
+    for k in 0..ops.length {
+        let s = t2Span(c, through: l, for: ops[k])
+        if k >= first && s.start > span.start && s.start + s.length <= span.start + span.length {
+            sorted = sorted && s.start >= last
+            last = s.start
+        }
+        keys.append(last)
+    }
+    return operands(ref c, through: ref l, for: ops, as: lvalues, to: ref values) if sorted
+    // A stable insertion sort of the operand indices by source position; the receiver (`first == 1`) keeps key -1.
+    var order = List<i64>()
+    for k in 0..ops.length {
+        order.append(k)
+        var at = order.length - 1
+        while at > 0 && keys[order[at - 1]] > keys[k] {
+            order[at] = order[at - 1]
+            order[at - 1] = k
+            at -= 1
+        }
+    }
+    var ordered = List<BExpr>()
+    var orderedLvalues = List<bool>()
+    for k in order {
+        ordered.append(ops[k])
+        orderedLvalues.append(k < lvalues.length && lvalues[k])
+    }
+    var parts = List<BExpr>()
+    return false unless operands(ref c, through: ref l, for: ordered, as: orderedLvalues, to: ref parts)
+    values = List<BExpr>()
+    for _ in ops {
+        values.append(-1)
+    }
+    for k in 0..order.length {
+        values[order[k]] = parts[k]
+    }
+    return true
+}
+
+/// The lowered place `e` with the operands that compute it (an index, a map key, a receiver that is no place) stored in
+/// temporaries first, so their effects happen before a later operand reads what they change; the place stays addressable.
+/// With `slots`, a map slot, which may insert and rehash, is computed first too, its address in a pointer temporary.
+/// With `reads`, an index or key that is no constant is stored as well, read before a later operand changes it (L072).
+BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
+    if ltree.isLowered(e) {
+        return e unless ltree.lKindOf(e) == .optionalValue
+        let i = ltree.lIndexOf(e)
+        let span = l.tree.optionalValues[i].span
+        let type = l.tree.optionalValues[i].type
+        let optional = hoistLvalue(
+            ref c,
+            through: ref l,
+            for: l.tree.optionalValues[i].optional,
+            reads: reads,
+            slots: slots,
+        )
+        return ltree.addLOptionalValue(
+            ref l.tree,
+            from: T4LOptionalValue { span: span, optional: optional, type: type },
+        )
+    }
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .field:
+            let receiver = hoistLvalue(ref c, through: ref l, for: c.bFields[i].receiver, reads: reads, slots: slots)
+            return semantics.addField(
+                ref c,
+                from: BField {
+                    span: c.bFields[i].span,
+                    receiver: receiver,
+                    field: c.bFields[i].field,
+                    type: c.bFields[i].type,
+                },
+            )
+        case .tupleElement:
+            let receiver = hoistLvalue(
+                ref c,
+                through: ref l,
+                for: c.bTupleElements[i].receiver,
+                reads: reads,
+                slots: slots,
+            )
+            return semantics.addTupleElement(
+                ref c,
+                from: BTupleElement {
+                    span: c.bTupleElements[i].span,
+                    receiver: receiver,
+                    index: c.bTupleElements[i].index,
+                    type: c.bTupleElements[i].type,
+                },
+            )
+        case .index:
+            let target = hoistOperand(ref c, through: ref l, for: c.bIndexes[i].target, reads: reads, slots: slots)
+            let index = hoistKey(ref c, through: ref l, for: c.bIndexes[i].index, reads: reads, slots: slots)
+            return semantics.addIndex(
+                ref c,
+                from: BIndex {
+                    span: c.bIndexes[i].span,
+                    target: target,
+                    index: index,
+                    fromEnd: c.bIndexes[i].fromEnd,
+                    type: c.bIndexes[i].type,
+                },
+            )
+        case .builtinCall:
+            return e unless c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+            let receiver = hoistOperand(
+                ref c,
+                through: ref l,
+                for: c.bBuiltinCalls[i].receiver,
+                reads: reads,
+                slots: slots,
+            )
+            var arguments = List<BExpr>()
+            for a in t5Arguments(c, for: e) {
+                arguments.append(hoistKey(ref c, through: ref l, for: a, reads: reads, slots: slots))
+            }
+            let slot = t5Builtin(ref c, from: e, as: c.bBuiltinCalls[i].member, to: receiver, by: move arguments)
+            return slot unless slots
+            let t = newTemp(ref c, through: ref l, for: t2Type(in c, through: in l, for: slot))
+            c.locals[t].modifier = .refKeyword
+            let span = t2Span(in c, through: in l, for: slot)
+            emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: t), as: slot)
+            return localExpr(ref c, at: span, for: t)
+        default:
+            return e
+    }
+}
+
+/// An operand of a place for `hoistLvalue`: a place hoisted in turn, a trivial value as is, else stored in a temporary.
+BExpr hoistOperand(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
+    if isLvalue(in c, through: in l, for: e) {
+        return hoistLvalue(ref c, through: ref l, for: e, reads: reads, slots: slots)
+    }
+    return e if isTrivial(in c, through: in l, for: e)
+    return spill(ref c, through: ref l, for: e)
+}
+
+/// An index or key for `hoistLvalue`: with `reads`, stored in a temporary unless a constant, else as `hoistOperand`.
+BExpr hoistKey(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
+    return hoistOperand(ref c, through: ref l, for: e, reads: false, slots: slots) unless reads
+    return e if semantics.exprConstant(in c, for: e) is not null
+    return spill(ref c, through: ref l, for: e)
 }
 
 /// The `test` lambdas `Any` is called with (Lowerer.cs:262-263, 291), since a lambda cannot read `c` (Q763).
@@ -639,6 +841,8 @@ union T2AnyTest {
     writesLocal(LocalId local)
     /// A call, assignment or `become` mutating `this` (or a field of it).
     writesThis
+    /// A read of `this` (`readsLocalWrittenBy` for `this`, `Operands`).
+    readsThis
 }
 
 bool t2Passes(in Ctx c, through in LCtx l, for semantics.BNode x, by T2AnyTest probe) uses alloc {
@@ -657,51 +861,63 @@ bool t2Passes(in Ctx c, through in LCtx l, for semantics.BNode x, by T2AnyTest p
             return semantics.boundKind(x) == .local
                 && anyNode(in c, through: in l, for: writer, by: .writesLocal(c.bLocals[i].local))
         case .writesLocal(let local):
-            switch semantics.boundKind(x) {
-                case .call:
-                    let fn = c.bCalls[i].function
-                    let receiver = c.bCalls[i].receiver
-                    return true if receiver != -1
-                        && c.functions[fn].isMutating
-                        && rootLocal(c, through: l, for: receiver) == local
-                    for k in 0..c.bCalls[i].arguments.length {
-                        break if k >= c.functions[fn].parameters.length
-                        let param = c.functions[fn].parameters[k]
-                        if c.locals[param].modifier is .refKeyword or .outKeyword
-                                && rootLocal(c, through: l, for: c.bCalls[i].arguments[k]) == local {
-                            return true
-                        }
-                    }
-                    return false
-                case .assign:
-                    return rootLocal(c, through: l, for: c.bAssigns[i].target) == local
-                default:
-                    return false
-            }
+            return writesRoot(c, through: l, for: x, by: local)
         case .writesThis:
-            switch semantics.boundKind(x) {
-                case .call:
-                    let fn = c.bCalls[i].function
-                    let receiver = c.bCalls[i].receiver
-                    return true if receiver != -1
-                        && c.functions[fn].isMutating
-                        && isThisRoot(c, through: l, for: receiver)
-                    for k in 0..c.bCalls[i].arguments.length {
-                        break if k >= c.functions[fn].parameters.length
-                        let param = c.functions[fn].parameters[k]
-                        if c.locals[param].modifier is .refKeyword or .outKeyword
-                                && isThisRoot(c, through: l, for: c.bCalls[i].arguments[k]) {
-                            return true
-                        }
-                    }
-                    return false
-                case .assign:
-                    return isThisRoot(c, through: l, for: c.bAssigns[i].target)
-                case .becomeStmt:
-                    return true
-                default:
-                    return false
+            return semantics.boundKind(x) == .becomeStmt || writesRoot(c, through: l, for: x, by: -1)
+        case .readsThis:
+            return semantics.boundKind(x) == .thisRef
+    }
+}
+
+/// Whether the call, builtin call or assignment `x` changes `local` (-1: `this`): through its `ref this` receiver, a
+/// `ref`/`out` argument, a writable `dyn ref` made of a place, a builtin that changes its receiver, or its target (L072).
+bool writesRoot(in Ctx c, through in LCtx l, for semantics.BNode x, by LocalId local) {
+    let i = i64(x & 0xFFFFFFFF)
+    switch semantics.boundKind(x) {
+        case .call:
+            let fn = c.bCalls[i].function
+            let receiver = c.bCalls[i].receiver
+            return true if receiver != -1
+                && c.functions[fn].isMutating
+                && isWrittenRoot(c, through: l, for: receiver, by: local)
+            for k in 0..c.bCalls[i].arguments.length {
+                break if k >= c.functions[fn].parameters.length
+                let param = c.functions[fn].parameters[k]
+                let type = c.locals[param].type
+                let byRef = c.locals[param].modifier is .refKeyword or .outKeyword
+                    || semantics.kindOf(type) == .dynRef && !c.dynRefTypes[type & 0xFFFFFFFF].readOnly
+                return true if byRef && isWrittenRoot(c, through: l, for: c.bCalls[i].arguments[k], by: local)
             }
+            return false
+        case .builtinCall:
+            let member = c.bBuiltinCalls[i].member
+            return (t5Mutating(member) && !(member is .arrayAsSpan or .listMutableSpan or .arrayMutableSpan)
+                    || member is .listTake or .mapTake or .strBufTake or .optionalTake)
+                && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
+        case .assign:
+            return isWrittenRoot(c, through: l, for: c.bAssigns[i].target, by: local)
+        default:
+            return false
+    }
+}
+
+/// Whether writing the place `e` changes `local` (-1: `this`): `rootPlace`, and on through an element `xs[i]`, a map
+/// slot, an `Owned` value and a `dyn ref` made of a place, whose change is one of the list, map, owner or place.
+bool isWrittenRoot(Ctx c, through LCtx l, for BExpr e, by LocalId local) {
+    let r = rootPlace(c, through: l, for: e)
+    return false if ltree.isLowered(r)
+    let i = i64(r & 0xFFFFFFFF)
+    switch semantics.boundKind(r) {
+        case .local: return local != -1 && c.bLocals[i].local == local
+        case .thisRef: return local == -1
+        case .index: return isWrittenRoot(c, through: l, for: c.bIndexes[i].target, by: local)
+        case .builtinCall:
+            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet
+                && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
+        case .conversion:
+            return c.bConversions[i].kind == .toDynRef
+                && isWrittenRoot(c, through: l, for: c.bConversions[i].operand, by: local)
+        default: return false
     }
 }
 
@@ -811,9 +1027,14 @@ void emitCleanups(ref Ctx c, through ref LCtx l, at i64 depth, for LocalId error
 void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup cleanup, by LocalId error) uses alloc {
     switch cleanup {
         case .deferCleanup(let body):
-            lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            // Spec 027 R7: a `defer` body is an implicit shield (`t76LowerShielded`).
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
+        case .cancelCleanup(let body):
+            return if !l.canceling
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .errdeferCleanup(let binding, let body):
-            return if error == -1
+            // Spec 027 R6: a cancel unwind runs a bare `defer failing`, never `defer failing (e)`.
+            return if error == -1 && !(l.canceling && binding == -1)
             if binding != -1 {
                 note(ref c, through: ref l, for: binding)
                 let span = t2Span(in c, through: in l, for: body)
@@ -827,7 +1048,7 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
                     ),
                 )
             }
-            lowerOutside(ref c, through: ref l, at: scopeIndex, for: body)
+            t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .restoreContext(let span, let slot):
             emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: -1, slot: slot }))
         case .freeArena(let span, let arena):
@@ -835,7 +1056,102 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLFreeArena(ref l.tree, from: LFreeArena { span: span, arena: value }))
         case .popPanicHandler(let span, let slot):
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
+        case .dropHandle(let span, let local):
+            t81Drop(ref c, through: ref l, at: span, for: local)
+        case .exitIo(let span, let slot):
+            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot }))
+        case .exitScope(let span, let slot):
+            t169EarlyScopeExit(ref c, through: ref l, at: scopeIndex, by: span, for: slot, as: error)
+        case .exitShield(let span, let slot):
+            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .shieldExit, slot: slot }))
     }
+}
+
+/// Spec 027 decision 7B: a `return`, `break` or `continue` that leaves a `scope` fails with the first child failure,
+/// as its normal exit does: the remaining outer cleanups run and the function returns that error (the value is
+/// dropped). A failure exit, a cancel unwind and a function that cannot fail keep the plain early exit.
+void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by TextSpan span, for i64 slot, as LocalId error) uses alloc {
+    var status: LocalId = -1
+    if error == -1 && !l.canceling && c.functions[l.fn].hasFails {
+        for entry in l.fiberScopes {
+            if entry.slot == slot {
+                status = entry.status
+            }
+        }
+    }
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, status: status, early: true }),
+    )
+    return if status == -1
+    let skip = newLabel(ref l, for: "scope_early_ok")
+    var heldScopes = List<LFiberScope>()
+    var heldCleanups = List<LScope>()
+    while l.scopes.length > scopeIndex {
+        heldCleanups.append(l.scopes.removeLast())
+    }
+    var index = 0
+    while index < l.fiberScopes.length {
+        if l.fiberScopes[index].slot == slot {
+            while l.fiberScopes.length > index {
+                heldScopes.append(l.fiberScopes.removeLast())
+            }
+        } else {
+            index += 1
+        }
+    }
+    // The normal exit's order: a cancel of an enclosing scope first, then the failure check. A cancel discards
+    // the moved-out return value as a failure does, so a returned handle is dropped on that route too.
+    if l.returnTemp != -1 {
+        let kept = newLabel(ref l, for: "scope_early_keep")
+        t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status), to: kept)
+        t81Drop(ref c, through: ref l, at: span, for: l.returnTemp)
+        t3Label(ref l, at: span, for: kept)
+    }
+    t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status))
+    while heldScopes.length > 0 {
+        l.fiberScopes.append(heldScopes.removeLast())
+    }
+    while heldCleanups.length > 0 {
+        l.scopes.append(heldCleanups.removeLast())
+    }
+    t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .failed, for: status), to: skip)
+    let sets = t4Copy(in c.functions[l.fn].errorSets)
+    let errorType = semantics.errorUnionOf(ref c, for: in sets, as: in List<VariantId>())
+    let failure = newTemp(ref c, through: ref l, for: errorType)
+    let value = ltree.addLFiber(
+        ref l.tree,
+        from: T55LFiber { span: span, op: .scopeError, slot: slot, status: status, type: errorType },
+    )
+    emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: failure), as: value)
+    if l.returnTemp != -1 {
+        t81Drop(ref c, through: ref l, at: span, for: l.returnTemp)
+    }
+    var saved = List<LScope>()
+    while l.scopes.length > scopeIndex {
+        saved.append(l.scopes.removeLast())
+    }
+    emitCleanups(ref c, through: ref l, at: 0, for: failure)
+    while saved.length > 0 {
+        l.scopes.append(saved.removeLast())
+    }
+    emit(
+        ref l,
+        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: failure) }),
+    )
+    t3Label(ref l, at: span, for: skip)
+}
+
+/// A `defer` body of any form, as a cleanup: an implicit shield (R7, `t76LowerShielded`), whose cancel points end
+/// only the body, and a cancel unwind in progress does not reach the cleanups of its own inner blocks, which leave
+/// normally.
+void t65LowerCleanupBody(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStmt body) uses alloc {
+    let canceling = l.canceling
+    l.canceling = false
+    l.unwinding += 1
+    t76LowerShielded(ref c, through: ref l, at: scopeIndex, for: body)
+    l.unwinding -= 1
+    l.canceling = canceling
 }
 
 /// Lowerer.cs:338 `LowerOutside`: lowers a cleanup body as if its own scope and everything inside it had already ended.

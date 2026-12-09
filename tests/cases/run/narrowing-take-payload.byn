@@ -1,0 +1,29 @@
+// `take()` on a narrowed optional returns the payload and leaves the optional null (spec §7.2).
+struct Iftar {
+    List<string>? dishes
+}
+
+void main() {
+    var xs: List<string>? = ["dates", "water"]
+    if xs is not null {
+        let ys: List<string> = xs.take()
+        print($"{ys.length}")
+    }
+    print($"{(xs ?? []).length}")
+    print($"{xs is null}")
+    var iftar = Iftar { dishes: ["soup"] }
+    if iftar.dishes is not null {
+        let dishes = iftar.dishes.take()
+        print($"{dishes.length}")
+    }
+    print($"{iftar.dishes is null}")
+    var guests: List<string>? = ["Aisha", "Bilal"]
+    var rounds = 0
+    while true {
+        break if guests is null
+        let taken = guests.take()
+        print($"{taken.length}")
+        rounds += 1
+    }
+    print($"{rounds}")
+}

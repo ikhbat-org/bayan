@@ -573,6 +573,12 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.attributes {
                 walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
             }
+        case .yieldStmt(let n):
+            enter(n.value.span, for: "yieldStmt", through: parent, until: length, to: ref sb)
+            walkExpr(in n.value.value, through: n.value.span, until: length, to: ref sb)
+            for a in n.value.attributes {
+                walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
+            }
         case .breakStmt(let n):
             enter(n.value.span, for: "breakStmt", through: parent, until: length, to: ref sb)
             if (n.value.label is { } l) {
@@ -600,6 +606,9 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             }
         case .ifStmt(let n):
             enter(n.value.span, for: "ifStmt", through: parent, until: length, to: ref sb)
+            if n.value.variable.length > 0 {
+                childSpan(n.value.variable, for: "ifStmt variable", through: n.value.span, to: ref sb)
+            }
             walkExpr(in n.value.condition, through: n.value.span, until: length, to: ref sb)
             walkStmt(in n.value.then, through: n.value.span, until: length, to: ref sb)
             walkStmt(in n.value.elseKeyword, through: n.value.span, until: length, to: ref sb)
