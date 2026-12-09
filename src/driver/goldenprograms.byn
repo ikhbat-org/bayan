@@ -2941,8 +2941,9 @@ test "a parse case runs bayan-parse on its input (SelfhostParserTests.cs:501-512
 /// `sleep` seconds and puts the shell program `body` there, with a site map naming its `--schemata-files` value, and that value after its
 /// last `/src/`, when it has one; any other command is `$BAYAN_EXE`'s, with `BAYAN_EXE` naming the fake so a case child builds through it
 /// too, after sourcing `root`/env when there is one (a test block cannot set a variable, so the recording ones set BAYAN_SNAPSHOT there).
+/// `hook`, when set, is shell run once the program is in place, with `$out` the program and `$target` the build's last argument (020 T2).
 /// Its path.
-string goldenPrebuildFake(string root, as string body, for string sleep) uses alloc, env, fs, process {
+string goldenPrebuildFake(string root, as string body, for string sleep, string hook = "") uses alloc, env, fs, process {
     if Target.os == "windows" {
         todo("the fake driver and program are `sh` scripts")
     }
@@ -2952,7 +2953,7 @@ string goldenPrebuildFake(string root, as string body, for string sleep) uses al
     return goldenCliFake(
         root,
         for: "bayan",
-        as: $"if [ \"$1\" = build ]; then\n  echo \"$*\" >> '{root}/args'\n  while [ $# -gt 0 ]; do [ \"$1\" = -o ] && out=$2; [ \"$1\" = --schemata-files ] && keep=$2; shift; done\n  echo \"$out\" >> '{root}/builds'\n  sleep {sleep}\n  cp '{root}/prog' \"$out\"\n  chmod +x \"$out\"\n  [ -n \"$keep\" ] && printf '{{\"version\": 1, \"sites\": [{{\"file\": \"%s\"}}, {{\"file\": \"%s\"}}]}}\\n' \"$keep\" \"${{keep##*/src/}}\" > \"$out.sites.json\"\n  exit 0\nfi\n[ -f '{root}/env' ] && . '{root}/env'\nBAYAN_EXE='{root}/bayan' exec '{real}' \"$@\"",
+        as: $"if [ \"$1\" = build ]; then\n  echo \"$*\" >> '{root}/args'\n  while [ $# -gt 0 ]; do [ \"$1\" = -o ] && out=$2; [ \"$1\" = --schemata-files ] && keep=$2; target=$1; shift; done\n  echo \"$out\" >> '{root}/builds'\n  sleep {sleep}\n  cp '{root}/prog' \"$out\"\n  chmod +x \"$out\"\n{hook}\n  [ -n \"$keep\" ] && printf '{{\"version\": 1, \"sites\": [{{\"file\": \"%s\"}}, {{\"file\": \"%s\"}}]}}\\n' \"$keep\" \"${{keep##*/src/}}\" > \"$out.sites.json\"\n  exit 0\nfi\n[ -f '{root}/env' ] && . '{root}/env'\nBAYAN_EXE='{root}/bayan' exec '{real}' \"$@\"",
     )
 }
 
@@ -3193,6 +3194,120 @@ test "with --jobs 2 and two classes sharing one cold program, one prebuild proce
     assert(exit == exitOk && results.length == 3)
     for r in results {
         assert(r.status == "passed")
+    }
+}
+
+/// A `lex` case `name` of `root`/cases/lex/SelfhostLexerCaseTests: its input `input` is the program, built as its own (020 T2), and its
+/// `expected.stdout` is `stdout`.
+void goldenPrebuildOwnCase(string root, for string name, as string input, to string stdout) uses alloc, fs {
+    let dir = $"cases/lex/SelfhostLexerCaseTests/{name}"
+    goldenWrite(root, for: $"{dir}/input.byn", as: input)
+    goldenWrite(root, for: $"{dir}/expected.stdout", as: stdout)
+}
+
+/// Each program the fake of `root` built, as `<entry name>\t<program text>` lines sorted by entry, and the count of builds it ran.
+string goldenPrebuildBytes(string root, to ref i64 builds) uses alloc, fs {
+    var lines = List<string>()
+    let entries = goldenPrebuildBuilds(root)
+    builds = entries.length
+    for entry in entries {
+        let text = Io.readText(Path.combine(entry, "prog")) catch "-"
+        lines.append($"{Path.fileName(entry)}\t{text.replaced("\n", by: "\\n")}")
+    }
+    lines.sort()
+    var text = StrBuf()
+    for line in lines {
+        text.append($"{line}\n")
+    }
+    return text.finish()
+}
+
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
+test "with --jobs 3 a program that fails to build mid-batch is built once and fails only its case, once, every other program built and passing" {
+    if Target.os == "windows" {
+        todo("the fake driver is a `sh` script")
+    }
+    let root = goldenPrebuildRoot("fail")
+    let stdout = "ran\n"
+    // the third of five programs fails: the fake removes its output and exits 1 naming it
+    let exe = goldenPrebuildFake(
+        root,
+        as: "echo ran",
+        for: "0",
+        hook: "  if grep -q boom \"$target\"; then rm -f \"$out\"; echo \"cannot compile $target\" >&2; exit 1; fi",
+    )
+    for n in ["1", "2", "3", "4", "5"] {
+        goldenPrebuildOwnCase(root, for: $"Own-{n}", as: n == "3" ? "boom\n" : $"a{n}\n", to: stdout)
+    }
+    var results = List<GoldenResult>()
+    let none = List<string>()
+    let exit = goldenTest(
+        Path.combine(root, "cases"),
+        by: none,
+        for: 30000,
+        to: ref results,
+        jobs: 3,
+        quiet: true,
+        driverPath: exe,
+    )
+    let entries = goldenPrebuildBuilds(root)
+    var failedText = ""
+    for entry in entries {
+        failedText = Io.readText(Path.combine(entry, "failed")) catch failedText
+    }
+    goldenPrebuildClean(root)
+    assert(entries.length == 5)
+    assert(failedText.startsWith("the lexer program did not build (exit 1)\ncannot compile "))
+    assert(exit == exitTestFailure && results.length == 5)
+    // the build error appears once in the whole report: in the third case's detail, and there once
+    var reported: i64 = 0
+    for i in 0..results.length {
+        assert(results[i].status == (i == 2 ? "failed" : "passed"))
+        for _ in results[i].detail.parts(by: "cannot compile ") {
+            reported += 1
+        }
+        reported -= 1
+    }
+    assert(results[2].detail.contains(failedText))
+    assert(reported == 1)
+}
+
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
+test "the prebuild under --jobs 4 builds the same programs as under --jobs 1, byte for byte, each once, under the same keys (020 T2)" {
+    if Target.os == "windows" {
+        todo("the fake driver is a `sh` script")
+    }
+    let root = goldenPrebuildRoot("bytes")
+    let stdout = "ran\n"
+    // each program's bytes carry its build target's text, so a program kept under another's key differs
+    let exe = goldenPrebuildFake(root, as: "echo ran", for: "0", hook: "  sed 's/^/# /' \"$target\" >> \"$out\"")
+    for n in ["1", "2", "3", "4", "5", "6", "7"] {
+        goldenPrebuildOwnCase(root, for: $"Own-{n}", as: $"a{n}\n", to: stdout)
+    }
+    // one case of the shared `lexer` program too: the first phase builds it, the second finds it
+    goldenPrebuildCase(root, for: "LexGolden-1", as: stdout)
+    let cases = Path.combine(root, "cases")
+    let none = List<string>()
+    var serial = List<GoldenResult>()
+    let serialExit = goldenTest(cases, by: none, for: 30000, to: ref serial, jobs: 1, quiet: true, driverPath: exe)
+    var serialBuilds: i64 = 0
+    let serialBytes = goldenPrebuildBytes(root, to: ref serialBuilds)
+    for entry in goldenPrebuildBuilds(root) {
+        deleteWorkDir(entry)
+    }
+    Io.remove(Path.combine(root, "builds")) catch {}
+    var parallel = List<GoldenResult>()
+    let parallelExit = goldenTest(cases, by: none, for: 30000, to: ref parallel, jobs: 4, quiet: true, driverPath: exe)
+    var parallelBuilds: i64 = 0
+    let parallelBytes = goldenPrebuildBytes(root, to: ref parallelBuilds)
+    goldenPrebuildClean(root)
+    assert(serialBuilds == 8 && parallelBuilds == 8)
+    assert(serialBytes.contains("# a1\\n") && serialBytes.contains("# a7\\n"))
+    assert(parallelBytes == serialBytes)
+    assert(serial.length == 8 && parallel.length == 8)
+    assert(serialExit == exitOk && parallelExit == exitOk)
+    for i in 0..serial.length {
+        assert(serial[i].status == "passed" && parallel[i].status == "passed" && serial[i].name == parallel[i].name)
     }
 }
 
