@@ -298,8 +298,9 @@ struct byn_alloc {
 
 /* The default allocator for `main` (malloc/realloc; never freed in v0.1). */
 extern byn_alloc byn_general;
-/* `context.allocator`; set by `context (allocator: …)`. */
-extern byn_alloc* byn_context;
+/* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
+ * fiber switch saves and restores it per fiber. */
+extern _Thread_local byn_alloc* byn_context;
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
