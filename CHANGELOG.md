@@ -4,6 +4,9 @@
 
 ### Added
 - Concurrency, spec 027 phase 1: `scope { … }` and `scope(timeout:)` with `spawn`, fibers on one worker (`Fiber.yieldNow()`, `Fiber.sleep(for:)`, `Fiber.checkCanceled()`, `Fiber.isCanceled`), cancellation with `shield` and `defer canceling`, channels, the `suspend` effect, streamed child processes (`Io.start`, split stdout/stderr readers, a combined chunk read) and suspending stdin reads, with `Untrusted` results. Every entry point runs on the event loop with one worker; a script can choose `#:io evented` or `#:io blocking`. New diagnostics BYN1080–1084, BYN2015, BYN2024, BYN3217, BYN3219–3221, BYN6002, BYN6007, BYN6009–6013 and BYN6015, each with an explain page.
+- Windows streamed child processes (spec 027 T123): child pipes run on the completion port, so a read, a write and a wait suspend only the fiber that made them.
+- Language server under concurrency (spec 027): a ping is answered while a fiber waits on a child process, three fibers stream at once, and cancelling a scope kills its child. Covered by tests and an `ide-ping` benchmark on Linux, macOS and Windows.
+- A write to a child's stdin after the child closed it fails `closed` and the process gets no SIGPIPE; a child that writes to a closed pipe still dies of SIGPIPE although the parent ignores it. On a fatal signal in the parent, the child process groups are killed.
 - Generators (spec 030, revision 0029): a function declared `Seq<T>` whose body holds `yield e` returns a value a `for` loop steps; the compiler turns it into a state-machine struct, with no allocation and no stack switch. v1 generators are free or `static` non-generic functions with by-value parameters, no `defer`, `using` or `fails`, and no borrow held across a `yield`. New diagnostics BYN1090 and BYN2838–2850, each with an explain page.
 - `if let name = expr { … } else { … }` (spec §7.2): binds a `T?` result for the hit branch, with `else if` and `else`. `if let` on a value that is not `T?` is BYN2246, a second condition or binding is BYN1086, and `unless let` is BYN1087.
 - `bayan test --jobs N` runs test blocks on a pool of worker processes, with a progress line naming every running block and a report in source order (spec 029). `@serial because "…"` on a test block runs it alone after the parallel ones (BYN2837 elsewhere). `Test.tempDir()` gives each block its own directory, and the std tests use it.
@@ -24,7 +27,7 @@
 - Fibers have no Fil-C backend: under Fil-C a case that creates a fiber panics with "fibers are not supported on this target", and `scripts/hardening/filc.sh` lists such cases as unchecked and fails on them. The backend, one OS thread per fiber, is planned for 0.5.1.
 - `bayan test --jobs` does not forward an interrupt to the workers (spec 029 T5, T6, T9) and stays serial on Windows and with `--mutate`. The diff on a failed `==` (spec 029 T15–T18) is not built.
 - Generators are v1: no `Seq<string>` or other borrowing item, no generic or method generators, no fallible generators, no `defer` or `using` in the body, and `Seq<T>` cannot be a parameter or field type (spec 030, out of scope).
-- Marked `partial` in `docs/STATUS.md`: `except` (sequence form), `provide` (only `alloc`), `extensible` (user-declared marker), `law`, `context` (block form).
+- Marked `partial` in `docs/STATUS.md`: `except` (sequence form), `provide` (only `alloc`), `extensible` (user-declared marker), `law`, `context` (block form), build modes (`small` is deferred), `tryX` (a hand-written one is checked, none is derived), and the effects `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process` and `console` (only `alloc` has a handler).
 
 ## [0.4.4] - 2026-12-05
 
