@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — ccc brief: stored callbacks and closures, design options (`docs/handoffs/2026-12-10-0000-ccc-callback-options.md`).**
+  - New: `docs/design/2026-12-10-stored-callbacks-options.md`. Options A (spec as written: A1 storable non-capturing function values, A2 owned `dyn (A -> B)` closures), B (`Owned<dyn I>` handler structs), C (messages as data, compiles today). Recommendation: C now, A1 next, A2 or B on evidence. Six owner questions, nine spec gaps.
+  - Evidence: 25 probes built with stage 0 from `bootstrap/bayan.c` and run in `tmp/cb/q/` (not committed). Findings beyond the spec: `List<dyn ref I>` is accepted as a struct field while a `dyn ref I` field is BYN3001; `p = isSmall` on an existing function-typed `var` is BYN2019; `ref` parameters in function types do not parse.
+  - No compiler code, spec or questions file changed. The editor evaluation the brief names (`docs/design/2026-12-08-editor-in-bayan-evaluation.md`) is not in the repository.
+
 - **2026-12-06 — Q1322 (c): host builds default to `-mcpu=baseline`, opt-in `--cpu native` (`worker-q1322-cpu`).**
   - Why: CI run 47534062117 built the compiler once and 9 of 24 shards on other runners died with `Illegal instruction`; `zig cc` told nothing tunes for the build machine.
   - src/driver: cc.byn `ccFlags` takes the compiler and `cpu` (default `baseline`) and gives `zig cc` `-mcpu=<cpu>` on a host build (`ccIsZig`, which `ccRefusal` now uses too); a cross build keeps `-target` only, other compilers get no flag. `--cpu baseline|native` is parsed next to `--mode` in build.byn `t5ParseBuildOptions` (build, run, check, types, features), test.byn `t11ParseBuildOptions` (test, mutate) and dist.byn; a bad value is `unknown cpu` (exit 2), `native` with a `--target` other than the host is refused (exit 2), and a directory of golden cases refuses `--cpu native`. `cpu` is a field of cache.byn `t9Key` and `t9KeyHead`, so baseline and native builds never share a program or a remembered build. Help text of build, run, test and dist, and dist's usage line.
