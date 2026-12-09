@@ -2,7 +2,7 @@
 
 Every task for the body of work underway. This file stays put: the `status/` trio is a three-deep window over
 it, and only the ticks change. `todo.md` is the unscheduled backlog; spec task lists (`docs/specs/<NNN>-*/<NNN>-tasks.md`)
-hold the detail and are pointed at, not copied. Previous list: `archive/2026-12-10-tasklist-0.3.0-to-0.5.0.md`.
+hold the detail and are pointed at, not copied. Previous list: `archive/2026-12-10-tasklist-before-release-051.md`.
 
 ## Current work: 0.5.1 and the 0.5.x queue (from 2026-12-10)
 
