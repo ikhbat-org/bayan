@@ -64,7 +64,33 @@ the C-handle case stays `.pending` until spec 023 #17, as the task line says.
 
 ## Status
 
-Status line (edit in place, newest state only): not started.
+Status line (edit in place, newest state only): task 1 and 2 landed (T218 waits on T279's test blocks to tick); task 3 next.
+
+Build: `bash scripts/bootstrap-build.sh` (stage 1), then each change built with the previous binary
+(`<bayan> build --mode safe --package src -o tmp/bayanN src/driver`, about 65 s).
+
+- T218 (source in the T218/T219 commit): `WorkerCount` (`enum WorkerCount { perCore }`, made last in `t9Concurrency`,
+  named in types and expressions like `ChildStream`); `Io.Evented(workers:, compute:, blocking:)`, three `i64`
+  parameters bound by `t218BindWorkerSize` (`calls.byn`): `.perCore` against `WorkerCount`, anything else alone, kept
+  if a `WorkerCount`, else converted to `i64` (another type is BYN2202 against `i64`). A size not given binds as a
+  `BDefault` (as `Io.run`'s options), for T266's lowering to read as "manifest, else `.perCore`/64". The phase 1
+  emitter (`bynh_io_evented`) is untouched: it still traps on a workers value other than 1 at run time (T266).
+- T219/T294/T277: `t102EventedWorkers` reports BYN6011 for each constant size below 1; BYN6013 no longer reported
+  (descriptor kept). New `diag/io-evented-workers-zero` (each of the three names, `.perCore`, `WorkerCount.perCore`,
+  run-time values and no arguments accepted). `diag/io-evented-workers` re-recorded (only `workers: 0`, now BYN6011);
+  `diag/provide-io-checked`'s `main` changed from `workers: 2` to `workers: 0` so the case still proves the check
+  visits `provide io:` (BYN6011). BYN6013's page says retired and names BYN6011; BYN6011's page names the sizes;
+  `src/driver/diagdocs.byn` regenerated (`gen-driver-files.sh diagdocs`). Break: `< 1.0` → `< 0.0` in
+  `t102EventedWorkers`; `diag/io-evented-workers-zero` failed. Runs: `diag/io-evented` 2/2, `diag/provide-io` 1/1,
+  `diag/provide-unknown-handler` 1/1, the nine `run/` cases that use `Io.Evented` all pass,
+  `cli/SelfhostDefaultT1Tests/` 372/372.
+- T220/T269: `Manifest.workersIo`, `workersCompute`, `workersBlocking` (`i64?`, null is `.perCore`; defaults null,
+  null, 64), `t10BindWorkers`; `workers:` in a `kind: .lib` manifest is BYN3102 at the value. Seven test blocks
+  "manifest t220: …" (17/17 with the t29 blocks). Cases `manifest/workers-bad-value`, `manifest/workers-in-lib`;
+  `manifest/unknown-field` re-recorded (its help lists `workers`). Break: `>= 1` → `>= 0` in `t10WorkerSize`;
+  `manifest/workers-bad-value` failed. Runs: `manifest/` 23/23.
+
+Not run: the full suite, Windows, mutation runs.
 
 For each task: the commits (source, tests), what the new cases check, the break you made and the case that failed, and
 the runs (selectors, counts). Say what was not run.
