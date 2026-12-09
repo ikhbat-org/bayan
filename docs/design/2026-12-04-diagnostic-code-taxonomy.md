@@ -543,7 +543,7 @@ Notes on the mapping:
 - The grep found no suppression logic for `@allow(BYN####)` in `src/`: `src/parser/decls.byn:407` checks only that `because` is present. So an old code in `@allow` changes no behavior today. That is inferred from grep, not from running the compiler.
 - Spec §3 (line 725) documents `@allow(BYN5102)`. Once suppression is built, old numbers in user source would matter.
 - The 118 collisions mean an old number cannot always be resolved without knowing its era: `bayan explain BYN1001` would be ambiguous.
-- **Recommendation:** for `@allow` and `bayan explain`, no number-level alias. Instead publish the old→new table (this mapping) as a page, and keep old docs URLs as redirects (paths are distinct, so redirects have no collision problem). Alternatively, a lookup that applies only under the old edition. Either way, the project is pre-1.0 (0.4.4-dev) and 0017 step 5 freezes codes at 1.0.
+- **Recommendation:** for `@allow` and `bayan explain`, no number-level alias. Instead publish the old→new table (this mapping) as a page, and keep old docs URLs as redirects (paths are distinct, so redirects have no collision problem). Alternatively, a lookup that applies only under the old edition. Either way, the project is pre-1.0 (0.4) and 0017 step 5 freezes codes at 1.0.
 
 ## 5. Q1319 under the proposal
 

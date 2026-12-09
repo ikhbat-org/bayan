@@ -99,4 +99,4 @@ unsafe because "the C API wants a raw pointer" {
     let mealA = try aisha.join()
     let mealB = try bilal.join()
 }</code></pre>
-<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Not implemented yet.</p>
+<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Built in 0.5.0: children are fibers on one thread.</p>

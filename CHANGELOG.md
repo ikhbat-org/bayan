@@ -2,17 +2,62 @@
 
 ## [Unreleased]
 
-### Added
-- Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off. The nightly job that checks the declared inputs under `strace` (`.github/workflows/result-cache-nightly.yml`) is written but has not run yet (spec 020 T15, deferred). `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
+## [0.5.0] - 2026-12-09
 
-- Concurrency, spec 027 phase 1: `scope { … }` and `scope(timeout:)` with `spawn`, fibers on one worker (`Fiber.yieldNow()`, `Fiber.sleep(for:)`, `Fiber.checkCanceled()`, `Fiber.isCanceled`), cancellation with `shield` and `defer canceling`, channels, the `suspend` effect, streamed child processes (`Io.start`, split stdout/stderr readers, a combined chunk read) and suspending stdin reads, with `Untrusted` results. Every entry point runs on the event loop with one worker; a script can choose `#:io evented` or `#:io blocking`. New diagnostics BYN1080–1084, BYN2015, BYN2024, BYN3217, BYN3219–3221, BYN6002, BYN6007, BYN6009–6013 and BYN6015, each with an explain page.
+### Added
+- Concurrency, spec 027 phase 1: `scope { … }` and `scope(timeout:)` with `spawn`, fibers on one worker (`Fiber.yieldNow()`, `Fiber.sleep(for:)`, `Fiber.checkCanceled()`, `Fiber.isCanceled`), cancellation with `shield` and `defer canceling`, channels, the `suspend` effect, streamed child processes (`Io.start`, split stdout/stderr readers, a combined chunk read) and suspending stdin reads, with `Untrusted` results. Every entry point runs on the event loop with one worker; a script can choose `#:io evented` or `#:io blocking`. New diagnostics BYN3220, BYN3221, BYN6009–6013 and BYN6015, each with an explain page.
+- Windows streamed child processes (spec 027 T123): child pipes run on the completion port, so a read, a write and a wait suspend only the fiber that made them.
+- Language server under concurrency (spec 027): a ping is answered while a fiber waits on a child process, three fibers stream at once, and cancelling a scope kills its child. Covered by tests and an `ide-ping` benchmark on Linux, macOS and Windows.
+- A write to a child's stdin after the child closed it fails `closed` and the process gets no SIGPIPE; a child that writes to a closed pipe still dies of SIGPIPE although the parent ignores it. On a fatal signal in the parent, each live child is sent the same signal (the child's process group is not signaled).
+- Generators (spec 030, revision 0029): a function declared `Seq<T>` whose body holds `yield e` returns a value a `for` loop steps; the compiler turns it into a state-machine struct, with no allocation and no stack switch. v1 generators are free or `static` non-generic functions with by-value parameters, no `defer`, `using` or `fails`, and no borrow held across a `yield`. New diagnostics BYN1090 and BYN2838–2850, each with an explain page.
+- `if let name = expr { … } else { … }` (spec §7.2): binds a `T?` result for the hit branch, with `else if` and `else`. `if let` on a value that is not `T?` is BYN2246, a second condition or binding is BYN1086, and `unless let` is BYN1087.
+- `bayan test --jobs N` runs test blocks on a pool of worker processes, with a progress line naming every running block and a report in source order (spec 029). `@serial because "…"` on a test block runs it alone after the parallel ones (BYN2837 elsewhere). `Test.tempDir()` gives each block its own directory, and the std tests use it.
+- `scripts/hardening/filc.sh --compiler` runs the Fil-C release gate on the compiler built from source (decision 020).
 
 ### Changed
 - Breaking (spec 027): `sleep(for:)` is now `Fiber.sleep(for: Duration)`, a suspend point with the `suspend` effect; the wall-clock `sleep(until:)` stays in `std.time`.
 - Breaking (spec 027): the `#:io threaded` directive is now `#:io evented`; the old form is read as `#:io evented` and reported as BYN1082.
 - Breaking (Q1326): `Io.stdin.read(to:)` now takes an `Untrusted<Span<u8>>` buffer and returns the filled part as an `Untrusted<ReadOnlySpan<u8>>?` view of it (`null` at end of input, an empty buffer traps), as `ChildReader.read` does; it is `uses console, suspend`. The old form `let n = Io.stdin.read(to: span)` returned a count. Migrate: `let chunk = Io.stdin.read(to: Untrusted(span))`, then `chunk.trustUnchecked() because "…"` for the bytes, and `.length` of those for the count.
+- Breaking (spec §9.4 rule 9, L072): a call's arguments take effect left to right, the receiver `this` first. An argument that lends its place (by `ref`, or by value with a `string`, `List`, `Map`, `StrBuf`, optional or struct holding one) may not be changed by a later argument of the same call: BYN3004. `f(ref c, by: g(ref c))` stays legal; a receiver changed by an argument and `b.m(ref b)` (BYN3005) follow the same order. Migrate: store the changing argument in a local before the call.
+- Narrowing (spec §7.2, plan 028): a narrowing carries out of a bare `{ … }` block, and a narrowed `T?` path passes as `T` in every `T?` position, not only in call arguments. Null tests on a narrowed path (`is null`, `is not null`, `??`, `??=`, `if let`, `while let`) compile with the warning BYN2248; on a path declared `T` they stay errors. `p.take()` on a narrowed `p` returns the payload `T` and ends the narrowing, and BYN2247 is no longer reported.
+- The help on a use of a `T?` that may be null suggests `if let value = b { … }` where it suggested `if (b is { } value)`.
+- `bayan test --jobs 1` runs the blocks in the compiler process, so it works where there is no `sh`; `tools/llm-eval.byn` passes it.
 - Host builds with `zig cc` ask for the baseline CPU of the platform (`-mcpu=baseline`), so a binary runs on any x86-64 or arm64 machine of its kind; zig had tuned for the build machine, and a compiler built once in CI died with `Illegal instruction` on other runners. `--cpu native` on `build`, `run`, `test` and `dist` asks for the tuning; it is an error with a `--target` other than the host, and baseline and native builds are cached apart. `scripts/bootstrap-build.sh` passes `-mcpu=baseline` when it compiles stage 0 with zig (Q1322).
+
+### Known limits
+- Spec 027 phase 2 is not built: `Mutex` and `AsyncMutex`, `scope(workers:)` and `.compute` offload, `Io.Evented(workers:)`, sockets and `.perCore`. Every program runs on one worker thread.
+- Fibers have no Fil-C backend: under Fil-C a case that creates a fiber panics with "fibers are not supported on this target", and `scripts/hardening/filc.sh` lists such cases as unchecked and fails on them. The backend, one OS thread per fiber, is planned for 0.5.1.
+- `bayan test --jobs` does not forward an interrupt to the workers (spec 029 T5, T6, T9) and stays serial on Windows and with `--mutate`. The diff on a failed `==` (spec 029 T15–T18) is not built.
+- Generators are v1: no `Seq<string>` or other borrowing item, no generic or method generators, no fallible generators, no `defer` or `using` in the body, and `Seq<T>` cannot be a parameter or field type (spec 030, out of scope).
+- Marked `partial` in `docs/STATUS.md`: `except` (sequence form), `provide` (only `alloc`), `extensible` (user-declared marker), `law`, `context` (block form), build modes (`small` is deferred), `tryX` (a hand-written one is checked, none is derived), and the effects `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process` and `console` (only `alloc` has a handler).
+
+### Revisions
+- 0029 — Generators (`yield` iterators), v1 (`docs/revisions/0029-generators.md`)
+
+### Status changes
+- `yield` (Keywords not built): spec-only → built
+- `scope` / `spawn` concurrency (Other features): spec-only → built
+
+## [0.4.4] - 2026-12-05
+
+### Added
+- Test result cache (spec 020). `BAYAN_RESULT_CACHE=on scripts/test.sh` reuses a part's recorded pass when every declared input, by content, is unchanged, and says which commit and host it came from; about 5% of reused parts are rerun as a check. Default is `off`; release, pre-push, laws and `main` gates force it off. The nightly job that checks the declared inputs under `strace` (`.github/workflows/result-cache-nightly.yml`) is written but has not run yet (spec 020 T15, deferred). `bayan run tools/selfhost/result-cache.byn -- stats` lists the store and `-- clean` empties it.
+- `bayan test --jobs N` runs up to N test blocks at once on hosts with `sh` (spec 029): a progress line names every running block, and the report matches a serial run of the same blocks. Windows and `--mutate` stay serial; `--mutate` says so.
+- Concurrency syntax from revision 0027 is parsed: `scope`, `shield`, `spawn` and `defer canceling`. `async` and `await` get BYN1081 pointing to `scope`/`spawn`. The `#:io` file directive is read: `#:io threaded` is BYN1082 (not built yet), an unknown choice is BYN1083, and `#:io` outside the entry file is BYN1084. `bayan new --script` writes no `#:io` line.
+- Build-cache keys use the compiler's identity, its version plus the running executable's sha256, so a rebuilt compiler of the same version does not reuse stale outputs (plan 026, Q1148).
+
+### Changed
 - A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
+
+### Known limits
+- Revision 0027 concurrency is spec text and parsing only: a program that uses `scope`, `shield` or `spawn` parses but does not build yet.
+
+### Revisions
+- 0027 — Concurrency: `scope`, `spawn`, cancellation, streamed child processes (`docs/revisions/0027-concurrency.md`)
+- 0028 — Owner approvals of 2026-12-04 (language and library part) (`docs/revisions/0028-approvals-2026-12-04.md`)
+
+### Status changes
+- none
 
 ## [0.4.3] - 2026-12-02
 
