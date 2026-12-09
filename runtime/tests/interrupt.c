@@ -215,6 +215,31 @@ static bool begin(run* r, const char* kind, const char* how) {
     return true;
 }
 
+/* `begin` with the parent started at `depth` (BAYAN_INTERRUPT_DEPTH set to it in the parent's environment). */
+static bool begin_at(run* r, const char* kind, const char* how, int depth) {
+    int count = 0;
+    while (environ[count]) count++;
+    char** envp = (char**)calloc((size_t)count + 2, sizeof(char*));
+    int k = 0;
+    for (int i = 0; i < count; i++)
+        if (strncmp(environ[i], "BAYAN_INTERRUPT_DEPTH=", 22) != 0) envp[k++] = environ[i];
+    char var[64];
+    snprintf(var, sizeof var, "BAYAN_INTERRUPT_DEPTH=%d", depth);
+    envp[k++] = var;
+    envp[k] = NULL;
+    char pidfile[4200];
+    snprintf(pidfile, sizeof pidfile, "%s/pid", dir);
+    r->parent = start(kind, how, pidfile, envp);
+    free(envp);
+    await(pidfile, r->line, sizeof r->line, 5000);
+    long c = 0, g = 0;
+    r->depth[0] = 0;
+    if (sscanf(r->line, "%ld %ld %15s", &c, &g, r->depth) < 2) return false;
+    r->child = (pid_t)c;
+    r->child_group = (pid_t)g;
+    return true;
+}
+
 static void cleanup(run* r) {
     if (r->child > 0 && alive(r->child)) kill(r->child, SIGKILL);
 }
@@ -409,6 +434,35 @@ int main(int argc, char** argv) {
     fprintf(stderr, "grace kill: %lld ms\n", (long long)took);
     report("ignored signal killed after the grace", w);
     cleanup(&r);
+
+    /* the grace shrinks with depth (decision 2026-12-03-017 item 1): max(150 ms, 1500 ms - 250 ms x depth) for depths 0-5, and
+     * none at depth 6 (SIGKILL at once); each parent's child sees min(depth + 1, 6) */
+    static const int depths[][3] = {{3, 750, 1050}, {5, 250, 550}, {6, 0, 120}};
+    for (size_t i = 0; i < sizeof depths / sizeof depths[0]; i++) {
+        int d = depths[i][0];
+        char name[64];
+        snprintf(name, sizeof name, "grace at depth %d", d);
+        char want[8];
+        snprintf(want, sizeof want, "%d", d + 1 > 6 ? 6 : d + 1);
+        r = (run){0};
+        took = 0;
+        bool sent = false;
+        if (!begin_at(&r, "timed", "ignore", d)) w = "the child never started";
+        else if (strcmp(r.depth, want) != 0) {
+            snprintf(why, sizeof why, "the child saw depth '%s', not %s", r.depth, want);
+            w = why;
+        } else {
+            w = expect(&r, SIGTERM, SIGTERM, depths[i][1], depths[i][2], &took);
+            sent = true;
+        }
+        if (!sent && r.parent > 0) {
+            kill(r.parent, SIGKILL);
+            waitpid(r.parent, NULL, 0);
+        }
+        fprintf(stderr, "%s: %lld ms\n", name, (long long)took);
+        report(name, w);
+        cleanup(&r);
+    }
 
     /* a second signal during the grace kills at once */
     r = (run){0};
