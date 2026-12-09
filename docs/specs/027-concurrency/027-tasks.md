@@ -826,10 +826,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/diag/not-sendable-generic-item.{byn,diag}`, `tests/cases/diag/not-sendable-receiver.{byn,diag}`,
   `tests/cases/diag/not-sendable-child-handle.{byn,diag}` (new), the `NotSendable` page (new) — covers: R16 — done
   when: recorded and read against P10 — after: T225 — lands with: T225
-- [ ] T227 `@sendable` — files: `src/semantics/compile.byn` (`t11CheckAttributeList`, line 1299),
+- [x] T227 `@sendable` — files: `src/semantics/compile.byn` (`t11CheckAttributeList`, line 1299),
   `src/semantics/codes.byn` — covers: R16 — done when: P11 on every nominal type declaration, BYN1016 elsewhere,
   `SendableContractBroken` with the field path; T283 proves it — after: T224, T201 — lands with: T283
-- [ ] T283 `@sendable` cases — files: `tests/cases/diag/sendable-contract-broken.{byn,diag}`,
+- [x] T283 `@sendable` cases — files: `tests/cases/diag/sendable-contract-broken.{byn,diag}`,
   `tests/cases/diag/sendable-on-function.{byn,diag}` (new), the `SendableContractBroken` page (new) — covers: R16 —
   done when: recorded — after: T227 — lands with: T227
 - [ ] T228 `@sendable because` — files: `src/semantics/compile.byn`, `tests/cases/diag/sendable-because-empty.{byn,diag}`

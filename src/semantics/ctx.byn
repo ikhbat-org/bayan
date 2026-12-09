@@ -305,6 +305,14 @@ public struct SendCheck {
     public Type   type = -1
 }
 
+/// Spec 027 P11: a nominal type declaration marked `@sendable`: member `declIndex` of `file`, its attribute `attribute`.
+public struct SendableMark {
+    public FileId   file
+    public i64      declIndex
+    public i64      attribute
+    public TextSpan name
+}
+
 /// The value and error of a `Result<T, E>`.
 public struct ResultData {
     public Type value
@@ -455,6 +463,10 @@ public struct Ctx {
     /// Spec 027 P10 (`sendable.byn`): the derivation per type, memoized.
     public Map<Type, SendCheck> sendableMemo  = []
     public Map<Type, SendCheck> shareableMemo = []
+    /// Spec 027 P11: the declarations marked `@sendable`, in declaration order; the types marked
+    /// `@sendable because "…"`, with the reason (T228).
+    public List<SendableMark>   sendableMarks   = []
+    public Map<Type, string>    sendableBecause = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
