@@ -187,6 +187,9 @@ ok SIGHUP forwarded
 ok SIGQUIT forwarded
 ok child depth 1
 ok ignored signal killed after the grace
+ok grace at depth 3
+ok grace at depth 5
+ok grace at depth 6
 ok second signal kills at once
 ok leader reaped elsewhere
 ok inherited SIGINT ignore stays
