@@ -1,0 +1,25 @@
+running 2 tests in 1 module
+
+  ✗ run_assert-diff-escapes.test: carriage return
+      assert "Aisha\r\nBilal\n" == "Aisha\nBilal\n"
+                                │
+                                false
+      diff (- left: "Aisha\r\nBilal\n", + right: "Aisha\nBilal\n"):
+      - Aisha\r
+      + Aisha
+        Bilal
+      assert-diff-escapes.test.byn:3
+
+  ✗ run_assert-diff-escapes.test: tab and trailing space
+      assert "dates\t4.00\nlaban 1.50  \n" == "dates 4.00\nlaban 1.50\n"
+                                           │
+                                           false
+      diff (- left: "dates\t4.00\nlaban 1.50  \n", + right: "dates 4.00\nlaban 1.50\n"):
+      - dates\t4.00
+      + dates 4.00
+      - laban 1.50\u{20}\u{20}
+      + laban 1.50
+      assert-diff-escapes.test.byn:7
+
+◆ 0 passed · ✗ 2 failed · 0 pending · Ts
+  rerun the failures: bayan test --only "carriage return" --only "tab and trailing space"
