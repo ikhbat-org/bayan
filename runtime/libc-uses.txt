@@ -204,7 +204,10 @@ sigaction
 sigaddset
 sigemptyset
 sigfillset
+sigismember
+sigpending
 sigprocmask
+sigwait
 snprintf
 stat
 strchr
