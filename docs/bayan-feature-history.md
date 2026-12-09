@@ -128,6 +128,8 @@ Design sources:
     Why: version the spec.
   - `0024-numeric-conversions-and-dec.md`: §4.3 `Duration.fromHours` example marked proposed.
     Why: `h * 3600s` multiplies an `f64` by an `i64`-backed unit with no conversion rule.
+  - `0029-concurrency-phase-2.md`: §4.2 specifies module-level `var` storage: `@threadLocal`, `Atomic<T>` and `Mutex<T>` (`Mutex(<constant>)`, static) with constant initializers in any module; any other top-level `var` outside the entry module is BYN6023 (was BYN2015).
+    Why: the rule had nothing to check, Bayān had no module storage (spec 027 T248; owner, Needs decision 12 (a)).
 
 ### §5. Naming and morphology (ishtiqāq)
 
@@ -286,7 +288,7 @@ Design sources:
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
   - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
     Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
-  - `0029-concurrency-phase-2.md`: phase 2 of spec 027: workers and placement (`Io.Evented(workers:, compute:, blocking:)`, `.perCore`, `package.byn` `workers:`), new §13.9 *Sending and sharing* (derived `ISendable`/`IShareable`, `@sendable`, `scope(workers: .compute)`) and §13.10 *Locks and shared state* (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`, the suspend rule, the debug watchdog); BYN6017–BYN6024; BYN6013, BYN3217 and BYN3221 retired. Companion edits in §4.2 (module-level `var` storage), §5.2, §9.4, §14, §15.1 and Appendix A.
+  - `0029-concurrency-phase-2.md`: phase 2 of spec 027: workers and placement (`Io.Evented(workers:, compute:, blocking:)`, `.perCore`, `package.byn` `workers:`), new §13.9 *Sending and sharing* (derived `ISendable`/`IShareable`, `@sendable`, `scope(workers: .compute)`) and §13.10 *Locks and shared state* (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`, the suspend rule, the debug watchdog); BYN6017–BYN6024; BYN6013, BYN3217 and BYN3221 retired. Companion edits in §1, §4.2 (module-level `var` storage), §5.2, §9.4, §14, §15.1, §23 and Appendix A.
     Why: spec 027 phase 2 builds them after 0.5.0 (owner approval of the phase 2 plan, 2026-12-08).
 
 ### §14. Effects and capabilities
