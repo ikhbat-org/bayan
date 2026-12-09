@@ -932,13 +932,15 @@ test "bound: a coverage work directory another process swept does not change the
 // on Debian WSL (wp1, ab292d25ed); 632 MB plus 5%, rounded up to the next 10.
 // macOS 680 (2026-12-09, sync of dev 9ea2bd08d8 into feat/027-effects): src/driver at 2,382,514 bytes of .byn peaked at 639, 642
 // and 639 MB in three runs on macOS arm64, with both 027 and spec 030 growth; 642 MB plus 5%, rounded up to the next 10.
+// Linux 730 (2026-12-09, same sync): src/driver at 2,382,514 bytes peaked at 689 MB on Debian WSL x64 (wp1, 7fcaecd884);
+// 689 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 680 : Target.os == "linux" ? 670 : 1700
+    let bound: i64 = Target.os == "macos" ? 680 : Target.os == "linux" ? 730 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)
