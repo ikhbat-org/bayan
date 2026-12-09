@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-09 — 027 phase 2 wave 3, spec revision and documents: T202–T205 (ccc session, `claude/ccc-027-p2-w3-handoff-4m0u0a`).**
+  Documents only (handoff `docs/handoffs/2026-12-08-ccc-027-p2-w3-docs.md`). T202: revision 0029
+  (`docs/revisions/0029-concurrency-phase-2.md`), with the owner's answers 1a–12a quoted; `feat/030-generators` also
+  holds a 0029, so the second to merge renumbers (P2W3-1). T203: SPEC §13.1 (worker sizes, `.perCore`, the manifest's
+  `workers:`, placement, start and stop), new §13.9 *Sending and sharing* and §13.10 *Locks and shared state*, §4.2
+  (module-level `var` storage, BYN6023), with companion edits in §1, §5.2, §9.4, §13.2, §13.5, §13.6, §14, §15.1, §23
+  and Appendix A. T204: design §2, §5, §6 point to §13 (one `poll`/IOCP loop per worker; guards use `.value`), and the
+  library tiers list the phase 2 members. T205: six `docs/memory-leaks.md` rows (worker inboxes, per-worker stack
+  caches, the compute pool, the child slot table, the kept symbol arrays, the watchdog thread), each marked "bound
+  pending T259" and naming its C test. `bash scripts/docs/check.sh` passes after each task. The handoff lists the
+  wording choices as P2W3-1 to P2W3-6.
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level

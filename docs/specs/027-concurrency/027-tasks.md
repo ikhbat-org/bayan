@@ -700,7 +700,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   the phase 2 members with their status; design §2 states one `poll(2)` / IOCP event loop per worker in phase 2 with
   kqueue and epoll deferred to the sockets spec; design §6's guard examples use `.value` (`map.value[key]`,
   `map.value.size`) — after: T203
-- [ ] T205 Memory catalog rows — files: `docs/memory-leaks.md` — covers: R15, R17 — done when: rows for worker inboxes,
+- [x] T205 Memory catalog rows — files: `docs/memory-leaks.md` — covers: R15, R17 — done when: rows for worker inboxes,
   per-worker stack caches, the compute pool, the child slot table, the kept symbol arrays and the watchdog thread,
   each with its bound and the case or bound block that checks it (T259) — after: T203
 
