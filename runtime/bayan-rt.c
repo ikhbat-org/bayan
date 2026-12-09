@@ -9142,17 +9142,24 @@ void byn_scope_attach(byn_scope* s, byn_cancel_cell* c) {
 
 /* ── Channels (spec 027 T85) ─────────────────────────────────────────────── */
 
-/* A sender parked on a full channel, on its own stack: the item to send and whether a receive or the receiver's
- * drop has settled it. */
+/* A sender parked on a full channel, on its own stack: the item to send, the park it waits in, whether it is still on
+ * the channel's list, and whether a receive or the receiver's drop has settled it. */
 typedef struct byn_chan_wait {
     byn_fiber* f;
     const void* item;
+    uint64_t seq;
+    bool linked;
     bool sent;
     struct byn_chan_wait* prev;
     struct byn_chan_wait* next;
 } byn_chan_wait;
 
+/* Shared by workers (phase 2, P5): everything below `lock` is under it, a runtime lock never held across a switch or
+ * while an item's destructor runs. A parked party is woken on its home worker (byn_sched_wake_at): directly there,
+ * else by a message naming it by id; the fiber pointer is touched only under the lock, while the party is linked, so
+ * parked and alive. */
 struct byn_channel {
+    byn_lock lock;
     unsigned char* slots; /* capacity * size bytes */
     int64_t capacity;
     int64_t size;
@@ -9161,6 +9168,7 @@ struct byn_channel {
     int64_t senders;
     bool receiver_gone;
     byn_fiber* receiver; /* parked on an empty channel, or NULL */
+    uint64_t receiver_seq; /* the park it waits in */
     byn_chan_wait* first; /* parked senders, oldest first */
     byn_chan_wait* last;
 };
@@ -9174,17 +9182,25 @@ byn_channel* byn_channel_open(int64_t capacity, int64_t item_size, const char* f
     unsigned char* slots = malloc((size_t)(capacity * size));
     if (!ch || !slots) byn_panic("out of memory", file, line);
     *ch = (byn_channel){.slots = slots, .capacity = capacity, .size = item_size, .senders = 1};
+    byn_lock_init(&ch->lock);
     return ch;
 }
 
-static void byn_channel_free_if_unused(byn_channel* ch) {
-    if (ch->senders > 0 || !ch->receiver_gone) return;
+/* Under ch's lock: whether the last party is gone, so the caller frees ch once it has let go of the lock. */
+static bool byn_channel_unused(const byn_channel* ch) {
+    return ch->senders <= 0 && ch->receiver_gone;
+}
+
+static void byn_channel_free(byn_channel* ch) {
+    byn_lock_fini(&ch->lock);
     free(ch->slots);
     free(ch);
 }
 
 void byn_channel_share(byn_channel* ch) {
+    byn_lock_take(&ch->lock);
     ch->senders++;
+    byn_lock_give(&ch->lock);
 }
 
 static void byn_channel_unlink(byn_channel* ch, byn_chan_wait* w) {
@@ -9193,17 +9209,34 @@ static void byn_channel_unlink(byn_channel* ch, byn_chan_wait* w) {
     if (w->next) w->next->prev = w->prev;
     else ch->last = w->prev;
     w->prev = w->next = NULL;
+    w->linked = false;
 }
 
-/* A cancel takes a parked sender or receiver off the channel. */
+/* Under ch's lock: wakes the parked receiver, if any. */
+static void byn_channel_wake_receiver(byn_channel* ch) {
+    byn_fiber* r = ch->receiver;
+    if (!r) return;
+    ch->receiver = NULL;
+    byn_sched_wake_at(r, ch->receiver_seq);
+}
+
+/* A cancel takes a parked sender or receiver off the channel, unless a receive, a send or a drop settled it first
+ * (then its wake is on its way, and the fiber sees its outcome). Runs on f's home; f->chan is f's own. */
 static void byn_channel_unpark(byn_fiber* f) {
     byn_channel* ch = f->chan;
-    if (f->chan_wait) byn_channel_unlink(ch, f->chan_wait);
-    else if (ch->receiver == f) ch->receiver = NULL;
+    byn_chan_wait* w = f->chan_wait;
+    byn_lock_take(&ch->lock);
+    if (w) {
+        if (w->linked) byn_channel_unlink(ch, w);
+    } else if (ch->receiver == f) {
+        ch->receiver = NULL;
+    }
+    byn_lock_give(&ch->lock);
     f->chan = NULL;
     f->chan_wait = NULL;
 }
 
+/* Parks the running fiber, linked on ch's list under its lock by the caller, which let the lock go. */
 static uint32_t byn_channel_park(byn_channel* ch, byn_chan_wait* w) {
     byn_fiber* f = byn_fiber_self();
     f->chan = ch;
@@ -9216,26 +9249,34 @@ static uint32_t byn_channel_park(byn_channel* ch, byn_chan_wait* w) {
 
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code) {
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
-    if (ch->receiver_gone) return closed_code;
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        return closed_code;
+    }
     if (ch->count < ch->capacity && !ch->first) {
         int64_t i = (ch->head + ch->count) % ch->capacity;
         if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
         ch->count++;
-        if (ch->receiver) {
-            byn_fiber* r = ch->receiver;
-            ch->receiver = NULL;
-            r->chan = NULL;
-            byn_sched_push(r);
-        }
+        byn_channel_wake_receiver(ch);
+        byn_lock_give(&ch->lock);
         return 0;
     }
-    byn_sched_check("channel send would wait outside a scheduled fiber");
-    byn_chan_wait w = {.f = byn_fiber_self(), .item = item, .prev = ch->last};
+    if (!byn_sched_in_fiber()) {
+        byn_lock_give(&ch->lock);
+        byn_sched_check("channel send would wait outside a scheduled fiber");
+    }
+    byn_fiber* self = byn_fiber_self();
+    byn_chan_wait w = {.f = self, .item = item, .seq = self->park_seq + 1, .linked = true, .prev = ch->last};
     if (ch->last) ch->last->next = &w;
     else ch->first = &w;
     ch->last = &w;
+    byn_lock_give(&ch->lock);
     uint32_t st = byn_channel_park(ch, &w);
-    if (w.sent) return 0; /* the item went in before a cancel could take it back */
+    byn_lock_take(&ch->lock); /* w's outcome was written under it */
+    bool sent = w.sent;
+    byn_lock_give(&ch->lock);
+    if (sent) return 0; /* the item went in before a cancel could take it back */
     if (st) return st;
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
@@ -9243,13 +9284,27 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
 uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {
     *got = false;
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
+    byn_lock_take(&ch->lock);
     while (ch->count == 0) {
-        if (ch->senders == 0) return 0;
-        byn_sched_check("channel receive would wait outside a scheduled fiber");
-        if (ch->receiver) byn_panic("two fibers receive from one channel", NULL, 0);
-        ch->receiver = byn_fiber_self();
+        if (ch->senders == 0) {
+            byn_lock_give(&ch->lock);
+            return 0;
+        }
+        if (!byn_sched_in_fiber()) {
+            byn_lock_give(&ch->lock);
+            byn_sched_check("channel receive would wait outside a scheduled fiber");
+        }
+        if (ch->receiver) {
+            byn_lock_give(&ch->lock);
+            byn_panic("two fibers receive from one channel", NULL, 0);
+        }
+        byn_fiber* self = byn_fiber_self();
+        ch->receiver = self;
+        ch->receiver_seq = self->park_seq + 1;
+        byn_lock_give(&ch->lock);
         uint32_t st = byn_channel_park(ch, NULL);
         if (st) return st;
+        byn_lock_take(&ch->lock);
     }
     if (ch->size > 0) memcpy(item, ch->slots + ch->head * ch->size, (size_t)ch->size);
     ch->head = (ch->head + 1) % ch->capacity;
@@ -9261,44 +9316,71 @@ uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {
         if (ch->size > 0) memcpy(ch->slots + i * ch->size, w->item, (size_t)ch->size);
         ch->count++;
         w->sent = true;
-        w->f->chan = NULL;
-        w->f->chan_wait = NULL;
-        byn_sched_push(w->f);
+        byn_sched_wake_at(w->f, w->seq);
     }
+    byn_lock_give(&ch->lock);
     *got = true;
     return 0;
 }
 
 void byn_channel_sender_drop(byn_channel* ch) {
-    if (ch->senders <= 0) byn_panic("channel sender dropped twice", NULL, 0);
-    if (--ch->senders == 0 && ch->receiver) {
-        byn_fiber* r = ch->receiver;
-        ch->receiver = NULL;
-        r->chan = NULL;
-        byn_sched_push(r);
+    byn_lock_take(&ch->lock);
+    if (ch->senders <= 0) {
+        byn_lock_give(&ch->lock);
+        byn_panic("channel sender dropped twice", NULL, 0);
     }
-    byn_channel_free_if_unused(ch);
+    if (--ch->senders == 0) byn_channel_wake_receiver(ch);
+    bool unused = byn_channel_unused(ch);
+    byn_lock_give(&ch->lock);
+    if (unused) byn_channel_free(ch);
 }
 
 void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item)) {
-    if (ch->receiver_gone) byn_panic("channel receiver dropped twice", NULL, 0);
-    ch->receiver_gone = true;
-    ch->senders++; /* hold the channel alive: an item's destructor may drop the last sender and free ch */
-    for (; ch->count > 0; ch->count--) {
-        if (byn_drop_item) byn_drop_item(ch->slots + ch->head * ch->size);
-        ch->head = (ch->head + 1) % ch->capacity;
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        byn_panic("channel receiver dropped twice", NULL, 0);
     }
+    ch->receiver_gone = true;
+    ch->senders++; /* hold the channel alive: an item's destructor may drop the last sender */
+    /* The buffered items leave under the lock and are dropped outside it, since a destructor may drop a sender. Later
+     * sends fail at once, so nothing new arrives. */
+    int64_t n = ch->count;
+    unsigned char* items = NULL;
+    if (n > 0 && byn_drop_item && ch->size > 0) {
+        items = malloc((size_t)(n * ch->size));
+        if (!items) {
+            byn_lock_give(&ch->lock);
+            byn_panic("out of memory", NULL, 0);
+        }
+        for (int64_t k = 0; k < n; k++)
+            memcpy(items + k * ch->size, ch->slots + ((ch->head + k) % ch->capacity) * ch->size, (size_t)ch->size);
+    }
+    ch->head = (ch->head + n) % ch->capacity;
+    ch->count = 0;
     while (ch->first) {
         byn_chan_wait* w = ch->first;
         byn_channel_unlink(ch, w);
-        w->f->chan = NULL;
-        w->f->chan_wait = NULL;
-        byn_sched_push(w->f);
+        byn_sched_wake_at(w->f, w->seq);
     }
+    byn_lock_give(&ch->lock);
+    if (byn_drop_item)
+        for (int64_t k = 0; k < n; k++) {
+            unsigned char one;
+            byn_drop_item(items ? items + k * ch->size : &one);
+        }
+    free(items);
+    byn_lock_take(&ch->lock);
     ch->senders--;
-    byn_channel_free_if_unused(ch);
+    bool unused = byn_channel_unused(ch);
+    byn_lock_give(&ch->lock);
+    if (unused) byn_channel_free(ch);
 }
 
 int64_t byn_channel_count(const byn_channel* ch) {
-    return ch->count;
+    byn_channel* c = (byn_channel*)ch;
+    byn_lock_take(&c->lock);
+    int64_t n = c->count;
+    byn_lock_give(&c->lock);
+    return n;
 }

@@ -643,6 +643,20 @@ ok
 "
 fi
 
+# channel-threads.c (spec 027 T212, P5): three senders on workers 1-3 into one receiver on worker 0 (every item once, in
+# each sender's order); a receiver on worker 1; the receiver's drop closing senders parked on workers 1 and 2; a parked
+# remote receiver canceled by id; 200 rounds of a settle racing a cancel, each outcome consistent with the buffer.
+if [ $windows = 1 ]; then skip channel-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check channel-threads "fan-in items:3000 each-once:1 per-sender-order:1
+to-worker items:1000 order:1
+closed senders:99 99 dropped-items:1
+cancel receive:canceled send-after:0 buffered:1
+race rounds:200 consistent:1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
