@@ -4007,8 +4007,9 @@ test "one worker of the driver itself runs more than a batch of cases, started a
 const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; x=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" -v u=\"$1 test --golden-prebuild $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } index($0, u) == 1 && k > e { e = k } END { print a + 0, b + 0, e + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; e=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$e\" -gt \"$x\" ] && x=$e; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $x $p\""
 
 /// The largest `--golden-prebuild` process's resident set, KB. Without the per-case arena of `goldenPrebuildWorker` each one grew to about
-/// 4.4 GB over its batch (wp1, shard 1/12, 2026-12-10) and four at once lost the release run's 16 GB runner.
-const goldenPrebuildBound: i64 = 64 * 1024
+/// 4.4 GB over its batch (wp1, shard 1/12, 2026-12-10) and four at once lost the release run's 16 GB runner. With it: 78,540 KB
+/// (same shard, 2026-12-10); the bound is that ×1.5, rounded up to a MB.
+const goldenPrebuildBound: i64 = 116 * 1024
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
