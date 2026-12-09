@@ -853,3 +853,8 @@ One entry per working session, added at the end of the session. Entries are kept
 - feat/027-effects: wave 3 and the shield work merged (ff 929b2cfb45, bootstrap regen f3b27957ab, 2 LOWs in todo). T79 (shield grace-expiry case) still open. L058 fails there: the Io.Simulated clock wrapper breaks the per-OS `byn_uptime_now` rule; Neon picks amending the statement (a), owner's call (`docs/handoffs/2026-12-07-owner-decisions.md`).
 - dev → feat/027-effects sync (clears L025/L046/L047 drift): trial merge on `chore/027-dev-sync` hit 15 conflicts; resolutions in `tmp/027/dev-sync-criteria.md` (027's spawn-block BYN1085 renumbered to BYN1086, dev owns BYN1085). Writer not started: the Mac sat at <1% idle CPU (other workloads), under the writer gate.
 - Cleanup: `scripts/cleanup/unattended-2026-12-07.sh` (not run).
+
+## 2026-12-09 (cloud session: 020 T2 prebuild handoff)
+- Handoff `docs/handoffs/2026-12-09-ccc-020-t2-prebuild.md` followed on `claude/autocompact-250000-a0nwd5`. The parallel prebuild was already on `dev` (2026-11-30, rebalanced f43154535); added two `goldenprograms.byn` blocks (a failing build mid-batch under `--jobs 3`; serial vs `--jobs 4` program bytes), fixed the T2 gate LOW comment, regenerated the bootstrap (bootstrap-check OK).
+- Measured on the 4-core VM over 8 real sem programs: prebuild 439.5 s mean at `--jobs 1`, 175.1 s at `--jobs 4` (3 runs each); program bytes identical across all runs. Both caches stage and rename, so builds of one key do not race.
+- Owed: wp1 Debian WSL before/after measurement, then the T2 tick and its work/todo.md line (P020-3).
