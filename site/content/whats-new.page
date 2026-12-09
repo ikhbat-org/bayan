@@ -1,9 +1,9 @@
-title: What's new in 0.5.0
+title: What's new in 0.5.1
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.0 is the current release, a prerelease. This page covers 0.5.0, 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.0/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.1 is the current release, a prerelease. It is the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published, and 0.5.1 adds the fixes for that run. This page covers 0.5.1, 0.5.0, 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.1/CHANGELOG.md">CHANGELOG</a>.</p>
 
 <h2 id="concurrency">Concurrency: <code>scope</code>, <code>spawn</code> and fibers (0.5.0)</h2>
 <p>A <code>scope { … }</code> block starts child tasks with <code>spawn</code> and waits for every one before it exits, so a task cannot outlive the code that started it. <code>scope(timeout:)</code> sets a deadline. Tasks are fibers on one worker thread: <code>Fiber.sleep(for:)</code> and <code>Fiber.yieldNow()</code> hand control to another fiber, and <code>Fiber.checkCanceled()</code> and <code>Fiber.isCanceled</code> show a cancel. A <code>shield</code> block holds off cancellation for cleanup, and <code>defer canceling</code> runs a statement only when the task is canceled. Tasks talk through channels.</p>
