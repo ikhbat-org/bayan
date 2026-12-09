@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
 ### Added
 - Concurrency, spec 027 phase 1: `scope { … }` and `scope(timeout:)` with `spawn`, fibers on one worker (`Fiber.yieldNow()`, `Fiber.sleep(for:)`, `Fiber.checkCanceled()`, `Fiber.isCanceled`), cancellation with `shield` and `defer canceling`, channels, the `suspend` effect, streamed child processes (`Io.start`, split stdout/stderr readers, a combined chunk read) and suspending stdin reads, with `Untrusted` results. Every entry point runs on the event loop with one worker; a script can choose `#:io evented` or `#:io blocking`. New diagnostics BYN1080–1084, BYN2015, BYN2024, BYN3217, BYN3219–3221, BYN6002, BYN6007, BYN6009–6013 and BYN6015, each with an explain page.
 - Windows streamed child processes (spec 027 T123): child pipes run on the completion port, so a read, a write and a wait suspend only the fiber that made them.
@@ -28,6 +30,13 @@
 - `bayan test --jobs` does not forward an interrupt to the workers (spec 029 T5, T6, T9) and stays serial on Windows and with `--mutate`. The diff on a failed `==` (spec 029 T15–T18) is not built.
 - Generators are v1: no `Seq<string>` or other borrowing item, no generic or method generators, no fallible generators, no `defer` or `using` in the body, and `Seq<T>` cannot be a parameter or field type (spec 030, out of scope).
 - Marked `partial` in `docs/STATUS.md`: `except` (sequence form), `provide` (only `alloc`), `extensible` (user-declared marker), `law`, `context` (block form), build modes (`small` is deferred), `tryX` (a hand-written one is checked, none is derived), and the effects `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process` and `console` (only `alloc` has a handler).
+
+### Revisions
+- 0029 — Generators (`yield` iterators), v1 (`docs/revisions/0029-generators.md`)
+
+### Status changes
+- `yield` (Keywords not built): spec-only → built
+- `scope` / `spawn` concurrency (Other features): spec-only → built
 
 ## [0.4.4] - 2026-12-05
 
