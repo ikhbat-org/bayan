@@ -703,6 +703,25 @@ ok
 "
 fi
 
+# sigpipe-threads.c (review 2026-12-10, spec 027 P7): writes to closed child stdins on workers 0 and 1 at once fail
+# `closed`; SIGPIPE neither kills the process nor is left ignored or pending (it is held off per thread, not by a
+# process-wide disposition that one worker restores while another writes).
+if [ $windows = 1 ]; then skip sigpipe-threads.c "POSIX only (SIGPIPE; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check sigpipe-threads "two-writers closed:1 sigpipe:default pending:no
+ok
+"
+fi
+
+# own-threads.c (review 2026-12-10, spec 027 P7, T206's inventory): the debug ownership table claimed, rekeyed and
+# dropped from four workers at once, under its lock.
+if [ $windows = 1 ]; then skip own-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check own-threads "own workers:4 rounds:10 owners-done:4
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
