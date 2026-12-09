@@ -152,8 +152,8 @@ static int parent(const char* kind, const char* pidfile, const char* how) {
     }
     byn_str args[3] = {S("sleeper"), S(pidfile), S(how)};
     if (strcmp(kind, "group") == 0) {
-        int64_t code = byn_rt_run_group(S(self), args, 3);
-        return code == 0 ? 0 : 3;
+        int32_t code = -1;
+        return byn_rt_run_group(S(self), args, 3, &code) && code == 0 ? 0 : 3;
     }
     byn_io_run_with(S(self), args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, &byn_general);
     return 0;
