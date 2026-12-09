@@ -1,0 +1,2 @@
+warning: unable to access 'tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-region-combo-store-through-ref-this-map-in-time.byn --coverage/.gitattributes': Filename too long
+scripts/pinned-bayan.sh: line 39: cc: command not found
