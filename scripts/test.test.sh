@@ -405,6 +405,14 @@ rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix do
 rc_reset; touch "$tmp/rc/hit-scripts"
 rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="unix" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
 [ $rc = 0 ] && [ -z "$(ran)" ] || fail "--only scripts without docs in the groups did not reuse a cached pass (exit $rc, ran$(ran)): $out"
+# `quick` holds the docs group, so its scripts part runs docs and a cached `scripts` pass is not reused either (review 020-t13b).
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="quick" BAYAN_RESULT_CACHE=on "$BASH" "$s" --only scripts 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " scripts" ] || fail "--only scripts with quick in the groups reused a cached pass (exit $rc, ran$(ran)): $out"
+rc_reset; touch "$tmp/rc/hit-scripts"
+rc=0; out="$(FAKE_COMMIT=$c0 PATH="$tmp/gbin:$PATH" SCRIPT_TESTS_GROUPS="quick" BAYAN_RESULT_CACHE=on "$BASH" "$s" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -f "$tmp/scripts.args" ] && grep -q '^test: scripts  *pass' <<<"$out" \
+  || fail "with quick in the groups a cached scripts pass was reused, so the docs group did not run (exit $rc, ran$(ran)): $out"
 
 # record never looks up, a hit in the store or not: every part runs and is stored.
 rc_reset; for p in golden bayan parity scripts repo runtime docs; do touch "$tmp/rc/hit-$p"; done
