@@ -33,6 +33,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/file.h>
@@ -1482,7 +1483,7 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
 }
 
 byn_alloc byn_general = {byn_general_resize};
-byn_alloc* byn_context = &byn_general;
+_Thread_local byn_alloc* byn_context = &byn_general;
 
 void byn_release(byn_alloc* from, void* p) {
     if (from != &byn_general) return;
@@ -1626,17 +1627,33 @@ bool byn_int_parse(byn_str s, int32_t bits, bool is_signed, byn_builtin_Radix ra
 /* The "C" locale, created once, so a float's `.` never depends on the process locale. */
 #ifdef _WIN32
 static _locale_t byn_c_locale(void) {
-    static _locale_t c;
-    if (!c) c = _create_locale(LC_ALL, "C");
-    if (!c) byn_panic("out of memory", NULL, 0);
-    return c;
+    static _locale_t volatile c;
+    _locale_t got = c;
+    if (got) return got;
+    got = _create_locale(LC_ALL, "C");
+    if (!got) byn_panic("out of memory", NULL, 0);
+    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
+    _locale_t had = InterlockedCompareExchangePointer((void* volatile*)&c, got, NULL);
+    if (had) {
+        _free_locale(got);
+        return had;
+    }
+    return got;
 }
 #else
 static locale_t byn_c_locale(void) {
     static locale_t c;
-    if (!c) c = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-    if (!c) byn_panic("out of memory", NULL, 0);
-    return c;
+    locale_t got = __atomic_load_n(&c, __ATOMIC_ACQUIRE);
+    if (got) return got;
+    got = newlocale(LC_ALL_MASK, "C", (locale_t)0);
+    if (!got) byn_panic("out of memory", NULL, 0);
+    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
+    locale_t had = NULL;
+    if (!__atomic_compare_exchange_n(&c, &had, got, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        freelocale(got);
+        return had;
+    }
+    return got;
 }
 #endif
 
@@ -5105,12 +5122,14 @@ __asm__(".text\n" BYN_ASM_FN(byn_fiber_swap) /* AArch64 */
 #endif
 
 static size_t byn_fiber_page(void) {
-    static size_t page;
-    if (!page) {
+    static size_t page; /* every thread stores the same value, so a relaxed race is harmless (spec 027 P7) */
+    size_t got = __atomic_load_n(&page, __ATOMIC_RELAXED);
+    if (!got) {
         long n = sysconf(_SC_PAGESIZE);
-        page = n > 0 ? (size_t)n : 4096;
+        got = n > 0 ? (size_t)n : 4096;
+        __atomic_store_n(&page, got, __ATOMIC_RELAXED);
     }
-    return page;
+    return got;
 }
 
 #else
@@ -5669,30 +5688,103 @@ static _Thread_local byn_loop_child* byn_loop_children;
 static _Thread_local int64_t byn_loop_nchildren;
 static _Thread_local int64_t byn_loop_childcap;
 static _Thread_local int64_t byn_loop_child_waiters;
-/* The wake pipe and the SIGCHLD handler are the process's: the signal may arrive on any thread. */
-static int byn_loop_wake[2] = {-1, -1};
+/* Each thread's wake pipe (spec 027 P3): a worker's loop polls its own, and another thread wakes it by writing one
+ * byte. Opened on the thread's first need, or handed over from a stopped worker's (byn_wake_pool): a wake pipe is never
+ * closed, so the SIGCHLD handler, which writes every one ever opened, never writes to a reused descriptor. */
+static _Thread_local int byn_loop_wake[2] = {-1, -1};
 static bool byn_loop_sigchld;
 
-/* Only async-signal-safe calls: one byte to the wake pipe. EAGAIN means the pipe is full, so a wake is pending. */
+/* Every wake pipe's write end, in chunks that are never freed; a slot is written once (release) before the handler can
+ * read it, and a reader sees -1 or the whole descriptor. Bounded by the most worker threads alive at once plus one per
+ * thread that waited on its own (memory-leaks rule 6). */
+#define BYN_WAKE_CHUNK 64
+typedef struct byn_wake_chunk {
+    int fds[BYN_WAKE_CHUNK];
+    int used;
+    struct byn_wake_chunk* next;
+} byn_wake_chunk;
+static byn_wake_chunk byn_wake_first = {.used = 0};
+static pthread_mutex_t byn_wake_lock = PTHREAD_MUTEX_INITIALIZER;
+/* Pipes of stopped workers, for the next worker to start: read end, write end, next free entry. */
+typedef struct byn_wake_free {
+    int fds[2];
+    struct byn_wake_free* next;
+} byn_wake_free;
+static byn_wake_free* byn_wake_pool;
+
+/* Only async-signal-safe calls: one byte to every wake pipe, so whichever worker reaps a child is woken (P7). EAGAIN
+ * means a pipe is full, so a wake is pending there. */
 static void byn_loop_on_sigchld(int sig) {
     (void)sig;
     int e = errno;
     char b = 0;
-    ssize_t put = write(byn_loop_wake[1], &b, 1);
-    (void)put;
+    for (byn_wake_chunk* c = &byn_wake_first; c; c = __atomic_load_n(&c->next, __ATOMIC_ACQUIRE)) {
+        int n = __atomic_load_n(&c->used, __ATOMIC_ACQUIRE);
+        for (int i = 0; i < n; i++) {
+            ssize_t put = write(c->fds[i], &b, 1);
+            (void)put;
+        }
+    }
     errno = e;
 }
 
-static void byn_loop_wake_open(void) {
-    if (byn_loop_wake[0] >= 0) return;
+/* A wake pipe for the calling thread: a pooled one, else a new one, registered for the handler. */
+static void byn_wake_take(int fds[2]) {
+    pthread_mutex_lock(&byn_wake_lock);
+    byn_wake_free* f = byn_wake_pool;
+    if (f) {
+        byn_wake_pool = f->next;
+        pthread_mutex_unlock(&byn_wake_lock);
+        fds[0] = f->fds[0];
+        fds[1] = f->fds[1];
+        free(f);
+        char buf[64];
+        while (read(fds[0], buf, sizeof buf) > 0) {} /* bytes the handler wrote while it was idle */
+        return;
+    }
     int p[2];
-    if (pipe(p) != 0) byn_panic("cannot create the wake pipe", NULL, 0);
+    if (pipe(p) != 0) {
+        pthread_mutex_unlock(&byn_wake_lock);
+        byn_panic("cannot create the wake pipe", NULL, 0);
+    }
     for (int i = 0; i < 2; i++) {
         fcntl(p[i], F_SETFD, FD_CLOEXEC);
         fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
     }
-    byn_loop_wake[0] = p[0];
-    byn_loop_wake[1] = p[1];
+    byn_wake_chunk* c = &byn_wake_first;
+    while (c->used == BYN_WAKE_CHUNK) {
+        if (!c->next) {
+            byn_wake_chunk* n = calloc(1, sizeof *n);
+            if (!n) {
+                pthread_mutex_unlock(&byn_wake_lock);
+                byn_panic("out of memory", NULL, 0);
+            }
+            __atomic_store_n(&c->next, n, __ATOMIC_RELEASE);
+        }
+        c = c->next;
+    }
+    c->fds[c->used] = p[1];
+    __atomic_store_n(&c->used, c->used + 1, __ATOMIC_RELEASE);
+    pthread_mutex_unlock(&byn_wake_lock);
+    fds[0] = p[0];
+    fds[1] = p[1];
+}
+
+/* Hands a stopped worker's pipe to the pool; it stays open and registered. */
+static void byn_wake_give(const int fds[2]) {
+    byn_wake_free* f = malloc(sizeof *f);
+    if (!f) byn_panic("out of memory", NULL, 0);
+    f->fds[0] = fds[0];
+    f->fds[1] = fds[1];
+    pthread_mutex_lock(&byn_wake_lock);
+    f->next = byn_wake_pool;
+    byn_wake_pool = f;
+    pthread_mutex_unlock(&byn_wake_lock);
+}
+
+static void byn_loop_wake_open(void) {
+    if (byn_loop_wake[0] >= 0) return;
+    byn_wake_take(byn_loop_wake);
 }
 
 static bool byn_loop_busy(void) {
@@ -5832,14 +5924,21 @@ uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
  * reaped by a SIG_IGN disposition we inherited) and at the first registration. */
 static void byn_loop_sigchld_on(void) {
     byn_loop_wake_open();
-    if (!byn_loop_sigchld) {
-        struct sigaction sa;
-        memset(&sa, 0, sizeof sa);
-        sa.sa_handler = byn_loop_on_sigchld;
-        sigemptyset(&sa.sa_mask);
-        sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
-        if (sigaction(SIGCHLD, &sa, NULL) != 0) byn_panic("cannot install the SIGCHLD handler", NULL, 0);
-        byn_loop_sigchld = true;
+    if (!__atomic_load_n(&byn_loop_sigchld, __ATOMIC_ACQUIRE)) {
+        pthread_mutex_lock(&byn_wake_lock); /* two workers' first children: one installs it */
+        if (!byn_loop_sigchld) {
+            struct sigaction sa;
+            memset(&sa, 0, sizeof sa);
+            sa.sa_handler = byn_loop_on_sigchld;
+            sigemptyset(&sa.sa_mask);
+            sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+            if (sigaction(SIGCHLD, &sa, NULL) != 0) {
+                pthread_mutex_unlock(&byn_wake_lock);
+                byn_panic("cannot install the SIGCHLD handler", NULL, 0);
+            }
+            __atomic_store_n(&byn_loop_sigchld, true, __ATOMIC_RELEASE);
+        }
+        pthread_mutex_unlock(&byn_wake_lock);
     }
 }
 
@@ -5854,7 +5953,9 @@ void byn_sched_child_register(int pid) {
         byn_loop_childcap = cap;
     }
     byn_loop_children[byn_loop_nchildren++] = (byn_loop_child){.pid = pid};
-    byn_loop_on_sigchld(SIGCHLD); /* the child may have exited before the handler was there: the next poll reaps */
+    char b = 0; /* the child may have exited before the handler was there: the next poll reaps */
+    ssize_t put = write(byn_loop_wake[1], &b, 1);
+    (void)put;
 }
 
 static int64_t byn_loop_find_child(int pid) {
