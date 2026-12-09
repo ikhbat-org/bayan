@@ -102,15 +102,15 @@ T15a–T15c prove themselves with C drivers under `runtime/tests/`; the `run/` c
 lowering and printing exist. `runtime/bayan-rt.c` and `src/emitter/cprint/**` are held by the spec 027 streams
 until they land on dev: start T15a–T15c after the 027 runtime stream (T110/T111/T124) lands, T16 after 027's
 emitter stream (T40, T54–T61).
-- [ ] T15a `byn_assert_diff`: Myers line diff (bounded, D > 1,000 → one replaced block), header with the two labels,
+- [x] T15a `byn_assert_diff`: Myers line diff (bounded, D > 1,000 → one replaced block), header with the two labels,
   40-line cap with an exact `… N more lines` — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h`,
   `runtime/tests/assert-diff.c`, `src/driver/runtime.byn` (regen, own commit), `bootstrap/` — covers: R12, R16 —
   done when: the driver checks the receipt example's text, the 40-line cap and N, and the result is freed on every
   path (ASan clean).
-- [ ] T15b Escapes, caret by display column, right-to-left fallback — files: `runtime/bayan-rt.c`,
+- [x] T15b Escapes, caret by display column, right-to-left fallback — files: `runtime/bayan-rt.c`,
   `runtime/tests/assert-diff.c` — covers: R14, R15 — after: T15a — done when: driver rows with `\r`, tab, trailing
   space, a wide character and Arabic text give the spec's lines.
-- [ ] T15c Head/tail cut over 128 KiB and the bounded cost — files: `runtime/bayan-rt.c`,
+- [x] T15c Head/tail cut over 128 KiB and the bounded cost — files: `runtime/bayan-rt.c`,
   `runtime/tests/assert-diff.c` — covers: R17 — after: T15a — done when: two 1 MiB strings give the header, the
   note, 40 lines and an exact N under 64 MiB RSS; a pair whose ends agree gives the "difference lies in the omitted
   middle" note.
@@ -119,10 +119,10 @@ emitter stream (T40, T54–T61).
   message — files: `src/emitter/cprint/` (`func.byn:713`, the write-part printer), `bootstrap/` — covers: R13 —
   after: T15a — done when: a `run/` case shows one `-`/`+` pair per changed element or field, and two map keys with
   equal printed forms keep left-then-right order.
-- [ ] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
+- [x] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
   `src/emitter/lowerassert.byn`, `src/emitter/powerassert.byn`, `bootstrap/` — covers: R11, R18 — after: T16 —
   done when: `run/` cases for the receipt example and a non-qualifying pair (unchanged output) pass.
-- [ ] T18 End-to-end `run/` cases for T15b and T15c — files: `tests/cases/run/` — covers: R14, R15, R17 — after:
+- [x] T18 End-to-end `run/` cases for T15b and T15c — files: `tests/cases/run/` — covers: R14, R15, R17 — after:
   T17 — done when: `run/` cases with `\r`, tab, trailing space, a wide character, Arabic text and the two-1-MiB-strings
   pair pass within the case time limit.
 

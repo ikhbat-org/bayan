@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-09 — spec 029 T15a–T18: the diff under a failed `==` (ccc, `claude/ccc-029-assert-diff-hoiyv5`).**
+  - Runtime: `byn_assert_diff` (bounded Myers line diff, header with source labels, 3 lines of context, 40-line cap with
+    an exact N, escapes, caret or column text, 128 KiB head/tail cut with both notes) and `byn_panic_with_diff` (R11's
+    width test, a panic message kept whole past 1024 bytes), one block at the end of `runtime/bayan-rt.c`.
+    `runtime/tests/assert-diff.c` runs under ASan with leak checks; the 1 MiB pair grows peak RSS by 4.5 MiB, 5 ms.
+  - Emitter: `LWrite.diff*`; `cprint.diffable` (a string, or a struct whose fields the debug view prints), `diffPanic`
+    and the one-field-per-line helper; `lowerassert` keeps both sides of a qualifying `==` and their source text.
+    Lists and maps have no `==` yet (BYN2208), so their printers are not built (D029-9; T16 left open for that half).
+  - Cases: nine `run/assert-diff-*`; 10 frozen emit-c / cli cases and `emit/run-c.sha256` re-recorded with DIVERGENCES
+    rows. Spec §20 gains the diff paragraph. Choices D029-1–D029-12 in `docs/handoffs/2026-12-09-ccc-029-assert-diff.md`.
+  - Not done here: bootstrap regen (merge), the full suite (wp1), splitting the two mixed test commits (merge).
 - **2026-12-06 — plan 028 W1fix follow-up: a narrowed `take()` returns the payload (`worker-take-payload`).**
   - Owner rulings (work/todo.md, "Plan 028 W1fix follow-up (0.5)"): BYN2247 is dropped for `take()` on a narrowed optional everywhere. `t21BindValueMember` (express2.byn) marks the rebound `BBuiltinGroup` `narrowed`; the call (calls.byn) wraps the `T?` result in a `.narrow` conversion, so it has type `T` and lowers to `.value` with no check. Un-narrowed `take()` keeps `T?`; `xs.take() ?? []` on a narrowed `xs` warns BYN2248.
   - BYN2247 retired through `docs/diagnostics-allocated.txt` (descriptor kept); page, diagdocs and `docs/DIAGNOSTICS.md` regenerated. Spec §7.2 and book chapter 13 say a narrowed `take()` returns the payload.
