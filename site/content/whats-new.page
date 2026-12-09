@@ -1,9 +1,29 @@
-title: What's new in 0.4.4
+title: What's new in 0.5.0
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.4.4 is the current release, a prerelease. This page covers 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.4.4/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.0 is the current release, a prerelease. This page covers 0.5.0, 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.0/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="concurrency">Concurrency: <code>scope</code>, <code>spawn</code> and fibers (0.5.0)</h2>
+<p>A <code>scope { … }</code> block starts child tasks with <code>spawn</code> and waits for every one before it exits, so a task cannot outlive the code that started it. <code>scope(timeout:)</code> sets a deadline. Tasks are fibers on one worker thread: <code>Fiber.sleep(for:)</code> and <code>Fiber.yieldNow()</code> hand control to another fiber, and <code>Fiber.checkCanceled()</code> and <code>Fiber.isCanceled</code> show a cancel. A <code>shield</code> block holds off cancellation for cleanup, and <code>defer canceling</code> runs a statement only when the task is canceled. Tasks talk through channels.</p>
+<p>Child processes stream: <code>Io.start</code> gives readers for stdout and stderr and a writer for stdin, and a read waits without blocking the other fibers. What a child or stdin sends is <code>Untrusted</code> until you check it. A script picks its loop with <code>#:io evented</code> or <code>#:io blocking</code>. The language server runs on this, answering a ping while a child works. <a href="book-17-concurrency.html">The concurrency chapter</a> has the model.</p>
+<p><strong>Breaking:</strong> <code>sleep(for:)</code> is now <code>Fiber.sleep(for:)</code>; <code>sleep(until:)</code> stays in <code>std.time</code>. <code>#:io threaded</code> is now <code>#:io evented</code>. <code>Io.stdin.read(to:)</code> takes an <code>Untrusted</code> span and returns the filled part, or <code>null</code> at the end of input; the old form returned a count.</p>
+
+<h2 id="effects">Effects across fibers (0.5.0)</h2>
+<p>A function that can wait declares the <code>suspend</code> effect in its <code>uses</code> clause, and the checker follows it through every caller, so a suspend point is always visible in the signature. A <code>ref</code> held by a running task cannot be used by the code that started it (BYN3220), and a channel item that cannot move between fibers is refused (BYN3221).</p>
+
+<h2 id="generators">Generators (0.5.0)</h2>
+<p>A function declared to return <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a generator. Calling it runs nothing; a <code>for</code> loop steps the value, and each step runs the body to the next <code>yield</code>. The compiler turns it into a struct that holds the locals, so there is no allocation and no stack switch. In this first version a generator is a free or <code>static</code> function with by-value parameters, cannot fail, has no <code>defer</code>, and cannot hold a borrow across a <code>yield</code> (BYN2843); <code>Seq&lt;string&gt;</code> and generic generators wait.</p>
+
+<h2 id="if-let">if let (0.5.0)</h2>
+<p><code>if let guest = guests.find("Aisha") { … } else { … }</code> runs the first block when the value is not null and binds it as <code>guest</code>; <code>else if</code> and <code>else</code> work. There is one binding and no <code>unless let</code>. A null test on a path the checker already narrowed to a value is the warning BYN2248, and narrowing now carries out of a bare block.</p>
+
+<h2 id="tests">Parallel tests (0.5.0)</h2>
+<p><code>bayan test --jobs N</code> runs test blocks on a pool of worker processes. A progress line names every block running, and the report is in source order, as in a serial run. Mark a block that touches shared state <code>@serial because "…"</code> and it runs alone afterwards. <code>Test.tempDir()</code> gives each block its own directory. Windows and <code>--mutate</code> stay serial.</p>
+
+<h2 id="calls">Argument order (0.5.0)</h2>
+<p><strong>Breaking:</strong> a call's arguments take effect left to right. A later argument may not change a place an earlier one lends: <code>greet(guest, by: rename(ref guest))</code> is BYN3004. Store the changing argument in a local before the call. Builds for a host now target the baseline CPU, so a binary runs on any machine of its kind; <code>--cpu native</code> asks for tuning.</p>
 
 <h2 id="bare-types">Imported types without the module name (0.4.4)</h2>
 <p>A plain <code>import std.regex</code> makes the module's own public types usable bare: <code>Regex.parse(p)</code>, <code>Base64.encode(b)</code>, <code>Glob.matches(…)</code>. Functions and constants stay qualified, and <code>regex.Regex</code> stays legal. <code>import std.regex as re</code> brings in nothing bare.</p>
@@ -20,13 +40,13 @@ template: docs
 <p><code>IoError</code> is <code>extensible</code>: a <code>switch</code> or <code>catch switch</code> over it needs a fallback arm (<code>_ =&gt; …</code>), even when it names every case, else BYN2412. A case added to <code>IoError</code> later then reaches that arm and breaks no program. Mark your own set the same way with <code>union error extensible Name { … }</code>.</p>
 
 <h2 id="cli">Command line (0.4.2)</h2>
-<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.4.4</code>.</p>
+<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.5.0</code>.</p>
 
 <h2 id="fixes">Safety fixes (0.4.2)</h2>
 <p>All twenty HIGH findings of the 0.4.0 audit are fixed, each with a regression test. A writable <code>Span</code> argument must be a writable place: a function result or a map value passed as <code>Span&lt;T&gt;</code> is BYN2106, and a slice of a <code>let</code> is read-only. <code>bump(ref n) + n</code> reads the new <code>n</code>. <code>requires</code> checks on fields cover <code>ref</code> and <code>out</code> arguments and nested fields. <code>bayan run</code> no longer starts a stale binary after a script's imported module changes.</p>
 
 <h2 id="self-hosted">A compiler written in Bayan (0.4.0)</h2>
-<p>The compiler, test runner and language server are Bayan programs. The repository keeps it as one C file, <code>bootstrap/bayan.c</code>, so any C11 compiler builds it; <a href="install.html#build">Install Bayan</a> has the command. Every release archive holds <code>bayan-lsp</code> (<code>bayan-lsp.exe</code> on Windows) beside <code>bayan</code>; <a href="https://github.com/ikhbat-org/bayan/blob/v0.4.4/editors/README.md">editors/README.md</a> describes the VS Code extension. <code>bayan test tests/cases</code> runs golden cases, programs beside their required output.</p>
+<p>The compiler, test runner and language server are Bayan programs. The repository keeps it as one C file, <code>bootstrap/bayan.c</code>, so any C11 compiler builds it; <a href="install.html#build">Install Bayan</a> has the command. Every release archive holds <code>bayan-lsp</code> (<code>bayan-lsp.exe</code> on Windows) beside <code>bayan</code>; <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.0/editors/README.md">editors/README.md</a> describes the VS Code extension. <code>bayan test tests/cases</code> runs golden cases, programs beside their required output.</p>
 
 <h2 id="std">Standard library (0.4.1)</h2>
 <table>
@@ -39,8 +59,12 @@ template: docs
 <example name="start-whats-new"/>
 
 <h2 id="limits">Known limits</h2>
-<p>Still open in 0.4.4:</p>
+<p>Still open in 0.5.0:</p>
 <ul>
+<li>Concurrency phase 2 is not built: <code>Mutex</code>, worker pools, sockets. All fibers share one thread.</li>
+<li>Under the Fil-C memory checker, fibers have no backend; it comes in 0.5.1.</li>
+<li>A failed <code>==</code> in a test does not print a diff yet, and <code>bayan test --jobs</code> does not forward an interrupt to its workers.</li>
+<li>Generators cannot borrow, fail, or be generic.</li>
 <li>A <code>become</code> payload that borrows a parameter is not fully checked.</li>
 <li>Compound units such as <code>Meters / Seconds</code> are refused.</li>
 </ul>
