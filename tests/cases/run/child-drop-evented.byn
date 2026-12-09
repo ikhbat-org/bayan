@@ -1,16 +1,22 @@
 // Spec 027 review fix 2 (a), R10, plan Decision 4: under `Io.Evented`, a spawned fiber that starts a child and returns
 // without `wait()` drops it on the event loop's path (SIGKILL, then a park until the loop reaps it): the child is
 // killed and reaped, not left a zombie, before `join()` returns, so `kill -0` on its pid finds no process.
+// The two fibers run in either order, so only `main` prints on success, after both joins (PR #11 run 48341689592 printed
+// "second" first). A failure prints from its fiber, and its missing "started" line fails the case either way.
 string owner(string name) {
     let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
-        return "start failed"
+        print($"{name}: start failed")
+        return ""
     }
-    let output = child.takeStdout() ?? return "no stdout"
+    let output = child.takeStdout() ?? return ""
     let pid = output.readLine(max: 32) catch {
-        return "read failed"
+        print($"{name}: read failed")
+        return ""
     }
-    if pid is null { return "no pid" }
-    print($"{name}: started, leaving without wait()")
+    if pid is null {
+        print($"{name}: no pid")
+        return ""
+    }
     let s: string = pid.trustUnchecked() because "the test's own child"
     return s
 }
@@ -28,6 +34,8 @@ void main() {
         let b = spawn owner("second")
         let pa = a.join()
         let pb = b.join()
+        print("first: started, leaving without wait()") if pa != ""
+        print("second: started, leaving without wait()") if pb != ""
         print($"after the joins: first {probe(pa)}, second {probe(pb)}")
     }
 }
