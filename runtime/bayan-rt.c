@@ -6134,7 +6134,7 @@ static _Thread_local byn_worker* byn_worker_now;
 static _Thread_local struct byn_worker_set* byn_worker_set_now;
 static uint64_t byn_fiber_next_id;
 static int64_t byn_worker_alive;
-void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached);
+void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
 
 static int64_t byn_worker_slot(const byn_worker* w, uint64_t id) {
     return (int64_t)((id * UINT64_C(0x9E3779B97F4A7C15)) >> 17) & (w->tcap - 1);
@@ -7295,8 +7295,9 @@ static void* byn_worker_main(void* p) {
     byn_loop_wake[1] = w->wake[1];
     byn_loop_grow();
     byn_sched_run_worker();
+    int cached = byn_fiber_cache_count();
     byn_worker_thread_release();
-    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, byn_fiber_cache_count());
+    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, cached, byn_fiber_cache_count());
     return NULL;
 }
 #endif

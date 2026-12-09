@@ -887,9 +887,9 @@ int64_t byn_worker_delivered(const byn_worker* w);
 int64_t byn_worker_dropped(const byn_worker* w);
 /* Worker threads alive in the process (started and not yet joined), for tests. */
 int64_t byn_worker_threads(void);
-/* Called on a worker thread just before it ends, after it freed its stack cache, with its index, its pool and the
- * stacks left in its cache (0); for tests. NULL for none. */
-extern void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached);
+/* Called on a worker thread just before it ends, with its index, its pool, and the stacks in its cache before and after
+ * it freed them (0); for tests. NULL for none. */
+extern void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
 /* Places a new fiber running fn(arg) on w, starting w's thread if it has not started; w creates the fiber when it
  * drains its inbox. Returns the fiber's id. Callable from any thread. */
 uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg);

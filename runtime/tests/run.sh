@@ -826,6 +826,18 @@ ok
 "
 fi
 
+# worker-stop.c (spec 027 T267): byn_worker_stop joins every started I/O and compute worker of the innermost set, each
+# freeing its stack cache as it ends (its inbox: the sanitizer runs' leak check); a nested set started by a fiber of
+# worker 0 is joined while the outer set's worker 1 still runs, before the outer; the abort path does not join (fork).
+if [ $windows = 1 ]; then skip worker-stop.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-stop "all threads:3->0 io2-started:0 set-io1:cache-kept->0 set-c0:cache-kept->0 set-c1:cache-kept->0
+nested threads:0 inner-io1:cache-kept->0 inner-c0:cache-kept->0 outer-io1-running outer-io1:cache-kept->0
+abort signaled:1 under-2s:1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
