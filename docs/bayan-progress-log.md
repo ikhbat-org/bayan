@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — independent review of 027 phase 2 wave 3 (T202–T205) (ccc session, `claude/autocompact-250000-zjucrl`).**
+  Brief `docs/handoffs/2026-12-10-ccc-review-027-p2-w3.md`; result `…-result.md`. Three MEDIUM fixed in SPEC §13.9,
+  §13.10 and revision 0029: a guard used after `unlock()` is BYN2781 (use after move), not BYN3006 (probe); §13.9's
+  call writes `right: move right` (§10, BYN5005); `Mutex<T>` and `AsyncMutex<T>` are `unique` (plan Data / interfaces).
+  Seven LOW to `work/todo.md`. `bash scripts/docs/check.sh` passes (137 prose warnings). Open: the plan and T285 still
+  name BYN3006.
+
 - **2026-12-09 — 027 phase 2 wave 3, spec revision and documents: T202–T205 (ccc session, `claude/ccc-027-p2-w3-handoff-4m0u0a`).**
   Documents only (handoff `docs/handoffs/2026-12-08-ccc-027-p2-w3-docs.md`). T202: revision 0029
   (`docs/revisions/0029-concurrency-phase-2.md`), with the owner's answers 1a–12a quoted; `feat/030-generators` also
