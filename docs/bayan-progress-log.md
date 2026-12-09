@@ -6,6 +6,49 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-09 — 027 T206: process-wide state inventory for workers (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
+  Every mutable in `runtime/bayan-rt.c` (7729a9ed9a) that is not `_Thread_local`, with its phase 2 disposition (plan
+  P1–P8). Found from the object file, not by reading: `readelf -s` of the runtime built with `-DBYN_DEBUG` and again
+  with `-DBYN_ALLOC_STATS`, every `OBJECT` symbol outside `.rodata`/`.tbss`, plus the `_WIN32`-only statics by name.
+  Builds on the per-fiber inventory of 027 T24 (*2026-12-04 — 027 T24: per-fiber state inventory*, below). Already per
+  thread since phase 1 and not listed: the panic state (78–83), the fiber cache and current fiber (5010–5028,
+  5127–5128), the scheduler state (`byn_sched_outermost`/`byn_sched_current`, 5346–5347, which hold the clock hook
+  `now`/`wait` that P7 names `byn_sched_now`/`byn_sched_wait`; they became `byn_sched_state` fields with T95, so
+  `provide io: Io.Simulated` on one worker already leaves another's clock alone) and the event loop tables (5664–5671,
+  5980–5985).
+  Dispositions: **per worker** (`_Thread_local` or a `byn_worker` field), **lock** (process-wide under a runtime lock),
+  **atomic**, **before** (set before the second worker starts, read-only after), **signal** (read by a signal handler:
+  lock-free by construction).
+
+  | Item (line) | Disposition | How |
+  |---|---|---|
+  | `byn_context` (1485) | per worker | `_Thread_local` (T207, P7); still saved per fiber by the switch |
+  | `byn_general` (1484) | before | a function table, never written; `realloc` is thread-safe |
+  | `byn_loop_wake[2]` (5673) | per worker | one pipe per worker in `byn_worker` (P3, T207); worker 0 keeps the lazy open |
+  | `byn_loop_sigchld` (5674) | before + lock | handler installed once under the worker lock; the handler writes every started worker's pipe (P7, T213) |
+  | `byn_loop_iocp` (5979, Windows) | per worker | one completion port per worker (P3); stays `InterlockedCompareExchangePointer`-created |
+  | `byn_out_buf`, `byn_out_len` (294–295) | lock | one stdout lock per `print` and per flush (P7, T214) |
+  | `byn_stdin_ahead`, `byn_stdin_eof`, `byn_stdin_owner`/`_head`/`_tail` (7624–7631) | lock | stdin lock; a waiter is named by (worker, fiber id) and woken through its inbox (P7, T214) |
+  | `byn_stdin_win`, `byn_stdin_lock`, CVs (7694–7710, Windows) | lock | already under `byn_stdin_lock` for the reader thread; `waiter` becomes (worker, id) and the packet goes to the waiter's port (T214) |
+  | `byn_children_live` (6535) | per worker + signal | each worker keeps its own list for reaping; the abort and signal paths read the process-wide slot table (P7, T213) |
+  | `byn_child_kill_signal_value`, `byn_child_kill_wait_ms` (6882–6883), `byn_child_notice_wait_ms` (6932) | before | test hooks set by C drivers before any worker starts |
+  | `byn_sym_texts`/`_hashes`/`_index`/`_len`/`_cap`/`_chunk`/`_room` (2625–2630) | lock + atomic | `byn_sym_intern` under one lock; arrays published with a release store and old ones kept to exit; `byn_sym_text` lock-free (P8, T215) |
+  | `byn_hash_seed`, `byn_hash_seed_hi` (2416–2417) | before | `byn_hash_seed_init` runs in the emitted `main` before the first fiber |
+  | `byn_test_index` (3825) | before | set from `--test` in the emitted `main` |
+  | `byn_on_panic` (84), `byn_cov_flush` (85) | before + abort flag | set before the first fiber; read and cleared only on the abort path, which runs once under the process-wide `aborting` flag (P7, T216) |
+  | `byn_own_table`, `byn_own_cap`, `byn_own_count` (183–185, `BYN_DEBUG`) | lock | the debug ownership table gets a runtime lock (T207 adds it with the worker lock helpers) |
+  | `byn_stats_*`, `byn_stats_hooked` (1448–1449, `BYN_ALLOC_STATS`) | atomic | relaxed atomic adds; the peak by a compare-exchange loop; the `atexit` hook once (P7, T214) |
+  | emitted `byn_cov[]` counters (`src/emitter/cprint/expr.byn`) | atomic | relaxed atomic adds (P7); emitter side, not this wave (P2W1-1) |
+  | `done` in `byn_stdio_binary` (66, Windows), `binary` in `byn_stdin_read_fd` (7903, Windows), C locale `c` (1629, 1636) | before | run-once setup reached by worker 0 first (`byn_stdout_flush` at start, the locale at the first float format); `c` is set with an atomic compare-exchange so a racing second creator frees its copy (T207) |
+  | `page` in `byn_fiber_page` (5108) | atomic | idempotent: every thread stores the same value; relaxed load and store (T207) |
+  | `done` in `byn_child_fatal_on` (7045) | lock | under the child-table lock with the slot claim (T213) |
+  | `byn_nt_query` in `byn_loop_associate` (6099, Windows) | atomic | idempotent pointer, relaxed load and store (T207) |
+  | `serial` in `byn_win_child_pipe` (6613, Windows) | atomic | already `InterlockedIncrement` |
+  | `byn_lower_map`, `byn_upper_map`, `byn_path_upper_*`, `byn_child_fatal_signals`, `bases`, `names`, `hidden`, `sep` | — | `const`, in `.rodata` |
+
+  New process-wide state phase 2 adds (each listed by the task that adds it): the worker table and its lock (T208), the
+  child slot table (T213), the `aborting` flag (T216).
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
