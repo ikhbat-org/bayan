@@ -41,6 +41,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#include <sys/prctl.h>
 #include <sys/random.h>
 #include <sys/vfs.h>
 #else
@@ -3794,6 +3795,52 @@ int64_t byn_rt_process_id(void) {
 #endif
 }
 
+int byn_rt_interrupt_depth_of(const char* s) {
+    if (!s || !s[0]) return 0;
+    size_t n = strlen(s);
+    for (size_t i = 0; i < n; i++)
+        if (s[i] < '0' || s[i] > '9') return 0;
+    size_t i = 0;
+    while (i < n && s[i] == '0') i++;
+    if (i == n) return 0;
+    if (n - i > 1) return 6; /* compared as digits, never converted: no overflow */
+    int d = s[i] - '0';
+    return d > 6 ? 6 : d;
+}
+
+static int byn_interrupt_depth_read = -1;
+
+int byn_rt_interrupt_depth(void) {
+    if (byn_interrupt_depth_read < 0) byn_interrupt_depth_read = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
+    return byn_interrupt_depth_read;
+}
+
+/* The `BAYAN_INTERRUPT_DEPTH` value every child gets: min(depth + 1, 6), one digit. */
+static byn_str byn_interrupt_child_value(void) {
+    static const char digits[7] = {'0', '1', '2', '3', '4', '5', '6'};
+    int d = byn_rt_interrupt_depth() + 1;
+    return (byn_str){(const uint8_t*)&digits[d > 6 ? 6 : d], 1};
+}
+
+#ifdef _WIN32
+int byn_rt_interrupt_groups(void) {
+    return 0; /* Windows lists nothing: a Job object per timed child (decision 2026-12-03-016 item 6) */
+}
+#endif
+
+static bool byn_is_depth_name(byn_str k) {
+    static const char name[] = "BAYAN_INTERRUPT_DEPTH";
+    if (k.len != (int64_t)sizeof name - 1) return false;
+    for (int64_t i = 0; i < k.len; i++) {
+        uint8_t c = k.ptr[i];
+#ifdef _WIN32
+        if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 32); /* Windows names match in any ASCII case */
+#endif
+        if (c != (uint8_t)name[i]) return false;
+    }
+    return true;
+}
+
 int64_t byn_test_index = -1;
 
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
@@ -4430,12 +4477,153 @@ static int byn_resolve_program(const char* name, char** path) {
     return found;
 }
 
+/* ── Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017) ──
+ * The process groups this process created and has not reaped (timed children, `Rt.Internal.runGroup` children), each
+ * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
+ * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
+ * a second signal), then exits by that signal. 0.x runs one child at a time, plus a `runGroup` child. */
+#define BYN_GROUPS_MAX 8
+typedef struct byn_group_entry {
+    pid_t group; /* 0: free */
+    bool run_group;
+    bool reaped;
+} byn_group_entry;
+static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
+static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+static bool byn_forward_installed = false;
+
+static void byn_forward_set(sigset_t* set) {
+    sigemptyset(set);
+    for (int i = 0; i < 4; i++) sigaddset(set, byn_forwarded[i]);
+}
+
+static int64_t byn_handler_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* Step 2 of the handler, one pass: reaps what it can (ECHILD counts as reaped) and probes reaped groups; true when every
+ * entry's leader is reaped and its group empty. `done` marks the entries finished. */
+static bool byn_handler_poll(bool* done) {
+    bool all = true;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0 || done[i]) continue;
+        if (!byn_groups[i].reaped) {
+            int status;
+            pid_t r = waitpid(g, &status, WNOHANG);
+            if (r == g || (r < 0 && errno == ECHILD)) byn_groups[i].reaped = true;
+        }
+        if (byn_groups[i].reaped && kill(-g, 0) != 0 && errno == ESRCH) done[i] = true;
+        else all = false;
+    }
+    return all;
+}
+
+/* Polls every 10 ms until every entry is done, `until_ms` passes, or (when `second`) a forwarded signal is pending. */
+static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
+    for (;;) {
+        if (byn_handler_poll(done)) return true;
+        if (byn_handler_ms() >= until_ms) return false;
+        if (second) {
+            sigset_t pending;
+            sigpending(&pending);
+            for (int i = 0; i < 4; i++)
+                if (sigismember(&pending, byn_forwarded[i])) return false;
+        }
+        struct timespec tick = {0, 10000000};
+        nanosleep(&tick, NULL);
+    }
+}
+
+static void byn_forward_handler(int sig) {
+    int saved = errno;
+    bool done[BYN_GROUPS_MAX] = {false};
+    bool any = false;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0) continue;
+        any = true;
+        kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
+    }
+    if (any) {
+        int depth = byn_rt_interrupt_depth();
+        int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
+        if (depth < 6 && grace < 150) grace = 150;
+        if (!byn_handler_wait(done, byn_handler_ms() + grace, true)) {
+            for (int i = 0; i < BYN_GROUPS_MAX; i++)
+                if (byn_groups[i].group != 0 && !done[i]) kill(-byn_groups[i].group, SIGKILL);
+            byn_handler_wait(done, byn_handler_ms() + 100, false);
+        }
+    }
+    struct sigaction dfl;
+    memset(&dfl, 0, sizeof dfl);
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    sigaction(sig, &dfl, NULL);
+    sigset_t one;
+    sigemptyset(&one);
+    sigaddset(&one, sig);
+    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    raise(sig);
+    errno = saved;
+    _exit(128 + sig);
+}
+
+/* Installs the handler for each forwarded signal whose disposition is not SIG_IGN (an inherited ignore stays), once. */
+static void byn_forward_install(void) {
+    if (byn_forward_installed) return;
+    byn_forward_installed = true;
+    (void)byn_rt_interrupt_depth(); /* read before the handler can need it */
+    for (int i = 0; i < 4; i++) {
+        struct sigaction old;
+        if (sigaction(byn_forwarded[i], NULL, &old) != 0 || old.sa_handler == SIG_IGN) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_forward_handler;
+        byn_forward_set(&sa.sa_mask);
+        sigaction(byn_forwarded[i], &sa, NULL);
+    }
+}
+
+/* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */
+static int byn_group_free(void) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == 0) return i;
+    return -1;
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_add(int slot, pid_t group, bool run_group) {
+    byn_groups[slot].run_group = run_group;
+    byn_groups[slot].reaped = false;
+    byn_groups[slot].group = group;
+    byn_forward_install();
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_remove(pid_t group) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == group) byn_groups[i].group = 0;
+}
+
+int byn_rt_interrupt_groups(void) {
+    int n = 0;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group != 0) n++;
+    return n;
+}
+
 /* posix_spawn has no portable working-directory action (`addchdir_np` is missing under -std=c11 on macOS and before
  * glibc 2.29), so a child with a directory is forked: the program is resolved here first (byn_resolve_program), then
- * the child moves its streams into place, changes directory and execs the resolved path,
+ * the child moves its streams into place, changes directory (when `dir` is not NULL) and execs the resolved path,
  * reporting a failure before exec through a close-on-exec pipe; with `group` it first starts its own process group.
+ * The child first puts a forwarded signal this process handles back to SIG_DFL; with `pdeath` (Linux) it asks for SIGKILL
+ * when this process dies and exits 127 if it already has; with `mask` it restores that signal mask just before exec.
  * Returns 0 (`*pid` set) or an errno value. */
-static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, int in, int out, int err, pid_t* pid) {
+static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, bool pdeath, const sigset_t* mask, int in, int out, int err,
+                         pid_t* pid) {
     char* file = NULL;
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
@@ -4447,6 +4635,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     }
     fcntl(report[0], F_SETFD, FD_CLOEXEC);
     fcntl(report[1], F_SETFD, FD_CLOEXEC);
+    pid_t parent = getpid();
     pid_t p = fork();
     if (p < 0) {
         int e = errno;
@@ -4456,7 +4645,26 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         return e;
     }
     if (p == 0) {
-        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0 && chdir(dir) == 0) {
+        for (int i = 0; i < 4 && byn_forward_installed; i++) {
+            struct sigaction old;
+            if (sigaction(byn_forwarded[i], NULL, &old) == 0 && old.sa_handler == byn_forward_handler) {
+                struct sigaction dfl;
+                memset(&dfl, 0, sizeof dfl);
+                dfl.sa_handler = SIG_DFL;
+                sigemptyset(&dfl.sa_mask);
+                sigaction(byn_forwarded[i], &dfl, NULL);
+            }
+        }
+#ifdef __linux__
+        if (pdeath) {
+            if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != parent) _exit(127);
+        }
+#else
+        (void)pdeath;
+        (void)parent;
+#endif
+        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0
+            && (!dir || chdir(dir) == 0) && (!mask || sigprocmask(SIG_SETMASK, mask, NULL) == 0)) {
             environ = envp;
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
             execvp(file, argv);
@@ -4486,9 +4694,52 @@ uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_pro
     return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
 }
 
+/* `env_keys` … `nenv` as given, less any entry named BAYAN_INTERRUPT_DEPTH, plus that variable set to the child's depth
+ * (decision 2026-12-03-017 item 2), in three arrays from malloc (`*keys` owns them; free each). */
+static int64_t byn_env_with_depth(const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv, byn_str** keys,
+                                  byn_str** vals, bool** unset) {
+    *keys = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *vals = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *unset = (bool*)malloc(sizeof(bool) * (size_t)(nenv + 1));
+    if (!*keys || !*vals || !*unset) byn_panic("out of memory", NULL, 0);
+    int64_t m = 0;
+    for (int64_t i = 0; env_keys && i < nenv; i++) {
+        if (byn_is_depth_name(env_keys[i])) continue;
+        (*keys)[m] = env_keys[i];
+        (*unset)[m] = env_unset && env_unset[i];
+        (*vals)[m] = (*unset)[m] ? (byn_str){NULL, 0} : env_vals[i];
+        m++;
+    }
+    (*keys)[m] = (byn_str){(const uint8_t*)"BAYAN_INTERRUPT_DEPTH", 21};
+    (*vals)[m] = byn_interrupt_child_value();
+    (*unset)[m] = false;
+    return m + 1;
+}
+
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc);
+
 uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
                          int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    return byn_io_run_impl(program, args, nargs, directory, input, ninput, env_keys, env_vals, env_unset, nenv, timeout_ms, false, out, detail,
+                           alloc);
+}
+
+int64_t byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs) {
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    if (r == 0 || r == BYN_IO_INVALID_UTF8 || r == BYN_IO_SIGNALED) {
+        byn_release(&byn_general, (void*)out.out.ptr);
+        byn_release(&byn_general, (void*)out.err.ptr);
+    }
+    return r == 0 ? (int64_t)out.exit_code : -1;
+}
+
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc) {
     if (program.len == 0 || memchr(program.ptr, 0, (size_t)program.len)) return BYN_IO_NOT_FOUND;
     for (int64_t i = 0; i < nargs; i++)
         if (memchr(args[i].ptr, 0, (size_t)args[i].len)) return BYN_IO_OTHER;
@@ -4528,7 +4779,15 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
     for (int64_t i = 0; i < nargs; i++) byn_quote_arg(&line, args[i]);
     wchar_t* wline = byn_wide(line.ptr, line.len);
     free(line.ptr);
-    wchar_t* env = env_keys ? byn_env_block(env_keys, env_vals, env_unset, nenv) : NULL;
+    (void)run_group; /* Windows runs are serial (spec 029 R3): an untimed child, as Io.run */
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    wchar_t* env = byn_env_block(dkeys, dvals, dunset, dn);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
     uint32_t err = byn_win_spawn(app, wline, wdir, env, input, ninput, timeout_ms, streams, &outcome, &raw);
     free(wdir);
     free(env);
@@ -4550,7 +4809,14 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
     for (int64_t i = 0; i < nargs; i++) argv[i + 1] = byn_cstr(args[i]);
     argv[nargs + 1] = NULL;
     int64_t kept = 0;
-    char** envp = env_keys ? byn_env_with(env_keys, env_vals, env_unset, nenv, &kept) : environ;
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    char** envp = byn_env_with(dkeys, dvals, dunset, dn, &kept);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
     /* stdout, stderr, and with `input` stdin; [i][0] reads, [i][1] writes. */
     int npipes = ninput >= 0 ? 3 : 2;
     int pipes[3][2];
@@ -4574,10 +4840,28 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         }
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
-         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN). */
-        bool group = timeout_ms >= 0;
+         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
+         * A `runGroup` child leads its own group too, with no timeout. Either group is listed for forwarding: the
+         * forwarded signals are blocked from before the start until the entry is written, and the child gets the mask
+         * back (fork path: before exec; spawn path: POSIX_SPAWN_SETSIGMASK). A full list refuses the start. */
+        bool group = timeout_ms >= 0 || run_group;
+        sigset_t forward;
+        sigset_t mask;
+        byn_forward_set(&forward);
+        int slot = 0;
+        if (group) {
+            sigprocmask(SIG_BLOCK, &forward, &mask);
+            slot = byn_group_free();
+        }
         int rc;
-        if (dir) rc = byn_fork_exec(argv, envp, dir, group, in, pipes[0][1], pipes[1][1], &pid);
+#ifdef __linux__
+        /* Linux: a timed child always forks, for PR_SET_PDEATHSIG (decision 2026-12-03-016 item 4). */
+        bool fork_path = dir || group;
+#else
+        bool fork_path = dir || run_group;
+#endif
+        if (slot < 0) rc = EAGAIN;
+        else if (fork_path) rc = byn_fork_exec(argv, envp, dir, group, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
         else {
             posix_spawn_file_actions_t actions;
             posix_spawn_file_actions_init(&actions);
@@ -4587,14 +4871,19 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
             posix_spawnattr_t attr;
             rc = group ? posix_spawnattr_init(&attr) : 0;
             if (group && rc == 0) {
-                rc = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
+                rc = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK);
                 if (rc == 0) rc = posix_spawnattr_setpgroup(&attr, 0);
+                if (rc == 0) rc = posix_spawnattr_setsigmask(&attr, &mask);
                 if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, &attr, argv, envp);
                 int destroyed = posix_spawnattr_destroy(&attr);
                 /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
                 if (destroyed != 0 && rc == 0 && pid == 0) rc = destroyed;
             } else if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, NULL, argv, envp);
             posix_spawn_file_actions_destroy(&actions);
+        }
+        if (group) {
+            if (rc == 0) byn_group_add(slot, pid, run_group);
+            sigprocmask(SIG_SETMASK, &mask, NULL);
         }
         close(pipes[0][1]);
         close(pipes[1][1]);
@@ -4686,10 +4975,19 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
     int status = 0;
+    sigset_t forward;
+    sigset_t mask;
+    byn_forward_set(&forward);
+    /* The reap and the removal of the group's entry are one step with the forwarded signals blocked, so the handler never
+     * sees an entry whose leader is reaped and whose id may be free. */
     while (timeout_ms >= 0) {
+        sigprocmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
+        int e = errno;
+        if (done == pid) byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
-        if (done < 0 && errno != EINTR) {
+        if (done < 0 && e != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
         }
@@ -4703,8 +5001,30 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         /* A sleep: no descriptors, so it returns 0 when the time is up or -1 (EINTR) earlier, and either way we look again. */
         (void)poll(NULL, 0, ms > 10 ? 10 : (int)ms);
     }
+    if (timeout_ms >= 0) {
+        /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+    }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
-    while (timeout_ms < 0 && waitpid(pid, &status, 0) < 0) {
+    if (timeout_ms < 0 && run_group) {
+        /* The leader stays a zombie (holding its id) until the entry is removed, blocked, with the reap. */
+        siginfo_t info;
+        bool failed = false;
+        while (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT) != 0)
+            if (errno != EINTR) {
+                failed = true;
+                break;
+            }
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        while (!failed && waitpid(pid, &status, 0) < 0)
+            if (errno != EINTR) failed = true;
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+        if (failed) outcome = BYN_WAIT_FAILED;
+    }
+    while (timeout_ms < 0 && !run_group && waitpid(pid, &status, 0) < 0) {
         if (errno != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
