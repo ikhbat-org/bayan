@@ -4953,7 +4953,7 @@ byn_time byn_time_now(void) {
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
 #elif (defined(__x86_64__) || defined(__aarch64__)) && !defined(__FILC__)
-/* Fil-C rejects asm and has no ucontext: under it the runtime falls to the stub below, so the Fil-C gate
+/* Fil-C rejects inline assembly and has no ucontext: under it the runtime falls to the stub below, so the Fil-C gate
    (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
 #define BYN_FIBER_ASM
 #include <sys/mman.h>
