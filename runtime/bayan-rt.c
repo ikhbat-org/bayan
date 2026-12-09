@@ -34,6 +34,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/file.h>
@@ -5489,6 +5490,8 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
 #define BYN_MSG_POST 2
 #define BYN_MSG_SPAWN 3
 #define BYN_MSG_STOP 4
+#define BYN_MSG_CANCEL_CELL 5 /* p: a shared handle of a cancel cell; cancel this worker's scopes on it (P4) */
+#define BYN_MSG_CANCEL_CHILD 6 /* p: the target scope; cancel fiber `id` with it (P4) */
 typedef struct byn_msg {
     int kind;
     uint64_t id;
@@ -6572,6 +6575,9 @@ static void byn_loop_unpark(byn_fiber* f) {
 
 /* ── Workers: sets, threads, inboxes, placement (spec 027 P1, P2) ────────── */
 
+static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w);
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+
 typedef struct byn_worker_set {
     int64_t nio;
     int64_t ncompute;
@@ -6747,6 +6753,20 @@ static void byn_worker_drain(void) {
             if (f && f->parked == BYN_PARK_POST) {
                 byn_atomic_add(&w->delivered, 1);
                 byn_sched_push(f);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        case BYN_MSG_CANCEL_CELL:
+            byn_cancel_cell_local(m->p, w);
+            byn_cancel_source_drop(m->p);
+            byn_atomic_add(&w->delivered, 1);
+            break;
+        case BYN_MSG_CANCEL_CHILD:
+            f = byn_worker_find(w, m->id);
+            if (f) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_fiber_cancel(f, m->p);
             } else {
                 byn_atomic_add(&w->dropped, 1);
             }
@@ -8755,6 +8775,17 @@ void byn_scope_cancel(byn_scope* s) {
     byn_fiber_cancel(s->owner, s);
 }
 
+void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id) {
+    if (w == byn_worker_now) {
+        byn_fiber* f = w ? byn_worker_find(w, id) : NULL;
+        if (f) byn_fiber_cancel(f, s);
+        return;
+    }
+    byn_msg* m = byn_msg_new(BYN_MSG_CANCEL_CHILD, id);
+    m->p = s;
+    byn_worker_post_msg(w, m);
+}
+
 bool byn_scope_cancel_is_mine(const byn_scope* s) {
     return byn_fiber_self()->cancel == s;
 }
@@ -8792,12 +8823,17 @@ void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code) {
 }
 
 /* Unlinks s from its cancel cell's list, if it is attached. */
+static void byn_cell_lock(byn_cancel_cell* c);
+static void byn_cell_unlock(byn_cancel_cell* c);
+
 static void byn_scope_detach(byn_scope* s) {
     byn_cancel_cell* c = s->cell;
     if (!c) return;
+    byn_cell_lock(c);
     if (s->cell_prev) s->cell_prev->cell_next = s->cell_next;
     else c->scopes = s->cell_next;
     if (s->cell_next) s->cell_next->cell_prev = s->cell_prev;
+    byn_cell_unlock(c);
     s->cell = NULL;
     s->cell_prev = s->cell_next = NULL;
 }
@@ -9007,6 +9043,21 @@ void byn_cancel_cell_init(byn_cancel_cell* c) {
     *c = (byn_cancel_cell){0};
 }
 
+/* The cell's spin lock: held only to walk or change the list, never across a switch. */
+static void byn_cell_lock(byn_cancel_cell* c) {
+    while (byn_atomic_exchange(&c->lock, 1)) {
+#ifdef _WIN32
+        SwitchToThread();
+#else
+        sched_yield();
+#endif
+    }
+}
+
+static void byn_cell_unlock(byn_cancel_cell* c) {
+    byn_atomic_store(&c->lock, 0);
+}
+
 byn_cancel_cell* byn_cancel_source_new(void) {
     byn_cancel_cell* c = malloc(sizeof *c);
     if (!c) byn_panic("out of memory", NULL, 0);
@@ -9034,15 +9085,45 @@ void byn_cancel_source_drop(byn_cancel_cell* c) {
     if (left == 0) free(c);
 }
 
+/* Cancels the scopes on c's list that this worker owns; w is this thread's worker. byn_scope_cancel neither links nor
+ * unlinks scopes, so the list holds still while it is walked. */
+static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w) {
+    byn_cell_lock(c);
+    for (byn_scope* s = c->scopes; s; s = s->cell_next)
+        if (s->owner->home == w) byn_scope_cancel(s);
+    byn_cell_unlock(c);
+}
+
 void byn_cancel_cell_cancel(byn_cancel_cell* c) {
-    if (c->canceled) return;
-    c->canceled = true;
-    /* byn_scope_cancel neither links nor unlinks scopes, so the list holds still while it is walked. */
-    for (byn_scope* s = c->scopes; s; s = s->cell_next) byn_scope_cancel(s);
+    if (byn_atomic_exchange(&c->canceled, 1)) return;
+    byn_worker* me = byn_worker_now;
+    /* The other workers owning a scope here, each posted once; a list holds one or two scopes, so a short array. */
+    byn_worker* posted[8];
+    int nposted = 0;
+    byn_cell_lock(c);
+    for (byn_scope* s = c->scopes; s; s = s->cell_next) {
+        byn_worker* home = s->owner->home;
+        if (!home || home == me) { /* no home: one thread, as in phase 1 */
+            byn_scope_cancel(s);
+            continue;
+        }
+        bool seen = false;
+        for (int i = 0; i < nposted && !seen; i++) seen = posted[i] == home;
+        if (seen) continue;
+        if (c->handles <= 0) {
+            byn_cell_unlock(c);
+            byn_panic("a cancel cell without a handle count crossed workers", NULL, 0);
+        }
+        byn_msg* m = byn_msg_new(BYN_MSG_CANCEL_CELL, 0);
+        m->p = byn_cancel_source_share(c);
+        byn_worker_post_msg(home, m);
+        if (nposted < (int)(sizeof posted / sizeof posted[0])) posted[nposted++] = home;
+    }
+    byn_cell_unlock(c);
 }
 
 bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c) {
-    return c->canceled;
+    return byn_atomic_load((int64_t*)&c->canceled) != 0;
 }
 
 void byn_scope_attach(byn_scope* s, byn_cancel_cell* c) {
@@ -9050,10 +9131,13 @@ void byn_scope_attach(byn_scope* s, byn_cancel_cell* c) {
     if (s->cell) byn_panic("a scope attaches one cancel source", NULL, 0);
     s->cell = c;
     s->cell_prev = NULL;
+    byn_cell_lock(c);
     s->cell_next = c->scopes;
     if (c->scopes) c->scopes->cell_prev = s;
     c->scopes = s;
-    if (c->canceled) byn_scope_cancel(s);
+    byn_cell_unlock(c);
+    /* After the link: a cancel that set the flag before it either found s on the list or is seen here (P4). */
+    if (byn_cancel_cell_is_canceled(c)) byn_scope_cancel(s);
 }
 
 /* ── Channels (spec 027 T85) ─────────────────────────────────────────────── */
