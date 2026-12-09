@@ -749,14 +749,14 @@ by the revisions; tasks run in the order they appear, not in number order.
   covers: R15 — done when: `WorkerCount.perCore` and `Io.Evented(workers:, compute:, blocking:)` bind, each argument optional and checked as
   an `i64` or a `WorkerCount` (not two overload signatures; defaulting to the manifest / `.perCore`, 64); T279's test
   blocks cover each form — after: T200
-- [ ] T219 BYN6011 for a constant below 1 — files: `src/semantics/effects.byn` (`t102EventedWorkers`, line 457),
+- [x] T219 BYN6011 for a constant below 1 — files: `src/semantics/effects.byn` (`t102EventedWorkers`, line 457),
   `tests/cases/diag/io-evented-workers-zero.{byn,diag}` (new) — covers: R15, R14 — done when: a constant below 1 for
   `workers:`, `compute:`, or `blocking:` is BYN6011 and any other value is accepted; BYN6013 is retired and no longer
   reported; T294 re-records the two cases that named it — after: T218 — lands with: T294
-- [ ] T294 Re-record BYN6013's cases — files: `tests/cases/diag/io-evented-workers.{byn,diag}`,
+- [x] T294 Re-record BYN6013's cases — files: `tests/cases/diag/io-evented-workers.{byn,diag}`,
   `tests/cases/diag/provide-io-checked.{byn,diag}` — covers: R15, R14 — done when: both re-recorded without BYN6013
   and read against P9 — after: T219 — lands with: T219
-- [ ] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
+- [x] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
   retired in phase 2 and names BYN6011 — after: T219
 - [ ] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
   `src/semantics/manifest-t29.test.byn` — covers: R17, R12 — done when: `io`, `compute`, `blocking` read as `.perCore`

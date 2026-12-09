@@ -65,6 +65,9 @@ const channelErrorSource: string = "public union error ChannelError {\n    /// T
 
 const childStreamSource: string = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
+/// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
+const workerCountSource: string = "public enum WorkerCount {\n    perCore,\n}"
+
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
@@ -739,13 +742,16 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: move startParameters,
         at: ioError,
     )
+    // Spec 027 P9 (T218): each size optional, bound as an `i64` or a `WorkerCount` by `t218BindWorkerSize`.
+    var eventedParameters = t9Two("workers", as: prim(.i64), for: "compute", to: prim(.i64))
+    eventedParameters.append(BuiltinParameter { name: "blocking", type: prim(.i64) })
     let _ = t9Make(
         ref c,
         by: m,
         for: "Evented",
         as: .ioEvented,
         to: builtinType(.io),
-        from: t9One("workers", as: prim(.i64)),
+        from: move eventedParameters,
         at: "Io.Evented",
     )
     let _ = t9Make(
@@ -824,6 +830,7 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: List<BuiltinParameter>(),
         at: "CancelSource",
     )
+    let _ = t9Enum(ref c, from: workerCountSource, by: m)
 }
 
 /// `(Sender<T> sender, Receiver<T> receiver) Channel<T>.open(capacity: i64 n)`, made once per `T`.
