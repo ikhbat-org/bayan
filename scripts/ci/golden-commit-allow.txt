@@ -129,3 +129,5 @@ c6116f9f4c88d05b0d1024411be06b3e0971e823  # plan 028 if-let: expected-only (test
 b5f7a695607f4760b9d60131d34f662825d28216  # plan 028 if-let: expected-only (test(semantics): expected output for the N3 position and bare-block ca), cause c1b78d4d82 not named
 913552e71a6e3775d23627a41e2a04f0155c6163  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause c1b78d4d82 not named
 1eabb0b07f6ff87e143f34212aff4c0870f84dcc  # plan 028 if-let: expected-only (test(emit): run-c hashes), cause 7d418a68c9 not named
+581d49bde082a7e0c379ce7e820cb8c46b583e5b  # islet help text: expected-only (test(golden): regenerate help text for the if let suggestion), cause 83d0cd10c1 not named
+4b4591acea5518232d7b41a86f432ee5a699913d  # islet help text: expected-only (chore(worker): islet-text: Reverted the unrelated BYN2032 ca), cause 83d0cd10c1 not named
