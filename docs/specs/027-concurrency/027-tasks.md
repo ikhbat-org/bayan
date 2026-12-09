@@ -836,10 +836,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   (new) — covers: R16 — done when: a non-empty reason makes the type sendable; an empty one is BYN8001; a field of
   shape -1 is `NotSendable` at the attribute (P10); the C-handle case is added after spec 023 #17 (a `.pending` until
   then) — after: T227, T270
-- [ ] T229 `bayan audit` lists `@sendable because` — files: `src/driver/audit.byn` (`t6Bypasses`, line 87),
+- [x] T229 `bayan audit` lists `@sendable because` — files: `src/driver/audit.byn` (`t6Bypasses`, line 87),
   `src/driver/audit-t29.test.byn` — covers: R16 — done when: the bypass list names `@sendable` with its reason, from
   the tokens — after: T228
-- [ ] T230 Sendability listing — files: `src/driver/audit.byn` (`auditCommand` parses `--sendable`; `main.byn` only
+- [x] T230 Sendability listing — files: `src/driver/audit.byn` (`auditCommand` parses `--sendable`; `main.byn` only
   passes the arguments), `src/driver/audit-t29.test.byn` — covers: R16 — done when: `bayan audit --sendable` runs semantic analysis on
   the package or file and prints every public type's sendability sorted (sendable / not sendable with first
   non-sendable field), failing with compiler diagnostics when the package does not compile; plain `bayan audit` stays

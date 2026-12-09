@@ -210,7 +210,6 @@ One entry per working session, added at the end of the session. Entries are kept
   that fails it. POSIX only: on Windows a worker other than 0 panics and the new tests skip (P2W1-4). Details, breaks,
   runs and questions P2W1-1..9: `docs/handoffs/2026-12-08-ccc-027-p2-w1-workers.md`.
 
->>>>>>> ea80a1857 (docs: progress log for 027 phase 2 wave 1)
 - **2026-12-09 — 027 T206: process-wide state inventory for workers (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
   Every mutable in `runtime/bayan-rt.c` (7729a9ed9a) that is not `_Thread_local`, with its phase 2 disposition (plan
   P1–P8). Found from the object file, not by reading: `readelf -s` of the runtime built with `-DBYN_DEBUG` and again
@@ -253,6 +252,20 @@ One entry per working session, added at the end of the session. Entries are kept
 
   New process-wide state phase 2 adds (each listed by the task that adds it): the worker table and its lock (T208), the
   child slot table (T213), the `aborting` flag (T216).
+- **2026-12-09 — 027 phase 2 wave 2, types and sendability (ccc session, `claude/ccc-027-p2-w2-types-sendable-4csqro`).**
+  - Landed and ticked: T218, T219, T294, T277 (`Io.Evented(workers:, compute:, blocking:)`, `WorkerCount`, BYN6011
+    below 1, BYN6013 retired); T220, T269 (manifest `workers: Workers { … }`, refused in a library); T241, T249, T250,
+    T287, T288, T279 (`Mutex`, `AsyncMutex`, their guards, `Arc`, `Atomic`, BYN6022); T224, T278, T270 (sendable and
+    shareable derivation, `src/semantics/sendable.byn`); T225, T280, T231, T226 (BYN6017 `NotSendable` at
+    `Channel<T>.open`, replacing BYN3217 and BYN3221); T227, T283, T228 (`@sendable`, BYN6019, `@sendable because`);
+    T229, T230 (`bayan audit` lists `@sendable because`; `bayan audit --sendable`).
+  - T280, re-recorded from BYN3217/BYN3221 to BYN6017: `diag/channel-borrowed-containers`, `channel-borrowed-item`,
+    `channel-task-item`, `channel-unrelocatable-item`, `chunk-crosses-channel`, `stdin-chunk-crosses-channel`.
+  - Each new check was break-tested; the handoff's Status names the break and the case that failed. Questions P2W2-1
+    to P2W2-7 are in the handoff.
+  - Runs (Linux): `diag/` 1124 passed, 1 pending (`sendable-because-c-handle`, spec 023 #17); `run/` 547 passed, 3
+    pending; `src/semantics` blocks; `manifest/` 23. Not run: the full suite, Windows, mutation runs. No lowering for
+    the new sync types yet (T246, T276, T291); `bootstrap/bayan.c` not regenerated.
 
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
