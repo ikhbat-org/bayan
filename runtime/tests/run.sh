@@ -850,6 +850,19 @@ ok
 "
 fi
 
+# cancel-cell-threads.c (spec 027 T211, P4): one source canceled from worker 0 unwinds scopes on workers 1 and 2 with
+# one message per worker; the same from a thread that is no worker; a child canceled by id, an ended id skipped; 300
+# attaches racing a cancel, each attached after the cancel canceled at once (cells freed: the sanitizer runs).
+if [ $windows = 1 ]; then skip cancel-cell-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check cancel-cell-threads "from-worker exits 0 0 0 fast:1 is-canceled:1 messages io1:1 io2:1
+from-thread exits 0 0 fast:1
+child sleeper:canceled fast:1 ended-skipped:1 scope-exit:0
+race rounds:300 consistent:1
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

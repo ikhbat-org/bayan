@@ -1085,6 +1085,10 @@ uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
 /* Requests cancel of s: its owner and every unfinished child, with s as target. */
 void byn_scope_cancel(byn_scope* s);
+/* A cancel with target s for the fiber `id` resident on worker w, from any thread (P4): a child of s that lives on
+ * another worker is canceled by id, through w's inbox, so a child that has already ended is skipped. On the calling
+ * worker it acts at once. s must outlive the message: its owner's exit waits for its children. */
+void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id);
 /* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
 bool byn_scope_cancel_is_mine(const byn_scope* s);
 /* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
@@ -1178,9 +1182,12 @@ uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 /* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
 
 /* A CancelSource's shared state, on storage its creator keeps (context.allocator, plan Decision 8): the canceled flag
- * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. */
+ * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. Shared by
+ * workers (phase 2, P4): the flag is atomic, and the list is under the cell's lock, a spin lock that is never held
+ * across a fiber switch; each scope is linked and unlinked by its owner. */
 struct byn_cancel_cell {
-    bool canceled;
+    int64_t canceled; /* atomic */
+    int64_t lock; /* atomic: 1 while a thread walks or changes the list */
     byn_scope* scopes;
     int64_t handles; /* the live handles of a byn_cancel_source_new cell; unused by an init'ed one */
 };
@@ -1194,8 +1201,11 @@ byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c);
 /* A handle's drop: one handle fewer; the last frees the cell. NULL (a moved handle) does nothing. An attached scope
  * holds its own handle until its exit, so the cell outlives every scope on its list. */
 void byn_cancel_source_drop(byn_cancel_cell* c);
-/* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
- * calls, and calls after every attached scope ended, change nothing more. */
+/* src.cancel(), from any thread: sets the flag and cancels every attached scope (its owner and children, without
+ * failing it). A scope owned by the calling worker is canceled at once; each other worker that owns one gets one
+ * message holding a shared handle (so the cell outlives it), and cancels its own scopes when it drains it (P4); a
+ * cell made by byn_cancel_cell_init has no handle count and panics when it would cross. Later calls, and calls after
+ * every attached scope ended, change nothing more. */
 void byn_cancel_cell_cancel(byn_cancel_cell* c);
 /* src.isCanceled: whether a cancel was requested. */
 bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);
