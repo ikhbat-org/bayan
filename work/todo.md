@@ -8,6 +8,16 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- `src/emitter/cprint/common.byn:140`: a program using `Mutex`, `AsyncMutex`, `Arc` or `Atomic` passes `check`, but `build`/`run` stops with a compiler panic ("no C type for Mutex<i32>") rather than a diagnostic, until T246/T276/T291 lower them — review 2026-12-10 027-p2-w2
+- `src/emitter/cprint/expr.byn` (`.ioEvented`): `Io.Evented()` and `.perCore` trap with "Io.Evented(workers:) must be 1" though no such `workers:` was written (the default and `.perCore` reach phase 1's trap as 0) — message misleads until T266 — review 2026-12-10 027-p2-w2
+- `src/semantics/region2.byn:2028` (`mayBorrow`): a guard handle is not "may borrow", so `both(ref g.value, by: g)` (guard passed beside a `ref` to its value) is not BYN3005; belongs with T242 (guards are unique borrows) — review 2026-12-10 027-p2-w2
+- `src/semantics/compile.byn:1476`: `@sendable` written twice on one type is accepted silently (two marks, two checks) — review 2026-12-10 027-p2-w2
+- `src/semantics/compile.byn` (`t11CheckAttributeList`): `@sendable` (and every attribute) on an interface member is not checked; P11 says BYN1016 elsewhere (P2W2-6) — review 2026-12-10 027-p2-w2
+- `src/semantics/builtins-027.test.byn:272`: "a wrong argument to each type is refused" matches one BYN2202 line for three calls (`Mutex("x")`, `AsyncMutex("y")`, `Arc("z")`), and `g.unlock(1)`, `r.share(2)`, `Mutex()` are asserted nothing — review 2026-12-10 027-p2-w2
+- `docs/specs/027-concurrency/027-tasks.md` T270: ticked, but its done-when's capture-free function shape 0 is not done (function values stay -1, P2W2-3); note it on the task or reopen — review 2026-12-10 027-p2-w2
+- `src/semantics/sendable.byn:23`: a recursive type reads "`Node` can't move to another thread: `Node` is `Node`" (whole-type fallback when `t68Shape` is -1), naming no part — review 2026-12-10 027-p2-w2
+- `tests/cases/run/io-evented-workers-dynamic-trap.byn:2`: comment still says a constant is BYN6013 (retired; now BYN6011 below 1) — review 2026-12-10 027-p2-w2
+- `src/semantics/calls4.byn:1008`: a guard's `.value` is writable through a read-only guard (`void f(MutexGuard<i64> g) { g.value = 3 }`); spec gap (Needs decision 5 (a) says "a `ref` to `T` for the guard's life"), owner's call — review 2026-12-10 027-p2-w2
 - 2026-12-08 review Q1326 LOW `src/emitter/cprint/expr.byn:526-537` (and `childReaderRead`, same): cancel and end of input both give `null`; in a defer/shield body with no cancel point after it, a cancel reads as end of input.
 - 2026-12-08 review Q1326 LOW `runtime/bayan-rt.h:467-470`: still documents `byn_io_read_stdin_some` as `Io.stdin.read(to:)`; nothing calls it (kept with `runtime/tests/io-read-some.c`, `stdin-read.c:197`, `stdin-read-win.c:341`).
 - 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.sh:10`: placeholder match is case-sensitive and only `example.(com|org|net)`; `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com`, `x@example.co.uk` pass. Lower-case the email before matching and widen to any `example.*` / subdomain.

@@ -6,6 +6,16 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — independent review of 027 phase 2 wave 2 (ccc, `claude/autocompact-250000-vcx49f`).**
+  - Reviewed `7729a9ed9a..7a5c015005`; result in `docs/handoffs/2026-12-10-ccc-review-027-p2-w2-result.md`. Found 1
+    HIGH, 4 MEDIUM, 10 LOW; HIGH and MEDIUM fixed (`439f11a09`, cases `eeebbe7ba`), LOWs in `work/todo.md`.
+  - Fixed: writes through a guard's `.value` reach BYN3004/BYN3005; `@sendable because` marks generic instances;
+    `Io.Evented` evaluates `compute:` and `blocking:`, refuses `ref`/`out` sizes, and `.perCore` builds
+    (`byn_builtin_WorkerCount` in the runtime header). Each fix break-checked against its new case.
+  - Runs (Linux): `diag/` 1127 + 1 pending, `run/` 549 + 3 pending, `manifest/` 23, `src/semantics` 488,
+    `src/emitter` 603, `cli/` same 62 environment failures as the unfixed compiler. Not run: full suite, Windows,
+    mutation. `bootstrap/bayan.c` not regenerated.
+
 - **2026-12-09 — 027 phase 2 wave 2, types and sendability (ccc session, `claude/ccc-027-p2-w2-types-sendable-4csqro`).**
   - Landed and ticked: T218, T219, T294, T277 (`Io.Evented(workers:, compute:, blocking:)`, `WorkerCount`, BYN6011
     below 1, BYN6013 retired); T220, T269 (manifest `workers: Workers { … }`, refused in a library); T241, T249, T250,
