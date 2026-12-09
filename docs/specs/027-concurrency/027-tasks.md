@@ -695,7 +695,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `@threadLocal`, `Atomic<T>`, and `Mutex<T>` with constant initializers (`static` `Mutex(<constant>)`), rejecting other
   module-level `var`s outside the entry module with `ModuleVarNotSynchronized`; the phase note no longer lists them
   as later; `bash scripts/docs/check.sh` passes — after: T202
-- [ ] T204 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§2, §5, §6),
+- [x] T204 Design doc and library tiers — files: `docs/bayan-concurrency.md` (§2, §5, §6),
   `docs/bayan-library-tiers.md` (lines 82, 106) — covers: R15, R16, R18, R18b — done when: both point to §13 and list
   the phase 2 members with their status; design §2 states one `poll(2)` / IOCP event loop per worker in phase 2 with
   kqueue and epoll deferred to the sockets spec; design §6's guard examples use `.value` (`map.value[key]`,
