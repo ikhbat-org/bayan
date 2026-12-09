@@ -1,0 +1,6 @@
+error BYN1086: `if let` binds one value; `,` cannot join it
+
+  3 │ if let host = findGuest("Aisha"), let guest = findGuest("Bilal") {
+    │                                 ^ a second binding
+    │
+  help: bind the second value inside the block with its own `if let`

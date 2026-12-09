@@ -67,10 +67,10 @@ All three medians are under 0.3% of the 10 ms bound, so P1's 1 MiB fiber stack (
 - Gate: a run fails when Bayan/C on `hash` or `parse` is more than 10% worse than the baseline for that OS. Raw times are printed, never gated. The baseline is fixed: the first run on an OS stores it, and only a dispatch with `rebaseline` checked replaces it (after an accepted slowdown, or to clear a red night). A failed run stores nothing.
 - Baseline job: a third job (`baseline`, `ubuntu-latest`, at most 60 minutes) runs `bench/baseline.sh` and gates its TSV with `bench/baseline.sh --diff` against the stored one, with the same fixed-baseline, `rebaseline` and skip rules in its own cache entry. The TSV and text are an artifact kept 14 days.
 
-Sample table (a local run at `c7bb68e0f`, with the Go column):
+Sample table (a local run at `fdf03ac78`, with the Go column):
 
 ```
-bayan bench c7bb68e0f (Darwin arm64, median of 5 runs, ratio to C, lower is better)
+bayan bench fdf03ac78 (Darwin arm64, median of 5 runs, ratio to C, lower is better)
 benchmark bayan                    c                        rust                     zig                      go                       checksum
 hash     174.2 ms (1.01x)         173.0 ms (1.00x)         176.8 ms (1.02x)         172.8 ms (1.00x)         175.3 ms (1.01x)         12143377579992967301
 parse    30.5 ms (0.66x)          46.2 ms (1.00x)          21.9 ms (0.47x)          69.5 ms (1.50x)          34.4 ms (0.75x)          14091657157103084200

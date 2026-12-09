@@ -113,6 +113,9 @@ public struct LCtx {
     public Map<BExpr, BExpr>   shown        = []
     /// `_ran`: the shown sub-expressions that may not run (a lazy side), each with the flag set when it does.
     public Map<BExpr, LocalId> ran          = []
+    /// Spec 030: the generator whose `moveNext` is being lowered (-1 for none), and the `yield`s lowered so far.
+    public i64                 generator    = -1
+    public i64                 resumes      = 0
 
     // ── T10 state: FunctionLowerer (Lowerer.cs:42-47). The caller of `lower` sets `mutating`/`mutants` (a `--mutate`
     // build) or `covering`/`coverage` (a `--coverage` build) first, C#'s `mutants`/`coverage` arguments of `Lower`.

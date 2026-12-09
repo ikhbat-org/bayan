@@ -1,0 +1,7 @@
+Seq<i32> each(i32 count, from Arena arena) uses alloc {
+    provide alloc: arena {
+        yield count
+    }
+}
+
+let n = 1

@@ -478,6 +478,18 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
       │ 656 │             let v6: List<i64>? = move v0
       │     │             +++
 
+warning BYN2248: `v4` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-3-debug/main.byn:689:22
+
+  688 │             v4 = fresh(5)
+      │             ------------- holds a value from here
+      │
+  689 │             print($"{v4 is null}")
+      │                      ^^
+      │
+  help: `v4` is never set to null; declare it `var v4: List<i64>` (or `let v4: List<i64>`) and drop
+        the check
+
 warning BYN2311: `v6` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-3-debug/main.byn:695:17
 
@@ -737,6 +749,15 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1096 │             let v22: List<i64>? = move v16
        │      │             +++
+
+warning BYN2248: `v16` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-3-debug/main.byn:1100:22
+
+  1099 │             v16 = fresh(7)
+       │             -------------- holds a value from here
+       │
+  1100 │             print($"{v16 is null}")
+       │                      ^^^
 
 warning BYN2311: `v6` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-3-debug/main.byn:1145:17

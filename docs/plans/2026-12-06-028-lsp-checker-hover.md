@@ -8,8 +8,8 @@ Sources: owner decision 2026-12-06; Neon `tmp/iflet/hover-a-neon.out`, review `t
 ## Context
 Hover must show the compiler's type at the cursor, narrowed types included. Today the server has no compiler link
 (`editors/language-server/src/app/main.byn:1-4`); hover goes through `symbolAt` (`server.byn:324`). The textual narrowing
-(`isNarrowed`, `optionalTake`) exists only on `chore/worker-hover-narrow` (b26d182b08), the compiler's path narrowing only on
-`feat/if-let-narrowing` (a5b208239f); neither is in `dev`. **This plan needs `feat/if-let-narrowing` landed first.**
+(`isNarrowed`, `optionalTake`) exists only on `chore/worker-hover-narrow` (554ff5a194), the compiler's path narrowing only on
+`feat/if-let-narrowing` (f0954604c8); neither is in `dev`. **This plan needs `feat/if-let-narrowing` landed first.**
 
 What the code gives (`dev` unless marked `@iflet`):
 - **Entry.** `checkCommand` (`src/driver/commands.byn:211`) → `t5Compile` (`build.byn:229`) → `t2Create`
@@ -105,6 +105,32 @@ Rejected: **A1-full** (9.9 s / 532 MB on `src/`). **A2 as whole-package `check`/
 | One check, a `src/semantics` file | unknown; closure 66k lines | T0, Linux and macOS |
 | Retained table | ≤ 32 bytes per entry, type and detail strings interned | new `bounds` block on a 4 MiB file |
 | First hover after an edit | < 500 ms (owner 2026-12-06) | T0 session timing; over budget → measure first, then reevaluate the design with the owner |
+
+### T0 results (2026-12-09, macOS, dev a3ddaf2851 stage1)
+`onlyFile` was emulated in a scratch copy (`tmp/hover-t0/copy`): bind only the named file's functions, keep the
+instantiation loop, skip the whole-program passes (`generics.byn` inferErrorSets … summarizeRegions), run the
+per-function analyses for that file only. Timings are from `fromProject` in-process, 3 runs each (spread ≤ 3 ms);
+memory is `residentKb` before and after one check.
+
+| Check | Parse | Declare | Bind | Total | Memory per check |
+|---|---|---|---|---|---|
+| Full `src/semantics` (81 files) | 88 ms | 21 ms | 3665 ms | 3.8 s | +255 MB |
+| onlyFile `semantics/region2.byn` | 87 ms | 20 ms | 64 ms | 174 ms | +127 MB |
+| onlyFile `semantics/express2.byn` | 87 ms | 21 ms | 60 ms | 172 ms | +131 MB |
+| onlyFile `parser/parser.byn` | 24 ms | 5 ms | 12 ms | 42 ms | +43 MB |
+| onlyFile server `server/server.byn` | 9 ms | 2 ms | 26 ms | 39 ms | +20 MB |
+| Child `bayan check` server package | | | | 0.14 s | 39 MB footprint |
+| Child `bayan check --package src src/semantics` | | | | 3.66 s | 334 MB footprint |
+
+- Memory is not returned between checks in-process: twelve onlyFile checks took the process from 269 MB to 986 MB.
+  A1-lite would need the arena (plan item 7) before it is bounded at all.
+- **Applying owner decision 1:** `src/semantics` meets the latency bar (172 ms < 200 ms) but not the memory bar
+  (+130 MB > 81 MB), so the rule picks **A2-lite** (child per check). Q3 (linking) then needs neither (a) nor (b).
+- Decision 2 holds on macOS: the worst onlyFile check is 174 ms, under 500 ms with room for a child's start.
+- Caveat: skipping the whole-program passes may change what the per-function passes report (effects, region
+  summaries); T0 measured cost, not diagnostic equality. The equality test in *Tests* still guards that.
+- Open: the same numbers on Linux (wp1), and the child's onlyFile time once `check --only-file` exists (T1).
+- Found: `bayan check` on the server package fails BYN6004 (`workspace.byn:1539`, `:1547`, `process` not declared).
 
 ## Tests
 - Unit (`hover.test.byn`): narrowed local, narrowed field path, `take`, ended narrowing, `.narrow` replaces operand,

@@ -298,6 +298,8 @@ public struct LocalSymbol {
     public TextSpan? keywordSpan    = null
     public TextSpan? guardSpan      = null
     public bool      written        = false
+    /// A `null` or `T?` value was stored in it, or `take()`, `ref`, `out`, or a `ref this` or `move this` call could have emptied it.
+    public bool      emptied        = false
     /// The local a writable `Span` local views (`xs` for `let j = xs[0..2]`), written when `j` is; -1 for none.
     public LocalId   spanSource     = -1
     /// `ParameterSymbol`'s fields:

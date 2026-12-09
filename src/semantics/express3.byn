@@ -213,14 +213,33 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         case .logicalAnd or .logicalOr:
             let l = bindConverted(ref b, through: ref c, for: in e.left, to: prim(.bool))
             @unobservable because "Q613: bindPattern is a stub, so narrowing facts never form; add an is-pattern narrowing case when T34 lands"
+            let mark = b.nonNullPaths.length
             let scope = narrowedBegin(ref b, through: ref c, for: l, whenTrue: e.op == .logicalAnd)
             let r = bindConverted(ref b, through: ref c, for: in e.right, to: prim(.bool))
+            // A narrowing the left operand proved and the right ended stays ended where both ran.
+            var gone = List<NonNullPath>()
+            for k in mark..b.nonNullPaths.length {
+                if b.nonNullPaths[k].ended {
+                    gone.append(NonNullPath {
+                        scope: b.nonNullPaths[k].scope,
+                        local: b.nonNullPaths[k].local,
+                        fields: b.nonNullPaths[k].fields.copy(),
+                        ended: true,
+                        end: b.nonNullPaths[k].end,
+                        endedBy: b.nonNullPaths[k].endedBy,
+                        from: b.nonNullPaths[k].from,
+                    })
+                }
+            }
             let _ = narrowedEnd(ref b, through: ref c, by: move scope)
             let result = recordSyntaxNode(
                 ref c,
                 for: addBinary(ref c, from: BBinary { span: e.span, op: e.op, left: l, right: r, type: prim(.bool) }),
                 at: syntaxOfBinary(ref c, from: in e),
             )
+            if gone.length > 0 {
+                c.rightEnds[result] = move gone
+            }
             if (exprConstant(in c, for: l) is { } lc) {
                 if (exprConstant(in c, for: r) is { } rc) {
                     if (foldBinary(ref c, for: e.op, from: in lc, by: in rc, as: prim(.bool)) is { } k) {
@@ -851,12 +870,13 @@ BExpr t19BadOperands(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e
 }
 
 BExpr bindCoalesce(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to Type expected) {
-    let left = bindExpr(
+    let bound = bindExpr(
         ref b,
         through: ref c,
         for: in e.left,
         to: expected == -1 ? -1 : internOptional(ref c, by: expected),
     )
+    let left = testedRead(ref b, through: ref c, for: bound, by: "the `??` fallback is never used")
     let lt = exprType(in c, for: left)
     if isError(lt) {
         let _ = bindExpr(ref b, through: ref c, for: in e.right)
@@ -1061,13 +1081,18 @@ BExpr bindIn(ref Binder b, through ref Ctx c, for in parser.InExpr i) {
 
 BExpr bindConditional(ref Binder b, through ref Ctx c, for in parser.ConditionalExpr cond, to Type expected) {
     let condition = bindCondition(ref b, through: ref c, for: in cond.condition)
+    let start = branchStart(in b)
+    var after = branchStart(in b)
     var whenTrue = bindExpr(ref b, through: ref c, for: in cond.whenTrue, to: expected)
+    branchDone(ref b, from: in start, to: ref after, exits: false)
     var whenFalse = bindExpr(
         ref b,
         through: ref c,
         for: in cond.whenFalse,
         to: expected != -1 ? expected : exprType(in c, for: whenTrue),
     )
+    branchDone(ref b, from: in start, to: ref after, exits: false)
+    branchesJoined(ref b, from: in after)
     let at = exprType(in c, for: whenTrue)
     let bt = exprType(in c, for: whenFalse)
     let type = expected != -1

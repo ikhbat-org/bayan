@@ -1,0 +1,9 @@
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  7 │         let dishes = iftar.dishes.take()
+    │                      ----------------- `take` empties it here, which ends the narrowing
+    │
+  8 │         print(iftar.dishes.length)
+    │                            ^^^^^^
+    │
+  help: check it first: `if let value = iftar.dishes { … value.length … }`

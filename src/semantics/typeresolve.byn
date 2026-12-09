@@ -80,7 +80,7 @@ Binder t8Binder(in TypeResolver r) => Binder {
     pending: [],
     constraints: [],
     peers: [],
-    nonNullLocals: [],
+    nonNullPaths: [],
     stateFacts: [],
     errorNarrowed: [],
 }
@@ -506,6 +506,18 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 at: name,
                 by: (text, $"{modules.finish()}", "", "", ""),
                 help: $"write {spellings.finish()}",
+            )
+            return errorType()
+        }
+        if text == "Seq" {
+            // Spec 030 R1: a generator's declared return type, resolved by `generatorReturn`; nowhere else in v1.
+            report(
+                ref c,
+                for: .seqOutsideGenerator,
+                from: r.file,
+                at: n.span,
+                by: ("", "", "", "", ""),
+                help: "let the type be inferred (`var g = gen()`), or step the generator where it is made",
             )
             return errorType()
         }

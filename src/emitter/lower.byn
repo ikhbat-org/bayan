@@ -48,6 +48,10 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+            if semantics.isGenerator(in c, for: fn) {
+                lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
+                continue
+            }
             functions.append(lowerFunction(ref c, through: ref l, for: fn))
         }
         for i in 0..c.modules[m].tests.length {
@@ -75,26 +79,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
 
 /// Lowerer.cs:78 `FunctionLowerer.Lower`, after resetting `l`'s per-function fields (`new FunctionLowerer(fn, …)`).
 LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses alloc {
-    l.fn = fn
-    l.outs = List<List<BStmt>>()
-    l.outs.append(List<BStmt>())
-    l.locals = List<LocalId>()
-    l.seen = Map<LocalId, bool>()
-    l.scopes = List<LScope>()
-    l.targets = Map<i64, LTarget>()
-    l.labelCount = 0
-    l.contextSlots = 0
-    l.panicSlots = 0
-    l.showing = false
-    l.shown = Map<BExpr, BExpr>()
-    l.ran = Map<BExpr, LocalId>()
-    l.plain = Map<semantics.BNode, bool>()
-    l.probing = Map<semantics.BNode, bool>()
-    l.fiberScopes = List<LFiberScope>()
-    l.scopeSlots = 0
-    l.unwinding = 0
-    l.shields = List<LShield>()
-    l.shieldSlots = 0
+    beginFunction(ref l, for: fn)
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
@@ -142,6 +127,32 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
         panicSlots: l.panicSlots,
         body: block,
     }
+}
+
+/// The per-function fields of `l`, reset as `new FunctionLowerer` would.
+void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
+    l.fn = fn
+    l.outs = List<List<BStmt>>()
+    l.outs.append(List<BStmt>())
+    l.locals = List<LocalId>()
+    l.seen = Map<LocalId, bool>()
+    l.scopes = List<LScope>()
+    l.targets = Map<i64, LTarget>()
+    l.labelCount = 0
+    l.contextSlots = 0
+    l.panicSlots = 0
+    l.showing = false
+    l.shown = Map<BExpr, BExpr>()
+    l.ran = Map<BExpr, LocalId>()
+    l.plain = Map<semantics.BNode, bool>()
+    l.probing = Map<semantics.BNode, bool>()
+    l.fiberScopes = List<LFiberScope>()
+    l.scopeSlots = 0
+    l.unwinding = 0
+    l.shields = List<LShield>()
+    l.shieldSlots = 0
+    l.generator = -1
+    l.resumes = 0
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -536,6 +547,8 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             }
             return true
         case .structType:
+            let g = semantics.generatorStructIndex(in c, for: i)
+            return semantics.generatorStatePlain(ref c, by: g, at: depth + 1) if g >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }
@@ -653,6 +666,59 @@ bool operands(
         } else if movedFirst[i] && lvalue || readsWritten[i] {
             values[i] = hoistLvalue(ref c, through: ref l, for: values[i], reads: readsWritten[i], slots: !store)
         }
+    }
+    return true
+}
+
+/// `operands` for a call's arguments or a struct literal's fields (`ops[first..]`, in declared order) within `span`: they
+/// are evaluated in source order, where named arguments and field initializers may differ from the declared one. An
+/// operand the source does not hold there (a default, a `rest` tail, an implicit argument) stays after the one before it.
+bool sourceOperands(
+    ref Ctx c,
+    through ref LCtx l,
+    for List<BExpr> ops,
+    as List<bool> lvalues,
+    at TextSpan span,
+    from i64 first,
+    to ref List<BExpr> values
+) uses alloc {
+    var keys = List<i64>()
+    var last: i64 = -1
+    var sorted = true
+    for k in 0..ops.length {
+        let s = t2Span(c, through: l, for: ops[k])
+        if k >= first && s.start > span.start && s.start + s.length <= span.start + span.length {
+            sorted = sorted && s.start >= last
+            last = s.start
+        }
+        keys.append(last)
+    }
+    return operands(ref c, through: ref l, for: ops, as: lvalues, to: ref values) if sorted
+    // A stable insertion sort of the operand indices by source position; the receiver (`first == 1`) keeps key -1.
+    var order = List<i64>()
+    for k in 0..ops.length {
+        order.append(k)
+        var at = order.length - 1
+        while at > 0 && keys[order[at - 1]] > keys[k] {
+            order[at] = order[at - 1]
+            order[at - 1] = k
+            at -= 1
+        }
+    }
+    var ordered = List<BExpr>()
+    var orderedLvalues = List<bool>()
+    for k in order {
+        ordered.append(ops[k])
+        orderedLvalues.append(k < lvalues.length && lvalues[k])
+    }
+    var parts = List<BExpr>()
+    return false unless operands(ref c, through: ref l, for: ordered, as: orderedLvalues, to: ref parts)
+    values = List<BExpr>()
+    for _ in ops {
+        values.append(-1)
+    }
+    for k in 0..order.length {
+        values[order[k]] = parts[k]
     }
     return true
 }

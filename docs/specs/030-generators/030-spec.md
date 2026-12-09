@@ -1,6 +1,6 @@
 # 030 — Generators (`yield` iterators), v1
 
-Status: draft (owner picks D1–D3, then build)
+Status: in progress (D1–D3 decided 2026-12-08; ccc brief `docs/handoffs/2026-12-08-ccc-030-generators.md`)
 Release: unscheduled
 Sources: spec 023 #15b (OQ8), owner 2026-12-07
 Answers: OQ8 (spec 023 #15b; owner 2026-11-17: "unbuilt until a revision defines the return type and the borrow rule").
@@ -99,18 +99,16 @@ compile to the same shape, which is what spec 023 #15b's property test checks.
 - **R13 Independence.** Two values from the same generator step independently; copying a `Seq` value copies its
   state (it is a plain struct in v1).
 - **R14 Tests.** Every new diagnostic has a `diag/` case, including each of Neon's counterexample programs
-  (`tmp/fiber-guide/gen-neon.out`); `run/` cases cover R1–R4, R8 allowed placements, R9 (`uses console`), R12, R13;
+  (`030-neon-counterexamples.md`); `run/` cases cover R1–R4, R8 allowed placements, R9 (`uses console`), R12, R13;
   a property test checks that each of a set of
   generators produces the same sequence as a hand-written `moveNext`/`current` struct for seeded inputs (spec 023 #15b).
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-08)
 
-- **D1 Return-type spelling.** (a) `Seq<T>` (short, reads "sequence of T"; not used elsewhere in std);
-  (b) `Iter<T>` (familiar from Rust); (c) `Yields<T>` (says how it is made, not what it is). Pick before T2.
-  My pick: (a).
-- **D2 Schedule.** Build now on its own branch off `dev`, merged to `dev` when green (independent of 027), or hold
-  until after 0.5.0. The owner asked for "today"; this spec is shaped for that.
-- **D3 Fallible generators.** v1 has none (R10). Adding `Seq<T> lines(…) fails E` needs `for try` over a fallible
+- **D1 Return-type spelling: (a) `Seq<T>`.** Rejected: `Iter<T>`, `Yields<T>`.
+- **D2 Schedule: build now** on `feat/030-generators` off `dev` (a ccc session), merged to `dev` when green,
+  independent of 027. Rejected: hold until after 0.5.0.
+- **D3 Fallible generators: none in v1** (R10). `Seq<T> lines(…) fails E` needs `for try` over a fallible
   `moveNext`, which today works only for the `T? next(ref this) fails E` cursor shape (`run/for-try.byn`); it is a
   v1.1 item.
 

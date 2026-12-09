@@ -102,7 +102,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             if c.bErrorVariants[i].payload.length > 0 {
                 let ops = t4Copy(in c.bErrorVariants[i].payload)
                 var payload = List<BExpr>()
-                unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref payload) {
+                unless sourceOperands(
+                    ref c,
+                    through: ref l,
+                    for: ops,
+                    as: List<bool>(),
+                    at: span,
+                    from: 0,
+                    to: ref payload,
+                ) {
                     return t4Never(ref c, through: ref l, for: e)
                 }
                 let n = semantics.addErrorVariant(
@@ -253,14 +261,22 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .coalesce:
             return lowerCoalesce(ref c, through: ref l, for: e)
         case .structLiteral:
-            // The fields, then a state literal's payload, in source order.
+            // The fields, then a state literal's payload, evaluated in source order.
             var ops = t4Copy(in c.bStructLiterals[i].fields)
             let count = ops.length
             for p in c.bStructLiterals[i].payload {
                 ops.append(p)
             }
             var values = List<BExpr>()
-            unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref values) {
+            unless sourceOperands(
+                ref c,
+                through: ref l,
+                for: ops,
+                as: List<bool>(),
+                at: c.bStructLiterals[i].span,
+                from: 0,
+                to: ref values,
+            ) {
                 return t4Never(ref c, through: ref l, for: e)
             }
             var fields = List<BExpr>()
@@ -287,7 +303,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .unionNew:
             let ops = t4Copy(in c.bUnionNews[i].payload)
             var payload = List<BExpr>()
-            unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref payload) {
+            unless sourceOperands(
+                ref c,
+                through: ref l,
+                for: ops,
+                as: List<bool>(),
+                at: span,
+                from: 0,
+                to: ref payload,
+            ) {
                 return t4Never(ref c, through: ref l, for: e)
             }
             let n = semantics.addUnionNew(

@@ -565,6 +565,8 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
+        case .yieldStmt:
+            let _ = exprRegions(ref r, through: ref c, for: c.bYields[i].value)
         case .assertStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bAsserts[i].condition)
         case .assign:

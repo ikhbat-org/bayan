@@ -1118,6 +1118,30 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
        │ 1198 │     let v22 = pass(move v17)
        │      │     +++
 
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-17-debug/main.byn:1211:14
+
+  1208 │     v0 = fresh(4)
+       │     ------------- holds a value from here
+       │
+  1211 │     print($"{v0 is null}")
+       │              ^^
+       │
+  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+        the check
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-17-debug/main.byn:1213:18
+
+  1208 │     v0 = fresh(4)
+       │     ------------- holds a value from here
+       │
+  1213 │         print($"{v0 is null}")
+       │                  ^^
+       │
+  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+        the check
+
 warning BYN2311: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-17-debug/main.byn:1217:13
 
@@ -1137,6 +1161,18 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1218 │         let v4 = fresh(1)
        │      │         +++
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-17-debug/main.byn:1221:14
+
+  1208 │     v0 = fresh(4)
+       │     ------------- holds a value from here
+       │
+  1221 │     print($"{v0 is null}")
+       │              ^^
+       │
+  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+        the check
 
 warning BYN2311: `v7` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-17-debug/main.byn:1225:13
@@ -1327,6 +1363,15 @@ warning BYN2311: `v15` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1461 │         let v15: List<i64>? = fresh(6)
        │      │         +++
+
+warning BYN2248: `v16` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-17-debug/main.byn:1465:22
+
+  1464 │             v16 = fresh(7)
+       │             -------------- holds a value from here
+       │
+  1465 │             print($"{v16 is null}")
+       │                      ^^^
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-17-debug/main.byn:1472:17

@@ -162,7 +162,7 @@ interrupt therefore reaches neither the workers nor the children. Whoever create
   `fs-real`) and `lib/std/fs/glob.test.byn` (`tmp/glob-test`, `glob-locked`, `glob-loop`, `glob-cross`) move to
   `Test.tempDir()`; `@serial` goes only where a fixed path is the point of the test.
 - **Diff (R11–R18)** — the two sides are runtime values, so the diff runs in the compiled program, not in the
-  compiler (wp1 coder's finding, 2026-12-04, `feat/029-t15-wp1` 13a1e1e89). Three parts:
+  compiler (wp1 coder's finding, 2026-12-04, `feat/029-t15-wp1` a65c39b31). Three parts:
   - **Lowering** (`src/emitter/lowerassert.byn:153-351`, `powerassert.byn`): decides R11/R18 at compile time and
     passes the two source labels; emits nothing new when R11 does not hold.
   - **Printing** (`src/emitter/cprint/`): a new `T5LWrite` part prints each side to a heap string, one element or

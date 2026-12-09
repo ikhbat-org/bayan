@@ -1,0 +1,6 @@
+error BYN2848: the generator `digits` cannot fail
+
+  11 │     yield try parse(count)
+     │           ^^^^^^^^^^^^^^^^ this passes on `ParseError`
+     │
+  help: handle every error with a total `catch` inside the generator

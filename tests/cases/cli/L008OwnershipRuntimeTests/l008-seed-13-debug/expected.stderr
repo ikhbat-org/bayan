@@ -408,6 +408,24 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
       │ 628 │     let v8: List<i64>? = fresh(1)
       │     │     +++
 
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-13-debug/main.byn:673:22
+
+  672 │             v0 = fresh(5)
+      │             ------------- holds a value from here
+      │
+  673 │             print($"{v0 is null}")
+      │                      ^^
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-13-debug/main.byn:686:22
+
+  685 │             v0 = fresh(1)
+      │             ------------- holds a value from here
+      │
+  686 │             print($"{v0 is null}")
+      │                      ^^
+
 warning BYN2311: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-13-debug/main.byn:687:17
 
@@ -417,6 +435,15 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 687 │             let v11: List<i64>? = move v0
       │     │             +++
+
+warning BYN2248: `v0` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-13-debug/main.byn:690:22
+
+  689 │             v0 = fresh(5)
+      │             ------------- holds a value from here
+      │
+  690 │             print($"{v0 is null}")
+      │                      ^^
 
 warning BYN2311: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-13-debug/main.byn:691:17

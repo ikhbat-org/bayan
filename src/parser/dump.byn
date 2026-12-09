@@ -659,6 +659,8 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             line($"{head.finish()}", at: depth, to: ref sb)
         case .failStmt(let s):
             line($"Fail {exprText(in s.value.error, from: ref p)}", at: depth, to: ref sb)
+        case .yieldStmt(let s):
+            line($"Yield {exprText(in s.value.value, from: ref p)}", at: depth, to: ref sb)
         case .breakStmt(let s):
             var head = StrBuf()
             head.append("Break")
@@ -686,11 +688,19 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             }
             line($"{head.finish()}", at: depth, to: ref sb)
         case .ifStmt(let s):
-            line(
-                $"If {likelihoodText(s.value.likelihood)}{exprText(in s.value.condition, from: ref p)}",
-                at: depth,
-                to: ref sb,
-            )
+            if s.value.variable.length > 0 {
+                line(
+                    $"IfLet {nameText(ref p, at: s.value.variable)} = {exprText(in s.value.condition, from: ref p)}",
+                    at: depth,
+                    to: ref sb,
+                )
+            } else {
+                line(
+                    $"If {likelihoodText(s.value.likelihood)}{exprText(in s.value.condition, from: ref p)}",
+                    at: depth,
+                    to: ref sb,
+                )
+            }
             stmt(in s.value.then, at: depth + 1, from: ref p, to: ref sb)
             unless s.value.elseKeyword is .none {
                 line("Else", at: depth, to: ref sb)
@@ -831,6 +841,8 @@ void stmtAttributes(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf
         case .returnStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .failStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .yieldStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .breakStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)

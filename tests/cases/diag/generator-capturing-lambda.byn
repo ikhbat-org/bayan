@@ -1,0 +1,8 @@
+// Neon #5: the lambda's environment lives in the generator.
+Seq<i32> twice(i32 k) {
+    let f: () -> i32 = () => k
+    yield 1
+    yield f()
+}
+
+let n = 1

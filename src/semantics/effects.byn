@@ -527,6 +527,15 @@ void t128SuspendOnWasm(ref Ctx c, by T23Effects e, for i64 k) {
 
 /// C# `Visible`: an instance's template's effects, the declared set, the inferred set, or the `uses` clause.
 List<string> t23Visible(ref Ctx c, by in T23Effects e, for FuncId f) {
+    // Spec 030 R9: calling a generator runs none of its body, so the call is pure; its `moveNext` takes the generator's
+    // `uses` clause, and `current` only reads the value.
+    return [] if isGenerator(in c, for: f)
+    let member = generatorMemberIndex(in c, for: f)
+    if member >= 0 {
+        let g = c.generators[member].function
+        return [] if f != c.generators[member].advance || !e.declared.contains(g)
+        return copyStrings(in e.declared[g])
+    }
     var callee = f
     if functionIsInstance(ref c, by: callee) {
         if (templateOf(ref c, for: callee) is { } template) {
@@ -718,6 +727,11 @@ T23Set t23Declared(
                 set.effects.append(x)
             }
         }
+    }
+    // Spec 030 R9: a generator never infers; without `uses` it is pure, which its `IEnumerator` conformance relies on.
+    if isGenerator(in c, for: fn) {
+        set.has = true
+        return move set
     }
     // A getter or constructor has no `uses` clause to write (§14 bounds interface methods, not properties), so it infers.
     let kind = c.functions[fn].kind

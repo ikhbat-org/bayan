@@ -1,0 +1,8 @@
+error BYN6002: `quiet` uses `console` but does not declare it
+
+  3 │     print("step")
+    │     ^^^^^^^^^^^^^ uses `console`
+    │
+  help: add `console` to the `uses` clause, or remove the call
+    │ 2 │ Seq<i32> quiet(i32 n) uses console {
+    │   │                      +++++++++++++

@@ -1,0 +1,29 @@
+error BYN2202: expected `i64`, found `i64?`
+
+  17 │             let y: i64 = x
+     │                          ^
+     │
+  18 │             x = p.dates
+     │             ----------- assigned here, which ends the narrowing before the loop repeats
+     │
+  help: test it first: `while x is not null { … }`, or `x ?? break`
+
+error BYN2202: expected `i64`, found `i64?`
+
+  29 │             let y: i64 = x
+     │                          ^
+     │
+  30 │             x = c.value
+     │             ----------- assigned here, which ends the narrowing before the loop repeats
+     │
+  help: test it first: `while x is not null { … }`, or `x ?? break`
+
+error BYN2202: expected `i64`, found `i64?`
+
+  41 │             let y: i64 = x
+     │                          ^
+     │
+  43 │             x = two()
+     │             --------- assigned here, which ends the narrowing before the loop repeats
+     │
+  help: test it first: `while x is not null { … }`, or `x ?? break`

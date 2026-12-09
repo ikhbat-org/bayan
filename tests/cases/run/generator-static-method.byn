@@ -1,0 +1,20 @@
+// Spec 030 R1b: two structs each with a `static` generator of the same name and different item types get their own
+// state structs.
+struct A {
+    static Seq<i32> items() {
+        yield 1
+    }
+}
+
+struct B {
+    static Seq<i64> items() {
+        yield 2
+    }
+}
+
+for x in A.items() {
+    print($"{x}")
+}
+for y in B.items() {
+    print($"{y}")
+}

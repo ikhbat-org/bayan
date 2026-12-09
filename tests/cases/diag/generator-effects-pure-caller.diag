@@ -1,0 +1,8 @@
+error BYN6002: `total` uses `alloc` but does not declare it
+
+  12 │     for w in widths(count) {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^ uses `alloc`
+     │
+  help: add `alloc` to the `uses` clause, or remove the call
+     │  9 │ public i64 total(i64 count) uses alloc {
+     │    │                            +++++++++++

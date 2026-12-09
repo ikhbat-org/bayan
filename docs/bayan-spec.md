@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0028
+Revisions applied: 0001–0029
 
 > **Status:** normative for `bayan 0.4` unless a section says otherwise. It describes the language as designed; a `(not in 0.4)` or `(partial in 0.4: …)` tag marks what `bayan 0.4` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.4)`, `(not in 0.x)`, `(partial in 0.4: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -114,6 +114,8 @@ An integer literal (or a negated one) that initializes an unannotated `var` take
 The declaration-only keywords `error unit distinct open extensible type effect law derivation attribute embed` are **contextual**: they act as keywords only where a declaration form needs them (`union error E { … }`, `type X = …`) and are names everywhere else (locals, parameters, fields, functions, members, error variants, argument names): `let error = 3` and `struct S { i64 set }` are valid. Every other keyword, including all control-flow and expression keywords, is reserved and cannot be an identifier.
 
 **Control:** `if else unless switch case default for in while do break continue return yield defer using context provide become`
+
+`yield e` is the statement of a generator, a function declared `Seq<T>` (§7.4, revision 0029); to let other fibers run, a fiber calls `Fiber.yieldNow()` (§13).
 
 **Errors & effects:** `fails fail try catch never requires uses because`
 
@@ -542,6 +544,7 @@ interface IEnumerator {
 - Conformance by structs only; unions and enums are BYN2815.
 - Dyn-safe interfaces have no generic methods and no associated types; using an interface name as a plain type is BYN2816.
 - `for … in` over user `IIndexable` and `IEnumerator` conformers. Codes: BYN2800–BYN2816.
+- A generator without `uses` conforms to `IEnumerator` (`type Item = T`) by the compiler, with no declaration; one with `uses` does not, since `IEnumerator.moveNext` is pure (BYN6016, §7.4).
 - Deferred: retroactive conformance, `static abstract` members, generic interface methods called through constraints.
 
 **Self-hosting gaps** (what spec 009's port must work around):
@@ -1171,8 +1174,12 @@ switch day {
 - **Boolean spellings:** `!` `&&` `||` and `not` `and` `or` are both allowed in boolean expressions, the one documented synonym exception (§0). `bayan format` normalizes each project to the spelling in `style.booleans` (`.symbols` or `.words`, §19.2). Patterns use words only (§6.5).
 - **`if unlikely`** is a layout hint only (the block is cold); semantics are unchanged. A lint fires when it guards an error return (already cold). (not in 0.4: emitting the hint to C)
 - **`if never`** panics if the condition is true, **in every build mode**, and lays the block out cold.
-- **Null checks** are `is null` / `is not null`. After `is not null` on a `let` binding or a parameter, the value is narrowed to the non-null type. `x ?? return …`, `?? break` and `?? continue` exit early.
-- `if let` is deferred; `while let` (§7.4) is not.
+- **Null checks** are `is null` / `is not null`. `x ?? return …`, `?? break` and `?? continue` exit early.
+- **Narrowing targets:** after `is not null`, on the false side of `is null`, on the right side of `&&` after `is not null` (and of `||` after `is null`), and for the rest of a block after an `if` whose other branch exits, a `T?` is narrowed to `T`. Every exit counts: `return`, `break`, `continue`, `fail` and a call that returns `never` (`panic`), so after `if p is null || p.age < 18 { return }` the path `p` is narrowed. After an `if`, a path narrowed where each branch that goes on ends stays narrowed: `if iftar.guest is null { iftar.guest = Guest { name: "Aisha" } }` narrows `iftar.guest` after it. A bare `{ … }` block is not a branch: when control leaves it normally, any narrowing on a path whose root is declared outside the block carries into the enclosing block unless ended inside it (including by its `defer` bodies on exit). The target is a `let` or `var` local, a loop variable, a parameter, or a path of stored fields `root.f1.….fn` whose root is one of those: `if iftar.guest is not null { table.seat(iftar.guest) }`. Locals and field paths follow the same rules. Data is structs only, so nothing outside the function can change the path. Index (`guests[i]`) and call results are never narrowed; bind them with `?? return` or `if let`.
+- **Ending a narrowing:** in program order within the narrowed region, the narrowing of path `p` ends at an assignment of `null` or of a `T?` value to `p`, or an assignment to a prefix of `p`; passing `p` or a prefix as `ref` or `out`; moving a prefix of `p` (`move iftar`); a call of a user method whose receiver is `p` or a prefix and which takes `ref this` or `move this`; `take()` on `p` or a prefix; and a `spawn` (once bound) that captures `p` or a prefix. Writing `guest` or calling `guest.reset()` ends `guest.plusOne`. A use after the end has type `T?` again, and its type error has a note naming the statement that ended the narrowing. One rule covers assignment: storing a `T` in `p` (`p = value` of type `T`, `p ??= value`, and `op=`, `++` and `--` on a narrowed `p`) keeps the narrowing or starts one. A write to a longer path (`p.plates = 2`) or to a sibling field does not end the narrowing of `p`, nor does a built-in method that changes `p`'s value in place (`iftar.dishes.append("dates")` on a narrowed `List<string>?`). `take()` on a narrowed `p` is the optional's own `take`, which leaves `p` null, not the `take` of the value inside; since `p` held a value, the call returns the payload `T`, not `T?` (`let dishes: List<string> = iftar.dishes.take()`). Un-narrowed, `p.take()` returns `T?`. (BYN2247, which warned about this call, is retired.) Moving `p` itself needs no rule: a moved value cannot be read until it is assigned again (BYN2781), and the assignment ends the narrowing. In a `defer` body the narrowings of paths rooted at a `var` local or a `ref` or `out` parameter do not hold, since the body runs after any later write; those rooted at a `let` local or a plain parameter do. A check inside the body narrows as usual: `defer { if guest is not null { seat(guest) } }`. The guard of `defer stmt if c` is read at registration (§7.6), so it narrows nothing in the statement for those paths. A body that ends a narrowing (`take()`, assignment) ends it from the `defer` statement on, since the body may run at any scope exit after it.
+- **Narrowing in loops:** before a loop is checked, every statement in its body and in a `while` or `do`-`while` condition that ends a narrowing (above), nested loops and `continue` and `?? continue` included, ends the narrowing of that path, and of every longer path, at the loop's top, since the loop may repeat after it. A `for` loop's iterable runs once before the loop and is not part of this. So `while guest is null { … }` after `guest.take()` in the body checks again on every pass, and a read of `guest` as `T` at the top of a loop whose body takes it is BYN2202, with a note naming the statement that ends the narrowing and a help to test first (`while guest is not null { … }`, or `guest ?? break`). After the loop, a path holds where it holds at every exit: each `break` to the loop and, unless the condition is the constant `true`, the condition being false.
+- **Null tests on a narrowed path:** `is null`, `is not null`, `??` (and `??=`), `if let` and `while let` test a path as its declared type. On a declared `T` they stay errors (BYN2411, BYN2210; BYN2246 for `if let`, BYN2234 for `while let`). On a declared `T?` that is narrowed where the test is, the test is legal and gets warning BYN2248 with a note at the check or assignment that narrowed it: "`guest` always holds a value here, so `is null` is always false" (`is not null` is always true; the `??` fallback is never used; the `if let` always matches; the `while let` always matches). A `while let` whose body ends the narrowing is not narrowed at the loop's top (above) and gets no warning. `let` and `var` locals follow the same rule. When the path is a `let` or `var` local (not a parameter, field or field path) that nothing in the function sets to `null` or to a `T?` value, that is never the receiver of `take()`, never passed as `ref` or `out`, and never the receiver of a `ref this` or `move this` method, the warning's help says to declare it `T` and drop the check.
+- **`if let`:** `if let name = expr { … }`, with optional `else if` and `else`, binds a call's result for the hit branch when both branches go on (a miss that leaves stays `?? return`): `if let guest = guests.find("Aisha") { table.seat(guest) } else { print("no guest") }`. `expr`'s declared type must be `T?`, as for `while let` (§7.4); `name` is `T` and is in scope in the first block only. One binding; there is no `unless let`. `try` is allowed inside `expr`, and a condition holding a brace needs parentheses as above. It does not combine with `&&` or `||`.
 
 > Round 2 §4: conditions read without C punctuation; braces remove the dangling-statement class of bugs; `if never` is a check, so it cannot depend on the build mode. Codes: BYN1017, BYN1018, BYN1022, BYN1023, BYN1033, BYN2027, BYN2233.
 
@@ -1226,6 +1233,29 @@ do { … } while try socket.hasMore()
 - `while let x = expr { … }` loops while `expr` (a `T?`) is non-null, binding `x`. It works with `try`: `while let row = try rows.next() { … }`.
 - A fallible sequence is a value with the `moveNext`/`current` pattern; `for try` steps it until `moveNext()` returns `false`. Iterating one without `for try` reports BYN2221 with a fix-it inserting `try`.
 - (not in 0.4: lazy queries and readers)
+
+**Generators** (revision 0029):
+
+```csharp
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+for n in evens(10) { … }                      // 0 2 4 6 8
+var g = evens(3)                              // runs nothing yet
+while g.moveNext() { print($"{g.current}") }
+```
+
+- A function whose own body (not a nested lambda) holds `yield e` is a generator, and declares `Seq<T>` as its return type. `Seq<T>` names no other type in v1: as a parameter, field or local annotation it is BYN2850; `var g = evens(3)` infers it. `Seq<T>` without a `yield` is BYN2838; `yield` in a function not declared `Seq<T>` is BYN2839 (fix-it: the return type). `yield e` is a statement; `e` converts to `T` as a `return` value would. A bare `yield` is BYN1090 (`Fiber.yieldNow()` lets other fibers run).
+- The call runs none of the body and returns a value of a struct made for that function (diagnostics show `Seq<i32> (from evens)`) holding its parameters, a state number, the last item and the body's locals; its size is visible, and it allocates nothing. `moveNext()` runs the body to the next `yield` and returns `true`, or to the end and returns `false`, then keeps returning `false`. A bare `return` ends the sequence; `return e` is BYN2841. Reading `current` before the first item panics; after the end it is the last item. Copying the value copies its state.
+- v1 limits: free or `static`, non-generic functions only (BYN2840); parameters by value only, none that may borrow (`ref`, `out`, `rest`, `string`, spans, function types: BYN2842); no parameter or local that needs cleanup (`unique` types, `Owned<T>`, collections, buffers, handles: BYN2844); an item type that neither borrows nor needs cleanup (BYN2845, so `Seq<string>` waits). No `yield` in a lambda, an `if never` block or a `provide`, `scope` or `shield` block (BYN2846); no `defer` of any form and no `using` (BYN2847); no failure: a `fails` clause, `fail`, `try`, `for try` or a partial `catch` (BYN2848). A generator whose value would hold itself, directly or through other generators, is BYN2849: use an explicit stack.
+- Borrows across `yield` follow §9.4 rule 10. Effects: the call is pure; the generator's `uses` clause is its `moveNext`'s, which the `for` takes; a generator never infers its effects. Only a generator without `uses` conforms to `IEnumerator` (§3.15); an effectful one where `IEnumerator` is needed is BYN6016.
+
+> Revision 0029 (spec 030): generators are state-machine structs, not fibers, so their cost is visible and no stack moves; the borrow rule answers spec 023 OQ8. Codes: BYN1090, BYN2838–BYN2850, BYN6016.
 
 > Round 2 §4: one `for x in xs` form with no parentheses; fallibility is marked once, at the loop head. Codes: BYN1017, BYN1018, BYN1019, BYN2022, BYN2234.
 
@@ -1494,6 +1524,7 @@ let resp = signUp(form) catch switch {
    - lent by value, any change of the same path, a prefix of it or a path extending it: `greet(guest, by: rename(ref guest))`, `greet(party, by: rename(ref party.host))` and `show(xs, by: xs.take())` are errors;
    - lent by `ref`, only a change of a strict prefix whose storage can move (a list or map element under it, an optional payload, a resizable container), or that switches a union or optional variant or rebinds a handle on it: `bump(ref xs[0], by: grow(ref xs))` is an error, `f(ref c, by: g(ref c))` and `f(ref c.x, by: g(ref c))` are not.
    A value read before a later change (`show(a: xs is null, by: xs.take())`, `count(ys.length, by: ys.take())`) and a change before a later read (`greet(rename(ref guest), by: guest)`) are legal. Two overlapping `ref` arguments (`link(ref c, to: ref c)`, `f(ref c, to: ref c.x)`) are BYN3005 (rule 5). A `catch` handler's changes count unless it diverges, and a `?:` or `??` argument lends every branch: `f(true ? xs : o, by: grow(ref xs))` is an error.
+10. **A borrow does not live across a `yield`** (revision 0029, spec 023 OQ8). A generator's value may be moved between two steps, so a borrow of its own storage would dangle. In a generator, a local, pattern binding or capturing lambda whose type may borrow (rule 2, and function types) is an error when a `yield` follows it in its scope, and so is a `for` over a borrowing value whose body yields (`for x in a[0..3] { yield x }`): BYN2843. Parameters are copied into the value and may not borrow (BYN2842), and the item type may not borrow (BYN2845); rule 8 may later let a generator hold a borrowed parameter, bound to the referent's region. Fibers need no such rule: a fiber's stack never moves.
 
 > Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN2115.
 

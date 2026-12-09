@@ -1,0 +1,14 @@
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  4 │         let ys: List<string> = xs.take()
+    │                                ------- `take` empties it here, which ends the narrowing
+    │
+  6 │         print($"{xs.length}")
+    │                     ^^^^^^
+    │
+  help: check it first: `if let value = xs { … value.length … }`
+
+warning BYN2248: `zs.take()` always holds a value here, so the `??` fallback is never used
+
+  10 │         print($"{(zs.take() ?? []).length}")
+     │                   ^^^^^^^^^

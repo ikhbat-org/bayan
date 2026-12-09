@@ -1,0 +1,2 @@
+panic: `current` of `two` read before its first item
+  at generator-after-end.byn:3

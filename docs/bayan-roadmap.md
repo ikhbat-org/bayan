@@ -2,7 +2,7 @@
 
 Version: 0.4.4-dev (matches `bayan --version`)
 
-State of `dev` at d67cb7baa, 2026-12-02. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at eed14699f, 2026-12-02. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -18,7 +18,7 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.4.0 | 2026-11-24 | `v0.4.0` | tagged; the GitHub release stays a draft | `CHANGELOG.md` `[0.4.0]` |
 | 0.4.1 | 2026-11-27 | `v0.4.1` | prerelease | `CHANGELOG.md` `[0.4.1]` |
 | 0.4.2 | 2026-11-28 | `v0.4.2` | prerelease | `CHANGELOG.md` `[0.4.2]` |
-| 0.4.3 | 2026-12-02 | `v0.4.3` | cut at d67cb7baa (spec 028 done); the owner tags and pushes | `CHANGELOG.md` `[0.4.3]` |
+| 0.4.3 | 2026-12-02 | `v0.4.3` | cut at eed14699f (spec 028 done); the owner tags and pushes | `CHANGELOG.md` `[0.4.3]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -76,7 +76,7 @@ Source: `CHANGELOG.md` `[0.3.2]`. `bayan format` is a layout engine, `bayan fix`
 
 ### 0.4.0: the .NET exit (spec 019)
 
-Source: `CHANGELOG.md` `[0.4.0]`, `docs/specs/019-dotnet-exit/019-tasks.md`. 019a moved the C# test outputs into goldens, the language server into Bayān and CI onto `bootstrap/bayan.c`; 019b archived the C# compiler as `csharp-final` (`docs/decisions/2026-11-23-011-csharp-archive.md`) and removed it (493d3fd78). Archives hold `bayan-lsp` beside `bayan`. Sabk phase 1 (spec 024) is in the tree, not yet reachable from the command line.
+Source: `CHANGELOG.md` `[0.4.0]`, `docs/specs/019-dotnet-exit/019-tasks.md`. 019a moved the C# test outputs into goldens, the language server into Bayān and CI onto `bootstrap/bayan.c`; 019b archived the C# compiler as `csharp-final` (`docs/decisions/2026-11-23-011-csharp-archive.md`) and removed it (930ba7deb). Archives hold `bayan-lsp` beside `bayan`. Sabk phase 1 (spec 024) is in the tree, not yet reachable from the command line.
 
 ### 0.4.1: 0.4.0 audit fixes (prerelease)
 
@@ -98,18 +98,18 @@ Also in 0.4.2: short `bayan --help` and `bayan help <command>`, `bayan parse` sy
 
 ### 0.4.3: units, `Duration` and `Uptime` (spec 028)
 
-Source: `CHANGELOG.md` `[0.4.3]`, `docs/specs/028-units-duration-uptime/028-spec.md` (Status: done). Units of measure with literal suffixes, the six time units and `Duration` in `core`, `std.time.Uptime` on a suspend-counting monotonic clock; `Millis` is removed (breaking). Law L051 (unit erasure) enacted and proven. Cut at d67cb7baa, the 028 close, not the `dev` tip (owner, 2026-12-02).
+Source: `CHANGELOG.md` `[0.4.3]`, `docs/specs/028-units-duration-uptime/028-spec.md` (Status: done). Units of measure with literal suffixes, the six time units and `Duration` in `core`, `std.time.Uptime` on a suspend-counting monotonic clock; `Millis` is removed (breaking). Law L051 (unit erasure) enacted and proven. Cut at eed14699f, the 028 close, not the `dev` tip (owner, 2026-12-02).
 
 ## Next releases
 
-The order below follows the sources where they give one and the dependencies where they do not. Nothing here has a calendar date. The syntax freeze of revision 0023 is over: it ended when 019a landed on `dev` at e57839016, 2026-11-23 (spec 019 R29; `docs/revisions/0023-syntax-freeze-provisional-sections.md`).
+The order below follows the sources where they give one and the dependencies where they do not. Nothing here has a calendar date. The syntax freeze of revision 0023 is over: it ended when 019a landed on `dev` at 3a58221a1, 2026-11-23 (spec 019 R29; `docs/revisions/0023-syntax-freeze-provisional-sections.md`).
 
 | Order | Item | State today | Source |
 |---|---|---|---|
 | 0 | 0.4.2, the five open 0.4.0 audit HIGHs | **Done in 0.4.2** (2026-11-28): all five fixed, each with a regression golden that fails on 0.4.1 (see the 0.4.2 section above) | `docs/misc/2026-11-25-v0.4.0-audit.md` (HIGH rows 07 #3, 07 #4, 09 #1, 09 #3, 10 #2), `CHANGELOG.md` `[0.4.1]` Known limits |
 | 1 | Revision 0024, numeric conversions | text written and applied (rev 0024); implementation not started | `docs/revisions/0024-numeric-conversions-and-dec.md`, `docs/bayan-spec.md` line 8, `docs/decisions/2026-11-14-004-answered-questions.md` Questions 1274, `docs/plans/2026-11-12-008-release-prep-and-process.md` |
 | 2 | Plan 015, Q31 memory follow-ups | Phases A, B and D are merged into `dev`; phase C (emit arena) is deferred by the user. Left open: the LOWs below | `docs/plans/2026-11-14-015-q31-followups.md`, `docs/bayan-progress-log.md` (2026-11-14), `work/todo.md` lines 776–800 |
-| 3 | Spec 019, the .NET exit, in two parts | **Done with the removal commit 493d3fd78 (`chore(019b): remove the C# compiler`, 2026-11-24).** 019a landed on `dev` at e57839016, 2026-11-23 (`dotnet test` no longer runs on `dev`; the syntax freeze of revision 0023 is over); 019b archived the C# compiler as the tag `csharp-final` and removed it. **019a**: C# test outputs become goldens, the language server moves to Bayān, CI builds from `bootstrap/bayan.c`. **019b**: the C# compiler is archived (an annotated tag `csharp-final` and a decision doc with the restore command, removal in its own commit) and stays frozen for diverse double-compiling. Estimate 4–7 weeks for both | `docs/specs/019-dotnet-exit/019-spec.md`, `019-plan.md`, `019-tasks.md`; `docs/bayan-milestones.md` (Target: zero dependencies), `docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md` (proposed) |
+| 3 | Spec 019, the .NET exit, in two parts | **Done with the removal commit 930ba7deb (`chore(019b): remove the C# compiler`, 2026-11-24).** 019a landed on `dev` at 3a58221a1, 2026-11-23 (`dotnet test` no longer runs on `dev`; the syntax freeze of revision 0023 is over); 019b archived the C# compiler as the tag `csharp-final` and removed it. **019a**: C# test outputs become goldens, the language server moves to Bayān, CI builds from `bootstrap/bayan.c`. **019b**: the C# compiler is archived (an annotated tag `csharp-final` and a decision doc with the restore command, removal in its own commit) and stays frozen for diverse double-compiling. Estimate 4–7 weeks for both | `docs/specs/019-dotnet-exit/019-spec.md`, `019-plan.md`, `019-tasks.md`; `docs/bayan-milestones.md` (Target: zero dependencies), `docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md` (proposed) |
 | 3b | Spec 023, catch-up | Spec approved (2026-11-16/17), plan drafted, tasks not written. Brings the self-hosted compiler, std and tooling up to the spec; phases 1–4 are needed for 0.4. Runs alongside sabk after 019a | `docs/specs/023-spec-catch-up/023-spec.md` |
 | 4 | Spec 020, test-result cache | Approved (hybrid, 2026-11-28); 0 of 31 tasks ticked; task 1 (go/no-go measurement) is next | `docs/specs/020-test-result-cache/020-spec.md` (Decisions 1–8, Open question 1), `020-tasks.md` |
 | 5 | Sabk, native debug backend (`bayan build --backend native`) | Sabk phase 1 started (spec 024), 2026-11-17: arm64 encoder, Mach-O writer, SIR, linear-scan allocator and soundness checker under `src/sabk/`, tested end to end on arm64 macOS; nothing in the driver or emitter calls it yet. Scheduled by the user 2026-11-16 to run in parallel with spec 023 (catch-up). `c` stays the default path; LLVM stays for release builds | `docs/plans/2026-11-05-005-parking-lot.md` (B04), `docs/bayan-milestones.md` (Target: zero dependencies) |

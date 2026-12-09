@@ -1,0 +1,6 @@
+error BYN2211: `name` is not a member of `Seat?`; the value may be null
+
+  21 │         print(guests[0].name)
+     │                         ^^^^
+     │
+  help: check it first: `if let value = guests[0] { … value.name … }`

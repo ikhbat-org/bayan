@@ -135,7 +135,7 @@ template: docs
 <span class="gut">  6 │</span> let name: string = findName(2)
 <span class="gut">    │</span>                    ^^^^^^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent</span>
+<span class="gut">  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2202</span></pre>
@@ -148,13 +148,13 @@ template: docs
 <span class="gut">  2 │</span> print($"{name.length}")
 <span class="gut">    │</span>               ^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: check it first: `if (name is { } value) { … value.length … }`</span>
+<span class="gut">  help: check it first: `if let value = name { … value.length … }`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2211</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check optionalmember.byn</code>). The path is shortened to <code>optionalmember.byn</code>.</figcaption>
 </figure>
-<p>Both help texts suggest <code>is { } v</code>, which does not compile; use <code>??</code>, <code>is not null</code>, or <code>switch</code>. <code>==</code> is refused too (chapter 3).</p>
+<p>Both help texts name a fix: <code>??</code>, or <code>if let</code> to bind the value. <code>is not null</code> and <code>switch</code> work too. <code>==</code> is refused too (chapter 3).</p>
 <note>Planned: not in the compiler yet. The safe-navigation form <code>name?.length</code> is not available.</note>
 <pre><code class="byn">let n = name?.length   // i64?, null when name is null</code></pre>
 

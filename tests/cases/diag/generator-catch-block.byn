@@ -1,0 +1,35 @@
+// Spec 030 R2, R8: a `catch` handler block is part of the body; its `yield` makes a generator and R8 holds inside it.
+union error E {
+    bad
+}
+
+void boom() fails E {
+    fail .bad
+}
+
+Seq<i32> cleanup() uses console {
+    boom() catch {
+        defer panicking {
+            print("p")
+        }
+        yield 1
+    }
+    yield 2
+}
+
+Seq<i32> ifNever() {
+    boom() catch {
+        if never true {
+            yield 1
+        }
+    }
+    yield 2
+}
+
+Seq<i32> onlyInCatch() {
+    boom() catch {
+        yield 1
+    }
+}
+
+let n = 1

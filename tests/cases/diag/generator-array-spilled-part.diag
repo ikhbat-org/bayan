@@ -1,0 +1,14 @@
+error BYN2843: the `for` iterable, a `ReadOnlySpan<i32[2]>`, may borrow, and a `yield` follows in
+its scope
+
+  12 │     for x in arr[0..1][0] {
+     │              ^^^^^^^^^^^^ the loop body yields
+     │
+  help: step an index instead (`for i in 0..n`) and read the element inside the loop
+
+error BYN2844: the `for` iterable is a `Box`, which a generator cannot hold in v1
+
+  18 │     for x in makeBoxes()[0].nums { yield x }
+     │              ^^^^^^^^^^^^^^^^^^^
+     │
+  help: do the work that needs this value in the loop that steps the generator

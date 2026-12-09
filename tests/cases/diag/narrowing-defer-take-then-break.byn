@@ -1,0 +1,11 @@
+void main() {
+    var guests: List<string>? = ["Aisha"]
+    while true {
+        return if guests is null
+        defer {
+            let _ = guests.take()
+        }
+        break
+    }
+    print($"{guests.length}")
+}

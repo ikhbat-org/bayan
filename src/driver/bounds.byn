@@ -928,6 +928,8 @@ test "bound: a coverage work directory another process swept does not change the
 // 637 MB plus 5%, rounded up to the next 10.
 // Linux 630 (2026-12-06, BYN3004 rule (c)): src/driver at 2,103,461 bytes peaked at 591 MB in three runs on Debian WSL (wp1,
 // c0d5e72a84); 591 MB plus 5%, rounded up to the next 10.
+// Linux 670 (2026-12-09, spec 030 generators on dev a3ddaf2851): src/driver at 2,176,533 bytes peaked at 632 MB in three runs
+// on Debian WSL (wp1, ab292d25ed); 632 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")

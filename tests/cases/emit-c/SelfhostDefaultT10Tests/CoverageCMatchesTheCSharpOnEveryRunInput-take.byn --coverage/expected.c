@@ -312,7 +312,7 @@ void byn_main__main(void) {
     bynt_list_i64 l15_more = {0};
     bynt_list_i64 t16 = {0};
     bynt_opt_list_i64 t17 = {0};
-    bynt_opt_list_i64 l18_pending = {0};
+    bynt_list_i64 l18_pending = {0};
     bynt_opt_list_i64 t19 = {0};
     bynt_list_i64 l20_p = {0};
     bynt_opt_list_i64 l21_none = {0};
@@ -531,11 +531,11 @@ void byn_main__main(void) {
 #line 49 "take.byn"
     l0_ledger.pending = ((bynt_opt_list_i64){0});
 #line 49 "take.byn"
-    l18_pending = t19;
+    l18_pending = t19.value;
 #line 50 "take.byn"
     (void)byn_cov[31]++;
 #line 50 "take.byn"
-    if (((l18_pending.has && ((l20_p = l18_pending.value), true)) ? (byn_cov[32]++, true) : (byn_cov[33]++, false))) {
+    if ((((l20_p = l18_pending), true) ? (byn_cov[32]++, true) : (byn_cov[33]++, false))) {
 #line 50 "take.byn"
         (void)byn_cov[34]++;
 #line 50 "take.byn"

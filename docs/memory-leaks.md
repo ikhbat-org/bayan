@@ -146,16 +146,16 @@ elsewhere; on Linux and macOS the gate fails when none of them passed. The `boun
 the trees of `tests/cases/bounds/evict/`, exported from the C# evict before 019b (spec 019 T28 part 2).
 The macOS bound of "bound: check of the driver stays under its plan 014 bound" is 520 MB (spec 019 T43, 2026-11-20; was 480):
 the bound follows the size of src/driver, as the check reads the whole package. Plan 014 set 480 on 396 MB for `selfhost/driver`
-at 780,342 bytes of `.byn` (package `selfhost` 3,441,419 bytes); at bd0ba8688 src/driver is 1,745,700 bytes (package `src`
+at 780,342 bytes of `.byn` (package `selfhost` 3,441,419 bytes); at 905c0cd61 src/driver is 1,745,700 bytes (package `src`
 4,950,529 bytes) and peaked at 481 MB on the hosted macos-15 runner (release dry run 44688158908) and at 429, 486, 299, 318 and
 290 MB in five runs on macOS arm64 (stage-1 driver, loaded machine), so the peak per source byte fell. 486 MB plus 5%, rounded
 up to the next 10. Windows (1,700) is unchanged.
-The Linux bound is 590 MB (2026-12-02; was 560): at e83fc2634 src/driver is 1,969,254 bytes and peaked at 561 MB in three
+The Linux bound is 590 MB (2026-12-02; was 560): at 4c0859803 src/driver is 1,969,254 bytes and peaked at 561 MB in three
 runs on Debian WSL (wp1, stage-1 driver) and at 561 MB on the hosted ubuntu runner (ci 46829388485), which failed the old
-bound by 1 MB. 285 MB of peak per MB of source, against 278 for macOS at bd0ba8688: growth of the source, not a leak.
+bound by 1 MB. 285 MB of peak per MB of source, against 278 for macOS at 905c0cd61: growth of the source, not a leak.
 The macOS bound is 560 MB (2026-12-03, plan 026 steps 2–4; was 520): src/driver at 2,023,612 bytes peaked at 522, 521 and
 528 MB in three runs on macOS arm64 (stage-1 driver, loaded machine). 528 MB plus 5%, rounded up to the next 10. 261 MB of
-peak per MB of source, under the 278 at bd0ba8688: growth of the source, not a leak.
+peak per MB of source, under the 278 at 905c0cd61: growth of the source, not a leak.
 561 MB plus 5%, rounded up to the next 10.
 
 The second line also names the spec 027 blocks (R14, T132): "bound: 10,000 spawns under limit: 8 stay under 10 MB", "bound:
@@ -186,7 +186,7 @@ and `laws-nightly.yml`'s `golden-bound` job samples the full tree every night on
 (`scripts/ci/nightly-modes.sh --mode bound`, 5 hours for the block, 330 minutes for the job; not run when `release.yml`
 calls the workflow). A block that ran and failed is reported once, as failed; "did not run (no test matched)" means no
 test ran.
-Measured 2026-11-20 (macOS arm64, stage-1 driver at 4c8dff730, shard 1/12): sampled run exit 0, runner 9,904 KB,
+Measured 2026-11-20 (macOS arm64, stage-1 driver at 602bf44ad, shard 1/12): sampled run exit 0, runner 9,904 KB,
 largest worker 13,680 KB, under the 15 MB bound. An earlier run that day (483 s) gave runner 73,680 KB and worker
 133,104 KB; 019-t43a fixed it: each case frees its allocations when it ends, and the case listing peaks at 10.7 MB, not 45 MB.
 

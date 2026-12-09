@@ -1116,3 +1116,35 @@ test "lower t29: Io.stdin.read(to:) puts the test blocks on Io.Simulated but lea
     assert !c.contains("bynh_main_fiber")
     assert !c.contains("byn_sched_run_io(BYN_IO_EVENTED)")
 }
+
+test "emitter t29: a generator passed by value is copied before a later argument steps it, whatever its locals hold" {
+    let emitted = t29Emit(
+        """
+        Seq<i64> before() {
+            let d: Duration = 250ms
+            yield d == 250ms ? 9 : 8
+        }
+
+        i64 remaining<T>(move T a, by bool stepped) where T : IEnumerator {
+            var copy = move a
+            return stepped && copy.moveNext() ? 1 : 0
+        }
+
+        void main() {
+            var g = before()
+            print($"{remaining(g, by: g.moveNext())}")
+            var h = after()
+            print($"{remaining(h, by: h.moveNext())}")
+        }
+
+        Seq<i64> after() {
+            let d: Duration = 250ms
+            yield d == 250ms ? 9 : 8
+        }
+        """,
+    )
+    assert emitted.contains("    t1 = l0_g;\n")
+    assert emitted.contains("byn_main__remaining__main__0Seq__before(t1, byn_main__0Seq__before__moveNext(&l0_g))")
+    assert emitted.contains("    t3 = l2_h;\n")
+    assert emitted.contains("byn_main__remaining__main__0Seq__after(t3, byn_main__0Seq__after__moveNext(&l2_h))")
+}

@@ -1,0 +1,13 @@
+// Spec 030 R1: an effectful generator fails an unrelated bound the ordinary way; BYN6016 is for `IEnumerator` alone.
+interface IFoo {
+    void bar()
+}
+
+Seq<i32> loud() uses console {
+    print("x")
+    yield 1
+}
+
+void useFoo<S>(S s) where S : IFoo {}
+
+useFoo(loud())

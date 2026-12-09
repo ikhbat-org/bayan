@@ -185,6 +185,8 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             return move state
         case .exprStmt:
             return t24Expr(ref a, through: ref c, for: c.bExprStmts[i].expr, by: move state)
+        case .yieldStmt:
+            return t24Expr(ref a, through: ref c, for: c.bYields[i].value, by: move state)
         case .assertStmt:
             return t24Expr(ref a, through: ref c, for: c.bAsserts[i].condition, by: move state)
         case .assign:

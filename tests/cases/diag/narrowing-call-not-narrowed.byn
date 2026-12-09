@@ -1,0 +1,16 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+}
+
+Seat? firstGuest(Table table) => table.guest
+
+void host(Table table) {
+    if firstGuest(table) is not null {
+        print(firstGuest(table).name)
+    }
+}

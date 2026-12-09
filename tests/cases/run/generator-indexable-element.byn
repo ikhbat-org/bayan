@@ -1,0 +1,25 @@
+// Spec 030 R6, R7 (fuzz G1 neighbour): a `for` over an index into a local array of `IIndexable` steps the element in
+// place, which the generator holds across each `yield`; it yields what its eager twin prints.
+struct Trio : IIndexable {
+    type Item = i64
+    i64 base
+
+    i64 count => 3
+
+    i64 get(i64 i) => base + i
+}
+
+Seq<i64> gen() {
+    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    for x in trs[1] {
+        yield x
+    }
+}
+
+let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+for x in trs[1] {
+    print($"eager {x}")
+}
+for x in gen() {
+    print($"gen {x}")
+}

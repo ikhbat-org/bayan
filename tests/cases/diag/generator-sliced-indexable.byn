@@ -1,0 +1,34 @@
+// Spec 030 R6 (fuzz G1): `trs[0..1][0]` steps the element through the hidden span of the slice, which points into the
+// generator's own storage, so it cannot live across the `yield`; nor can the span of `trs[0..2]`. An index into the
+// local array, `trs[1]`, is stepped in place (run/generator-indexable-element).
+struct Trio : IIndexable {
+    type Item = i64
+    i64 base
+
+    i64 count => 3
+
+    i64 get(i64 i) => base + i
+}
+
+Seq<i64> gen() {
+    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    for x in trs[0..1][0] {
+        yield x
+    }
+}
+
+Seq<Trio> whole() {
+    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    for x in trs[0..2] {
+        yield x
+    }
+}
+
+Seq<i64> indexed() {
+    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    for x in trs[1] {
+        yield x
+    }
+}
+
+let n = 1

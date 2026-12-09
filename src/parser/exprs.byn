@@ -263,8 +263,7 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     if p.kind() == .switchKeyword {
         let switchStart = p.current().start
         var subject = Expr.caughtErrorExpr(Owned(CaughtErrorExpr { span: spanOf(p.current()) }))
-        if binding is not null {
-            let name = binding ?? TextSpan { start: 0, length: 0 }
+        if (binding is { } name) {
             subject = Expr.nameExpr(Owned(NameExpr { span: name, name: name, typeArgs: List<TypeSyntax>() }))
         }
         let _ = p.advance()

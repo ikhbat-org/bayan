@@ -11,6 +11,14 @@ public string emit(ref Ctx c, from in ltree.LTree t, through in ltree.LoweredPro
     for i in 0..program.testFunctions.length {
         cc.testIndex[program.testFunctions[i].symbol] = i
     }
+    // Spec 030: a generator's state struct takes its function's C name, which tells owners and overloads apart; the
+    // leading digit keeps it from any struct the program declares.
+    for g in 0..c.generators.length {
+        let s = c.generators[g].state
+        let prefix = $"byn_{c.modules[c.structs[s].module].cName}__"
+        let fnName = functionName(ref cc, from: ref c, for: c.generators[g].function)
+        c.structs[s].name = $"0Seq__{fnName[prefix.length..fnName.length]}"
+    }
     return t6Run(ref cc, from: ref c, through: in t, for: in program)
 }
 

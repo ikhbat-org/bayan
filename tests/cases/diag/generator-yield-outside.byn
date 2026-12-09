@@ -1,0 +1,6 @@
+i32 first(i32 limit) {
+    yield limit
+    return limit
+}
+
+let n = first(3)

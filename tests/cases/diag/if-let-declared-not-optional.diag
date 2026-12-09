@@ -1,0 +1,27 @@
+error BYN2246: `if let` needs a `T?` value, got `string`
+
+  5 │     if let v = host() {
+    │                ^^^^^^
+    │
+  help: test it with `if` and a condition, or bind it: `let v = …`
+
+error BYN2246: `if let` needs a `T?` value, got `string`
+
+  8 │     if let v = name {
+    │                ^^^^
+    │
+  help: test it with `if` and a condition, or bind it: `let v = …`
+
+error BYN2234: `while let` needs a `T?` value, got `string`
+
+  11 │     while let v = host() {
+     │                   ^^^^^^
+     │
+  help: loop with `while` and a condition, or bind it once: `let v = …`
+
+error BYN2234: `while let` needs a `T?` value, got `string`
+
+  14 │     while let v = name {
+     │                   ^^^^
+     │
+  help: loop with `while` and a condition, or bind it once: `let v = …`

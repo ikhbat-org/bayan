@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0028
+Revisions applied: 0001–0029
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -11,11 +11,11 @@ Rejected features are under "Not built" at the end.
 
 - **From:** where the section came from.
   All 26 numbered sections were in the first spec, commit `62b0a4ec` (2026-10-20, "docs: add Bayan spec and v0.1 handoff").
-  It came with `docs/bayan-handoff.md` ("HANDOFF — Bayan v0.1 bootstrap compiler"), added in the same commit `62b0a4ec` and deleted by the docs split (`3c7f8b69`); read it with `git show 62b0a4ec:docs/bayan-handoff.md`.
+  It came with `docs/bayan-handoff.md` ("HANDOFF — Bayan v0.1 bootstrap compiler"), added in the same commit `62b0a4ec` and deleted by the docs split (`720ad4b7`); read it with `git show 62b0a4ec:docs/bayan-handoff.md`.
   The design rounds named after it are the ones the section's own `> Round …` notes cite.
 - **Built:** the release that built the section, with its source.
   A `(not in 0.3)` or `(partial in 0.3: …)` tag in the spec marks what `bayan 0.3.0` does not implement.
-  The tags were added as `(not in 0.2)` by revision 0020 and retagged to 0.3 on 2026-11-14 (commit `263a17ae`).
+  The tags were added as `(not in 0.2)` by revision 0020 and retagged to 0.3 on 2026-11-14 (commit `b692f9c6`).
 - **Changes:** one line per revision: the file, what changed, and why.
   "In v0.1.0" means the revision file is in that tag's tree.
 
@@ -187,6 +187,8 @@ Design sources:
     Why: contract clauses had no purity rule.
   - `0023-syntax-freeze-provisional-sections.md`: §7.7 `io:` tagged `not in 0.x`.
     Why: tagged text describes a design, not a promise, and 0.x has no fibers.
+  - `0029-generators.md`: §7.4 gains a **Generators** block (a function whose body has `yield` returns an `IEnumerator`); companion edits in §2.4 (`yield`), §3.15 (which types conform to `IEnumerator`) and §9.4 (BYN2843, no borrow across a `yield`).
+    Why: `yield` was a keyword with no meaning, and spec 023 OQ8 left the borrow rule across a `yield` open.
 
 ### §8. Errors
 
@@ -195,7 +197,7 @@ Design sources:
   No status tag.
 - Changes:
   - `0025-extensible-error-sets.md`: `IoError` is extensible, `ParseError` is 13 and 14, user variants are numbered from 15, and what is and is not promised about error code numbers.
-    Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 11b3ca88).
+    Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 18fb5caa).
   - `0028-approvals-2026-12-04.md`: `try` is a prefix operator over its postfix chain (each failing operand needs its own `try`; BYN1054 narrows), `never f() fails E` (Q1287 (b)), and the float-to-integer conversion traps (`saturatingFrom` saturates, §6.2); also §3.3 and §19.1 (your module wins over `core`), §10 (particle or the parameter's own name as label), §14 (`uses E` on a function parameter), §9.2 (`Arena` is `unique`).
     Why: the owner approved these on 2026-12-04; two Appendix A settlements (particles, `try` scope) were reopened.
 
@@ -345,7 +347,7 @@ Design sources:
 ### §18. FFI (not in 0.3)
 
 - From: first spec; round 3 §2, §5, §6, §27; Q120 (postfix pointers, decided 2026-10-24).
-- Built: not built. The `(not in 0.3)` heading tag was added on 2026-11-14 (commit `263a17ae`); no revision records it.
+- Built: not built. The `(not in 0.3)` heading tag was added on 2026-11-14 (commit `b692f9c6`); no revision records it.
 - Changes:
   - `0001-round-3-pointers-line-freeze.md`: pointers are postfix `T*`; prefix `*T` is input form BYN1066.
     Why: §18 and the Sūq drafts spelled pointers two ways (Q120).
