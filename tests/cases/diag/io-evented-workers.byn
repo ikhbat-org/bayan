@@ -1,4 +1,5 @@
-// A constant `workers:` other than 1 is BYN6013; 1 and a value known only at run time are not (spec 027 R12).
+// Spec 027 P9: BYN6013 is retired in phase 2, so a constant `workers:` other than 1 is accepted; one below 1 is BYN6011
+// (`diag/io-evented-workers-zero`).
 void constants(i64 n) {
     let two = Io.Evented(workers: 2)
     let none = Io.Evented(workers: 0)
