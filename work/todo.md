@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-09 0.5.0 wp1 full run LOW `tests/cases/run/child-drop-evented`: the two fibers print "started" in child-reply order, so under load (14 jobs) the expected first/second order flips; 10/10 pass alone. Make the order deterministic (print after both joins, or sort) or pin it with a channel.
 - 2026-12-08 review Q1326 LOW `src/emitter/cprint/expr.byn:526-537` (and `childReaderRead`, same): cancel and end of input both give `null`; in a defer/shield body with no cancel point after it, a cancel reads as end of input.
 - 2026-12-08 review Q1326 LOW `runtime/bayan-rt.h:467-470`: still documents `byn_io_read_stdin_some` as `Io.stdin.read(to:)`; nothing calls it (kept with `runtime/tests/io-read-some.c`, `stdin-read.c:197`, `stdin-read-win.c:341`).
 - 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.sh:10`: placeholder match is case-sensitive and only `example.(com|org|net)`; `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com`, `x@example.co.uk` pass. Lower-case the email before matching and widen to any `example.*` / subdomain.
