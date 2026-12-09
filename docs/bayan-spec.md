@@ -1859,7 +1859,7 @@ List<string> diffLines(move Untrusted<string> left, move Untrusted<string> right
 i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untrusted<string> right) uses suspend, alloc fails ChannelError {
     var lines: List<string>
     scope(workers: .compute) {
-        let job = spawn diffLines(move left, move right)   // the arguments are sendable
+        let job = spawn diffLines(move left, right: move right)   // the arguments are sendable
         lines = job.join()                                 // the result is relocated on this worker
     }
     for line in lines {
@@ -1900,9 +1900,9 @@ void arriveLate(string guest) uses suspend, alloc {
 }
 ```
 
-- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock; a `T` that is not sendable is BYN6017. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3002, BYN3003). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is BYN3006. There is no `Mutex.with`.
+- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock, a `unique` `Mutex<T>`; a `T` that is not sendable is BYN6017. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3002, BYN3003). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is the use-after-move error, BYN2781. There is no `Mutex.with`.
 - **No `Mutex` guard lives across a suspend point.** Holding an OS lock while the fiber parks would block every fiber of its worker, so a guard alive at a suspend point (§13.5), or alive when a `defer` body that suspends would run, is BYN6020. Release it first, or use `AsyncMutex`. A `lock()` by the worker that already holds the mutex panics, naming the mutex and the line of the first lock, instead of hanging. Two mutexes taken in opposite orders on two workers can deadlock and are not detected: take locks in one order.
-- **`AsyncMutex(move value)`** (`uses alloc`) parks the fiber instead of the thread: `lock()` uses `suspend`, waits in FIFO order while the mutex is held, and unwinds on cancel, leaving the queue. Its `AsyncMutexGuard<T>` reaches the content through `.value`, may be held across suspend points, and hands the mutex to the first waiter when dropped or unlocked with `guard.unlock()`. A second `lock()` by the fiber that holds it panics.
+- **`AsyncMutex(move value)`** (`uses alloc`) makes a `unique` `AsyncMutex<T>`, which parks the fiber instead of the thread: `lock()` uses `suspend`, waits in FIFO order while the mutex is held, and unwinds on cancel, leaving the queue. Its `AsyncMutexGuard<T>` reaches the content through `.value`, may be held across suspend points, and hands the mutex to the first waiter when dropped or unlocked with `guard.unlock()`. A second `lock()` by the fiber that holds it panics.
 - **`Arc(move value)`** (`uses alloc`) moves `value` into a counted block shared by every handle; `arc.share()` makes another handle (§5.2), and `arc.value` reads the content, read-only. The last handle dropped, on whichever thread, drops the content, so `T` must be sendable and shareable (BYN6018 otherwise). `Arc<T>` is `unique`; `Arc<Mutex<T>>` shares mutable state.
 - **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6022. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
 
