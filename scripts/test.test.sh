@@ -170,6 +170,30 @@ docs" ] || fail "on Linux the parts ran script-tests.sh with $(cat "$tmp/st.args
 rc=0; out="$(PATH="$tmp/lbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --only scripts 2>&1)" || rc=$?
 [ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix docs no-repo" ] || fail "--only scripts on Linux ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
 
+# The macOS default whatever the host: a fake uname makes os=unix, so the groups are `unix` and the docs part is skipped with its line.
+mkdir -p "$tmp/mbin"; printf '#!/bin/sh\necho Darwin\n' > "$tmp/mbin/uname"; chmod +x "$tmp/mbin/uname"
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/mbin:$PATH" env -u SCRIPT_TESTS_GROUPS -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "unix no-repo
+unix only-repo" ] || fail "on macOS the parts ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
+grep -q '^test: docs  *skip .*do not hold docs' <<<"$out" || fail "on macOS the docs part has no skip line naming why: $out"
+# a macOS caller who names docs still gets its own docs part
+: > "$tmp/st.args"
+rc=0; out="$(PATH="$tmp/mbin:$PATH" SCRIPT_TESTS_GROUPS="fast docs" env -u TEST_SH_SCRIPTS -u TEST_SH_REPO -u TEST_SH_DOCS "$BASH" "$tmp/fake/scripts/test.sh" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$tmp/st.args")" = "fast no-repo
+fast docs only-repo
+docs" ] || fail "on macOS with SCRIPT_TESTS_GROUPS='fast docs' the parts ran script-tests.sh with $(cat "$tmp/st.args") (exit $rc): $out"
+
+# No script test runs twice: the docs part runs `script-tests.sh docs` unfiltered and the repo part the groups' repo tests, so no
+# docs-group file may be a repo test; the scripts part's no-repo groups never hold docs-group files (the table above).
+docsfiles="$(cd "$root" && eval "$(grep '^docs=(' scripts/ci/script-tests.sh)" && printf '%s\n' "${docs[@]}")"
+[ -n "$docsfiles" ] || fail "no docs=( line in scripts/ci/script-tests.sh"
+repofiles="$(cd "$root" && bash scripts/ci/script-tests.sh list only-repo)"
+[ -n "$repofiles" ] || fail "script-tests.sh list only-repo printed nothing"
+printf '%s\n' "$docsfiles" > "$tmp/docs-files"
+twice="$(grep -Fx -f "$tmp/docs-files" <<<"$repofiles" || true)"
+[ -z "$twice" ] || fail "docs-group tests the repo part runs too: $twice"
+
 # units.tsv (spec 020 T3): a row per part in part order, tab-separated <part>\t<outcome>\t<tests>\t<seconds>, the tests counted
 # from the part's own output, a skip row for a part --skip leaves out or --only excludes. Every part but golden passes or is
 # skipped, so the run keeps its log directory and the rows can be read back; an all-pass run's directory (removed with its
@@ -237,7 +261,7 @@ for p in bayan parity scripts repo runtime docs; do
   grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --only: $rows"
 done
 rm -f "$tmp"/*.args
-rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= TEST_SH_REPO= "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= TEST_SH_REPO= TEST_SH_DOCS= SCRIPT_TESTS_GROUPS="unix docs" "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
 logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
 case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
@@ -248,6 +272,10 @@ grep -qx "parity${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() sk
 grep -qx "scripts${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --skip: $rows"
 grep -qx "repo${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the repo part is not skipped on windows: $rows"
 grep -q "^test: repo  *skip .*the script tests run on the Linux and macOS jobs only" <<<"$out" || fail "the repo part on windows has no skip line naming why: $out"
+# docs too, even when the caller's groups name it (T13b)
+grep -qx "docs${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the docs part is not skipped on windows: $rows"
+grep -q "^test: docs  *skip .*the script tests run on the Linux and macOS jobs only" <<<"$out" || fail "the docs part on windows has no skip line naming why: $out"
+[ ! -f "$tmp/docs.args" ] || fail "the docs part ran on windows: $out"
 rm -rf "$tmp/bin"
 for p in golden bayan parity scripts repo runtime docs; do stub "$p" 0; done
 
