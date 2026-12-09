@@ -758,11 +758,11 @@ by the revisions; tasks run in the order they appear, not in number order.
   and read against P9 — after: T219 — lands with: T219
 - [x] T277 Retire BYN6013's page — files: `docs/diagnostics/BYN6013.md` — covers: R14 — done when: the page says
   retired in phase 2 and names BYN6011 — after: T219
-- [ ] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
+- [x] T220 Manifest `workers:` block — files: `src/semantics/manifest.byn` (`t10PackageFields`, line 522),
   `src/semantics/manifest-t29.test.byn` — covers: R17, R12 — done when: `io`, `compute`, `blocking` read as `.perCore`
   or an integer of at least 1, defaults `.perCore`, `.perCore`, 64, a bad value and `workers:` in a `kind: .lib`
   manifest reported with `t10Invalid`; a test block per case in `manifest-t29.test.byn` — after: T200
-- [ ] T269 Manifest cases — files: `tests/cases/manifest/workers-bad-value.{byn,diag}`,
+- [x] T269 Manifest cases — files: `tests/cases/manifest/workers-bad-value.{byn,diag}`,
   `tests/cases/manifest/workers-in-lib.{byn,diag}` (new) — covers: R17, R12 — done when: recorded and read against
   P9 — after: T220
 - [ ] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
