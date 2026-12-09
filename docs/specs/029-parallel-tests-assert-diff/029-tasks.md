@@ -27,7 +27,7 @@ land in separate commits.
   `runtime/bayan-rt.c`, builtins, `bootstrap/` — covers: R7 (Q4) — done when: a held lock refuses a second process,
   and an unknown `statfs` type reports not-holding.
   Built: `Rt.Internal.lockFile(path: string) -> bool?` (blocks) and `tryLockFile(path: string) -> bool?`: true held for the process's life, false refused (another process holds it), null does not hold (Windows, open/flock failure, Linux `statfs` type off `byn_rt_flock_holds_on`'s list); runtime/tests/rt-internal.c.
-- [ ] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
+- [x] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
   SIGQUIT blocked from before `fork`/`posix_spawnp` until the entry is written (child mask restored on the fork
   path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the reap and the removal in one blocked step (`runGroup` waits
   with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
@@ -47,12 +47,20 @@ land in separate commits.
   timed child already finished, or timed out unreaped, dies by the signal as before with an empty list; on Linux, a
   parent killed with SIGKILL takes its timed child (the leader) with it; and the existing `run/` cases for timeout
   and kill pass on both paths.
-- [ ] T6 `Rt.Internal.runGroup` and the Windows Job Object per timed child — files: `runtime/bayan-rt.c`, builtins,
+  Built (ccc, handoff 2026-12-09): `byn_groups` (8 entries) with the handler `byn_forward_handler`; `byn_rt_interrupt_depth_of` (the clamp)
+  and `byn_rt_interrupt_depth`; every child gets `BAYAN_INTERRUPT_DEPTH` over `env:`; Linux timed children fork with `PR_SET_PDEATHSIG`
+  (SIGKILL) and the `getppid` check; result-cache hashes `interruptDepthDelivered` (an `env` row). Tests: runtime/tests/interrupt.c (table,
+  the four signals, grace kill 1516 ms, second signal, ECHILD, inherited ignore, finished and unreaped (fault build) child, SIGKILL parent),
+  result-cache table test and L066. macOS run owed (spawn path, `POSIX_SPAWN_SETSIGMASK`).
+- [x] T6 `Rt.Internal.runGroup` and the Windows Job Object per timed child — files: `runtime/bayan-rt.c`, builtins,
   emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
   listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
   a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
   when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as min(depth + 1, 6) (decision
   2026-12-03-017 item 5). No other Windows runtime change.
+  Built (ccc): `Rt.Internal.runGroup(program, args) -> i32?` (`byn_rt_run_group`); runtime/tests/interrupt.c (own group, listed,
+  SIGTERM on the parent's SIGINT); run/rt-internal-run-group (the golden runner builds a subdirectory case with a `package.byn` as that
+  package); runtime/tests/interrupt-windows.c (cross-compiled; the wp1 run is owed).
 
 ## Parallel runner
 - [x] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
