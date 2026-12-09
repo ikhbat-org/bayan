@@ -1299,6 +1299,42 @@ static void byn_lock_init(byn_lock* l) {
 static void byn_lock_fini(byn_lock* l) {
     pthread_mutex_destroy(l);
 }
+
+/* A write to a pipe whose reader may be gone must fail with EPIPE, not kill us with SIGPIPE. The disposition is the
+ * process's, so setting it to SIG_IGN around the write and restoring it races another worker doing the same (one
+ * restores SIG_DFL while the other writes, or leaves SIG_IGN behind). Instead SIGPIPE is blocked on this thread only,
+ * and one that this thread raised meanwhile is taken off before the old mask comes back. One already pending before is
+ * left alone. */
+typedef struct byn_sigpipe_hold {
+    sigset_t old;
+    bool pending_before;
+} byn_sigpipe_hold;
+
+static void byn_sigpipe_set(sigset_t* set) {
+    sigemptyset(set);
+    sigaddset(set, SIGPIPE);
+}
+
+static void byn_sigpipe_block(byn_sigpipe_hold* h) {
+    sigset_t pipe_only, pending;
+    byn_sigpipe_set(&pipe_only);
+    pthread_sigmask(SIG_BLOCK, &pipe_only, &h->old);
+    sigemptyset(&pending);
+    sigpending(&pending);
+    h->pending_before = sigismember(&pending, SIGPIPE) == 1;
+}
+
+static void byn_sigpipe_unblock(byn_sigpipe_hold* h) {
+    sigset_t pipe_only, pending;
+    byn_sigpipe_set(&pipe_only);
+    sigemptyset(&pending);
+    sigpending(&pending);
+    if (!h->pending_before && sigismember(&pending, SIGPIPE) == 1) {
+        int sig;
+        sigwait(&pipe_only, &sig); /* pending, so it returns at once */
+    }
+    pthread_sigmask(SIG_SETMASK, &h->old, NULL);
+}
 #endif
 
 /* ── Panics ──────────────────────────────────────────────────────────────── */
@@ -1434,6 +1470,9 @@ typedef struct byn_own_rec {
 static byn_own_rec* byn_own_table;
 static size_t byn_own_cap;
 static size_t byn_own_count;
+/* Every worker's fibers claim and drop into the one table (spec 027 P7, T206's inventory): the public calls below hold
+ * this lock, never across a switch, and let it go before a panic. */
+static byn_lock byn_own_lock = BYN_LOCK_INIT;
 
 static size_t byn_own_home(const void* storage) {
     return (size_t)(((uint64_t)(uintptr_t)storage * UINT64_C(0x9E3779B97F4A7C15)) >> 20) & (byn_own_cap - 1);
@@ -1489,27 +1528,42 @@ static void byn_own_remove(byn_own_rec* r) {
 
 void byn_own_claim(const void* storage, const void* place, const char* type, const char* file, int line) {
     if (!storage) return;
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = byn_own_insert(storage);
-    if (r->place == place) return;
+    if (r->place == place) {
+        byn_lock_give(&byn_own_lock);
+        return;
+    }
     if (r->place) {
         char msg[512];
         int n = snprintf(msg, sizeof msg, "second owner of %s: owned since %s:%d", type, r->file, r->line);
+        byn_lock_give(&byn_own_lock);
         byn_panic_raise((const uint8_t*)msg, n < 0 ? 0 : (size_t)n < sizeof msg ? (size_t)n : sizeof msg - 1, file, line);
     }
     r->place = place;
     r->type = type;
     r->file = file;
     r->line = line;
+    byn_lock_give(&byn_own_lock);
 }
 
-void byn_own_release(const void* storage) {
+/* Under byn_own_lock. */
+static void byn_own_release_locked(const void* storage) {
     byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
     if (r) byn_own_remove(r);
 }
 
+void byn_own_release(const void* storage) {
+    byn_lock_take(&byn_own_lock);
+    byn_own_release_locked(storage);
+    byn_lock_give(&byn_own_lock);
+}
+
 void byn_own_drop(const void* storage, const void* place) {
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
     if (r && r->place == place) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, int line) {
@@ -1522,21 +1576,26 @@ void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, 
 
 void byn_own_rekey(const void* from, const void* to) {
     if (from == to) return;
+    byn_lock_take(&byn_own_lock);
     /* Nothing stale may stay at the new address; released first, as its backward shift can move `from`. */
-    byn_own_release(to);
+    byn_own_release_locked(to);
     byn_own_rec* r = from ? byn_own_find(from) : NULL;
-    if (!r) return;
-    byn_own_rec moved = *r;
-    byn_own_remove(r);
-    moved.storage = to;
-    *byn_own_insert(to) = moved;
+    if (r) {
+        byn_own_rec moved = *r;
+        byn_own_remove(r);
+        moved.storage = to;
+        *byn_own_insert(to) = moved;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_forget(const void* lo, const void* hi) {
+    byn_lock_take(&byn_own_lock);
     for (size_t i = 0; i < byn_own_cap; i++)
         while (byn_own_table[i].storage && (const uint8_t*)byn_own_table[i].storage >= (const uint8_t*)lo
                && (const uint8_t*)byn_own_table[i].storage < (const uint8_t*)hi)
             byn_own_remove(&byn_own_table[i]);
+    byn_lock_give(&byn_own_lock);
 }
 #endif
 
@@ -6059,18 +6118,14 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
     /* Drain both pipes and feed stdin together, so a child that fills one while we block on another cannot deadlock.
      * A child that exits without reading all its input must not kill us with SIGPIPE: the write fails instead. */
     struct pollfd fds[3] = {{pipes[0][0], POLLIN, 0}, {pipes[1][0], POLLIN, 0}, {-1, POLLOUT, 0}};
-    struct sigaction ignore;
-    struct sigaction previous;
+    byn_sigpipe_hold nopipe;
     int64_t sent = 0;
     if (npipes == 3) {
         if (ninput == 0) close(pipes[2][1]);
         else {
             fds[2].fd = pipes[2][1];
             fcntl(fds[2].fd, F_SETFL, fcntl(fds[2].fd, F_GETFL) | O_NONBLOCK);
-            memset(&ignore, 0, sizeof ignore);
-            ignore.sa_handler = SIG_IGN;
-            sigemptyset(&ignore.sa_mask);
-            sigaction(SIGPIPE, &ignore, &previous);
+            byn_sigpipe_block(&nopipe);
         }
     }
     /* With a timeout, each expiry of the deadline moves one stage on (byn_run_expire); after the last we stop draining,
@@ -6123,7 +6178,7 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
     }
     for (int i = 0; i < 3; i++)
         if (fds[i].fd >= 0) close(fds[i].fd);
-    if (npipes == 3 && ninput > 0) sigaction(SIGPIPE, &previous, NULL);
+    if (npipes == 3 && ninput > 0) byn_sigpipe_unblock(&nopipe);
     /* A child can close both streams and run on, so with a timeout the reap keeps the same deadline: poll for its exit
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
@@ -9621,19 +9676,17 @@ uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, 
 uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
     byn_child_pipe_check(p, false);
     if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    struct sigaction ignore, previous;
-    memset(&ignore, 0, sizeof ignore);
-    ignore.sa_handler = SIG_IGN;
-    sigemptyset(&ignore.sa_mask);
     int64_t sent = 0;
     while (sent < n) {
-        /* SIGPIPE is ignored only around the write itself, so no other fiber runs with it ignored; a SIGPIPE raised
-         * while ignored is discarded, and the write fails with EPIPE instead. */
-        sigaction(SIGPIPE, &ignore, &previous);
+        /* SIGPIPE is held off on this thread only around the write itself, so no other fiber runs with it held off and
+         * no other worker's disposition changes (spec 027 P7); one the write raised is taken off, and the write fails
+         * with EPIPE instead. */
+        byn_sigpipe_hold nopipe;
+        byn_sigpipe_block(&nopipe);
         int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
         ssize_t put = write(p->fd, ptr + sent, (size_t)want);
         int e = errno;
-        sigaction(SIGPIPE, &previous, NULL);
+        byn_sigpipe_unblock(&nopipe);
         if (put > 0) {
             sent += put;
             continue;
