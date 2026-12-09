@@ -657,6 +657,20 @@ ok
 "
 fi
 
+# child-table-signal.c (spec 027 T213, P7): children started on three workers are all in the process's slot table; a
+# panic on worker 0 kills them all; a sent SIGTERM is forwarded to them all; the notice names a child of worker 2 and
+# its program; SIGCHLD wakes every worker and each reaps its own child (pipes held open by a grandchild). child-signal.c
+# above still passes.
+if [ $windows = 1 ]; then skip child-table-signal.c "POSIX only"
+else
+    check child-table-signal "abort slots:3 died:yes children-gone:yes notice:none
+term slots:3 died:yes children-gone:yes notice:none
+notice slots:3 died:yes children-gone:yes notice:child process <child> (/bin/sh) is still running after SIGTERM|stop it: kill <child>|force it: kill -9 <child>|
+reap codes 3 4 5 under-1s:1 slots-left:0
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

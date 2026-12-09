@@ -7177,6 +7177,9 @@ struct byn_child {
 #endif
     byn_child* live_prev;
     byn_child* live_next;
+#ifndef _WIN32
+    struct byn_child_slot* slot; /* its slot in the process's table, for the abort and signal paths (P7) */
+#endif
 };
 
 struct byn_child_pipe {
@@ -7191,14 +7194,103 @@ struct byn_child_pipe {
     byn_bytes ahead; /* a reader's bytes read and not yet returned: at most limit + 2 of a readLine, else empty */
 };
 
-/* Every started child not yet waited for or dropped, newest first. The process's, not a thread's: the abort path walks
- * it from whatever runs (phase 1 runs one worker, so nothing else changes it meanwhile). */
-static byn_child* byn_children_live;
+/* Every started child of this worker not yet waited for or dropped, newest first (spec 027 P7: each worker keeps its
+ * own). The abort path and the fatal-signal handler, which may run on any thread and take no lock, read the process's
+ * slot table instead (POSIX; Windows runs one worker, so its abort path walks this list). */
+static _Thread_local byn_child* byn_children_live;
+
+#ifndef _WIN32
+/* The child slot table (P7): chunks of slots, never freed, so a reader in a signal handler never touches freed memory.
+ * A slot is free (pid 0), claimed (-1, being filled) or live (the pid). It is claimed with a compare-exchange and
+ * released by bumping gen, then storing pid 0; a reader copies a slot whole only when pid and gen read the same before
+ * and after the copy, so it sees a whole slot or none. Bounded by the most children alive at once (rule 6). */
+#define BYN_CHILD_SLOTS 64
+#define BYN_CHILD_PROGRAM 120
+typedef struct byn_child_slot {
+    int pid;
+    int reaped;
+    int gen;
+    int program_len;
+    char program[BYN_CHILD_PROGRAM];
+} byn_child_slot;
+typedef struct byn_child_chunk {
+    byn_child_slot slots[BYN_CHILD_SLOTS];
+    struct byn_child_chunk* next;
+} byn_child_chunk;
+static byn_child_chunk byn_child_first;
+static byn_lock byn_child_grow_lock = BYN_LOCK_INIT;
+
+static byn_child_slot* byn_child_slot_claim(int pid, const char* program, int64_t len) {
+    for (byn_child_chunk* k = &byn_child_first;; k = __atomic_load_n(&k->next, __ATOMIC_ACQUIRE)) {
+        for (int i = 0; i < BYN_CHILD_SLOTS; i++) {
+            byn_child_slot* sl = &k->slots[i];
+            int free_pid = 0;
+            if (!__atomic_compare_exchange_n(&sl->pid, &free_pid, -1, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) continue;
+            int n = program && len > 0 ? (int)(len < BYN_CHILD_PROGRAM ? len : BYN_CHILD_PROGRAM) : 0;
+            for (int j = 0; j < n; j++) __atomic_store_n(&sl->program[j], program[j], __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->program_len, n, __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->reaped, 0, __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->pid, pid, __ATOMIC_RELEASE);
+            return sl;
+        }
+        if (!__atomic_load_n(&k->next, __ATOMIC_ACQUIRE)) {
+            byn_lock_take(&byn_child_grow_lock);
+            if (!k->next) {
+                byn_child_chunk* n = calloc(1, sizeof *n);
+                if (!n) {
+                    byn_lock_give(&byn_child_grow_lock);
+                    byn_panic("out of memory", NULL, 0);
+                }
+                __atomic_store_n(&k->next, n, __ATOMIC_RELEASE);
+            }
+            byn_lock_give(&byn_child_grow_lock);
+        }
+    }
+}
+
+static void byn_child_slot_release(byn_child_slot* sl) {
+    __atomic_add_fetch(&sl->gen, 1, __ATOMIC_ACQ_REL);
+    __atomic_store_n(&sl->pid, 0, __ATOMIC_RELEASE);
+}
+
+/* A whole copy of sl when it is live, else false. Async-signal-safe. */
+static bool byn_child_slot_read(byn_child_slot* sl, byn_child_slot* out) {
+    int pid = __atomic_load_n(&sl->pid, __ATOMIC_ACQUIRE);
+    int gen = __atomic_load_n(&sl->gen, __ATOMIC_ACQUIRE);
+    if (pid <= 0) return false;
+    out->pid = pid;
+    out->reaped = __atomic_load_n(&sl->reaped, __ATOMIC_ACQUIRE);
+    out->program_len = __atomic_load_n(&sl->program_len, __ATOMIC_RELAXED);
+    if (out->program_len < 0 || out->program_len > BYN_CHILD_PROGRAM) return false;
+    for (int j = 0; j < out->program_len; j++) out->program[j] = __atomic_load_n(&sl->program[j], __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    return __atomic_load_n(&sl->gen, __ATOMIC_RELAXED) == gen && __atomic_load_n(&sl->pid, __ATOMIC_RELAXED) == pid;
+}
+
+/* Calls each(slot, copy) for every live slot of the process; each may mark the slot reaped. Async-signal-safe. */
+#define BYN_CHILD_SLOTS_EACH(sl, copy) \
+    for (byn_child_chunk* byn_k_ = &byn_child_first; byn_k_; byn_k_ = __atomic_load_n(&byn_k_->next, __ATOMIC_ACQUIRE)) \
+        for (int byn_i_ = 0; byn_i_ < BYN_CHILD_SLOTS; byn_i_++) \
+            for (byn_child_slot* sl = &byn_k_->slots[byn_i_]; sl; sl = NULL) \
+                if (byn_child_slot_read(sl, &copy))
+
+static void byn_child_slot_mark_reaped(byn_child_slot* sl, int pid) {
+    if (__atomic_load_n(&sl->pid, __ATOMIC_ACQUIRE) == pid) __atomic_store_n(&sl->reaped, 1, __ATOMIC_RELEASE);
+}
+
+int64_t byn_child_slot_count(void) {
+    int64_t n = 0;
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy) n++;
+    return n;
+}
+#endif
 
 static void byn_child_link(byn_child* c) {
 #ifndef _WIN32
     sigset_t old;
     byn_child_fatal_block(&old);
+    c->slot = byn_child_slot_claim(c->pid, c->program, c->program_len);
 #endif
     c->live_prev = NULL;
     c->live_next = byn_children_live;
@@ -7213,6 +7305,8 @@ static void byn_child_unlink(byn_child* c) {
 #ifndef _WIN32
     sigset_t old;
     byn_child_fatal_block(&old);
+    if (c->slot) byn_child_slot_release(c->slot);
+    c->slot = NULL;
 #endif
     if (c->live_prev) c->live_prev->live_next = c->live_next;
     else byn_children_live = c->live_next;
@@ -7226,9 +7320,18 @@ static void byn_child_unlink(byn_child* c) {
 #ifndef _WIN32
 static void byn_child_fatal_on(void);
 
+/* c was reaped by a blocking wait: its slot says so too, before the fatal signals are unblocked again. */
+static void byn_child_set_reaped(byn_child* c) {
+    c->reaped = true;
+    if (c->slot) byn_child_slot_mark_reaped(c->slot, c->pid);
+}
+
 static void byn_child_mark_reaped(int pid) {
     for (byn_child* c = byn_children_live; c; c = c->live_next)
-        if (c->sched && c->pid == pid) c->reaped = true;
+        if (c->sched && c->pid == pid) {
+            c->reaped = true;
+            if (c->slot) byn_child_slot_mark_reaped(c->slot, pid);
+        }
 }
 #endif
 
@@ -7526,7 +7629,7 @@ uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
             sigset_t old;
             byn_child_fatal_block(&old);
             while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
-            if (r != 0) c->reaped = true;
+            if (r != 0) byn_child_set_reaped(c);
             byn_child_fatal_restore(&old);
             if (r != 0) break;
             (void)poll(NULL, 0, 5);
@@ -7562,7 +7665,14 @@ static void byn_child_kill(byn_child* c) {
 }
 
 void byn_kill_all_children(void) {
+#ifdef _WIN32
     for (byn_child* c = byn_children_live; c; c = c->live_next) byn_child_kill(c);
+#else
+    /* Every worker's children, from the slot table: no lock, no allocation (P7). */
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy)
+        if (!copy.reaped) kill((pid_t)copy.pid, byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL);
+#endif
 }
 
 #ifndef _WIN32
@@ -7626,10 +7736,11 @@ static void byn_signal_write_int(long long v) {
 
 /* " <pid>" for each child still running. */
 static void byn_signal_write_pids(void) {
-    for (byn_child* c = byn_children_live; c; c = c->live_next)
-        if (!c->reaped) {
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy)
+        if (!copy.reaped) {
             byn_signal_write(" ", 1);
-            byn_signal_write_int(c->pid);
+            byn_signal_write_int(copy.pid);
         }
 }
 
@@ -7638,14 +7749,15 @@ static void byn_signal_write_pids(void) {
  * them. Nothing when none is left. Only async-signal-safe calls. */
 static void byn_child_notice(int sig) {
     int64_t left = 0;
+    byn_child_slot copy;
     for (int64_t waited = 0;; waited += 5) {
         left = 0;
-        for (byn_child* c = byn_children_live; c; c = c->live_next) {
-            if (c->reaped) continue;
+        BYN_CHILD_SLOTS_EACH(sl, copy) {
+            if (copy.reaped) continue;
             int status;
             pid_t r;
-            while ((r = waitpid((pid_t)c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
-            if (r == (pid_t)c->pid || (r < 0 && errno == ECHILD)) c->reaped = true;
+            while ((r = waitpid((pid_t)copy.pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r == (pid_t)copy.pid || (r < 0 && errno == ECHILD)) byn_child_slot_mark_reaped(sl, copy.pid);
             else left++;
         }
         if (left == 0 || waited >= byn_child_notice_wait_ms) break;
@@ -7653,13 +7765,13 @@ static void byn_child_notice(int sig) {
     }
     if (left == 0) return;
     const char* name = sig == SIGINT ? "SIGINT" : sig == SIGTERM ? "SIGTERM" : sig == SIGHUP ? "SIGHUP" : "SIGQUIT";
-    for (byn_child* c = byn_children_live; c; c = c->live_next) {
-        if (c->reaped) continue;
+    BYN_CHILD_SLOTS_EACH(sl, copy) {
+        if (copy.reaped) continue;
         byn_signal_write_str("child process ");
-        byn_signal_write_int(c->pid);
-        if (c->program && c->program_len > 0) {
+        byn_signal_write_int(copy.pid);
+        if (copy.program_len > 0) {
             byn_signal_write(" (", 2);
-            byn_signal_write(c->program, (size_t)c->program_len);
+            byn_signal_write(copy.program, (size_t)copy.program_len);
             byn_signal_write(")", 1);
         }
         byn_signal_write_str(" is still running after ");
@@ -7684,9 +7796,11 @@ static void byn_child_notice(int sig) {
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
-    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1))
-        for (byn_child* c = byn_children_live; c; c = c->live_next)
-            if (!c->reaped) kill((pid_t)c->pid, sig);
+    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1)) {
+        byn_child_slot copy;
+        BYN_CHILD_SLOTS_EACH(sl, copy)
+            if (!copy.reaped) kill((pid_t)copy.pid, sig);
+    }
     byn_child_notice(sig);
     struct sigaction dfl;
     dfl.sa_handler = SIG_DFL;
@@ -7703,9 +7817,8 @@ static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
 }
 
 static void byn_child_fatal_on(void) {
-    static bool done;
-    if (done) return;
-    done = true;
+    static int64_t done; /* the first child on any worker installs the handlers */
+    if (byn_atomic_exchange(&done, 1)) return;
     for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++) {
         struct sigaction old;
         if (sigaction(byn_child_fatal_signals[i], NULL, &old) != 0) continue;
@@ -7742,7 +7855,7 @@ void byn_child_drop(byn_child* c) {
             sigset_t old;
             byn_child_fatal_block(&old);
             while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
-            if (r != 0) c->reaped = true;
+            if (r != 0) byn_child_set_reaped(c);
             byn_child_fatal_restore(&old);
             if (r != 0 || byn_io_monotonic_nanos() >= until) break;
             (void)poll(NULL, 0, 5);
