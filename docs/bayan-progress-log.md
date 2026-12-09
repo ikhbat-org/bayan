@@ -6,6 +6,10 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-09 — spec 020 T13b: the docs group as its own uncached part (cloud session, `claude/autocompact-250000-fqu4d6`).**
+  - The shell side was on `dev` from worker commit 849021b40; this session ran its Bayān side and closed the gaps. `tools/selfhost/result-cache.byn` gains the block "the tree's never row for docs bars it: lookup docs is a barred miss and store docs records nothing (T13b)"; `scripts/test.test.sh` gains the macOS default (docs skipped, a caller's `fast docs` still split out), the Windows docs skip row and line, and a check that no docs-group file is a repo test (no test runs twice). Each break-tested.
+  - Runs (Linux container, root): test.test.sh all passed; result-cache.byn 137 of 139 (two chmod-000 cases that cannot fail as root); `test.sh` docs part pass with cache off and on, `lookup docs` a barred miss, two cache-on `--only docs` runs both ran it. Part lines, decisions D020-1 to D020-3 and what wp1 and mb1 still owe: `docs/handoffs/2026-12-09-ccc-020-t13b-docs-part.md`. T13b ticked; its words dropped from `work/todo.md`.
+
 - **2026-12-06 — plan 028 W1fix follow-up: a narrowed `take()` returns the payload (`worker-take-payload`).**
   - Owner rulings (work/todo.md, "Plan 028 W1fix follow-up (0.5)"): BYN2247 is dropped for `take()` on a narrowed optional everywhere. `t21BindValueMember` (express2.byn) marks the rebound `BBuiltinGroup` `narrowed`; the call (calls.byn) wraps the `T?` result in a `.narrow` conversion, so it has type `T` and lowers to `.value` with no check. Un-narrowed `take()` keeps `T?`; `xs.take() ?? []` on a narrowed `xs` warns BYN2248.
   - BYN2247 retired through `docs/diagnostics-allocated.txt` (descriptor kept); page, diagdocs and `docs/DIAGNOSTICS.md` regenerated. Spec §7.2 and book chapter 13 say a narrowed `take()` returns the payload.
