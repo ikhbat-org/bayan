@@ -6,7 +6,11 @@
  * this under ASan where the compiler has it). Prints "ok", else one line per failed check with what came out.
  *   assert-diff        the checks
  *   assert-diff rss    the 1 MiB pair only, then `rss <kib> ms <ms>`: the peak RSS growth over the two strings and the
- *                      time of the call (the R17 bound, measured without ASan) */
+ *                      time of the call (the R17 bound, measured without ASan)
+ *   assert-diff wide   byn_panic_with_diff on two 32 MiB one-line strings of control characters, then `rss <kib>` from
+ *                      Panic.onPanic: the peak RSS growth up to the panic (R11's width test is bounded, R17)
+ *   assert-diff fields byn_panic_with_diff on a struct's debug lines: "ok" when the panic message holds the diff with each
+ *                      `\` as the debug view wrote it (not escaped twice), else the message */
 #if !defined(_WIN32) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700
 #endif
@@ -118,11 +122,60 @@ static void rss(void) {
     free((void*)r.ptr);
 }
 
+static long wide_before;
+
+static void wide_hook(byn_panic_info info) {
+    (void)info;
+    printf("rss %ld\n", peak_kib() - wide_before);
+    fflush(stdout);
+    _Exit(0);
+}
+
+/* R11 decides on the one-line view: its width is counted without escaping the whole side (32 MiB of U+0001 would
+ * escape to 160 MiB). */
+static void wide(void) {
+    size_t n = (size_t)32 << 20;
+    uint8_t* l = (uint8_t*)malloc(n);
+    uint8_t* r = (uint8_t*)malloc(n);
+    memset(l, 1, n);
+    memset(r, 1, n);
+    r[n - 1] = 2;
+    byn_str ls = {l, (int64_t)n}, rs = {r, (int64_t)n};
+    wide_before = peak_kib();
+    byn_on_panic = wide_hook;
+    byn_panic_with_diff(str("assert l == r"), ls, rs, ls, rs, str("l"), str("r"), NULL, 0);
+}
+
+static void fields_hook(byn_panic_info info) {
+    const char* want = "assert x == y\n"
+                       I "diff (- left: x, + right: y):\n"
+                       I "- path: \"C:\\\\Users\\\\Aisha\\tq\"\n"
+                       I "+ path: \"C:\\\\Users\\\\Bilal\\tq\"\n"
+                       I "  note: \"Salam, world! Salam, world! Salam, world! Salam, world! Salam, world!\"";
+    if ((size_t)info.message.len == strlen(want) && memcmp(info.message.ptr, want, strlen(want)) == 0) printf("ok\n");
+    else printf("%.*s\n", (int)info.message.len, (const char*)info.message.ptr);
+    fflush(stdout);
+    _Exit(0);
+}
+
+/* A struct side: its view and lines are the debug view's text, which escaped `\` as `\\` and left a tab raw; the diff
+ * escapes the tab (R14) and leaves each `\\` as it is. */
+static void fields(void) {
+    byn_str lv = str("Row { path: \"C:\\\\Users\\\\Aisha\tq\", note: \"Salam, world! Salam, world! Salam, world! Salam, world! Salam, world!\" }");
+    byn_str rv = str("Row { path: \"C:\\\\Users\\\\Bilal\tq\", note: \"Salam, world! Salam, world! Salam, world! Salam, world! Salam, world!\" }");
+    byn_str ll = str("path: \"C:\\\\Users\\\\Aisha\tq\"\nnote: \"Salam, world! Salam, world! Salam, world! Salam, world! Salam, world!\"\n");
+    byn_str rl = str("path: \"C:\\\\Users\\\\Bilal\tq\"\nnote: \"Salam, world! Salam, world! Salam, world! Salam, world! Salam, world!\"\n");
+    byn_on_panic = fields_hook;
+    byn_panic_with_diff(str("assert x == y"), lv, rv, ll, rl, str("x"), str("y"), NULL, 0);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && strcmp(argv[1], "rss") == 0) {
         rss();
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "wide") == 0) wide();
+    if (argc > 1 && strcmp(argv[1], "fields") == 0) fields();
 
     /* R11–R13: the receipt example, as the spec prints it. */
     expect("receipt",
