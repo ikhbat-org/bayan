@@ -1070,6 +1070,20 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
                 by: why,
             ) if member is .mapIndexSet
                 or .mapSlot
+            // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value` is a `ref` to the locked `T`.
+            return true if member == .guardValue
+            if member == .arcValue {
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .mutateTemporary,
+                    at: span,
+                    by: ("", "", "", "", ""),
+                    label: why == "" ? "an `Arc` value is read-only" : $"{why}; an `Arc` value is read-only",
+                    help: "put a `Mutex<T>` or an `Atomic<T>` in the `Arc` to change what it holds",
+                )
+                return false
+            }
             if member == .ownedValue {
                 report(
                     ref b,

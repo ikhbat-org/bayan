@@ -468,6 +468,26 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return internHandle(ref c, by: .sender, for: item) if text == "Sender"
             return internHandle(ref c, by: .receiver, for: item)
         }
+        // Spec 027 phase 2 (P12, P14, P16): the lock, `Arc` and `Atomic` handles, compiler built-ins like `Task<T>`.
+        if (t241SyncKind(text) is { } sync) {
+            if n.args.length != 1 {
+                report(
+                    ref c,
+                    for: .wrongTypeArgumentCount,
+                    from: r.file,
+                    at: n.span,
+                    by: (text, "1", string(n.args.length), "", ""),
+                )
+                return errorType()
+            }
+            let item = resolve(ref c, through: in r, for: in n.args[0])
+            return item if isError(item)
+            if sync == .atomic && !t287AtomicItem(item) {
+                t287ReportAtomicItem(ref c, from: r.file, at: t8TypeSpan(in n.args[0]), for: item)
+                return errorType()
+            }
+            return internHandle(ref c, by: sync, for: item)
+        }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
         if text == "ValidationError" {
