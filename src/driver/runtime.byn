@@ -3889,13 +3889,22 @@ byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to) {
 /* ── Symbols ─────────────────────────────────────────────────────────────── */
 
 /* Texts and their hashes by ID, an open-addressed index of IDs (UINT32_MAX empty, twice the capacity), and the chunk new
- * texts are copied into. All from the general allocator, never freed. */
+ * texts are copied into. All from the general allocator, never freed. Shared by every worker (spec 027 P8):
+ * byn_sym_intern runs under byn_sym_lock; byn_sym_text takes none, so `texts` is never resized in place: a grown array
+ * is a fresh one, published with a release store, and the old one is kept on byn_sym_kept until exit (a reader may
+ * still hold it; together they total at most the final size again). */
 static byn_str* byn_sym_texts;
 static uint64_t* byn_sym_hashes;
 static uint32_t* byn_sym_index;
 static uint32_t byn_sym_len, byn_sym_cap;
 static uint8_t* byn_sym_chunk;
 static int64_t byn_sym_room;
+static byn_lock byn_sym_lock = BYN_LOCK_INIT;
+typedef struct byn_sym_old {
+    struct byn_sym_old* next;
+    byn_str* texts;
+} byn_sym_old;
+static byn_sym_old* byn_sym_kept;
 
 static void byn_sym_place(uint32_t id) {
     uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
@@ -3904,12 +3913,20 @@ static void byn_sym_place(uint32_t id) {
     byn_sym_index[s] = id;
 }
 
+/* Under byn_sym_lock. */
 static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
     if (byn_sym_len == byn_sym_cap) {
         uint32_t cap = byn_sym_cap < 64 ? 64 : byn_sym_cap * 2;
         if (cap > UINT32_MAX / 4) byn_panic("symbol table too large", __FILE__, __LINE__);
         byn_alloc* a = &byn_general;
-        byn_sym_texts = a->resize(a, byn_sym_texts, byn_sym_cap * (int64_t)sizeof(byn_str), cap * (int64_t)sizeof(byn_str));
+        byn_str* texts = a->resize(a, NULL, 0, cap * (int64_t)sizeof(byn_str));
+        if (byn_sym_len > 0) memcpy(texts, byn_sym_texts, (size_t)byn_sym_len * sizeof(byn_str));
+        if (byn_sym_texts) {
+            byn_sym_old* old = a->resize(a, NULL, 0, (int64_t)sizeof(byn_sym_old));
+            *old = (byn_sym_old){byn_sym_kept, byn_sym_texts};
+            byn_sym_kept = old;
+        }
+        __atomic_store_n(&byn_sym_texts, texts, __ATOMIC_RELEASE);
         byn_sym_hashes = a->resize(a, byn_sym_hashes, byn_sym_cap * (int64_t)sizeof(uint64_t), cap * (int64_t)sizeof(uint64_t));
         byn_sym_index = a->resize(a, byn_sym_index, byn_sym_cap * 2 * (int64_t)sizeof(uint32_t), cap * 2 * (int64_t)sizeof(uint32_t));
         byn_sym_cap = cap;
@@ -3924,16 +3941,22 @@ static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
 }
 
 void byn_sym_init(const byn_str* lits, uint32_t n) {
+    byn_lock_take(&byn_sym_lock);
     for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    byn_lock_give(&byn_sym_lock);
 }
 
 byn_sym byn_sym_intern(byn_str s) {
     uint64_t hash = byn_hash_bytes(s.ptr, s.len);
+    byn_lock_take(&byn_sym_lock);
     if (byn_sym_cap > 0) {
         uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
         for (uint64_t i = hash & mask; byn_sym_index[i] != UINT32_MAX; i = (i + 1) & mask) {
             uint32_t id = byn_sym_index[i];
-            if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) return (byn_sym){id};
+            if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) {
+                byn_lock_give(&byn_sym_lock);
+                return (byn_sym){id};
+            }
         }
     }
     if (s.len > byn_sym_room) {
@@ -3945,11 +3968,13 @@ byn_sym byn_sym_intern(byn_str s) {
     byn_str text = {byn_sym_chunk, s.len};
     byn_sym_chunk += s.len;
     byn_sym_room -= s.len;
-    return (byn_sym){byn_sym_add(text, hash)};
+    uint32_t id = byn_sym_add(text, hash);
+    byn_lock_give(&byn_sym_lock);
+    return (byn_sym){id};
 }
 
 byn_str byn_sym_text(byn_sym s) {
-    return byn_sym_texts[s.id];
+    return __atomic_load_n(&byn_sym_texts, __ATOMIC_ACQUIRE)[s.id];
 }
 
 /* ── Program entry ───────────────────────────────────────────────────────── */
