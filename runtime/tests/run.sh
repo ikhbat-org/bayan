@@ -693,6 +693,16 @@ ok
 "
 fi
 
+# panic-workers.c (spec 027 T216, P7, R12c): 30 rounds of two workers panicking at once, each with a handler and a
+# streamed child: one handler, one Panic.onPanic and one trace per round, SIGABRT, both children gone; the `aborting`
+# flag is clear before any panic. (`run/panic-two-workers` is T223's.)
+if [ $windows = 1 ]; then skip panic-workers.c "POSIX only (fork; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check panic-workers "two-panics rounds:30 one-handler:1 one-hook:1 one-trace:1 aborted:1 children-gone:1 flag-before:0
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

@@ -73,6 +73,47 @@ static void byn_stdio_binary(void) {
 #endif
 }
 
+/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
+
+/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
+#if defined(_MSC_VER) && !defined(__clang__)
+static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#else
+static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
+
+#ifdef _WIN32
+typedef SRWLOCK byn_lock;
+#define BYN_LOCK_INIT SRWLOCK_INIT
+static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
+static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
+static void byn_lock_fini(byn_lock* l) { (void)l; }
+#else
+typedef pthread_mutex_t byn_lock;
+#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
+static void byn_lock_take(byn_lock* l) {
+    if (pthread_mutex_lock(l) != 0) abort();
+}
+static void byn_lock_give(byn_lock* l) {
+    if (pthread_mutex_unlock(l) != 0) abort();
+}
+static void byn_lock_init(byn_lock* l) {
+    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
+}
+static void byn_lock_fini(byn_lock* l) {
+    pthread_mutex_destroy(l);
+}
+#endif
+
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
@@ -102,6 +143,24 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
 
 static void byn_shield_drop_all(void);
 
+/* Set by the first panic of the process, on whichever worker (spec 027 P7). */
+static int64_t byn_aborting;
+
+/* A second worker's panic: parks this thread until the first one's abort ends the process. */
+static BYN_NORETURN void byn_abort_wait(void) {
+    for (;;) {
+#ifdef _WIN32
+        Sleep(INFINITE);
+#else
+        pause();
+#endif
+    }
+}
+
+int64_t byn_panic_aborting(void) {
+    return byn_atomic_load(&byn_aborting);
+}
+
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
     if (byn_panicking) {
         byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
@@ -112,6 +171,9 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
         byn_cov_flush_once();
         abort();
     }
+    /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
+     * that panics meanwhile runs none of its handlers and waits for that abort. */
+    if (byn_atomic_exchange(&byn_aborting, 1)) byn_abort_wait();
     byn_stdout_flush();
     byn_panicking = true;
     byn_shield_drop_all();
@@ -288,47 +350,6 @@ void byn_own_forget(const void* lo, const void* hi) {
         while (byn_own_table[i].storage && (const uint8_t*)byn_own_table[i].storage >= (const uint8_t*)lo
                && (const uint8_t*)byn_own_table[i].storage < (const uint8_t*)hi)
             byn_own_remove(&byn_own_table[i]);
-}
-#endif
-
-/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
-
-/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
-#if defined(_MSC_VER) && !defined(__clang__)
-static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
-static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
-static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
-static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
-static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
-#else
-static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
-static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
-static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
-#endif
-
-#ifdef _WIN32
-typedef SRWLOCK byn_lock;
-#define BYN_LOCK_INIT SRWLOCK_INIT
-static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
-static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
-static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
-static void byn_lock_fini(byn_lock* l) { (void)l; }
-#else
-typedef pthread_mutex_t byn_lock;
-#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
-static void byn_lock_take(byn_lock* l) {
-    if (pthread_mutex_lock(l) != 0) abort();
-}
-static void byn_lock_give(byn_lock* l) {
-    if (pthread_mutex_unlock(l) != 0) abort();
-}
-static void byn_lock_init(byn_lock* l) {
-    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
-}
-static void byn_lock_fini(byn_lock* l) {
-    pthread_mutex_destroy(l);
 }
 #endif
 
