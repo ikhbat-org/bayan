@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — independent review of spec 029's assert diff (ccc, `claude/autocompact-250000-55mfbp`).**
+  - Reviewed `4df7f1581c..439b7152df`; result in `docs/handoffs/2026-12-10-ccc-review-029-assert-diff-result.md`.
+  - Fixed (`b01c63558`): `run.sh` sets `detect_leaks=1` on Linux only (macOS ASan stops on it); R11's width test counts
+    columns in place (a 32 MiB one-line side grew peak RSS by 164 MiB); a struct's debug lines keep their `\` (the diff
+    escaped it twice). New rows `assert-diff.c wide`, `fields`; new case `run/assert-diff-struct-escapes`.
+  - Six LOWs to `work/todo.md`. Runtime tests 22 ok; `run/` 464 passed, 3 pending.
 - **2026-12-09 — spec 029 T15a–T18: the diff under a failed `==` (ccc, `claude/ccc-029-assert-diff-hoiyv5`).**
   - Runtime: `byn_assert_diff` (bounded Myers line diff, header with source labels, 3 lines of context, 40-line cap with
     an exact N, escapes, caret or column text, 128 KiB head/tail cut with both notes) and `byn_panic_with_diff` (R11's
