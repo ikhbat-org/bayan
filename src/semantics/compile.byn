@@ -306,6 +306,7 @@ Ctx t2Create(
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
     declare(ref c)
+    t227CheckSendable(ref c)
     bindAll(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
@@ -1321,12 +1322,21 @@ void t11CheckAttributeList(
     var isTest = false
     var isStruct = false
     var hasStates = false
+    // Spec 027 P11: a nominal type declaration, which `@sendable` may mark: its name, else null.
+    var nominal: TextSpan? = null
     switch decl {
         case .testDecl(_):
             isTest = true
         case .structDecl(let s):
             isStruct = true
             hasStates = s.value.states.length > 0
+            nominal = s.value.name
+        case .unionDecl(let u): nominal = u.value.name
+        case .enumDecl(let e): nominal = e.value.name
+        case .typeAliasDecl(let a):
+            if a.value.distinct {
+                nominal = a.value.name
+            }
         default:
             break
     }
@@ -1456,6 +1466,26 @@ void t11CheckAttributeList(
             )
         } else if name == "serial" {
             c.serial[declKey(file, at: declIndex)] = 1
+        } else if name == "sendable" && nominal is null {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@sendable", "", "", "", ""),
+                help: "put `@sendable` on a struct, union, enum or `type distinct`",
+            )
+        } else if name == "sendable" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@sendable` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "sendable" && (nominal is { } typeName) {
+            c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
         } else {
             report(
                 ref c,
@@ -1556,6 +1586,87 @@ void t11CheckTestFlag(
         return
     }
     c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
+// ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────
+
+/// Spec 027 P11 (T227, T228): each type marked `@sendable`. Bare, the derivation must hold: where it does not is
+/// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
+/// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
+/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
+/// and marks nothing. Runs after `declare`, when the fields have their types, and before anything asks the derivation.
+void t227CheckSendable(ref Ctx c) {
+    var types = List<Type>()
+    for k in 0..c.sendableMarks.length {
+        let mark = c.sendableMarks[k]
+        let module = c.files[mark.file].module
+        let t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
+        types.append(t)
+        let reason = t227Because(in c, for: mark) ?? ""
+        if t != -1 && !reason.trimmed().isEmpty {
+            c.sendableBecause[t] = reason
+        }
+    }
+    for k in 0..types.length {
+        let t = types[k]
+        continue if t == -1
+        let mark = c.sendableMarks[k]
+        let span = t227AttributeSpan(in c, for: mark)
+        let check = sendableCheck(ref c, for: t)
+        continue if check.ok
+        let shown = typeDisplay(ref c, by: t)
+        if c.sendableBecause.contains(t) {
+            report(
+                ref c,
+                for: .notSendable,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "`because` vouches for thread safety, not for a borrow or an `Owned`",
+                help: "hold owned data in the field: no borrow and no `Owned<T>`",
+            )
+        } else {
+            report(
+                ref c,
+                for: .sendableContractBroken,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "the type can't move to another thread",
+                help: "change the field, or write `@sendable because \"…\"` if the handle is safe to move",
+            )
+        }
+    }
+}
+
+/// The span of `mark`'s `@sendable` attribute.
+TextSpan t227AttributeSpan(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.attributes[mark.attribute].span
+        case .unionDecl(let u): return u.value.attributes[mark.attribute].span
+        case .enumDecl(let e): return e.value.attributes[mark.attribute].span
+        case .typeAliasDecl(let a): return a.value.attributes[mark.attribute].span
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// The reason of `mark`'s `because`, or null when it has none.
+string? t227Because(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return t227Reason(in s.value.attributes[mark.attribute])
+        case .unionDecl(let u): return t227Reason(in u.value.attributes[mark.attribute])
+        case .enumDecl(let e): return t227Reason(in e.value.attributes[mark.attribute])
+        case .typeAliasDecl(let a): return t227Reason(in a.value.attributes[mark.attribute])
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// `a`'s `because` reason, or null.
+string? t227Reason(in parser.AttributeSyntax a) {
+    if (a.becauseKeyword is { } b) {
+        return b.reason
+    }
+    return null
 }
 
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
