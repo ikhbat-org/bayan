@@ -200,6 +200,17 @@ One entry per working session, added at the end of the session. Entries are kept
   caches, the compute pool, the child slot table, the kept symbol arrays, the watchdog thread), each marked "bound
   pending T259" and naming its C test. `bash scripts/docs/check.sh` passes after each task. The handoff lists the
   wording choices as P2W3-1 to P2W3-6.
+- **2026-12-09 — 027 phase 2 wave 1: worker threads in the runtime (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
+  T207–T209, T211–T216, T267 and T293 landed in `runtime/bayan-rt.{c,h}` with a C test each (`worker-inbox.c`,
+  `worker-stop.c`, `worker-placement.c`, `cancel-cell-threads.c`, `channel-threads.c`, `child-table-signal.c`,
+  `stdin-waiters-threads.c`, `symbol-intern-threads.c`, `panic-workers.c`), each regen of `src/driver/runtime.byn` in
+  its own commit. Workers are reached only from those tests: `Io.Evented(workers: 1)` is still the only shape a program
+  can write, and every `run/` case passes (547; `run/child-drop-evented` flakes on this machine before and after the
+  wave alike). Each new test was run under ASan+UBSan with leak checks and under ThreadSanitizer, and each has a break
+  that fails it. POSIX only: on Windows a worker other than 0 panics and the new tests skip (P2W1-4). Details, breaks,
+  runs and questions P2W1-1..9: `docs/handoffs/2026-12-08-ccc-027-p2-w1-workers.md`.
+
+>>>>>>> ea80a1857 (docs: progress log for 027 phase 2 wave 1)
 - **2026-12-09 — 027 T206: process-wide state inventory for workers (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
   Every mutable in `runtime/bayan-rt.c` (7729a9ed9a) that is not `_Thread_local`, with its phase 2 disposition (plan
   P1–P8). Found from the object file, not by reading: `readelf -s` of the runtime built with `-DBYN_DEBUG` and again
