@@ -9,10 +9,13 @@ ConvertFiberToThread
 ConvertThreadToFiberEx
 CopyFileW
 CreateDirectoryW
+CreateEventW
 CreateFiberEx
+CreateFileA
 CreateFileW
 CreateIoCompletionPort
 CreateJobObjectW
+CreateNamedPipeA
 CreatePipe
 CreateProcessW
 CreateThread
@@ -40,6 +43,7 @@ GetLastError
 GetLongPathNameW
 GetModuleFileNameW
 GetModuleHandleW
+GetOverlappedResult
 GetProcAddress
 GetQueuedCompletionStatus
 GetStdHandle
@@ -49,6 +53,7 @@ GetSystemTimePreciseAsFileTime
 InterlockedCompareExchangePointer
 InterlockedDecrement64
 InterlockedExchange
+InterlockedIncrement
 InterlockedIncrement64
 IsThreadAFiber
 LoadLibraryExW
@@ -56,6 +61,7 @@ LocalFree
 MoveFileExW
 MultiByteToWideChar
 OpenProcess
+PeekNamedPipe
 PostQueuedCompletionStatus
 QueryPerformanceCounter
 QueryPerformanceFrequency
@@ -65,6 +71,7 @@ ReleaseSRWLockExclusive
 RemoveDirectoryW
 ResumeThread
 S_ISREG
+SetFileCompletionNotificationModes
 SetFileTime
 SetHandleInformation
 SetInformationJobObject
@@ -76,6 +83,7 @@ SwitchToThread
 TerminateJobObject
 TerminateProcess
 UnregisterWaitEx
+WaitForMultipleObjects
 WaitForSingleObject
 WakeAllConditionVariable
 WakeConditionVariable
