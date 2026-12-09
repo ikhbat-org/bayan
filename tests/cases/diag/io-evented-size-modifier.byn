@@ -1,0 +1,8 @@
+// Spec 027 P9 (T218; review 2026-12-10, 027-p2-w2): an `Io.Evented` size is a plain value, so `ref` or `out` before it
+// is BYN2306; `move` hands the value over, as for any plain parameter.
+void main() {
+    var n: i64 = 1
+    n = 2
+    let a = Io.Evented(workers: ref n)
+    let b = Io.Evented(compute: move n)
+}

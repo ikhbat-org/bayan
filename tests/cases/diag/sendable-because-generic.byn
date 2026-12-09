@@ -1,0 +1,16 @@
+// Spec 027 R16, P11 (T228; review 2026-12-10, 027-p2-w2): `@sendable because "…"` on a generic declaration marks every
+// instance of it, so `Holder<i32>` may be a channel item; `Plain<i32>`, not marked, holds a `Receiver<i32>` and is
+// `NotSendable`.
+@sendable because "the inbox is drained by one fiber at a time"
+struct Holder<T> {
+    Receiver<T> inbox
+}
+
+struct Plain<T> {
+    Receiver<T> inbox
+}
+
+void open() uses alloc {
+    let held = Channel<Holder<i32>>.open(capacity: 1)
+    let plain = Channel<Plain<i32>>.open(capacity: 1)
+}

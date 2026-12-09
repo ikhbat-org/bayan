@@ -1,0 +1,13 @@
+error BYN3004: `g` is modified while the `for` loop still borrows it
+
+  6 │         g.value.append(x)
+    │         ^^^^^^^^^^^^^^^^^ the loop over `g` is still running
+    │
+  help: collect the changes in another list and apply them to `g` after the loop
+
+error BYN3005: `g` is passed by `ref` and again in the same call
+
+  18 │     both(ref g.value, by: g.value)
+     │                           ^^^^^^^ `g` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

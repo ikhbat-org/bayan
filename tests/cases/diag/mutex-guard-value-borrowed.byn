@@ -1,0 +1,21 @@
+// Spec 027 P12, P14 (review 2026-12-10, 027-p2-w2): a guard's `value` is written through the guard, so a write to
+// `g.value` while a `for` loop borrows it is BYN3004, and `g.value` passed by `ref` and again in one call is BYN3005,
+// as for any other place.
+void grow(MutexGuard<List<i64>> g) uses alloc {
+    for x in g.value {
+        g.value.append(x)
+    }
+}
+
+void both(ref List<i64> a, by List<i64> b) uses alloc {
+    a.append(b.length)
+}
+
+void main() uses alloc {
+    let items: List<i64> = [1, 2]
+    let m = Mutex(move items)
+    let g = m.lock()
+    both(ref g.value, by: g.value)
+    let n = g.value.length
+    g.value.append(n)
+}

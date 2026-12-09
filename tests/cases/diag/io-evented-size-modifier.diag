@@ -1,0 +1,4 @@
+error BYN2306: argument for `workers` must be passed as a plain value
+
+  6 │     let a = Io.Evented(workers: ref n)
+    │                        ^^^^^^^^^^^^^^

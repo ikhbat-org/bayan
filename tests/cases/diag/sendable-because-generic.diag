@@ -1,0 +1,7 @@
+error BYN6017: `Plain<i32>` can't move to another thread: `Plain<i32>.inbox` is `Receiver<i32>`
+
+  15 │     let plain = Channel<Plain<i32>>.open(capacity: 1)
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber
+     │                                                       or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

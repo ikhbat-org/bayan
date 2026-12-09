@@ -1,0 +1,8 @@
+// Spec 027 P9 (T218; review 2026-12-10, 027-p2-w2): `.perCore` builds; until T266 lowers it, phase 1's single worker
+// traps on it as on any `workers:` other than 1.
+void main() {
+    print("before")
+    provide io: Io.Evented(workers: .perCore) {
+        print("not reached")
+    }
+}

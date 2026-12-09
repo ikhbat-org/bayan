@@ -1,0 +1,17 @@
+// Spec 027 P9 (T218; review 2026-12-10, 027-p2-w2): `compute:` and `blocking:` are evaluated, in order, though phase 1's
+// lowering does not use them yet (T266).
+i64 size(string name, as i64 n) uses console {
+    print(name)
+    return n
+}
+
+void main() uses console {
+    let workers = Io.Evented(
+        workers: size("workers", as: 1),
+        compute: size("compute", as: 2),
+        blocking: size("blocking", as: 3),
+    )
+    provide io: workers {
+        print("one worker")
+    }
+}
