@@ -110,6 +110,10 @@ static inline void byn_panic_push(byn_panic_handler* h) {
 
 static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h->prev; }
 
+/* Whether a panic has started the process's abort (spec 027 P7): the first panic, on any worker, sets it; a worker
+ * that panics after it runs none of its handlers and waits for that abort, so the children are killed and the abort
+ * runs once. For tests. */
+int64_t byn_panic_aborting(void);
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
