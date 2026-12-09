@@ -64,7 +64,7 @@ the C-handle case stays `.pending` until spec 023 #17, as the task line says.
 
 ## Status
 
-Status line (edit in place, newest state only): task 1 and 2 landed (T218 waits on T279's test blocks to tick); task 3 next.
+Status line (edit in place, newest state only): tasks 1–4 landed; task 5 (T224 derivation) next.
 
 Build: `bash scripts/bootstrap-build.sh` (stage 1), then each change built with the previous binary
 (`<bayan> build --mode safe --package src -o tmp/bayanN src/driver`, about 65 s).
@@ -90,7 +90,26 @@ Build: `bash scripts/bootstrap-build.sh` (stage 1), then each change built with 
   `manifest/unknown-field` re-recorded (its help lists `workers`). Break: `>= 1` → `>= 0` in `t10WorkerSize`;
   `manifest/workers-bad-value` failed. Runs: `manifest/` 23/23.
 
-Not run: the full suite, Windows, mutation runs.
+- T241/T249/T250/T287/T279 (source commit 82f0f481f, case adb28d2cc): six new `HandleKind`s (`mutex`, `mutexGuard`,
+  `asyncMutex`, `asyncMutexGuard`, `arc`, `atomic`), all `unique` through `isUniqueHandle`; type names resolved in
+  `typeresolve.byn` after user types (one type argument, BYN2023 otherwise). Constructors `Mutex`, `AsyncMutex`,
+  `Arc`, `Atomic` bound by `t241BindSyncNew` (`calls2.byn`): `T` from the expected handle, else the argument (as
+  `Owned(value)`), then one builtin function per kind and `T` (`t241SyncNew`, `move` parameter except `Atomic`).
+  Members in `t9MemberShape`: `lock()`, `unlock(move this)`, `share()`, `load`, `store(_)`, `add(_)` (integers only),
+  `exchange(_)`, `compareExchange(expect:, to:)` (`T9Member` gained a second parameter). `.value`: `guardValue`
+  (writable: `checkWritable` returns true), `arcValue` (read-only, BYN2106 with its own label); both are places in
+  `t24IsPlace`, `isBorrowedPlace`, `argPath`, `t41Roots`. Effects: `AsyncMutex.lock` `suspend`; the three
+  heap constructors `alloc`. BYN6022 `AtomicTypeNotSupported` live (written type in `typeresolve.byn`, inferred in
+  `t241BindSyncNew`), page, plan row removed, `DIAGNOSTICS.md` regenerated. Test blocks "builtins 027 phase 2: …"
+  (four: the types bind; a wrong argument to each is refused; each `Io.Evented` size as `i64` and `WorkerCount`;
+  another type refused). Breaks: `t287AtomicItem` always true → `diag/atomic-type-not-supported` failed; the
+  `suspend` row of `asyncMutexLock` removed → "builtins 027 phase 2: `Mutex`, … bind" failed. Runs: `src/semantics`
+  test blocks 467/467 (one run had "cli t29: compiles outside and inside projects" fail; it passed alone and on the
+  rerun, so it looks like a shared temp directory between parallel blocks), `diag/` 1116/1116, `run/` 547 passed, 3
+  pending.
+
+Not run: the full suite, Windows, mutation runs. No lowering for the new types (T246, T276, T291): a program using
+them passes `check` but its C build is not supported yet.
 
 For each task: the commits (source, tests), what the new cases check, the break you made and the case that failed, and
 the runs (selectors, counts). Say what was not run.
