@@ -1,0 +1,51 @@
+public void startsGit() uses alloc fails IoError {
+    let child = try Io.start("git", args: ["status"])
+    let _ = try child.wait()
+}
+
+public void dropsChild(move Child child) {
+}
+
+public void waitsInDefer() {
+    defer {
+        Fiber.yieldNow()
+    }
+}
+
+public void checksCancel() {
+    Fiber.checkCanceled()
+}
+
+void inferred() fails IoError {
+    let child = try Io.start("git", args: ["log"])
+}
+
+public void callsInferred() fails IoError {
+    try inferred()
+}
+
+public void declared() uses process, suspend, alloc fails IoError {
+    let child = try Io.start("git", args: ["status"])
+    let _ = try child.wait()
+}
+
+public void waitsForChildren() {
+    scope {
+        spawn work()
+    }
+}
+
+void work() {
+}
+
+public void takesStdout(ref Child child) uses suspend {
+    let _ = child.takeStdout()
+}
+
+public void closesStdin(move ChildStdin input) {
+    input.close()
+}
+
+public bool polls() {
+    return Fiber.isCanceled()
+}

@@ -1,0 +1,6 @@
+error BYN3003: cannot return a borrow of `buffer`, which is freed when `escapes` returns
+
+  8 │     return chunk
+    │            ^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

@@ -1,0 +1,10 @@
+i64 fetch(i64 id) => id
+
+void main() fails DeadlineError {
+    scope {
+        let first = spawn fetch(1)
+        shield {
+            let second = spawn fetch(2)
+        }
+    }
+}

@@ -848,6 +848,9 @@ void declare(ref Ctx c) {
     t9RunTimeoutIsDuration(ref c)
     t11DeclareBuiltinVariants(ref c, for: "IoError")
     t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
+    t11DeclareBuiltinVariants(ref c, for: "ParseError")
+    t11DeclareBuiltinVariants(ref c, for: "DeadlineError")
+    t11DeclareBuiltinVariants(ref c, for: "ChannelError")
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
@@ -868,7 +871,6 @@ void declare(ref Ctx c) {
             declareVariants(ref c, for: set)
         }
     }
-    t11DeclareBuiltinVariants(ref c, for: "ParseError")
     // Bounds are resolved once every type is declared, so `where T : IOrder<T>` can name `T` and later types.
     for i in 0..c.wheres.length {
         let work = t11CopyWork(in c.wheres[i])
@@ -1086,7 +1088,7 @@ void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
 }
 
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
-/// to 11 directly; `Utf8Error` follows (12). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
+/// to 13 directly; `Utf8Error` follows (14). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
 /// `ErrorVariantSymbol` takes the next code (Q572).
 void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
     let set = typeIndex(t9Type(ref c, for: name))

@@ -289,6 +289,18 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             )
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
         }
+        // `Channel<T>.open(capacity: n)` (spec 027).
+        if tk == .handle && c.handleTypes[typeIndex(refType)].kind == .channel && name == "open" {
+            let open = channelOpen(ref c, for: c.handleTypes[typeIndex(refType)].item)
+            return recordSyntaxNode(
+                ref c,
+                for: addMethodGroup(
+                    ref c,
+                    from: BMethodGroup { span: m.span, receiver: -1, function: open, typeArgs: List<TextSpan>() },
+                ),
+                at: syntax,
+            )
+        }
         if tk == .builtin {
             let bKind = builtinKindOf(typeIndex(refType))
             if bKind == .io {
@@ -311,6 +323,10 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                             "stdout",
                             "stderr",
                             "stdin",
+                            "start",
+                            "Evented",
+                            "Blocking",
+                            "Simulated",
                         ],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
@@ -344,6 +360,8 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 ) if c.functions[member].builtin is .ioStdout
                     or .ioStderr
                     or .ioStdin
+                    or .ioBlocking
+                    or .ioSimulated
                 return recordSyntaxNode(
                     ref c,
                     for: addMethodGroup(
@@ -540,6 +558,34 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 let member = findTime(ref c, for: name)
                 if member == -1 {
                     let near = suggest(name, by: in ["now", "fromNanos"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if bKind == .fiber {
+                let member = findFiber(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["yieldNow", "sleep", "checkCanceled", "isCanceled"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,

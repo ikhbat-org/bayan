@@ -265,6 +265,20 @@ public struct TupleField {
     public Type    type
 }
 
+/// Which concurrency handle a `handle` type is (spec 027).
+public enum HandleKind {
+    task
+    channel
+    sender
+    receiver
+}
+
+/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>`.
+public struct HandleData {
+    public HandleKind kind
+    public Type       item
+}
+
 /// The parts of a function type `(A, B) -> R uses net fails E`.
 public struct FunctionData {
     public List<Type>       parameters
@@ -328,6 +342,15 @@ public struct TestBody {
 }
 
 /// A parser's `TypedLint` in its file, with every binding of its operand (the C# `_lintOperands` entry).
+/// The bound options of a `scope` (spec 027 R3–R6b), each the converted option value or -1 when absent.
+public struct ScopeOptions {
+    public BExpr limit      = -1
+    public BExpr timeout    = -1
+    public BExpr until      = -1
+    public BExpr cancel     = -1
+    public bool  collectAll = false
+}
+
 public struct TypedLintSite {
     public lexer.Diagnostic      lint
     public FileId                file
@@ -400,6 +423,7 @@ public struct Ctx {
     public List<ResultData>       resultTypes     = []
     public List<StateData>        stateTypes      = []
     public List<ErrorUnionData>   errorUnionTypes = []
+    public List<HandleData>       handleTypes     = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
     public Map<string, i64> optionalIntern   = []
@@ -416,6 +440,7 @@ public struct Ctx {
     public Map<string, i64> resultIntern     = []
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
+    public Map<string, i64> handleIntern     = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -434,6 +459,19 @@ public struct Ctx {
     public Map<i64, i64> states              = []
     public Map<i64, i64> distinct            = []
     public Map<i64, i64> positional          = []
+    /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
+    public Map<i64, i64> cancelScopes        = []
+    /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
+    public Map<i64, i64> spawnCalls          = []
+    /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
+    /// inferred with it (`inferErrorSets`).
+    public Map<i64, i64> inferredJoins       = []
+    /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
+    public Map<i64, i64> scopeBodies         = []
+    /// Each `scope` body's options, keyed like `scopeBodies`.
+    public Map<i64, ScopeOptions> scopeOptions = []
+    /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
+    public Map<i64, ScopeOptions> shieldOptions = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
     public Map<i64, i64> serial              = []
     public Map<i64, i64> invokeSymbols       = []
@@ -505,6 +543,9 @@ public struct Ctx {
     public List<BPanicDefer>        bPanicDefers        = []
     public List<BSetOnPanic>        bSetOnPanics        = []
     public List<BContext>           bContexts           = []
+    /// Spec 027 R12b (T95): a `provide io:` body block's index and how many leading expression statements of it hold
+    /// the `io:` values (bound there so every pass sees them); the last is the block's `Io`.
+    public Map<i64, i64>            provideIo           = []
     public List<BErrorStmt>         bErrorStmts         = []
     public List<BConstantPattern>   bConstantPatterns   = []
     public List<BRelationalPattern> bRelationalPatterns = []
@@ -532,6 +573,9 @@ public struct Ctx {
     /// C# `Compilation.Checks`: each struct's `requires` check; `checksOf` maps a `StructId` to its index.
     public List<StructChecks>       checks              = []
     public Map<StructId, i64>       checksOf            = []
+    /// `defer canceling` (027 T43): the `bErrdefers` indexes bound from one. The passes walk it as `defer failing`; the emitter
+    /// skips it until cancellation lands.
+    public Map<i64, bool>           cancelErrdefers     = []
 
     // ── Shared state (Q714): written by one task, read by another; only the dispatcher adds fields here.
     /// C# `_exitCodes` (T12 fills it in `declareVariants`, T13 `bindAll` binds each).
@@ -688,6 +732,9 @@ public struct Ctx {
     /// Whether each function uses `alloc`, declared or inferred, by FuncId: filled by `analyzeEffects` into a list
     /// allocated in `General` before its arena (only bools are written there), read by the regions (0.4.0 audit 05 #3).
     public List<bool>                   allocates       = []
+    /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
+    /// by the emitter's cancel points (`callSuspends`).
+    public List<bool>                   usesSuspend     = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []
@@ -785,6 +832,12 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>            targets
     public i64                         deferDepth     = 0
+    /// The `scope` blocks the statement being bound sits inside.
+    public i64                         scopeDepth     = 0
+    /// Whether the innermost `scope` block has `policy: .collectAll`.
+    public bool                        collectAll     = false
+    /// The function whose body holds the innermost `scope` block: a lambda body inside it is its own task context.
+    public FuncId                      scopeFn        = -1
     /// The `defer` being bound has a guard (`defer stmt if c`): the next guarded statement is that guard.
     public bool                        deferGuard     = false
     public bool                        inPanicHandler = false

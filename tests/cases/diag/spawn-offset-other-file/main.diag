@@ -1,0 +1,9 @@
+error BYN6002: `mian` uses `suspend` but does not declare it
+  --> other/other.byn:9:11
+
+  9 │     scope {
+    │           ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 7 │ public void mian() uses suspend {
+    │   │                   +++++++++++++

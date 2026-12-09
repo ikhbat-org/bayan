@@ -1,0 +1,12 @@
+// target: wasm32
+// A function that suspends, by a call or its `uses` clause, is BYN6012 on wasm32 (spec 027 R20); `checkCanceled` is a suspend point (owner L15, 2026-12-04).
+public void waits() uses suspend {
+    Fiber.yieldNow()
+}
+
+public void declares() uses suspend {
+}
+
+void check() {
+    Fiber.checkCanceled()
+}

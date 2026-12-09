@@ -16,6 +16,7 @@ fi
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) windows=1; lib=-lshell32 ;;
+    Linux) windows=0; lib="-lm -ldl" ;;
     *) windows=0; lib=-lm ;;
 esac
 
@@ -264,6 +265,361 @@ check rt-internal "ok
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
+
+# fiber-switch.c (spec 027 T25): built at -O2, so the values it holds across switches sit in callee-saved registers.
+want='trace a0 b0 a1 b1 a2 b2 a3 b3 a4 b4 c0 main-c-live d0 c-d-live d1 c-d-done c1 main-c-done
+cache 0, after 40 destroyed 16, after 16 created 0, after 16 destroyed 16
+'
+if [ $windows = 1 ]; then want="${want}guard skipped: no fork on Windows; CreateFiberEx places the stack's guard page
+"
+else want="${want}guard: first byte faults, last byte faults, byte above writable, overflow faults
+"; fi
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O2 -g -DBYN_DEBUG -I "$rt" "$here/fiber-switch.c" "$rt/bayan-rt.c" \
+    -o "$work/fiber-switch.exe" $lib >"$work/fiber-switch.build" 2>&1; then
+    "$work/fiber-switch.exe" >"$work/fiber-switch.out" 2>"$work/fiber-switch.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fiber-switch.out")
+    if [ $rc -eq 0 ] && [ "$out" = "${want}ok" ]; then ok fiber-switch.c
+    else bad fiber-switch.c "exit $rc: $out"; fi
+else bad fiber-switch.c "build failed: $(cat "$work/fiber-switch.build")"; fi
+
+# fiber-sched.c (spec 027 T26): yield order, fake-clock wake order, a real 10 ms sleep, per-fiber items, the cache.
+check fiber-sched "yield a0 b0 a1 b1 a2 b2 a3 b3
+sleep s10@10 e1@15 e2@15 e3@15 e4@15 e5@15 e6@15 s20@20 s30@30
+cache after 20 finished 16
+ok
+"
+
+# sched-seed.c (spec 027, the interleaving fuzz): BAYAN_SCHED_SEED unset or empty is FIFO, one seed replays one order,
+# seeds 1..5 give at least two, Io.Simulated still wakes in wake-time order. Built with ASan+UBSan and run with the leak
+# check; a toolchain whose ASan has no leak check (Apple clang) runs it without one and says so as a skip (CC=a
+# Homebrew or LLVM clang has one). Windows (MinGW, zig) has no ASan: there it runs unsanitized.
+seedwant='fifo 012345012345012345
+simulated in wake-time order
+ok'
+if [ $windows = 1 ]; then
+    check sched-seed "$seedwant
+"
+    skip "sched-seed.c sanitizers" "no ASan+UBSan on this Windows toolchain"
+elif "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address,undefined \
+        -fno-sanitize-recover=undefined -I "$rt" "$here/sched-seed.c" "$rt/bayan-rt.c" -o "$work/sched-seed.exe" $lib \
+        >"$work/sched-seed.build" 2>&1; then
+    ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
+    rc=$?
+    if grep -q 'detect_leaks is not supported' "$work/sched-seed.err"; then
+        skip "sched-seed.c leak check" "this ASan has none"
+        ASAN_OPTIONS=detect_leaks=0:abort_on_error=0 "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
+        rc=$?
+    fi
+    out=$(tr -d '\r' <"$work/sched-seed.out")
+    if [ $rc -eq 0 ] && [ "$out" = "$seedwant" ] && [ ! -s "$work/sched-seed.err" ]; then ok sched-seed.c
+    else bad sched-seed.c "exit $rc: $out $(head -n 3 "$work/sched-seed.err")"; fi
+else bad sched-seed.c "sanitized build failed: $(cat "$work/sched-seed.build")"; fi
+
+# fiber-poll.c (spec 027 T27): the POSIX poll loop: pipe wake while another fiber yields, hang-up, child wait and the
+# SIGCHLD handler, an unregistered child left alone, timer against descriptor, no spin after a wake, fd 0 flags. Windows is T28 (IOCP).
+if [ $windows = 1 ]; then skip fiber-poll.c "POSIX only"
+else
+    check fiber-poll "pipe r-park w0 y0 w-write y1 r-got:x:1 y2 y3
+hang-up 1, invalid fd error 1, negative fd error 1
+handler default before 1, installed at registration 1
+child exit 7
+unregistered child left for waitpid 1, exit 3
+race fd timer timer fd
+idle wait spins 0
+stdin flags kept 1
+ok
+"
+fi
+
+# fiber-iocp.c (spec 027 T28): the Windows completion-port loop: a cross-thread wake, timer order through the port
+# wait, a child's exit code, overlapped pipe readiness and end of stream, cancel of parked child and pipe waits with no
+# packet left behind, the stack cache.
+if [ $windows = 0 ]; then skip fiber-iocp.c "Windows only"
+else
+    check fiber-iocp "wake slept woke
+timers s10 e1 e2 s20 s30
+child 0:3
+pipe r-park w-write r-ready:1 r-got:x:1 w-close r-eof:4
+bad-fds neg-err closed-err
+cancel never 1, late 1, pipe 1:0, exit 7, packets left 0
+after cancel late 3, never 5
+cache within cap 1
+ok
+"
+fi
+
+# fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
+# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
+parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
+"
+[ $windows = 1 ] && parked=
+check fiber-scope "limit max running 2, finished 5
+first-failure B-fails@10 C-canceled@10 A-canceled@10 exit:42:B@10
+wait-for-all child@10 child@20 child@30 exit@30
+early again-canceled@0 exit@0
+inner-then-outer C-target-outer P-exit-inner-canceled exit-outer-0
+outer-then-inner C-target-outer P-exit-inner-canceled exit-outer-0
+inner-only C-target-inner P-exit-inner-0 exit-outer-0
+cancel status clashes 0, nonzero 1
+${parked}cache after 21 fibers 16
+ok
+"
+
+# fiber-l059.c (law L059, spec 027 R2): seeded random scope trees left by every exit form; after each exit every child
+# has ended and the live-child count is 0. Its per-form counts go to stderr.
+check fiber-l059 "ok
+"
+
+# fiber-l062.c (law L062, spec 027 R4): seeded random spawn and finish sequences under `limit: n` for several n; the
+# children alive never exceed n at a spawn entry, a spawn return or a child start. Its per-limit counts go to stderr.
+check fiber-l062 "ok
+"
+
+# fiber-task.c (spec 027 T56): byn_task joins in either order, a default-policy failure cancels the joiner and fails the
+# scope, a collected failure stays in its task, a join with a cancel pending returns at once.
+check fiber-task "order B-done@10 A-done@30 join-A:0@30 join-B:0@30 exit:0@30
+default-policy A-fails@10 join-B:canceled@10 B-canceled@10 exit:42@10
+collect A-fails@10 B-done@50 join-B:0@50 join-A:42@50 exit:0@50
+pending join-A:canceled@0 A-canceled@0 exit:0@0
+ok
+"
+
+# fiber-deadline.c (spec 027 T70): `timeout:`/`until:` deadlines on the timer heap, zero and past deadlines, the
+# earlier of two, a child failure before the deadline winning, no timer outliving its scope, nested deadlines,
+# Fiber.checkCanceled, and a real 20 ms timeout around a 1 s sleep.
+check fiber-deadline "timeout child-defer@50 exit:7@50
+zero body-canceled@0 exit:7@0
+past body-canceled@1000 exit:7@1000
+both until-first child-defer@30 exit:7@30
+both timeout-first child-defer@30 exit:7@30
+failure-first child-fails@10 child-defer@10 exit:42@10 after@110
+failure-unwinding child-fails-unwinding@20 exit:7@20
+left normal child-done@10 exit:0@10 after@110
+left early child-defer@10 exit:0@10 after@110
+nested child-defer@30 inner-exit-canceled@30 exit:7@30
+check child-fails@1 check-canceled@1 exit:42@1
+real status 7, in bounds 1
+ok
+"
+
+# fiber-shield.c (spec 027 T76): shields hold a cancel of an enclosing scope; a `defer` shield's grace arms only once a
+# cancel is held, and when it runs out the next `defer` shield gets its own; explicit shields, nested limits, a zero
+# limit, a scope opened inside a shield, each shield's own budget (owner Q4), and an inner shield expiring under an
+# outer one that still holds the cancel.
+check fiber-shield "pending owner-canceled@10 defer1-sleep:0@210 defer1-exit:canceled@210 scope-exit:42@210
+mid-cancel defer-sleep:0@300 defer-exit:canceled@300 scope-exit:42@300
+mid-late defer-sleep:0@5050 defer-exit:canceled@5050 scope-exit:42@5050
+grace-expires owner-canceled@10 defer1-sleep:canceled@5010 defer1-exit:canceled@5010 defer2-sleep:0@6010 defer2-exit:canceled@6010 scope-exit:42@6010
+no-cancel defer-sleep:0@10000 defer-exit:0@10000
+explicit-cancel shield-sleep:0@200 shield-exit:canceled@200 scope-exit:42@200
+explicit-timeout shield-sleep:canceled@1000 shield-exit:7@1000 scope-exit:0@1000
+nested inner-sleep:canceled@100 inner-exit:canceled@100 outer-exit:7@100
+zero shield-sleep:canceled@0 shield-exit:7@0
+scope-inside inner-child:0@50 shield-exit:canceled@60 inner-child-again:canceled@60 inner-scope-exit:canceled@60 scope-exit:42@60
+own-grace-unwind shield-sleep:canceled@2000 defer-sleep:0@5000 defer-exit:canceled@5000 shield-exit:canceled@5000 scope-exit:42@5000
+own-grace-held shield-sleep:0@100 defer-sleep:0@3100 defer-exit:canceled@3100 shield-exit:canceled@3100 scope-exit:42@3100
+nested-inner-expires outer-sleep:0@100 inner-sleep:canceled@1100 inner-exit:canceled@1100 outer-exit:canceled@1100 scope-exit:42@1100
+ok
+"
+
+# fiber-cancel-cell.c (spec 027 T80): CancelSource cells: two sources, a cancel after the scope, outer and inner
+# cancels in both orders, one source on two scopes (siblings, nested), a source against a deadline, a self-cancel.
+check fiber-cancel-cell "two-sources cancel@10 one-unwinds@10 one-exit:0@10 two-done@100 two-exit:0@100
+two-sources isCanceled 1 0
+late first-exit:0@10 late-cancel-reads-canceled@10 second-body-canceled@20 second-exit:0@20
+inner-then-outer grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+outer-then-inner grandchild-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+twice-siblings cancel@10 right-unwinds@10 left-unwinds@10 right-exit:0@10 left-exit:0@10
+twice-nested cancel@10 inner-child-unwinds@10 inner-exit:canceled@10 outer-exit:0@10
+cancel-before-deadline cancel@10 src-unwinds@10 src-exit:0@10
+deadline-no-cancel src-unwinds@50 src-exit:7@50
+cancel-during-unwind unwinding@50 cancel@50 src-exit:7@50
+deadline-then-cancel src-unwinds@50 src-exit:7@50 cancel@60
+canceled-child-fails cancel@10 child-fails@10 src-exit:0@10
+self body-canceled@5 child-unwinds@5 self-exit:0@5
+ok
+"
+
+# fiber-channel.c (spec 027 T85): channels: three shared senders into capacity 2, closed by the receiver's drop,
+# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel.
+check fiber-channel "three-senders received:15 max-buffered:2
+closed receiver-drops parked-send:9 later-send:9 dropped-sum:3
+cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
+close-one close-first second-sends got:11@20 second-drops null@30
+fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
+handoff-then-cancel race-recv:21 race-send:0
+destructor-drops-last-sender destructor-dropped:1
+ok
+"
+
+# fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
+# virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
+# converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
+# deadline firing inside a block, a cancel from a block's fiber arming an outer `defer` shield's grace on the outer
+# scheduler, shield limits on two clocks, a `defer` shield's grace armed inside a block entered after it, an outer kill-wait reaped inside one (POSIX), the suspending stdin reads refused
+# under Io.Simulated (POSIX), and the deadlock panic of both kinds (POSIX: fork; the Windows build prints the expected lines).
+thread_fiber=
+[ $windows = 1 ] && thread_fiber=" still-a-fiber:0"
+check fiber-io "provide-thread c9-start c9-end p9 exit:0$thread_fiber
+blocking c1-start c1-end p1 c2-start c2-end p2 c3-start c3-end p3 exit:0
+blocking-deadline child-woke@30 parent@30 exit:77
+simulated start@0 t20 @20 t30 @30 t20 @40 t30 @60 t20 @60 t30 @90 exit:0
+provide block inner1 inner2 inner1-again inner2-again inner-exit:0 after-block outer-woke@5 outer-exit:0
+provide-blocking c7-start c7-end p7 exit:0
+spawn-into-outer block-end late-child-done after-block exit:0
+outer-deadline canceled @30 exit:77
+grace-cross graced-canceled@5001 graced-exit:canceled exit:42
+clock-cap slept @500 inner-exit:0 outer-exit:0
+defer-block block-slept@100 after-canceled@5010 defer-exit:canceled exit:77
+outer-reap inner-slept after-block dropped-before-1s:1 total-under-1s:1
+stdin read st:7 got:0 readLine st:7 got:0 | outside st:0 got:hello
+deadlock-blocking panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-simulated panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-evented panic: fiber \`first\` (main.byn:12) waits on \`receive\`, which no running fiber can complete aborted:1
+deadlock-many shown:4 more:26 total:30 under-1024:1 aborted:1
+ok
+"
+
+# child-start.c (spec 027 T110): Io.start's refusals, default signals and an empty mask on the posix_spawn and fork
+# paths, the parent's process group (T166), non-blocking close-on-exec parent ends, take once, the live list, the blocking wait.
+if [ $windows = 1 ]; then skip child-start.c "POSIX only (Windows children: T123)"
+else
+    check child-start "refuse empty:1 nul-arg:5 nul-dir:6 bad-env:6 missing:1 no-dir:1 file-dir:4 out:null live:0
+spawn ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+fork ign: mask: group:shared fds:bbb | ours:NNN retake:null live:1->0 wait:0:0
+group shared:yes wait:0:3 signaled:10:15 live:0
+blocking wait:0:4 live:0
+ok
+"
+fi
+
+# child-io.c (spec 027 T111): line reads (cap, invalidUtf8), chunk reads, the combined read of two full pipes, stdin
+# back-pressure and `closed` without SIGPIPE, the child's own SIGPIPE, wait and a taken stdin, `signaled`, the drop's
+# kill of the child only (T166), its shielded bounded kill-wait and stderr line, a canceled wait, max below 1.
+if [ $windows = 1 ]; then skip child-io.c "POSIX only (Windows child I/O: T123)"
+else
+    check child-io "lines max:10 [one] [two] [] [three] <null>
+lines max:4 <long> <long> [ij] [xy] [abcd] <long> [e] <null>
+lines max:8 <utf8> [ok] <null>
+lines max:8 [abc] [de] <null>
+chunks wait:0:0 [hel] [lo] <null>
+combined stdout:150000 stderr:200001 several:yes wait:0:0
+combined both-taken:0:null
+write 1MiB:0 ticks-during:yes wait:0:0
+write after close:99 sigpipe:default pending:no
+child sigpipe:10:13
+closer closes then wait:0:6
+signaled:10:9
+drop fast:yes child-gone:yes live:0
+drop child-only:yes grandchild-runs:yes
+expiry bounded:yes shielded:yes others-ran:yes stderr-names-pid:yes scope:0 live:0
+orphan reaped:yes next-wait:0:7 loop-children:0
+wait canceled:yes fast:yes gone:yes live:0
+max-zero panics:yes
+ok
+"
+fi
+
+# child-abort.c (spec 027 T124): a panic in one fiber runs only its own handler, then Panic.handler; both abort sites
+# (the chain's end, a panic in a handler) and out of memory kill every live child first, before a flush
+# to a closed stdout can end the process by SIGPIPE.
+if [ $windows = 1 ]; then skip child-abort.c "POSIX only (Windows children: T123)"
+else
+    check child-abort "panic aborted:yes children-gone:yes out:B-handler hook panic: boom|
+handler-panic aborted:yes children-gone:yes out:B-handler panic: boom|panic in a panic handler: again|
+oom aborted:yes children-gone:yes out:B-handler hook panic: out of memory|
+closed-stdout sigpipe:yes children-gone:yes out:B-handler hook 
+ok
+"
+fi
+
+# child-reaped.c (spec 027 R10, rv-027-t110): a drop sends no signal to a child the event loop already reaped (its pid
+# may be reused); a running child's drop sends one (to the child, T166). The driver stubs kill.
+if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
+else
+    check child-reaped "reaped kills:0 live:0
+running kills:1 live:0
+ok
+"
+fi
+
+# child-read-into.c (spec 027 T162): chunk reads into a caller buffer: Child's combined read with its stream, a
+# ChildReader after a readLine, Io.stdin, 4 MiB streamed with no heap growth (glibc), an empty buffer traps.
+if [ $windows = 1 ]; then skip child-read-into.c "POSIX only (Windows child I/O: T123)"
+else
+    want="combined out:abc out:de err:XY out:fg <null>
+reader line:0:[one] [two-] [thre] [e/fo] [ur] <null>
+"
+    ldd --version 2>&1 | grep -qi glibc && want="${want}stream 4194304 bytes, heap grew 0
+" || want="${want}stream 4194304 bytes, heap unmeasured
+"
+    check child-read-into "${want}stdin [he] [ll] [o] <null>
+empty-buffer traps:yes
+ok
+"
+fi
+
+# stdin-read.c (spec 027 T104): suspending stdin reads: a line read parks on fd 0 through poll while a writer fiber
+# runs, FIFO readers, a canceled waiter leaves the queue, stdout flushed first, the read-ahead drained by every later read,
+# fd 0's flags kept. Windows: stdin-read-win.c.
+if [ $windows = 1 ]; then skip stdin-read.c "POSIX only (Windows: stdin-read-win.c)"
+else
+    check stdin-read "sched L-read C-read D-read W-stdout:[prompt] W-wrote Q-read L:[one] L-again Q:canceled C:0:[two/] K-done D:0:[thre] L:[e] L-again L:[four] L-again L:null
+blocking b1:[a] b2:err99 some:0:[e] all:0:[fgh/rest]
+nonblock nb-block:[delayed] nb-sched:[async] nb-eagain:[retry]
+flags kept 1 nb-kept 1
+ok
+"
+fi
+
+# stdin-read-win.c (spec 027 T105): the Windows stdin reader thread: a line read parks while the thread reads and a
+# writer fiber runs, FIFO readers, a canceled waiter leaves the queue, a read canceled in flight consumes no stdin,
+# blocking reads right after a cancel go through the thread in order, the end for every later reader, exit while the
+# thread is alive, and a child inheriting stdin through Io.run while a fiber is parked on stdin.
+if [ $windows = 0 ]; then skip stdin-read-win.c "Windows only"
+else
+    check stdin-read-win "sched L:[one] L:[e] L:[four] C:0:[two/] D:0:[thre] Q:canceled order C D prompt:[prompt] parked:1
+cancel X:canceled unconsumed:5 Y:[late]
+blocking b1:[blk] some:0:[r] all:0:[esttail]
+end E1:null E2:null E3:0:[]
+exit exited
+f:child exited F:[after]
+ok
+"
+fi
+
+# child-signal.c (spec 027 R10, T166, T167): children share the parent's group; a SIGTERM or SIGINT sent to the parent
+# is forwarded to the child, a Ctrl-C typed on a pty reaches it through the group; a child still running after the
+# bounded wait is listed on stderr with the commands that stop it; the sent-or-terminal rule.
+if [ $windows = 1 ]; then skip child-signal.c "POSIX only"
+else
+    check child-signal "term died:yes child-gone:yes notice:none
+int died:yes child-gone:yes notice:none
+self-int died:yes child-gone:yes notice:none
+tty-int died:yes child-gone:yes notice:none
+ignored-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|
+ignored-tty-int died:yes child-gone:yes notice:child process <child> (/bin/sh) is still running after SIGINT|stop it: kill <child>|force it: kill -9 <child>|with what they started: kill -- -<group>|
+forward int-sent:1 int-tty:0 quit-tty:0 hup-tty:0 hup-queued:1 term-tty:1
+ok
+"
+fi
+
+# child-signal-mask.c: fatal signals blocked around waitpid (wait/drop/reap), in handler sa_mask, and around link/unlink.
+if [ $windows = 1 ]; then skip child-signal-mask.c "POSIX only"
+else
+    check child-signal-mask "wait:1 drop:1 reap:1 sa_mask:1 link:1 unlink:1 wake:1 wait-reaped:1 drop-reaped:1
+ok
+"
+fi
+
+# child-signal-twice.c: a second fatal signal during the notice wait does not re-enter the handler; the first wins.
+if [ $windows = 1 ]; then skip child-signal-twice.c "POSIX only"
+else
+    check child-signal-twice "notices:1 died:SIGTERM
+ok
+"
+fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

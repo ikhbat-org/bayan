@@ -1,0 +1,30 @@
+// Spec 027 R9: a `Map<string, List<string>>` sent by a child is relocated key by key and value by value, so the
+// parent reads it after the child has ended.
+void produce(move Sender<Map<string, List<string>>> sink) fails ChannelError {
+    var m = Map<string, List<string>>()
+    for i in 0..3 {
+        var items = List<string>()
+        for j in 0..i + 1 {
+            items.append($"item{i}.{j}")
+        }
+        m[$"key{i}"] = move items
+    }
+    try sink.send(m)
+}
+
+void main() fails ChannelError {
+    let ends = Channel<Map<string, List<string>>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn produce(move tx)
+            }
+            print("child ended")
+            while let got = rx.receive() {
+                print($"got {got.length} keys")
+                for e in got {
+                    print($"  {e.key}: {e.value.length} last {e.value[e.value.length - 1]}")
+                }
+            }
+    }
+}

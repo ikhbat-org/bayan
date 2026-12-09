@@ -491,6 +491,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
     stmtRegions(ref r, through: ref c, for: body)
     if !r.summary {
         checkMutations(ref r, through: ref c)
+        checkSpawnBorrows(ref r, through: ref c)
     }
 }
 

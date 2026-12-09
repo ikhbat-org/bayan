@@ -42,7 +42,7 @@ public struct Transport {
     public i64 bufferBytes => input.length + header.length
 
     /// Refills `input` from standard input, or from `feed`; false at the end of input (a read error ends it too).
-    bool fill(ref this) uses console {
+    bool fill(ref this) uses console, suspend {
         var n: i64 = 0
         if fromFeed {
             n = (feed.length - fed < input.length ? feed.length - fed : input.length)
@@ -51,8 +51,12 @@ public struct Transport {
             }
             fed += n
         } else {
-            let r = Io.stdin.read(to: input.mutableSpan()) catch { return false }
-            n = r
+            // The chunk is a view of `input` itself, so only its length is taken; the bytes stay in `input`, and the framing
+            // below parses and checks them (header lines, the declared length, the size cap) before anything else sees them.
+            let got = Io.stdin.read(to: Untrusted(input.mutableSpan())) catch { return false }
+            return false if got is null
+            let bytes: ReadOnlySpan<u8> = got.trustUnchecked() because "only the length is used; the transport parses and validates the framing in `input` itself"
+            n = bytes.length
         }
         return false if n <= 0
         pos = 0
@@ -61,7 +65,7 @@ public struct Transport {
     }
 
     /// The next byte of standard input, or -1 at its end (a read error ends it too).
-    i64 readByte(ref this) uses console {
+    i64 readByte(ref this) uses console, suspend {
         if pos == filled {
             return -1 if !fill()
         }
@@ -71,7 +75,7 @@ public struct Transport {
     }
 
     /// Fills `into` from standard input; false if it ended first.
-    bool readExactly(ref this, Span<u8> into) uses console {
+    bool readExactly(ref this, Span<u8> into) uses console, suspend {
         var done: i64 = 0
         while done < into.length {
             if pos == filled {
@@ -88,7 +92,7 @@ public struct Transport {
     }
 
     /// One header line into `header`, without its `\n` (and a `\r` before it); false at the end of input.
-    bool readLine(ref this) uses alloc, console {
+    bool readLine(ref this) uses alloc, console, suspend {
         header.clear()
         while true {
             let b = readByte()
@@ -107,7 +111,7 @@ public struct Transport {
 
     /// The next message, or null at the end of input. A body that is not JSON is logged and read as the JSON `null`, which the caller
     /// ignores: skipping it here would keep every skipped body in the caller's message arena until a good message arrived.
-    public JsonDocument? read(ref this) uses alloc, console {
+    public JsonDocument? read(ref this) uses alloc, console, suspend {
         var skip = List<u8>()
         while true {
             var contentLength: i64 = -1

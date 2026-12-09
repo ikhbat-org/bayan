@@ -190,8 +190,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -213,17 +214,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -458,7 +463,7 @@ void byn_main__i64Row(void) {
         }
     }
 }
-#line 462 "main.c"
+#line 467 "main.c"
 
 void byn_main__i32Row(void) {
     int32_t l0_source = {0};
@@ -553,7 +558,7 @@ void byn_main__i32Row(void) {
         }
     }
 }
-#line 557 "main.c"
+#line 562 "main.c"
 
 void byn_main__u8Row(void) {
     uint8_t l0_source = {0};
@@ -648,7 +653,7 @@ void byn_main__u8Row(void) {
         }
     }
 }
-#line 652 "main.c"
+#line 657 "main.c"
 
 void byn_main__f64Row(void) {
     double l0_source = {0};
@@ -740,7 +745,7 @@ void byn_main__f64Row(void) {
         }
     }
 }
-#line 744 "main.c"
+#line 749 "main.c"
 
 void byn_main__boolRow(void) {
     bool l0_source = {0};
@@ -835,7 +840,7 @@ void byn_main__boolRow(void) {
         }
     }
 }
-#line 839 "main.c"
+#line 844 "main.c"
 
 void byn_main__runeRow(void) {
     uint32_t l0_source = {0};
@@ -927,7 +932,7 @@ void byn_main__runeRow(void) {
         }
     }
 }
-#line 931 "main.c"
+#line 936 "main.c"
 
 void byn_main__stringRow(void) {
     byn_str l0_source = {0};
@@ -1019,7 +1024,7 @@ void byn_main__stringRow(void) {
         }
     }
 }
-#line 1023 "main.c"
+#line 1028 "main.c"
 
 void byn_main__structRow(void) {
     bynt_main__Point l0_source = {0};
@@ -1114,7 +1119,7 @@ void byn_main__structRow(void) {
         }
     }
 }
-#line 1118 "main.c"
+#line 1123 "main.c"
 
 void byn_main__enumRow(void) {
     byn_main_Color l0_source = {0};
@@ -1206,7 +1211,7 @@ void byn_main__enumRow(void) {
         }
     }
 }
-#line 1210 "main.c"
+#line 1215 "main.c"
 
 void byn_main__unionRow(void) {
     byn_main_Shape l0_source = {0};
@@ -1301,7 +1306,7 @@ void byn_main__unionRow(void) {
         }
     }
 }
-#line 1305 "main.c"
+#line 1310 "main.c"
 
 void byn_main__optionalRow(void) {
     bynt_opt_i64 l0_source = {0};
@@ -1393,7 +1398,7 @@ void byn_main__optionalRow(void) {
         }
     }
 }
-#line 1397 "main.c"
+#line 1402 "main.c"
 
 void byn_main__tupleRow(void) {
     bynt_tup2_i64_str l0_source = {0};
@@ -1488,7 +1493,7 @@ void byn_main__tupleRow(void) {
         }
     }
 }
-#line 1492 "main.c"
+#line 1497 "main.c"
 
 void byn_main__functionRow(void) {
     bynt_fn1_i64_i64 l0_source = {0};
@@ -1598,13 +1603,13 @@ void byn_main__functionRow(void) {
         }
     }
 }
-#line 1602 "main.c"
+#line 1607 "main.c"
 
 int64_t byn_main__call(bynt_fn0_i64 p_f) {
 #line 251 "lambda-capture-by-copy.byn"
     return p_f.fn(p_f.env);
 }
-#line 1608 "main.c"
+#line 1613 "main.c"
 
 void byn_main__parameterRow(int64_t p_p) {
     bynt_fn0_i64 l0_held = {0};
@@ -1648,7 +1653,7 @@ void byn_main__parameterRow(int64_t p_p) {
         }
     }
 }
-#line 1652 "main.c"
+#line 1657 "main.c"
 
 void byn_main__main(void) {
     int64_t l0_v = {0};
@@ -1786,223 +1791,223 @@ void byn_main__main(void) {
         }
     }
 }
-#line 1790 "main.c"
+#line 1795 "main.c"
 
 int64_t byn_main__i64Row__lambda1(void* env) {
     (void)env;
 #line 20 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(149) ? INT64_C(3) : (byn_mutant_is(150) ? INT64_C(1) : INT64_C(2)));
 }
-#line 1797 "main.c"
+#line 1802 "main.c"
 
 int64_t byn_main__i64Row__lambda2(void* env) {
 #line 23 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_i64*)env)->item1;
 }
-#line 1803 "main.c"
+#line 1808 "main.c"
 
 int32_t byn_main__i32Row__lambda1(void* env) {
     (void)env;
 #line 38 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(151) ? ((int32_t)3) : (byn_mutant_is(152) ? ((int32_t)1) : ((int32_t)2)));
 }
-#line 1810 "main.c"
+#line 1815 "main.c"
 
 int32_t byn_main__i32Row__lambda2(void* env) {
 #line 41 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_i32*)env)->item1;
 }
-#line 1816 "main.c"
+#line 1821 "main.c"
 
 uint8_t byn_main__u8Row__lambda1(void* env) {
     (void)env;
 #line 56 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(153) ? ((uint8_t)3) : (byn_mutant_is(154) ? ((uint8_t)1) : ((uint8_t)2)));
 }
-#line 1823 "main.c"
+#line 1828 "main.c"
 
 uint8_t byn_main__u8Row__lambda2(void* env) {
 #line 59 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_u8*)env)->item1;
 }
-#line 1829 "main.c"
+#line 1834 "main.c"
 
 double byn_main__f64Row__lambda1(void* env) {
     (void)env;
 #line 74 "lambda-capture-by-copy.byn"
     return (2.5);
 }
-#line 1836 "main.c"
+#line 1841 "main.c"
 
 double byn_main__f64Row__lambda2(void* env) {
 #line 77 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_f64*)env)->item1;
 }
-#line 1842 "main.c"
+#line 1847 "main.c"
 
 bool byn_main__boolRow__lambda1(void* env) {
     (void)env;
 #line 92 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(155) ? true : false);
 }
-#line 1849 "main.c"
+#line 1854 "main.c"
 
 bool byn_main__boolRow__lambda2(void* env) {
 #line 95 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_bool*)env)->item1;
 }
-#line 1855 "main.c"
+#line 1860 "main.c"
 
 uint32_t byn_main__runeRow__lambda1(void* env) {
     (void)env;
 #line 110 "lambda-capture-by-copy.byn"
     return UINT32_C(98);
 }
-#line 1862 "main.c"
+#line 1867 "main.c"
 
 uint32_t byn_main__runeRow__lambda2(void* env) {
 #line 113 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_rune*)env)->item1;
 }
-#line 1868 "main.c"
+#line 1873 "main.c"
 
 byn_str byn_main__stringRow__lambda1(void* env) {
     (void)env;
 #line 128 "lambda-capture-by-copy.byn"
     return BYN_STR("two", 3);
 }
-#line 1875 "main.c"
+#line 1880 "main.c"
 
 byn_str byn_main__stringRow__lambda2(void* env) {
 #line 131 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_str*)env)->item1;
 }
-#line 1881 "main.c"
+#line 1886 "main.c"
 
 bynt_main__Point byn_main__structRow__lambda1(void* env) {
     (void)env;
 #line 146 "lambda-capture-by-copy.byn"
     return ((bynt_main__Point){(byn_mutant_is(156) ? INT64_C(3) : (byn_mutant_is(157) ? INT64_C(1) : INT64_C(2))), (byn_mutant_is(158) ? INT64_C(3) : (byn_mutant_is(159) ? INT64_C(1) : INT64_C(2)))});
 }
-#line 1888 "main.c"
+#line 1893 "main.c"
 
 bynt_main__Point byn_main__structRow__lambda2(void* env) {
 #line 149 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_main__Point*)env)->item1;
 }
-#line 1894 "main.c"
+#line 1899 "main.c"
 
 byn_main_Color byn_main__enumRow__lambda1(void* env) {
     (void)env;
 #line 164 "lambda-capture-by-copy.byn"
     return ((byn_main_Color)1);
 }
-#line 1901 "main.c"
+#line 1906 "main.c"
 
 byn_main_Color byn_main__enumRow__lambda2(void* env) {
 #line 167 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_main__Color*)env)->item1;
 }
-#line 1907 "main.c"
+#line 1912 "main.c"
 
 byn_main_Shape byn_main__unionRow__lambda1(void* env) {
     (void)env;
 #line 182 "lambda-capture-by-copy.byn"
     return ((byn_main_Shape){.tag = 0, .u.circle = {(byn_mutant_is(160) ? INT64_C(3) : (byn_mutant_is(161) ? INT64_C(1) : INT64_C(2)))}});
 }
-#line 1914 "main.c"
+#line 1919 "main.c"
 
 byn_main_Shape byn_main__unionRow__lambda2(void* env) {
 #line 185 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_main__Shape*)env)->item1;
 }
-#line 1920 "main.c"
+#line 1925 "main.c"
 
 bynt_opt_i64 byn_main__optionalRow__lambda1(void* env) {
     (void)env;
 #line 200 "lambda-capture-by-copy.byn"
     return ((bynt_opt_i64){true, (byn_mutant_is(162) ? INT64_C(3) : (byn_mutant_is(163) ? INT64_C(1) : INT64_C(2)))});
 }
-#line 1927 "main.c"
+#line 1932 "main.c"
 
 bynt_opt_i64 byn_main__optionalRow__lambda2(void* env) {
 #line 203 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_opt_i64*)env)->item1;
 }
-#line 1933 "main.c"
+#line 1938 "main.c"
 
 bynt_tup2_i64_str byn_main__tupleRow__lambda1(void* env) {
     (void)env;
 #line 218 "lambda-capture-by-copy.byn"
     return ((bynt_tup2_i64_str){(byn_mutant_is(164) ? INT64_C(3) : (byn_mutant_is(165) ? INT64_C(1) : INT64_C(2))), BYN_STR("two", 3)});
 }
-#line 1940 "main.c"
+#line 1945 "main.c"
 
 bynt_tup2_i64_str byn_main__tupleRow__lambda2(void* env) {
 #line 221 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_tup2_i64_str*)env)->item1;
 }
-#line 1946 "main.c"
+#line 1951 "main.c"
 
 int64_t byn_main__functionRow__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 235 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(166) ? byn_sub_i64(p_x, (byn_mutant_is(167) ? INT64_C(2) : (byn_mutant_is(168) ? INT64_C(0) : INT64_C(1))), byn_file_0, 235) : byn_add_i64(p_x, (byn_mutant_is(167) ? INT64_C(2) : (byn_mutant_is(168) ? INT64_C(0) : INT64_C(1))), byn_file_0, 235));
 }
-#line 1953 "main.c"
+#line 1958 "main.c"
 
 bynt_fn1_i64_i64 byn_main__functionRow__lambda2(void* env) {
     (void)env;
 #line 236 "lambda-capture-by-copy.byn"
     return ((bynt_fn1_i64_i64){byn_main__functionRow__lambda2__lambda1, NULL});
 }
-#line 1960 "main.c"
+#line 1965 "main.c"
 
 int64_t byn_main__functionRow__lambda2__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 236 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(169) ? byn_sub_i64(p_x, (byn_mutant_is(170) ? INT64_C(3) : (byn_mutant_is(171) ? INT64_C(1) : INT64_C(2))), byn_file_0, 236) : byn_add_i64(p_x, (byn_mutant_is(170) ? INT64_C(3) : (byn_mutant_is(171) ? INT64_C(1) : INT64_C(2))), byn_file_0, 236));
 }
-#line 1967 "main.c"
+#line 1972 "main.c"
 
 bynt_fn1_i64_i64 byn_main__functionRow__lambda3(void* env) {
 #line 239 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_fn1_i64_i64*)env)->item1;
 }
-#line 1973 "main.c"
+#line 1978 "main.c"
 
 int64_t byn_main__functionRow__lambda4(void* env, int64_t p_x) {
     (void)env;
 #line 244 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(172) ? byn_sub_i64(p_x, (byn_mutant_is(173) ? INT64_C(3) : (byn_mutant_is(174) ? INT64_C(1) : INT64_C(2))), byn_file_0, 244) : byn_add_i64(p_x, (byn_mutant_is(173) ? INT64_C(3) : (byn_mutant_is(174) ? INT64_C(1) : INT64_C(2))), byn_file_0, 244));
 }
-#line 1980 "main.c"
+#line 1985 "main.c"
 
 int64_t byn_main__functionRow__lambda5(void* env, int64_t p_x) {
     (void)env;
 #line 247 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(175) ? byn_sub_i64(p_x, (byn_mutant_is(176) ? INT64_C(4) : (byn_mutant_is(177) ? INT64_C(2) : INT64_C(3))), byn_file_0, 247) : byn_add_i64(p_x, (byn_mutant_is(176) ? INT64_C(4) : (byn_mutant_is(177) ? INT64_C(2) : INT64_C(3))), byn_file_0, 247));
 }
-#line 1987 "main.c"
+#line 1992 "main.c"
 
 int64_t byn_main__parameterRow__lambda1(void* env) {
     (void)env;
 #line 255 "lambda-capture-by-copy.byn"
     return (byn_mutant_is(178) ? INT64_C(1) : (byn_mutant_is(179) ? INT64_C(-1) : INT64_C(0)));
 }
-#line 1994 "main.c"
+#line 1999 "main.c"
 
 int64_t byn_main__parameterRow__lambda2(void* env) {
 #line 257 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_i64*)env)->item1;
 }
-#line 2000 "main.c"
+#line 2005 "main.c"
 
 int64_t byn_main__parameterRow__lambda3(void* env) {
 #line 259 "lambda-capture-by-copy.byn"
     return ((bynt_tup1_i64*)env)->item1;
 }
-#line 2006 "main.c"
+#line 2011 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

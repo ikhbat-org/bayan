@@ -13,11 +13,12 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t after; } e13;
-        struct { byn_str reason; int64_t code; } e14;
-        struct { int64_t age; } e16;
-        struct { int64_t at; } e17;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
+        struct { int64_t after; } e19;
+        struct { byn_str reason; int64_t code; } e20;
+        struct { int64_t age; } e22;
     } p;
 };
 
@@ -38,21 +39,25 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
+    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
+    BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
     BYN_STR("timeout", 7),
     BYN_STR("rejected", 8),
     BYN_STR("closed", 6),
     BYN_STR("stale", 5),
-    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
-    BYN_STR("The number does not fit the type.", 33),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 22) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -121,12 +126,13 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
-    case 13: return (a.p.e13.after == b.p.e13.after);
-    case 14: return byn_str_eq(a.p.e14.reason, b.p.e14.reason)
-        && (a.p.e14.code == b.p.e14.code);
-    case 16: return (a.p.e16.age == b.p.e16.age);
-    case 17: return (a.p.e17.at == b.p.e17.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 14: return (a.p.e14.at == b.p.e14.at);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 19: return (a.p.e19.after == b.p.e19.after);
+    case 20: return byn_str_eq(a.p.e20.reason, b.p.e20.reason)
+        && (a.p.e20.code == b.p.e20.code);
+    case 22: return (a.p.e22.age == b.p.e22.age);
     }
     return true;
 }
@@ -143,21 +149,21 @@ byn_err byn_main__send(int64_t p_n, int64_t* byn_out) {
 #line 16 "errors-payload-binding.byn"
     if ((byn_mutant_is(1) ? (!(p_n > (byn_mutant_is(4) ? INT64_C(101) : (byn_mutant_is(5) ? INT64_C(99) : INT64_C(100))))) : (byn_mutant_is(2) ? (p_n >= (byn_mutant_is(4) ? INT64_C(101) : (byn_mutant_is(5) ? INT64_C(99) : INT64_C(100)))) : (byn_mutant_is(3) ? (p_n <= (byn_mutant_is(4) ? INT64_C(101) : (byn_mutant_is(5) ? INT64_C(99) : INT64_C(100)))) : (p_n > (byn_mutant_is(4) ? INT64_C(101) : (byn_mutant_is(5) ? INT64_C(99) : INT64_C(100)))))))) {
 #line 16 "errors-payload-binding.byn"
-        t0 = ((byn_err){ .code = UINT32_C(13), .p.e13 = { byn_mul_i64(p_n, INT64_C(10), byn_file_0, 16) } });
+        t0 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { byn_mul_i64(p_n, INT64_C(10), byn_file_0, 16) } });
 #line 16 "errors-payload-binding.byn"
         return t0;
     }
 #line 17 "errors-payload-binding.byn"
     if ((byn_mutant_is(6) ? (!(p_n < (byn_mutant_is(9) ? INT64_C(1) : (byn_mutant_is(10) ? INT64_C(-1) : INT64_C(0))))) : (byn_mutant_is(7) ? (p_n <= (byn_mutant_is(9) ? INT64_C(1) : (byn_mutant_is(10) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(8) ? (p_n >= (byn_mutant_is(9) ? INT64_C(1) : (byn_mutant_is(10) ? INT64_C(-1) : INT64_C(0)))) : (p_n < (byn_mutant_is(9) ? INT64_C(1) : (byn_mutant_is(10) ? INT64_C(-1) : INT64_C(0)))))))) {
 #line 17 "errors-payload-binding.byn"
-        t1 = ((byn_err){ .code = UINT32_C(14), .p.e14 = { BYN_STR("too small", 9), p_n } });
+        t1 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("too small", 9), p_n } });
 #line 17 "errors-payload-binding.byn"
         return t1;
     }
 #line 18 "errors-payload-binding.byn"
     if ((byn_mutant_is(11) ? (!(p_n == (byn_mutant_is(13) ? INT64_C(1) : (byn_mutant_is(14) ? INT64_C(-1) : INT64_C(0))))) : (byn_mutant_is(12) ? (!(p_n == (byn_mutant_is(13) ? INT64_C(1) : (byn_mutant_is(14) ? INT64_C(-1) : INT64_C(0))))) : (p_n == (byn_mutant_is(13) ? INT64_C(1) : (byn_mutant_is(14) ? INT64_C(-1) : INT64_C(0))))))) {
 #line 18 "errors-payload-binding.byn"
-        t2 = ((byn_err){ .code = UINT32_C(15) });
+        t2 = ((byn_err){ .code = UINT32_C(21) });
 #line 18 "errors-payload-binding.byn"
         return t2;
     }
@@ -165,7 +171,7 @@ byn_err byn_main__send(int64_t p_n, int64_t* byn_out) {
     *byn_out = (byn_mutant_is(15) ? ((int64_t){0}) : p_n);
     return (byn_err){0};
 }
-#line 169 "main.c"
+#line 175 "main.c"
 
 byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -175,7 +181,7 @@ byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
 #line 23 "errors-payload-binding.byn"
     if ((byn_mutant_is(16) ? (!(p_n == (byn_mutant_is(18) ? INT64_C(43) : (byn_mutant_is(19) ? INT64_C(41) : INT64_C(42))))) : (byn_mutant_is(17) ? (!(p_n == (byn_mutant_is(18) ? INT64_C(43) : (byn_mutant_is(19) ? INT64_C(41) : INT64_C(42))))) : (p_n == (byn_mutant_is(18) ? INT64_C(43) : (byn_mutant_is(19) ? INT64_C(41) : INT64_C(42))))))) {
 #line 23 "errors-payload-binding.byn"
-        t0 = ((byn_err){ .code = UINT32_C(16), .p.e16 = { p_n } });
+        t0 = ((byn_err){ .code = UINT32_C(22), .p.e22 = { p_n } });
 #line 23 "errors-payload-binding.byn"
         return t0;
     }
@@ -200,7 +206,7 @@ byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     *byn_out = t3;
     return (byn_err){0};
 }
-#line 204 "main.c"
+#line 210 "main.c"
 
 byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -218,7 +224,7 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
 #line 29 "errors-payload-binding.byn"
             if ((!(t0.code == ((uint32_t)0)))) {
 #line 29 "errors-payload-binding.byn"
-                if ((t0.code != ((byn_err){ .code = UINT32_C(14) }).code)) {
+                if ((t0.code != ((byn_err){ .code = UINT32_C(20) }).code)) {
 #line 28 "errors-payload-binding.byn"
                     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("retry gave up", 13));
 #line 29 "errors-payload-binding.byn"
@@ -237,7 +243,7 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     *byn_out = t3;
     return (byn_err){0};
 }
-#line 241 "main.c"
+#line 247 "main.c"
 
 void byn_main__positional(int64_t p_n) {
     int64_t l0_r = {0};
@@ -255,28 +261,28 @@ void byn_main__positional(int64_t p_n) {
 #line 33 "errors-payload-binding.byn"
         t3 = t1;
 #line 34 "errors-payload-binding.byn"
-        if (((t3.code == ((uint32_t)13)) && ((l5_after = t3.p.e13.after), true))) {
+        if (((t3.code == ((uint32_t)19)) && ((l5_after = t3.p.e19.after), true))) {
 #line 34 "errors-payload-binding.byn"
             t4 = l5_after;
 #line 34 "errors-payload-binding.byn"
             goto switch_end_1;
         }
 #line 35 "errors-payload-binding.byn"
-        if (((t3.code == ((uint32_t)14)) && ((l6_reason = t3.p.e14.reason), true))) {
+        if (((t3.code == ((uint32_t)20)) && ((l6_reason = t3.p.e20.reason), true))) {
 #line 35 "errors-payload-binding.byn"
             t4 = l6_reason.len;
 #line 35 "errors-payload-binding.byn"
             goto switch_end_1;
         }
 #line 36 "errors-payload-binding.byn"
-        if (((t3.code == ((uint32_t)16)) && ((l7_age = t3.p.e16.age), true))) {
+        if (((t3.code == ((uint32_t)22)) && ((l7_age = t3.p.e22.age), true))) {
 #line 36 "errors-payload-binding.byn"
             t4 = (byn_mutant_is(24) ? l7_age : byn_neg_i64(l7_age, byn_file_0, 36));
 #line 36 "errors-payload-binding.byn"
             goto switch_end_1;
         }
 #line 37 "errors-payload-binding.byn"
-        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(15) }))) {
+        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(21) }))) {
 #line 37 "errors-payload-binding.byn"
             t4 = (byn_mutant_is(25) ? INT64_C(1) : (byn_mutant_is(26) ? INT64_C(-1) : INT64_C(0)));
 #line 37 "errors-payload-binding.byn"
@@ -306,7 +312,7 @@ void byn_main__positional(int64_t p_n) {
         }
     }
 }
-#line 310 "main.c"
+#line 316 "main.c"
 
 void byn_main__whole(int64_t p_n) {
     int64_t l0_r = {0};
@@ -323,7 +329,7 @@ void byn_main__whole(int64_t p_n) {
 #line 43 "errors-payload-binding.byn"
         t3 = t1;
 #line 44 "errors-payload-binding.byn"
-        if (((t3.code == ((uint32_t)13)) && ((l5_e = t3), true))) {
+        if (((t3.code == ((uint32_t)19)) && ((l5_e = t3), true))) {
 #line 45 "errors-payload-binding.byn"
             if (byn_mutant_is(28)) {
             } else {
@@ -334,7 +340,7 @@ void byn_main__whole(int64_t p_n) {
                         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 45};
                         byn_writer* w = &wv;
                         byn_w_str(w, BYN_STR("timeout e after ", 16));
-                        byn_w_i64(w, (int64_t)(l5_e.p.e13.after));
+                        byn_w_i64(w, (int64_t)(l5_e.p.e19.after));
                         byn_w_println(w);
                     }
                 }
@@ -345,7 +351,7 @@ void byn_main__whole(int64_t p_n) {
             goto switch_end_1;
         }
 #line 48 "errors-payload-binding.byn"
-        if (((t3.code == ((uint32_t)16)) && ((l6_s = t3), true))) {
+        if (((t3.code == ((uint32_t)22)) && ((l6_s = t3), true))) {
 #line 49 "errors-payload-binding.byn"
             if (byn_mutant_is(29)) {
             } else {
@@ -356,7 +362,7 @@ void byn_main__whole(int64_t p_n) {
                         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 49};
                         byn_writer* w = &wv;
                         byn_w_str(w, BYN_STR("stale s ", 8));
-                        byn_w_i64(w, (int64_t)(l6_s.p.e16.age));
+                        byn_w_i64(w, (int64_t)(l6_s.p.e22.age));
                         byn_w_println(w);
                     }
                 }
@@ -405,18 +411,18 @@ void byn_main__whole(int64_t p_n) {
         }
     }
 }
-#line 409 "main.c"
+#line 415 "main.c"
 
 bynt_res_i64 byn_main__held(int64_t p_n) {
 #line 61 "errors-payload-binding.byn"
     if ((byn_mutant_is(32) ? (!(p_n > (byn_mutant_is(35) ? INT64_C(1) : (byn_mutant_is(36) ? INT64_C(-1) : INT64_C(0))))) : (byn_mutant_is(33) ? (p_n >= (byn_mutant_is(35) ? INT64_C(1) : (byn_mutant_is(36) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(34) ? (p_n <= (byn_mutant_is(35) ? INT64_C(1) : (byn_mutant_is(36) ? INT64_C(-1) : INT64_C(0)))) : (p_n > (byn_mutant_is(35) ? INT64_C(1) : (byn_mutant_is(36) ? INT64_C(-1) : INT64_C(0)))))))) {
 #line 61 "errors-payload-binding.byn"
-        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(13), .p.e13 = { p_n } })});
+        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(19), .p.e19 = { p_n } })});
     }
 #line 62 "errors-payload-binding.byn"
     return ((bynt_res_i64){{0}, (byn_mutant_is(37) ? ((int32_t)1) : (byn_mutant_is(38) ? ((int32_t)-1) : ((int32_t)0)))});
 }
-#line 420 "main.c"
+#line 426 "main.c"
 
 int64_t byn_main__waited(bynt_res_i64 p_r) {
     byn_err t0 = {0};
@@ -431,7 +437,7 @@ int64_t byn_main__waited(bynt_res_i64 p_r) {
 #line 65 "errors-payload-binding.byn"
         t0 = bynh_error_res_i64(p_r, byn_file_0, 65);
 #line 66 "errors-payload-binding.byn"
-        if (((t0.code == ((uint32_t)13)) && ((l2_after = t0.p.e13.after), true))) {
+        if (((t0.code == ((uint32_t)19)) && ((l2_after = t0.p.e19.after), true))) {
 #line 66 "errors-payload-binding.byn"
             t1 = l2_after;
 #line 66 "errors-payload-binding.byn"
@@ -453,7 +459,7 @@ int64_t byn_main__waited(bynt_res_i64 p_r) {
 #line 65 "errors-payload-binding.byn"
     return t3;
 }
-#line 457 "main.c"
+#line 463 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -541,7 +547,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 545 "main.c"
+#line 551 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,153 @@
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  41 │         print($"{n}")
+     │                  ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  49 │         n = 1
+     │         ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  57 │         n += 1
+     │         ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  65 │         bump(ref n)
+     │                  ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  73 │         let m = value(n)
+     │                       ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3006: `items` is moved while the task `appendOne` still borrows it
+
+  81 │         take(move items)
+     │                   ^^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `counter` is used while the task `add` holds `ref` to it
+
+  89 │         print($"{counter.total}")
+     │                  ^^^^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  98 │             print($"{n}")
+     │                      ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  110 │         print($"{n}")
+      │                  ^ the task holds `ref` to it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  120 │         spawn peek(n)
+      │                    ^ the task holds `ref` to it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `n` is modified while the task `bump` still borrows it
+
+  128 │         spawn bump(ref n)
+      │                        ^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `counter` is used while the task `add` holds `ref` to it
+
+  136 │         spawn counter.read()
+      │               ^^^^^^^ the task holds `ref` to it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  144 │             spawn bump(ref n)
+      │                            ^ the task of an earlier iteration holds `ref` to it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `n` is used while the task `bump` holds `ref` to it
+
+  154 │             spawn peek(n)
+      │                        ^ the task holds `ref` to it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `n` is modified while the task `peek` still borrows it
+
+  165 │         n = 1
+      │         ^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `n` is modified while the task `peek` still borrows it
+
+  173 │         n += 1
+      │         ^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `n` is modified while the task `peek` still borrows it
+
+  181 │         bump(ref n)
+      │                  ^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `items` is modified while the task `show` still borrows it
+
+  189 │         items.append(1)
+      │         ^^^^^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3006: `items` is moved while the task `show` still borrows it
+
+  197 │         take(move items)
+      │                   ^^^^^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `n` is modified while the task `peek` still borrows it
+
+  205 │         spawn bump(ref n)
+      │                        ^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `items` is modified while the task `show` still borrows it
+
+  213 │         spawn appendOne(ref items)
+      │                             ^^^^^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `counter` is modified while the task `read` still borrows it
+
+  221 │         spawn counter.add(1)
+      │               ^^^^^^^ the task still holds it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

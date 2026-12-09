@@ -920,17 +920,27 @@ test "bound: a coverage work directory another process swept does not change the
 // 561 MB on the hosted ubuntu runner (ci 46829388485); 561 MB plus 5%, rounded up to the next 10.
 // macOS 560 (2026-12-03, plan 026): src/driver at 2,023,612 bytes peaked at 522, 521 and 528 MB in three runs on macOS arm64;
 // 528 MB plus 5%, rounded up to the next 10.
+// macOS 600 (2026-12-07, spec 027): the driver at merge-base 3db98a49f5 peaked at 544, 547 and 550 MB checking this src/driver, the
+// 027 branch (0f11ab3e8d, with the t42Holds memo) at 565, 567 and 563 MB in three runs on macOS arm64; the difference is 027 growth
+// over 3db98a49f5..0f11ab3e8d. 567 MB plus 5%, rounded up to the next 10.
+// Linux 670 (2026-12-07, spec 027): on Debian WSL x64 the driver at feat/027-effects 7902e09820 peaked at 637, 637 and 637 MB
+// checking this src/driver, the w2b merge (dbd058013e) at 637, 637 and 636 MB in three runs; the growth past 590 predates w2b.
+// 637 MB plus 5%, rounded up to the next 10.
 // Linux 630 (2026-12-06, BYN3004 rule (c)): src/driver at 2,103,461 bytes peaked at 591 MB in three runs on Debian WSL (wp1,
 // c0d5e72a84); 591 MB plus 5%, rounded up to the next 10.
 // Linux 670 (2026-12-09, spec 030 generators on dev a3ddaf2851): src/driver at 2,176,533 bytes peaked at 632 MB in three runs
 // on Debian WSL (wp1, ab292d25ed); 632 MB plus 5%, rounded up to the next 10.
+// macOS 680 (2026-12-09, sync of dev 9ea2bd08d8 into feat/027-effects): src/driver at 2,382,514 bytes of .byn peaked at 639, 642
+// and 639 MB in three runs on macOS arm64, with both 027 and spec 030 growth; 642 MB plus 5%, rounded up to the next 10.
+// Linux 730 (2026-12-09, same sync): src/driver at 2,382,514 bytes peaked at 689 MB on Debian WSL x64 (wp1, 7fcaecd884);
+// 689 MB plus 5%, rounded up to the next 10.
 test "bound: check of the driver stays under its plan 014 bound" {
     if Target.os == "windows" {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 560 : Target.os == "linux" ? 670 : 1700
+    let bound: i64 = Target.os == "macos" ? 680 : Target.os == "linux" ? 730 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)
@@ -1033,4 +1043,104 @@ test "bound: Regex.findAll over many matches stays under 100 MB" {
     assert(run.stdout == "20000\n")
     assert(run.peakKb > 0)
     assert(run.peakKb < 100 * 1024)
+}
+
+// Spec 027 T165, R11: 100 MB of stdin through `main` (tests/cases/run/stdin-stream.byn, one 64 KiB stack buffer), fed
+// from a fifo so the sampled pid is the program's (`exec`). Measured on Linux x86-64 (2026-12-06, ccc, six runs): peak
+// 1532-1536 KB, so 1.5 MB plus 5%, rounded up to the next 10 MB; again 1532-1536 KB in five runs on 2026-12-08 (ccc
+// bounds). Not measured on macOS. The half through a long-lived child is "bound: a child streaming 100 MB through …".
+test "bound: stdin streamed through main stays under 10 MB" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("stdin-stream")
+    goldenWrite(root, for: "stream.byn", as: Io.readText("tests/cases/run/stdin-stream.byn") catch "")
+    let program = Path.combine(root, "stream")
+    let built = boundStart(boundList([exe, "build", "-o", program, "stream.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let feed = "mkfifo in && { head -c 104857600 /dev/zero > in & } && exec ./stream < in"
+    let run = boundStart(boundList(["sh", "-c", feed]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"stdin streaming peaked at {run.peakKb / 1024} MB, bound 10 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "104857600 bytes\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 10 * 1024)
+}
+
+/// Spec 027 T131: 10,000 spawned children under `scope(limit: 8)`; each fills a 16 KiB `stackalloc` buffer on its
+/// fiber stack, yields, sums the buffer back (a buffer nothing reads is dropped by the C compiler at -O2) and builds 64
+/// strings in its child arena, so a stack or arena kept after its child ends shows in the resident set (about 160 MB
+/// of stacks alone).
+const boundSpawns: string = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    Fiber.yieldNow()\n    var sum: i64 = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 spawned\")\n}\n"
+
+// Spec 027 T131, R14 (plan T17): measured on Linux x86-64 (2026-12-08, ccc, stage-1 driver, five runs): peak 1696-1700 KB,
+// so 1.7 MB plus 5%, rounded up to the next 10 MB. The same program uncapped (`limit: 10000`) peaked at 202,264 KB.
+// Not measured on macOS.
+test "bound: 10,000 spawns under limit: 8 stay under 10 MB" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("spawns")
+    goldenWrite(root, for: "spawns.byn", as: boundSpawns)
+    let program = Path.combine(root, "spawns")
+    let built = boundStart(boundList([exe, "build", "-o", program, "spawns.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"10,000 spawns under limit: 8 peaked at {run.peakKb} KB, bound 10 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "10000 spawned\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 10 * 1024)
+}
+
+/// tests/cases/run/child-stream.byn built in a fresh tree and run over 100 MB of its child's output in `mode` (`read`
+/// or `lines`), sampled by scripts/release/peak-rss.sh; the tree is removed.
+BoundRun boundChildStream(string mode) uses alloc, console, env, fs, process {
+    let exe = boundExe()
+    let root = boundFresh($"child-stream-{mode}")
+    goldenWrite(root, for: "stream.byn", as: Io.readText("tests/cases/run/child-stream.byn") catch "")
+    let program = Path.combine(root, "stream")
+    let built = boundStart(boundList([exe, "build", "-o", program, "stream.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program, "104857600", mode]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    return run
+}
+
+// Spec 027 T131, T165, R11, R14: 100 MB from a long-lived child (`yes | head -c`) through `ChildReader.read(to:)` into
+// one 64 KiB stack buffer (tests/cases/run/child-stream.byn). Measured on Linux x86-64 (2026-12-08, ccc, stage-1 driver,
+// five runs): peak 1836-1840 KB, so 1.8 MB plus 5%, rounded up to the next 10 MB. Not measured on macOS.
+test "bound: a child streaming 100 MB through read(to:) stays under 10 MB" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let run = boundChildStream("read")
+    print($"a child streaming through read(to:) peaked at {run.peakKb} KB, bound 10 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "read(to:): 104857600 bytes, exit 0\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 10 * 1024)
+}
+
+// Spec 027 T131, T165, R11, R14: the same 100 MB through `ChildReader.readLine(max: 1048576)`, each line's string in
+// an arena reset after it. Measured on Linux x86-64 (2026-12-08, ccc, stage-1 driver, five runs): peak 1848-1852 KB, so
+// 1.8 MB plus 5%, rounded up to the next 10 MB. Without the arena (the lines in `main`'s `General`, which never frees,
+// Q31) the program peaked at 132,936 KB. Not measured on macOS.
+test "bound: a child streaming 100 MB through readLine stays under 10 MB" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let run = boundChildStream("lines")
+    print($"a child streaming through readLine peaked at {run.peakKb} KB, bound 10 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "readLine: 1691252 lines, 103166349 bytes without line ends, exit 0\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 10 * 1024)
 }

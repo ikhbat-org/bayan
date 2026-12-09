@@ -739,7 +739,11 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
         manifest = semantics.manifestRead(manifestPath) catch return "unreadable package.byn"
     }
     var exit = 0
-    var options = GoldenOptions { includeTests: input.endsWith(".test.byn"), std: goldenStd(dir, through: ref exit) }
+    var options = GoldenOptions {
+        includeTests: input.endsWith(".test.byn"),
+        std: goldenStd(dir, through: ref exit),
+        target: goldenTarget(input),
+    }
     if (manifest is { } m) {
         options.packageName = m.name
         if (m.capabilities is { } caps) {
@@ -2184,6 +2188,14 @@ string goldenMode(string input) uses alloc, fs {
     return mode is "debug" or "fast" ? mode : "safe"
 }
 
+/// Spec 027 R20: the build target `// target: <name>` on the first line of the diag case `input` names, as `goldenMode` reads
+/// `// mode:`; null (the host) without one.
+string? goldenTarget(string input) uses alloc, fs {
+    let first = goldenLines(goldenLf(Io.readText(input) catch ""))[0]
+    return null unless first.startsWith("// target: ")
+    return $"{first["// target: ".length..first.length].trimmed()}"
+}
+
 /// RunTests.cs:89 and :128: the work directory's name, the case's path below the cases root without its last extension, `/` read as `_`.
 string goldenFlat(in GoldenCase c) uses alloc {
     let sub = Path.fileName(c.input) == "main.byn" && c.name != "main"
@@ -2885,6 +2897,21 @@ test "diag, manifest and diag-json cases pass over tests/cases" {
     count = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "diag-json", to: ref count).length == 0)
     assert(count > 0 && count == goldenCountCases(Path.fullPath("tests/cases"), for: "diag-json"))
+}
+
+test "a diag case's first line `// target: <name>` sets its build target, and a case without one builds for the host" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-diag-target")
+    deleteWorkDir(root)
+    let body = "void pause() {\n    Fiber.yieldNow()\n}\n"
+    goldenWrite(root, for: "wasm.byn", as: $"// target: wasm32\n{body}")
+    goldenWrite(root, for: "host.byn", as: body)
+    assert(goldenTarget(Path.combine(root, "wasm.byn")) == "wasm32")
+    assert(goldenTarget(Path.combine(root, "host.byn")) is null)
+    let wasm = goldenDiag(Path.combine(root, "wasm.byn"))
+    let host = goldenDiag(Path.combine(root, "host.byn"))
+    deleteWorkDir(root)
+    assert(wasm.contains("BYN6012"))
+    assert(!host.contains("BYN6012"))
 }
 
 /// `chmod <mode> <path>`; false when it cannot run or fails.

@@ -1,0 +1,54 @@
+// Spec 027 R9, plan Decision 5: `send` and `receive` relocate the item between allocators, so an item the compiler
+// cannot relocate reports BYN3221 (an `Owned<T>`, a struct holding one, a state type); a function value (which no
+// struct, tuple or list may hold yet) holds a reference and reports BYN3217. A `Map` and a union with payloads are
+// relocated and report nothing.
+struct Holder {
+    Owned<string> inner
+}
+
+struct Order {
+    i64 id
+    states {
+        draft
+        paid(i64 payment)
+    }
+}
+
+union Packet {
+    text(string body)
+    lines(List<string> items)
+    empty
+}
+
+void owned() {
+    let ends = Channel<Owned<string>>.open(capacity: 1)
+}
+
+void holder() {
+    let ends = Channel<Holder>.open(capacity: 1)
+}
+
+void function() {
+    let ends = Channel<() -> i64>.open(capacity: 1)
+}
+
+void order() {
+    let ends = Channel<Order>.open(capacity: 1)
+}
+
+void map() {
+    let ends = Channel<Map<string, List<string>>>.open(capacity: 1)
+}
+
+void packet() {
+    let ends = Channel<Packet>.open(capacity: 1)
+}
+
+void main() {
+    owned()
+    holder()
+    function()
+    order()
+    map()
+    packet()
+}

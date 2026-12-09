@@ -1,0 +1,38 @@
+// Spec 027 R3, §9.4 rule 8: a `continue` or `break` before a `t = null` in the loop body can skip it, so the task
+// spawned in one iteration is still held in the next (or after the loop) and the store reports BYN3002.
+i32 work(i32 n) => n
+
+void continued() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+            if i == 0 {
+                continue
+            }
+            t = null
+        }
+    }
+}
+
+void broken() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            t = spawn work(i)
+            if i == 0 {
+                break
+            }
+            t = null
+        }
+        outer = move t
+    }
+}
+
+void main() {
+    continued()
+    broken()
+}

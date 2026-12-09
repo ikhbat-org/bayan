@@ -57,7 +57,13 @@ const validationErrorSource: string = "public union error ValidationError {\n   
 
 const ruleSource: string = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n}"
+const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
+
+const deadlineErrorSource: string = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
+
+const channelErrorSource: string = "public union error ChannelError {\n    /// The other end of the channel is gone.\n    closed,\n}"
+
+const childStreamSource: string = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
@@ -96,11 +102,13 @@ VariantId t9Variant(ref Ctx c, for string set, by string name) {
     panic("no such builtin error variant")
 }
 
-/// `Io.run`'s `timeout:` is a `Duration?` (spec 028 R17). `Nanoseconds` exists only once `declare` has declared the
+/// `Io.run`'s `timeout:` is a `Duration?` (spec 028 R17), `Fiber.sleep`'s `for:` a `Duration` (spec 027). `Nanoseconds` exists only once `declare` has declared the
 /// core units, after `t9Create` made `Io.run`.
 void t9RunTimeoutIsDuration(ref Ctx c) {
     let run = t9Function(ref c, for: "Io.run")
     c.locals[c.functions[run].parameters[5]].type = internOptional(ref c, by: t9Type(ref c, for: "Nanoseconds"))
+    let sleep = t9Function(ref c, for: "Fiber.sleep")
+    c.locals[c.functions[sleep].parameters[0]].type = t9Type(ref c, for: "Nanoseconds")
 }
 
 /// The builtin function stored under `key`, or -1.
@@ -371,14 +379,14 @@ ModId t9Create(ref Ctx c) {
         at: "Io.stdin.readAllBytes",
     )
     t9Fails(ref c, for: stdinBytes, by: ioError)
-    // `Io.stdin.read(to: buffer)`: one read into a buffer the caller owns; the count, 0 at end of input (spec 019 R20, OQ8).
+    // `Io.stdin.read(to: buffer)` (Q1326 (a)): one read into a buffer the caller owns; the filled part as an `Untrusted` view of it, `null` at end of input.
     let stdinRead = t9Make(
         ref c,
         by: m,
         for: "read",
         as: .ioStdinRead,
-        to: prim(.i64),
-        from: t9One("to", as: bufferSpan),
+        to: internOptional(ref c, by: t121Chunk(ref c)),
+        from: t9One("to", as: t121Buffer(ref c)),
         at: "Io.stdin.read",
     )
     t9Fails(ref c, for: stdinRead, by: ioError)
@@ -387,6 +395,8 @@ ModId t9Create(ref Ctx c) {
     let _ = t9ErrorSet(ref c, from: validationErrorSource, by: m)
     let _ = t9Rule(ref c, by: m)
     let parseError = t9ErrorSet(ref c, from: parseErrorSource, by: m)
+    let _ = t9ErrorSet(ref c, from: deadlineErrorSource, by: m)
+    let _ = t9ErrorSet(ref c, from: channelErrorSource, by: m)
     let invalid = t9Enum(ref c, from: utf8InvalidSource, by: m)
     let decode = t9Make(
         ref c,
@@ -695,7 +705,375 @@ ModId t9Create(ref Ctx c) {
     let iteration = t9Parse(ref c, for: iterationSource, by: m)
     let _ = t9Interface(ref c, from: iteration, at: 0)
     let _ = t9Interface(ref c, from: iteration, at: 1)
+    t9Concurrency(ref c, by: m, at: ioError)
     return m
+}
+
+/// Spec 027's statics: `std.process`'s `ChildStream`, `Io.start`, the `Io` values, `Io.stdin.readLine`, `Fiber.*` and
+/// `CancelSource()`. Made last so every earlier builtin keeps its id. The members of `Task<T>`, `Sender<T>`, … are made
+/// per receiver type (`t9Member`), `Channel<T>.open` per item type (`channelOpen`).
+void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
+    let _ = t9Enum(ref c, from: childStreamSource, by: m)
+    var startParameters = t9Two(
+        "program",
+        as: prim(.string),
+        for: "args",
+        to: internSpan(ref c, by: prim(.string), readOnly: true),
+    )
+    startParameters.append(BuiltinParameter { name: "directory", type: internOptional(ref c, by: prim(.string)) })
+    startParameters.append(
+        BuiltinParameter {
+            name: "env",
+            type: internOptional(
+                ref c,
+                by: internMap(ref c, by: prim(.string), to: internOptional(ref c, by: prim(.string))),
+            ),
+        },
+    )
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "start",
+        as: .ioStart,
+        to: builtinType(.child),
+        from: move startParameters,
+        at: ioError,
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Evented",
+        as: .ioEvented,
+        to: builtinType(.io),
+        from: t9One("workers", as: prim(.i64)),
+        at: "Io.Evented",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Blocking",
+        as: .ioBlocking,
+        to: builtinType(.io),
+        from: List<BuiltinParameter>(),
+        at: "Io.Blocking",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Simulated",
+        as: .ioSimulated,
+        to: builtinType(.io),
+        from: List<BuiltinParameter>(),
+        at: "Io.Simulated",
+    )
+    // Not a static member of `Io`: the binder calls it for `Io.stdin.readLine(max: n)`.
+    let readLine = t9Make(
+        ref c,
+        by: m,
+        for: "readLine",
+        as: .ioStdinReadLine,
+        to: internOptional(ref c, by: internUntrusted(ref c, by: prim(.string))),
+        from: t9One("max", as: prim(.i64)),
+        at: "Io.stdin.readLine",
+    )
+    t9Fails(ref c, for: readLine, by: ioError)
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "yieldNow",
+        as: .fiberYieldNow,
+        to: prim(.void),
+        from: List<BuiltinParameter>(),
+        at: "Fiber.yieldNow",
+    )
+    // `Duration` once `declare` has declared the core units (`t9RunTimeoutIsDuration`).
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "sleep",
+        as: .fiberSleep,
+        to: prim(.void),
+        from: t9One("for", as: errorType()),
+        at: "Fiber.sleep",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "checkCanceled",
+        as: .fiberCheckCanceled,
+        to: prim(.void),
+        from: List<BuiltinParameter>(),
+        at: "Fiber.checkCanceled",
+    )
+    // Spec 027 L15: pure; whether a cancel is pending for the running fiber, without unwinding.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "isCanceled",
+        as: .fiberIsCanceled,
+        to: prim(.bool),
+        from: List<BuiltinParameter>(),
+        at: "Fiber.isCanceled",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "CancelSource",
+        as: .cancelSourceNew,
+        to: builtinType(.cancelSource),
+        from: List<BuiltinParameter>(),
+        at: "CancelSource",
+    )
+}
+
+/// `(Sender<T> sender, Receiver<T> receiver) Channel<T>.open(capacity: i64 n)`, made once per `T`.
+FuncId channelOpen(ref Ctx c, for Type item) {
+    let key = $"Channel.open@{item}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let m = t9Module(ref c)
+    var ends = List<TupleField>()
+    ends.append(TupleField { name: "sender", type: internHandle(ref c, by: .sender, for: item) })
+    ends.append(TupleField { name: "receiver", type: internHandle(ref c, by: .receiver, for: item) })
+    let pair = internTuple(ref c, for: in ends)
+    return t9Make(
+        ref c,
+        by: m,
+        for: "open",
+        as: .channelOpen,
+        to: pair,
+        from: t9One("capacity", as: prim(.i64)),
+        at: key,
+    )
+}
+
+/// A spec 027 instance member: its kind, return type and parameters, and how it takes `this`.
+struct T9Member {
+    BuiltinFunction kind
+    Type   returns
+    /// The one parameter, if `parameterName` is not empty.
+    string parameterName = ""
+    Type   parameter     = -1
+    bool   refThis       = false
+    bool   moveThis      = false
+    bool   failing       = false
+    /// Fails `ChannelError`.
+    bool   channelFails  = false
+}
+
+/// Spec 027 T121, Needs decision 2 (c): a chunk read's buffer, `Untrusted<Span<u8>>`.
+Type t121Buffer(ref Ctx c) => internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: false))
+
+/// A chunk read's chunk, `Untrusted<ReadOnlySpan<u8>>`: a borrow of the buffer.
+Type t121Chunk(ref Ctx c) => internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: true))
+
+/// The spec 027 member `name` of `receiver` (`Task<T>.join`, `Sender<T>.send`, `Child.wait`, …), or null.
+T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
+    let i = typeIndex(receiver)
+    switch kindOf(receiver) {
+        case .handle:
+            let item = c.handleTypes[i].item
+            switch c.handleTypes[i].kind {
+                // T37: `join` fails with the child's own error set, which the spawn gives it.
+                case .task:
+                    return T9Member { kind: .taskJoin, returns: item, moveThis: true } if name == "join"
+                case .sender:
+                    switch name {
+                        case "send": return T9Member {
+                            kind: .senderSend,
+                            returns: prim(.void),
+                            parameterName: "value",
+                            parameter: item,
+                            refThis: true,
+                            channelFails: true,
+                        }
+                        case "share": return T9Member { kind: .senderShare, returns: receiver }
+                        case "close": return T9Member { kind: .senderClose, returns: prim(.void), moveThis: true }
+                    }
+                case .receiver:
+                    return T9Member {
+                        kind: .receiverReceive,
+                        returns: internOptional(ref c, by: item),
+                        refThis: true,
+                    } if name == "receive"
+                default: return null
+            }
+        case .builtin:
+            switch builtinKindOf(i) {
+                case .cancelSource:
+                    // Spec 027 R6b (L16): `share()` is the only way to a second handle; a plain copy is BYN2780.
+                    switch name {
+                        case "cancel": return T9Member { kind: .cancelSourceCancel, returns: prim(.void) }
+                        case "share": return T9Member { kind: .cancelSourceShare, returns: receiver }
+                    }
+                case .child:
+                    switch name {
+                        case "takeStdin": return T9Member {
+                            kind: .childTakeStdin,
+                            returns: internOptional(ref c, by: builtinType(.childStdin)),
+                            refThis: true,
+                        }
+                        case "takeStdout": return T9Member {
+                            kind: .childTakeStdout,
+                            returns: internOptional(ref c, by: builtinType(.childReader)),
+                            refThis: true,
+                        }
+                        case "takeStderr": return T9Member {
+                            kind: .childTakeStderr,
+                            returns: internOptional(ref c, by: builtinType(.childReader)),
+                            refThis: true,
+                        }
+                        case "wait": return T9Member {
+                            kind: .childWait,
+                            returns: prim(.i32),
+                            moveThis: true,
+                            failing: true,
+                        }
+                        // T121, Needs decision 2 (c): the combined chunk read into the caller's buffer, with the stream
+                        // it came from; null once both untaken streams ended.
+                        case "read":
+                            var pair = List<TupleField>()
+                            pair.append(TupleField { type: t9Type(ref c, for: "ChildStream") })
+                            pair.append(TupleField { type: t121Chunk(ref c) })
+                            return T9Member {
+                                kind: .childRead,
+                                returns: internOptional(ref c, by: internTuple(ref c, for: in pair)),
+                                parameterName: "to",
+                                parameter: t121Buffer(ref c),
+                                refThis: true,
+                                failing: true,
+                            }
+                    }
+                case .childReader:
+                    switch name {
+                        case "readLine": return T9Member {
+                            kind: .childReaderReadLine,
+                            returns: internOptional(ref c, by: internUntrusted(ref c, by: prim(.string))),
+                            parameterName: "max",
+                            parameter: prim(.i64),
+                            refThis: true,
+                            failing: true,
+                        }
+                        // T121, Needs decision 2 (c): one chunk into the caller's buffer, a borrow of it; null at the end.
+                        case "read": return T9Member {
+                            kind: .childReaderRead,
+                            returns: internOptional(ref c, by: t121Chunk(ref c)),
+                            parameterName: "to",
+                            parameter: t121Buffer(ref c),
+                            refThis: true,
+                            failing: true,
+                        }
+                    }
+                case .childStdin:
+                    switch name {
+                        case "write": return T9Member {
+                            kind: .childStdinWrite,
+                            returns: prim(.void),
+                            parameterName: "bytes",
+                            parameter: internSpan(ref c, by: prim(.u8), readOnly: true),
+                            refThis: true,
+                            failing: true,
+                        }
+                        case "close": return T9Member { kind: .childStdinClose, returns: prim(.void), moveThis: true }
+                    }
+                default: return null
+            }
+        default: return null
+    }
+    return null
+}
+
+/// The `spawn`ed call behind the task `e` (`spawn f(…)`, a local initialized with one, or a `move` of either), or -1.
+FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+    var at = e
+    for _ in 0..64 {
+        switch boundKind(at) {
+            case .conversion:
+                let n = c.bConversions[boundIndex(at)]
+                return -1 if n.kind != .identity || boundKind(n.operand) != .call
+                return c.bCalls[boundIndex(n.operand)].function
+            case .moveExpr: at = c.bMoves[boundIndex(at)].operand
+            case .local:
+                let id = c.bLocals[boundIndex(at)].local
+                // A `var` may be reassigned anywhere in the function, also after this use is bound (a `var` that never
+                // is gets a warning), so its initializer does not say which spawn it holds.
+                return -1 if c.locals[id].kind != .letKeyword
+                var found: BExpr = -1
+                var i = c.bLocalDecls.length - 1
+                while i >= 0 && found == -1 {
+                    found = c.bLocalDecls[i].initializer if c.bLocalDecls[i].local == id
+                    i -= 1
+                }
+                return -1 if found == -1
+                at = found
+            default: return -1
+        }
+    }
+    return -1
+}
+
+/// `task.join()` (spec 027 R3): `join` of the receiver's type, failing with the error sets of the function the task
+/// was spawned from, made once per type and function. -1 when `receiver` is not a `Task<T>`.
+FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
+    let t = exprType(in c, for: receiver)
+    let base = t9Member(ref c, for: t, by: "join")
+    return base if base < 0
+    let fn = t9SpawnedFunction(in c, for: receiver)
+    return base if fn < 0 || !c.functions[fn].hasFails
+    let key = $"join@{t}@{fn}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let f = t9Make(
+        ref c,
+        by: t9Module(ref c),
+        for: "join",
+        as: .taskJoin,
+        to: c.functions[base].returnType,
+        from: List<BuiltinParameter>(),
+        at: key,
+    )
+    c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    if c.functions[fn].infersErrors {
+        // Spawned from a function whose `fails` is inferred: the join fails with whatever it infers.
+        c.functions[f].hasFails = true
+        c.functions[f].infersErrors = true
+        c.inferredJoins[f] = fn
+        return f
+    }
+    for set in errorSetsOf(ref c, for: fn) {
+        t9Fails(ref c, for: f, by: set)
+    }
+    return f
+}
+
+/// The builtin function of the spec 027 member `name` of `receiver`, made once per receiver type, or -1.
+FuncId t9Member(ref Ctx c, for Type receiver, by string name) {
+    let key = $"{name}@{receiver}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let shape = t9MemberShape(ref c, for: receiver, by: name)
+    return -1 if shape is null
+    let s = shape
+    let m = t9Module(ref c)
+    var parameters = List<BuiltinParameter>()
+    if s.parameterName != "" {
+        parameters.append(BuiltinParameter { name: s.parameterName, type: s.parameter })
+    }
+    let f = t9Make(ref c, by: m, for: name, as: s.kind, to: s.returns, from: move parameters, at: key)
+    if s.refThis {
+        c.functions[f].isMutating = true
+        c.functions[f].refThis = TextSpan { start: 0, length: 0 }
+    }
+    if s.moveThis {
+        c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    }
+    if s.failing {
+        t9Fails(ref c, for: f, by: typeIndex(t9Type(ref c, for: "IoError")))
+    }
+    if s.channelFails {
+        t9Fails(ref c, for: f, by: typeIndex(t9Type(ref c, for: "ChannelError")))
+    }
+    return f
 }
 
 /// The `core` units file of the builtin module `m`, parsed from `coreUnitsSource`; `declare` declares it.
@@ -980,6 +1358,14 @@ FuncId findTime(ref Ctx c, for string name) {
     return -1
 }
 
+/// A static member of `Fiber`, or -1.
+FuncId findFiber(ref Ctx c, for string name) {
+    switch name {
+        case "yieldNow" or "sleep" or "checkCanceled" or "isCanceled": return t9Function(ref c, for: $"Fiber.{name}")
+    }
+    return -1
+}
+
 /// A static member of `Uptime`, or -1.
 FuncId findUptime(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Uptime.now") if name == "now"
@@ -1063,7 +1449,11 @@ FuncId findIo(ref Ctx c, for string name) {
             or "randomU64"
             or "stdout"
             or "stderr"
-            or "stdin":
+            or "stdin"
+            or "start"
+            or "Evented"
+            or "Blocking"
+            or "Simulated":
             return t9Function(ref c, for: $"Io.{name}")
     }
     return -1
@@ -1077,7 +1467,8 @@ FuncId? find(ref Ctx c, for string name) {
             or "todo"
             or "Owned"
             or "Untrusted"
-            or "trust": return t9Function(ref c, for: name)
+            or "trust"
+            or "CancelSource": return t9Function(ref c, for: name)
     }
     return null
 }
@@ -1144,6 +1535,16 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                     return t9Property(.panicMessage, as: prim(.string)) if name == "message"
                 case .time:
                     return t9Property(.timeNanos, as: prim(.i64)) if name == "nanos"
+                case .cancelSource:
+                    return t9Property(.cancelSourceIsCanceled, as: prim(.bool)) if name == "isCanceled"
+                case .childChunk:
+                    switch name {
+                        case "from": return t9Property(.childChunkFrom, as: t9Type(ref c, for: "ChildStream"))
+                        case "bytes": return t9Property(
+                            .childChunkBytes,
+                            as: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
+                        )
+                    }
                 // The binder gives `radix` the builtin `Radix` and `align` the builtin `Align`; `digits` is -1 when the hole gives none.
                 case .formatSpec:
                     switch name {
@@ -1548,10 +1949,12 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
     return null
 }
 
-// `Io.stdin.readAllBytes` and `Io.stdin.read` are bound as failing builtin functions, so `method` has no entry for them.
+// `Io.stdin.readAllBytes`, `Io.stdin.read`, `Io.stdin.readLine` and the spec 027 members (`t9Member`) are bound as builtin
+// functions, so `method` has no entry for them.
 bool hasMethod(ref Ctx c, for Type type, by string name) =>
     method(ref c, for: type, by: name) is not null
-        || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read"))
+        || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
+        || t9Member(ref c, for: type, by: name) >= 0
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [
@@ -1581,7 +1984,7 @@ bool t9IsUnique(ref Ctx c, for Type t) {
     let i = typeIndex(t)
     switch kindOf(t) {
         case .list or .map or .owned: return true
-        case .builtin: return builtinKindOf(i) == .strBuf
+        case .builtin or .handle: return isUniqueHandle(ref c, for: t)
         case .untrusted: return t9IsUnique(ref c, for: c.untrustedTypes[i])
         case .optional: return t9IsUnique(ref c, for: c.optionalTypes[i])
         case .result: return t9IsUnique(ref c, for: c.resultTypes[i].value)

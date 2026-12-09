@@ -1091,6 +1091,32 @@ test "emitter t29: array for-loop spills an index mutated by the loop body" {
     assert emitted.contains("        l8_w = (*bynh_at_list_arr2_i64(l2_arrs, (int64_t)l1_j, false, byn_file_0, 10)).v[t9];\n")
 }
 
+test "lower t29: Io.stdin.read(to:) puts the test blocks on Io.Simulated but leaves main on the thread stack" {
+    let source = """
+        i32 main() {
+            let buffer = Untrusted(stackalloc u8[4])
+            let chunk = Io.stdin.read(to: buffer) catch {
+                return 1
+            }
+            return chunk is null ? 0 : 2
+        }
+
+        test "reads" {
+            let buffer = Untrusted(stackalloc u8[4])
+            let chunk = Io.stdin.read(to: buffer) catch {
+                return
+            }
+            assert chunk is null
+        }
+
+        """
+    let c = t29Emit(source, tests: true)
+    assert !c.startsWith("errors:")
+    assert c.contains("bynh_test_fiber")
+    assert !c.contains("bynh_main_fiber")
+    assert !c.contains("byn_sched_run_io(BYN_IO_EVENTED)")
+}
+
 test "emitter t29: a generator passed by value is copied before a later argument steps it, whatever its locals hold" {
     let emitted = t29Emit(
         """

@@ -46,6 +46,7 @@ string t10LoweredName(ltree.LKind k) uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ]
     return $"{names[k.ordinal]}"
 }
@@ -220,6 +221,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 return $"byn_mutant_is({t.mutantIss[i].id})"
             case .count:
                 return $"byn_cov[{t.counts[i].id}]++"
+            case .fiber:
+                return t56FiberExpression(ref cc, for: ref f, from: ref c, through: t, at: i)
             default:
                 // coverage-exempt: Q1286 `default: panic`
                 panic($"cannot emit {t10LoweredName(ltree.lKindOf(e))}")
@@ -431,6 +434,33 @@ public string call(
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .arenaNew:
             return "byn_arena_new()"
+        // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
+        case .fiberYieldNow:
+            cc.runsFibers = true
+            return "byn_sched_yield()"
+        case .fiberSleep:
+            cc.runsFibers = true
+            return $"byn_sched_sleep({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fiberCheckCanceled:
+            return "byn_fiber_check_canceled()"
+        case .fiberIsCanceled:
+            return "(byn_fiber_check_canceled() != 0)"
+        // Spec 027 T81, T86: `CancelSource` and channels (cprint/channel.byn).
+        case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
+            or .senderClose or .receiverReceive:
+            return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
+        case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
+            or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
+            return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
+        // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
+        case .taskJoin:
+            let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
+            let returnType = c.functions[fn].returnType
+            let failing = c.functions[fn].hasFails
+            let name = t56JoinHelper(ref cc, from: ref c, for: returnType, by: failing)
+            return $"{name}({task}, {outArg})" if failing && !semantics.isVoid(returnType) && !semantics.isNever(returnType)
+            return $"{name}({task})"
         case .strBufNew:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let name = helper(
@@ -492,15 +522,39 @@ public string call(
                 as: $"{{\n    uint8_t* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_read_stdin_bytes(&p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
             )
             return $"{name}({outArg})"
+        // Q1326 (a): one chunk into the caller's buffer, as `ChildReader.read`: the chunk is the buffer's first `got` bytes, null at
+        // the end. A cancel returns 0 and `null` (the cancel point after the call unwinds); a buffer of no bytes traps at the call.
         case .ioStdinRead:
+            cc.readsStdinChunk = true
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read",
-                from: $"static uint32_t bynh_io_stdin_read({span} buffer, int64_t* out)",
-                as: "{\n    return byn_io_read_stdin_some(buffer.ptr, buffer.len, out);\n}\n",
+                from: $"static uint32_t bynh_io_stdin_read({span} buffer, {opt}* out, const char* file, int line)",
+                as: "{\n    if (buffer.len < 1) byn_panic(\"a read buffer must hold at least 1 byte\", file, line);\n    int64_t got = 0;\n    uint32_t err = byn_io_stdin_read(buffer.ptr, buffer.len, &got);\n    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n    if (err == 0 && out) {\n        out->has = got > 0;\n        out->value.ptr = buffer.ptr;\n        out->value.len = got;\n    }\n    return err;\n}\n",
             )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        // Spec 027 T106: `Io.stdin.readLine(max:)`. The line is `Untrusted<string>?`; `.lineTooLong` takes `max` as its
+        // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
+        // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
+        case .ioStdinReadLine:
+            cc.runsFibers = true
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            var tooLong: i64 = 0
+            for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
+                if c.errorVariants[v].name == "lineTooLong" {
+                    tooLong = c.errorVariants[v].code
+                }
+            }
+            let name = helper(
+                ref cc,
+                for: "bynh_io_stdin_read_line",
+                from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+            )
+            let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .ioReadText:
             return $"byn_io_read_text({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
         case .ioWriteFile:
@@ -764,6 +818,21 @@ public string call(
             return "INT32_C(2)"
         case .ioStdin:
             return "INT32_C(0)"
+        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
+        // that no constant check caught (BYN6013) traps (R12, T102).
+        case .ioEvented:
+            let name = helper(
+                ref cc,
+                for: "bynh_io_evented",
+                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
+                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
+            )
+            let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .ioBlocking:
+            return "INT32_C(BYN_IO_BLOCKING)"
+        case .ioSimulated:
+            return "INT32_C(BYN_IO_SIMULATED)"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]

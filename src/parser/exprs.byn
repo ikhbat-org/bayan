@@ -311,6 +311,46 @@ Expr parseUnary(ref Parser p) {
 bool atSpawn(ref Parser p) =>
     atContextual(ref p, as: "spawn") && isName(p.peek(1)) && !breaksLine(ref p, at: p.pos + 1)
 
+/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1089. A block holding one call
+/// statement gets a fix-it to `spawn` that call. The block is parsed and dropped; the operand is an error expression.
+Expr parseSpawnBlock(ref Parser p) {
+    let start = p.current().start
+    let _ = p.advance()
+    let blockStart = p.current().start
+    let block = parseBlock(ref p)
+    let blockSpan = p.spanFrom(blockStart)
+    var call: TextSpan? = null
+    switch block {
+        case .blockStmt(let b):
+            if b.value.statements.length == 1 {
+                switch b.value.statements[0] {
+                    case .exprStmt(let es):
+                        switch es.value.expr {
+                            case .callExpr(let ce): call = ce.value.span
+                            default: {}
+                        }
+                    default: {}
+                }
+            }
+        default: {}
+    }
+    let help = "write the call after `spawn`, or move the block into a function and spawn a call of it"
+    if (call is { } c) {
+        let _ = p.reportFix(
+            .spawnBlockOperand,
+            at: blockSpan,
+            through: blockSpan,
+            by: p.lexed.source.getText(c),
+            label: "a block",
+            help: help,
+        )
+    } else {
+        let _ = p.report(.spawnBlockOperand, at: blockSpan, label: "a block", help: help)
+    }
+    let operand = Expr.errorExpr(Owned(ErrorExpr { span: blockSpan }))
+    return Expr.spawnExpr(Owned(SpawnExpr { span: p.spanFrom(start), operand: move operand }))
+}
+
 Expr parsePrefixed(ref Parser p) {
     let start = p.current().start
     let kind = p.kind()
@@ -337,6 +377,9 @@ Expr parsePrefixed(ref Parser p) {
         let span = p.spanFrom(start)
         let operand = parsePrefixed(ref p)
         return Expr.moveExpr(Owned(MoveExpr { span: span, operand: move operand }))
+    }
+    if braceLiteralAllowed(ref p) && atContextual(ref p, as: "spawn") && p.peek(1) == .openBrace && !breaksLine(ref p, at: p.pos + 1) {
+        return parseSpawnBlock(ref p)
     }
     if atSpawn(ref p) {
         let _ = p.advance()

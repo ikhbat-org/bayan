@@ -457,10 +457,11 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 let callee = c.bCalls[t.failingCalls[i].call & 0xFFFFFFFF].function
                 let builtin = c.functions[callee].builtin
                 let error = f.names[t.failingCalls[i].error]
-                if builtin == .none {
+                if builtin == .none || builtin == .taskJoin {
                     let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
                     line(ref sb, by: in f, for: $"{error} = {failing};")
-                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse {
+                } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse
+                    && builtin != .ioStdinReadLine && builtin != .childReaderReadLine && builtin != .childWait {
                     // A built-in failing call returns the runtime's bare code.
                     let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
                     line(ref sb, by: in f, for: $"{error} = ({errorCType(ref cc, from: ref c)}){{ .code = {failing} }};")
@@ -524,6 +525,21 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                             }
                         }
                     }
+                    // Spec 027 T106, T112: `.lineTooLong(limit)` is filled for the `readLine(max:)`s only, so `Io.run`'s C
+                    // is unchanged.
+                    if builtin is .ioStdinReadLine or .childReaderReadLine {
+                        for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
+                            if c.errorVariants[v].name == "lineTooLong" {
+                                let code = c.errorVariants[v].code
+                                let field = c.errorVariants[v].fields[0]
+                                line(
+                                    ref sb,
+                                    by: in f,
+                                    for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = detail;",
+                                )
+                            }
+                        }
+                    }
                     f.indent -= 1
                     line(ref sb, by: in f, for: "}")
                 }
@@ -567,6 +583,8 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     let claim = ownClaim(ref cc, from: ref c, for: c.locals[l].type)
                     line(ref sb, by: in f, for: $"{claim}(&{f.names[l]}, {loc(in c, by: in f, at: t.claims[i].span)});")
                 }
+            case .fiber:
+                t56FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
             // coverage-exempt: Q800
             default: panic($"cannot emit {t9StmtNames()[t9BoundStmtCount + i64(lk.ordinal)]}")
         }
@@ -940,6 +958,7 @@ List<string> t9StmtNames() uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ] {
         r.append(n)
     }

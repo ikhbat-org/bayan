@@ -1,0 +1,21 @@
+// Spec 027 R2 (T61): a `return` from a scope with two running children cancels both, and they have ended (their
+// `defer`s ran) before the function returns.
+void child(string name) {
+    defer { print($"{name} ended") }
+    Fiber.sleep(for: 2000ms)
+    print($"{name} not reached")
+}
+
+i32 first() {
+    scope {
+        spawn child("a")
+        spawn child("b")
+        Fiber.yieldNow()
+        return 7
+    }
+}
+
+void main() {
+    let n = first()
+    print($"returned {n}")
+}

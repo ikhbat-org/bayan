@@ -1,0 +1,48 @@
+// Spec 027 R7, owner Q4 (2026-12-07): each shield frame keeps its own budget. The sibling fails 20 ms into
+// `shield(timeout: 100ms)`, which holds the cancel; the body ends at 50 ms and its `defer` starts with that cancel
+// held. The `defer` arms its own 5 s grace, so its 150 ms of sleeps outlive the shield's 100 ms limit and it runs to
+// its end; the unwind then goes on, the code after the shield is not reached, and the scope fails with the sibling's
+// error, no earlier than 200 ms and before 1 s.
+import std.time
+
+union error StepError {
+    late
+}
+
+void child() fails DeadlineError {
+    shield(timeout: 100ms) {
+        defer {
+            print("defer start")
+            Fiber.sleep(for: 100ms)
+            print("defer middle")
+            Fiber.sleep(for: 50ms)
+            print("defer end")
+        }
+        Fiber.sleep(for: 50ms)
+        print("shield body end")
+    }
+    print("after shield: not reached")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 20ms)
+    print("sibling fails")
+    fail StepError.late
+}
+
+void run() fails StepError, DeadlineError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch switch {
+        .late => print("scope failed: late"),
+        .exceeded => print("scope failed: exceeded"),
+    }
+    let elapsed = Uptime.now() - start
+    print($"at least 200 ms {elapsed >= 200ms}, under 1 s {elapsed < 1000ms}")
+}

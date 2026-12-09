@@ -1,0 +1,52 @@
+// Spec 027 T68: a mutable `Span<T>` reached through a `ReadOnlySpan` (or a `Map`) makes the child run in the parent's
+// memory, so the strings it stores survive the child.
+void fill(ReadOnlySpan<Span<string>> dsts) {
+    let o = dsts[0]
+    for i in 0..o.length {
+        o[i] = $"value {i} with a long enough payload to live in the arena"
+    }
+}
+
+void fillMap(Map<i64, Span<string>> dsts) {
+    if (dsts[0] is { } o) {
+        for i in 0..o.length {
+            o[i] = $"mapval {i} with a long enough payload to live in the arena"
+        }
+    }
+}
+
+i64 churn(i64 n) {
+    var total: i64 = 0
+    for i in 0..n {
+        let s = $"churn {i} {i * 7} {i * 13} padding padding padding padding"
+        total += s.length
+    }
+    return total
+}
+
+void main() {
+    var xs = List<string>()
+    var ys = List<string>()
+    for i in 0..4 {
+        xs.append("x")
+        ys.append("y")
+    }
+    var holder = List<Span<string>>()
+    holder.append(xs.mutableSpan())
+    var m = Map<i64, Span<string>>()
+    m[0] = ys.mutableSpan()
+    scope {
+        spawn fill(holder.span)
+    }
+    scope {
+        let c = spawn churn(3000)
+        let d = spawn churn(3000)
+        print($"{c.join() + d.join() > 0}")
+    }
+    for s in xs {
+        print(s)
+    }
+    for s in ys {
+        print(s)
+    }
+}

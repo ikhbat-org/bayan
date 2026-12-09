@@ -1,0 +1,39 @@
+// Spec 027 R3, §9.4 rule 8: an owning `switch move t` hands the task to its arm's binding, which still borrows the
+// `scope`, so moving the binding out reports BYN3003 when returned and BYN3002 when stored outside.
+i32 work(i32 n) => n
+
+Task<i32>? letArm() {
+    scope {
+        let t: Task<i32>? = spawn work(1)
+        switch move t {
+            case let x: return move x
+        }
+    }
+}
+
+Task<i32>? someArm() {
+    scope {
+        let t: Task<i32>? = spawn work(2)
+        switch move t {
+            case { } x: return x
+            case null: return null
+        }
+    }
+}
+
+void stored() {
+    var ts = List<Task<i32>>()
+    scope {
+        let t = spawn work(3)
+        switch move t {
+            case let x:
+                ts.append(move x)
+        }
+    }
+}
+
+void main() {
+    let _ = letArm()
+    let _ = someArm()
+    stored()
+}

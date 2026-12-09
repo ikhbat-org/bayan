@@ -13,9 +13,13 @@ variant IoError.crossDevice 8
 variant IoError.isDirectory 9 
 variant IoError.signaled 10 signal:i32,stdout:string,stderr:string
 variant IoError.timeout 11 after:Nanoseconds,stdout:string,stderr:string
-variant Utf8Error.invalidSequence 12 at:i64
-variant ParseError.badDigit 13 at:i64
-variant ParseError.overflow 14 
+variant IoError.closed 12 
+variant IoError.lineTooLong 13 limit:i64
+variant Utf8Error.invalidSequence 14 at:i64
+variant ParseError.badDigit 15 at:i64
+variant ParseError.overflow 16 
+variant DeadlineError.exceeded 17 
+variant ChannelError.closed 18 
 rule length 0 bounds:Range<i64>
 rule range 1 bounds:Range<i64>
 rule custom 2 

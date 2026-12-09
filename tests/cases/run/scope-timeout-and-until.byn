@@ -1,0 +1,24 @@
+// Spec 027 R5 (T74): with both `timeout:` and `until:` the earlier deadline wins, whichever option gives it.
+import std.time
+
+void run(Duration d, until Uptime t) fails DeadlineError {
+    scope(timeout: d, until: t) {
+        Fiber.sleep(for: 1000ms)
+        print("run: not reached")
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run(50ms, until: start + 1000ms) catch switch {
+        .exceeded => print("main: timeout first exceeded"),
+    }
+    let first = Uptime.now() - start
+    print($"main: timeout first, at least 50 ms {first >= 50ms}, under 500 ms {first < 500ms}")
+    let middle = Uptime.now()
+    run(1000ms, until: middle + 50ms) catch switch {
+        .exceeded => print("main: until first exceeded"),
+    }
+    let second = Uptime.now() - middle
+    print($"main: until first, at least 50 ms {second >= 50ms}, under 500 ms {second < 500ms}")
+}

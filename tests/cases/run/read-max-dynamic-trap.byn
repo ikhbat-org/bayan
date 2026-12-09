@@ -1,0 +1,13 @@
+// Spec 027 T108, R11: a `max:` known only at run time that is below 1 traps before anything is read.
+i64 limit(i64 n) {
+    return n - 1
+}
+
+void main() {
+    print("before the read")
+    let line = Io.stdin.readLine(max: limit(1)) catch {
+        print("failed")
+        return
+    }
+    print(line is null ? "null" : "a line")
+}

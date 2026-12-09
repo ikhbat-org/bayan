@@ -85,8 +85,10 @@ List<string> t23Capabilities() => ["net", "fs", "process", "env"]
 void t42AnalyzeEffects(ref Ctx c) {
     // In `General`: the arena run only sets its elements, so a run that is undone leaves it valid and the rerun refills it.
     c.allocates = List<bool>()
+    c.usesSuspend = List<bool>()
     for _ in 0..c.functions.length {
         c.allocates.append(false)
+        c.usesSuspend.append(false)
     }
     if c.sink >= 0 {
         analyzeEffects(ref c)
@@ -129,12 +131,34 @@ void analyzeEffects(ref Ctx c) {
         e.index[functions[k]] = k
         e.used.append(List<T23Use>())
     }
+    // Each type's answer once: the walk copies field lists, and every pass would copy them again for every local.
+    var holds = Map<Type, bool>()
     var changed = true
     while changed {
         changed = false
         for k in 0..functions.length {
             let fn = functions[k]
             continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1
+            // A `move` parameter that holds a `Child` is dropped here unless it is moved on (spec 027 R8b).
+            // A `ref` one may be dropped by an assignment, `clear` or a discarded `pop`; each is charged (conservative).
+            for p in copyIds(in c.functions[fn].parameters) {
+                continue if c.locals[p].modifier != .moveKeyword && c.locals[p].modifier != .refKeyword
+                continue if !t42Holds(ref c, for: c.locals[p].type, by: ref holds)
+                continue if t23UseIndex(e.used[k], by: "suspend") >= 0
+                e.used[k].append(T23Use { effect: "suspend", span: c.locals[p].span, direct: false })
+                changed = true
+            }
+            // `move this` and `ref this` likewise.
+            var thisSpan: TextSpan? = c.functions[fn].moveThis
+            if c.functions[fn].refThis is not null {
+                thisSpan = c.functions[fn].refThis
+            }
+            if (thisSpan is { } r) && c.functions[fn].owner >= 0 && t23UseIndex(e.used[k], by: "suspend") < 0 {
+                if t42Holds(ref c, for: structTypeOf(c.functions[fn].owner), by: ref holds) {
+                    e.used[k].append(T23Use { effect: "suspend", span: r, direct: false })
+                    changed = true
+                }
+            }
             var sinks = List<BNode>()
             let nodes = descendants(in c, for: c.functions[fn].body)
             for node in nodes {
@@ -156,6 +180,7 @@ void analyzeEffects(ref Ctx c) {
                 }
                 var sources = List<string>()
                 var direct = false
+                var useSpan = nodeSpan(in c, for: node)
                 if kind == .interpolated {
                     if !listContains(in sinks, by: node) {
                         sources.append("alloc")
@@ -197,19 +222,30 @@ void analyzeEffects(ref Ctx c) {
                         sources.append("alloc")
                         direct = true
                     }
+                } else if kind == .block && t42IsScopeBody(ref c, for: fn, by: node) {
+                    // A `scope` waits for its children (spec 027 R8b); at its body's opening brace.
+                    sources.append("suspend")
+                    direct = true
+                    useSpan = TextSpan { start: useSpan.start, length: 1 }
                 } else if kind == .forStmt {
                     sources = t23ForEffects(ref c, by: in e, for: i)
+                } else if kind == .localDecl {
+                    // Dropping a running `Child` parks the fiber for the bounded wait (spec 027 Decision 4, R8b).
+                    // Not direct, so a call that suspends (`Io.start`) names the use instead.
+                    if t42Holds(ref c, for: c.locals[c.bLocalDecls[i].local].type, by: ref holds) {
+                        sources.append("suspend")
+                    }
                 }
                 for effect in sources {
                     // A direct use replaces an indirect one, so a capability check sees it; otherwise the first use stays.
                     let at = t23UseIndex(e.used[k], by: effect)
                     if at >= 0 {
                         continue if !direct || e.used[k][at].direct
-                        e.used[k][at] = T23Use { effect: effect, span: nodeSpan(in c, for: node), direct: true }
+                        e.used[k][at] = T23Use { effect: effect, span: useSpan, direct: true }
                         changed = true
                         continue
                     }
-                    e.used[k].append(T23Use { effect: effect, span: nodeSpan(in c, for: node), direct: direct })
+                    e.used[k].append(T23Use { effect: effect, span: useSpan, direct: direct })
                     changed = true
                 }
             }
@@ -226,6 +262,16 @@ void analyzeEffects(ref Ctx c) {
             }
             c.allocates[fn] = source == -1 || listContainsString(t23Visible(ref c, by: e, for: source), by: "alloc")
         }
+    }
+    // Likewise `usesSuspend`, for every function: an interface method is in no module's `allFunctions`, and a call
+    // through `dyn ref` reads its `uses`. An instance with no template to read is taken not to suspend.
+    for fn in 0..c.usesSuspend.length {
+        continue if c.functions[fn].kind == .builtin || c.functions[fn].kind == .invoke
+        var source = fn
+        if functionIsInstance(ref c, by: fn) && !(templateOf(ref c, for: fn) is { }) {
+            source = t23LambdaTemplate(ref c, for: fn)
+        }
+        c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
     }
 
     for k in 0..functions.length {
@@ -394,6 +440,89 @@ void analyzeEffects(ref Ctx c) {
             }
         }
     }
+
+    // Spec 027 R12 and R20.
+    let wasm = (c.target ?? Target.arch) == "wasm32"
+    for k in 0..functions.length {
+        let fn = functions[k]
+        continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
+        t102EventedWorkers(ref c, for: fn)
+        t161DeferFailingBinding(ref c, for: fn)
+        if wasm {
+            t128SuspendOnWasm(ref c, by: e, for: k)
+        }
+    }
+}
+
+/// Spec 027 R12: phase 1 runs one worker, so a constant `workers:` of `Io.Evented` other than 1 is BYN6013; another value traps.
+void t102EventedWorkers(ref Ctx c, for FuncId fn) {
+    for node in descendants(in c, for: c.functions[fn].body) {
+        continue if boundKind(node) != .call
+        let i = boundIndex(node)
+        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented || c.bCalls[i].arguments.length != 1
+        let workers = c.bCalls[i].arguments[0]
+        if (exprConstant(in c, for: workers) is { } k) {
+            continue if k.kind != .integer || bigEq(k.integer, as: Big { lo: 1, hi: 0 })
+            report(
+                ref c,
+                for: .workersNotOne,
+                from: c.functions[fn].file,
+                at: nodeSpan(in c, for: workers),
+                by: ("", "", "", "", ""),
+                label: "not 1",
+                help: "write `workers: 1`; more workers come in a later phase",
+            )
+        }
+    }
+}
+
+/// Spec 027 R6, T161 (owner, 2026-12-04, L19): in a function that suspends, declared or inferred, `defer failing (e)`
+/// runs on failure only, never on cancellation; a warning at `e` says so and points to the bare `defer failing`.
+void t161DeferFailingBinding(ref Ctx c, for FuncId fn) {
+    return if fn >= c.usesSuspend.length || !c.usesSuspend[fn]
+    for node in descendants(in c, for: c.functions[fn].body) {
+        continue if boundKind(node) != .errdeferStmt
+        let i = boundIndex(node)
+        let err = c.bErrdefers[i].error
+        continue if err == -1 || c.cancelErrdefers.contains(i)
+        report(
+            ref c,
+            for: .deferFailingSkipsCancel,
+            from: c.functions[fn].file,
+            at: c.locals[err].span,
+            by: (c.locals[err].name, c.functions[fn].name, "", "", ""),
+            label: "not on cancellation",
+            help: "write a bare `defer failing` to run it on failure and on cancellation",
+        )
+    }
+}
+
+/// Spec 027 R8b: whether `node`, a block of `fn`'s body, is the body of a `scope` statement (binder2 records each in `scopeBodies`).
+bool t42IsScopeBody(ref Ctx c, for FuncId fn, by BNode node) {
+    let at = nodeSpan(in c, for: node)
+    return c.scopeBodies.contains(declKey(c.functions[fn].file, at: at.start))
+}
+
+/// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012, at its first suspending use or,
+/// when only its `uses` clause names `suspend`, at its name.
+void t128SuspendOnWasm(ref Ctx c, by T23Effects e, for i64 k) {
+    let fn = e.functions[k]
+    var at = c.functions[fn].nameSpan
+    let use = t23UseIndex(e.used[k], by: "suspend")
+    if use >= 0 {
+        at = e.used[k][use].span
+    } else if !e.declared.contains(fn) || !listContainsString(in e.declared[fn], by: "suspend") {
+        return
+    }
+    report(
+        ref c,
+        for: .suspendOnWasm,
+        from: c.functions[fn].file,
+        at: at,
+        by: (c.functions[fn].name, "", "", "", ""),
+        label: "suspends",
+        help: "build for a native target, or remove the suspending call",
+    )
 }
 
 /// C# `Visible`: an instance's template's effects, the declared set, the inferred set, or the `uses` clause.
@@ -535,6 +664,29 @@ List<string> t23PassedEffects(ref Ctx c, by in T23Effects e, for i64 call) {
         result.append(x)
     }
     return result
+}
+
+/// Spec 027 L15: whether call `call` may suspend, so a cancel point follows it: its callee uses `suspend` (a builtin's
+/// effects, a function's declared or inferred ones, the function type of an indirect call), or it passes a function or
+/// function value that does (R16). Read after `analyzeEffects`.
+public bool callSuspends(ref Ctx c, for i64 call) uses alloc {
+    let callee = c.bCalls[call].function
+    let receiver = c.bCalls[call].receiver
+    if c.functions[callee].kind == .builtin {
+        return listContainsString(t23Builtin(c.functions[callee].builtin), by: "suspend")
+    }
+    if c.functions[callee].kind == .invoke {
+        if receiver != -1 && kindOf(exprType(in c, for: receiver)) == .function
+                && listContainsString(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects, by: "suspend") {
+            return true
+        }
+    } else if callee < c.usesSuspend.length && c.usesSuspend[callee] {
+        return true
+    }
+    for p in t23Passed(ref c, for: call) {
+        return true if p.function < c.usesSuspend.length && c.usesSuspend[p.function]
+    }
+    return listContainsString(t23PassedValues(ref c, for: call), by: "suspend")
 }
 
 /// A loop over a user iterable calls its `moveNext`/`count` and `current`/`get` witnesses.
@@ -763,6 +915,68 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
     return T23Fix { has: true, span: TextSpan { start: end, length: 0 }, text: $" uses {list}" }
 }
 
+/// `t42HoldsChild` of `t`, kept in `holds`.
+bool t42Holds(ref Ctx c, for Type t, by ref Map<Type, bool> holds) {
+    return holds[t] if holds.contains(t)
+    var seen = List<Type>()
+    let held = t42HoldsChild(ref c, for: t, through: ref seen)
+    holds[t] = held
+    return held
+}
+
+/// Whether a value of `t` holds a `Child` by value, so dropping it waits for the child (spec 027 Decision 4).
+bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
+    switch kindOf(t) {
+        case .builtin:
+            return builtinKindOf(typeIndex(t)) == .child
+        case .optional:
+            return t42HoldsChild(ref c, for: c.optionalTypes[typeIndex(t)], through: ref seen)
+        case .list:
+            return t42HoldsChild(ref c, for: c.listTypes[typeIndex(t)], through: ref seen)
+        case .array:
+            return t42HoldsChild(ref c, for: c.arrayTypes[typeIndex(t)].element, through: ref seen)
+        case .map:
+            return t42HoldsChild(ref c, for: c.mapTypes[typeIndex(t)].key, through: ref seen)
+                || t42HoldsChild(ref c, for: c.mapTypes[typeIndex(t)].value, through: ref seen)
+        case .owned:
+            return t42HoldsChild(ref c, for: c.ownedTypes[typeIndex(t)], through: ref seen)
+        case .untrusted:
+            return t42HoldsChild(ref c, for: c.untrustedTypes[typeIndex(t)], through: ref seen)
+        case .handle:
+            return c.handleTypes[typeIndex(t)].kind == .task
+                && t42HoldsChild(ref c, for: c.handleTypes[typeIndex(t)].item, through: ref seen)
+        case .tuple:
+            let fields = copyTupleFields(in c.tupleTypes[typeIndex(t)])
+            for f in fields {
+                return true if t42HoldsChild(ref c, for: f.type, through: ref seen)
+            }
+            return false
+        case .state:
+            return t42HoldsChild(ref c, for: structTypeOf(c.stateTypes[typeIndex(t)].s), through: ref seen)
+        case .structType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let fields = copyIds(in c.structs[typeIndex(t)].fields)
+            for f in fields {
+                return true if t42HoldsChild(ref c, for: c.fields[f].type, through: ref seen)
+            }
+            return false
+        case .unionType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let variants = copyIds(in c.unions[typeIndex(t)].variants)
+            for v in variants {
+                let fields = copyIds(in c.unionVariants[v].fields)
+                for f in fields {
+                    return true if t42HoldsChild(ref c, for: c.locals[f].type, through: ref seen)
+                }
+            }
+            return false
+        default:
+            return false
+    }
+}
+
 List<string> t23Builtin(BuiltinFunction f) {
     return ["console"] if f is .print or .ioStdout or .ioStderr or .ioStdin
     return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath or .testTempDir
@@ -781,11 +995,23 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     return ["console", "alloc"] if f == .ioStdinReadAllBytes
-    return ["console"] if f == .ioStdinRead
+    return ["console", "suspend"] if f == .ioStdinRead
     return ["clock"] if f is .ioMonotonicNanos or .timeNow or .uptimeNow
     // EffectAnalysis.cs:267
     return ["random"] if f == .ioRandomU64
     return ["env", "alloc"] if f == .envGet
+    // Spec 027 (plan Data / interfaces).
+    return ["process", "suspend", "alloc"] if f == .ioStart
+    return ["console", "suspend", "alloc"] if f == .ioStdinReadLine
+    return ["process", "suspend", "alloc"] if f == .childReaderReadLine
+    return ["process", "suspend"] if f is .childWait or .childStdinWrite
+    // T121: the chunk reads fill the caller's buffer, so they allocate nothing.
+    return ["process", "suspend"] if f is .childReaderRead or .childRead
+    // Taking a stream or closing stdin parks nothing (R10: reads and writes are the suspend points), but it is a child operation.
+    return ["process"] if f is .childTakeStdin or .childTakeStdout or .childTakeStderr or .childStdinClose
+    return ["suspend", "alloc"] if f == .senderSend
+    return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
+    return ["alloc"] if f is .cancelSourceNew or .channelOpen
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow

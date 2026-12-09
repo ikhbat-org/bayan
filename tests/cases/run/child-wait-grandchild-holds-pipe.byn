@@ -1,0 +1,22 @@
+// Spec 027 T119, R10: `wait()` returns when the child exits, even while a grandchild it started still holds the
+// child's stdout open: it waits for the process, not for the end of its pipes.
+import std.time
+
+void main() {
+    let start = Uptime.now()
+    let child = Io.start("sh", args: ["-c", "sleep 3 & echo started; exit 4"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    print(line is null ? "no line" : "the child started the grandchild")
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}, before the grandchild ended: {Uptime.now() - start < 2s}")
+}

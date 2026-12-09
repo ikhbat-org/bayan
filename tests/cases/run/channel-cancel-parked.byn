@@ -1,0 +1,38 @@
+// Spec 027 R9 (T88): `receive` parked on an empty channel and `send` parked on a full one are suspend points that
+// unwind on cancel: their `defer`s run and the canceled scope's block ends normally.
+void waitForItem(move Receiver<i32> source) {
+    defer { print("receiver defer") }
+    let item = source.receive()
+    print("receiver not reached")
+}
+
+void fill(move Sender<i32> sink) fails ChannelError {
+    defer { print("sender defer") }
+    try sink.send(1)
+    print("sender sent one")
+    try sink.send(2)
+    print("sender not reached")
+}
+
+void main() fails ChannelError {
+    let src = CancelSource()
+    let stop = src.share()
+    let quiet = Channel<i32>.open(capacity: 1)
+    let busy = Channel<i32>.open(capacity: 1)
+    switch move quiet {
+        case (let quietTx, let quietRx):
+            switch move busy {
+                case (let busyTx, let busyRx):
+                    scope(cancel: src) {
+                        spawn waitForItem(move quietRx)
+                        spawn fill(move busyTx)
+                        Fiber.sleep(for: 5ms)
+                        print("canceling")
+                        stop.cancel()
+                        Fiber.yieldNow()
+                        print("body not reached")
+                    }
+                    print($"after scope: {src.isCanceled}")
+            }
+    }
+}

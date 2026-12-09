@@ -101,7 +101,8 @@ bool t17Constructible(in Ctx c, for StructId s) =>
 BExpr bindStatementExpression(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     let bound = bindExpr(ref b, through: ref c, for: in e)
     let t = exprType(in c, for: bound)
-    if !isVoid(t) && !isNever(t) && !isError(t) {
+    // A bare `spawn f(…)` is allowed whatever `f` returns (spec 027 R3).
+    if !isVoid(t) && !isNever(t) && !isError(t) && !(e is .spawnExpr(_)) {
         let span = parser.exprSpan(in e)
         let text = t15Text(in c, from: b.file, at: span)
         report(
@@ -944,10 +945,51 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 for: addErrorExpr(ref c, from: BErrorExpr { span: eNode.value.span }),
                 from: in e,
             )
+        case .spawnExpr(let sp):
+            report(ref b, through: ref c, for: .spawnOutsideScope, at: sp.value.span, by: ("", "", "", "", "")) if b.scopeDepth == 0
+            return bindSpawn(ref b, through: ref c, for: in sp.value.operand, at: sp.value.span)
         default:
             let span = parser.exprSpan(in e)
             report(ref b, through: ref c, for: .unsupported, at: span, by: ("this expression", "", "", "", ""))
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in e)
+    }
+}
+
+/// `spawn f(…)` (spec 027 R3). A bare `spawn` statement (`bindStatementOrSpawn` marks its call handled) keeps the
+/// call, whose failure belongs to the scope. A kept one is a `Task<T>`: the call is handled here, its failure reaches
+/// its `join()` (`t9TaskJoin`), and under the default policy also the scope, so the enclosing function must be able to
+/// fail with it. The task is the call under a `.identity` conversion to `Task<T>`.
+BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at TextSpan span) {
+    switch operand {
+        case .callExpr(let call):
+            c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
+            if (b.handled is { } h) && h == call.value.span {
+                return bindExpr(ref b, through: ref c, for: in operand)
+            }
+            let saved = b.handled
+            b.handled = call.value.span
+            let bound = bindExpr(ref b, through: ref c, for: in operand)
+            b.handled = saved
+            let t = exprType(in c, for: bound)
+            return bound if isError(t) || isNever(t)
+            if boundKind(bound) == .call && b.scopeDepth > 0 && !(b.collectAll && b.fn == b.scopeFn) {
+                let fn = c.bCalls[boundIndex(bound)].function
+                if c.functions[fn].hasFails {
+                    for set in errorSetsOf(ref c, for: fn) {
+                        checkCanFailWith(ref b, through: ref c, for: set, at: call.value.span)
+                    }
+                }
+            }
+            return addConversion(
+                ref c,
+                from: BConversion {
+                    span: span,
+                    operand: bound,
+                    type: internHandle(ref c, by: .task, for: t),
+                    kind: .identity,
+                },
+            )
+        default: return bindExpr(ref b, through: ref c, for: in operand)
     }
 }
 
@@ -1555,6 +1597,8 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "IoError"
             or "Utf8Error"
             or "ParseError"
+            or "DeadlineError"
+            or "ChannelError"
             or "ValidationError"
             or "ProcessResult"
             or "Panic" {
@@ -1624,6 +1668,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
         at: syntax,
     ) if name == "Rt"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.fiber) }),
+        at: syntax,
+    ) if name == "Fiber"
     return recordSyntaxNode(
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.testing) }),

@@ -1,0 +1,31 @@
+error BYN3221: `Owned<string>` cannot be moved between fibers and cannot be a channel item
+
+  24 │     let ends = Channel<Owned<string>>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item cannot be moved to another
+     │                                                         fiber's allocator
+     │
+  help: send the data as strings, lists, maps, structs, tuples or unions of them
+
+error BYN3221: `Holder` cannot be moved between fibers and cannot be a channel item
+
+  28 │     let ends = Channel<Holder>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item cannot be moved to another fiber's
+     │                                                  allocator
+     │
+  help: send the data as strings, lists, maps, structs, tuples or unions of them
+
+error BYN3221: `() -> i64` cannot be moved between fibers and cannot be a channel item
+
+  32 │     let ends = Channel<() -> i64>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item cannot be moved to another
+     │                                                     fiber's allocator
+     │
+  help: send the data as strings, lists, maps, structs, tuples or unions of them
+
+error BYN3221: `Order` cannot be moved between fibers and cannot be a channel item
+
+  36 │     let ends = Channel<Order>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item cannot be moved to another fiber's
+     │                                                 allocator
+     │
+  help: send the data as strings, lists, maps, structs, tuples or unions of them

@@ -36,7 +36,7 @@ public struct Server {
     }
 
     /// Answers messages until `exit` or the end of input; returns the exit code.
-    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs {
+    public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
         while true {
             // Each message is read, answered and dropped inside its own arena; what outlives it is copied into an arena of its own.
             using let arena = Arena()
@@ -49,7 +49,7 @@ public struct Server {
     }
 
     /// Reads and answers one message; returns the exit code, or -1 to go on.
-    i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs {
+    i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
         let msg = rpc.read() ?? return 0
         let root = msg.root
         return -1 if !(msg.kind(root) is .object)

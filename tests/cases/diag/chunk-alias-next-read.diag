@@ -1,0 +1,13 @@
+error BYN3004: `buffer` is modified while `first` still borrows it
+
+  9 │     let second = r.read(to: buffer) catch {
+    │                             ^^^^^^ `first` is used again on line 12
+    │
+  help: finish using `first` first, or copy what it needs before changing `buffer`
+
+error BYN3004: `buffer` is modified while `first` still borrows it
+
+  20 │     let second = child.read(to: buffer) catch {
+     │                                 ^^^^^^ `first` is used again on line 23
+     │
+  help: finish using `first` first, or copy what it needs before changing `buffer`
