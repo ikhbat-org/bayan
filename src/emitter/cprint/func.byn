@@ -734,13 +734,128 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
     if sink == .print {
         line(ref sb, by: in f, for: "byn_w_println(w);")
     } else if sink == .panic {
-        line(ref sb, by: in f, for: $"byn_panic_str((byn_str){{wb, wv.len}}, {loc(in c, by: in f, at: span)});")
+        if t.writes[i].diffLeft != -1 {
+            for x in diffPanic(ref cc, for: ref f, from: ref c, through: t, at: s) {
+                line(ref sb, by: in f, for: x)
+            }
+        } else {
+            line(ref sb, by: in f, for: $"byn_panic_str((byn_str){{wb, wv.len}}, {loc(in c, by: in f, at: span)});")
+        }
     } else if sink == .log {
         let log = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
         line(ref sb, by: in f, for: $"byn_log({log}, (byn_str){{wb, wv.len}});")
     }
     f.indent -= 1
     line(ref sb, by: in f, for: "}")
+}
+
+/// Spec 029 T16: the panic of a failed `assert a == b` whose sides qualify for a diff (R11): each side's one-line view
+/// (a string itself, a struct's debug view) and its lines (a string itself, a struct one `field: value` per line, R13)
+/// go to `byn_panic_with_diff` with the power-assert text in `wb` and the two source labels. The view and line texts
+/// grow from the general allocator; the panic ends the program, so they are not handed back.
+List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BStmt s) uses alloc {
+    let i = s & 0xFFFFFFFF
+    let span = t.writes[i].span
+    let left = t.writes[i].diffLeft
+    let right = t.writes[i].diffRight
+    let type = ltree.typeOf(in c, through: in t, for: left)
+    let ct = cType(ref cc, from: ref c, for: type)
+    let labels = $"{stringLiteral(t.writes[i].diffLeftLabel)}, {stringLiteral(t.writes[i].diffRightLabel)}"
+    var r = List<string>()
+    r.append($"{ct} dlv = {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: left)};")
+    r.append($"{ct} drv = {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: right)};")
+    if semantics.isString(type) {
+        r.append($"byn_panic_with_diff((byn_str){{wb, wv.len}}, dlv, drv, dlv, drv, {labels}, {loc(in c, by: in f, at: span)});")
+        return r
+    }
+    let fields = diffFields(ref cc, from: ref c, for: type)
+    r.append("byn_writer dl = byn_strbuf_grow(&byn_general), dr = byn_strbuf_grow(&byn_general);")
+    r.append("byn_writer fl = byn_strbuf_grow(&byn_general), fr = byn_strbuf_grow(&byn_general);")
+    r.append(debug(ref cc, from: ref c, for: type, at: "dlv", to: "&dl"))
+    r.append(debug(ref cc, from: ref c, for: type, at: "drv", to: "&dr"))
+    r.append($"{fields}(&fl, dlv);")
+    r.append($"{fields}(&fr, drv);")
+    r.append(
+        $"byn_panic_with_diff((byn_str){{wb, wv.len}}, byn_strbuf_str(dl), byn_strbuf_str(dr), byn_strbuf_str(fl), byn_strbuf_str(fr), {labels}, {loc(in c, by: in f, at: span)});",
+    )
+    return r
+}
+
+/// The `bynh_diff_` helper writing struct `type` one field per line, `name: <debug view>` (R13), and its name.
+string diffFields(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let s = type & 0xFFFFFFFF
+    let name = $"bynh_diff_{key(ref c, for: type)}"
+    let proto = $"static void {name}(byn_writer* w, {cType(ref cc, from: ref c, for: type)} v)"
+    if helperReserve(ref cc, for: name, from: proto) {
+        var sb = StrBuf()
+        sb.append("{\n")
+        for fd in t9Copy(c.structs[s].fields) {
+            let fname = c.fields[fd].name
+            sb.append($"    byn_w_str(w, {stringLiteral($"{fname}: ")});\n    ")
+            sb.append(debug(ref cc, from: ref c, for: c.fields[fd].type, at: $"v.{fieldName(fname)}", to: "w"))
+            sb.append("\n    byn_w_char(w, '\\n');\n")
+        }
+        sb.append("}\n")
+        let _ = helperFill(ref cc, for: name, from: proto, as: $"{sb.finish()}")
+    }
+    return name
+}
+
+/// Spec 029 R11: whether `type`, the type of both sides of an `==`, gets a diff when the `assert` fails: a string, or a
+/// struct each of whose fields the debug view prints (so `diffFields` emits). Lists and maps have no `==` (BYN2208).
+public bool diffable(ref Ctx c, for Type type) uses alloc {
+    return true if semantics.isString(type)
+    return false if semantics.kindOf(type) != .structType
+    for fd in t9Copy(c.structs[type & 0xFFFFFFFF].fields) {
+        return false unless debugPrints(ref c, for: c.fields[fd].type, at: 0)
+    }
+    return true
+}
+
+/// Whether `debug` writes a value of `type` without reaching `format`'s panic (a list, a builtin with no display).
+bool debugPrints(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return false if depth > 16
+    return true if semantics.isString(type)
+        || type == semantics.builtinType(.symbol)
+        || type == semantics.prim(.char)
+        || type == semantics.builtinType(.uptime)
+    if semantics.kindOf(type) == .structType && formatInto(ref c, for: type & 0xFFFFFFFF) == -1 {
+        for fd in t9Copy(c.structs[type & 0xFFFFFFFF].fields) {
+            return false unless debugPrints(ref c, for: c.fields[fd].type, at: depth + 1)
+        }
+        return true
+    }
+    return formatPrints(ref c, for: type, at: depth + 1)
+}
+
+/// Whether `format` writes a value of `type` without its `cannot format` panic.
+bool formatPrints(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return false if depth > 16
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .primitive or .errorSet or .errorUnion or .enumType: return true
+        case .unitType: return formatPrints(ref c, for: c.units[i].storage, at: depth + 1)
+        case .builtin: return type == semantics.builtinType(.symbol)
+        case .owned: return formatPrints(ref c, for: c.ownedTypes[i], at: depth + 1)
+        case .optional: return formatPrints(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .result: return formatPrints(ref c, for: c.resultTypes[i].value, at: depth + 1)
+        case .structType: return formatInto(ref c, for: i) != -1
+        case .unionType:
+            for variant in t9Copy(c.unions[i].variants) {
+                for fd in t9Copy(c.unionVariants[variant].fields) {
+                    return false unless formatPrints(ref c, for: c.locals[fd].type, at: depth + 1)
+                }
+            }
+            return true
+        case .tuple:
+            for n in 0..c.tupleTypes[i].length {
+                return false unless formatPrints(ref c, for: c.tupleTypes[i][n].type, at: depth + 1)
+            }
+            return true
+        case .map: return formatPrints(ref c, for: c.mapTypes[i].key, at: depth + 1)
+            && formatPrints(ref c, for: c.mapTypes[i].value, at: depth + 1)
+        default: return false
+    }
 }
 
 /// CEmitter.cs:1542 `FormatWithSpec`: a hole with specs: the value is formatted into a stack buffer (a radix, fixed
