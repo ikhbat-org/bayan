@@ -680,6 +680,18 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Rt.Internal.processId",
     )
+    // `runGroup` (spec 029 T6): `Io.run` with no named argument whose child leads a process group of its own, listed for the
+    // runtime's interrupt forwarding (SIGTERM to the group); its streams are dropped. The exit code, or null when it did not start,
+    // the wait failed, a signal ended it or its output was not UTF-8. Windows runs it as `Io.run` does.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "runGroup",
+        as: .rtInternalRunGroup,
+        to: internOptional(ref c, by: prim(.i32)),
+        from: t9Two("program", as: prim(.string), for: "args", to: roStrings),
+        at: "Rt.Internal.runGroup",
+    )
     // `Test.tempDir()` (spec 029 R7): the running test block's own directory, `tmp/test-<runid>-<n>/`, created on the first call.
     let _ = t9Make(
         ref c,
@@ -995,6 +1007,7 @@ FuncId findRtInternal(ref Ctx c, for string name) {
         case "lockFile": return t9Function(ref c, for: "Rt.Internal.lockFile")
         case "tryLockFile": return t9Function(ref c, for: "Rt.Internal.tryLockFile")
         case "processId": return t9Function(ref c, for: "Rt.Internal.processId")
+        case "runGroup": return t9Function(ref c, for: "Rt.Internal.runGroup")
     }
     return -1
 }

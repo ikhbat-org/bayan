@@ -121,6 +121,7 @@ public enum BuiltinFunction {
     rtInternalLockFile
     rtInternalTryLockFile
     rtInternalProcessId
+    rtInternalRunGroup
     testTempDir
 }
 

@@ -641,7 +641,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .rtInternal {
                 let member = findRtInternal(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId"])
+                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId", "runGroup"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
