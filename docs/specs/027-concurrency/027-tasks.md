@@ -705,23 +705,23 @@ by the revisions; tasks run in the order they appear, not in number order.
   each with its bound and the case or bound block that checks it (T259) — after: T203
 
 ### Runtime: workers (plan P1–P8)
-- [ ] T206 Process-wide state inventory — files: `docs/bayan-progress-log.md` — covers: R15 — done when: every mutable
+- [x] T206 Process-wide state inventory — files: `docs/bayan-progress-log.md` — covers: R15 — done when: every mutable
   in `runtime/bayan-rt.c` that is not `_Thread_local` is listed with a disposition (per worker, process-wide with a
   lock, atomic, or set before the second worker starts), P7's items included; the 027 T24 entry (2026-12-04) is
   linked — after: T200
-- [ ] T207 Per-worker globals — files: `runtime/bayan-rt.c` (`byn_context`, line 1485; `byn_sched_now` and
+- [x] T207 Per-worker globals — files: `runtime/bayan-rt.c` (`byn_context`, line 1485; `byn_sched_now` and
   `byn_sched_wait`, lines 5264, 5289; `byn_loop_wake`, line 5450) — covers: R15 — done when: each is per thread and
   every existing `run/` case and `bash scripts/test.sh --only runtime` pass — after: T206
-- [ ] T208 Worker threads and inboxes — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R15 — done when:
+- [x] T208 Worker threads and inboxes — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R15 — done when:
   `byn_worker`, lazy start, fiber `id` and `home`, the inbox drained by `byn_sched_run`, one wake message per fiber,
   messages by id, the home check under `BYN_DEBUG`; T293 shows a message for an ended fiber dropped — after: T207
-- [ ] T293 Worker inbox test — files: `runtime/tests/worker-inbox.c` (new, named here) — covers: R15 — done when: a
+- [x] T293 Worker inbox test — files: `runtime/tests/worker-inbox.c` (new, named here) — covers: R15 — done when: a
   message for an ended fiber is dropped, a wake message reaches its fiber once — after: T208
-- [ ] T267 Worker stop — files: `runtime/bayan-rt.c` (`byn_worker_stop`), `runtime/tests/worker-stop.c` (new, named
+- [x] T267 Worker stop — files: `runtime/bayan-rt.c` (`byn_worker_stop`), `runtime/tests/worker-stop.c` (new, named
   here) — covers: R15, R17 — done when: P1's stop: every started I/O and compute worker of an `Io.Evented` gets a stop
   message and is joined, its inbox and stack cache freed; a nested set is joined before the outer; the abort path does
   not join; `worker-stop.c` checks all three — after: T208
-- [ ] T209 Placement — files: `runtime/bayan-rt.c`, `runtime/tests/worker-placement.c` (new, named here) — covers: R15
+- [x] T209 Placement — files: `runtime/bayan-rt.c`, `runtime/tests/worker-placement.c` (new, named here) — covers: R15
   — done when: least-loaded by resident count, ties to the lowest id (P2) — after: T208
 - [ ] T211 Cancel cells across workers — files: `runtime/bayan-rt.c` (`byn_cancel_cell_cancel`, line 7427),
   `runtime/tests/cancel-cell-threads.c` (new, named here) — covers: R15, R16 — done when: the atomic flag, the cell
