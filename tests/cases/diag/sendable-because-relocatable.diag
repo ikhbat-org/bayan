@@ -1,0 +1,13 @@
+error BYN6017: `Boxed` can't move to another thread: `Boxed.text` is `Owned<string>`
+
+  16 │ @sendable because "the box is read on one thread at a time"
+     │ ^^^^^^^^^ `because` vouches for thread safety, not for a borrow or an `Owned`
+     │
+  help: hold owned data in the field: no borrow and no `Owned<T>`
+
+error BYN6017: `View` can't move to another thread: `View.parts` is `ReadOnlySpan<u8>`
+
+  21 │ @sendable because "the bytes are not changed while shared"
+     │ ^^^^^^^^^ `because` vouches for thread safety, not for a borrow or an `Owned`
+     │
+  help: hold owned data in the field: no borrow and no `Owned<T>`
