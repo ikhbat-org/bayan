@@ -618,6 +618,18 @@ ok
 "
 fi
 
+# worker-placement.c (spec 027 T209, P2): least-loaded by resident count (parked fibers count, ended ones stop counting),
+# ties to the lowest index; the compute pool is placed on separately; no worker starts before a fiber is placed on it.
+if [ $windows = 1 ]; then skip worker-placement.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-placement "io none-started 1 2 3 0 1 2 3 0
+io after worker 2 emptied 2 2 1
+compute 0 1 2 0 1 2
+resident io 3 3 2 2 compute 2 2 2
+ok
+"
+fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
