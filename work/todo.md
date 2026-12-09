@@ -8,6 +8,19 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- `runtime/bayan-rt.c:6912` (`byn_worker_waits`): worker 0 with a parked fiber waits for its inbox forever while any worker of its sets has started, even an idle one, so a real deadlock hangs instead of the R12 report; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:7127`: under `Io.Simulated` the inbox wait is the virtual clock's `wait(INT64_MAX)`, which returns at once, so worker 0 spins while it waits for another worker; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:7947` (`byn_child_fatal_on`): `done` is exchanged before the handlers are installed, so a second worker's first child can start before the fatal-signal handlers exist (T206's inventory says "under the child-table lock"); review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:6731` (`byn_worker_free`): leftover CANCEL_CELL messages are freed without `byn_cancel_source_drop`, so their shared handle keeps the cell alive for good; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:9381` (`byn_cancel_cell_cancel`): `c->handles` is read plainly while `byn_cancel_source_share`/`_drop` change it atomically on other threads (a data race ThreadSanitizer can report); review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:9369`: `posted[8]`: a cell with scopes on more than 8 other workers posts duplicate CANCEL_CELL messages (extra work only); review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:6944` (`byn_worker_start`): worker 0's record and its wake pipe are never freed or pooled, one per thread that ever starts a set; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:6861` (`BYN_MSG_SPAWN`): a fiber placed on worker 0 while a nested `provide io:` block runs is created on the block's scheduler (`byn_sched_state_now`), not the set's; unreachable until placement on worker 0 from another worker; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:6122` (`byn_child_fatal_block`): `sigprocmask` in a process with threads is unspecified by POSIX (per thread on Linux and macOS); `pthread_sigmask` says what is meant; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:6515` (`byn_nt_query`, Windows): T206's inventory says "atomic (T207)", still a plain static (idempotent pointer, so benign); review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:2873` and the wake/drain/stats atomics: raw `__atomic_*` builtins in code every platform compiles, while the file keeps `_MSC_VER` branches for its other atomics; not a build break (the runtime already needs `__builtin_mul_overflow`), but one style; review 2026-12-10 027-p2-w1.
+- `runtime/bayan-rt.c:309` (`byn_own_insert`): its out-of-memory panic runs under `byn_own_lock` (added by the review), the P2W1-8 situation; review 2026-12-10 027-p2-w1.
+- `docs/specs/027-concurrency/027-tasks.md:736` (T214): ticked while its done-when "atomic coverage ... counters" is open (P2W1-1, emitter side); review 2026-12-10 027-p2-w1.
 - 2026-12-08 review Q1326 LOW `src/emitter/cprint/expr.byn:526-537` (and `childReaderRead`, same): cancel and end of input both give `null`; in a defer/shield body with no cancel point after it, a cancel reads as end of input.
 - 2026-12-08 review Q1326 LOW `runtime/bayan-rt.h:467-470`: still documents `byn_io_read_stdin_some` as `Io.stdin.read(to:)`; nothing calls it (kept with `runtime/tests/io-read-some.c`, `stdin-read.c:197`, `stdin-read-win.c:341`).
 - 2026-12-06 review-hist-1206 LOW `scripts/ci/check-authors.sh:10`: placeholder match is case-sensitive and only `example.(com|org|net)`; `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com`, `x@example.co.uk` pass. Lower-case the email before matching and widen to any `example.*` / subdomain.

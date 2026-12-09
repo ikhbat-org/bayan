@@ -6,6 +6,16 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — 027-p2-w1 independent review (ccc, `claude/autocompact-250000-l08unk`).**
+  Reviewed `7729a9ed9a..ea80a1857d` for correctness, then for consequences. 1 HIGH, 2 MEDIUM and 13 LOW findings.
+  HIGH: the SIGPIPE save, ignore and restore around child stdin writes is process-wide and races between workers (the
+  process died of SIGPIPE, or SIGPIPE was left ignored). Fixed: SIGPIPE is now held off per thread
+  (`runtime/tests/sigpipe-threads.c`). MEDIUM: the debug ownership table had no lock, although T206's inventory promised
+  one. Fixed (`own-threads.c`). MEDIUM, not fixed: the native link has no `-pthread`, so builds on glibc < 2.34 hosts
+  fail; it needs a driver change or an owner decision. LOWs are in `work/todo.md`. Runtime 50 ok; `run/` 546 passed
+  plus the known `child-drop-evented` flake; both break-checks fail 5/5 on the old runtime. Result, with the evidence
+  for each finding and the open points: `docs/handoffs/2026-12-10-ccc-review-027-p2-w1-result.md`.
+
 - **2026-12-09 — 027 phase 2 wave 1: worker threads in the runtime (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
   T207–T209, T211–T216, T267 and T293 landed in `runtime/bayan-rt.{c,h}` with a C test each (`worker-inbox.c`,
   `worker-stop.c`, `worker-placement.c`, `cancel-cell-threads.c`, `channel-threads.c`, `child-table-signal.c`,
