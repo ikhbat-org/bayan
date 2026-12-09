@@ -812,17 +812,17 @@ by the revisions; tasks run in the order they appear, not in number order.
   `src/semantics/sendable.test.byn` — covers: R16, R17 — done when: P10's relocation bullet (`Untrusted<T>`,
   capture-free functions, `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`, `Atomic<T>`, `Child`, `ChildStdin`, `ChildReader`;
   `.receiver` kept); a test block per new shape — after: T278
-- [ ] T225 Channel items ask the derivation — files: `src/semantics/region2.byn` (`checkChannelItems`, line 2709),
+- [x] T225 Channel items ask the derivation — files: `src/semantics/region2.byn` (`checkChannelItems`, line 2709),
   `src/semantics/codes.byn` — covers: R16 — done when: `NotSendable` with the field path replaces both BYN3217 and
   BYN3221 in `checkChannelItems`; T280 and T231 prove it — after: T224, T201 — lands with: T280, T231
-- [ ] T280 Re-recorded channel cases — files: `tests/cases/diag/channel-borrowed-item.{byn,diag}`,
+- [x] T280 Re-recorded channel cases — files: `tests/cases/diag/channel-borrowed-item.{byn,diag}`,
   `tests/cases/diag/chunk-crosses-channel.{byn,diag}` — covers: R16 — done when: re-recorded with `NotSendable`, along
   with every other case that expected BYN3217 or BYN3221 (found with `grep -l` and listed in the progress log) —
   after: T225 — lands with: T225
-- [ ] T226 Retire BYN3217 and BYN3221 pages — files: `docs/diagnostics/BYN3217.md`, `docs/diagnostics/BYN3221.md` —
+- [x] T226 Retire BYN3217 and BYN3221 pages — files: `docs/diagnostics/BYN3217.md`, `docs/diagnostics/BYN3221.md` —
   covers: R16, R14 — done when: both `BYN3217.md` and `BYN3221.md` say retired in phase 2 and name `NotSendable` —
   after: T225
-- [ ] T231 Not-sendable cases — files: `tests/cases/diag/not-sendable-field-path.{byn,diag}`,
+- [x] T231 Not-sendable cases — files: `tests/cases/diag/not-sendable-field-path.{byn,diag}`,
   `tests/cases/diag/not-sendable-generic-item.{byn,diag}`, `tests/cases/diag/not-sendable-receiver.{byn,diag}`,
   `tests/cases/diag/not-sendable-child-handle.{byn,diag}` (new), the `NotSendable` page (new) — covers: R16 — done
   when: recorded and read against P10 — after: T225 — lands with: T225
