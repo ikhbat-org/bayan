@@ -7,4 +7,4 @@ error BYN2211: `append` is not a member of `List<string>?`; the value may be nul
   22 │     box.guests.append("b")
      │                ^^^^^^
      │
-  help: check it first: `if (box.guests is { } value) { … value.append … }`
+  help: check it first: `if let value = box.guests { … value.append … }`

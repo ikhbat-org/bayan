@@ -3,4 +3,4 @@ error BYN2202: expected `string`, found `string?`
   6 │         print(guest)
     │               ^^^^^
     │
-  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent
+  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent

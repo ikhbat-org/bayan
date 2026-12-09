@@ -6,7 +6,7 @@ error BYN2211: `length` is not a member of `List<string>?`; the value may be nul
   6 │         print($"{xs.length}")
     │                     ^^^^^^
     │
-  help: check it first: `if (xs is { } value) { … value.length … }`
+  help: check it first: `if let value = xs { … value.length … }`
 
 warning BYN2248: `zs.take()` always holds a value here, so the `??` fallback is never used
 

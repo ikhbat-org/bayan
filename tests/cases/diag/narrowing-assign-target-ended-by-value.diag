@@ -4,4 +4,4 @@ error BYN2211: `name` is not a member of `Seat?`; the value may be null
      │           ^^^^
      │                               ----- passed as `ref` here, which ends the narrowing
      │
-  help: check it first: `if (s is { } value) { … value.name … }`
+  help: check it first: `if let value = s { … value.name … }`

@@ -142,3 +142,6 @@ a65c441ca2971c57708c7e1726a05b365493bf24  # spec 030 generators: expected-only (
 38eb7f86d608c6355af3e5d0cbf4092d167e6581  # spec 030 generators: expected-only (test(030): expected output for the static-method and overloa), cause 06b3279c3e not named
 80dd202cc313c660de33379323cfe89a10b5bed2  # spec 030 generators: expected-only (test(030): expected output for the rvalue field generator ca), cause e9376b1bd1 not named
 6d51dcd2e2bf740b346964d54c9d2430ee1a91a6  # spec 030 generators: expected-only (test(030): expected output for the rr3 generator cases), cause 7559a06caf not named
+||||||| a3ddaf2851
+581d49bde082a7e0c379ce7e820cb8c46b583e5b  # islet help text: expected-only (test(golden): regenerate help text for the if let suggestion), cause 83d0cd10c1 not named
+4b4591acea5518232d7b41a86f432ee5a699913d  # islet help text: expected-only (chore(worker): islet-text: Reverted the unrelated BYN2032 ca), cause 83d0cd10c1 not named

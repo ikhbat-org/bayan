@@ -4,4 +4,4 @@ error BYN2202: expected `List<i64>`, found `List<i64>?`
     │                             ^^
     │              ------- `take` empties it here, which ends the narrowing
     │
-  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent
+  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent

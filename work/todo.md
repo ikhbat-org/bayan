@@ -184,7 +184,7 @@ Not doing, with the reason. Kept so the same idea does not get re-raised every q
 - Mixed selectable/unselectable failures in one `bayan test` run have no test (005 review loop 2).
 
 - ~~(worktree audit 2026-10-22) clean worktrees whose work is already in a branch: chore-laws-timeout and feat-005-terminal-style (merged into `dev`); worker-r2-{cases,catch,defer,flow,naming,null,nullmove,refthis,requires,unions}, docs-design-round-2, worker-r3-plan, worker-007-docs (contained in their feature branches). The worker keys for r2-* and 007-docs are still live in `~/.claude`; worker-r3-plan has no key left.~~ (stale: none of these worktrees exists; triage 2026-11-09)
-- BYN2211 help text still suggests the replaced `if (p is { } value)` idiom (round 2 §null narrowing).
+- ~~BYN2211 help text still suggests the replaced `if (p is { } value)` idiom (round 2 §null narrowing).~~ (fixed: help suggests `if let`; commit 83d0cd10c1)
 - Null narrowing not applied in `switch` `when` guards, `?:`, or `do`/`while` conditions (round 2 §null).
 - `error set` alias of several sets is rejected as a `catch switch` arm pattern (`BinderCalls.cs:754,982` accept only `ErrorSetSymbol`) (round 2 §5).
 - Spec §7.4 lists BYN2232 for a fallible sequence without `for try`; r2-flow reuses BYN2221 with a `try` fix-it. Decide whether BYN2232 is still wanted (round 2 §4).

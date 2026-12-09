@@ -3,4 +3,4 @@ error BYN2211: `length` is not a member of `List<string>?`; the value may be nul
   5 │         print($"{guests.length}")
     │                         ^^^^^^
     │
-  help: check it first: `if (guests is { } value) { … value.length … }`
+  help: check it first: `if let value = guests { … value.length … }`

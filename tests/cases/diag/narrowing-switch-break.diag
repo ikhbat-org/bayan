@@ -6,4 +6,4 @@ error BYN2211: `append` is not a member of `List<string>?`; the value may be nul
   10 │         xs.append("Bilal") // xs is null after the break
      │            ^^^^^^
      │
-  help: check it first: `if (xs is { } value) { … value.append … }`
+  help: check it first: `if let value = xs { … value.append … }`
