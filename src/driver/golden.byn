@@ -1616,9 +1616,10 @@ bool goldenWrote(string path, as string text) uses alloc, fs {
     return true
 }
 
-/// `sh` with `args`, waited for; a failure to start leaves every result unwritten, which `goldenJobs` reports per case.
+/// `sh` with `args`, waited for; a failure to start leaves every result unwritten, which `goldenJobs` reports per case. It starts through
+/// `Rt.Internal.runGroup` (spec 029 T9, R6), in a process group of its own that the runtime sends SIGTERM when this process is interrupted.
 void goldenWorkers(in List<string> args) uses alloc, process {
-    let _ = Io.run("sh", args.span) catch return
+    let _ = Rt.Internal.runGroup("sh", args.span)
 }
 
 /// `goldenWorkersScript` for one worker, run from here with no `sh` (Windows has none, T17e): `exe test --golden-prebuild` and then `exe test
