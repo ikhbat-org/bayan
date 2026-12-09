@@ -54,11 +54,75 @@ Read each task line in 029-tasks.md whole; it is the acceptance.
 
 ## Status
 
-Status line (edit in place, newest state only): not started.
+Status line (edit in place, newest state only): T15a, T15b, T15c, T17, T18 done and ticked; T16 done for strings and
+structs, its map half left open (D029-9); spec §20 amended; bootstrap not regenerated (below). Two mixed test commits
+need splitting at merge (below).
 
-For each task: the commit(s), the tests run and their counts, and any measured number (T15c RSS, T18 case time).
+From a65c39b31 (wp1): it holds no code, only the finding that the diff must run in the compiled program and the split
+runtime / cprint / lowering. I took that split and the `byn_assert_diff(left, right, left_label, right_label)` shape.
+
+- T15a–T15c — `bc09da246` (runtime block at the end of `runtime/bayan-rt.c` and `bayan-rt.h`, `runtime/tests/assert-diff.c`,
+  `run.sh`), `4fbe9368e` (runtime.byn regen). `runtime/tests/run.sh`: 20 ok, 0 failed, 14 skipped (the skips are the
+  existing no-linux-export and Windows-only rows); `assert-diff.c (asan)` ok with `detect_leaks=1`, so every path frees.
+  The driver checks the receipt text, R12 labels, a minimal diff, gaps, the 40-line cap (`… 160 more lines`), the
+  1,000-edit bound (3,000 lines, `… 5959 more lines`), `\r`, `\`, tab, trailing space, wide, Arabic, the two 1 MiB
+  pairs (`… 16344 more lines`; the middle note). **T15c measured** (linux-x64, cc -O2, no ASan): the 1 MiB pair grows
+  peak RSS by 4,608 KiB (bound 64 MiB) and takes 5 ms; `run.sh` asserts < 64 MiB and < 2 s.
+- T16 — `3a498a9d8` (ltree `LWrite.diff*`, `cprint/func.byn` `diffPanic`, `diffFields`, `diffable`; runtime
+  `byn_panic_with_diff`, the whole-message panic path), `e4630ae93` (runtime.byn regen). Strings print as themselves,
+  structs as their debug view (the R11 width test) and one `field: value` per line; the tree text keeps its 1024-byte
+  stack buffer, the message with the diff is heap-sized. Open: lists and maps (D029-9).
+- T17 — `8e0024f2d` (`lowerassert.byn`: `t17DiffSides`, `t17Label`).
+- T18 and the T16/T17 cases — `ae7629172`: `run/assert-diff-{receipt,struct.test,short.test,escapes.test,caret-tab,
+  caret-wide,caret-arabic,mebibyte,middle}`, 9/9 pass; the 1 MiB cases run in 0.12 s and 0.14 s each (`bayan run`, this
+  container).
+- Expected C — `e3072725c`: 10 frozen emit-c / cli cases and `emit/run-c.sha256` re-recorded (asserts on strings now
+  call `byn_panic_with_diff`), DIVERGENCES rows (cause `8e0024f2d`), FREEZE.tsv rewritten; `freeze-check.sh` ok.
+- Tests run: `src/emitter` blocks 560/560; `emit/` + `emit-c/` 7806 cases, 17 failures before re-recording (all
+  explained: 11 changed C, 6 a program-cache race between two concurrent runs of mine, passing alone); the existing
+  `run/assert-*` and `run/test-cases` 12/12; `cli/` T5 and T2 cases on the same inputs 170, 2 changed (re-recorded).
+  `libc-inventory-check.sh` ok. Full suite not run (wp1 at merge).
+- **Golden-commit check:** `ae7629172` (new `.byn` inputs with their expected files) and `e3072725c` (expected files
+  with DIVERGENCES.tsv) are mixed and refused by `scripts/ci/golden-commit-check.sh`. I could not split them without
+  rewriting pushed history; split each in two at merge (inputs / DIVERGENCES first, expected files second).
+- **Bootstrap:** not regenerated. `scripts/test.sh` and `bootstrap-build.sh` build the tested compiler from `src/`
+  (embedding `src/driver/runtime.byn`), so no task here needed it; `bootstrap-check.sh` will report
+  `bootstrap/bayan-rt.{c,h}` and `bayan.c` stale until the merge regen.
 
 ## Questions
 
-Spec gaps and choices you had to make go here, each with the option you took (the most conservative one) and the
-alternatives. Number them D029-1, D029-2, ….
+- **D029-1 Placement.** Every diff line starts with PowerAssert's 7-space indent, so in a raw panic the header sits under
+  the statement and `bayan test` moves it left with the diagram (and cuts it to the width, as diagram lines). Markers are
+  `  ` / `- ` / `+ ` at the header's column, as the spec's example. Alternative: two more spaces of indent.
+- **D029-2 R11 "when printed".** The width and line test reads the one-line view: a string itself, a struct's debug view
+  `P { x: 1, … }`. So a short struct keeps today's output (`run/assert-diff-short`). Alternative: test the one-field-per-
+  line form, which gives every struct of two or more fields a diff.
+- **D029-3 Context.** Three unchanged lines are kept on each side of a change; each longer run of unchanged lines is one
+  `  …` row, counted as a diff line for R16. The receipt example fits this and full context alike. Alternative: every
+  unchanged line (a change past line 40 would then not show).
+- **D029-4 Pairing.** Within a run of changes the removed and added lines alternate `-`, `+` (the spec's example), the
+  longer side's rest after; the replaced block past 1,000 edits pairs the same way. Alternative: all `-` then all `+`.
+- **D029-5 Escapes.** R14's three, plus the set a log line already escapes (`byn_log`): `\` as `\\`, other control
+  characters as `\u{X}`; each trailing space is `\u{20}`. Without `\` escaped, a literal `\t` and a tab print alike.
+  Alternative: only the three R14 names.
+- **D029-6 Columns and right-to-left.** Display width from a compact table in the runtime (combining marks and format
+  characters 0; East Asian wide, fullwidth and emoji 2; else 1). Right-to-left: Hebrew through the Arabic extended
+  blocks (U+0590–08FF), the Hebrew and Arabic presentation forms, and the right-to-left supplementary blocks. `N` counts
+  from 1. The caret is used only when each side is exactly one line. Alternative: full Unicode EastAsianWidth / Bidi
+  tables.
+- **D029-7 Line ends.** Lines compare with their `\n`, so a side missing the last newline differs on that line, shown as
+  a `-`/`+` pair that prints alike. Alternative: a "no newline at end" marker row.
+- **D029-8 R17 cut.** The head is cut back to its last `\n`, the tail starts after its first one (at a code point when
+  there is none); head and tail are diffed as one text, with no row at the join. Note texts: `… the middle of each side
+  over 128 KiB is omitted: its first and last 64 KiB are diffed` and `… the difference lies in the omitted middle: each
+  side over 128 KiB is diffed on its first and last 64 KiB` (the second when the diffed parts are equal). Uncut equal
+  printed sides (a struct whose `==` differs from its fields) print no diff.
+- **D029-9 Lists and maps.** `==` on `List` and `Map` is BYN2208 today, and a struct with such a field has no `==`, so
+  R11's list and map cases cannot occur; I built no list printer or map-key sort (they would be dead code). T16's map
+  half ("two map keys with equal printed forms keep left-then-right order") stays open until collections get `==`.
+- **D029-10 Message size.** The power-assert text keeps its 1024-byte stack buffer (values in the tree are cut as today,
+  R18); the diff is appended after it whole, through `byn_panic_with_diff`, which keeps the message past 1024 bytes. The
+  side texts grow from the general allocator and are not handed back (the panic ends the program).
+- **D029-11 `… 1 more lines`.** The spec's text is kept literally for N = 1.
+- **D029-12 `bayan test` report.** `failureDetail` (`src/driver/test.byn`, held by the interrupt session) treats diff lines
+  as diagram lines: `│` becomes `|` under `--ascii` and lines are cut to the terminal width. Left unchanged.
