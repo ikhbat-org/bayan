@@ -142,6 +142,45 @@ a65c441ca2971c57708c7e1726a05b365493bf24  # spec 030 generators: expected-only (
 38eb7f86d608c6355af3e5d0cbf4092d167e6581  # spec 030 generators: expected-only (test(030): expected output for the static-method and overloa), cause 06b3279c3e not named
 80dd202cc313c660de33379323cfe89a10b5bed2  # spec 030 generators: expected-only (test(030): expected output for the rvalue field generator ca), cause e9376b1bd1 not named
 6d51dcd2e2bf740b346964d54c9d2430ee1a91a6  # spec 030 generators: expected-only (test(030): expected output for the rr3 generator cases), cause 7559a06caf not named
-||||||| a3ddaf2851
 581d49bde082a7e0c379ce7e820cb8c46b583e5b  # islet help text: expected-only (test(golden): regenerate help text for the if let suggestion), cause 83d0cd10c1 not named
 4b4591acea5518232d7b41a86f432ee5a699913d  # islet help text: expected-only (chore(worker): islet-text: Reverted the unrelated BYN2032 ca), cause 83d0cd10c1 not named
+# 027 phase 1 (effects): commits on feat/027-effects from before the cause rule reached that branch (2026-12-09).
+4e6381ffa9650f235de4cb72c17e2d32d2190a53  # 027 phase 1 (expected-only, cause not named): test(diag): record defer canceling body diagnostics now that the passe
+9656d675c029ea95ab926d4a0d264c5c4617aecb  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the unique-handle cases with uses be
+cba23cc23b6092837f70759d465e9ba388b1ff0a  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for spawn-collectall-lost-failure (cause
+48cb6727f975fb309f72f76bbd590b4874cf7236  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for scope-limit-zero (cause: BYN6011 now
+7eb96911141de0e18c729139a301d7d82395bdd0  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for channel-capacity-zero (cause: BYN601
+5e500fe6f686e939d5ec83f0bab062791928ee8d  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for scope-cancel-definite-assignment (ca
+b0dc000f03e4fb8db769e959f2c96a486d50dce1  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the spawn borrow cases (cause: BYN32
+cca32dfc275f54ab852f8705720ec8bc92938da4  # 027 phase 1 (expected-only, cause not named): test(golden): expected output for the round-1 spawn cases (cause: file
+0f558226dfb669437c85f63339a2e3800b85e697  # 027 phase 1 (expected-only, cause not named): test(diag): expected files for the do-while and for-iterable spawn cas
+ff1df1b033d69032a14f9df4477ce3aaab39e8f5  # 027 phase 1 (expected-only, cause not named): test: expected output for the 027 effects diag cases
+c24e6990dd97deba6f48de6705f032898f47ad66  # 027 phase 1 (expected-only, cause not named): test: expected output (p027-effects)
+30deee4860defe7f64a7b882ad2490b6dd43e4e4  # 027 phase 1 (expected-only, cause not named): test: expected output for cancel-panic-defer-shield
+21bada84c386f5adb800d598672a4ede6c20afc5  # 027 phase 1 (expected-only, cause not named): test(027): expected files for the cancel-point rework
+d1b33e2c06a37175bb0311e6957da322139c8f04  # 027 phase 1 (expected-only, cause not named): test(027): suspend-on-wasm32 expected output: check() suspends via che
+3f8dcf5fddcceee768976309abad7f78e703de08  # 027 phase 1 (expected-only, cause not named): test: L063 sibling borrows guard table (expected, BAYAN_UPDATE=1)
+fedf9699f0f60a37c087c08ab2b4b7fc7f930b7b  # 027 phase 1 (expected-only, cause not named): test: L060 cancel passes every catch form and nested scopes (expected,
+1902f651dea5c4bbc1fe17d69b39b4df3f6e272a  # 027 phase 1 (expected-only, cause not named): test: L060 nested-scopes cancels both sources from one fiber (expected
+8927d15c3bc7b5ede577897448a39f7b85a56b18  # 027 phase 1 (expected-only, cause not named): test: run-c hashes for run/l060-catch-forms and run/l060-nested-scopes
+ccee3b91c08b291a5d1a3ad47e5817de24d7d5e9  # 027 phase 1 (expected-only, cause not named): test(027): expected output for w3b review 2 A: run-c digest of child-d
+2f6c6b29e56b028e37010ff325846e4f06e9cf2a  # 027 phase 1 (expected-only, cause not named): test: regenerate FREEZE.tsv and run-c.sha256 after the dev merge
+0843088734fa1fc00afd320d799e57dbc8689500  # 027 phase 1 (expected-only, cause not named): test(027): expected output for the chunk-crosses-channel comment (line
+46d484963b768c8617cd4a2d03afd26550fe7b62  # 027 phase 1 (expected-only, cause not named): test: regenerate L072 order emit-c expected files after the dev merge
+e1588c05778612243e95bf1cfa5790b9714a3b39  # 027 phase 1 (expected-only, cause not named): test: spawn-block-operand expected output after the BYN1089 renumber
+eebb0dc6d46b18b56c0aa52d1efb4ce62c15b620  # 027 phase 1 (expected-only, cause not named): tests: expected files for the stdin chunk read cases
+3a6e01153ad6069869d6c9d386bc093f6b770998  # 027 phase 1 (expected-only, cause not named): test: expected output for defer-shield-grace-expires
+e9371081d84388c075cf5d4162b08335af6a73b5  # 027 phase 1 (expected-only, cause not named): test(run): expected output for 027 7B cases
+c7d100b3ff8dbec97cf3f3b5aabcb2b69d5cd419  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes for 027 7B
+59185132ab368b8febffb99e1cb53683a33f36ee  # 027 phase 1 (mixed: expected files with source): fix(emitter): early scope exit takes the cancel route and drops a retu
+22a87d4b9d163d16a11925441b3ac5335eab92b1  # 027 phase 1 (mixed: expected files with source): test(run): early scope exit cases for cancel, continue, defer order, r
+2d01bcd014f6c52e13269b5a01929d3cfb6e406e  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes for 027 7B round 2
+695103200c14aa738bf60469ed8c14b138048237  # 027 phase 1 (expected-only, cause not named): test(run): expected output for scope-early-return-handle-canceled
+8638eb1c9a40e926080c672f230c0674b362e483  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hash for scope-early-return-handle-canceled
+5b53529aad828abb56ef077e61dae928c1e15bc8  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes after merging 027 w3b
+ba4c595f907e40306737cc1bff242dbf62884910  # 027 phase 1 (expected-only, cause not named): tests: regenerate emit/run-c.sha256 for the stdin cases
+b4b02aafaa7231640021dccc0c28a24ed152faec  # 027 phase 1 (expected-only, cause not named): tests: expected output for stdin-read-simulated
+cdf3a58769a0a5704ce3505563a6b81dc22c3316  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes after merging the 027 IDE work
+9b04e38684bfec497f7504186212bf0e9a72ffc1  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
+fd89a49ae21a6ee854c6769d2c3e7681bc8fb8bf  # 027 phase 1 (expected-only, cause not named): test: expected output for scope-limit-latch
+279d8ce1ccd892ba5da4eebad5648a319c0838ae  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
