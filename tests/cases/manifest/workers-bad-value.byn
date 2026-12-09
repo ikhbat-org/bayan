@@ -1,0 +1,5 @@
+Package {
+    name: "local/tally",
+    version: "0.1.0",
+    workers: Workers { io: 0, compute: .many, blocking: "64" },
+}
