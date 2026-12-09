@@ -2,7 +2,7 @@
 
 Version: 0.5.0 (matches `bayan --version`)
 
-State of `dev` at ed1defb33c, 2026-12-09. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 07ba00eb56, 2026-12-10. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -19,6 +19,9 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.4.1 | 2026-11-27 | `v0.4.1` | prerelease | `CHANGELOG.md` `[0.4.1]` |
 | 0.4.2 | 2026-11-28 | `v0.4.2` | prerelease | `CHANGELOG.md` `[0.4.2]` |
 | 0.4.3 | 2026-12-02 | `v0.4.3` | cut at eed14699f (spec 028 done); the owner tags and pushes | `CHANGELOG.md` `[0.4.3]` |
+| 0.4.4 | 2026-12-05 | `v0.4.4` | shipped | `CHANGELOG.md` `[0.4.4]` |
+| 0.5.0 | 2026-12-09 | `v0.5.0` | tagged; the release run failed, nothing was published; 0.5.1 replaces it | `CHANGELOG.md` `[0.5.0]` |
+| 0.5.1 | none yet | none yet | in progress: PR #12 (`chore/release-0.5.1`), open, not merged | `work/status/current.md` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -115,8 +118,8 @@ The order below follows the sources where they give one and the dependencies whe
 | 5 | Sabk, native debug backend (`bayan build --backend native`) | Sabk phase 1 started (spec 024), 2026-11-17: arm64 encoder, Mach-O writer, SIR, linear-scan allocator and soundness checker under `src/sabk/`, tested end to end on arm64 macOS; nothing in the driver or emitter calls it yet. Scheduled by the user 2026-11-16 to run in parallel with spec 023 (catch-up). `c` stays the default path; LLVM stays for release builds | `docs/plans/2026-11-05-005-parking-lot.md` (B04), `docs/bayan-milestones.md` (Target: zero dependencies) |
 | 6 | Spec 015, tooling ports | 15 of 17 tasks ticked; T15 (the Q1140 lock around `q-ranges.tsv` and `IoError.alreadyExists`; `guard-checks`, `coverage-gate` and `wave-brief` are ported) and T17 (`replay`) open. 012 is done, so the original wait is over | `docs/specs/015-tooling/015-tasks.md`, `docs/decisions/2026-11-02-002-tooling-port-rules.md` (its shell rule superseded by `docs/decisions/2026-11-28-012-scripts-speed-interop-hardening-wasm.md`: new scripts are Bayān) |
 | 7 | Round-4 design work, A1 and A2 addenda | 42 inventory rows open and 2 open as conflicts. Batches 1–8 landed as revisions 0019–0023; the rest wait for evidence or a user decision | `docs/bayan-design-round-4-inventory.md`, `docs/revisions/0019-round-4-batches-1-8-consistency.md`, `docs/revisions/a2-lessons-mid-flight.md`, `docs/revisions/0016-addendum-a1-midflight.md`, `docs/revisions/0017-addendum-a2-diagnostic-codes.md` |
-| 8 | Concurrency, `scope` and `spawn` | Design confirmed, removed from §13 by revision 0023 (placeholder). **Phase 1 ships in 0.5.0** (`scope`, `spawn`, fibers on one worker, cancellation, channels, streamed children, effects, IDE, Windows). Phase 2 (workers, `Mutex`, sockets) is planned and unbuilt; the Fil-C fiber backend (plan 030, option (c)) moves to 0.5.1 (owner, 2026-12-09); `async` and `await` stay reserved in the lexer | `docs/bayan-concurrency.md`, `docs/specs/027-concurrency/`, `docs/misc/2026-11-04-design-inputs-review.md`, `work/todo.md` (A12) |
-| 8b | Spec 029 parallel tests; spec 030 generators | **Ship in 0.5.0.** 029: the worker pool, `@serial` and `Test.tempDir()` are built; interrupt forwarding (T5, T6, T9) and the assert diff (T15–T18) are open. 030: `Seq<T>` and `yield` are built (revision 0029) | `docs/specs/029-parallel-tests-assert-diff/`, `docs/specs/030-generators/` |
+| 8 | Concurrency, `scope` and `spawn` | Design confirmed, removed from §13 by revision 0023 (placeholder). **Phase 1 is in 0.5.0 (not published; ships in 0.5.1)** (`scope`, `spawn`, fibers on one worker, cancellation, channels, streamed children, effects, IDE, Windows). Phase 2 (workers, `Mutex`, sockets) is planned and unbuilt; the Fil-C fiber backend (plan 030, option (c)) moves to 0.5.1 (owner, 2026-12-09); `async` and `await` stay reserved in the lexer | `docs/bayan-concurrency.md`, `docs/specs/027-concurrency/`, `docs/misc/2026-11-04-design-inputs-review.md`, `work/todo.md` (A12) |
+| 8b | Spec 029 parallel tests; spec 030 generators | **In 0.5.0 (not published; ship in 0.5.1).** 029: the worker pool, `@serial` and `Test.tempDir()` are built; interrupt forwarding (T5, T6, T9) and the assert diff (T15–T18) are open. 030: `Seq<T>` and `yield` are built (revision 0029) | `docs/specs/029-parallel-tests-assert-diff/`, `docs/specs/030-generators/` |
 | 9 | Std items the spec tags as after v0.1 | `std.regex` (task T14 of spec 015), `std.text` members (`words`, `graphemes`, `normalized`, `Base64`), `matches(re)` and `replaced(re, by:)` | `docs/bayan-spec.md` §15.4 and the lines "After v0.1", `docs/revisions/0011-regex-after-v0-1-and-validation-error-instantiations.md` |
 | 10 | Release plans v0.2a, v0.2b, v0.3, v0.4 | Written 2026-11-05, gated on round 4 (v0.2a, v0.2b) and on toolchain phase 2 (v0.4). Their version labels predate the 0.2.0 and 0.3.0 numbering | `docs/plans/2026-11-05-001-v0.2a-loop.md` to `-004-v0.4-interop.md` |
 | 11 | Prose translation (spec §22: `bayan format --prose`, `--from-prose`, `bayan-prose`) | Post-1.0; not scheduled before the 1.0 release | `docs/bayan-spec.md` §22, owner decision 2026-12-04 (L13) |
@@ -141,7 +144,7 @@ Slots: "(proposed)" marks a dependency-order proposal. A slot without it comes f
 | Id | Title | Status in the source | What is left | Depends on | Proposed slot |
 |---|---|---|---|---|---|
 | 015 | Tooling | decided (2026-11-02); ports wait for 012 (S1) | T12–T15, T17 of 17 | 012 (done); `std.regex` (T14) before T15; `Io.run` streaming (Q1141) before T17 | After spec 019 (proposed) |
-| 019 | .NET exit | approved (text drafted 2026-11-17, owner to review) | 78 of 78 tasks | 0.3.0 tag | After 0.3.0 (`docs/decisions/2026-11-14-004-answered-questions.md`) |
+| 019 | .NET exit | approved (text drafted 2026-11-17, owner to review) | 123 of 124 tasks | 0.3.0 tag | After 0.3.0 (`docs/decisions/2026-11-14-004-answered-questions.md`) |
 | 020 | Test-result cache | done for 0.4.4 (2026-12-05) | T2, T13b, T15, T16 (deferred) | none | After 0.4.4 |
 | 011 | Self-hosted emitter | draft (rev 3) | T16, the batch mutation run for `tests/quality-baseline.json` | mutation CI (disabled) | No slot |
 | 012 | Self-hosted bootstrap | approved | T22, the driver batch mutation; parked by the user 2026-11-06 | mutation CI (disabled) | No slot |
