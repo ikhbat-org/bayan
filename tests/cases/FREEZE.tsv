@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	598
+cases	run	599
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49162,6 +49162,7 @@ file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.std
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
+file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-deep.stdout
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
