@@ -1,20 +1,20 @@
 error BYN2202: expected `string`, found `i64`
-  --> tmp/t26-tests/for-try-reports/reports.byn:14:25
+  --> tmp/t26-tests/for-try-reports/reports.byn:14:24
 
-  14 │         let s: string = row
-     │                         ^^^
+  14 │         let string s = row
+     │                        ^^^
 
 error BYN2202: expected `string`, found `i64`
-  --> tmp/t26-tests/for-try-reports/reports.byn:20:18
+  --> tmp/t26-tests/for-try-reports/reports.byn:20:13
 
-  20 │     for try row: string in rows {
-     │                  ^^^^^^
+  20 │     for try string row in rows {
+     │             ^^^^^^
 
 error BYN2202: expected `i64`, found `string`
-  --> tmp/t26-tests/for-try-reports/reports.byn:21:22
+  --> tmp/t26-tests/for-try-reports/reports.byn:21:21
 
-  21 │         let n: i64 = "x"
-     │                      ^^^
+  21 │         let i64 n = "x"
+     │                     ^^^
 
 ✗ build failed: 3 errors, 0 warnings
   explain: bayan explain BYN2202

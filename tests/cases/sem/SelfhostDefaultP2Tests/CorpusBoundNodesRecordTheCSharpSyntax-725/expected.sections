@@ -1,18 +1,18 @@
 == tests/cases/diag/owned-escapes-arena.byn
-64..252 blockStmt
-70..99 localDecl
-95..99 literalExpr nullKeyword
-104..250 blockStmt
-114..139 localDecl
-132..139 callExpr
-148..244 contextStmt
-167..172 nameExpr
-173..244 blockStmt
-187..234 assignStmt assign target 187..191 value 194..234
-187..191 nameExpr
-194..234 callExpr
-194..234 callExpr
-200..233 structLiteralExpr
-213..214 literalExpr integer
-222..226 moveExpr
-227..231 nameExpr
+64..251 blockStmt
+70..98 localDecl
+94..98 literalExpr nullKeyword
+103..249 blockStmt
+113..138 localDecl
+131..138 callExpr
+147..243 contextStmt
+166..171 nameExpr
+172..243 blockStmt
+186..233 assignStmt assign target 186..190 value 193..233
+186..190 nameExpr
+193..233 callExpr
+193..233 callExpr
+199..232 structLiteralExpr
+212..213 literalExpr integer
+221..225 moveExpr
+226..230 nameExpr

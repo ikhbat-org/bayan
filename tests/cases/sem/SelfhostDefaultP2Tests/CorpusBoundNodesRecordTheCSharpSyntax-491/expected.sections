@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-readonly-span.byn
-266..435 blockStmt
+266..433 blockStmt
 272..290 localDecl
 281..290 callExpr
 295..316 exprStmt
@@ -7,23 +7,23 @@
 295..297 nameExpr
 305..315 structLiteralExpr
 312..313 literalExpr integer
-321..353 localDecl
-346..353 memberExpr
-346..348 nameExpr
-358..409 forStmt
-383..384 nameExpr
-385..409 blockStmt
-395..403 exprStmt
-395..403 callExpr
-395..396 nameExpr
-414..433 exprStmt
-414..433 callExpr
-420..432 interpolatedExpr
-423..430 memberExpr
-423..428 indexExpr
-423..425 nameExpr
-426..427 literalExpr integer
-414..433 callExpr
+321..352 localDecl
+345..352 memberExpr
+345..347 nameExpr
+357..407 forStmt
+381..382 nameExpr
+383..407 blockStmt
+393..401 exprStmt
+393..401 callExpr
+393..394 nameExpr
+412..431 exprStmt
+412..431 callExpr
+418..430 interpolatedExpr
+421..428 memberExpr
+421..426 indexExpr
+421..423 nameExpr
+424..425 literalExpr integer
+412..431 callExpr
 214..215 nameExpr
 214..215 nameExpr
 214..215 nameExpr

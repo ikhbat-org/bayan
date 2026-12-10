@@ -67,35 +67,35 @@
 0..64 structDecl
 0..64 structDecl
 0..64 structDecl
-103..205 blockStmt
-109..139 localDecl
-126..139 tryExpr
-130..139 callExpr
-137..138 nameExpr
-144..174 localDecl
-161..174 tryExpr
-165..174 callExpr
-172..173 nameExpr
-179..203 exprStmt
-179..203 callExpr
-185..202 interpolatedExpr
-191..194 memberExpr
-191..192 nameExpr
-197..200 memberExpr
-197..198 nameExpr
-179..203 callExpr
-219..321 blockStmt
-225..319 exprStmt
-225..319 catchExpr
-225..239 callExpr
-230..231 literalExpr integer
-237..238 literalExpr integer
-246..319 switchExpr
-246..252 caughtErrorExpr
-263..289 declarationPattern
-263..289 declarationPattern
-263..289 declarationPattern
-263..289 declarationPattern
-293..312 callExpr
-299..311 literalExpr string
-293..312 callExpr
+103..203 blockStmt
+109..138 localDecl
+125..138 tryExpr
+129..138 callExpr
+136..137 nameExpr
+143..172 localDecl
+159..172 tryExpr
+163..172 callExpr
+170..171 nameExpr
+177..201 exprStmt
+177..201 callExpr
+183..200 interpolatedExpr
+189..192 memberExpr
+189..190 nameExpr
+195..198 memberExpr
+195..196 nameExpr
+177..201 callExpr
+217..319 blockStmt
+223..317 exprStmt
+223..317 catchExpr
+223..237 callExpr
+228..229 literalExpr integer
+235..236 literalExpr integer
+244..317 switchExpr
+244..250 caughtErrorExpr
+261..287 declarationPattern
+261..287 declarationPattern
+261..287 declarationPattern
+261..287 declarationPattern
+291..310 callExpr
+297..309 literalExpr string
+291..310 callExpr

@@ -1,339 +1,339 @@
 == tests/cases/run/take.byn
-207..281 blockStmt
-213..231 localDecl
-230..231 literalExpr integer
-236..262 forStmt
-245..247 nameExpr
-248..262 blockStmt
-250..260 assignStmt add target 250..255 value 259..260
-250..255 nameExpr
-259..260 nameExpr
-267..279 returnStmt value 274..279
-274..279 nameExpr
-320..329 callExpr
-320..329 callExpr
-320..329 callExpr
-320..322 nameExpr
-342..376 blockStmt
-348..361 exprStmt
-348..361 callExpr
-354..360 literalExpr string
-348..361 callExpr
-366..374 returnStmt value 373..374
-373..374 literalExpr integer
-390..2436 blockStmt
-396..469 localDecl
-409..469 structLiteralExpr
-424..432 literalExpr string
-441..452 callExpr
-463..467 literalExpr nullKeyword
-474..496 exprStmt
-474..496 callExpr
-474..486 memberExpr
-474..480 nameExpr
-494..495 literalExpr integer
-501..523 exprStmt
-501..523 callExpr
-501..513 memberExpr
-501..507 nameExpr
-521..522 literalExpr integer
-528..559 localDecl
-540..559 callExpr
-540..552 memberExpr
-540..546 nameExpr
-564..621 exprStmt
-564..621 callExpr
-570..620 interpolatedExpr
-579..591 memberExpr
-579..584 nameExpr
-599..618 memberExpr
-599..611 memberExpr
-599..605 nameExpr
-564..621 callExpr
-626..648 exprStmt
-626..648 callExpr
-626..638 memberExpr
-626..632 nameExpr
-646..647 literalExpr integer
-653..709 exprStmt
-653..709 callExpr
-659..708 interpolatedExpr
-669..688 memberExpr
-669..681 memberExpr
-669..675 nameExpr
-691..706 indexExpr
-691..703 memberExpr
-691..697 nameExpr
-704..705 literalExpr integer
-653..709 callExpr
-714..781 exprStmt
-714..781 callExpr
-720..780 interpolatedExpr
-727..751 callExpr
-731..750 callExpr
-731..743 memberExpr
-731..737 nameExpr
-759..778 memberExpr
-759..771 memberExpr
-759..765 nameExpr
-714..781 callExpr
-787..818 localDecl
-800..818 callExpr
-823..838 assignStmt assign target 823..834 value 837..838
-823..834 indexExpr
-823..829 nameExpr
-830..833 literalExpr string
-837..838 literalExpr integer
-843..858 assignStmt assign target 843..854 value 857..858
-843..854 indexExpr
-843..849 nameExpr
-850..853 literalExpr string
-857..858 literalExpr integer
-863..888 localDecl
-875..888 callExpr
-875..881 nameExpr
-893..942 exprStmt
-893..942 callExpr
-899..941 interpolatedExpr
-906..918 memberExpr
-906..911 nameExpr
-926..939 memberExpr
-926..932 nameExpr
-893..942 callExpr
-947..962 assignStmt assign target 947..958 value 961..962
-947..958 indexExpr
-947..953 nameExpr
-954..957 literalExpr string
-961..962 literalExpr integer
-967..1013 exprStmt
-967..1013 callExpr
-973..1012 interpolatedExpr
-983..996 memberExpr
-983..989 nameExpr
-999..1010 indexExpr
-999..1005 nameExpr
-1006..1009 literalExpr string
-967..1013 callExpr
-1019..1036 localDecl
-1028..1036 callExpr
-1041..1059 exprStmt
-1041..1059 callExpr
-1041..1043 nameExpr
-1051..1058 literalExpr string
-1064..1084 localDecl
-1075..1084 callExpr
-1075..1077 nameExpr
-1089..1138 exprStmt
-1089..1138 callExpr
-1095..1137 interpolatedExpr
-1105..1118 callExpr
-1105..1109 nameExpr
-1126..1135 memberExpr
-1126..1128 nameExpr
-1089..1138 callExpr
-1143..1161 exprStmt
-1143..1161 callExpr
-1143..1145 nameExpr
-1153..1160 literalExpr string
-1166..1196 exprStmt
-1166..1196 callExpr
-1172..1195 interpolatedExpr
-1182..1193 callExpr
-1182..1184 nameExpr
-1166..1196 callExpr
-1202..1224 localDecl
-1213..1224 callExpr
-1229..1243 exprStmt
-1229..1243 callExpr
-1229..1233 nameExpr
-1241..1242 literalExpr integer
-1248..1276 assignStmt assign target 1248..1262 value 1265..1276
-1248..1262 memberExpr
-1248..1254 nameExpr
-1265..1276 callExpr
-1265..1276 callExpr
-1265..1269 nameExpr
-1281..1316 localDecl
-1295..1316 callExpr
-1295..1309 memberExpr
-1295..1301 nameExpr
-1321..1376 ifStmt
-1325..1341 isExpr
-1325..1332 nameExpr
-1336..1341 propertyPattern
-1343..1376 blockStmt
-1345..1374 exprStmt
-1345..1374 callExpr
-1351..1373 interpolatedExpr
-1363..1371 memberExpr
-1363..1364 nameExpr
-1345..1374 callExpr
-1381..1425 exprStmt
-1381..1425 callExpr
-1387..1424 interpolatedExpr
-1400..1422 isExpr
-1400..1414 memberExpr
-1400..1406 nameExpr
-1418..1422 constantPattern
-1418..1422 literalExpr nullKeyword
-1381..1425 callExpr
-1430..1462 localDecl
-1441..1462 callExpr
-1441..1455 memberExpr
-1441..1447 nameExpr
-1467..1501 exprStmt
-1467..1501 callExpr
-1473..1500 interpolatedExpr
-1486..1498 isExpr
-1486..1490 nameExpr
-1494..1498 constantPattern
-1494..1498 literalExpr nullKeyword
-1467..1501 callExpr
-1507..1536 localDecl
-1519..1536 callExpr
-1541..1566 exprStmt
-1541..1566 callExpr
-1541..1546 nameExpr
-1554..1565 callExpr
-1571..1589 exprStmt
-1571..1589 callExpr
-1571..1579 indexExpr
-1571..1576 nameExpr
-1577..1578 literalExpr integer
-1587..1588 literalExpr integer
-1594..1612 exprStmt
-1594..1612 callExpr
-1594..1602 indexExpr
-1594..1599 nameExpr
-1600..1601 literalExpr integer
-1610..1611 literalExpr integer
-1617..1644 localDecl
-1629..1644 callExpr
-1629..1637 indexExpr
-1629..1634 nameExpr
-1635..1636 literalExpr integer
-1649..1704 exprStmt
-1649..1704 callExpr
-1655..1703 interpolatedExpr
-1666..1678 memberExpr
-1666..1671 nameExpr
-1686..1701 memberExpr
-1686..1694 indexExpr
-1686..1691 nameExpr
-1692..1693 literalExpr integer
-1649..1704 callExpr
-1709..1727 exprStmt
-1709..1727 callExpr
-1709..1717 indexExpr
-1709..1714 nameExpr
-1715..1716 literalExpr integer
-1725..1726 literalExpr integer
-1732..1762 exprStmt
-1732..1762 callExpr
-1738..1761 interpolatedExpr
-1748..1759 indexExpr
-1748..1756 indexExpr
-1748..1753 nameExpr
-1754..1755 literalExpr integer
-1757..1758 literalExpr integer
-1732..1762 callExpr
-1768..1804 localDecl
-1781..1804 callExpr
-1809..1841 exprStmt
-1809..1841 callExpr
-1809..1815 nameExpr
-1823..1840 callExpr
-1846..1875 exprStmt
-1846..1875 callExpr
-1846..1855 indexExpr
-1846..1852 nameExpr
-1853..1854 literalExpr integer
-1863..1874 callExpr
-1880..1903 exprStmt
-1880..1903 callExpr
-1880..1892 indexExpr
-1880..1889 indexExpr
-1880..1886 nameExpr
-1887..1888 literalExpr integer
-1890..1891 literalExpr integer
-1900..1902 literalExpr integer
-1908..1949 localDecl
-1920..1949 callExpr
-1920..1942 indexExpr
-1920..1934 indexExpr
-1920..1926 nameExpr
-1927..1933 callExpr
-1935..1941 callExpr
-1954..2012 exprStmt
-1954..2012 callExpr
-1960..2011 interpolatedExpr
-1970..1982 memberExpr
-1970..1975 nameExpr
-1990..2009 memberExpr
-1990..2002 indexExpr
-1990..1999 indexExpr
-1990..1996 nameExpr
-1997..1998 literalExpr integer
-2000..2001 literalExpr integer
-1954..2012 callExpr
-2018..2055 localDecl
-2031..2055 callExpr
-2060..2079 localDecl
-2068..2079 callExpr
-2084..2095 exprStmt
-2084..2095 callExpr
-2084..2085 nameExpr
-2093..2094 literalExpr integer
-2100..2120 assignStmt assign target 2100..2111 value 2114..2118
-2100..2111 indexExpr
-2100..2106 nameExpr
-2107..2110 literalExpr string
-2114..2118 moveExpr
-2119..2120 nameExpr
-2125..2151 localDecl
-2133..2151 callExpr
-2133..2144 indexExpr
-2133..2139 nameExpr
-2140..2143 literalExpr string
-2156..2214 exprStmt
-2156..2214 callExpr
-2162..2213 interpolatedExpr
-2177..2185 memberExpr
-2177..2178 nameExpr
-2193..2211 memberExpr
-2193..2204 indexExpr
-2193..2199 nameExpr
-2200..2203 literalExpr string
-2156..2214 callExpr
-2220..2244 localDecl
-2233..2244 callExpr
-2249..2265 exprStmt
-2249..2265 callExpr
-2249..2255 nameExpr
-2263..2264 literalExpr integer
-2270..2287 exprStmt
-2270..2287 callExpr
-2270..2276 nameExpr
-2284..2286 literalExpr integer
-2292..2323 localDecl
-2306..2323 callExpr
-2316..2322 nameExpr
-2328..2379 exprStmt
-2328..2379 callExpr
-2334..2378 interpolatedExpr
-2341..2355 memberExpr
-2341..2348 nameExpr
-2363..2376 memberExpr
-2363..2369 nameExpr
-2328..2379 callExpr
-2384..2401 exprStmt
-2384..2401 callExpr
-2384..2390 nameExpr
-2398..2400 literalExpr integer
-2406..2434 exprStmt
-2406..2434 callExpr
-2412..2433 interpolatedExpr
-2422..2431 indexExpr
-2422..2428 nameExpr
-2429..2430 literalExpr integer
-2406..2434 callExpr
+207..280 blockStmt
+213..230 localDecl
+229..230 literalExpr integer
+235..261 forStmt
+244..246 nameExpr
+247..261 blockStmt
+249..259 assignStmt add target 249..254 value 258..259
+249..254 nameExpr
+258..259 nameExpr
+266..278 returnStmt value 273..278
+273..278 nameExpr
+319..328 callExpr
+319..328 callExpr
+319..328 callExpr
+319..321 nameExpr
+341..375 blockStmt
+347..360 exprStmt
+347..360 callExpr
+353..359 literalExpr string
+347..360 callExpr
+365..373 returnStmt value 372..373
+372..373 literalExpr integer
+389..2435 blockStmt
+395..468 localDecl
+408..468 structLiteralExpr
+423..431 literalExpr string
+440..451 callExpr
+462..466 literalExpr nullKeyword
+473..495 exprStmt
+473..495 callExpr
+473..485 memberExpr
+473..479 nameExpr
+493..494 literalExpr integer
+500..522 exprStmt
+500..522 callExpr
+500..512 memberExpr
+500..506 nameExpr
+520..521 literalExpr integer
+527..558 localDecl
+539..558 callExpr
+539..551 memberExpr
+539..545 nameExpr
+563..620 exprStmt
+563..620 callExpr
+569..619 interpolatedExpr
+578..590 memberExpr
+578..583 nameExpr
+598..617 memberExpr
+598..610 memberExpr
+598..604 nameExpr
+563..620 callExpr
+625..647 exprStmt
+625..647 callExpr
+625..637 memberExpr
+625..631 nameExpr
+645..646 literalExpr integer
+652..708 exprStmt
+652..708 callExpr
+658..707 interpolatedExpr
+668..687 memberExpr
+668..680 memberExpr
+668..674 nameExpr
+690..705 indexExpr
+690..702 memberExpr
+690..696 nameExpr
+703..704 literalExpr integer
+652..708 callExpr
+713..780 exprStmt
+713..780 callExpr
+719..779 interpolatedExpr
+726..750 callExpr
+730..749 callExpr
+730..742 memberExpr
+730..736 nameExpr
+758..777 memberExpr
+758..770 memberExpr
+758..764 nameExpr
+713..780 callExpr
+786..817 localDecl
+799..817 callExpr
+822..837 assignStmt assign target 822..833 value 836..837
+822..833 indexExpr
+822..828 nameExpr
+829..832 literalExpr string
+836..837 literalExpr integer
+842..857 assignStmt assign target 842..853 value 856..857
+842..853 indexExpr
+842..848 nameExpr
+849..852 literalExpr string
+856..857 literalExpr integer
+862..887 localDecl
+874..887 callExpr
+874..880 nameExpr
+892..941 exprStmt
+892..941 callExpr
+898..940 interpolatedExpr
+905..917 memberExpr
+905..910 nameExpr
+925..938 memberExpr
+925..931 nameExpr
+892..941 callExpr
+946..961 assignStmt assign target 946..957 value 960..961
+946..957 indexExpr
+946..952 nameExpr
+953..956 literalExpr string
+960..961 literalExpr integer
+966..1012 exprStmt
+966..1012 callExpr
+972..1011 interpolatedExpr
+982..995 memberExpr
+982..988 nameExpr
+998..1009 indexExpr
+998..1004 nameExpr
+1005..1008 literalExpr string
+966..1012 callExpr
+1018..1035 localDecl
+1027..1035 callExpr
+1040..1058 exprStmt
+1040..1058 callExpr
+1040..1042 nameExpr
+1050..1057 literalExpr string
+1063..1083 localDecl
+1074..1083 callExpr
+1074..1076 nameExpr
+1088..1137 exprStmt
+1088..1137 callExpr
+1094..1136 interpolatedExpr
+1104..1117 callExpr
+1104..1108 nameExpr
+1125..1134 memberExpr
+1125..1127 nameExpr
+1088..1137 callExpr
+1142..1160 exprStmt
+1142..1160 callExpr
+1142..1144 nameExpr
+1152..1159 literalExpr string
+1165..1195 exprStmt
+1165..1195 callExpr
+1171..1194 interpolatedExpr
+1181..1192 callExpr
+1181..1183 nameExpr
+1165..1195 callExpr
+1201..1223 localDecl
+1212..1223 callExpr
+1228..1242 exprStmt
+1228..1242 callExpr
+1228..1232 nameExpr
+1240..1241 literalExpr integer
+1247..1275 assignStmt assign target 1247..1261 value 1264..1275
+1247..1261 memberExpr
+1247..1253 nameExpr
+1264..1275 callExpr
+1264..1275 callExpr
+1264..1268 nameExpr
+1280..1315 localDecl
+1294..1315 callExpr
+1294..1308 memberExpr
+1294..1300 nameExpr
+1320..1375 ifStmt
+1324..1340 isExpr
+1324..1331 nameExpr
+1335..1340 propertyPattern
+1342..1375 blockStmt
+1344..1373 exprStmt
+1344..1373 callExpr
+1350..1372 interpolatedExpr
+1362..1370 memberExpr
+1362..1363 nameExpr
+1344..1373 callExpr
+1380..1424 exprStmt
+1380..1424 callExpr
+1386..1423 interpolatedExpr
+1399..1421 isExpr
+1399..1413 memberExpr
+1399..1405 nameExpr
+1417..1421 constantPattern
+1417..1421 literalExpr nullKeyword
+1380..1424 callExpr
+1429..1461 localDecl
+1440..1461 callExpr
+1440..1454 memberExpr
+1440..1446 nameExpr
+1466..1500 exprStmt
+1466..1500 callExpr
+1472..1499 interpolatedExpr
+1485..1497 isExpr
+1485..1489 nameExpr
+1493..1497 constantPattern
+1493..1497 literalExpr nullKeyword
+1466..1500 callExpr
+1506..1535 localDecl
+1518..1535 callExpr
+1540..1565 exprStmt
+1540..1565 callExpr
+1540..1545 nameExpr
+1553..1564 callExpr
+1570..1588 exprStmt
+1570..1588 callExpr
+1570..1578 indexExpr
+1570..1575 nameExpr
+1576..1577 literalExpr integer
+1586..1587 literalExpr integer
+1593..1611 exprStmt
+1593..1611 callExpr
+1593..1601 indexExpr
+1593..1598 nameExpr
+1599..1600 literalExpr integer
+1609..1610 literalExpr integer
+1616..1643 localDecl
+1628..1643 callExpr
+1628..1636 indexExpr
+1628..1633 nameExpr
+1634..1635 literalExpr integer
+1648..1703 exprStmt
+1648..1703 callExpr
+1654..1702 interpolatedExpr
+1665..1677 memberExpr
+1665..1670 nameExpr
+1685..1700 memberExpr
+1685..1693 indexExpr
+1685..1690 nameExpr
+1691..1692 literalExpr integer
+1648..1703 callExpr
+1708..1726 exprStmt
+1708..1726 callExpr
+1708..1716 indexExpr
+1708..1713 nameExpr
+1714..1715 literalExpr integer
+1724..1725 literalExpr integer
+1731..1761 exprStmt
+1731..1761 callExpr
+1737..1760 interpolatedExpr
+1747..1758 indexExpr
+1747..1755 indexExpr
+1747..1752 nameExpr
+1753..1754 literalExpr integer
+1756..1757 literalExpr integer
+1731..1761 callExpr
+1767..1803 localDecl
+1780..1803 callExpr
+1808..1840 exprStmt
+1808..1840 callExpr
+1808..1814 nameExpr
+1822..1839 callExpr
+1845..1874 exprStmt
+1845..1874 callExpr
+1845..1854 indexExpr
+1845..1851 nameExpr
+1852..1853 literalExpr integer
+1862..1873 callExpr
+1879..1902 exprStmt
+1879..1902 callExpr
+1879..1891 indexExpr
+1879..1888 indexExpr
+1879..1885 nameExpr
+1886..1887 literalExpr integer
+1889..1890 literalExpr integer
+1899..1901 literalExpr integer
+1907..1948 localDecl
+1919..1948 callExpr
+1919..1941 indexExpr
+1919..1933 indexExpr
+1919..1925 nameExpr
+1926..1932 callExpr
+1934..1940 callExpr
+1953..2011 exprStmt
+1953..2011 callExpr
+1959..2010 interpolatedExpr
+1969..1981 memberExpr
+1969..1974 nameExpr
+1989..2008 memberExpr
+1989..2001 indexExpr
+1989..1998 indexExpr
+1989..1995 nameExpr
+1996..1997 literalExpr integer
+1999..2000 literalExpr integer
+1953..2011 callExpr
+2017..2054 localDecl
+2030..2054 callExpr
+2059..2078 localDecl
+2067..2078 callExpr
+2083..2094 exprStmt
+2083..2094 callExpr
+2083..2084 nameExpr
+2092..2093 literalExpr integer
+2099..2119 assignStmt assign target 2099..2110 value 2113..2117
+2099..2110 indexExpr
+2099..2105 nameExpr
+2106..2109 literalExpr string
+2113..2117 moveExpr
+2118..2119 nameExpr
+2124..2150 localDecl
+2132..2150 callExpr
+2132..2143 indexExpr
+2132..2138 nameExpr
+2139..2142 literalExpr string
+2155..2213 exprStmt
+2155..2213 callExpr
+2161..2212 interpolatedExpr
+2176..2184 memberExpr
+2176..2177 nameExpr
+2192..2210 memberExpr
+2192..2203 indexExpr
+2192..2198 nameExpr
+2199..2202 literalExpr string
+2155..2213 callExpr
+2219..2243 localDecl
+2232..2243 callExpr
+2248..2264 exprStmt
+2248..2264 callExpr
+2248..2254 nameExpr
+2262..2263 literalExpr integer
+2269..2286 exprStmt
+2269..2286 callExpr
+2269..2275 nameExpr
+2283..2285 literalExpr integer
+2291..2322 localDecl
+2305..2322 callExpr
+2315..2321 nameExpr
+2327..2378 exprStmt
+2327..2378 callExpr
+2333..2377 interpolatedExpr
+2340..2354 memberExpr
+2340..2347 nameExpr
+2362..2375 memberExpr
+2362..2368 nameExpr
+2327..2378 callExpr
+2383..2400 exprStmt
+2383..2400 callExpr
+2383..2389 nameExpr
+2397..2399 literalExpr integer
+2405..2433 exprStmt
+2405..2433 callExpr
+2411..2432 interpolatedExpr
+2421..2430 indexExpr
+2421..2427 nameExpr
+2428..2429 literalExpr integer
+2405..2433 callExpr

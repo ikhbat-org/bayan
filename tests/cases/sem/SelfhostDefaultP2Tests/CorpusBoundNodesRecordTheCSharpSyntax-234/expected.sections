@@ -14,25 +14,25 @@
 55..56 literalExpr integer
 57..70 localDecl
 69..70 literalExpr integer
-71..150 whileStmt
+71..149 whileStmt
 77..90 binaryExpr lt right 81..90
 77..78 nameExpr
 81..90 memberExpr
 81..83 nameExpr
-91..150 blockStmt
-97..114 localDecl
-113..114 nameExpr
-119..137 assignStmt assign target 119..124 value 127..137
-119..124 nameExpr
-127..137 binaryExpr sub right 135..137
-127..132 nameExpr
-135..137 unaryExpr negate operand 136..137
-136..137 nameExpr
-142..148 assignStmt add target 142..143 value 147..148
-142..143 nameExpr
-147..148 literalExpr integer
-151..168 exprStmt
-151..168 callExpr
-157..167 interpolatedExpr
-160..165 nameExpr
-151..168 callExpr
+91..149 blockStmt
+97..113 localDecl
+112..113 nameExpr
+118..136 assignStmt assign target 118..123 value 126..136
+118..123 nameExpr
+126..136 binaryExpr sub right 134..136
+126..131 nameExpr
+134..136 unaryExpr negate operand 135..136
+135..136 nameExpr
+141..147 assignStmt add target 141..142 value 146..147
+141..142 nameExpr
+146..147 literalExpr integer
+150..167 exprStmt
+150..167 callExpr
+156..166 interpolatedExpr
+159..164 nameExpr
+150..167 callExpr

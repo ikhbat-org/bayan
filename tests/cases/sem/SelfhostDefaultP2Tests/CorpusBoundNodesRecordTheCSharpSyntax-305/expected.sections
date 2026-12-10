@@ -12,715 +12,715 @@
 451..455 constantPattern
 451..455 targetMemberExpr
 459..464 literalExpr string
-5217..5402 switchExpr
-5217..5402 switchExpr
-5217..5402 switchExpr
-5217..5218 nameExpr
-5232..5243 constantPattern
-5232..5243 targetMemberExpr
-5247..5259 literalExpr string
-5265..5271 constantPattern
-5265..5271 targetMemberExpr
-5275..5282 literalExpr string
-5288..5301 constantPattern
-5288..5301 targetMemberExpr
-5305..5319 literalExpr string
-5325..5342 constantPattern
-5325..5342 targetMemberExpr
-5346..5364 literalExpr string
-5370..5382 constantPattern
-5370..5382 targetMemberExpr
-5386..5399 literalExpr string
-5418..5533 structLiteralExpr
-5418..5533 structLiteralExpr
-5418..5533 structLiteralExpr
-5430..5440 literalExpr string
-5447..5448 literalExpr integer
-5461..5498 structLiteralExpr
-5476..5480 literalExpr integer
-5492..5496 targetMemberExpr
-5511..5514 literalExpr integer
-5524..5531 targetMemberExpr
-5556..5625 globalStatement
-5556..5625 localDecl
-5568..5625 structLiteralExpr
-5580..5581 literalExpr integer
-5593..5597 targetMemberExpr
-5606..5608 collectionExpr
-5617..5623 targetMemberExpr
-5626..5650 exprStmt
-5626..5650 tryExpr
-5630..5650 callExpr
-5630..5635 nameExpr
-5644..5649 callExpr
-5651..5668 exprStmt
-5651..5668 tryExpr
-5655..5668 callExpr
-5655..5660 nameExpr
-5669..5731 exprStmt
-5669..5731 callExpr
-5675..5730 interpolatedExpr
-5686..5705 callExpr
-5686..5691 nameExpr
-5715..5728 callExpr
-5715..5720 nameExpr
-5669..5731 callExpr
-5732..5761 exprStmt
-5732..5761 tryExpr
-5736..5761 callExpr
-5736..5741 nameExpr
-5751..5760 literalExpr string
-5762..5800 exprStmt
-5762..5800 tryExpr
-5766..5800 callExpr
-5766..5771 nameExpr
-5784..5799 literalExpr string
-5801..5870 exprStmt
-5801..5870 callExpr
-5807..5869 interpolatedExpr
-5819..5838 callExpr
-5819..5824 nameExpr
-5851..5867 callExpr
-5851..5856 nameExpr
-5801..5870 callExpr
-5925..5994 localDecl
-5937..5994 structLiteralExpr
-5949..5950 literalExpr integer
-5962..5966 targetMemberExpr
-5975..5977 collectionExpr
-5986..5992 targetMemberExpr
-5995..6079 exprStmt
-5995..6079 catchExpr
-5995..6008 callExpr
-5995..6000 nameExpr
-6015..6079 switchExpr
-6015..6021 caughtErrorExpr
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6024..6036 declarationPattern
-6040..6077 callExpr
-6046..6076 interpolatedExpr
-6062..6074 callExpr
-6072..6073 nameExpr
-6040..6077 callExpr
-6080..6118 exprStmt
-6080..6118 callExpr
-6086..6117 interpolatedExpr
-6096..6115 callExpr
-6096..6101 nameExpr
-6080..6118 callExpr
-6196..6265 localDecl
-6208..6265 structLiteralExpr
-6220..6221 literalExpr integer
-6233..6237 targetMemberExpr
-6246..6248 collectionExpr
-6257..6263 targetMemberExpr
-6266..6372 exprStmt
-6266..6372 catchExpr
-6266..6300 callExpr
-6266..6271 nameExpr
-6284..6299 literalExpr string
-6307..6372 switchExpr
-6307..6313 caughtErrorExpr
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6316..6328 declarationPattern
-6332..6370 callExpr
-6338..6369 interpolatedExpr
-6355..6367 callExpr
-6365..6366 nameExpr
-6332..6370 callExpr
-6406..6478 localDecl
-6420..6478 structLiteralExpr
-6432..6434 literalExpr integer
-6446..6450 targetMemberExpr
-6459..6461 collectionExpr
-6470..6476 targetMemberExpr
-6479..6505 exprStmt
-6479..6505 tryExpr
-6483..6505 callExpr
-6483..6490 nameExpr
-6499..6504 callExpr
-6506..6540 exprStmt
-6506..6540 tryExpr
-6510..6540 callExpr
-6510..6517 nameExpr
-6529..6539 literalExpr string
-6541..6588 exprStmt
-6541..6588 callExpr
-6547..6587 interpolatedExpr
-6570..6585 callExpr
-6570..6577 nameExpr
-6541..6588 callExpr
-6589..6682 exprStmt
-6589..6682 catchExpr
-6589..6604 callExpr
-6589..6596 nameExpr
-6611..6682 switchExpr
-6611..6617 caughtErrorExpr
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6620..6632 declarationPattern
-6636..6680 callExpr
-6642..6679 interpolatedExpr
-6665..6677 callExpr
-6675..6676 nameExpr
-6636..6680 callExpr
-6705..6773 localDecl
-6715..6773 structLiteralExpr
-6727..6729 literalExpr integer
-6741..6745 targetMemberExpr
-6754..6756 collectionExpr
-6765..6771 targetMemberExpr
-6774..6873 exprStmt
-6774..6873 catchExpr
-6774..6808 callExpr
-6774..6777 nameExpr
-6786..6807 withExpr
-6786..6791 callExpr
-6804..6805 literalExpr integer
-6815..6873 switchExpr
-6815..6821 caughtErrorExpr
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6824..6836 declarationPattern
-6840..6871 callExpr
-6846..6870 interpolatedExpr
-6856..6868 callExpr
-6866..6867 nameExpr
-6840..6871 callExpr
-6874..7018 exprStmt
-6874..7018 catchExpr
-6874..6950 callExpr
-6874..6877 nameExpr
-6886..6949 withExpr
-6886..6891 callExpr
-6910..6947 structLiteralExpr
-6925..6929 literalExpr integer
-6941..6945 targetMemberExpr
-6957..7018 switchExpr
-6957..6963 caughtErrorExpr
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6966..6978 declarationPattern
-6982..7016 callExpr
-6988..7015 interpolatedExpr
-7001..7013 callExpr
-7011..7012 nameExpr
-6982..7016 callExpr
-7053..7127 localDecl
-7069..7127 structLiteralExpr
-7081..7083 literalExpr integer
-7095..7099 targetMemberExpr
-7108..7110 collectionExpr
-7119..7125 targetMemberExpr
-7128..7156 exprStmt
-7128..7156 tryExpr
-7132..7156 callExpr
-7132..7141 nameExpr
-7150..7155 callExpr
-7157..7178 exprStmt
-7157..7178 tryExpr
-7161..7178 callExpr
-7161..7170 nameExpr
-7179..7210 exprStmt
-7179..7210 tryExpr
-7183..7210 callExpr
-7183..7192 nameExpr
-7202..7209 literalExpr string
-7211..7314 exprStmt
-7211..7314 catchExpr
-7211..7243 callExpr
-7211..7220 nameExpr
-7228..7242 literalExpr string
-7250..7314 switchExpr
-7250..7256 caughtErrorExpr
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7259..7271 declarationPattern
-7275..7312 callExpr
-7281..7311 interpolatedExpr
-7297..7309 callExpr
-7307..7308 nameExpr
-7275..7312 callExpr
-7315..7357 exprStmt
-7315..7357 callExpr
-7321..7356 interpolatedExpr
-7331..7354 callExpr
-7331..7340 nameExpr
-7315..7357 callExpr
-837..1053 blockStmt
-847..899 guardedStmt
-873..899 binaryExpr ne right 891..899
-873..887 memberExpr
-873..878 nameExpr
-891..899 nameExpr
-891..899 nameExpr
-847..851 failStmt
-852..869 targetMemberExpr
-908..975 guardedStmt
-926..975 binaryExpr logicalAnd right 945..975
-926..941 binaryExpr gt right 940..941
-926..937 memberExpr
-926..931 nameExpr
-940..941 literalExpr integer
-945..975 binaryExpr gt right 953..975
-945..950 nameExpr
-945..950 nameExpr
-953..975 binaryExpr sub right 964..975
-953..961 nameExpr
-964..975 memberExpr
-964..969 nameExpr
-908..912 failStmt
-913..922 targetMemberExpr
-984..1047 returnStmt value 991..1047
-991..1047 structLiteralExpr
-1006..1025 binaryExpr add right 1014..1025
-1006..1011 nameExpr
-1006..1011 nameExpr
-1014..1025 memberExpr
-1014..1019 nameExpr
-1037..1045 nameExpr
-1037..1045 nameExpr
-1110..1250 blockStmt
-1120..1172 guardedStmt
-1146..1172 binaryExpr ne right 1164..1172
-1146..1160 memberExpr
-1146..1151 nameExpr
-1164..1172 nameExpr
-1164..1172 nameExpr
-1120..1124 failStmt
-1125..1142 targetMemberExpr
-1181..1244 returnStmt value 1188..1244
-1188..1244 structLiteralExpr
-1203..1222 binaryExpr sub right 1211..1222
-1203..1208 nameExpr
-1203..1208 nameExpr
-1211..1222 memberExpr
-1211..1216 nameExpr
-1234..1242 nameExpr
-1234..1242 nameExpr
-1287..1335 structLiteralExpr
-1287..1335 structLiteralExpr
-1287..1335 structLiteralExpr
-1302..1313 binaryExpr mul right 1310..1313
-1302..1307 nameExpr
-1302..1307 nameExpr
-1310..1313 nameExpr
-1310..1313 nameExpr
-1325..1333 nameExpr
-1325..1333 nameExpr
-1494..1675 blockStmt
-1504..1580 guardedStmt
-1522..1580 binaryExpr logicalAnd right 1541..1580
-1522..1537 binaryExpr gt right 1536..1537
-1522..1533 nameExpr
-1536..1537 literalExpr integer
-1541..1580 binaryExpr gt right 1549..1580
-1541..1546 nameExpr
-1541..1546 nameExpr
-1549..1580 binaryExpr div right 1569..1580
-1550..1565 binaryExpr sub right 1561..1565
-1550..1558 nameExpr
-1561..1565 literalExpr integer
-1569..1580 nameExpr
-1504..1508 failStmt
-1509..1518 targetMemberExpr
-1589..1669 returnStmt value 1596..1669
-1596..1669 structLiteralExpr
-1611..1647 binaryExpr div right 1642..1647
-1612..1638 binaryExpr add right 1634..1638
-1612..1631 binaryExpr mul right 1620..1631
-1612..1617 nameExpr
-1612..1617 nameExpr
-1620..1631 nameExpr
-1634..1638 literalExpr integer
-1642..1647 literalExpr integer
-1659..1667 nameExpr
-1659..1667 nameExpr
-1764..2057 blockStmt
-1774..1799 exprStmt
-1774..1799 callExpr
-1774..1776 nameExpr
-1784..1798 callExpr
-1789..1797 nameExpr
-1789..1797 nameExpr
-1808..1822 exprStmt
-1808..1822 callExpr
-1808..1810 nameExpr
-1818..1821 literalExpr string
-1831..1848 localDecl
-1843..1848 nameExpr
-1843..1848 nameExpr
-1857..1935 ifStmt
-1860..1869 binaryExpr lt right 1868..1869
-1860..1865 nameExpr
-1860..1865 nameExpr
-1868..1869 literalExpr integer
-1870..1935 blockStmt
-1884..1898 exprStmt
-1884..1898 callExpr
-1884..1886 nameExpr
-1894..1897 literalExpr string
-1911..1925 assignStmt assign target 1911..1916 value 1919..1925
-1911..1916 nameExpr
-1919..1925 unaryExpr negate operand 1920..1925
-1920..1925 nameExpr
-1920..1925 nameExpr
-1944..1972 exprStmt
-1944..1972 callExpr
-1944..1946 nameExpr
-1954..1971 interpolatedExpr
-1957..1968 binaryExpr div right 1965..1968
-1957..1962 nameExpr
-1965..1968 literalExpr integer
-1981..2015 guardedStmt
-1999..2015 binaryExpr lt right 2013..2015
-1999..2010 binaryExpr rem right 2007..2010
-1999..2004 nameExpr
-2007..2010 literalExpr integer
-2013..2015 literalExpr integer
-1981..1995 exprStmt
-1981..1995 callExpr
-1981..1983 nameExpr
-1991..1994 literalExpr string
-2024..2051 exprStmt
-2024..2051 callExpr
-2024..2026 nameExpr
-2034..2050 interpolatedExpr
-2037..2048 binaryExpr rem right 2045..2048
-2037..2042 nameExpr
-2045..2048 literalExpr integer
-2946..3154 blockStmt
-2956..2972 localDecl
-2971..2972 literalExpr integer
-2981..3092 forStmt
-2993..2998 nameExpr
-2993..2998 nameExpr
-2999..3092 blockStmt
-3013..3082 guardedStmt
-3060..3082 binaryExpr eq right 3075..3082
-3060..3071 memberExpr
-3060..3064 nameExpr
-3075..3082 targetMemberExpr
-3013..3056 assignStmt assign target 3013..3016 value 3019..3056
-3013..3016 nameExpr
-3019..3056 binaryExpr add right 3025..3056
-3019..3022 nameExpr
-3025..3056 binaryExpr mul right 3048..3056
-3025..3045 memberExpr
-3025..3039 memberExpr
-3025..3029 nameExpr
-3048..3056 memberExpr
-3048..3056 memberExpr
-3048..3052 nameExpr
-3101..3148 returnStmt value 3108..3148
-3108..3148 structLiteralExpr
-3123..3126 nameExpr
-3138..3146 nameExpr
-3138..3146 nameExpr
-3191..3383 switchExpr
-3191..3383 switchExpr
-3191..3383 switchExpr
-3191..3196 nameExpr
-3191..3196 nameExpr
-3214..3220 constantPattern
-3224..3231 literalExpr string
-3241..3248 constantPattern
-3252..3270 literalExpr string
-3280..3288 variantPattern
-3286..3287 discardPattern
-3292..3298 literalExpr string
-3308..3322 variantPattern
+5214..5399 switchExpr
+5214..5399 switchExpr
+5214..5399 switchExpr
+5214..5215 nameExpr
+5229..5240 constantPattern
+5229..5240 targetMemberExpr
+5244..5256 literalExpr string
+5262..5268 constantPattern
+5262..5268 targetMemberExpr
+5272..5279 literalExpr string
+5285..5298 constantPattern
+5285..5298 targetMemberExpr
+5302..5316 literalExpr string
+5322..5339 constantPattern
+5322..5339 targetMemberExpr
+5343..5361 literalExpr string
+5367..5379 constantPattern
+5367..5379 targetMemberExpr
+5383..5396 literalExpr string
+5415..5530 structLiteralExpr
+5415..5530 structLiteralExpr
+5415..5530 structLiteralExpr
+5427..5437 literalExpr string
+5444..5445 literalExpr integer
+5458..5495 structLiteralExpr
+5473..5477 literalExpr integer
+5489..5493 targetMemberExpr
+5508..5511 literalExpr integer
+5521..5528 targetMemberExpr
+5553..5622 globalStatement
+5553..5622 localDecl
+5565..5622 structLiteralExpr
+5577..5578 literalExpr integer
+5590..5594 targetMemberExpr
+5603..5605 collectionExpr
+5614..5620 targetMemberExpr
+5623..5647 exprStmt
+5623..5647 tryExpr
+5627..5647 callExpr
+5627..5632 nameExpr
+5641..5646 callExpr
+5648..5665 exprStmt
+5648..5665 tryExpr
+5652..5665 callExpr
+5652..5657 nameExpr
+5666..5728 exprStmt
+5666..5728 callExpr
+5672..5727 interpolatedExpr
+5683..5702 callExpr
+5683..5688 nameExpr
+5712..5725 callExpr
+5712..5717 nameExpr
+5666..5728 callExpr
+5729..5758 exprStmt
+5729..5758 tryExpr
+5733..5758 callExpr
+5733..5738 nameExpr
+5748..5757 literalExpr string
+5759..5797 exprStmt
+5759..5797 tryExpr
+5763..5797 callExpr
+5763..5768 nameExpr
+5781..5796 literalExpr string
+5798..5867 exprStmt
+5798..5867 callExpr
+5804..5866 interpolatedExpr
+5816..5835 callExpr
+5816..5821 nameExpr
+5848..5864 callExpr
+5848..5853 nameExpr
+5798..5867 callExpr
+5922..5991 localDecl
+5934..5991 structLiteralExpr
+5946..5947 literalExpr integer
+5959..5963 targetMemberExpr
+5972..5974 collectionExpr
+5983..5989 targetMemberExpr
+5992..6076 exprStmt
+5992..6076 catchExpr
+5992..6005 callExpr
+5992..5997 nameExpr
+6012..6076 switchExpr
+6012..6018 caughtErrorExpr
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6021..6033 declarationPattern
+6037..6074 callExpr
+6043..6073 interpolatedExpr
+6059..6071 callExpr
+6069..6070 nameExpr
+6037..6074 callExpr
+6077..6115 exprStmt
+6077..6115 callExpr
+6083..6114 interpolatedExpr
+6093..6112 callExpr
+6093..6098 nameExpr
+6077..6115 callExpr
+6193..6262 localDecl
+6205..6262 structLiteralExpr
+6217..6218 literalExpr integer
+6230..6234 targetMemberExpr
+6243..6245 collectionExpr
+6254..6260 targetMemberExpr
+6263..6369 exprStmt
+6263..6369 catchExpr
+6263..6297 callExpr
+6263..6268 nameExpr
+6281..6296 literalExpr string
+6304..6369 switchExpr
+6304..6310 caughtErrorExpr
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6313..6325 declarationPattern
+6329..6367 callExpr
+6335..6366 interpolatedExpr
+6352..6364 callExpr
+6362..6363 nameExpr
+6329..6367 callExpr
+6403..6475 localDecl
+6417..6475 structLiteralExpr
+6429..6431 literalExpr integer
+6443..6447 targetMemberExpr
+6456..6458 collectionExpr
+6467..6473 targetMemberExpr
+6476..6502 exprStmt
+6476..6502 tryExpr
+6480..6502 callExpr
+6480..6487 nameExpr
+6496..6501 callExpr
+6503..6537 exprStmt
+6503..6537 tryExpr
+6507..6537 callExpr
+6507..6514 nameExpr
+6526..6536 literalExpr string
+6538..6585 exprStmt
+6538..6585 callExpr
+6544..6584 interpolatedExpr
+6567..6582 callExpr
+6567..6574 nameExpr
+6538..6585 callExpr
+6586..6679 exprStmt
+6586..6679 catchExpr
+6586..6601 callExpr
+6586..6593 nameExpr
+6608..6679 switchExpr
+6608..6614 caughtErrorExpr
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6617..6629 declarationPattern
+6633..6677 callExpr
+6639..6676 interpolatedExpr
+6662..6674 callExpr
+6672..6673 nameExpr
+6633..6677 callExpr
+6702..6770 localDecl
+6712..6770 structLiteralExpr
+6724..6726 literalExpr integer
+6738..6742 targetMemberExpr
+6751..6753 collectionExpr
+6762..6768 targetMemberExpr
+6771..6870 exprStmt
+6771..6870 catchExpr
+6771..6805 callExpr
+6771..6774 nameExpr
+6783..6804 withExpr
+6783..6788 callExpr
+6801..6802 literalExpr integer
+6812..6870 switchExpr
+6812..6818 caughtErrorExpr
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6821..6833 declarationPattern
+6837..6868 callExpr
+6843..6867 interpolatedExpr
+6853..6865 callExpr
+6863..6864 nameExpr
+6837..6868 callExpr
+6871..7015 exprStmt
+6871..7015 catchExpr
+6871..6947 callExpr
+6871..6874 nameExpr
+6883..6946 withExpr
+6883..6888 callExpr
+6907..6944 structLiteralExpr
+6922..6926 literalExpr integer
+6938..6942 targetMemberExpr
+6954..7015 switchExpr
+6954..6960 caughtErrorExpr
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6963..6975 declarationPattern
+6979..7013 callExpr
+6985..7012 interpolatedExpr
+6998..7010 callExpr
+7008..7009 nameExpr
+6979..7013 callExpr
+7050..7124 localDecl
+7066..7124 structLiteralExpr
+7078..7080 literalExpr integer
+7092..7096 targetMemberExpr
+7105..7107 collectionExpr
+7116..7122 targetMemberExpr
+7125..7153 exprStmt
+7125..7153 tryExpr
+7129..7153 callExpr
+7129..7138 nameExpr
+7147..7152 callExpr
+7154..7175 exprStmt
+7154..7175 tryExpr
+7158..7175 callExpr
+7158..7167 nameExpr
+7176..7207 exprStmt
+7176..7207 tryExpr
+7180..7207 callExpr
+7180..7189 nameExpr
+7199..7206 literalExpr string
+7208..7311 exprStmt
+7208..7311 catchExpr
+7208..7240 callExpr
+7208..7217 nameExpr
+7225..7239 literalExpr string
+7247..7311 switchExpr
+7247..7253 caughtErrorExpr
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7256..7268 declarationPattern
+7272..7309 callExpr
+7278..7308 interpolatedExpr
+7294..7306 callExpr
+7304..7305 nameExpr
+7272..7309 callExpr
+7312..7354 exprStmt
+7312..7354 callExpr
+7318..7353 interpolatedExpr
+7328..7351 callExpr
+7328..7337 nameExpr
+7312..7354 callExpr
+836..1052 blockStmt
+846..898 guardedStmt
+872..898 binaryExpr ne right 890..898
+872..886 memberExpr
+872..877 nameExpr
+890..898 nameExpr
+890..898 nameExpr
+846..850 failStmt
+851..868 targetMemberExpr
+907..974 guardedStmt
+925..974 binaryExpr logicalAnd right 944..974
+925..940 binaryExpr gt right 939..940
+925..936 memberExpr
+925..930 nameExpr
+939..940 literalExpr integer
+944..974 binaryExpr gt right 952..974
+944..949 nameExpr
+944..949 nameExpr
+952..974 binaryExpr sub right 963..974
+952..960 nameExpr
+963..974 memberExpr
+963..968 nameExpr
+907..911 failStmt
+912..921 targetMemberExpr
+983..1046 returnStmt value 990..1046
+990..1046 structLiteralExpr
+1005..1024 binaryExpr add right 1013..1024
+1005..1010 nameExpr
+1005..1010 nameExpr
+1013..1024 memberExpr
+1013..1018 nameExpr
+1036..1044 nameExpr
+1036..1044 nameExpr
+1109..1249 blockStmt
+1119..1171 guardedStmt
+1145..1171 binaryExpr ne right 1163..1171
+1145..1159 memberExpr
+1145..1150 nameExpr
+1163..1171 nameExpr
+1163..1171 nameExpr
+1119..1123 failStmt
+1124..1141 targetMemberExpr
+1180..1243 returnStmt value 1187..1243
+1187..1243 structLiteralExpr
+1202..1221 binaryExpr sub right 1210..1221
+1202..1207 nameExpr
+1202..1207 nameExpr
+1210..1221 memberExpr
+1210..1215 nameExpr
+1233..1241 nameExpr
+1233..1241 nameExpr
+1286..1334 structLiteralExpr
+1286..1334 structLiteralExpr
+1286..1334 structLiteralExpr
+1301..1312 binaryExpr mul right 1309..1312
+1301..1306 nameExpr
+1301..1306 nameExpr
+1309..1312 nameExpr
+1309..1312 nameExpr
+1324..1332 nameExpr
+1324..1332 nameExpr
+1493..1674 blockStmt
+1503..1579 guardedStmt
+1521..1579 binaryExpr logicalAnd right 1540..1579
+1521..1536 binaryExpr gt right 1535..1536
+1521..1532 nameExpr
+1535..1536 literalExpr integer
+1540..1579 binaryExpr gt right 1548..1579
+1540..1545 nameExpr
+1540..1545 nameExpr
+1548..1579 binaryExpr div right 1568..1579
+1549..1564 binaryExpr sub right 1560..1564
+1549..1557 nameExpr
+1560..1564 literalExpr integer
+1568..1579 nameExpr
+1503..1507 failStmt
+1508..1517 targetMemberExpr
+1588..1668 returnStmt value 1595..1668
+1595..1668 structLiteralExpr
+1610..1646 binaryExpr div right 1641..1646
+1611..1637 binaryExpr add right 1633..1637
+1611..1630 binaryExpr mul right 1619..1630
+1611..1616 nameExpr
+1611..1616 nameExpr
+1619..1630 nameExpr
+1633..1637 literalExpr integer
+1641..1646 literalExpr integer
+1658..1666 nameExpr
+1658..1666 nameExpr
+1763..2056 blockStmt
+1773..1798 exprStmt
+1773..1798 callExpr
+1773..1775 nameExpr
+1783..1797 callExpr
+1788..1796 nameExpr
+1788..1796 nameExpr
+1807..1821 exprStmt
+1807..1821 callExpr
+1807..1809 nameExpr
+1817..1820 literalExpr string
+1830..1847 localDecl
+1842..1847 nameExpr
+1842..1847 nameExpr
+1856..1934 ifStmt
+1859..1868 binaryExpr lt right 1867..1868
+1859..1864 nameExpr
+1859..1864 nameExpr
+1867..1868 literalExpr integer
+1869..1934 blockStmt
+1883..1897 exprStmt
+1883..1897 callExpr
+1883..1885 nameExpr
+1893..1896 literalExpr string
+1910..1924 assignStmt assign target 1910..1915 value 1918..1924
+1910..1915 nameExpr
+1918..1924 unaryExpr negate operand 1919..1924
+1919..1924 nameExpr
+1919..1924 nameExpr
+1943..1971 exprStmt
+1943..1971 callExpr
+1943..1945 nameExpr
+1953..1970 interpolatedExpr
+1956..1967 binaryExpr div right 1964..1967
+1956..1961 nameExpr
+1964..1967 literalExpr integer
+1980..2014 guardedStmt
+1998..2014 binaryExpr lt right 2012..2014
+1998..2009 binaryExpr rem right 2006..2009
+1998..2003 nameExpr
+2006..2009 literalExpr integer
+2012..2014 literalExpr integer
+1980..1994 exprStmt
+1980..1994 callExpr
+1980..1982 nameExpr
+1990..1993 literalExpr string
+2023..2050 exprStmt
+2023..2050 callExpr
+2023..2025 nameExpr
+2033..2049 interpolatedExpr
+2036..2047 binaryExpr rem right 2044..2047
+2036..2041 nameExpr
+2044..2047 literalExpr integer
+2944..3151 blockStmt
+2954..2969 localDecl
+2968..2969 literalExpr integer
+2978..3089 forStmt
+2990..2995 nameExpr
+2990..2995 nameExpr
+2996..3089 blockStmt
+3010..3079 guardedStmt
+3057..3079 binaryExpr eq right 3072..3079
+3057..3068 memberExpr
+3057..3061 nameExpr
+3072..3079 targetMemberExpr
+3010..3053 assignStmt assign target 3010..3013 value 3016..3053
+3010..3013 nameExpr
+3016..3053 binaryExpr add right 3022..3053
+3016..3019 nameExpr
+3022..3053 binaryExpr mul right 3045..3053
+3022..3042 memberExpr
+3022..3036 memberExpr
+3022..3026 nameExpr
+3045..3053 memberExpr
+3045..3053 memberExpr
+3045..3049 nameExpr
+3098..3145 returnStmt value 3105..3145
+3105..3145 structLiteralExpr
+3120..3123 nameExpr
+3135..3143 nameExpr
+3135..3143 nameExpr
+3188..3380 switchExpr
+3188..3380 switchExpr
+3188..3380 switchExpr
+3188..3193 nameExpr
+3188..3193 nameExpr
+3211..3217 constantPattern
+3221..3228 literalExpr string
+3238..3245 constantPattern
+3249..3267 literalExpr string
+3277..3285 variantPattern
+3283..3284 discardPattern
+3289..3295 literalExpr string
+3305..3319 variantPattern
+3314..3315 discardPattern
 3317..3318 discardPattern
-3320..3321 discardPattern
-3326..3338 literalExpr string
-3348..3361 variantPattern
-3359..3360 discardPattern
-3365..3376 literalExpr string
-3417..3568 switchExpr
-3417..3568 switchExpr
-3417..3568 switchExpr
-3417..3422 nameExpr
-3417..3422 nameExpr
-3440..3446 constantPattern
-3450..3452 literalExpr string
-3462..3469 constantPattern
-3473..3475 literalExpr string
-3485..3493 variantPattern
-3491..3492 discardPattern
-3497..3499 literalExpr string
-3509..3527 variantPattern
-3518..3519 discardPattern
-3521..3524 varPattern
-3531..3532 nameExpr
-3542..3555 variantPattern
-3553..3554 discardPattern
-3559..3561 literalExpr string
-3643..3933 blockStmt
-3653..3692 guardedStmt
-3677..3692 isExpr
-3677..3692 isExpr
-3677..3682 nameExpr
-3677..3682 nameExpr
-3686..3692 constantPattern
-3653..3657 failStmt
-3658..3669 targetMemberExpr
-3701..3747 guardedStmt
-3723..3747 binaryExpr ge right 3739..3747
-3723..3735 memberExpr
-3723..3728 nameExpr
-3723..3728 nameExpr
-3739..3747 nameExpr
-3701..3705 failStmt
-3706..3719 targetMemberExpr
-3756..3817 guardedStmt
-3782..3817 binaryExpr ne right 3809..3817
-3782..3805 memberExpr
-3782..3796 memberExpr
-3782..3786 nameExpr
-3809..3817 nameExpr
-3809..3817 nameExpr
-3756..3760 failStmt
-3761..3778 targetMemberExpr
-3826..3900 guardedStmt
-3847..3900 binaryExpr logicalOr right 3881..3900
-3847..3877 binaryExpr logicalOr right 3863..3877
-3847..3859 binaryExpr lt right 3858..3859
-3847..3855 memberExpr
-3847..3851 nameExpr
-3858..3859 literalExpr integer
-3863..3877 binaryExpr gt right 3874..3877
-3863..3871 memberExpr
-3863..3867 nameExpr
-3874..3877 literalExpr integer
-3881..3900 binaryExpr le right 3899..3900
-3881..3895 memberExpr
-3881..3885 nameExpr
-3899..3900 literalExpr integer
-3826..3830 failStmt
-3831..3843 targetMemberExpr
-3909..3927 exprStmt
-3909..3927 callExpr
-3909..3914 nameExpr
-3909..3914 nameExpr
-3922..3926 nameExpr
-4001..4201 blockStmt
-4011..4069 guardedStmt
-4031..4069 unaryExpr notKeyword operand 4032..4069
-4033..4068 binaryExpr logicalOr right 4052..4068
-4033..4048 isExpr
-4033..4038 nameExpr
-4033..4038 nameExpr
-4042..4048 constantPattern
-4052..4068 isExpr
-4052..4057 nameExpr
-4052..4057 nameExpr
-4061..4068 constantPattern
-4011..4015 failStmt
-4016..4027 targetMemberExpr
-4078..4195 forStmt
-4087..4102 rangeExpr
-4087..4088 literalExpr integer
-4090..4102 memberExpr
-4090..4095 nameExpr
-4090..4095 nameExpr
-4103..4195 blockStmt
-4117..4185 guardedStmt
-4166..4185 binaryExpr eq right 4182..4185
-4166..4178 memberExpr
-4166..4174 indexExpr
-4166..4171 nameExpr
-4166..4171 nameExpr
-4172..4173 nameExpr
-4182..4185 nameExpr
-4117..4162 assignStmt assign target 4117..4125 value 4128..4162
-4117..4125 indexExpr
-4117..4122 nameExpr
-4117..4122 nameExpr
-4123..4124 nameExpr
-4128..4162 withExpr
-4128..4136 indexExpr
-4128..4133 nameExpr
-4128..4133 nameExpr
-4134..4135 nameExpr
-4152..4160 targetMemberExpr
-4252..4473 blockStmt
-4262..4301 guardedStmt
-4286..4301 isExpr
-4286..4301 isExpr
-4286..4291 nameExpr
-4286..4291 nameExpr
-4295..4301 constantPattern
-4262..4266 failStmt
-4267..4278 targetMemberExpr
-4310..4325 localDecl
-4320..4325 literalExpr falseKeyword
-4334..4412 forStmt
-4346..4351 nameExpr
-4346..4351 nameExpr
-4352..4412 blockStmt
-4366..4402 guardedStmt
-4380..4402 binaryExpr eq right 4395..4402
-4380..4391 memberExpr
-4380..4384 nameExpr
-4395..4402 targetMemberExpr
-4366..4376 assignStmt assign target 4366..4369 value 4372..4376
-4366..4369 nameExpr
-4372..4376 literalExpr trueKeyword
-4421..4443 guardedStmt
-4440..4443 nameExpr
-4440..4443 nameExpr
-4421..4425 failStmt
-4426..4432 targetMemberExpr
-4452..4467 assignStmt assign target 4452..4457 value 4460..4467
-4452..4457 nameExpr
-4452..4457 nameExpr
-4460..4467 targetMemberExpr
-4543..4630 blockStmt
-4553..4593 guardedStmt
-4577..4593 isExpr
-4577..4593 isExpr
-4577..4582 nameExpr
-4577..4582 nameExpr
-4586..4593 constantPattern
-4553..4557 failStmt
-4558..4569 targetMemberExpr
-4602..4624 assignStmt assign target 4602..4607 value 4610..4624
-4602..4607 nameExpr
-4602..4607 nameExpr
-4610..4624 callExpr
-4616..4623 nameExpr
-4704..5003 blockStmt
-4714..4903 localDecl
-4728..4903 switchExpr
-4728..4733 nameExpr
-4728..4733 nameExpr
-4755..4761 constantPattern
-4765..4767 literalExpr string
-4781..4788 constantPattern
-4792..4794 literalExpr string
-4808..4820 variantPattern
-4814..4817 varPattern
-4824..4825 nameExpr
-4839..4853 variantPattern
+3323..3335 literalExpr string
+3345..3358 variantPattern
+3356..3357 discardPattern
+3362..3373 literalExpr string
+3414..3565 switchExpr
+3414..3565 switchExpr
+3414..3565 switchExpr
+3414..3419 nameExpr
+3414..3419 nameExpr
+3437..3443 constantPattern
+3447..3449 literalExpr string
+3459..3466 constantPattern
+3470..3472 literalExpr string
+3482..3490 variantPattern
+3488..3489 discardPattern
+3494..3496 literalExpr string
+3506..3524 variantPattern
+3515..3516 discardPattern
+3518..3521 varPattern
+3528..3529 nameExpr
+3539..3552 variantPattern
+3550..3551 discardPattern
+3556..3558 literalExpr string
+3640..3930 blockStmt
+3650..3689 guardedStmt
+3674..3689 isExpr
+3674..3689 isExpr
+3674..3679 nameExpr
+3674..3679 nameExpr
+3683..3689 constantPattern
+3650..3654 failStmt
+3655..3666 targetMemberExpr
+3698..3744 guardedStmt
+3720..3744 binaryExpr ge right 3736..3744
+3720..3732 memberExpr
+3720..3725 nameExpr
+3720..3725 nameExpr
+3736..3744 nameExpr
+3698..3702 failStmt
+3703..3716 targetMemberExpr
+3753..3814 guardedStmt
+3779..3814 binaryExpr ne right 3806..3814
+3779..3802 memberExpr
+3779..3793 memberExpr
+3779..3783 nameExpr
+3806..3814 nameExpr
+3806..3814 nameExpr
+3753..3757 failStmt
+3758..3775 targetMemberExpr
+3823..3897 guardedStmt
+3844..3897 binaryExpr logicalOr right 3878..3897
+3844..3874 binaryExpr logicalOr right 3860..3874
+3844..3856 binaryExpr lt right 3855..3856
+3844..3852 memberExpr
+3844..3848 nameExpr
+3855..3856 literalExpr integer
+3860..3874 binaryExpr gt right 3871..3874
+3860..3868 memberExpr
+3860..3864 nameExpr
+3871..3874 literalExpr integer
+3878..3897 binaryExpr le right 3896..3897
+3878..3892 memberExpr
+3878..3882 nameExpr
+3896..3897 literalExpr integer
+3823..3827 failStmt
+3828..3840 targetMemberExpr
+3906..3924 exprStmt
+3906..3924 callExpr
+3906..3911 nameExpr
+3906..3911 nameExpr
+3919..3923 nameExpr
+3998..4198 blockStmt
+4008..4066 guardedStmt
+4028..4066 unaryExpr notKeyword operand 4029..4066
+4030..4065 binaryExpr logicalOr right 4049..4065
+4030..4045 isExpr
+4030..4035 nameExpr
+4030..4035 nameExpr
+4039..4045 constantPattern
+4049..4065 isExpr
+4049..4054 nameExpr
+4049..4054 nameExpr
+4058..4065 constantPattern
+4008..4012 failStmt
+4013..4024 targetMemberExpr
+4075..4192 forStmt
+4084..4099 rangeExpr
+4084..4085 literalExpr integer
+4087..4099 memberExpr
+4087..4092 nameExpr
+4087..4092 nameExpr
+4100..4192 blockStmt
+4114..4182 guardedStmt
+4163..4182 binaryExpr eq right 4179..4182
+4163..4175 memberExpr
+4163..4171 indexExpr
+4163..4168 nameExpr
+4163..4168 nameExpr
+4169..4170 nameExpr
+4179..4182 nameExpr
+4114..4159 assignStmt assign target 4114..4122 value 4125..4159
+4114..4122 indexExpr
+4114..4119 nameExpr
+4114..4119 nameExpr
+4120..4121 nameExpr
+4125..4159 withExpr
+4125..4133 indexExpr
+4125..4130 nameExpr
+4125..4130 nameExpr
+4131..4132 nameExpr
+4149..4157 targetMemberExpr
+4249..4470 blockStmt
+4259..4298 guardedStmt
+4283..4298 isExpr
+4283..4298 isExpr
+4283..4288 nameExpr
+4283..4288 nameExpr
+4292..4298 constantPattern
+4259..4263 failStmt
+4264..4275 targetMemberExpr
+4307..4322 localDecl
+4317..4322 literalExpr falseKeyword
+4331..4409 forStmt
+4343..4348 nameExpr
+4343..4348 nameExpr
+4349..4409 blockStmt
+4363..4399 guardedStmt
+4377..4399 binaryExpr eq right 4392..4399
+4377..4388 memberExpr
+4377..4381 nameExpr
+4392..4399 targetMemberExpr
+4363..4373 assignStmt assign target 4363..4366 value 4369..4373
+4363..4366 nameExpr
+4369..4373 literalExpr trueKeyword
+4418..4440 guardedStmt
+4437..4440 nameExpr
+4437..4440 nameExpr
+4418..4422 failStmt
+4423..4429 targetMemberExpr
+4449..4464 assignStmt assign target 4449..4454 value 4457..4464
+4449..4454 nameExpr
+4449..4454 nameExpr
+4457..4464 targetMemberExpr
+4540..4627 blockStmt
+4550..4590 guardedStmt
+4574..4590 isExpr
+4574..4590 isExpr
+4574..4579 nameExpr
+4574..4579 nameExpr
+4583..4590 constantPattern
+4550..4554 failStmt
+4555..4566 targetMemberExpr
+4599..4621 assignStmt assign target 4599..4604 value 4607..4621
+4599..4604 nameExpr
+4599..4604 nameExpr
+4607..4621 callExpr
+4613..4620 nameExpr
+4701..5000 blockStmt
+4711..4900 localDecl
+4725..4900 switchExpr
+4725..4730 nameExpr
+4725..4730 nameExpr
+4752..4758 constantPattern
+4762..4764 literalExpr string
+4778..4785 constantPattern
+4789..4791 literalExpr string
+4805..4817 variantPattern
+4811..4814 varPattern
+4821..4822 nameExpr
+4836..4850 variantPattern
+4845..4846 discardPattern
 4848..4849 discardPattern
-4851..4852 discardPattern
-4857..4859 literalExpr string
-4873..4886 variantPattern
-4884..4885 discardPattern
-4890..4892 literalExpr string
-4912..4953 guardedStmt
-4936..4953 isExpr
-4936..4953 isExpr
-4936..4941 nameExpr
-4936..4941 nameExpr
-4945..4953 variantPattern
-4951..4952 discardPattern
-4912..4916 failStmt
-4917..4928 targetMemberExpr
-4962..4997 assignStmt assign target 4962..4967 value 4970..4997
-4962..4967 nameExpr
-4962..4967 nameExpr
-4970..4997 callExpr
-4979..4986 nameExpr
-4988..4996 nameExpr
-5070..5179 blockStmt
-5080..5138 guardedStmt
-5100..5138 unaryExpr notKeyword operand 5101..5138
-5102..5137 binaryExpr logicalOr right 5121..5137
-5102..5117 isExpr
-5102..5107 nameExpr
-5102..5107 nameExpr
-5111..5117 constantPattern
-5121..5137 isExpr
-5121..5126 nameExpr
-5121..5126 nameExpr
-5130..5137 constantPattern
-5080..5084 failStmt
-5085..5096 targetMemberExpr
-5147..5173 assignStmt assign target 5147..5152 value 5155..5173
-5147..5152 nameExpr
-5147..5152 nameExpr
-5155..5173 callExpr
-5166..5172 nameExpr
-630..649 literalExpr integer
-2755..2758 literalExpr integer
+4854..4856 literalExpr string
+4870..4883 variantPattern
+4881..4882 discardPattern
+4887..4889 literalExpr string
+4909..4950 guardedStmt
+4933..4950 isExpr
+4933..4950 isExpr
+4933..4938 nameExpr
+4933..4938 nameExpr
+4942..4950 variantPattern
+4948..4949 discardPattern
+4909..4913 failStmt
+4914..4925 targetMemberExpr
+4959..4994 assignStmt assign target 4959..4964 value 4967..4994
+4959..4964 nameExpr
+4959..4964 nameExpr
+4967..4994 callExpr
+4976..4983 nameExpr
+4985..4993 nameExpr
+5067..5176 blockStmt
+5077..5135 guardedStmt
+5097..5135 unaryExpr notKeyword operand 5098..5135
+5099..5134 binaryExpr logicalOr right 5118..5134
+5099..5114 isExpr
+5099..5104 nameExpr
+5099..5104 nameExpr
+5108..5114 constantPattern
+5118..5134 isExpr
+5118..5123 nameExpr
+5118..5123 nameExpr
+5127..5134 constantPattern
+5077..5081 failStmt
+5082..5093 targetMemberExpr
+5144..5170 assignStmt assign target 5144..5149 value 5152..5170
+5144..5149 nameExpr
+5144..5149 nameExpr
+5152..5170 callExpr
+5163..5169 nameExpr
+629..648 literalExpr integer
+2753..2756 literalExpr integer

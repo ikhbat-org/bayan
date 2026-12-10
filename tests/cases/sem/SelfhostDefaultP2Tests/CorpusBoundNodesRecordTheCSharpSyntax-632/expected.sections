@@ -7,17 +7,17 @@
 72..76 callExpr
 72..73 nameExpr
 74..75 nameExpr
-98..161 blockStmt
-104..130 localDecl
-124..130 collectionExpr
-125..126 literalExpr integer
-128..129 literalExpr integer
-135..159 exprStmt
-135..159 callExpr
-140..142 nameExpr
-148..158 lambdaExpr
-153..158 binaryExpr add right 157..158
-153..158 binaryExpr add right 157..158
-153..158 binaryExpr add right 157..158
-153..154 nameExpr
-157..158 literalExpr integer
+98..160 blockStmt
+104..129 localDecl
+123..129 collectionExpr
+124..125 literalExpr integer
+127..128 literalExpr integer
+134..158 exprStmt
+134..158 callExpr
+139..141 nameExpr
+147..157 lambdaExpr
+152..157 binaryExpr add right 156..157
+152..157 binaryExpr add right 156..157
+152..157 binaryExpr add right 156..157
+152..153 nameExpr
+156..157 literalExpr integer

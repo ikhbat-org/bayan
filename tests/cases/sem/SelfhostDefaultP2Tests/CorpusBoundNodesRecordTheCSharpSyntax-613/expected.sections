@@ -9,7 +9,7 @@
 61..84 localDecl
 71..84 callExpr
 77..83 lambdaExpr
-89..117 localDecl
-111..117 lambdaExpr
-122..155 localDecl
+89..116 localDecl
+110..116 lambdaExpr
+121..155 localDecl
 144..155 lambdaExpr

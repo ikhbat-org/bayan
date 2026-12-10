@@ -1,1 +1,9 @@
 == tests/cases/diag/for-type-first.byn
+24..72 blockStmt
+30..70 forStmt
+43..45 nameExpr
+46..70 blockStmt
+56..64 exprStmt
+56..64 callExpr
+62..63 nameExpr
+56..64 callExpr

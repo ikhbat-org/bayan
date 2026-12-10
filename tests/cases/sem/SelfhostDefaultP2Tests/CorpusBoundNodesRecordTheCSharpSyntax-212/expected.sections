@@ -1,17 +1,17 @@
 == tests/cases/run/overflow-fast.byn
-14..48 globalStatement
-14..48 localDecl
-29..48 literalExpr integer
-49..64 exprStmt
-49..64 callExpr
-55..63 literalExpr string
-49..64 callExpr
-65..83 localDecl
-76..83 binaryExpr add right 82..83
-76..79 nameExpr
-82..83 literalExpr integer
-84..106 exprStmt
-84..106 callExpr
-90..105 interpolatedExpr
-99..103 nameExpr
-84..106 callExpr
+14..47 globalStatement
+14..47 localDecl
+28..47 literalExpr integer
+48..63 exprStmt
+48..63 callExpr
+54..62 literalExpr string
+48..63 callExpr
+64..82 localDecl
+75..82 binaryExpr add right 81..82
+75..78 nameExpr
+81..82 literalExpr integer
+83..105 exprStmt
+83..105 callExpr
+89..104 interpolatedExpr
+98..102 nameExpr
+83..105 callExpr

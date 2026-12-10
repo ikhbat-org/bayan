@@ -1,4 +1,4 @@
 == tests/cases/diag/hashmap-type-argument-count.byn
-116..148 blockStmt
-122..146 localDecl
-144..146 collectionExpr
+116..147 blockStmt
+122..145 localDecl
+143..145 collectionExpr

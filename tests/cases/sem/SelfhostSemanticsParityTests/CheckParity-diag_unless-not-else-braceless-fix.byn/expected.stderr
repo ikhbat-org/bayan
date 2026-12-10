@@ -1,3 +1,13 @@
+error BYN1043: `let a: bool` is an input form; write `let bool a`
+  --> tmp/t26-tests/cli/diag_unless-not-else-braceless-fix.byn/unless-not-else-braceless-fix.byn:2:9
+
+  2 │     let a: bool = true
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool a`; local bindings put the type first
+    │ 2 │     let bool a = true
+    │   │         ++++++
+
 error BYN1007: `unless` with a negated condition is a double negative
   --> tmp/t26-tests/cli/diag_unless-not-else-braceless-fix.byn/unless-not-else-braceless-fix.byn:3:5
 
@@ -24,5 +34,5 @@ error BYN1006: `unless` cannot have an `else` branch
     │
   help: use `if` with the opposite condition, so both branches read positively
 
-✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN1007
+✗ build failed: 4 errors, 0 warnings
+  explain: bayan explain BYN1043

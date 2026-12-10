@@ -1,4 +1,12 @@
 == diags.diag/input-body-nested-diagnostic
+BYN1043 2:9 `let a: bool` is an input form; write `let bool a`
+  label name before type
+  help write `let bool a`; local bindings put the type first
+  fix 2:9-2:16 bool a
+BYN1043 3:9 `let b: bool` is an input form; write `let bool b`
+  label name before type
+  help write `let bool b`; local bindings put the type first
+  fix 3:9-3:16 bool b
 BYN1017 4:8 parentheses around a condition are an input form
   label not needed
   help remove the parentheses

@@ -1,49 +1,49 @@
 == tests/cases/run/fs-copy.byn
-137..533 blockStmt
-143..179 localDecl
-161..179 collectionExpr
-162..166 literalExpr integer
-168..172 literalExpr integer
-174..178 literalExpr integer
-184..228 exprStmt
-184..228 tryExpr
-188..228 callExpr
-201..216 literalExpr string
-218..227 memberExpr
-218..222 nameExpr
-233..282 exprStmt
-233..282 tryExpr
-237..282 callExpr
-245..260 literalExpr string
-266..281 literalExpr string
-287..326 exprStmt
-287..326 callExpr
-293..325 tryExpr
-297..325 callExpr
-309..324 literalExpr string
-287..326 callExpr
-331..386 exprStmt
-331..386 callExpr
-337..385 interpolatedExpr
-353..383 callExpr
-367..382 literalExpr string
-331..386 callExpr
-391..461 exprStmt
-391..461 catchExpr
-391..424 callExpr
-399..402 literalExpr string
-408..423 literalExpr string
-431..461 blockExpr
-431..461 blockStmt
-433..459 exprStmt
-433..459 callExpr
-439..458 literalExpr string
-433..459 callExpr
-466..496 exprStmt
-466..496 tryExpr
-470..496 callExpr
-480..495 literalExpr string
-501..531 exprStmt
-501..531 tryExpr
-505..531 callExpr
-515..530 literalExpr string
+137..532 blockStmt
+143..178 localDecl
+160..178 collectionExpr
+161..165 literalExpr integer
+167..171 literalExpr integer
+173..177 literalExpr integer
+183..227 exprStmt
+183..227 tryExpr
+187..227 callExpr
+200..215 literalExpr string
+217..226 memberExpr
+217..221 nameExpr
+232..281 exprStmt
+232..281 tryExpr
+236..281 callExpr
+244..259 literalExpr string
+265..280 literalExpr string
+286..325 exprStmt
+286..325 callExpr
+292..324 tryExpr
+296..324 callExpr
+308..323 literalExpr string
+286..325 callExpr
+330..385 exprStmt
+330..385 callExpr
+336..384 interpolatedExpr
+352..382 callExpr
+366..381 literalExpr string
+330..385 callExpr
+390..460 exprStmt
+390..460 catchExpr
+390..423 callExpr
+398..401 literalExpr string
+407..422 literalExpr string
+430..460 blockExpr
+430..460 blockStmt
+432..458 exprStmt
+432..458 callExpr
+438..457 literalExpr string
+432..458 callExpr
+465..495 exprStmt
+465..495 tryExpr
+469..495 callExpr
+479..494 literalExpr string
+500..530 exprStmt
+500..530 tryExpr
+504..530 callExpr
+514..529 literalExpr string

@@ -1,41 +1,41 @@
 == tests/cases/diag/run-untrusted.byn
-26..325 blockStmt
-32..81 localDecl
-65..81 callExpr
-75..80 literalExpr string
-86..130 localDecl
-116..130 callExpr
-126..129 literalExpr string
-135..174 localDecl
-143..174 tryExpr
-147..174 callExpr
-154..161 nameExpr
-163..173 collectionExpr
-164..172 literalExpr string
-147..174 callExpr
-147..174 callExpr
-147..174 callExpr
-147..174 callExpr
-179..219 localDecl
-187..219 tryExpr
-191..219 callExpr
-198..203 literalExpr string
-205..218 collectionExpr
-206..211 literalExpr string
-213..217 nameExpr
-191..219 callExpr
-191..219 callExpr
-191..219 callExpr
-191..219 callExpr
-224..323 localDecl
-232..323 tryExpr
-236..323 callExpr
-243..248 literalExpr string
-250..322 collectionExpr
-251..256 literalExpr string
-258..279 callExpr because
-258..262 nameExpr
-236..323 callExpr
-236..323 callExpr
-236..323 callExpr
-236..323 callExpr
+26..323 blockStmt
+32..80 localDecl
+64..80 callExpr
+74..79 literalExpr string
+85..128 localDecl
+114..128 callExpr
+124..127 literalExpr string
+133..172 localDecl
+141..172 tryExpr
+145..172 callExpr
+152..159 nameExpr
+161..171 collectionExpr
+162..170 literalExpr string
+145..172 callExpr
+145..172 callExpr
+145..172 callExpr
+145..172 callExpr
+177..217 localDecl
+185..217 tryExpr
+189..217 callExpr
+196..201 literalExpr string
+203..216 collectionExpr
+204..209 literalExpr string
+211..215 nameExpr
+189..217 callExpr
+189..217 callExpr
+189..217 callExpr
+189..217 callExpr
+222..321 localDecl
+230..321 tryExpr
+234..321 callExpr
+241..246 literalExpr string
+248..320 collectionExpr
+249..254 literalExpr string
+256..277 callExpr because
+256..260 nameExpr
+234..321 callExpr
+234..321 callExpr
+234..321 callExpr
+234..321 callExpr

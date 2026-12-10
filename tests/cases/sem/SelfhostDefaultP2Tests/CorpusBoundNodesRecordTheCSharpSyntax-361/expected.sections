@@ -1,8 +1,8 @@
 == tests/cases/diag/bad-unary-operand.byn
-0..14 globalStatement
-0..14 localDecl
-13..14 literalExpr integer
-15..25 localDecl
-23..25 unaryExpr negate operand 24..25
-26..36 localDecl
-34..36 unaryExpr notKeyword operand 35..36
+0..13 globalStatement
+0..13 localDecl
+12..13 literalExpr integer
+14..24 localDecl
+22..24 unaryExpr negate operand 23..24
+25..35 localDecl
+33..35 unaryExpr notKeyword operand 34..35

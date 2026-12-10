@@ -1,8 +1,8 @@
 == diags.diag/borrow-then-mutated-in-initializer
-BYN3004 37:57 `w` is modified while `w.items.span` still borrows it
+BYN3004 37:56 `w` is modified while `w.items.span` still borrows it
   label `w.items.span` is still passed to `first`
   help store the argument that changes `w` in a local before the call
-BYN3004 41:50 `b` is modified while `b.items[0]` still borrows it
+BYN3004 41:49 `b` is modified while `b.items[0]` still borrows it
   label `b.items[0]` is still passed to `pick`
   help store the argument that changes `b` in a local before the call
 returns first 0

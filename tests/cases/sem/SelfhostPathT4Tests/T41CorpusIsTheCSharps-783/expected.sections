@@ -1,5 +1,5 @@
 == diags.diag/moved-while-borrowed
-BYN2104 56:45 `none` is immutable
+BYN2104 56:44 `none` is immutable
   label it is borrowed as `Span<i64>`; declared with `let` on line 55
   help declare it with `var` if it should change
   fix 55:5-55:8 var

@@ -2,15 +2,15 @@
 0..13 globalStatement
 0..13 localDecl
 9..13 literalExpr trueKeyword
-14..28 localDecl
-29..52 ifStmt
-32..34 nameExpr
-35..52 blockStmt
-41..50 assignStmt assign target 41..46 value 49..50
-41..46 nameExpr
-49..50 literalExpr integer
-53..70 exprStmt
-53..70 callExpr
-59..69 interpolatedExpr
-62..67 nameExpr
-53..70 callExpr
+14..27 localDecl
+28..51 ifStmt
+31..33 nameExpr
+34..51 blockStmt
+40..49 assignStmt assign target 40..45 value 48..49
+40..45 nameExpr
+48..49 literalExpr integer
+52..69 exprStmt
+52..69 callExpr
+58..68 interpolatedExpr
+61..66 nameExpr
+52..69 callExpr

@@ -1,14 +1,14 @@
 == tests/cases/diag/spread-run-time-length.byn
-0..26 globalStatement
-0..26 localDecl
-20..26 collectionExpr
-21..22 literalExpr integer
-24..25 literalExpr integer
-27..56 localDecl
-47..56 collectionExpr
-57..85 localDecl
-79..85 collectionExpr
-86..110 localDecl
-101..110 collectionExpr
-111..139 localDecl
-133..139 collectionExpr
+0..25 globalStatement
+0..25 localDecl
+19..25 collectionExpr
+20..21 literalExpr integer
+23..24 literalExpr integer
+26..54 localDecl
+45..54 collectionExpr
+55..82 localDecl
+76..82 collectionExpr
+83..107 localDecl
+98..107 collectionExpr
+108..135 localDecl
+129..135 collectionExpr

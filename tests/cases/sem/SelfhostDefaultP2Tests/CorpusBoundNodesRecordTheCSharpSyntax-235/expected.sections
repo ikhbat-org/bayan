@@ -4,15 +4,15 @@
 8..9 literalExpr integer
 10..19 localDecl
 18..19 literalExpr integer
-20..34 localDecl
-33..34 nameExpr
-35..41 assignStmt assign target 35..36 value 39..41
-35..36 nameExpr
-39..41 unaryExpr negate operand 40..41
-40..41 nameExpr
-42..59 exprStmt
-42..59 callExpr
-48..58 interpolatedExpr
-51..52 nameExpr
-55..56 nameExpr
-42..59 callExpr
+20..33 localDecl
+32..33 nameExpr
+34..40 assignStmt assign target 34..35 value 38..40
+34..35 nameExpr
+38..40 unaryExpr negate operand 39..40
+39..40 nameExpr
+41..58 exprStmt
+41..58 callExpr
+47..57 interpolatedExpr
+50..51 nameExpr
+54..55 nameExpr
+41..58 callExpr

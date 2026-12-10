@@ -32,8 +32,8 @@
           "name": "f",
           "kind": "let",
           "span": {
-            "start": 50,
-            "end": 51
+            "start": 62,
+            "end": 63
           },
           "type": "i64 -> bool"
         },
@@ -41,8 +41,8 @@
           "name": "b",
           "kind": "let",
           "span": {
-            "start": 81,
-            "end": 82
+            "start": 80,
+            "end": 81
           },
           "type": "bool"
         }

@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-span-variable-borrows.byn
-219..503 blockStmt
+219..500 blockStmt
 225..245 localDecl
 236..245 callExpr
 250..273 exprStmt
@@ -14,31 +14,31 @@
 301..303 nameExpr
 311..321 structLiteralExpr
 318..319 literalExpr integer
-327..361 localDecl
-345..361 callExpr
-345..347 nameExpr
-366..397 localDecl
-390..397 indexExpr
-390..397 indexExpr
-390..394 nameExpr
-395..396 literalExpr integer
-402..451 forStmt
-427..429 nameExpr
-430..451 blockStmt
-440..445 assignStmt assign target 440..441 value 444..445
-440..441 nameExpr
-444..445 nameExpr
-456..477 exprStmt
-456..477 callExpr
-456..458 nameExpr
-466..476 structLiteralExpr
-473..474 literalExpr integer
-482..501 exprStmt
-482..501 callExpr
-488..500 interpolatedExpr
-491..498 callExpr
-491..492 nameExpr
-482..501 callExpr
+327..360 localDecl
+344..360 callExpr
+344..346 nameExpr
+365..395 localDecl
+388..395 indexExpr
+388..395 indexExpr
+388..392 nameExpr
+393..394 literalExpr integer
+400..448 forStmt
+424..426 nameExpr
+427..448 blockStmt
+437..442 assignStmt assign target 437..438 value 441..442
+437..438 nameExpr
+441..442 nameExpr
+453..474 exprStmt
+453..474 callExpr
+453..455 nameExpr
+463..473 structLiteralExpr
+470..471 literalExpr integer
+479..498 exprStmt
+479..498 callExpr
+485..497 interpolatedExpr
+488..495 callExpr
+488..489 nameExpr
+479..498 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

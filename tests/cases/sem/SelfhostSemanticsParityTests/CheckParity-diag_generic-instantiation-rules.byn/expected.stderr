@@ -20,10 +20,10 @@ error BYN2225: `Arena` cannot be formatted
      │       ^^^^^^^^^^^^^ the generic code needs this of its type arguments
 
 error BYN2760: `f64` cannot be a `Map` key
-  --> tmp/t26-tests/cli/diag_generic-instantiation-rules.byn/generic-instantiation-rules.byn:19:10
+  --> tmp/t26-tests/cli/diag_generic-instantiation-rules.byn/generic-instantiation-rules.byn:19:5
 
-  19 │ var idx: Index<f64>
-     │          ^^^^^^^^^^ the generic code needs this of its type arguments
+  19 │ var Index<f64> idx
+     │     ^^^^^^^^^^ the generic code needs this of its type arguments
      │
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key

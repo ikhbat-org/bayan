@@ -1,96 +1,96 @@
 == tests/cases/run/strbuf-grow.byn
-37..259 blockStmt
-43..59 localDecl
-58..59 literalExpr integer
-64..242 forStmt
-73..77 rangeExpr
-73..74 literalExpr integer
-76..77 nameExpr
-78..242 blockStmt
-88..236 ifStmt
-91..101 binaryExpr eq right 100..101
-91..96 binaryExpr rem right 95..96
-91..92 nameExpr
-95..96 literalExpr integer
-100..101 literalExpr integer
-102..163 blockStmt
-116..132 exprStmt
-116..132 callExpr
-116..118 nameExpr
-126..131 literalExpr string
-145..153 assignStmt add target 145..148 value 152..153
-145..148 nameExpr
-152..153 literalExpr integer
-169..236 blockStmt
-183..205 exprStmt
-183..205 callExpr
-183..185 nameExpr
-193..204 interpolatedExpr
-196..202 binaryExpr rem right 200..202
-196..197 nameExpr
-200..202 literalExpr integer
-218..226 assignStmt add target 218..221 value 225..226
-218..221 nameExpr
-225..226 literalExpr integer
-247..257 returnStmt value 254..257
-254..257 nameExpr
-273..755 blockStmt
-279..644 blockStmt
-289..314 localDecl
-307..314 callExpr
-323..638 contextStmt
-342..347 nameExpr
-348..638 blockStmt
-362..379 localDecl
-371..379 callExpr
-392..429 localDecl
-402..429 callExpr
-411..413 nameExpr
-422..428 literalExpr integer
-442..488 exprStmt
-442..488 callExpr
-448..487 interpolatedExpr
-451..460 memberExpr
-451..453 nameExpr
-463..466 nameExpr
-469..485 binaryExpr eq right 482..485
-469..478 memberExpr
-469..471 nameExpr
-482..485 nameExpr
-442..488 callExpr
-501..526 exprStmt
-501..526 callExpr
-507..525 indexExpr
-507..518 callExpr
-507..509 nameExpr
-519..520 literalExpr integer
-522..524 literalExpr integer
-501..526 callExpr
-539..549 exprStmt
-539..549 callExpr
-539..541 nameExpr
-562..580 exprStmt
-562..580 callExpr
-562..564 nameExpr
-572..579 literalExpr string
-593..628 exprStmt
-593..628 callExpr
-599..627 interpolatedExpr
-602..613 callExpr
-602..604 nameExpr
-616..625 memberExpr
-616..618 nameExpr
-593..628 callExpr
-649..671 localDecl
-663..671 callExpr
-676..716 localDecl
-686..716 callExpr
-695..702 nameExpr
-711..715 literalExpr integer
-721..753 exprStmt
-721..753 callExpr
-727..752 interpolatedExpr
-730..744 memberExpr
-730..737 nameExpr
-747..750 nameExpr
-721..753 callExpr
+37..258 blockStmt
+43..58 localDecl
+57..58 literalExpr integer
+63..241 forStmt
+72..76 rangeExpr
+72..73 literalExpr integer
+75..76 nameExpr
+77..241 blockStmt
+87..235 ifStmt
+90..100 binaryExpr eq right 99..100
+90..95 binaryExpr rem right 94..95
+90..91 nameExpr
+94..95 literalExpr integer
+99..100 literalExpr integer
+101..162 blockStmt
+115..131 exprStmt
+115..131 callExpr
+115..117 nameExpr
+125..130 literalExpr string
+144..152 assignStmt add target 144..147 value 151..152
+144..147 nameExpr
+151..152 literalExpr integer
+168..235 blockStmt
+182..204 exprStmt
+182..204 callExpr
+182..184 nameExpr
+192..203 interpolatedExpr
+195..201 binaryExpr rem right 199..201
+195..196 nameExpr
+199..201 literalExpr integer
+217..225 assignStmt add target 217..220 value 224..225
+217..220 nameExpr
+224..225 literalExpr integer
+246..256 returnStmt value 253..256
+253..256 nameExpr
+272..754 blockStmt
+278..643 blockStmt
+288..313 localDecl
+306..313 callExpr
+322..637 contextStmt
+341..346 nameExpr
+347..637 blockStmt
+361..378 localDecl
+370..378 callExpr
+391..428 localDecl
+401..428 callExpr
+410..412 nameExpr
+421..427 literalExpr integer
+441..487 exprStmt
+441..487 callExpr
+447..486 interpolatedExpr
+450..459 memberExpr
+450..452 nameExpr
+462..465 nameExpr
+468..484 binaryExpr eq right 481..484
+468..477 memberExpr
+468..470 nameExpr
+481..484 nameExpr
+441..487 callExpr
+500..525 exprStmt
+500..525 callExpr
+506..524 indexExpr
+506..517 callExpr
+506..508 nameExpr
+518..519 literalExpr integer
+521..523 literalExpr integer
+500..525 callExpr
+538..548 exprStmt
+538..548 callExpr
+538..540 nameExpr
+561..579 exprStmt
+561..579 callExpr
+561..563 nameExpr
+571..578 literalExpr string
+592..627 exprStmt
+592..627 callExpr
+598..626 interpolatedExpr
+601..612 callExpr
+601..603 nameExpr
+615..624 memberExpr
+615..617 nameExpr
+592..627 callExpr
+648..670 localDecl
+662..670 callExpr
+675..715 localDecl
+685..715 callExpr
+694..701 nameExpr
+710..714 literalExpr integer
+720..752 exprStmt
+720..752 callExpr
+726..751 interpolatedExpr
+729..743 memberExpr
+729..736 nameExpr
+746..749 nameExpr
+720..752 callExpr

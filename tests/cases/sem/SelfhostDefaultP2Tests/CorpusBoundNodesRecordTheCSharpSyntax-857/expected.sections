@@ -1,5 +1,5 @@
 == tests/cases/diag/string-member-renames.byn
-149..356 blockStmt
+149..355 blockStmt
 155..168 localDecl
 163..168 literalExpr string
 173..194 localDecl
@@ -12,9 +12,9 @@
 256..267 callExpr
 272..296 localDecl
 280..296 callExpr
-301..327 localDecl
-321..327 collectionExpr
-322..323 literalExpr integer
-325..326 literalExpr integer
-332..354 localDecl
-340..354 callExpr
+301..326 localDecl
+320..326 collectionExpr
+321..322 literalExpr integer
+324..325 literalExpr integer
+331..353 localDecl
+339..353 callExpr

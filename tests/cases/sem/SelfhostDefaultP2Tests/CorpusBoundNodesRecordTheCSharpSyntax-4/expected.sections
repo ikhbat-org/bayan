@@ -5,18 +5,18 @@
 31..32 literalExpr integer
 37..45 returnStmt value 44..45
 44..45 nameExpr
-49..68 globalStatement
-49..68 localDecl
-67..68 literalExpr integer
-67..68 literalExpr integer
-69..87 localDecl
-86..87 literalExpr integer
-88..134 assertStmt
-95..134 binaryExpr eq right 133..134
-95..129 binaryExpr add right 124..129
-96..120 binaryExpr coalesce right 105..120
-96..101 nameExpr
-105..120 callExpr
-114..119 nameExpr
-124..129 nameExpr
-133..134 literalExpr integer
+49..67 globalStatement
+49..67 localDecl
+66..67 literalExpr integer
+66..67 literalExpr integer
+68..85 localDecl
+84..85 literalExpr integer
+86..132 assertStmt
+93..132 binaryExpr eq right 131..132
+93..127 binaryExpr add right 122..127
+94..118 binaryExpr coalesce right 103..118
+94..99 nameExpr
+103..118 callExpr
+112..117 nameExpr
+122..127 nameExpr
+131..132 literalExpr integer

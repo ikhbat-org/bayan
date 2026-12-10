@@ -51,7 +51,7 @@
 514..520 constantPattern
 514..520 targetMemberExpr
 524..526 unaryExpr negate operand 525..526
-543..1062 blockStmt
+543..1063 blockStmt
 549..592 exprStmt
 549..592 callExpr
 555..591 interpolatedExpr
@@ -63,71 +63,71 @@
 549..592 callExpr
 597..610 localDecl
 609..610 literalExpr integer
-615..762 localDecl
-658..662 lambdaExpr
-723..728 nameExpr
-767..830 exprStmt
-767..830 callExpr
-773..829 interpolatedExpr
-776..801 callExpr
-783..788 literalExpr string
-794..800 nameExpr
-804..827 callExpr
-811..814 literalExpr string
-820..826 nameExpr
-767..830 callExpr
-835..918 exprStmt
-835..918 callExpr
-841..917 interpolatedExpr
-844..869 callExpr
-848..857 literalExpr string
-863..868 nameExpr
-872..890 callExpr
-876..878 literalExpr string
-884..889 nameExpr
-893..915 callExpr
-897..902 literalExpr string
-908..914 nameExpr
-835..918 callExpr
-923..1042 localDecl
-931..1042 catchExpr
-931..956 callExpr
-937..943 literalExpr string
-949..955 nameExpr
-963..1042 switchExpr
-963..969 caughtErrorExpr
-980..986 variantPattern
-980..986 variantPattern
-980..986 variantPattern
-990..1014 binaryExpr add right 1002..1014
-990..999 binaryExpr mul right 997..999
-990..994 memberExpr
-990..991 nameExpr
-997..999 literalExpr integer
-1002..1014 memberExpr
-1002..1007 memberExpr
-1002..1003 nameExpr
-1024..1030 constantPattern
-1024..1030 targetMemberExpr
-1034..1035 literalExpr integer
-1047..1060 exprStmt
-1047..1060 callExpr
-1053..1059 interpolatedExpr
-1056..1057 nameExpr
-1047..1060 callExpr
-663..762 blockStmt
-673..728 guardedStmt
-712..728 binaryExpr gt right 723..728
-712..720 memberExpr
-712..713 nameExpr
-723..728 nameExpr
-723..728 nameExpr
-673..677 failStmt
-678..708 callExpr
-687..692 nameExpr
-687..692 nameExpr
-699..707 literalExpr string
-737..756 returnStmt value 744..756
-744..756 tryExpr
-748..756 callExpr
-754..755 nameExpr
+615..763 localDecl
+659..663 lambdaExpr
+724..729 nameExpr
+768..831 exprStmt
+768..831 callExpr
+774..830 interpolatedExpr
+777..802 callExpr
+784..789 literalExpr string
+795..801 nameExpr
+805..828 callExpr
+812..815 literalExpr string
+821..827 nameExpr
+768..831 callExpr
+836..919 exprStmt
+836..919 callExpr
+842..918 interpolatedExpr
+845..870 callExpr
+849..858 literalExpr string
+864..869 nameExpr
+873..891 callExpr
+877..879 literalExpr string
+885..890 nameExpr
+894..916 callExpr
+898..903 literalExpr string
+909..915 nameExpr
+836..919 callExpr
+924..1043 localDecl
+932..1043 catchExpr
+932..957 callExpr
+938..944 literalExpr string
+950..956 nameExpr
+964..1043 switchExpr
+964..970 caughtErrorExpr
+981..987 variantPattern
+981..987 variantPattern
+981..987 variantPattern
+991..1015 binaryExpr add right 1003..1015
+991..1000 binaryExpr mul right 998..1000
+991..995 memberExpr
+991..992 nameExpr
+998..1000 literalExpr integer
+1003..1015 memberExpr
+1003..1008 memberExpr
+1003..1004 nameExpr
+1025..1031 constantPattern
+1025..1031 targetMemberExpr
+1035..1036 literalExpr integer
+1048..1061 exprStmt
+1048..1061 callExpr
+1054..1060 interpolatedExpr
+1057..1058 nameExpr
+1048..1061 callExpr
+664..763 blockStmt
+674..729 guardedStmt
+713..729 binaryExpr gt right 724..729
+713..721 memberExpr
+713..714 nameExpr
+724..729 nameExpr
+724..729 nameExpr
+674..678 failStmt
+679..709 callExpr
+688..693 nameExpr
+688..693 nameExpr
+700..708 literalExpr string
+738..757 returnStmt value 745..757
+745..757 tryExpr
+749..757 callExpr
+755..756 nameExpr

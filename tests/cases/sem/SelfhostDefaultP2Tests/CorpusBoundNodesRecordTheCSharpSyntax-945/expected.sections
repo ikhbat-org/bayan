@@ -1,3 +1,3 @@
 == tests/cases/diag/unknown-type.byn
-0..15 globalStatement
-0..15 localDecl
+0..14 globalStatement
+0..14 localDecl

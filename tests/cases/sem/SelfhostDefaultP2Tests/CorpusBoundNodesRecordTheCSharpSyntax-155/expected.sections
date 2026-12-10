@@ -56,7 +56,7 @@
 556..557 literalExpr integer
 569..577 returnStmt value 576..577
 576..577 literalExpr integer
-719..1225 blockStmt
+719..1226 blockStmt
 725..747 exprStmt
 725..747 callExpr
 731..746 interpolatedExpr
@@ -72,11 +72,11 @@
 752..781 callExpr
 786..795 localDecl
 794..795 literalExpr integer
-800..819 localDecl
-818..819 literalExpr integer
-824..843 localDecl
-837..843 nameExpr
-848..889 localDecl
+800..818 localDecl
+817..818 literalExpr integer
+823..842 localDecl
+836..842 nameExpr
+847..889 localDecl
 870..889 lambdaExpr
 879..880 nameExpr
 883..889 nameExpr
@@ -112,30 +112,30 @@
 1004..1026 callExpr
 1031..1049 localDecl
 1042..1049 literalExpr string
-1054..1113 localDecl
-1095..1113 lambdaExpr
-1107..1111 nameExpr
-1118..1139 exprStmt
-1118..1139 callExpr
-1124..1138 callExpr
-1124..1129 nameExpr
-1130..1137 literalExpr string
-1118..1139 callExpr
-1144..1171 localDecl
-1152..1171 structLiteralExpr
-1168..1169 literalExpr integer
-1176..1223 exprStmt
-1176..1223 callExpr
-1182..1222 interpolatedExpr
-1185..1193 callExpr
-1191..1192 literalExpr integer
-1191..1192 literalExpr integer
-1196..1207 callExpr
-1202..1206 literalExpr nullKeyword
-1210..1220 callExpr
-1210..1211 nameExpr
-1218..1219 literalExpr integer
-1176..1223 callExpr
+1054..1114 localDecl
+1096..1114 lambdaExpr
+1108..1112 nameExpr
+1119..1140 exprStmt
+1119..1140 callExpr
+1125..1139 callExpr
+1125..1130 nameExpr
+1131..1138 literalExpr string
+1119..1140 callExpr
+1145..1172 localDecl
+1153..1172 structLiteralExpr
+1169..1170 literalExpr integer
+1177..1224 exprStmt
+1177..1224 callExpr
+1183..1223 interpolatedExpr
+1186..1194 callExpr
+1192..1193 literalExpr integer
+1192..1193 literalExpr integer
+1197..1208 callExpr
+1203..1207 literalExpr nullKeyword
+1211..1221 callExpr
+1211..1212 nameExpr
+1219..1220 literalExpr integer
+1177..1224 callExpr
 633..703 blockStmt
 643..657 localDecl
 651..657 nameExpr
@@ -193,11 +193,11 @@
 982..984 nameExpr
 987..988 nameExpr
 987..988 nameExpr
-1100..1113 interpolatedExpr
-1100..1113 interpolatedExpr
-1100..1113 interpolatedExpr
-1103..1104 nameExpr
-1107..1111 nameExpr
+1101..1114 interpolatedExpr
+1101..1114 interpolatedExpr
+1101..1114 interpolatedExpr
+1104..1105 nameExpr
+1108..1112 nameExpr
 684..689 binaryExpr mul right 688..689
 684..689 binaryExpr mul right 688..689
 684..689 binaryExpr mul right 688..689

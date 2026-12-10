@@ -1,8 +1,8 @@
 == tests/cases/run/assert-values.byn
-0..18 globalStatement
-0..18 localDecl
-15..18 unaryExpr negate operand 16..18
-19..37 assertStmt
-26..36 binaryExpr eq right 33..36
-26..29 nameExpr
-33..36 unaryExpr negate operand 34..36
+0..17 globalStatement
+0..17 localDecl
+14..17 unaryExpr negate operand 15..17
+18..36 assertStmt
+25..35 binaryExpr eq right 32..35
+25..28 nameExpr
+32..35 unaryExpr negate operand 33..35
