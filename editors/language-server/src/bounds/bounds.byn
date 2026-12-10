@@ -212,7 +212,7 @@ test "the character count stays exact over open, full and incremental changes, a
     assert(ws.charCount == 7)
     ws.apply(at: at, from: 0, by: 1, to: 0, through: 3, as: "XYZW".utf16.copy().span)
     assert(ws.charCount == 9 && ws.docs[at].text.length == 9)
-    ws.replace("12".utf16.copy(), at: at)
+    ws.replace("12", at: at)
     assert(ws.charCount == 2)
     Io.writeFile(a, "disk text\n".bytes) catch { panic($"cannot write {a}") }
     ws.close(u)
@@ -623,6 +623,34 @@ test "40 incremental changes to a 1 MiB document in one didChange do not grow th
     print($"resident set {before} KB to {after} KB")
     assert(ws.charCount == text.length)
     // A change that kept its text in the message arena would add about 2 MiB each, over 70 MiB for the 36 measured.
+    assert(after - before < 8192)
+}
+
+test "40 full changes to a 1 MiB document in one didChange do not grow the resident set: no change keeps its UTF-16 copy" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` read the resident set; Windows has neither")
+    }
+    var ws = workspace.Workspace.create()
+    let text = dense(1 << 19)
+    let other = $"{text}x"
+    let at = ws.open("file:///full-changes.byn", from: text.utf16.copy(), at: 1)
+    var before: i64 = 0
+    var after: i64 = 0
+    // As `run` handles one didChange with many full `contentChanges`: the texts are already in the message, all in one arena.
+    using let arena = Arena()
+    provide allocator: arena {
+        for i in 0..40 {
+            // After a warm-up.
+            if i == 4 {
+                before = residentKb()
+            }
+            ws.replace(i % 2 == 0 ? other : text, at: at)
+        }
+        after = residentKb()
+    }
+    print($"resident set {before} KB to {after} KB")
+    assert(ws.charCount == text.length)
+    // A change that kept its UTF-16 copy in the message arena would add about 1 MiB each, over 36 MiB for the 36 measured.
     assert(after - before < 8192)
 }
 

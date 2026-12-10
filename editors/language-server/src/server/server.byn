@@ -894,7 +894,7 @@ public struct Server {
                 let units = text.utf16.copy()
                 ws.apply(at: doc, from: sl, by: sc, to: el, through: ec, as: units.span)
             } else {
-                ws.replace((try str(msg, at: try msg.get("text", at: ch))).utf16.copy(), at: doc)
+                ws.replace(try str(msg, at: try msg.get("text", at: ch)), at: doc)
             }
             if ws.tooLarge(ws.docs[doc].text.span) {
                 dropTooLarge(uri)

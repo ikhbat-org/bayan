@@ -72,6 +72,19 @@ public struct Document {
         return delta
     }
 
+    /// Replaces the text by the UTF-16 units of `newText`, built with the current allocator, without analysing; returns the change
+    /// in length.
+    public i64 replaceText(ref this, string newText) uses alloc {
+        let before = text.length
+        var t = List<u16>()
+        for c in newText.utf16 {
+            t.append(c)
+        }
+        text = move t
+        computeLines()
+        return text.length - before
+    }
+
     /// Applies one LSP incremental change (UTF-16 line/character range); returns the change in length.
     public i64 apply(ref this, i32 startLine, at i32 startChar, to i32 endLine, through i32 endChar, by ReadOnlySpan<u16> newText) uses alloc {
         let a = offset(startLine, at: startChar)
@@ -749,11 +762,12 @@ public struct Workspace {
         invalidate()
     }
 
-    /// A full-sync change to the document at `at`, not analysed.
-    public void replace(ref this, move List<u16> text, at i64 at) uses alloc {
+    /// A full-sync change to the document at `at`, not analysed. The UTF-16 copy of `text` is made in a scratch arena and `commit`
+    /// copies it out, so a didChange with many full changes keeps none of them in the message arena.
+    public void replace(ref this, string text, at i64 at) uses alloc {
         using let scratch = Arena()
         provide allocator: scratch {
-            chars += docs[at].replace(move text)
+            chars += docs[at].replaceText(text)
             commit(at)
         }
     }
