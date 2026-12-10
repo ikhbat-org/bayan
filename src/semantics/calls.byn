@@ -172,7 +172,8 @@ BExpr bindCall(
                     ref b,
                     through: ref c,
                     for: in call,
-                    as: expected != -1 && kindOf(expected) == .owned ? c.ownedTypes[typeIndex(expected)] : -1,
+                    // Callbacks task 2: `Owned(x)` for an `Owned<dyn I>` boxes `x` as its own type; the call converts after.
+                    as: expected != -1 && kindOf(expected) == .owned && !isOwnedDyn(ref c, for: expected) ? c.ownedTypes[typeIndex(expected)] : -1,
                 )
             case .untrustedNew:
                 @unobservable because "Q616: bindOwned and bindUntrusted are stubs; add Owned and Untrusted constructor cases when T21 lands"

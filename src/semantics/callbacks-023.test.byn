@@ -79,3 +79,34 @@ test "callbacks task 1: a stored function value captures nothing; a lambda repea
     assert diags.contains("BYN2851 the lambda parameter `a` must be written `ref a`")
     assert !diags.contains("`kept`")
 }
+
+test "callbacks task 2: `Owned<dyn I>` resolves, an owned conformer converts to it, and it is unique" {
+    let text = """
+        interface ITick {
+            void tick(ref this, i64 n)
+        }
+
+        struct Counter : ITick {
+            i64 count
+
+            void tick(ref this, i64 n) {
+                count += n
+            }
+        }
+
+        void main() {
+            let box: Owned<dyn ITick> = Owned(Counter { count: 0 })
+            box.tick(1)
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let box = t028LocalType(in c, for: "box")
+    assert typeDisplay(ref c, by: box) == "Owned<dyn ITick>"
+    assert isOwnedDyn(ref c, for: box)
+    assert isDynOwned(ref c, for: c.ownedTypes[typeIndex(box)])
+    assert isUnique(ref c, for: box)
+    let counter = internOwned(ref c, by: t29s1Type(in c, for: "Counter"))
+    assert implicit(ref c, from: counter, to: box) == .toOwnedDyn
+    assert implicit(ref c, from: box, to: counter) is null
+}

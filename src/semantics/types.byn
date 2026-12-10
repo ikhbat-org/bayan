@@ -502,6 +502,23 @@ public Type internDynRef(ref Ctx c, by InterfaceId iface, bool readOnly) uses al
     return makeType(.dynRef, at: id)
 }
 
+/// Callbacks task 2: the `dyn I` an `Owned<dyn I>` holds (option B).
+public Type internDynOwned(ref Ctx c, by InterfaceId iface) uses alloc {
+    let key = $"{iface},owned"
+    let found = c.dynRefIntern.tryGet(at: key)
+    return makeType(.dynRef, at: found) if found is not null
+    let id = c.dynRefTypes.length
+    c.dynRefTypes.append(DynRefData { iface: iface, readOnly: false, owned: true })
+    c.dynRefIntern[key] = id
+    return makeType(.dynRef, at: id)
+}
+
+/// Callbacks task 2: whether `t` is the `dyn I` of an `Owned<dyn I>`.
+public bool isDynOwned(ref Ctx c, for Type t) => kindOf(t) == .dynRef && c.dynRefTypes[typeIndex(t)].owned
+
+/// Callbacks task 2: whether `t` is an `Owned<dyn I>`.
+public bool isOwnedDyn(ref Ctx c, for Type t) => kindOf(t) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)])
+
 public Type internList(ref Ctx c, by Type element) uses alloc {
     let key = string(element)
     let found = c.listIntern.tryGet(at: key)
@@ -924,6 +941,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .dynRef:
             let d = c.dynRefTypes[typeIndex(t)]
             let inner = interfaceDisplayName(ref c, by: d.iface)
+            return $"dyn {inner}" if d.owned
             return d.readOnly ? $"dyn ref readonly {inner}" : $"dyn ref {inner}"
         case .list: return $"List<{typeDisplay(ref c, by: c.listTypes[typeIndex(t)])}>"
         case .map:

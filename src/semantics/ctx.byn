@@ -245,6 +245,8 @@ public struct SpanData {
 public struct DynRefData {
     public InterfaceId iface
     public bool        readOnly
+    /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
+    public bool        owned    = false
 }
 
 /// The key and value of a `Map<K, V>`.

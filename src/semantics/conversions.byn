@@ -44,7 +44,17 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return .stringToBytes if isString(a) && span.readOnly && span.element == prim(.u8)
     }
     // A conforming value is borrowed as `dyn ref I`; a writable `dyn ref` may be read through a read-only one.
-    if kindOf(t) == .dynRef {
+    // Callbacks task 2: an owned conformer becomes an owned dynamic value.
+    if kindOf(t) == .owned && kindOf(a) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)]) {
+        let iface = c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].iface
+        let element = c.ownedTypes[typeIndex(a)]
+        if kindOf(element) == .structType {
+            for id in c.structs[typeIndex(element)].conformances {
+                return .toOwnedDyn if c.conformances[id].iface == iface
+            }
+        }
+    }
+    if kindOf(t) == .dynRef && !c.dynRefTypes[typeIndex(t)].owned {
         let dyn = c.dynRefTypes[typeIndex(t)]
         return .identity if kindOf(a) == .dynRef && c.dynRefTypes[typeIndex(a)].iface == dyn.iface && dyn.readOnly
         if kindOf(a) == .structType {

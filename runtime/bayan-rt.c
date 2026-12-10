@@ -1492,6 +1492,30 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+/* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
+ * alignment. */
+typedef struct byn_owned_head {
+    byn_alloc* from;
+    int64_t size;
+} byn_owned_head;
+
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
+    if (size < 0 || size > INT64_MAX - (int64_t)sizeof(byn_owned_head)) byn_panic("out of memory", NULL, 0);
+    byn_owned_head* h = from->resize(from, NULL, 0, (int64_t)sizeof *h + size);
+    h->from = from;
+    h->size = size;
+    if (size > 0) memcpy(h + 1, v, (size_t)size);
+    return h + 1;
+}
+
+void byn_owned_release(void* p) {
+    if (!p) return;
+    byn_owned_head* h = (byn_owned_head*)p - 1;
+    byn_alloc* from = h->from;
+    h->from = NULL;
+    byn_release(from, h);
+}
+
 typedef struct byn_chunk {
     struct byn_chunk* next;
     int64_t size;

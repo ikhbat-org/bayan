@@ -126,21 +126,33 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 decls.append($"{cType(ref cc, from: ref c, for: types[k])} item{k + 1}")
             }
         case .dynRef:
-            // Slot parameters may be incomplete types, so the table needs no other definition first.
-            let iface = c.dynRefTypes[i].iface
-            let vt = $"byn_vt_{key(ref c, for: semantics.makeType(.interfaceType, at: iface))}"
-            defs.append($"struct {vt} {{\n")
-            for m in t7Slots(in c, for: iface) {
-                var ignored = List<string>()
-                defs.append(
-                    $"    {t7SlotSignature(ref cc, from: ref c, for: m, by: $"(*{slotName(ref c, for: m)})", to: ref ignored)};\n",
-                )
+            if c.dynRefTypes[i].owned {
+                // Callbacks task 2: the owned table is the interface's table, then the conformer's `drop` and size.
+                let iface = c.dynRefTypes[i].iface
+                let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+                // `struct byn_vt_I` is held by value, so it is defined first.
+                let plain = cType(ref cc, from: ref c, for: semantics.internDynRef(ref c, by: iface, readOnly: false))
+                t7Define(ref cc, from: ref c, through: ref defs, to: ref done, for: plain)
+                defs.append($"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n}};\n\n")
+                decls.append("void* data")
+                decls.append($"const struct byn_ovt_{k}* vt")
+            } else {
+                // Slot parameters may be incomplete types, so the table needs no other definition first.
+                let iface = c.dynRefTypes[i].iface
+                let vt = $"byn_vt_{key(ref c, for: semantics.makeType(.interfaceType, at: iface))}"
+                defs.append($"struct {vt} {{\n")
+                for m in t7Slots(in c, for: iface) {
+                    var ignored = List<string>()
+                    defs.append(
+                        $"    {t7SlotSignature(ref cc, from: ref c, for: m, by: $"(*{slotName(ref c, for: m)})", to: ref ignored)};\n",
+                    )
+                }
+                defs.append("};\n\n")
+                memberTypes.append(semantics.prim(.i64))
+                decls.append("void* data")
+                memberTypes.append(semantics.prim(.i64))
+                decls.append($"const struct {vt}* vt")
             }
-            defs.append("};\n\n")
-            memberTypes.append(semantics.prim(.i64))
-            decls.append("void* data")
-            memberTypes.append(semantics.prim(.i64))
-            decls.append($"const struct {vt}* vt")
         case .function:
             // Q1: round 4 redoes this (CEmitter.cs:557-560).
             // The code and the environment it is called with; parameter and return types need only their typedefs.
@@ -350,6 +362,37 @@ public string vtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as s
     let iType = semantics.makeType(.interfaceType, at: i)
     let name = $"bynh_vtab_{key(ref c, for: sType)}_{key(ref c, for: iType)}"
     return name if cc.vtables.contains(name)
+    let thunks = t7VtableThunks(ref cc, from: ref c, for: s, as: i)
+    cc.vtables[name] = $"static const struct byn_vt_{key(ref c, for: iType)} {name} = {{ {t7Join(in thunks)} }};\n"
+    cc.vtableOrder.append(name)
+    return name
+}
+
+/// Callbacks task 2: the name of struct `s`'s owned vtable for interface `i`, registering it: the slots of `vtable`,
+/// then a `drop` of the conformer (0.5 has no derived cleanup, so it releases nothing the box holds) and its size.
+public string ownedVtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as semantics.InterfaceId i) uses alloc {
+    let sType = semantics.makeType(.structType, at: s)
+    let iType = semantics.makeType(.interfaceType, at: i)
+    let k = key(ref c, for: iType)
+    let name = $"bynh_ovtab_{key(ref c, for: sType)}_{k}"
+    return name if cc.vtables.contains(name)
+    let thunks = t7VtableThunks(ref cc, from: ref c, for: s, as: i)
+    let st = cType(ref cc, from: ref c, for: sType)
+    let drop = helper(
+        ref cc,
+        for: $"bynh_odrop_{key(ref c, for: sType)}",
+        from: $"static void bynh_odrop_{key(ref c, for: sType)}(void* self)",
+        as: "{\n    (void)self;\n}\n",
+    )
+    cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {t7Join(in thunks)} }}, {drop}, (int64_t)sizeof({st}) }};\n"
+    cc.vtableOrder.append(name)
+    return name
+}
+
+/// The slot thunks of struct `s`'s vtable for interface `i`, each casting `self` to the conformer.
+List<string> t7VtableThunks(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as semantics.InterfaceId i) uses alloc {
+    let sType = semantics.makeType(.structType, at: s)
+    let iType = semantics.makeType(.interfaceType, at: i)
     var conformance: semantics.ConformanceId = -1
     for k in c.structs[s].conformances {
         if conformance == -1 && c.conformances[k].iface == i {
@@ -383,7 +426,5 @@ public string vtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as s
         let returnWord = returns ? "return " : ""
         thunks.append(helper(ref cc, for: thunk, from: proto, as: $"{{\n    {returnWord}{call};\n}}\n"))
     }
-    cc.vtables[name] = $"static const struct byn_vt_{key(ref c, for: iType)} {name} = {{ {t7Join(in thunks)} }};\n"
-    cc.vtableOrder.append(name)
-    return name
+    return thunks
 }

@@ -623,6 +623,11 @@ ok
 "
 fi
 
+# owned-box.c (callbacks task 2): an Owned box released with the allocator that made it, whatever byn_context is.
+check owned-box "fixed requests 1
+ok
+"
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.

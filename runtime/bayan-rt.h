@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 9
+#define BYN_RUNTIME_VERSION 10
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -302,6 +302,12 @@ extern byn_alloc byn_general;
 extern byn_alloc* byn_context;
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. */
 void byn_release(byn_alloc* from, void* p);
+/* An `Owned<T>` box (callbacks task 2): size bytes copied from v into a block of `from`, behind a header that records
+ * `from`, so byn_owned_release frees with that allocator whatever `context.allocator` is then (spec §16.1 rule 9). */
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from);
+/* Frees an `Owned<T>` box with the allocator recorded in it (an arena's block stays until its reset); NULL does
+ * nothing. */
+void byn_owned_release(void* p);
 
 typedef struct byn_arena byn_arena;
 byn_arena* byn_arena_new(void);

@@ -295,7 +295,22 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 )
                 return errorType()
             }
-            let element = resolve(ref c, through: in r, for: in n.args[0])
+            var element = errorType()
+            // Callbacks task 2 (option B): `Owned<dyn I>` owns its conformer; `dyn I` by value appears nowhere else.
+            var ownedDyn = false
+            if text == "Owned" {
+                switch n.args[0] {
+                    case .dynType(let d):
+                        if !d.value.isRef {
+                            ownedDyn = true
+                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true)
+                        }
+                    default: {}
+                }
+            }
+            if !ownedDyn {
+                element = resolve(ref c, through: in r, for: in n.args[0])
+            }
             return element if isError(element)
             var position = "a type argument"
             if text == "List" {
@@ -682,7 +697,7 @@ Type resolveStates(ref Ctx c, through in TypeResolver r, for Type owner, by in L
 }
 
 /// `dyn ref I` and `dyn ref readonly I`; `dyn I` and interfaces that are not dyn-safe are diagnostics.
-Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d) {
+Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d, bool owned = false) {
     var inner = errorType()
     switch d.inner {
         case .namedType(let n): inner = resolveNamed(ref c, through: in r, for: in n.value)
@@ -704,7 +719,7 @@ Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d) {
     }
     let i = typeIndex(inner)
     let shown = interfaceDisplayName(ref c, by: i)
-    if !d.isRef {
+    if !d.isRef && !owned {
         report(
             ref c,
             for: .dynByValue,
@@ -755,6 +770,7 @@ Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d) {
         )
         return errorType()
     }
+    return internDynOwned(ref c, by: i) if owned
     return internDynRef(ref c, by: i, readOnly: d.isReadOnly)
 }
 

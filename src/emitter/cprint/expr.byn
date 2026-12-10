@@ -499,7 +499,8 @@ public string call(
                 ref cc,
                 for: name,
                 from: $"static {it}* {name}({it} v)",
-                as: $"{{\n    return ({it}*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);\n}}\n",
+                // Callbacks task 2: the box records the allocator that made it.
+                as: $"{{\n    return ({it}*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .untrustedNew or .trust:
@@ -917,7 +918,9 @@ public string call(
     // Q1: round 4 redoes this (CEmitter.cs:1943).
     var callee = ""
     if (dyn is { } d2) {
-        callee = $"{d2}.vt->{slotName(ref c, for: fn)}"
+        // Callbacks task 2: an owned table holds the interface's table first.
+        let owned = semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+        callee = owned ? $"{d2}.vt->m.{slotName(ref c, for: fn)}" : $"{d2}.vt->{slotName(ref c, for: fn)}"
     } else if (value is { } v2) {
         callee = $"{v2}.fn"
     } else {

@@ -646,6 +646,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 return true
             }
             return argPath(ref c, for: operand, to: ref path) if kind is .identity or .widen or .toOptional or .listToSpan or .arrayToSpan or .toDynRef
+                or .toOwnedDyn
             return false
         default:
             return false

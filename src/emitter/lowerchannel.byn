@@ -22,6 +22,10 @@ public bool t81Droppable(Ctx c, for Type type) {
     switch semantics.kindOf(type) {
         case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin
         case .handle: return c.handleTypes[i].kind is .sender or .receiver
+        // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
+        case .owned:
+            let element = c.ownedTypes[i]
+            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
         default: return false
     }
 }
