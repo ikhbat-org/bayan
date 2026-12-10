@@ -1,5 +1,6 @@
 class	kind	tests	cases	reason
 BuiltinResultsTests	sem	13	13	
+CcRelativeTests	cli	1	1	
 CollectionLiteralTests	emit-c	3	3	
 DiagnosticRendererTests	cli	19	19	
 DynRefEmitTests	emit-c	3	3	
