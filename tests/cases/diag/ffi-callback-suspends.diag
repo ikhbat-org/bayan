@@ -1,0 +1,14 @@
+error BYN2888: `c_int -> void uses suspend` cannot be a C callback in a parameter of `later`: it is
+`suspend`
+
+  4 │     void later((c_int) -> void uses suspend f)
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
+
+error BYN6005: `wait` uses `suspend`, beyond the bound `pure` declared by `c_int -> void`
+
+  13 │         each(wait)
+     │              ^^^^ uses `suspend`
+     │
+  help: add `suspend` to the function type's `uses`, or pass a function without it
