@@ -8556,6 +8556,23 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
 
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    *queued = false;
+    if (ch->receiver_gone) return closed_code;
+    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    int64_t i = (ch->head + ch->count) % ch->capacity;
+    if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+    ch->count++;
+    *queued = true;
+    if (ch->receiver) {
+        byn_fiber* r = ch->receiver;
+        ch->receiver = NULL;
+        r->chan = NULL;
+        byn_sched_push(r);
+    }
+    return 0;
+}
+
 uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {
     *got = false;
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;

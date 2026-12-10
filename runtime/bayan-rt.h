@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 8
+#define BYN_RUNTIME_VERSION 9
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1087,6 +1087,10 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
+ * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
+ * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued);
 /* Receiver.receive: copies the oldest item into item and sets *got, parking while the channel is empty and a sender
  * lives. With the channel empty and every sender dropped it returns 0 with *got false (the `null`). Returns
  * BYN_STATUS_CANCELED (*got false, nothing taken) when a cancel is pending on entry or wakes it. */

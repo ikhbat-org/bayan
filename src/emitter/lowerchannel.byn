@@ -28,7 +28,8 @@ public bool t81Droppable(Ctx c, for Type type) {
 
 /// Whether the builtin member `kind` keeps its receiver in the lowered call (the source or the channel end it uses).
 bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
-    kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderShare or .senderClose or .receiverReceive
+    kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderTrySend or .senderShare or .senderClose
+        or .receiverReceive
         or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
         or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
 
