@@ -1129,4 +1129,23 @@ extern int64_t byn_test_index;
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
+   entry or field per line) and their source text: a header naming the sides (R12), the R17 note when a side is over
+   128 KiB, at most 40 diff lines (unchanged lines as `  x`, removed `- x`, added `+ x`, a run of unchanged lines left
+   out as `  …`) and `… N more lines`; lines escaped (R14), a caret or column under two single-line sides (R15). Each
+   line starts with PowerAssert's indent; no trailing newline. Empty (len 0) when the printed sides have no line that
+   differs and neither was cut. The bytes are from malloc: free them with byn_assert_diff_free. */
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label);
+void byn_assert_diff_free(byn_str diff);
+/* A failed `assert a == b` whose sides qualify (R11, decided at compile time by type): panics with `message` (the
+   power-assert text) and, when either side's one-line view (`left_view`, `right_view`: the string itself, or a struct's
+   debug view) has more than one line or is over 80 columns, the diff of `left` and `right` (the sides one field per
+   line) under it. A string side is passed as its own view (the same bytes): its `\` is escaped as byn_assert_diff
+   escapes it; a struct's view and lines are debug text, whose `\` is escaped already, so it is not escaped again. The
+   message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
+BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                                      byn_str left_label, byn_str right_label, const char* file, int line);
+
 #endif
