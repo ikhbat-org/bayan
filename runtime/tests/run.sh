@@ -682,13 +682,14 @@ if "${cc[@]}" -fsanitize=address "$work/asan-probe.c" -o "$work/asan-probe.exe" 
         leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
         out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
         [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
-    else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; fi
+    else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; adfail=1; fi
 else
     skip "assert-diff.c (asan)" "no AddressSanitizer"
     check assert-diff "ok
 "
 fi
-if build assert-diff; then
+if [ "${adfail:-0}" = 1 ]; then :  # the build failure is already reported above
+elif build assert-diff; then
     read -r _ kib _ ms <<<"$("$work/assert-diff.exe" rss | tr -d '\r')"
     if [ -n "$kib" ] && [ "$kib" -lt 65536 ] && [ "$ms" -lt 2000 ]; then ok "assert-diff.c rss"
     else bad "assert-diff.c rss" "rss ${kib:-?} KiB, ${ms:-?} ms"; fi
