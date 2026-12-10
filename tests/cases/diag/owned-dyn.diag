@@ -1,0 +1,25 @@
+error BYN2809: `dyn ITick` is not supported yet
+
+  19 │ void keep(dyn ITick t) {
+     │           ^^^^^^^^^ an owned dynamic value
+     │
+  help: write `dyn ref ITick`
+
+error BYN2780: implicit copy of a unique value: `Owned<dyn ITick>` is unique: it owns its storage
+
+  24 │     let b = a
+     │             ^
+     │
+  help: hand the value over with `move a`; pass it by `ref` to share it instead
+     │ 24 │     let b = move a
+     │    │             +++++
+
+error BYN2202: expected `Owned<dyn ITick>`, found `Owned<Plain>`
+
+  25 │     let c: Owned<dyn ITick> = Owned(Plain { count: 0 })
+     │                               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error BYN2202: expected `Owned<dyn ITick>`, found `Counter`
+
+  26 │     let d: Owned<dyn ITick> = Counter { count: 0 }
+     │                               ^^^^^^^^^^^^^^^^^^^^
