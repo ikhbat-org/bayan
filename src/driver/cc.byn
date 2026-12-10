@@ -81,6 +81,18 @@ List<string> ccFindCompiler() uses alloc, env, fs {
     return found
 }
 
+/// `file` in the `PATH` entry `dir`; made absolute (lexically, no links resolved) when `dir` is relative (`.`, `bin`, `C:bin`), so the compiler found does not depend on the working directory (#88).
+string ccPathCandidate(string dir, for string file, by string os) uses alloc, env, fs {
+    let candidate = Path.combine(dir, file)
+    // on Windows `Path.isRooted` is true for `C:bin` too, which is relative to the drive's working directory: rooted is `\x`, `/x` or `C:\x`
+    var rooted = Path.isRooted(dir)
+    if os == "windows" {
+        let sep = dir.startsWith("\\") || dir.startsWith("/")
+        rooted = sep || (dir.length >= 3 && dir[1..2] == ":" && (dir[2..3] == "\\" || dir[2..3] == "/"))
+    }
+    return rooted ? candidate : Path.fullPath(candidate)
+}
+
 /// Toolchain.cs:239 `FindOnPath`: `PATH` split on its separator, `name` plus each extension (`.exe`, `.cmd`, `.bat` on Windows, as :241, not PATHEXT; Q977) in each directory, the first file that exists. `os` is `Target.os`.
 string? ccFindOnPath(string name, for string os) uses alloc, env, fs {
     var exts = List<string>()
@@ -95,7 +107,7 @@ string? ccFindOnPath(string name, for string os) uses alloc, env, fs {
     for dir in path.parts(by: os == "windows" ? ";" : ":") {
         continue if dir.length == 0
         for ext in exts {
-            let candidate = Path.combine(dir, $"{name}{ext}")
+            let candidate = ccPathCandidate(dir, for: $"{name}{ext}", by: os)
             return candidate if Fs.fileExists(candidate)
         }
     }
@@ -115,9 +127,13 @@ string ccJoin(in List<string> compiler) {
 }
 
 /// The `Toolchain.cs:277-282` refusals of `BuildCached`, in its order; an empty string when the compiler can build for `target` (null: the host has no target and `--target` was not given).
-string ccRefusal(in List<string> compiler, for string? target) {
+string ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
     if compiler.length == 0 {
         return "no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC"
+    }
+    // Only a `BAYAN_CC` value can be relative: `ccFindCompiler` gives an absolute path (`ccPathCandidate` makes a relative `PATH` entry absolute) or a bare name (Toolchain.cs has no such check).
+    if (Env.get("BAYAN_CC") ?? "").length > 0 && ccIsRelative(in compiler, for: target) {
+        return ccRelativeMessage(in compiler)
     }
     let cross = target != targetHost()
     var known = false
@@ -139,6 +155,22 @@ string ccRefusal(in List<string> compiler, for string? target) {
         return $"building for {target ?? ""} on this machine needs zig (https://ziglang.org); the C compiler is `{ccJoin(in compiler)}`"
     }
     return ""
+}
+
+/// `compiler[0]` is not rooted and has a directory part (`/`; on a Windows target or host also `\`, or a `:` that is not a drive path, as in `C:cc.exe`), so it depends on the working directory. A bare name and a rooted path do not.
+bool ccIsRelative(in List<string> compiler, for string? target) {
+    return false if compiler.length == 0
+    let word = compiler[0]
+    return false if Path.isRooted(word)
+    let windows = Target.os == "windows" || (target ?? "").startsWith("windows")
+    // a drive path (`C:\x\cc.exe`) or a UNC path is rooted on Windows, which `Path.isRooted` does not know on another host
+    return false if windows && (word.startsWith("\\\\") || (word.length >= 3 && word[1..2] == ":" && (word[2..3] == "\\" || word[2..3] == "/")))
+    return word.contains("/") || (windows && (word.contains("\\") || word.contains(":")))
+}
+
+/// The refusal of a relative `BAYAN_CC` (`ccIsRelative`), shared by `ccRefusal` and `bayan doctor`.
+string ccRelativeMessage(in List<string> compiler) {
+    return $"BAYAN_CC is a relative path (`{ccJoin(in compiler)}`); give an absolute path or a command name found on PATH"
 }
 
 /// `compiler` is `zig cc` (Toolchain.cs:281).

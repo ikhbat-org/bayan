@@ -15,7 +15,7 @@ How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGE
 Stack and lexer rules are in `AGENTS.md`; beyond them:
 
 - Hand-written lexer; recursive-descent parser with Pratt-style expressions.
-- C output is **C11**, compiled by `zig cc` from `PATH` (else `cc`, `clang` or `gcc`) or by `BAYAN_CC`. Defaults: `-std=c11 -fwrapv -ffp-contract=off`; `fast` wraps, `debug`/`safe` check (M4).
+- C output is **C11**, compiled by `zig cc` from `PATH` (else `cc`, `clang` or `gcc`) or by `BAYAN_CC` (an absolute path or a command name on PATH; a relative path is refused, exit 4). Defaults: `-std=c11 -fwrapv -ffp-contract=off`; `fast` wraps, `debug`/`safe` check (M4).
 - CI targets: Linux x64, macOS arm64, Windows x64.
 
 ## Repository layout

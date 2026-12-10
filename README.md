@@ -490,7 +490,7 @@ cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstr
 `bash scripts/test.sh` runs the suite (golden cases, `test` blocks, CLI parity, script tests, runtime C
 tests); `--only <part>` runs one part.
 
-The compiler looks for a C compiler in this order: `BAYAN_CC`, then `zig cc`, then `cc`.
+The compiler looks for a C compiler in this order: `BAYAN_CC` (an absolute path or a command name on PATH), then `zig cc`, then `cc`.
 
 Local builds go in `dist/` (gitignored); `scripts/dist.sh` writes `dist/<target>/<version>/` plus a
 per-target `latest/` that every build replaces, while `bayan dist` writes `dist/<version>/` and one

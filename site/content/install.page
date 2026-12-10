@@ -8,7 +8,7 @@ template: docs
 <h2 id="requirements">What you need</h2>
 <ul>
 <li>A machine running macOS, Linux or Windows, on x64 or arm64.</li>
-<li>A C compiler, which your programs also need: Bayan turns your program into C and hands it over. Install <a href="https://ziglang.org/download/">zig</a> on your <code>PATH</code>; <code>zig cc</code> also builds for other targets. The compiler uses <code>BAYAN_CC</code> if set, else <code>zig cc</code>, else <code>cc</code>, <code>clang</code> or <code>gcc</code> from <code>PATH</code>.</li>
+<li>A C compiler, which your programs also need: Bayan turns your program into C and hands it over. Install <a href="https://ziglang.org/download/">zig</a> on your <code>PATH</code>; <code>zig cc</code> also builds for other targets. The compiler uses <code>BAYAN_CC</code> if set (an absolute path or a command name on <code>PATH</code>), else <code>zig cc</code>, else <code>cc</code>, <code>clang</code> or <code>gcc</code> from <code>PATH</code>.</li>
 </ul>
 
 <h2 id="download">Download a release</h2>
