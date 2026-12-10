@@ -249,11 +249,13 @@ void byn_test_0(void) {
             byn_w_bool(w, t5);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, t3);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 62);
+            byn_str dlv = t3;
+            byn_str drv = t4;
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("$\042{Money { cents: cents, currency: .myr }}\042", 43), BYN_STR("text", 4), byn_file_0, 62);
         }
     }
 }
-#line 257 "main.c"
+#line 259 "main.c"
 
 void byn_test_1(void) {
     int64_t l0_cents = {0};
@@ -294,11 +296,13 @@ void byn_test_1(void) {
             byn_w_bool(w, t5);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, t3);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 62);
+            byn_str dlv = t3;
+            byn_str drv = t4;
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("$\042{Money { cents: cents, currency: .myr }}\042", 43), BYN_STR("text", 4), byn_file_0, 62);
         }
     }
 }
-#line 302 "main.c"
+#line 306 "main.c"
 
 void byn_test_2(void) {
     int64_t l0_cents = {0};
@@ -339,11 +343,13 @@ void byn_test_2(void) {
             byn_w_bool(w, t5);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, t3);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 62);
+            byn_str dlv = t3;
+            byn_str drv = t4;
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("$\042{Money { cents: cents, currency: .myr }}\042", 43), BYN_STR("text", 4), byn_file_0, 62);
         }
     }
 }
-#line 347 "main.c"
+#line 353 "main.c"
 
 void byn_test_3(void) {
     int64_t l0_cents = {0};
@@ -384,11 +390,13 @@ void byn_test_3(void) {
             byn_w_bool(w, t5);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, t3);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 62);
+            byn_str dlv = t3;
+            byn_str drv = t4;
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("$\042{Money { cents: cents, currency: .myr }}\042", 43), BYN_STR("text", 4), byn_file_0, 62);
         }
     }
 }
-#line 392 "main.c"
+#line 400 "main.c"
 
 byn_err byn_test_4(void) {
     int64_t l0_cents = {0};
@@ -439,7 +447,7 @@ byn_err byn_test_4(void) {
     }
     return (byn_err){0};
 }
-#line 443 "main.c"
+#line 451 "main.c"
 
 byn_err byn_test_5(void) {
     int64_t l0_cents = {0};
@@ -490,7 +498,7 @@ byn_err byn_test_5(void) {
     }
     return (byn_err){0};
 }
-#line 494 "main.c"
+#line 502 "main.c"
 
 byn_err byn_test_6(void) {
     int64_t l0_cents = {0};
@@ -541,7 +549,7 @@ byn_err byn_test_6(void) {
     }
     return (byn_err){0};
 }
-#line 545 "main.c"
+#line 553 "main.c"
 
 byn_err byn_test_7(void) {
     int64_t l0_cents = {0};
@@ -592,7 +600,7 @@ byn_err byn_test_7(void) {
     }
     return (byn_err){0};
 }
-#line 596 "main.c"
+#line 604 "main.c"
 
 void byn_test_8(void) {
     bynt_main__Money l0_myr = {0};
@@ -616,7 +624,7 @@ void byn_test_8(void) {
 #line 75 "suq-money.test.byn"
     (void)byn_panic_str(BYN_STR("expected currencyMismatch", 25), byn_file_0, 75);
 }
-#line 620 "main.c"
+#line 628 "main.c"
 
 byn_err byn_test_9(void) {
     int32_t l0_i = {0};
@@ -697,7 +705,7 @@ byn_err byn_test_9(void) {
 break_1:;
     return (byn_err){0};
 }
-#line 701 "main.c"
+#line 709 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

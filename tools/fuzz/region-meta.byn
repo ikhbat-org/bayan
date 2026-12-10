@@ -45,10 +45,10 @@ const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
 const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
 // The codes a `--tasks` case may give (src/semantics/codes.byn); a reduced divergence gives no other error. No relation
 // escapes an `is { } x` or `for x` borrow (rebind binds only through `switch move`), so BYN2780/BYN2783 are not here;
-// BYN3217 (a `Channel<Task<i32>>` refused at its `open`) is not here: w1b's compiler accepts that channel, so no form
-// gives it; chanwrap still counts it as keeping an escape's error (`holdsFor`). No form gives BYN3006 (checked over
-// every form of a 2,000-case `all --tasks` run), so it is not here either.
-const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3220"
+// BYN3217 is here: every chanwrap form refuses its `Channel<Task<i32>>` open (spec 027 R9, a task borrows its scope),
+// and chanwrap counts it as keeping the escape's error of its own function (`holdsFor`). No form gives BYN3006 (checked
+// over every form of a 2,000-case `all --tasks` run), so it is not here.
+const allowedCodes = "BYN3002,BYN3003,BYN3004,BYN3005,BYN3217,BYN3220"
 
 /// The relations region-gen.byn applies to a family's cases (as its `familyRelations`).
 string familyRelations(string family) {
@@ -1024,6 +1024,10 @@ test "chanwrap: a refused Channel<Task<i32>> open keeps the error of its own fun
     assert !holdsFor("chanwrap", by: "scopeB:BYN3217", from: "scopeA:BYN3002")
     assert holdsFor("chanwrap", by: "scopeA:BYN3217,scopeB:BYN3002", from: "scopeA:BYN3002,scopeB:BYN3002")
     assert !holdsFor("chanwrap", by: "scopeA:BYN3217", from: "scopeA:BYN3002,scopeB:BYN3002")
+}
+
+test "a chanwrap form's refused channel open does not stop its divergence from reducing" {
+    assert holdsCode("BYN3217") && holdsCode("BYN3002") && !holdsCode("BYN3006")
 }
 
 test "divergence class: codes lost and gained, function names dropped" {

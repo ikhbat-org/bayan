@@ -12,6 +12,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/ci/sdk-patch-check.test.sh scripts/ci/known-failures.test.sh scripts/ci/script-tests.test.sh scripts/ci/pre-push.test.sh scripts/ci/pre-merge.test.sh scripts/ci/pre-commit.test.sh scripts/ci/open-dev-pr.test.sh
   scripts/ci/golden-commit-check.test.sh scripts/ci/freeze-check.test.sh scripts/ci/bootstrap-fresh.test.sh scripts/ci/inventory-check.test.sh scripts/ci/bootstrap-check.test.sh scripts/ci/ddc.test.sh
   scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/result-cache-bar.test.sh scripts/ci/result-cache-nightly.test.sh scripts/ci/result-cache-nightly-steps.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh
+  scripts/ci/uptime-guard-check.test.sh scripts/ci/check-authors.test.sh
   scripts/dist.test.sh tests/tooling/mcp/replay.test.sh
   scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
   scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
@@ -23,7 +24,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/quality/coverage.test.sh
   scripts/quality/converters.test.sh scripts/ci/input-blobs.test.sh
   scripts/dotnet-env.test.sh scripts/ci/llm-eval-smoke.test.sh
-  scripts/sabk/record-encodings.test.sh scripts/sabk/record-macho.test.sh scripts/sabk/record-skip.test.sh)
+  scripts/sabk/record-encodings.test.sh scripts/sabk/record-macho.test.sh scripts/sabk/record-skip.test.sh tools/fuzz/region-gen-check.test.sh)
 slow=(scripts/evals/llm-eval.test.sh scripts/evals/llm-sandbox.test.sh scripts/sabk/sabk.test.sh scripts/stdin-flags.test.sh scripts/oom-kills-children.test.sh)  # minutes each or builds the driver: CI only, not before a push
 docs=(scripts/release/set-version.test.sh scripts/release/cut.test.sh scripts/docs/*.test.sh scripts/docs/check.sh)
 # The tests that read the checkout's own .git (spec 020 T13c, class 2 decision (d)): they run scripts/pinned-bayan.sh, a git

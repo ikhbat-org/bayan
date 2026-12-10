@@ -1108,6 +1108,25 @@ int64_t byn_channel_count(const byn_channel* ch);
 /* `Rt.Internal.processId`: this process's id. */
 int64_t byn_rt_process_id(void);
 
+/* Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017). A Bayān process's depth: `s` (the inherited
+   `BAYAN_INTERRUPT_DEPTH`) read as ASCII digits only, leading zeros allowed, clamped to 0–6; NULL, empty or anything not a
+   plain run of digits is 0. */
+int byn_rt_interrupt_depth_of(const char* s);
+/* This process's depth, read from `BAYAN_INTERRUPT_DEPTH` once (at the first call; the runtime never sets it). Every child
+   the runtime starts gets min(depth + 1, 6) in that variable, over an inherited value or one given in `env:`. Off Windows,
+   a process that receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while it has listed groups (timed children, `runGroup`
+   children) forwards the signal to each (SIGTERM to a `runGroup` group), waits until each leader is reaped and its group
+   empty, sends SIGKILL after max(150 ms, 1500 ms - 250 ms x depth) (none at depth 6) or at once on a second signal, polls
+   at most 100 ms more, then exits by the signal. An inherited ignore stays: no handler for an ignored signal. */
+int byn_rt_interrupt_depth(void);
+/* The groups listed for forwarding now (0 on Windows); for the runtime's tests. */
+int byn_rt_interrupt_groups(void);
+/* `Rt.Internal.runGroup`: `program` with `args`, as `Io.run` with no named argument, except that off Windows the child leads
+   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. True with
+   `*code` (may be NULL) set to its exit code; false when it did not start, the wait failed, a signal ended it or its output
+   was not UTF-8 (`Io.run`'s `invalidUtf8`: the code is not kept). */
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code);
+
 /* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
    else -1. */
 extern int64_t byn_test_index;
@@ -1116,5 +1135,24 @@ extern int64_t byn_test_index;
    `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
+   entry or field per line) and their source text: a header naming the sides (R12), the R17 note when a side is over
+   128 KiB, at most 40 diff lines (unchanged lines as `  x`, removed `- x`, added `+ x`, a run of unchanged lines left
+   out as `  …`) and `… N more lines`; lines escaped (R14), a caret or column under two single-line sides (R15). Each
+   line starts with PowerAssert's indent; no trailing newline. Empty (len 0) when the printed sides have no line that
+   differs and neither was cut. The bytes are from malloc: free them with byn_assert_diff_free. */
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label);
+void byn_assert_diff_free(byn_str diff);
+/* A failed `assert a == b` whose sides qualify (R11, decided at compile time by type): panics with `message` (the
+   power-assert text) and, when either side's one-line view (`left_view`, `right_view`: the string itself, or a struct's
+   debug view) has more than one line or is over 80 columns, the diff of `left` and `right` (the sides one field per
+   line) under it. A string side is passed as its own view (the same bytes): its `\` is escaped as byn_assert_diff
+   escapes it; a struct's view and lines are debug text, whose `\` is escaped already, so it is not escaped again. The
+   message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
+BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                                      byn_str left_label, byn_str right_label, const char* file, int line);
 
 #endif

@@ -339,6 +339,18 @@ public struct TestBody {
     public SyntaxRef decl
     public bool      hasValues = false
     public SyntaxRef caseArgument
+    /// §20 `@cases(constList)`: `caseArgument` names element `itemIndex` of the `const` declared at `declIndex`.
+    public bool      fromList  = false
+    /// §20 `@pairwise`: where this case's values start in `Ctx.pairwiseValues`, one per parameter; -1 for other tests.
+    public i64       pairwiseAt = -1
+}
+
+/// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
+public struct PairwiseSlot {
+    public ModId  module    = -1
+    public i64    position  = 0
+    public FileId file      = -1
+    public i64    declIndex = -1
 }
 
 /// A parser's `TypedLint` in its file, with every binding of its operand (the C# `_lintOperands` entry).
@@ -474,6 +486,14 @@ public struct Ctx {
     public Map<i64, ScopeOptions> shieldOptions = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
     public Map<i64, i64> serial              = []
+    /// §20: the test declarations marked `@nightly`, by `declKey`; `bayan test` runs them only with `--nightly`.
+    public Map<i64, i64> nightly             = []
+    /// §20: the test declarations marked `@pairwise` that passed the attribute checks, by `declKey`.
+    public Map<i64, i64> pairwise            = []
+    /// §20: each `@pairwise` test's place in its module's test list, expanded once enum members are declared.
+    public List<PairwiseSlot> pairwiseSlots  = []
+    /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
+    public List<i64> pairwiseValues          = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []

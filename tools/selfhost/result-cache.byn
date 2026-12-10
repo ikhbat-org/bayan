@@ -1,7 +1,7 @@
 #!/usr/bin/env bayan
 // The 020 result-cache file guard (spec 020 T4, R13): proves a release, the nightly full tier, the laws gate and every
 // law proof, the pre-push gate and any merge to `main` cannot switch result reuse on. It scans, from a repo root, every
-// `.github/workflows/*.yml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
+// `.github/workflows/*.yml` and `*.yaml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
 // every `docs/laws/*.md`; it fails (naming file and line) on any assignment of `BAYAN_RESULT_CACHE` to `on` in any of
 // them, and on `record` anywhere except the nightly full-tier workflow. That workflow is `.github/workflows/result-cache-nightly.yml`
 // — the file spec 020 T15 adds (the existing laws-nightly.yml runs the laws gate, which records nothing, and the bench/llm
@@ -52,8 +52,8 @@
 // the state and the entries (lookup writes no state and takes none). It is made with `mkdir`, which fails when it
 // exists (the builtins have no exclusive create); a waiter retries for 60 s, then exits 2 naming the lock; a lock older
 // than 10 minutes is a killed command's, removed once with a printed line.
-// Links (R21): every command refuses, exit 2 naming the path, a store whose `v1`, `v1/parts` or `v1/parts/<part>` is a
-// symlink, and judges the real path of `<store>/v1` with the inside-the-checkout guard too.
+// Links (R21): every command refuses, exit 2 naming the path, a store whose `v1`, `v1/parts`, `v1/tmp` or
+// `v1/parts/<part>` is a symlink, and judges the real path of `<store>/v1` with the inside-the-checkout guard too.
 // Bounds (T8, R22): `BAYAN_RESULT_CACHE_MAX_MB` (default 512; 0 or not a whole number is exit 2) caps the bytes of all
 // entries. Use is the entry's mtime: a store writes it, a hit sets it to now. After each store the part keeps its 8
 // most recently used entries and the store is evicted least recently used first down to the cap; every store removes
@@ -282,11 +282,15 @@ void flag(List<string> values, at string where, by bool allowRecord, to ref List
     }
 }
 
-/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`.
+/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`, before
+/// the script runs anything: only blank lines, comments (the shebang among them) and `set` lines may precede it, so the
+/// gate never runs a command with reuse still on.
 bool exportsOff(string text) uses alloc {
     for line in text.parts(by: "\n") {
         let s = stripped(line)
         return true if s == "export BAYAN_RESULT_CACHE=off" || s.startsWith("export BAYAN_RESULT_CACHE=off ")
+        continue if s == "" || s.startsWith("#") || s == "set" || s.startsWith("set ")
+        return false
     }
     return false
 }
@@ -327,7 +331,7 @@ List<string> names(string dir) uses fs, alloc {
 List<string> guardScan(string root) uses fs, alloc {
     var failures = List<string>()
     for name in names(Path.combine(root, ".github/workflows")) {
-        if !name.endsWith(".yml") { continue }
+        if !name.endsWith(".yml") && !name.endsWith(".yaml") { continue }
         let rel = $".github/workflows/{name}"
         for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: name == nightlyWorkflow) { failures.append(f) }
     }
@@ -345,7 +349,7 @@ List<string> guardScan(string root) uses fs, alloc {
     }
     for rel in gateScripts {
         if Fs.fileExists(Path.combine(root, rel)) && !exportsOff(read(Path.combine(root, rel))) {
-            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` (R13 gate)")
+            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` before its first command (R13 gate)")
         }
     }
     return failures
@@ -690,6 +694,30 @@ void toolchain(string name, as string command, from string lists, to ref List<st
     if hashed == 0 {
         why = $"toolchain {name}: no root row of {listsFile} names a directory on this host ({Target.os})"
     }
+}
+
+/// The variable that carries a Bayān process's interrupt depth (spec 029 T5, decision 2026-12-03-017).
+const interruptDepthName: string = "BAYAN_INTERRUPT_DEPTH"
+
+/// The `BAYAN_INTERRUPT_DEPTH` string a unit this tool starts receives, for `inherited`, the value this process got (decision
+/// 2026-12-03-017 items 2 and 3, Consequences): the runtime reads `inherited` as ASCII digits only, leading zeros allowed,
+/// clamped to 0–6 (unset, empty, a sign or a space is 0; a run of digits is compared, never converted), and gives every child
+/// min(depth + 1, 6), over an inherited value or one passed in `env:`.
+string interruptDepthDelivered(string? inherited) {
+    let s = inherited ?? ""
+    var digits = s.length > 0
+    var first = -1
+    for i in 0..s.length {
+        let b = s.bytes[i]
+        digits = false if b < '0' || b > '9'
+        first = i if first < 0 && b != '0'
+    }
+    var depth = 0
+    if digits && first >= 0 {
+        depth = s.length - first > 1 ? 6 : i64(s.bytes[first] - '0')
+        depth = 6 if depth > 6
+    }
+    return $"{depth + 1 > 6 ? 6 : depth + 1}"
 }
 
 /// The `law proof:` and `law check:` lines of every `docs/laws/*.md` under `root` whose front matter (opened by `---` on
@@ -1091,7 +1119,9 @@ KeyState keyState(string root, by string exe, as Toolchains tools) uses alloc, e
     var env = List<JsonMember>()
     for row in rowsOf("env", from: lists) {
         let name = stripped(columns(row)[1])
-        let value = Env.get(name)
+        var value = Env.get(name)
+        // the runtime gives every child it starts its own depth plus one, whatever was inherited (decision 2026-12-03-017)
+        value = interruptDepthDelivered(value) if name == interruptDepthName
         let line = value is null ? $"env {name} unset" : $"env {name}={value ?? ""}"
         if value is null {
             env.append(JsonMember { key: name, value: .nothing })
@@ -1166,12 +1196,16 @@ string storeDir() uses env, alloc {
 /// with one, never committed, never wiped by a checkout). `dir` is judged twice, both through `physicalPath`: as
 /// written, the way `open` walks it, and with its `..` removed as text first, the way `Io.createDirectory`,
 /// `Fs.fileExists` and `Io.remove` take it before the OS walks the rest; either one inside is inside. A root or working
-/// directory that cannot be resolved counts as inside: the guard refuses on error.
+/// directory that cannot be resolved, or a prefix of `dir` that exists but cannot be (`physicalWalk`), counts as inside:
+/// the guard refuses on error.
 bool insideCheckout(string root, for string dir) uses fs, alloc {
     let top = Fs.realPath(root) catch { return true }
     let cwd = Fs.realPath(".") catch { return true }
     let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
-    return within(physicalPath(raw), at: top) || within(physicalPath(Path.fullPath(dir)), at: top)
+    var blocked = false
+    let walked = within(physicalWalk(raw, to: ref blocked), at: top) || within(physicalWalk(Path.fullPath(dir), to: ref blocked), at: top)
+    // a prefix that exists but cannot be resolved (EACCES, ELOOP) may lead anywhere: refused, as an unresolved root is
+    return walked || blocked
 }
 
 /// Whether `path` is a symlink: its real path is not its folder's real path and its name (the builtins have no
@@ -1183,12 +1217,13 @@ bool isLink(string path) uses alloc, fs {
 }
 
 /// Why the store `dir` is refused for its links, or "" (R21): every command deletes or writes below `<dir>/v1`, so
-/// `<dir>/v1`, `<dir>/v1/parts` and each `<dir>/v1/parts/<part>` is never a symlink (a linked v1 would let `clean`
+/// `<dir>/v1`, `<dir>/v1/parts`, `<dir>/v1/tmp` and each `<dir>/v1/parts/<part>` is never a symlink (a linked v1 would let `clean`
 /// empty whatever it names, a checkout included), and the real path of `<dir>/v1` is judged by the R21 guard too.
 string linkedStore(string root, for string dir) uses alloc, fs {
     let v1 = Path.combine(dir, "v1")
     let partsDir = Path.combine(v1, "parts")
-    var paths: List<string> = [v1, partsDir]
+    // v1/tmp too: a store stages its entry and the state there, and the staging sweep removes in it
+    var paths: List<string> = [v1, partsDir, Path.combine(v1, "tmp")]
     for part in partNames { paths.append(Path.combine(partsDir, part)) }
     for path in paths {
         return $"{path} is a symlink; the result store holds no link (R21)" if isLink(path)
@@ -1202,6 +1237,14 @@ string linkedStore(string root, for string dir) uses alloc, fs {
 /// on, the rest appended as written until a `..` climbs back out of it, so a not-yet-made directory is placed where it
 /// would be made.
 string physicalPath(string path) uses fs, alloc {
+    var blocked = false
+    return physicalWalk(path, to: ref blocked)
+}
+
+/// `physicalPath`, with `blocked` set when a prefix exists but cannot be resolved (no search permission, a link loop):
+/// only a missing segment (or a file where a directory is walked) is walked on as text, so a caller that must not
+/// guess, the R21 guard, can refuse instead of judging the rest by its text.
+string physicalWalk(string path, to ref bool blocked) uses fs, alloc {
     var stack = List<string>()
     var missingAt = -1
     for segment in path.parts(by: "/") {
@@ -1213,9 +1256,16 @@ string physicalPath(string path) uses fs, alloc {
         }
         stack.append($"{segment}")
         continue if missingAt >= 0
-        let found = Fs.realPath(rootedPath(stack)) catch {
-            missingAt = stack.length
-            continue
+        let found = Fs.realPath(rootedPath(stack)) catch switch {
+            IoError.notFound or IoError.notADirectory => {
+                missingAt = stack.length
+                continue
+            },
+            IoError e => {
+                blocked = true
+                missingAt = stack.length
+                continue
+            },
         }
         stack = List<string>()
         for part in found.parts(by: "/") {
@@ -1338,6 +1388,8 @@ struct EntryCheck {
     bool ok = false
     string id = ""
     string why = ""
+    // the entry could not be read (EACCES, EMFILE, gone): nothing is known against it, so it is never deleted for it
+    bool unread = false
 }
 
 /// `s` as a JSON string literal (Json.encode's compact, `ensure_ascii` form).
@@ -1475,9 +1527,16 @@ string entryValue(ReadOnlySpan<JsonMember> members, for string key) uses alloc {
 /// its own file name. `ok` with the id when every check holds, else the reason it is deleted and counted a miss.
 EntryCheck checkEntry(string path, for string part) uses alloc, fs, process {
     var check = EntryCheck {}
-    let raw = Io.readText(path) catch {
-        check.why = "cannot be read"
-        return check
+    let raw = Io.readText(path) catch switch {
+        IoError.invalidUtf8 => {
+            check.why = "is not UTF-8"
+            return check
+        },
+        IoError e => {
+            check.why = $"cannot be read ({e})"
+            check.unread = true
+            return check
+        },
     }
     let parsed = Json.parse(raw) catch {
         check.why = "does not parse"
@@ -1868,7 +1927,8 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         let path = Path.combine(partDir, name)
         let check = checkEntry(path, for: part)
         if !check.ok {
-            Io.remove(path) catch {}
+            // only a parse or digest failure deletes (R17); a read error says nothing against a sound entry
+            Io.remove(path) catch {} unless check.unread
             reason = $"{name} {check.why}"
             continue
         }
@@ -2433,7 +2493,12 @@ i32 shadowRun(string snapshot, from string units, at string root, by string exe,
         unless takeLock(v1, as: "shadow", to: ref lines) { return 2 }
         let partDir = Path.combine(Path.combine(v1, "parts"), part)
         for name in entryNames(partDir) {
-            Io.remove(Path.combine(partDir, name)) catch {}
+            Io.remove(Path.combine(partDir, name)) catch switch {
+                IoError e => {
+                    lines.append($"shadow: cannot remove {part} {name} from {dir}: {e}")
+                    continue
+                }
+            }
             lines.append($"removed {part} {name} from {dir}")
         }
         releaseLock(v1)
@@ -2602,8 +2667,10 @@ struct TraceState {
     Map<string, bool> orphans
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
-    // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
+    // verify's scratch (`TraceJudge.scratch`), "" when none, and the checkout (`TraceJudge.top`): a `..` that climbs
+    // out of either, or folds into either, is walked the way the OS walks it (`foldedPath`)
     string scratch = ""
+    string top = ""
     // the symlinks the trace made and has not removed or replaced yet, each path to its target text: a path through one
     // is resolved by the target it holds at the call, not by what is on disk at verify (020 T13a follow-up V)
     Map<string, string> links
@@ -2614,16 +2681,49 @@ struct TraceState {
 /// The most links one path walk follows before it is a loop (Linux `MAXSYMLINKS`); the call is unresolved, never excused.
 const linkSteps: i64 = 40
 
-/// `path` with its `.` and `..` folded: by text, except that a `..` whose folded path lands at or under `scratch` (not
-/// "") is walked the way the OS walks it (`physicalPath`), so `<scratch>/link/../x` with `link` a symlink is not taken
-/// for `<scratch>/x` and excused (R3, R6).
-string foldedPath(string path, for string scratch) uses alloc, fs {
+/// `path` with its `.` and `..` folded: by text, except that a path whose `..` climbs out of a directory at or under
+/// the checkout `top` or the run's `scratch` (either "" for none), or whose text-folded path lands there, is walked the
+/// way the OS walks it (`physicalPath`): `<dir>/link/../x` with `link` a symlink is not taken for `<dir>/x`, whether
+/// the link is in the scratch or elsewhere in the checkout, and a path that enters the scratch, follows a link and
+/// climbs out is judged by where it lands (R3, R6). A path outside both keeps its text fold. Only the path up to its
+/// last `..` is walked so: the segments after it are appended as written, as a path with no `..` is, so a checkout
+/// symlink after the last `..` is judged by its own name, not by where it points (review 2026-12-10).
+string foldedPath(string path, for string scratch, at string top) uses alloc, fs {
     let flat = normalized(path)
-    return flat if scratch == "" || !within(flat, at: scratch)
+    var stack = List<string>()
+    var climbs = false
+    var physical = false
+    // the segments as written and the index of the last `..` among them
+    var written = List<string>()
+    var lastUp = -1
     for segment in path.parts(by: "/") {
-        return physicalPath(path) if segment == ".."
+        continue if segment == "" || segment == "."
+        written.append($"{segment}")
+        if segment == ".." {
+            climbs = true
+            lastUp = written.length - 1
+            let here = rootedPath(stack)
+            physical = true if (scratch != "" && within(here, at: scratch)) || (top != "" && within(here, at: top))
+            if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            continue
+        }
+        stack.append($"{segment}")
     }
-    return flat
+    return flat unless climbs
+    physical = true if (scratch != "" && within(flat, at: scratch)) || (top != "" && within(flat, at: top))
+    return flat unless physical
+    var head = List<string>()
+    var tail = List<string>()
+    for i in 0..written.length {
+        if i <= lastUp {
+            head.append(written[i])
+        } else {
+            tail.append(written[i])
+        }
+    }
+    let base = physicalPath(rootedPath(head))
+    return base if tail.isEmpty
+    return normalized($"{base}{rootedPath(tail)}")
 }
 
 /// The absolute `raw` walked through the symlinks the trace made (`state.links`) as the kernel walks it at the call:
@@ -2632,7 +2732,7 @@ string foldedPath(string path, for string scratch) uses alloc, fs {
 /// meets no such link is `foldedPath`, so a link the trace did not make keeps its on-disk resolution. More than
 /// `linkSteps` links is a loop: "" with `state.unresolved` set and `state.looped`.
 string linkedPath(string raw, by bool follow, to ref TraceState state) uses alloc, fs {
-    return foldedPath(raw, for: state.scratch) if state.links.length == 0
+    return foldedPath(raw, for: state.scratch, at: state.top) if state.links.length == 0
     // the segments still to walk, the next one last
     var segments = List<string>()
     for segment in raw.parts(by: "/") { segments.append($"{segment}") }
@@ -2674,7 +2774,7 @@ string linkedPath(string raw, by bool follow, to ref TraceState state) uses allo
             j -= 1
         }
     }
-    return foldedPath(raw, for: state.scratch) unless hit
+    return foldedPath(raw, for: state.scratch, at: state.top) unless hit
     return rootedPath(stack)
 }
 
@@ -3025,6 +3125,14 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row", by: "")
 }
 
+/// `path` keyed the way `observed` judges it: one in the recorder's scratch that a symlink there leads out of is the
+/// path it lands on (`own`: the link itself), so a file the tree creates through such a link and reads back is its own.
+string judgedPath(ref TraceJudge judge, at string path, by bool own) uses alloc, fs {
+    return path if !judge.verify || judge.scratch == "" || !within(path, at: judge.scratch)
+    let real = own ? linkPath(path) : physicalPath(path)
+    return within(real, at: judge.scratch) ? path : real
+}
+
 /// Whether the tree made `path` itself (R3): it created that exact path first (as before), or `path` lies below a
 /// directory one of its `mkdir` calls made (a `mkdir` that succeeds proves the directory was not there, so nothing below
 /// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
@@ -3069,10 +3177,13 @@ bool scratchExcusable(string rel) {
     return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
 }
 
-/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
-/// to a helper probes it as a relative name off Windows, and an `input` row cannot declare it (`inCheckout` refuses `\`
-/// and `:`, which leave the checkout on Windows). A failed lookup of one the run never makes is excused (020 T13a).
+/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`)
+/// or a UNC one (`\\server\share`): a test that hands a Windows path to a helper probes it as a relative name off
+/// Windows, and an `input` row cannot declare it (`inCheckout` refuses `\` and `:`, which leave the checkout on
+/// Windows). A failed lookup of one the run never makes is excused (020 T13a). A relative `a\b` is not excused: it is
+/// a legal name off Windows that a later commit can create, as `foo:bar` is.
 bool windowsShaped(string rel) uses alloc {
+    return true if rel.length > 2 && rel.startsWith("\\\\")
     let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     for segment in rel.parts(by: "/") {
         for letter in letters {
@@ -3237,7 +3348,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
-            judge.created[kept(path)] = true
+            judge.created[kept(judgedPath(ref judge, at: path, by: own))] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
             // only a checkout path can be an UNDECLARED read, so only one is kept
@@ -3289,14 +3400,17 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
-            judge.created[kept(path)] = true
-            judge.createdDirs[kept(path)] = false
+            let made = judgedPath(ref judge, at: path, by: true)
+            judge.created[kept(made)] = true
+            judge.createdDirs[kept(made)] = false
             observed(ref judge, for: "create", at: path, by: true)
         }
         return
     }
     if name == "rename" || name == "renameat" || name == "renameat2" {
         observed(ref judge, for: "write", at: path, by: true) if path != ""
+        // a bare O_CREAT file at the source keeps its made-ness through a RENAME_EXCHANGE (swapped below)
+        let pathMade = path != "" && judge.made.contains(path)
         forgetMade(ref judge, at: path)
         let toIndex = name == "rename" ? 1 : 3
         let toDirfd = name == "rename" ? -1 : 2
@@ -3327,6 +3441,21 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 // what stood inside `moved` leaves it: only `path`'s content is left there (moved in below)
                 for suffix in swappedForeign { let _ = judge.foreign.remove($"{moved}{suffix}") }
                 let _ = judge.createdDirs.remove(moved)
+                // the bare O_CREAT files at and inside the two names trade places (`made`, the created-then-read label)
+                var madeAtPath = List<string>()
+                madeAtPath.append("") if pathMade
+                var madeAtMoved = List<string>()
+                for (other, _) in judge.made {
+                    if within(other, at: path) && other != path {
+                        madeAtPath.append($"{other[path.length..other.length]}")
+                    } else if within(other, at: moved) {
+                        madeAtMoved.append($"{other[moved.length..other.length]}")
+                    }
+                }
+                for suffix in madeAtPath { let _ = judge.made.remove($"{path}{suffix}") }
+                for suffix in madeAtMoved { let _ = judge.made.remove($"{moved}{suffix}") }
+                for suffix in madeAtPath { judge.made[kept($"{moved}{suffix}")] = true }
+                for suffix in madeAtMoved { judge.made[kept($"{path}{suffix}")] = true }
             }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
@@ -3634,6 +3763,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         forkers: Map<string, bool>(),
         orphans: Map<string, bool>(),
         scratch: judge.scratch,
+        top: judge.top,
         links: Map<string, string>(),
     }
     // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
@@ -3862,6 +3992,26 @@ void write(string dir, for string rel, as string text) uses fs, alloc {
     Io.writeFile(path, text.bytes) catch { assert false }
 }
 
+/// Whether this process runs as root (uid 0), whom no file mode stops.
+bool asRoot() uses alloc, process {
+    let args: List<string> = ["-u"]
+    let r = Io.run("id", args.span) catch { return false }
+    return r.exitCode == 0 && stripped($"{r.stdout}") == "0"
+}
+
+/// Makes `file` unremovable (`locked`) or removable again: a read-only parent directory for a user, the immutable flag
+/// (chattr, Linux) for root, whom no mode stops. False when this host cannot (root with no chattr).
+bool pinned(string file, as bool locked) uses alloc, process {
+    if asRoot() {
+        let flag: List<string> = [(locked ? "+i" : "-i"), file]
+        let r = Io.run("chattr", flag.span) catch { return false }
+        return r.exitCode == 0
+    }
+    let mode: List<string> = [(locked ? "555" : "755"), Path.directoryName(file) ?? "."]
+    let r = Io.run("chmod", mode.span) catch { return false }
+    return r.exitCode == 0
+}
+
 /// One of `failures` contains `part`.
 bool has(List<string> failures, for string part) {
     for f in failures {
@@ -3911,6 +4061,14 @@ test "an assignment to on in a law check line fails" {
     assert(has(failures, for: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on"))
 }
 
+test "an assignment to on in a .yaml workflow fails as in a .yml one (review 91d0ad46e..3ac717de5)" {
+    let dir = fixture("workflow-yaml-on")
+    write(dir, for: ".github/workflows/ci.yaml", as: "name: ci\nenv:\n  BAYAN_RESULT_CACHE: on\n")
+    let failures = guardScan(dir)
+    for f in failures { print(f) }
+    assert(has(failures, for: ".github/workflows/ci.yaml:3: BAYAN_RESULT_CACHE=on"))
+}
+
 test "record in a non-nightly workflow fails" {
     let dir = fixture("workflow-record")
     write(dir, for: ".github/workflows/release.yml", as: "name: release\nenv:\n  BAYAN_RESULT_CACHE: record\n")
@@ -3930,6 +4088,16 @@ test "a commented-out off export counts as missing" {
     write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n# export BAYAN_RESULT_CACHE=off\n")
     let failures = guardScan(dir)
     assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "an off export after the gate's first command counts as missing (review 91d0ad46e..3ac717de5)" {
+    let dir = fixture("late-off")
+    write(dir, for: "scripts/release/cut.sh", as: "#!/usr/bin/env bash\n# cut\nset -euo pipefail\nbash scripts/test.sh\nexport BAYAN_RESULT_CACHE=off\n")
+    let failures = guardScan(dir)
+    for f in failures { print(f) }
+    assert(failures.length == 1 && failures[0] == "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off` before its first command (R13 gate)")
+    write(dir, for: "scripts/release/cut.sh", as: "#!/usr/bin/env bash\n# cut\nset -euo pipefail\n\nexport BAYAN_RESULT_CACHE=off\nbash scripts/test.sh\n")
+    assert(guardScan(dir).isEmpty)
 }
 
 test "an on after an off on the same line fails" {
@@ -4298,6 +4466,10 @@ test "a refused lists file makes the key unavailable" {
 }
 
 test "a toolchain root that cannot be read makes the key unavailable" {
+    if asRoot() {
+        print("skipped: under uid 0 mode 000 leaves the file readable")
+        return
+    }
     let dir = fingerprintFixture("t5-unreadable")
     write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
     let file = Path.combine(dir, "zigroot/lib/a.h")
@@ -4728,12 +4900,22 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     Io.createDirectory(Path.combine(repo, "sub2")) catch { panic($"cannot make {repo}/sub2") }
     let link4: List<string> = ["-s", Path.combine(repo, "sub2"), Path.combine(base, "x")]
     let _ = output("ln", by: link4, at: base, from: "", to: ref why)
+    assert(why == "")
     let link5: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(Path.combine(repo, "sub2"), "out")]
     let _ = output("ln", by: link5, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: $"{base}/x/out/../store"))
     assert(!insideCheckout(repo, for: Path.combine(base, "store")))
     assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
+    // a prefix that exists but cannot be resolved (a link loop, ELOOP, as an unsearchable one, EACCES) may lead into the
+    // checkout: refused, not judged by its text (review 3ac717de5..ca36bfb6d)
+    let loopA: List<string> = ["-s", Path.combine(base, "loopB"), Path.combine(base, "loopA")]
+    let _ = output("ln", by: loopA, at: base, from: "", to: ref why)
+    assert(why == "")
+    let loopB: List<string> = ["-s", Path.combine(base, "loopA"), Path.combine(base, "loopB")]
+    let _ = output("ln", by: loopB, at: base, from: "", to: ref why)
+    assert(why == "")
+    assert(insideCheckout(repo, for: Path.combine(Path.combine(base, "loopA"), "store")))
 }
 
 test "the same tree at two absolute paths stores and hits one entry" {
@@ -4749,6 +4931,27 @@ test "the same tree at two absolute paths stores and hits one entry" {
     var lines = List<string>()
     assert(lookupPart("golden", at: Path.fullPath(b), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "lookup keeps an entry it cannot read and still deletes one that is not UTF-8 (R17, review 91d0ad46e..3ac717de5)" {
+    let shared = keyShared("t7-shared-unread")
+    let fix = t7Fixture("t7-unread", at: shared, as: "golden\tpass\t3\t4\n")
+    let partDir = partDirOf(fix.store, for: "golden")
+    write(partDir, for: "target/keep", as: "")
+    // a link to a directory cannot be read, for root too, but could be removed
+    let unread = Path.combine(partDir, "unread.json")
+    let args: List<string> = ["-s", Path.fullPath(Path.combine(partDir, "target")), unread]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    let bad = Path.combine(partDir, "bad.json")
+    let bytes: List<u8> = [0xff, 0xfe, 0x7b]
+    Io.writeFile(bad, bytes.span) catch { assert false }
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0].startsWith("miss golden: "))
+    assert(isLink(unread))
+    assert(!Fs.fileExists(bad))
 }
 
 test "a usage error is exit 2 and an unreadable store is exit 2" {
@@ -4783,7 +4986,11 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(stripped(r.stdout) == "usage: bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]")
-    // an unreadable store, after one sound entry makes the store exist
+    // an unreadable store, after one sound entry makes the store exist; mode 000 stops no root process
+    if asRoot() {
+        print("skipped: the unreadable store under uid 0, whom mode 000 does not stop")
+        return
+    }
     lines = List<string>()
     assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     let denied: List<string> = ["000", fix.store]
@@ -4796,10 +5003,15 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
 }
 
 test "the store directory comes from the environment and the CLI hits what store wrote" {
-    assert(Env.get("BAYAN_RESULT_CACHE_DIR") is null)
+    // this process's own default, whichever of the variables the runner set (an empty one counts as unset)
+    let ownNamed = Env.get("BAYAN_RESULT_CACHE_DIR") ?? ""
+    let ownXdg = Env.get("XDG_CACHE_HOME") ?? ""
     let home = Env.get("HOME") ?? ""
     assert(home != "")
-    assert(storeDir() == Path.combine(Path.combine(home, ".cache"), "bayan-results"))
+    var want = Path.combine(Path.combine(home, ".cache"), "bayan-results")
+    want = Path.combine(ownXdg, "bayan-results") if ownXdg != ""
+    want = ownNamed if ownNamed != ""
+    assert(storeDir() == want)
     let shared = keyShared("t7-shared-envdir")
     let fix = t7Fixture("t7-envdir", at: shared, as: "golden\tpass\t3\t4\n")
     let exe = Env.get("BAYAN_EXE") ?? ""
@@ -4825,6 +5037,17 @@ test "the store directory comes from the environment and the CLI hits what store
     let x = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(x.stdout)
     assert(x.exitCode == 0 && stripped(x.stdout) == $"hit golden {id}")
+    // and ~/.cache/bayan-results when neither is set, XDG_CACHE_HOME cleared whatever the runner set
+    let fakeHome = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-home"))
+    fresh(fakeHome)
+    assert(admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: Path.combine(Path.combine(fakeHome, ".cache"), "bayan-results")) == id)
+    env = Map<string, string?>()
+    env["BAYAN_RESULT_CACHE_DIR"] = null
+    env["XDG_CACHE_HOME"] = null
+    env["HOME"] = fakeHome
+    let h = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(h.stdout)
+    assert(h.exitCode == 0 && stripped(h.stdout) == $"hit golden {id}")
 }
 
 /// One row of the T10 mutation table (R18): the file whose one change the row is, and the text it holds while changed.
@@ -5018,6 +5241,37 @@ Map<string, string?> t10Env(string store, at string path) uses alloc {
     return env
 }
 
+test "the BAYAN_INTERRUPT_DEPTH string the key holds is what a child of the runtime receives, for each inherited value (029 T5)" {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let dir = fixture("t5-interrupt-depth")
+    write(dir, for: "child.byn", as: "let args: List<string> = [\"-c\", \"printf %s \\\"${BAYAN_INTERRUPT_DEPTH-unset}\\\"\"]\nlet r = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\nprint(r.stdout)\n")
+    let program = Path.fullPath(Path.combine(dir, "child"))
+    let build: List<string> = ["build", Path.combine(dir, "child.byn"), "-o", program]
+    let built = Io.run(exe, build.span) catch { panic($"cannot run {exe}") }
+    print(built.stderr) if built.exitCode != 0
+    assert(built.exitCode == 0)
+    let table: List<string?> = [null, "", "0", "00", "5", "6", "1234567890123456789012345", "+1", " 1", "abc", "007", "7", "3"]
+    for value in table {
+        var args = List<string>()
+        if value is null {
+            args.append("-u")
+            args.append(interruptDepthName)
+        } else {
+            args.append($"{interruptDepthName}={value}")
+        }
+        args.append(program)
+        let r = Io.run("env", args.span) catch { panic("cannot run env") }
+        let got = stripped(r.stdout)
+        let want = interruptDepthDelivered(value)
+        print($"'{value ?? "(unset)"}': the child received {got}, the key holds {want}") unless got == want
+        assert(r.exitCode == 0 && got == want)
+    }
+    assert(interruptDepthDelivered(null) == "1" && interruptDepthDelivered("abc") == "1" && interruptDepthDelivered("5") == "6")
+    assert(interruptDepthDelivered("0000000000000000000000002") == "3" && interruptDepthDelivered("9") == "6")
+}
+
 test "L066: mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     let shared = keyShared("t10-shared-env")
@@ -5062,6 +5316,20 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     for row in envRows {
         let name = stripped(columns(row)[1])
         var env = t10Env(fix.store, at: path)
+        if name == interruptDepthName {
+            // the runtime sets it for every child over `env:`, so another value reaches the tool only through a non-Bayān
+            // level (`env`); the pass was recorded at min(d + 1, 6) for this test's depth d >= 0, and 0 or unset hash 1
+            for first in [$"{interruptDepthName}=0", "-u"] {
+                var through: List<string> = [first]
+                through.append(interruptDepthName) if first == "-u"
+                through.append(tool)
+                for a in lookup { through.append(a) }
+                let d = t10Run("env", by: through, as: env)
+                print($"row env {name} {first}: {d.text}") unless d.text == "miss golden: no entry for the current key"
+                assert(d.code == 0 && d.text == "miss golden: no entry for the current key")
+            }
+            continue
+        }
         let now = name == "PATH" ? path : (Env.get(name) ?? "")
         // a variable unset when the pass was recorded, now set empty: unset and empty are two keys
         if name != "PATH" && Env.get(name) is null {
@@ -6039,6 +6307,25 @@ test "a v1 linked out of the store or into the checkout is refused by clean, sto
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 2)
     assert(lines.length == 1 && lines[0] == $"clean: {partDirOf(fix.store, for: "golden")} is a symlink; the result store holds no link (R21)")
     assert(Fs.fileExists(Path.combine(outside, "parts/golden/keep.json")))
+    // and so is the staging folder, which store writes in and sweeps (review 3ac717de5..ca36bfb6d)
+    fresh(fix.store)
+    Io.createDirectory(v1) catch { panic("v1") }
+    write(outside, for: "staged/old.json", as: "an old file the sweep would remove\n")
+    let old: List<string> = ["-t", "200001010000", Path.combine(outside, "staged/old.json")]
+    let touched = Io.run("touch", old.span) catch { panic("touch") }
+    assert(touched.exitCode == 0)
+    let tmpLink: List<string> = ["-s", Path.combine(outside, "staged"), Path.combine(v1, "tmp")]
+    let linked = Io.run("ln", tmpLink.span) catch { panic("ln") }
+    assert(linked.exitCode == 0)
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"store: {Path.combine(v1, "tmp")} is a symlink; the result store holds no link (R21)")
+    lines = List<string>()
+    assert(evictCommand(fix.repo, as: fix.store, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"evict: {Path.combine(v1, "tmp")} is a symlink; the result store holds no link (R21)")
+    assert(Fs.fileExists(Path.combine(outside, "staged/old.json")))
+    assert(names(Path.combine(outside, "staged")).length == 1)
 }
 
 /// A kept trace of tests/cases/result-cache by name (T11, R27): the recorded strace log a trace test reads; the
@@ -6631,6 +6918,19 @@ test "verify excuses a failed lookup of a Windows-shaped name the run never make
     assert(outLines(r.text)[0].startsWith("UNDECLARED: golden C:"))
 }
 
+test "verify excuses a failed lookup of a UNC-shaped name the run never makes, and still bars a relative backslash name (review 2026-12-06)" {
+    let t = traceFixture("t15-win-unc", as: "4242  stat(\"\\\\\\\\server\\\\share/x\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "EXCUSED: golden \\\\server\\share/x")
+    let rel = traceFixture("t15-win-rel", as: "4242  stat(\"a\\\\b\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let r = verifyAt(rel, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(r.text.contains("UNDECLARED: golden a\\b missing"))
+}
+
 test "verify excuses a tmp/ read only of a file the part created earlier in the run (020 decision 9)" {
     let own = traceFixture("d9-own", as: "openat(AT_FDCWD, \"tmp/d9-own/f.txt\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/d9-own/f.txt\", O_RDONLY) = 3\nclose(3) = 0\n")
     let o = verifyAt(own, at: ".")
@@ -6931,6 +7231,73 @@ test "a read through a link the part made to a file it made in the scratch is st
     assert(outLines(r.text)[0] == "verify golden: 1 reads, 0 exec, 0 lookup-failed, 0 list, 1 writes, 3 creates, 0 network, every read declared")
 }
 
+test "a `..` after a link on disk, elsewhere in the checkout or entered through the scratch, is judged by where it lands, not by its text (review 2026-12-01)" {
+    // tmp/t020-fold/ln and <scratch>/ln point two levels below tmp/t020-fold-tgt, so three `..` after either land in
+    // tmp/, where the text fold lands at the checkout root
+    let target = Path.fullPath(Path.combine("tmp", "t020-fold-tgt"))
+    fresh(target)
+    write(target, for: "a/b/keep", as: "")
+    let away = Path.fullPath(Path.combine("tmp", "t020-fold"))
+    fresh(away)
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-fold-scratch"))
+    fresh(scratch)
+    for dir in [away, scratch] {
+        let args: List<string> = ["-s", Path.combine(target, "a/b"), Path.combine(dir, "ln")]
+        let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+        assert(r.exitCode == 0)
+    }
+    // the text fold alone reads a declared file: no line but the summary
+    let plain = traceFixture("t020-fold-plain", as: "openat(AT_FDCWD, \"tmp/t020-fold/x/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let p = verifyAt(plain, at: ".")
+    print(p.text)
+    assert(p.code == 0)
+    let t = traceFixture("t020-fold-away", as: "openat(AT_FDCWD, \"tmp/t020-fold/ln/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let a = verifyAt(t, at: ".")
+    print(a.text)
+    assert(a.code == 1)
+    assert(outLines(a.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
+    let s = traceFixture("t020-fold-scratch", as: $"openat(AT_FDCWD, \"{scratch}/ln/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", s, ".", scratch])
+    print(v.text)
+    assert(v.code == 1)
+    assert(outLines(v.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
+}
+
+test "a checkout link after the last `..` is judged by its own name, as with no `..`: a read or readlink through an undeclared one is barred (review 2026-12-10)" {
+    // tmp/t020-after/ln points at the declared tests/cases; the link itself is not declared, so what it points at is
+    // an input the key does not hold
+    let away = Path.fullPath(Path.combine("tmp", "t020-after"))
+    fresh(away)
+    Io.createDirectory(Path.combine(away, "x")) catch { panic("cannot make x") }
+    let args: List<string> = ["-s", Path.fullPath(Path.combine("tests", "cases")), Path.combine(away, "ln")]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    for via in ["tmp/t020-after/ln", "tmp/t020-after/x/../ln"] {
+        let t = traceFixture("t020-after-read", as: $"openat(AT_FDCWD, \"{via}/run/x.byn\", O_RDONLY) = 3\nclose(3) = 0\nreadlink(\"{via}\", \"x\", 4096) = 1\n")
+        let v = verifyAt(t, at: ".")
+        print(v.text)
+        assert(v.code == 1)
+        let lines = outLines(v.text)
+        assert(lines[0] == "UNDECLARED: golden tmp/t020-after/ln/run/x.byn read")
+        assert(lines[2] == "UNDECLARED: golden tmp/t020-after/ln read")
+    }
+}
+
+test "a file or directory the part creates through a scratch link the trace did not make, then reads back, is its own (review 2026-12-01 loop 3)" {
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-cr-scratch"))
+    fresh(scratch)
+    let target = Path.fullPath(Path.combine("tmp", "t020-cr"))
+    fresh(target)
+    let args: List<string> = ["-s", target, Path.combine(scratch, "ln")]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    let t = traceFixture("t020-created-through", as: $"openat(AT_FDCWD, \"{scratch}/ln/f\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"{scratch}/ln/f\", O_RDONLY) = 3\nclose(3) = 0\nmkdir(\"{scratch}/ln/d\", 0755) = 0\nopenat(AT_FDCWD, \"{target}/d/x\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", t, ".", scratch])
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0].endsWith("every read declared"))
+}
+
 test "a no-follow open or stat of a hard link or rename target to an older file reads that file; one of a symlink the tree made, moved with its directory, does not (review 2026-12-02)" {
     let hard = traceFixture("t020-nofollow-hard", as: "mkdir(\"tmp/t020-nf\", 0755) = 0\nlink(\"notes/secret.md\", \"tmp/t020-nf/f\") = 0\nopenat(AT_FDCWD, \"tmp/t020-nf/f\", O_RDONLY|O_NOFOLLOW) = 3\nclose(3) = 0\n")
     let h = verifyAt(hard, at: ".")
@@ -7100,6 +7467,27 @@ test "shadow: a would-be hit on a part that did not pass prints SOUNDNESS and th
     assert(entryNames(partDirOf(fix.store, for: "golden")).isEmpty)
 }
 
+test "shadow: an entry the live store keeps is reported as not removed, never as removed (T14, R15)" {
+    let shared = keyShared("t14-shared-stuck")
+    let fix = t7Fixture("t14-stuck", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-stuck")
+    let entry = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    unless pinned(entry, as: true) {
+        print("skipped: this host cannot make a file unremovable (root with no chattr)")
+        return
+    }
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    let code = shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+    assert(pinned(entry, as: false))
+    for line in lines { print(line) }
+    assert(code == 1)
+    assert(has(lines, for: $"shadow: cannot remove golden {id}.json from {fix.store}: "))
+    assert(!has(lines, for: "removed golden"))
+    assert(Fs.fileExists(entry))
+}
+
 test "shadow: a would-be hit on a pass and a miss of any outcome exit 0 with the counts (T14, R15)" {
     let shared = keyShared("t14-shared-sound")
     let fix = t7Fixture("t14-sound", at: shared, as: "golden\tpass\t3\t4\n")
@@ -7256,6 +7644,17 @@ i32 main(ReadOnlySpan<string> argv) {
     for f in failures { print(f) }
     if failures.length > 0 { return 1 }
     return 0
+}
+
+test "a RENAME_EXCHANGE swaps what the tree made at both names: a bare O_CREAT file read at its new name is created-then-read (review 2026-12-06)" {
+    let t = traceFixture("t15-exchange-made", as: "openat(AT_FDCWD, \"tmp/t15m-a\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15m-b\", O_WRONLY|O_CREAT|O_EXCL, 0644) = 3\nclose(3) = 0\nrenameat2(AT_FDCWD, \"tmp/t15m-a\", AT_FDCWD, \"tmp/t15m-b\", RENAME_EXCHANGE) = 0\nopenat(AT_FDCWD, \"tmp/t15m-a\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15m-b\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 1)
+    let lines = outLines(v.text)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNDECLARED: golden tmp/t15m-b created-then-read")
+    assert(lines[1] == "bar\tgolden\tread tmp/t15m-b (created-then-read) outside the declared inputs")
 }
 
 test "a RENAME_EXCHANGE swaps the links of both names; a hard link of a symlink the tree made keeps its target (020 T15, R3)" {

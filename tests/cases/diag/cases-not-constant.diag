@@ -1,9 +1,10 @@
 error BYN2774: each `@cases` value must be a constant
 
   7 │ @cases(limit, next(), 1 + 1, 2)
-    │        ^^^^^ cases from a const list are not supported yet
+    │        ^^^^^ a `const` list must be the only argument of `@cases`
     │
-  help: write each case as a tuple literal, such as `@cases((0, false), (1, true))`
+  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
+        each case as a literal
 
 error BYN2774: each `@cases` value must be a constant
 
@@ -22,6 +23,7 @@ error BYN2774: each `@cases` value must be a constant
 error BYN2774: each `@cases` value must be a constant
 
   12 │ @cases(discountCases)
-     │        ^^^^^^^^^^^^^ cases from a const list are not supported yet
+     │        ^^^^^^^^^^^^^ `discountCases` is not a `const` list declared in this file
      │
-  help: write each case as a tuple literal, such as `@cases((0, false), (1, true))`
+  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
+        each case as a literal

@@ -6,6 +6,31 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
+  Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
+  `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
+  029's `pdeath` and `mask`; `byn_spawn_posix` gains `fork_path`, `pdeath`, `mask`; every child, `Io.start` ones too,
+  gets `BAYAN_INTERRUPT_DEPTH` (decision 017 item 2). Found in the merge and fixed: 027's fiber switch copied a kept-whole
+  assert-diff message (over 1024 bytes) into the 1024-byte panic buffer, a crash when a `defer panicking` handler
+  suspends; new case `run/assert-diff-fiber-switch`. 11 golden files re-recorded (both features). Open: 027's and
+  029's signal handlers replace each other when one program has both an `Io.start` child and a timed `Io.run` child (no
+  side decided how they combine); the brief's `run/io-start` selector matches no case. Linux only: runtime/tests 46 ok,
+  `interrupt:` 7, `run/` 607, `emit/`, `emit-c/` pass; 62 `cli/` failures are this host's (root, no zig), same on dev.
+  macOS and wp1 runs owed.
+- **2026-12-10 — Review of `feat/test-cases-const-list` (`review/const-list`).**
+  Per `docs/handoffs/2026-12-10-1726-ccc-review-const-list.md`; result in `…-const-list-result.md`. Merged the branch into a
+  `dev` base (conflicts in CHANGELOG, progress log, questions: both kept; the branch's Q1328/Q1329 renumbered Q1329/Q1330, dev
+  had taken Q1328). Found 1 HIGH (FREEZE.tsv lacked the 12 changed expected files, freeze-check refused: 1bdc78fdb), 2 MEDIUM
+  (`--mutate` ran `@nightly` blocks; the rerun hint after `--nightly` dropped the flag and ran nothing: b4852420b, new
+  `cli/NightlyMutateTests`, 2 cases), 4 LOW to `work/todo.md`. Break-checks: each fix reverted fails its case. src/semantics 457
+  blocks passed; touched golden selectors, diagnostic-codes, freeze-check and golden-commit-check pass.
+- **2026-12-10 — Review of `fix/lows-scripts-ci` (`review/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1721-ccc-review-lows-scripts-ci.md`; result in `…-result.md`. Merged the branch (progress log
+  and todo conflicts, both sides kept; a stray committed `|||||||` marker line from dev removed). HIGH 0, MEDIUM 1 fixed
+  (1969e0785: fixpoint-check let any date pass that `src/` held, so a dated src/ note hid a same-day build stamp; now the
+  text around it must match; break-checked), 5 LOWs to `work/todo.md`. 21/22 touched script tests pass; env.test.sh fails
+  as root on the base too. golden-commit-check clean over the range.
+
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
@@ -17,7 +42,6 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
-||||||| 592196e58e
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
@@ -30,6 +54,34 @@ One entry per working session, added at the end of the session. Entries are kept
   (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
   run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
   box on the base commit too (zig cache chmod), unrelated.
+- **2026-12-10 — Review LOWs in scripts/ci (`fix/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1522-lows-scripts-ci.md`: the open `work/todo.md` lines naming `scripts/ci/`, each
+  reproduced first. Fixed, each with a test case that fails before the fix (break-checked by undoing it): check-authors
+  (case-blind placeholders, any `example.*`), bash32-parse (shift taken for a heredoc), golden-commit-check (a date as a
+  sha, a hex word after another, `--supports-refs`), pre-push (probe instead of grepping usage text; the base's
+  bootstrap-fresh.sh), bootstrap-fresh (a later invalid trailer hid a valid one), nightly-modes (`.exitcode` 0, CRLF
+  only, children of a timed-out run, a run lock, bound alone), libc-inventory-check (`a >f(x)`, state across files),
+  install-zig (retry, MSYS2 unames, zig_ok), uptime-guard-check (each platform's clock; new test, listed in
+  script-tests with check-authors.test.sh), fixpoint-check (date-times, dates src/ holds, TMPDIR), env.test (-e in a
+  bash of its own), inventory-check (says when (a) has no C# tree, names compound rows), freeze-check (SHA-256 ids, a
+  note for a `<pkg>/main` DIVERGENCES row), input-blobs (unstaged edit), result-cache-bar (mask only in Actions, gh
+  repo and limit), llm-eval-smoke (deleted files, a failed diff), pre-merge (every octopus head), diagnostic-codes
+  (dup check needs no driver), std-source, the SIGPIPE lines in scripts/ci, a ddc.sh comment. 19 lines marked not
+  reproducible with the reason; the rest stay open with one line why in the session report. Four new todo lines:
+  5 Claude-authored commits on dev fail the authors check; DIVERGENCES.tsv line 80; test-git-identity.test.sh fails;
+  root-only failures of env.test.sh and three cleanup tests in the cloud container.
+
+- **2026-12-10 — `@cases(constList)`, `@pairwise`, `@nightly`, T18 part 1 (`feat/test-cases-const-list`).**
+  Per `docs/handoffs/2026-12-10-1432-test-cases-const-list.md`. `@cases(name)` reads a `const` list in the test's
+  file (`src/semantics/compile.byn` `t11CaseList`, bound by `binder.byn` `t15BindListValue`); a `const` array of tuples
+  is still BYN2229 (§3), so only single-value lists work (Q1329). `@pairwise` expands after enum members are declared
+  (`t11DeclarePairwise`, greedy all-pairs `t11PairwiseRows`: 3×2×2 gives 6 cases); BYN2851 and BYN2852 are new, and
+  misplaced `@pairwise`/`@nightly` reuse BYN2837. No nightly switch existed: `bayan test --nightly` added (Q1330).
+  Golden `.test.byn` run cases now pass their `.args` to `test`. Cases: `run/test-cases-const-list`, `run/test-pairwise`,
+  `run/test-nightly`, `run/test-nightly-run`, `diag/cases-const-list`, `diag/cases-const-list-type`,
+  `diag/pairwise-parameter`, `diag/cases-with-pairwise`, `diag/test-attribute-misplaced`; `diag/cases-not-constant`
+  relabelled. Break-checks: each of the five changes fails its case. `src/semantics` blocks 457 passed;
+  `scripts/ci/diagnostic-codes.test.sh` ok. `bootstrap/bayan.c` not regenerated; full runs not made here.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
@@ -50,6 +102,28 @@ One entry per working session, added at the end of the session. Entries are kept
   the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
   files, so a type error in a test file passes check.
 
+- **2026-12-10 — independent review of spec 029's assert diff (ccc, `claude/autocompact-250000-55mfbp`).**
+  - Reviewed `4df7f1581c..439b7152df`; result in `docs/handoffs/2026-12-10-ccc-review-029-assert-diff-result.md`.
+  - Fixed (`b01c63558`): `run.sh` sets `detect_leaks=1` on Linux only (macOS ASan stops on it); R11's width test counts
+    columns in place (a 32 MiB one-line side grew peak RSS by 164 MiB); a struct's debug lines keep their `\` (the diff
+    escaped it twice). New rows `assert-diff.c wide`, `fields`; new case `run/assert-diff-struct-escapes`.
+  - Six LOWs to `work/todo.md`. Runtime tests 22 ok; `run/` 464 passed, 3 pending.
+- **2026-12-09 — spec 029 T15a–T18: the diff under a failed `==` (ccc, `claude/ccc-029-assert-diff-hoiyv5`).**
+  - Runtime: `byn_assert_diff` (bounded Myers line diff, header with source labels, 3 lines of context, 40-line cap with
+    an exact N, escapes, caret or column text, 128 KiB head/tail cut with both notes) and `byn_panic_with_diff` (R11's
+    width test, a panic message kept whole past 1024 bytes), one block at the end of `runtime/bayan-rt.c`.
+    `runtime/tests/assert-diff.c` runs under ASan with leak checks; the 1 MiB pair grows peak RSS by 4.5 MiB, 5 ms.
+  - Emitter: `LWrite.diff*`; `cprint.diffable` (a string, or a struct whose fields the debug view prints), `diffPanic`
+    and the one-field-per-line helper; `lowerassert` keeps both sides of a qualifying `==` and their source text.
+    Lists and maps have no `==` yet (BYN2208), so their printers are not built (D029-9; T16 left open for that half).
+  - Cases: nine `run/assert-diff-*`; 10 frozen emit-c / cli cases and `emit/run-c.sha256` re-recorded with DIVERGENCES
+    rows. Spec §20 gains the diff paragraph. Choices D029-1–D029-12 in `docs/handoffs/2026-12-09-ccc-029-assert-diff.md`.
+  - Not done here: bootstrap regen (merge), the full suite (wp1), splitting the two mixed test commits (merge).
+- **2026-12-09 — spec 029 T5, T6, T9: interrupt forwarding (ccc, handoff `docs/handoffs/2026-12-09-ccc-029-interrupt.md`).**
+  - Runtime: the list of groups a process created (timed and `runGroup` children), written with SIGINT/TERM/HUP/QUIT blocked from before the start, removed with the reap in one blocked step (and on the unreaped-timeout and failed-wait exits); the handler forwards (SIGTERM to a `runGroup` group), waits, SIGKILLs after max(150, 1500 − 250 × depth) ms or at once on a second signal, and re-raises. `BAYAN_INTERRUPT_DEPTH` is read once; every child gets min(depth + 1, 6). Linux timed children fork with `PR_SET_PDEATHSIG` (SIGKILL).
+  - Behaviour change for every Bayān program (decision 2026-12-03-016): a timed child running when the program gets one of the four signals is ended and the program exits by the signal; a forwarded SIGQUIT makes a default-action child dump core where `ulimit -c` allows. Every child now gets one more variable, `BAYAN_INTERRUPT_DEPTH` (programs printing their environment show it). Pool workers start as background jobs of `sh`, so they do not get SIGINT or SIGTSTP from the terminal; test and mutation commands must not use the terminal (a descendant that opens `/dev/tty` stops on SIGTTIN/SIGTTOU).
+  - `Rt.Internal.runGroup(program, args) -> i32?`; `bayan test`'s pool, golden workers and `--mutate` workers start `sh` through it. A `run/` subdirectory case with a `package.byn` builds as that package.
+  - Tests: runtime/tests/interrupt.c, interrupt-windows.c (wp1 owed), run/rt-internal-run-group, result-cache depth table, src/driver/test-interrupt.test.byn (7 blocks). Timings and owed runs are in the handoff's Status; questions I029-1 to I029-8 there.
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
@@ -1266,6 +1340,9 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-10 — path dependencies: spec text for the owner's picks
 
 - `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.
+
+## 2026-12-10 (ccc: review of 029-interrupt)
+- Independent review of `4df7f1581c..7ab3273322` (029 T5, T6, T9): 0 HIGH, 1 MEDIUM, 8 LOW. The MEDIUM: grace by depth was tested at depth 0 only; a wrong step or depth-6 rule passed `runtime/tests`. Fixed with checks at depths 3, 5 and 6 (4e6827ea5), break-checked. The LOWs are in `work/todo.md`; the result and open points are in `docs/handoffs/2026-12-10-ccc-review-029-interrupt-result.md`. runtime/tests 20 ok / 0 failed / 15 skipped; `interrupt:` driver blocks 7 passed; `run/rt-internal-run-group` passed.
 ## 2026-12-10 (cloud: review of 020 T13b)
 - Reviewed 4df7f1581c..8dc6494515 (and the 849021b40 shell side it ticks). 2 MEDIUM fixed: `quick` groups made the scripts part, which then runs docs, cacheable (a818a4d16); test.test.sh now fails when a docs-group file is also in unix or slow (63901a1e4). 4 LOWs to work/todo.md. Result: docs/handoffs/2026-12-10-ccc-review-020-t13b-result.md.
 
@@ -1279,3 +1356,32 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - Any `spawn` made `main` run on a 1 MiB `BYN_FIBER_STACK` fiber, so deep recursion that works without `spawn` died with SIGBUS (tmp/mcp-land/debug.out). The runtime gains `byn_fiber_create_sized`, `byn_fiber_main_stack` (RLIMIT_STACK soft limit when finite and above 1 MiB, the image's stack reserve on Windows, else 8 MiB) and `byn_sched_spawn_main`, which `program.byn` now emits for `main`. Each fiber keeps its size; only 1 MiB stacks go to the cache, a main-size stack is unmapped (Windows: deleted). Spawned fibers keep 1 MiB.
 - New case `run/fiber-main-stack-deep` (256 x 8 KiB frames with an uncalled `spawn`) prints 256 and exits 0; with HEAD's runtime and call site it exits 138. Fiber/spawn/scope/channel/child run cases (75) and `runtime/tests/run.sh` pass on macOS arm64; the runtime compiles for x86_64-windows-gnu, x86_64-linux-gnu and the Fil-C stub path. bootstrap/ not regenerated.
+
+## 2026-12-10 — mutate and fuzz review LOWs (`fix/lows-mutate-fuzz`)
+
+- Went through the open `work/todo.md` lines naming `tools/mutate-plan.byn`, `tools/fuzz/` or `src/driver/mutate.byn` (there is no `tools/mutate/`). Fixed, each with a test that fails with the fix undone: region-meta's reducer accepts BYN3217 (the compiler now refuses every chanwrap `Channel<Task<i32>>` open; stale comment rewritten); mutate-plan passes `format --check`, expands `{a,b}` before the path-or-basename rule, names the real error of an unreadable tasks file (the missing-file text stays Python's) and its header lists the `*`/`/` and dot-file divergences; `bayan mutate` takes an empty `BAYAN_MUTATE_JOBS` as unset, names its workers' directory `bayan-mutate-jobs-<clocks>-<random>` (swept by `sweepStale`, no delete-then-create), and its workers touch it per mutant; `mutationRun` makes its work directory again before each unmutated run (MutationRunner.cs:44); region-gen-check.sh's fibers run drops each case build from the cache, removes passing run outputs, cuts kept findings to 1 MiB and stops with exit 2 on ENOSPC (new `tools/fuzz/region-gen-check.test.sh`, not yet in script-tests.sh: filed).
+- Not a defect: a worker stopping at a site whose command cannot start (mutate.byn:748) — the parent panics at the first missing outcome in site order, which is that site or an earlier one, so the dropped later sites change nothing. Left open: the per-field borrow owner question; fTail's fixed escape and the stmtRegions/ASan detection widening (plan 023 generator work that changes every seed's cases; measuring needs planted breaks in src/semantics); the `--jobs` oversubscription timeout (the limit rule is the owner's); the sabk family (owner 024; noted that src/package.byn and src/stdin/ now fail the plan first); the non-mutate-plan parts of the T48c line.
+- Tests: tools/mutate-plan.byn 3, region-meta 12, region-gen 63 (with `BAYAN_EXE`), driver `--only` mutate t29 / mutation-runner / mutate --binary 17, parity mutate-plan 12, mutate-batch.test.sh PASS, region-gen-check.test.sh ok. bootstrap/ not regenerated.
+
+## 2026-12-10 — review of `fix/lows-mutate-fuzz` (`review/lows-mutate-fuzz`)
+
+- Merged `fix/lows-mutate-fuzz` (clean) and reviewed 3176f1a7d..e0e5ecb53: 0 HIGH, 1 MEDIUM, 6 LOW. MEDIUM fixed in fc3f6eaca: `tools/fuzz/region-gen-check.test.sh` now runs in script-tests' `unix` group, with a `timeout` stub for hosts without coreutils. LOWs in `work/todo.md` ("review 2026-12-10 lows-mutate-fuzz").
+- Confirmed on Linux: case builds really leave `<cache>/v1/programs` (real fibers run), the ENOSPC stop exits 2 on a 1.2 MiB tmpfs, `mutationRun` matches MutationRunner.cs:41-47 at 3a58221a1. Every fix's test fails with the fix reverted. Result: `docs/handoffs/2026-12-10-1723-ccc-review-lows-mutate-fuzz-result.md`.
+## 2026-12-10 (cloud: lexer, parser and LSP review LOWs, fix/lows-parser-lsp)
+- Brief `docs/handoffs/2026-12-10-1521-lows-parser-lsp.md`. 50 todo lines named src/lexer, src/parser or editors/language-server. Fixed and removed 16, partly fixed and kept 5, marked 6 not reproducible, left the rest open with a reason. Each fix has a test that failed with the fix undone (break-checked).
+- Lexer/parser: `wrap` keeps backticked code (629e6d5d7); BYN1044 for `extensible error union` (d4d8e9bd7, case `diag/extensible-keyword-order-error-union`); bare `#:io` wording (93d35b0c2, `diag/io-directive-bare`, DIAGNOSTICS.md regenerated); restart-set test (af2c4710d); t29 fixtures removed (23056b186); stale comment (f92cd508c).
+- bayan-lsp: `extensible` completion and contextual-keyword names (aa627c2b5); full-sync copy in a scratch arena, with a 40-change bound (7fda4b47c); macOS awk TOTAL row (39cdf3106); too-large buffers keyed by workspace key and honoured by the walk (86f50aa84); nested bin/dist/tmp (ed3a4026a); BYN2311 (88c37cdd9); modulePath (4f88e139a); realPath cap test (a6499dc09); record.sh reader errors (823860e15); BYN6004 in package-mode check (78fa6ed5c); stdin read error exits 1 (3a33b077a). Four new sessions; four completion replies re-recorded (only `extensible` added).
+- Tests run here (Linux container, as root): golden diag 1273, parse 937, lex 20100 pass; `test --package src src/lexer` 27 and `src/parser` 70 pass; bayan-lsp blocks pass (bounds 37 + 1 pending (pre-existing), workspace 10); sessions 65 of 66 same. `close-keeps-doc-when-reload-denied` differs before and after these changes, because chmod does not deny root. record.test.sh passes. No full run.
+
+## 2026-12-10 (cloud: review of fix/lows-parser-lsp)
+- Brief `docs/handoffs/2026-12-10-1720-ccc-review-lows-parser-lsp.md`; merged the branch into `review/lows-parser-lsp` (1a6bb8b3a; conflicts in CHANGELOG, progress log, todo, FREEZE.tsv, and stray `|||||||` lines already on dev removed). 1 HIGH fixed: the `nested-bin-dist-tmp-indexed` session's workspace was gitignored and never committed, so its replay failed in every clone (f375ff342). 1 MEDIUM fixed: the too-large buffer set was keyed unfolded, so a differently cased URI on macOS/Windows still loaded the disk text (9ecb968be). 5 LOWs to work/todo.md.
+- Tests (Linux, root): golden diag 1273, parse 937, lex 20100 passed; src/lexer 27, src/parser 70; bayan-lsp bounds 38 + 1 pending, server 10, workspace 11; session replay 65 of 66 (the root-only chmod session); record.test.sh, golden-commit-check, freeze-check pass. Result: docs/handoffs/2026-12-10-1720-ccc-review-lows-parser-lsp-result.md.
+## 2026-12-10 — tools/selfhost review LOWs (`fix/lows-tools-selfhost`)
+
+- Took the first 25 of the 71 open `work/todo.md` lines naming `tools/selfhost/`, in file order. 12 are fixed in full and removed: shadow's unremoved entry, the rerun's time bound, a symlinked `tmp/result-record`, `..` after a link in the checkout and through the scratch (two lines), files made through a scratch link, `RENAME_EXCHANGE` made-ness, read errors deleting entries, `.yaml` workflows, the XDG test, the root skips, and the per-`ln` checks. Each has a test that fails when the fix is undone. 4 are fixed in part and narrowed: UNC probes are excused but `a\b` needs an owner pick; the off export must precede a gate's first command but the gate list is still fixed; a symlinked `v1/tmp` is refused but check-then-use stays (no lstat in the builtins); the R21 guard refuses an unresolvable prefix but verify still walks on past one. 1 is not reproducible (staging collision: the store stages under `state.lock`). 2 have one half that no longer holds (`$CC`; the store hashed twice), with the rest open. 6 are left open: the mb1 timings and RSS (need mb1), in-process SHA-256 (needs lib/std), the entry shape and `count` (need a plan decision), and `cacheDirTag` (src/driver). 46 lines are left untouched.
+- Tests (zig 0.17.1 from PyPI on PATH; the pin is 0.17.0): result-cache 147/147, result-record 21/21, result-canary 32/32, `scripts/test.test.sh` and `scripts/ci/result-cache-nightly.test.sh` pass. Before the branch, as root, result-cache had 2 failures (the mode-000 tests); without zig on PATH it had 37.
+
+## 2026-12-10 — review of `fix/lows-tools-selfhost` (`review/lows-tools-selfhost`)
+
+- Merged `fix/lows-tools-selfhost` onto `origin/dev`, no conflicts. 0 HIGH, 1 MEDIUM (fixed), 9 LOW (to `work/todo.md`). The MEDIUM: `foldedPath` walked links after a path's last `..` too, so a read through an undeclared checkout link written with a `..` before it passed verify (29ce63885: only the path up to the last `..` is walked physically; new test, break-checked).
+- Tests: result-cache 148/148, result-record 21/21, result-canary 32/32 with `--jobs 1` (31/32 at default jobs, pre-existing smoke-dir collision, todo line), `scripts/test.test.sh` and `scripts/ci/result-cache-nightly.test.sh` pass, golden-commit-check clean. Report: `docs/handoffs/2026-12-10-1722-ccc-review-lows-tools-selfhost-result.md`.

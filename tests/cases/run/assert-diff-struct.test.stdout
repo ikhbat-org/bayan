@@ -1,0 +1,28 @@
+running 2 tests in 1 module
+
+  ✗ run_assert-diff-struct.test: one changed field
+      assert aisha == seen
+                   │
+                   false
+      diff (- left: aisha, + right: seen):
+        name: "Aisha"
+        city: "Muscat"
+      - orders: 3
+      + orders: 4
+        note: "prefers dates from the Batinah coast"
+      assert-diff-struct.test.byn:17
+
+  ✗ run_assert-diff-struct.test: a long source is labelled bare
+      assert bilal == customerNamed("Bilal", from: "Sohar", by: 2, as: "asks for laban with every order he makes")
+                   │
+                   false
+      diff (- left: bilal, + right):
+        name: "Bilal"
+        city: "Sohar"
+      - orders: 1
+      + orders: 2
+        note: "asks for laban with every order he makes"
+      assert-diff-struct.test.byn:22
+
+◆ 0 passed · ✗ 2 failed · 0 pending · Ts
+  rerun the failures: bayan test --only "one changed field" --only "a long source is labelled bare"

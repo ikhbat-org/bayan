@@ -7,6 +7,7 @@
 import semantics
 import parser
 import emitter.ltree
+import emitter.cprint
 
 type T5LGoto          = ltree.LGoto
 type T5LLabel         = ltree.LLabel
@@ -192,9 +193,14 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         columns[at] = exprs[k]
         lazy[at] = mayNotRuns[k]
     }
+    let diff = t17DiffSides(ref c, for: c.bAsserts[a].condition)
     l.showing = true
     l.shown = Map<BExpr, BExpr>()
     l.ran = Map<BExpr, LocalId>()
+    // Spec 029 R11: the two sides of a qualifying `==` are kept, as shown columns are, for the diff.
+    for e in diff {
+        l.shown[e] = -1
+    }
     for k in 0..columns.length {
         let e = columns[k]
         l.shown[e] = -1
@@ -230,8 +236,18 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         flags.append(flag)
         always.append(flag == -1)
     }
+    var diffLeft: BExpr = -1
+    var diffRight: BExpr = -1
+    if diff.length == 2 {
+        let lv = values[diff[0]]
+        let rv = values[diff[1]]
+        if lv != -1 && rv != -1 && !isNeverExpr(lv) && !isNeverExpr(rv) {
+            diffLeft = lv
+            diffRight = rv
+        }
+    }
     var panic: BStmt = -1
-    if kept.length == 0 {
+    if kept.length == 0 && diffLeft == -1 {
         panic = ltree.addLPanic(ref l.tree, from: T5LPanic { span: span, message: statement })
     } else {
         var parts = List<BInterpolationPart>()
@@ -263,6 +279,12 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         if guarded {
             write.guards = move guards
         }
+        if diffLeft != -1 {
+            write.diffLeft = diffLeft
+            write.diffRight = diffRight
+            write.diffLeftLabel = t17Label(c, through: l, for: diff[0])
+            write.diffRightLabel = t17Label(c, through: l, for: diff[1])
+        }
         panic = ltree.addLWrite(ref l.tree, from: move write)
     }
     var body = List<BStmt>()
@@ -279,6 +301,30 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             },
         ),
     )
+}
+
+/// Spec 029 R11, decided at compile time: the left and right sides of `condition` when it is an `==` whose sides have
+/// one type that gets a diff (`cprint.diffable`), else none. R18: no other condition changes.
+List<BExpr> t17DiffSides(ref Ctx c, for BExpr condition) uses alloc {
+    var r = List<BExpr>()
+    return r if ltree.isLowered(condition) || semantics.boundKind(condition) != .binary
+    let i = condition & 0xFFFFFFFF
+    return r if c.bBinaries[i].op != .eq
+    let left = c.bBinaries[i].left
+    let right = c.bBinaries[i].right
+    let type = semantics.exprType(in c, for: left)
+    return r if semantics.exprType(in c, for: right) != type || !cprint.diffable(ref c, for: type)
+    r.append(left)
+    r.append(right)
+    return r
+}
+
+/// R12: the source text of side `e`, as written (the runtime shortens a long or multi-line one); empty without syntax.
+string t17Label(Ctx c, through LCtx l, for BExpr e) uses alloc {
+    if (semantics.exprSyntax(c, for: e) is { } syntax) {
+        return t5Source(c, through: l, from: syntax.span.start, to: syntax.span.start + syntax.span.length)
+    }
+    return ""
 }
 
 /// Lowerer.cs:1437 `Assert`'s local `Guard`: the condition `piece` is written under (-1 for always), from the flags of the kept columns.

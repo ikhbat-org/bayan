@@ -13,6 +13,12 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 export LC_ALL=C
 fail() { echo "FAIL $1"; exit 1; }
+# no-live-code-reuses-a-reserved-number, its facts half first: it needs no driver, so diagnostic-codes-dup.test.sh reaches it
+# before any other check can fail
+facts="${BAYAN_FACTS:-scripts/docs/data/csharp-facts.tsv}"
+reserved="$(awk -F'\t' '$1 == "round4" { print $2 }' "$facts")"
+[ -n "$reserved" ] || fail "no-live-code-reuses-a-reserved-number: no round4 rows in $facts"
+[ -z "$(sort <<<"$reserved" | uniq -d)" ] || fail "no-live-code-reuses-a-reserved-number: a reserved number twice"
 bayan="${BAYAN_EXE:-}"
 if [ -z "$bayan" ]; then
   bayan="$root/tmp/diagnostic-codes-bayan"
@@ -85,10 +91,6 @@ done
 [ -z "$missing" ] || fail "every-code-appears-in-a-golden-case: no golden case for$missing"
 
 # no-live-code-reuses-a-reserved-number
-facts="${BAYAN_FACTS:-scripts/docs/data/csharp-facts.tsv}"
-reserved="$(awk -F'\t' '$1 == "round4" { print $2 }' "$facts")"
-[ -n "$reserved" ] || fail "no-live-code-reuses-a-reserved-number: no round4 rows in $facts"
-[ -z "$(sort <<<"$reserved" | uniq -d)" ] || fail "no-live-code-reuses-a-reserved-number: a reserved number twice"
 reuse="$(comm -12 <(sort -u <<<"$reserved") <(sort -u <<<"$registered"))"
 [ -z "$reuse" ] || fail "no-live-code-reuses-a-reserved-number: $reuse"
 

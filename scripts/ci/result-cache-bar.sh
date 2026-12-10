@@ -21,7 +21,8 @@ rows=$1; remote=${2:-origin}; branch=${3:-dev}
 [ -r "$rows" ] || { echo "result-cache-bar: cannot read $rows" >&2; exit 2; }
 if [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ]; then
   auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-  echo "::add-mask::$auth"
+  # a workflow command only inside Actions: run by hand it would print the auth header
+  [ "${GITHUB_ACTIONS:-}" != true ] || echo "::add-mask::$auth"
   n=${GIT_CONFIG_COUNT:-0}
   export "GIT_CONFIG_KEY_$n=http.$GITHUB_SERVER_URL/.extraheader" "GIT_CONFIG_VALUE_$n=AUTHORIZATION: basic $auth" GIT_CONFIG_COUNT=$((n + 1))
 fi
@@ -38,8 +39,14 @@ new=$(printf '%s\n' "$want" | awk -F'\t' -v f="$lists" -v id="${GITHUB_RUN_ID:-}
     print r } }')
 barred=$(printf '%s\n' "$want" | awk -F'\t' -v f="$lists" 'BEGIN { while ((getline l < f) > 0) { split(l, c, "\t"); if (c[1] == "bar") have[c[2]] = 1 } } ($2 in have) && !seen[$2]++ { print $2 }' | paste -sd , - | sed 's/,/, /g')
 [ -z "$barred" ] || echo "result-cache-bar: already barred in $lists on $branch: $barred"
+# gh asks the repository of $remote (host/owner/name from its URL; a local path keeps gh's default), past gh's 30-row default
+ghrepo=()
+url=$(git config --get "remote.$remote.url") || url=""  # as configured, before any insteadOf
+if [[ $url =~ ^([a-z]+://)?([^@/]+@)?([^/:]*\.[^/:]*)[:/]+([^/]+)/([^/]+)$ ]]; then
+  ghrepo=(--repo "${BASH_REMATCH[3]}/${BASH_REMATCH[4]}/${BASH_REMATCH[5]%.git}")
+fi
 if [ -n "$new" ]; then
-  if heads=$(gh pr list --state open --base "$branch" --json headRefName --jq ".[].headRefName"); then
+  if heads=$(gh pr list ${ghrepo[@]+"${ghrepo[@]}"} --state open --base "$branch" --limit 1000 --json headRefName --jq ".[].headRefName"); then
     for h in $(printf "%s\n" "$heads" | grep "^result-cache/bar-"); do
       git fetch -q "$remote" "$h" 2>/dev/null || continue
       hit=$(printf "%s\n" "$new" | cut -f2 | grep -Fxf <(git show "FETCH_HEAD:$lists" 2>/dev/null | awk -F"\t" "\$1 == \"bar\" { print \$2 }"))
@@ -60,7 +67,7 @@ echo "result-cache-bar: committed to $branch:"; printf '%s\n' "$new"
 id=${GITHUB_RUN_ID:-$(date -u +%Y%m%d%H%M%S)}; pr=result-cache/bar-$id-${GITHUB_RUN_ATTEMPT:-1}
 body=$(printf 'Bar rows from the result-cache nightly (run %s):\n\n%s\n' "${GITHUB_RUN_ID:-none}" "$new")
 if git push -q "$remote" "HEAD:refs/heads/$pr"; then
-  if gh pr create --base "$branch" --head "$pr" --title "$(git log -1 --format=%s)" --body "$body"; then
+  if gh pr create ${ghrepo[@]+"${ghrepo[@]}"} --base "$branch" --head "$pr" --title "$(git log -1 --format=%s)" --body "$body"; then
     echo "result-cache-bar: opened a pull request from $pr to $branch"; exit 0
   fi
   echo "result-cache-bar: the pull request failed; the rows are on $remote/$pr; open a PR from it or add them by hand:"

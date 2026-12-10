@@ -1,5 +1,5 @@
 # Brief (ccc): independent review and fixes for `fix/lows-parser-lsp`
-Status: open
+Status: done
 Release: unscheduled
 Sources: the branch's own progress-log entry and handoff lines; `work/todo.md`
 
