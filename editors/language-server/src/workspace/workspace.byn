@@ -739,17 +739,18 @@ public struct Workspace {
     public bool tooLarge(ReadOnlySpan<u16> text) =>
         text.length > maxFileBytes || (text.length * 3 > maxFileBytes && utf8Length(text) > maxFileBytes)
 
-    /// Forgets a document whose buffer is too large, whether open or indexed from disk.
-    /// Whether the buffer at `uri`, in any spelling, was dropped for size.
+    /// Whether the buffer at `uri`, in any spelling, was dropped for size. The keys are folded, as `index` keys are.
     public bool isTooLargeBuffer(ref this, string uri) uses alloc, fs {
-        let k = key(uri)
+        let spelled = key(uri)
+        let k = folded(spelled)
         return tooLargeKeys.contains(k)
     }
 
     /// Drops the buffer at `uri` for size and keeps disk loads off it; false if it was already dropped.
     public bool dropTooLarge(ref this, string uri) uses alloc, fs {
         drop(uri)
-        let k = key(uri)
+        let spelled = key(uri)
+        let k = folded(spelled)
         return false if tooLargeKeys.contains(k)
         tooLargeKeys[k.copy(to: tooLargeArena)] = true
         return true
@@ -757,7 +758,8 @@ public struct Workspace {
 
     /// Forgets that `uri` was dropped for size; true if it was. The other keys move to a fresh `tooLargeArena`.
     public bool unmarkTooLarge(ref this, string uri) uses alloc, fs {
-        let dropped = key(uri)
+        let spelled = key(uri)
+        let dropped = folded(spelled)
         return false if !tooLargeKeys.contains(dropped)
         var keep = List<string>()
         for e in tooLargeKeys {
@@ -775,6 +777,7 @@ public struct Workspace {
         return true
     }
 
+    /// Forgets a document whose buffer is too large, whether open or indexed from disk.
     public void drop(ref this, string uri) uses alloc, fs {
         let at = find(uri)
         if at >= 0 {
@@ -874,7 +877,7 @@ public struct Workspace {
         let at = slotOf(k)
         let known = at >= 0
         return false if known && docs[at].isOpen
-        return false if (!known && (isExcludedKey(k) || tooLargeKeys.contains(k))) || isLink(full)
+        return false if (!known && (isExcludedKey(k) || tooLargeKeys.contains(folded(k)))) || isLink(full)
         // Sized before it is read, as Workspace.cs checks FileInfo.Length; the length is checked again, the file can grow between.
         let size = Fs.fileSize(full) catch { return false }
         if size > maxFileBytes {
@@ -1616,6 +1619,28 @@ test "modulePath counts from the src of the nearest package root, not the last s
     }
     Io.removeDirectory(base) catch {}
     assert(got == "a/src/b|")
+}
+
+test "where file names are caseless, a buffer dropped as too large is found, unmarked and kept off disk loads under another case" {
+    if Target.os == "windows" {
+        todo("the URIs are built from `/` paths")
+    }
+    let dir = Path.combine(Path.fullPath("tmp"), "lsp-too-large-case")
+    Io.createDirectory(dir) catch {}
+    let file = Path.combine(dir, "big.byn")
+    Io.writeFile(file, "struct S {}\n".bytes) catch { panic($"cannot write {file}") }
+    var ws = Workspace.create()
+    ws.caseless = true
+    let upper = Path.combine(dir, "BIG.byn")
+    let first = ws.dropTooLarge($"file://{upper}")
+    let again = ws.dropTooLarge($"file://{file}")
+    let seen = ws.isTooLargeBuffer($"file://{file}")
+    let loaded = ws.loadFromDisk(file)
+    let unmarked = ws.unmarkTooLarge($"file://{file}")
+    let left = ws.isTooLargeBuffer($"file://{upper}")
+    Io.remove(file) catch {}
+    Io.removeDirectory(dir) catch {}
+    assert(first && !again && seen && !loaded && unmarked && !left)
 }
 
 test "removeFolder removes the documents under a deleted folder and no sibling; on Windows its prefix ends in a backslash, as the keys do" {
