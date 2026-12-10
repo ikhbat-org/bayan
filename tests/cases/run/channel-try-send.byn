@@ -1,0 +1,48 @@
+// Callbacks rule 22: `trySend` never parks. It returns `null` once the value is queued and gives the value back when
+// the channel is full; it fails `ChannelError.closed` once the receiver is gone; it wakes a parked receiver. `offer`
+// declares no `suspend`.
+string offer(ref Sender<string> sink, by string item) fails ChannelError {
+    if let back = try sink.trySend(item) {
+        return $"full, {back} came back"
+    }
+    return "queued"
+}
+
+string attempt(ref Sender<string> sink, by string item) => offer(ref sink, by: item) catch switch {
+    .closed => "closed",
+}
+
+void drain(move Receiver<string> source) {
+    while let item = source.receive() {
+        print($"receiver got {item}")
+    }
+    print("receiver saw the end")
+}
+
+void forget(move Receiver<string> source) {
+    print("receiver dropped")
+}
+
+void main() {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (var tx, let rx):
+            print($"one: {attempt(ref tx, by: "one")}")
+            print($"two: {attempt(ref tx, by: "two")}")
+            scope {
+                spawn drain(move rx)
+                Fiber.yieldNow()
+                print($"three: {attempt(ref tx, by: "three")}")
+                print($"four: {attempt(ref tx, by: "four")}")
+                Fiber.yieldNow()
+                print("main closes the sender")
+                tx.close()
+            }
+    }
+    let other = Channel<string>.open(capacity: 1)
+    switch move other {
+        case (var tx, let rx):
+            forget(move rx)
+            print($"five: {attempt(ref tx, by: "five")}")
+    }
+}

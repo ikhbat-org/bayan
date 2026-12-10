@@ -146,3 +146,18 @@ test "parser t29: rare type forms" {
             """
     assert sb.finish() == expected
 }
+
+test "callbacks task 1: a function type's parameter takes `ref` or `out`; a tuple type does not" {
+    var sb = StrBuf()
+    for input in ["(ref App, i64) -> void", "(out i64) -> void", "(i64, ref App) -> bool uses fs", "(ref App, i64)"] {
+        sb.append(t29TypeOf(input))
+    }
+    let expected = """
+        (ref App, i64) -> void @8
+        (out i64) -> void @6
+        (i64, ref App) -> bool uses fs @10
+        <missing> @0 [BYN1003 0+1]
+
+        """
+    assert sb.finish() == expected
+}

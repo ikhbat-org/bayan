@@ -887,6 +887,15 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                             refThis: true,
                             channelFails: true,
                         }
+                        // Callbacks rule 22: never parks; the value comes back when the channel is full.
+                        case "trySend": return T9Member {
+                            kind: .senderTrySend,
+                            returns: internOptional(ref c, by: item),
+                            parameterName: "value",
+                            parameter: item,
+                            refThis: true,
+                            channelFails: true,
+                        }
                         case "share": return T9Member { kind: .senderShare, returns: receiver }
                         case "close": return T9Member { kind: .senderClose, returns: prim(.void), moveThis: true }
                     }

@@ -19,6 +19,17 @@ One entry per working session, added at the end of the session. Entries are kept
   run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
   box on the base commit too (zig cache chmod), unrelated.
 
+- **2026-12-10 — Callbacks tasks 1–3 (`feat/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`. Task 3: `Sender.trySend(value)` (rule 22) never suspends
+  (`byn_channel_try_send`, `uses alloc`); cases `run/channel-try-send` and `diag/channel-try-send-suspend-free`. Task 1:
+  stored non-capturing function values in fields, list and array elements and map values. A capturing lambda stored in
+  one is BYN3223. `ref`/`out` work in function types and lambda parameters, and a mismatched modifier is BYN2851.
+  BYN1001 is lifted for lambda parameters only. Task 2: `Owned<dyn I>`, with a drop-and-size vtable, `byn_owned_new`
+  and `byn_owned_release`. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released when its
+  block ends. Bound `owned-dyn-no-leak`: 5M boxes peak at about 1.5 MB, and 137 MB without the release. Break-checks
+  were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1328.
+  `bootstrap/bayan.c` was not regenerated.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,

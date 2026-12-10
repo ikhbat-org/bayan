@@ -442,7 +442,8 @@ ok
 "
 
 # fiber-channel.c (spec 027 T85): channels: three shared senders into capacity 2, closed by the receiver's drop,
-# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel.
+# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel, and
+# try_send (callbacks rule 22).
 check fiber-channel "three-senders received:15 max-buffered:2
 closed receiver-drops parked-send:9 later-send:9 dropped-sum:3
 cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
@@ -450,6 +451,7 @@ close-one close-first second-sends got:11@20 second-drops null@30
 fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
 handoff-then-cancel race-recv:21 race-send:0
 destructor-drops-last-sender destructor-dropped:1
+try-send queued:1 full:1 count:1 recv:1 woke:1 recv:3 closed:9
 ok
 "
 
@@ -620,6 +622,11 @@ else
 ok
 "
 fi
+
+# owned-box.c (callbacks task 2): an Owned box released with the allocator that made it, whatever byn_context is.
+check owned-box "fixed requests 1
+ok
+"
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

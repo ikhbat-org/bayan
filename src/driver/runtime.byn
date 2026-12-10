@@ -9,7 +9,7 @@ const runtimeHeader: string = """/* Bayan runtime: the C support every compiled 
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 8
+#define BYN_RUNTIME_VERSION 10
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -304,6 +304,12 @@ extern byn_alloc byn_general;
 extern byn_alloc* byn_context;
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. */
 void byn_release(byn_alloc* from, void* p);
+/* An `Owned<T>` box (callbacks task 2): size bytes copied from v into a block of `from`, behind a header that records
+ * `from`, so byn_owned_release frees with that allocator whatever `context.allocator` is then (spec §16.1 rule 9). */
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from);
+/* Frees an `Owned<T>` box with the allocator recorded in it (an arena's block stays until its reset); NULL does
+ * nothing. */
+void byn_owned_release(void* p);
 
 typedef struct byn_arena byn_arena;
 byn_arena* byn_arena_new(void);
@@ -1096,6 +1102,10 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
+ * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
+ * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued);
 /* Receiver.receive: copies the oldest item into item and sets *got, parking while the channel is empty and a sender
  * lives. With the channel empty and every sender dropped it returns 0 with *got false (the `null`). Returns
  * BYN_STATUS_CANCELED (*got false, nothing taken) when a cancel is pending on entry or wakes it. */
@@ -2614,6 +2624,30 @@ void byn_release(byn_alloc* from, void* p) {
     if (p) byn_stats_live -= byn_stats_block_size(p);
 #endif
     free(p);
+}
+
+/* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
+ * alignment. */
+typedef struct byn_owned_head {
+    byn_alloc* from;
+    int64_t size;
+} byn_owned_head;
+
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
+    if (size < 0 || size > INT64_MAX - (int64_t)sizeof(byn_owned_head)) byn_panic("out of memory", NULL, 0);
+    byn_owned_head* h = from->resize(from, NULL, 0, (int64_t)sizeof *h + size);
+    h->from = from;
+    h->size = size;
+    if (size > 0) memcpy(h + 1, v, (size_t)size);
+    return h + 1;
+}
+
+void byn_owned_release(void* p) {
+    if (!p) return;
+    byn_owned_head* h = (byn_owned_head*)p - 1;
+    byn_alloc* from = h->from;
+    h->from = NULL;
+    byn_release(from, h);
 }
 
 typedef struct byn_chunk {
@@ -9715,6 +9749,23 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     if (w.sent) return 0; /* the item went in before a cancel could take it back */
     if (st) return st;
     return closed_code; /* only the receiver's drop wakes a sender without sending */
+}
+
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    *queued = false;
+    if (ch->receiver_gone) return closed_code;
+    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    int64_t i = (ch->head + ch->count) % ch->capacity;
+    if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+    ch->count++;
+    *queued = true;
+    if (ch->receiver) {
+        byn_fiber* r = ch->receiver;
+        ch->receiver = NULL;
+        r->chan = NULL;
+        byn_sched_push(r);
+    }
+    return 0;
 }
 
 uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {

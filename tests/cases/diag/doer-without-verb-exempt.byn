@@ -5,7 +5,7 @@ public struct Table {
 // A function-type alias is not a type named for a doer.
 public type TableParser = string -> Table
 
-// A stored function field named for a doer is not a type and is not checked (a function-typed field is BYN2822 today).
+// A stored function field named for a doer is not a type and is not checked.
 public struct Pipeline {
     public i64 -> i64 parser
 }

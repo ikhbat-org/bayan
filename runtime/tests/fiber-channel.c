@@ -5,7 +5,8 @@
  * nothing sent or taken; (d) close() of one sender of two leaves the receiver waiting for the other; (e) parked
  * senders are served in the order they parked; (f) a sender whose item a receive took just before a cancel reports it
  * sent; (g) a full channel parks the sender until a receive; (h) a buffered item's destructor drops the last sender,
- * and the channel survives its own drop loop. Prints the traces, then "ok", else one line per failed
+ * and the channel survives its own drop loop; (i) try_send (callbacks rule 22) queues outside a fiber, refuses a full
+ * channel, wakes a parked receiver without parking itself, and fails closed once the receiver is gone. Prints the traces, then "ok", else one line per failed
  * check. */
 #include "bayan-rt.h"
 #include <stdio.h>
@@ -342,6 +343,47 @@ static void destructor_drops_last_sender(void) {
     notef("destructor-dropped:%lld", last_sender_drops);
 }
 
+/* ── (i) try_send ── */
+
+static void try_receiver(void* p) {
+    (void)p;
+    int64_t v;
+    bool got;
+    byn_channel_receive(ch, &v, &got);
+    notef("recv:%lld", v);
+    byn_channel_receive(ch, &v, &got); /* parks on the empty channel */
+    notef("recv:%lld", v);
+}
+
+static void try_sender(void* p) {
+    (void)p;
+    bool queued;
+    byn_sched_yield(); /* the receiver takes 1 and parks */
+    int64_t v = 3;
+    uint32_t st = byn_channel_try_send(ch, &v, CLOSED, &queued);
+    notef("woke:%lld", (long long)(st == 0 && queued));
+}
+
+static void try_send(void) {
+    ch = byn_channel_open(1, sizeof(int64_t), __FILE__, __LINE__);
+    bool queued;
+    int64_t v = 1;
+    uint32_t st = byn_channel_try_send(ch, &v, CLOSED, &queued); /* no fiber runs */
+    notef("queued:%lld", (long long)(st == 0 && queued));
+    v = 2;
+    st = byn_channel_try_send(ch, &v, CLOSED, &queued);
+    notef("full:%lld", (long long)(st == 0 && !queued));
+    notef("count:%lld", byn_channel_count(ch));
+    byn_sched_spawn(try_receiver, NULL);
+    byn_sched_spawn(try_sender, NULL);
+    byn_sched_run();
+    byn_channel_receiver_drop(ch, NULL);
+    st = byn_channel_try_send(ch, &v, CLOSED, &queued);
+    notef("closed:%lld", (long long)st);
+    byn_channel_sender_drop(ch);
+    flush("try-send");
+}
+
 int main(void) {
     byn_sched_set_clock(fake_clock, fake_wait);
     three_senders();
@@ -352,6 +394,7 @@ int main(void) {
     race();
     destructor_drops_last_sender();
     flush("destructor-drops-last-sender");
+    try_send();
     if (!failed) printf("ok\n");
     return failed;
 }

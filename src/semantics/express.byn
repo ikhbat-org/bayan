@@ -919,6 +919,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                             from: in noBody,
                             by: in bs.value,
                             to: fExpected,
+                            as: in l.value.modifiers,
                         ),
                         at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.value.span),
                     )
@@ -934,6 +935,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                             from: in l.value.body,
                             by: in noBlock,
                             to: fExpected,
+                            as: in l.value.modifiers,
                         ),
                         at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.value.span),
                     )
@@ -1735,7 +1737,12 @@ parser.TypeSyntax t17CloneTypeSyntax(in parser.TypeSyntax t) {
         case .tupleType(let tt):
             var elements = List<TupleTypeElement>()
             for x in tt.value.elements {
-                elements.append(TupleTypeElement { span: x.span, type: t17CloneTypeSyntax(in x.type), name: x.name })
+                elements.append(TupleTypeElement {
+                    span: x.span,
+                    type: t17CloneTypeSyntax(in x.type),
+                    name: x.name,
+                    modifier: x.modifier,
+                })
             }
             return parser.TypeSyntax.tupleType(Owned(TupleType { span: tt.value.span, elements: move elements }))
         case .functionTypeSyntax(let f):
@@ -1759,9 +1766,13 @@ parser.TypeSyntax t17CloneTypeSyntax(in parser.TypeSyntax t) {
                 }
                 usesClause = UsesClause { span: uc.span, effects: move effects }
             }
+            var modifiers = List<parser.ParamModifier>()
+            for m in f.value.modifiers {
+                modifiers.append(m)
+            }
             return parser.TypeSyntax.functionTypeSyntax(Owned(FunctionTypeSyntax {
                 span: f.value.span, params: move params, returnKeyword: t17CloneTypeSyntax(in f.value.returnKeyword),
-                failsKeyword: move failsClause, usesKeyword: move usesClause,
+                failsKeyword: move failsClause, usesKeyword: move usesClause, modifiers: move modifiers,
             }))
         case .dynType(let d):
             return parser.TypeSyntax.dynType(

@@ -1,0 +1,34 @@
+error BYN3223: the lambda on line 19 captures, so `row` cannot store it
+
+  19 │     let row = Row { step: n => n + k }
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 19 captures a local of its frame
+     │
+  help: store a named function or a lambda that captures nothing, and keep the state in data
+
+error BYN3223: the lambda on line 21 captures, so `steps` cannot store it
+
+  22 │     steps.append(g)
+     │                  ^ the lambda on line 21 captures a local of its frame
+     │
+  help: store a named function or a lambda that captures nothing, and keep the state in data
+
+error BYN3223: the lambda on line 24 captures, so `app` cannot store it
+
+  24 │     add(ref app, by: n => n - k)
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 24 captures a local of its frame
+     │
+  help: store a named function or a lambda that captures nothing, and keep the state in data
+
+error BYN3223: the lambda on line 27 captures, so `table` cannot store it
+
+  27 │     table[0] = n => n + k
+     │                ^^^^^^^^^^ the lambda on line 27 captures a local of its frame
+     │
+  help: store a named function or a lambda that captures nothing, and keep the state in data
+
+error BYN3223: the lambda on line 21 captures, so `named` cannot store it
+
+  29 │     named["k"] = g
+     │                  ^ the lambda on line 21 captures a local of its frame
+     │
+  help: store a named function or a lambda that captures nothing, and keep the state in data
