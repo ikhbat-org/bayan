@@ -33,6 +33,14 @@ expect "manifest and golden" 0
 for m in "fix per T41b" "T123 follow" "T30 x"; do
   echo "$m" >> tests/cases/diag/a.diag; git commit -qam "$m"; expect "golden-only, task id cause '$m'" 0
 done
+echo q >> tests/cases/diag/a.diag; git commit -qam "goldens after abcdefa 1a2b3c4d"
+expect "golden-only, sha cause right after another hex word" 0
+echo s >> tests/cases/diag/a.diag; git commit -qam "goldens of 20261117"
+expect "golden-only, a date is no sha" 1
+echo u > src/d.txt; git add -A; git commit -qm "src 0"; i=0  # amend until its short sha is all digits (about 1 in 27)
+while case "$(git rev-parse --short=7 HEAD)" in (*[a-f]*) true ;; (*) false ;; esac; do i=$((i + 1)); git commit -q --amend -m "src $i"; done
+echo v >> tests/cases/diag/a.diag; git commit -qam "goldens after $(git rev-parse --short=7 HEAD)"
+expect "golden-only, an all-digit sha of a commit" 0
 echo n >> tests/cases/diag/a.diag; git commit -qam "Txyz goldens"
 expect "golden-only, Txyz is no task id" 1
 mkdir -p tests/cases/cli/C-1; echo j > tests/cases/cli/C-1/expected.sections; echo j > tests/cases/cli/C-1/expected.golden; git add -A; git commit -qm "exported case for Q1018"
@@ -49,7 +57,7 @@ git checkout -q main; echo i > src/c.txt; git add -A; git commit -qm "main work"
 git merge -q --no-ff side -m "merge side" 2>/dev/null
 expect "merge commit" 0
 run_check "$(git rev-list --max-parents=0 HEAD)"; [ "$rc" = 1 ] || fail "whole range exit $rc"
-[ "$(grep -c 'golden-commit-check: [0-9a-f]\{7\} ' <<<"$out")" = 5 ] || fail "whole range should name 5 commits: $out"
+[ "$(grep -c 'golden-commit-check: [0-9a-f]\{7\} ' <<<"$out")" = 6 ] || fail "whole range should name 6 commits: $out"
 rc=0; bash "$gc" nonsense >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "bad usage exit $rc"
 # a mixed commit listed in scripts/ci/golden-commit-allow.txt (as of the range's head) passes; one not listed is refused
 start="$(git rev-parse HEAD)"
@@ -78,4 +86,5 @@ for r in .. ..HEAD "$start.."; do
   rc=0; bash "$gc" "$r" >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "the range '$r' (an empty side, e.g. WORKER_BASE unset) exited $rc, not 2"
 done
 rc=0; bash "$gc" --expected-paths extra < /dev/null 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "--expected-paths with an argument exit $rc"
+rc=0; bash "$gc" --supports-refs >/dev/null 2>&1 || rc=$?; [ "$rc" = 0 ] || fail "--supports-refs exit $rc"
 echo "golden-commit-check.test: ok"

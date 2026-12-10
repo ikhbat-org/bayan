@@ -24,6 +24,12 @@ One entry per working session, added at the end of the session. Entries are kept
   (`--mutate` ran `@nightly` blocks; the rerun hint after `--nightly` dropped the flag and ran nothing: b4852420b, new
   `cli/NightlyMutateTests`, 2 cases), 4 LOW to `work/todo.md`. Break-checks: each fix reverted fails its case. src/semantics 457
   blocks passed; touched golden selectors, diagnostic-codes, freeze-check and golden-commit-check pass.
+- **2026-12-10 — Review of `fix/lows-scripts-ci` (`review/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1721-ccc-review-lows-scripts-ci.md`; result in `…-result.md`. Merged the branch (progress log
+  and todo conflicts, both sides kept; a stray committed `|||||||` marker line from dev removed). HIGH 0, MEDIUM 1 fixed
+  (1969e0785: fixpoint-check let any date pass that `src/` held, so a dated src/ note hid a same-day build stamp; now the
+  text around it must match; break-checked), 5 LOWs to `work/todo.md`. 21/22 touched script tests pass; env.test.sh fails
+  as root on the base too. golden-commit-check clean over the range.
 
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
@@ -48,6 +54,22 @@ One entry per working session, added at the end of the session. Entries are kept
   (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
   run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
   box on the base commit too (zig cache chmod), unrelated.
+- **2026-12-10 — Review LOWs in scripts/ci (`fix/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1522-lows-scripts-ci.md`: the open `work/todo.md` lines naming `scripts/ci/`, each
+  reproduced first. Fixed, each with a test case that fails before the fix (break-checked by undoing it): check-authors
+  (case-blind placeholders, any `example.*`), bash32-parse (shift taken for a heredoc), golden-commit-check (a date as a
+  sha, a hex word after another, `--supports-refs`), pre-push (probe instead of grepping usage text; the base's
+  bootstrap-fresh.sh), bootstrap-fresh (a later invalid trailer hid a valid one), nightly-modes (`.exitcode` 0, CRLF
+  only, children of a timed-out run, a run lock, bound alone), libc-inventory-check (`a >f(x)`, state across files),
+  install-zig (retry, MSYS2 unames, zig_ok), uptime-guard-check (each platform's clock; new test, listed in
+  script-tests with check-authors.test.sh), fixpoint-check (date-times, dates src/ holds, TMPDIR), env.test (-e in a
+  bash of its own), inventory-check (says when (a) has no C# tree, names compound rows), freeze-check (SHA-256 ids, a
+  note for a `<pkg>/main` DIVERGENCES row), input-blobs (unstaged edit), result-cache-bar (mask only in Actions, gh
+  repo and limit), llm-eval-smoke (deleted files, a failed diff), pre-merge (every octopus head), diagnostic-codes
+  (dup check needs no driver), std-source, the SIGPIPE lines in scripts/ci, a ddc.sh comment. 19 lines marked not
+  reproducible with the reason; the rest stay open with one line why in the session report. Four new todo lines:
+  5 Claude-authored commits on dev fail the authors check; DIVERGENCES.tsv line 80; test-git-identity.test.sh fails;
+  root-only failures of env.test.sh and three cleanup tests in the cloud container.
 
 - **2026-12-10 — `@cases(constList)`, `@pairwise`, `@nightly`, T18 part 1 (`feat/test-cases-const-list`).**
   Per `docs/handoffs/2026-12-10-1432-test-cases-const-list.md`. `@cases(name)` reads a `const` list in the test's

@@ -27,8 +27,9 @@ case "$(uname -s)-$arch" in
   Linux-aarch64|Linux-arm64)             target=aarch64-linux;   ext=tar.xz; sum=9e8d11661d4ae3bd57702a3832781e23ad151dde5798e16a5ccd503f65234ff8 ;;
   Darwin-arm64)                          target=aarch64-macos;   ext=tar.xz; sum=b607e9b9234790a008116ae5bdb71c6243b84b9fb42a53a9e70fde41c06c536a ;;
   Darwin-x86_64)                         target=x86_64-macos;    ext=tar.xz; sum=4f9a1c5269aa17ebda5e6d3c2b89d6cbf36f7d2b22a0306e9ab98f25f95529c6 ;;
-  MINGW64*-x86_64|MSYS*-x86_64)          target=x86_64-windows;  ext=zip;    sum=b5663f69581dcf391293fbf16c06cb80d81d806545ce618b4d0bab7f0eb8c428 ;;
-  MINGW64*-aarch64|MINGW64*-arm64|MSYS*-aarch64|MSYS*-arm64) target=aarch64-windows; ext=zip; sum=0a59d91fa1cb40cf068e9b0954434ce973500c7a2ea749f1e01af62cdab52d26 ;;
+  # Git Bash and MSYS2: uname -s follows MSYSTEM (MINGW64_NT, MSYS_NT, CLANGARM64_NT, UCRT64_NT, ...)
+  MINGW*-x86_64|MSYS*-x86_64|CLANG*-x86_64|UCRT*-x86_64) target=x86_64-windows; ext=zip; sum=b5663f69581dcf391293fbf16c06cb80d81d806545ce618b4d0bab7f0eb8c428 ;;
+  MINGW*-aarch64|MINGW*-arm64|MSYS*-aarch64|MSYS*-arm64|CLANG*-aarch64|CLANG*-arm64|UCRT*-aarch64|UCRT*-arm64) target=aarch64-windows; ext=zip; sum=0a59d91fa1cb40cf068e9b0954434ce973500c7a2ea749f1e01af62cdab52d26 ;;
   *) echo "install-zig: no pinned zig $version for $(uname -s)-$arch" >&2; exit 1 ;;
 esac
 name="zig-$target-$version"
@@ -36,7 +37,10 @@ sum="${ZIG_SHA256:-$sum}"
 
 mkdir -p "$dest"
 archive="$dest/$name.$ext"
-curl -fsSL --retry 3 -o "$archive" "$base/$version/$name.$ext"
+# a reset connection (macOS run 45633022865: curl 56) is retried too where curl has --retry-all-errors (7.71 and later)
+retry=(--retry 5 --retry-delay 2)
+if curl --help all 2>/dev/null | grep -e --retry-all-errors >/dev/null; then retry+=(--retry-all-errors); fi
+curl -fsSL "${retry[@]}" -o "$archive" "$base/$version/$name.$ext"
 if command -v sha256sum >/dev/null; then got="$(sha256sum < "$archive" | cut -d' ' -f1)"; else got="$(shasum -a 256 < "$archive" | cut -d' ' -f1)"; fi # stdin: GNU sha256sum prefixes the sum with \ when the path holds one (Windows runners)
 if [ "$got" != "$sum" ]; then
   echo "install-zig: sha256 mismatch for $name.$ext: got $got, want $sum" >&2
