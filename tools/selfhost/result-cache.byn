@@ -2659,16 +2659,23 @@ const linkSteps: i64 = 40
 /// the checkout `top` or the run's `scratch` (either "" for none), or whose text-folded path lands there, is walked the
 /// way the OS walks it (`physicalPath`): `<dir>/link/../x` with `link` a symlink is not taken for `<dir>/x`, whether
 /// the link is in the scratch or elsewhere in the checkout, and a path that enters the scratch, follows a link and
-/// climbs out is judged by where it lands (R3, R6). A path outside both keeps its text fold.
+/// climbs out is judged by where it lands (R3, R6). A path outside both keeps its text fold. Only the path up to its
+/// last `..` is walked so: the segments after it are appended as written, as a path with no `..` is, so a checkout
+/// symlink after the last `..` is judged by its own name, not by where it points (review 2026-12-10).
 string foldedPath(string path, for string scratch, at string top) uses alloc, fs {
     let flat = normalized(path)
     var stack = List<string>()
     var climbs = false
     var physical = false
+    // the segments as written and the index of the last `..` among them
+    var written = List<string>()
+    var lastUp = -1
     for segment in path.parts(by: "/") {
         continue if segment == "" || segment == "."
+        written.append($"{segment}")
         if segment == ".." {
             climbs = true
+            lastUp = written.length - 1
             let here = rootedPath(stack)
             physical = true if (scratch != "" && within(here, at: scratch)) || (top != "" && within(here, at: top))
             if stack.length > 0 { stack.remove(at: stack.length - 1) }
@@ -2678,7 +2685,19 @@ string foldedPath(string path, for string scratch, at string top) uses alloc, fs
     }
     return flat unless climbs
     physical = true if (scratch != "" && within(flat, at: scratch)) || (top != "" && within(flat, at: top))
-    return physical ? physicalPath(path) : flat
+    return flat unless physical
+    var head = List<string>()
+    var tail = List<string>()
+    for i in 0..written.length {
+        if i <= lastUp {
+            head.append(written[i])
+        } else {
+            tail.append(written[i])
+        }
+    }
+    let base = physicalPath(rootedPath(head))
+    return base if tail.isEmpty
+    return normalized($"{base}{rootedPath(tail)}")
 }
 
 /// The absolute `raw` walked through the symlinks the trace made (`state.links`) as the kernel walks it at the call:
@@ -7171,6 +7190,26 @@ test "a `..` after a link on disk, elsewhere in the checkout or entered through 
     print(v.text)
     assert(v.code == 1)
     assert(outLines(v.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
+}
+
+test "a checkout link after the last `..` is judged by its own name, as with no `..`: a read or readlink through an undeclared one is barred (review 2026-12-10)" {
+    // tmp/t020-after/ln points at the declared tests/cases; the link itself is not declared, so what it points at is
+    // an input the key does not hold
+    let away = Path.fullPath(Path.combine("tmp", "t020-after"))
+    fresh(away)
+    Io.createDirectory(Path.combine(away, "x")) catch { panic("cannot make x") }
+    let args: List<string> = ["-s", Path.fullPath(Path.combine("tests", "cases")), Path.combine(away, "ln")]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    for via in ["tmp/t020-after/ln", "tmp/t020-after/x/../ln"] {
+        let t = traceFixture("t020-after-read", as: $"openat(AT_FDCWD, \"{via}/run/x.byn\", O_RDONLY) = 3\nclose(3) = 0\nreadlink(\"{via}\", \"x\", 4096) = 1\n")
+        let v = verifyAt(t, at: ".")
+        print(v.text)
+        assert(v.code == 1)
+        let lines = outLines(v.text)
+        assert(lines[0] == "UNDECLARED: golden tmp/t020-after/ln/run/x.byn read")
+        assert(lines[2] == "UNDECLARED: golden tmp/t020-after/ln read")
+    }
 }
 
 test "a file or directory the part creates through a scratch link the trace did not make, then reads back, is its own (review 2026-12-01 loop 3)" {
