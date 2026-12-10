@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
+  Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
+  `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
+  a 24-rule draft §18.1 (Fable's rules plus `replace`, `trySend` and `Io.Hosted`), the three Neon inconsistencies
+  resolved (`PostKey` is unregister-shaped only; a `draining` slot state; a 16+16 key on 32-bit targets), 9 new
+  diagnostics, `diag/`, `run/`, runtime C and bound tests, and 13 tasks for 023 in build order. Option C's
+  app-table FFI paragraph is marked superseded. `docs/design/2026-12-10-local-path-dependencies.md`: *Spec text (owner
+  picks)* amended in place: Q1–Q4 decided (a); `package.local.byn` (flag > `BAYAN_DEPS` > local file > `package.byn`,
+  must be git-ignored, `dist` refuses it); `--dep-unpinned` and `BAYAN_DEPS_UNPINNED`; rev failures non-fatal in
+  `check` and the language server; the Fable review's section 2 fixes; section 3 items written conservatively.
+  Questions left: 2 (callbacks), 7 (path deps). `bash scripts/docs/check.sh` passes (140 prose warnings, unchanged).
+
 - **2026-12-10 — BoundErrorExpr on a member of a function name (`chore/worker-fix-bounderror-1210`).**
   The fix was already on `dev` (4441cd4b50 and follow-ups): BYN2003 for `f.width()` on a function, BYN3222 when the
   function's name is also an imported module. Added `tests/cases/diag/import-name-collision-sibling/`: the function
