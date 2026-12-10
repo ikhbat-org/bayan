@@ -23,7 +23,9 @@ int main(int argc, char** argv) {
     int f = fcntl(0, F_GETFL);
     if (f < 0) return 2;
     if (argc > 1 && strcmp(argv[1], "set") == 0) return fcntl(0, F_SETFL, f | O_NONBLOCK) < 0 ? 2 : 0;
-    printf("%d\n", f);
+    /* Only the flags F_SETFL can change: macOS also reports a kernel bit (0x10000) that any write to the pty's shared
+       open file description sets, this helper's own printf included. */
+    printf("%d\n", f & (O_ACCMODE | O_NONBLOCK | O_APPEND | O_ASYNC));
     return 0;
 }
 C
