@@ -59,6 +59,17 @@ chmod +x "$tmp/driver"
 BAYAN_EXE="$tmp/driver" bash "$replay" --driver "$s" 2> "$tmp/log" || fail "a --driver replay failed: $(cat "$tmp/log")"
 grep -q 'sessions passed through bayan mcp' "$tmp/log" || fail "a --driver replay did not say so: $(cat "$tmp/log")"
 if BAYAN_EXE="$tmp/stub" bash "$replay" --driver "$s" 2> "$tmp/log"; then fail "--driver ran the server, not the driver"; fi
+# A shim that replies but does not exit when its stdin closes is killed and fails the live check; one exiting 4 fails it too.
+printf '%s\n' '#!/usr/bin/env bash' 'IFS= read -r l; printf "{}\n"; [ -p /dev/stdin ] && exec sleep 60; exit 0' > "$tmp/stuck"
+chmod +x "$tmp/stuck"
+start=$SECONDS
+if BAYAN_EXE="$tmp/stuck" bash "$replay" --driver "$s" 2> "$tmp/log"; then fail "a shim that never exits passed --driver"; fi
+grep -q 'did not exit within 10 s of its stdin closing' "$tmp/log" || fail "a shim that never exits was not reported: $(cat "$tmp/log")"
+[ $((SECONDS - start)) -lt 40 ] || fail "a shim that never exits held the replay $((SECONDS - start)) s"
+printf '%s\n' '#!/usr/bin/env bash' 'IFS= read -r l; printf "{}\n"; cat > /dev/null; exit 4' > "$tmp/exit4"
+chmod +x "$tmp/exit4"
+if BAYAN_EXE="$tmp/exit4" bash "$replay" --driver "$s" 2> "$tmp/log"; then fail "a shim exiting 4 passed --driver"; fi
+grep -q 'bayan mcp exited 4 after its stdin closed' "$tmp/log" || fail "a shim exiting 4 was not reported: $(cat "$tmp/log")"
 
 # bayan-on-path: BAYAN_EXE unset, and `bayan` on PATH a link to it.
 p="$tmp/sessions/path"; mkdir -p "$p"; : > "$p/bayan-on-path"; printf '{}\n' > "$p/in.jsonl"

@@ -70,12 +70,26 @@ if [ $driver = 1 ]; then
   (cd "$live" && BAYAN_MCP="$server" exec "$BAYAN_EXE" mcp < in > out 2> err) &
   pid=$!
   exec 3> "$live/in"
-  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' >&3
+  # A shim gone before the write leaves no reader: the write then fails (EPIPE) instead of killing this script (SIGPIPE).
+  trap '' PIPE
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' >&3 2> /dev/null || true
+  trap - PIPE
   i=0
   while [ ! -s "$live/out" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i + 1)); done
   got="$(head -n 1 "$live/out")"
   exec 3>&-
-  wait $pid
+  # The shim must exit once its stdin closes; one still running after 10 s is killed and fails the check.
+  i=0
+  while kill -0 $pid 2> /dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+  if kill -0 $pid 2> /dev/null; then
+    kill $pid 2> /dev/null || true
+    echo "replay: --driver: bayan mcp did not exit within 10 s of its stdin closing" >&2
+    failed=1
+    wait $pid 2> /dev/null || true
+  else
+    code=0; wait $pid || code=$?
+    if [ $code != 0 ]; then echo "replay: --driver: bayan mcp exited $code after its stdin closed: $(head -c 300 "$live/err")" >&2; failed=1; fi
+  fi
   if [ -z "$got" ]; then
     echo "replay: --driver: no reply within 20 s while stdin was open: $(head -c 300 "$live/err")" >&2
     failed=1
