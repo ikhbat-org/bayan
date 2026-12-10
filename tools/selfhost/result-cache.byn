@@ -52,8 +52,8 @@
 // the state and the entries (lookup writes no state and takes none). It is made with `mkdir`, which fails when it
 // exists (the builtins have no exclusive create); a waiter retries for 60 s, then exits 2 naming the lock; a lock older
 // than 10 minutes is a killed command's, removed once with a printed line.
-// Links (R21): every command refuses, exit 2 naming the path, a store whose `v1`, `v1/parts` or `v1/parts/<part>` is a
-// symlink, and judges the real path of `<store>/v1` with the inside-the-checkout guard too.
+// Links (R21): every command refuses, exit 2 naming the path, a store whose `v1`, `v1/parts`, `v1/tmp` or
+// `v1/parts/<part>` is a symlink, and judges the real path of `<store>/v1` with the inside-the-checkout guard too.
 // Bounds (T8, R22): `BAYAN_RESULT_CACHE_MAX_MB` (default 512; 0 or not a whole number is exit 2) caps the bytes of all
 // entries. Use is the entry's mtime: a store writes it, a hit sets it to now. After each store the part keeps its 8
 // most recently used entries and the store is evicted least recently used first down to the cap; every store removes
@@ -1187,12 +1187,13 @@ bool isLink(string path) uses alloc, fs {
 }
 
 /// Why the store `dir` is refused for its links, or "" (R21): every command deletes or writes below `<dir>/v1`, so
-/// `<dir>/v1`, `<dir>/v1/parts` and each `<dir>/v1/parts/<part>` is never a symlink (a linked v1 would let `clean`
+/// `<dir>/v1`, `<dir>/v1/parts`, `<dir>/v1/tmp` and each `<dir>/v1/parts/<part>` is never a symlink (a linked v1 would let `clean`
 /// empty whatever it names, a checkout included), and the real path of `<dir>/v1` is judged by the R21 guard too.
 string linkedStore(string root, for string dir) uses alloc, fs {
     let v1 = Path.combine(dir, "v1")
     let partsDir = Path.combine(v1, "parts")
-    var paths: List<string> = [v1, partsDir]
+    // v1/tmp too: a store stages its entry and the state there, and the staging sweep removes in it
+    var paths: List<string> = [v1, partsDir, Path.combine(v1, "tmp")]
     for part in partNames { paths.append(Path.combine(partsDir, part)) }
     for path in paths {
         return $"{path} is a symlink; the result store holds no link (R21)" if isLink(path)
@@ -6187,6 +6188,25 @@ test "a v1 linked out of the store or into the checkout is refused by clean, sto
     assert(cleanStore(fix.repo, as: fix.store, to: ref lines) == 2)
     assert(lines.length == 1 && lines[0] == $"clean: {partDirOf(fix.store, for: "golden")} is a symlink; the result store holds no link (R21)")
     assert(Fs.fileExists(Path.combine(outside, "parts/golden/keep.json")))
+    // and so is the staging folder, which store writes in and sweeps (review 3ac717de5..ca36bfb6d)
+    fresh(fix.store)
+    Io.createDirectory(v1) catch { panic("v1") }
+    write(outside, for: "staged/old.json", as: "an old file the sweep would remove\n")
+    let old: List<string> = ["-t", "200001010000", Path.combine(outside, "staged/old.json")]
+    let touched = Io.run("touch", old.span) catch { panic("touch") }
+    assert(touched.exitCode == 0)
+    let tmpLink: List<string> = ["-s", Path.combine(outside, "staged"), Path.combine(v1, "tmp")]
+    let linked = Io.run("ln", tmpLink.span) catch { panic("ln") }
+    assert(linked.exitCode == 0)
+    lines = List<string>()
+    assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0] == $"store: {Path.combine(v1, "tmp")} is a symlink; the result store holds no link (R21)")
+    lines = List<string>()
+    assert(evictCommand(fix.repo, as: fix.store, to: ref lines) == 2)
+    assert(lines.length == 1 && lines[0] == $"evict: {Path.combine(v1, "tmp")} is a symlink; the result store holds no link (R21)")
+    assert(Fs.fileExists(Path.combine(outside, "staged/old.json")))
+    assert(names(Path.combine(outside, "staged")).length == 1)
 }
 
 /// A kept trace of tests/cases/result-cache by name (T11, R27): the recorded strace log a trace test reads; the
