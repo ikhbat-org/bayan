@@ -1,0 +1,19 @@
+// os: unix
+// Spec §18 (Q1341): a `T*?` or `cstr?` extern constant is C's bare pointer, `null` for NULL: POSIX `environ` is set
+// at start; `optarg` is NULL until `getopt` runs, then points at the option's argument.
+extern c {
+    c_void*? environ
+    cstr? optarg
+    c_int getopt(c_int argc, readonly cstr* argv, cstr optstring)
+    c_size strlen(cstr s)
+}
+
+let argv = [c"prog", c"-x", c"value"]
+unsafe because "getopt reads argv and sets optarg; nothing writes environ" {
+    print(environ is not null ? "environ is set" : "environ is null")
+    print(optarg is null ? "optarg is null" : "optarg is set")
+    let option = getopt(c_int(3), argv.span.pointer, c"x:")
+    print($"option {i64(option)}")
+    print(optarg is not null ? "optarg is set" : "optarg is null")
+    print($"optarg length {u64(strlen(optarg ?? c""))}")
+}
