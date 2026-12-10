@@ -238,6 +238,7 @@ enum SemaCode {
     cTypeNotPointer // spec §18 (023 T4.3)
     notCType
     bitcastSizeMismatch
+    cTypeOperator
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -562,6 +563,7 @@ string codeText(SemaCode code) => code switch {
     .cTypeNotPointer             => "BYN2851",
     .notCType                    => "BYN2852",
     .bitcastSizeMismatch         => "BYN2853",
+    .cTypeOperator               => "BYN2854",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -886,6 +888,7 @@ string messageFormat(SemaCode code) => code switch {
     .cTypeNotPointer => "`{0}` is usable only behind a pointer",
     .notCType => "`{0}` cannot cross the C boundary in {1}",
     .bitcastSizeMismatch => "`bitcast` from `{0}` ({1} bytes) to `{2}` ({3} bytes) changes the size",
+    .cTypeOperator => "`{0}` does not apply to the C type `{1}`",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -998,7 +1001,8 @@ bool isWarning(SemaCode code) => code switch {
 }
 
 /// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
-bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .unsafeOperation
+bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
+    or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

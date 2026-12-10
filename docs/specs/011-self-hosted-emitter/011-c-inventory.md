@@ -28,6 +28,8 @@ R4. Every hit of the token regex in `csharp/tests/Bayan.Tests/CInventoryTests.cs
 | src/emitter/cprint/cctx.byn `"NULL", "asm",` | `asm` | Port of the `CEmitter.cs` reserved-identifier list; reserved word, not a use; no replacement needed. |
 | src/emitter/cprint/cctx.byn `"typeof",` | `typeof` | Port of the `CEmitter.cs` reserved-identifier list; reserved word, not a use; no replacement needed. |
 | src/emitter/cprint/program.byn `static __attribute__((unused)) void byn_w_error` | `__attribute__((unused))` | Port of the `CEmitter.cs` `__attribute__((unused))` on `byn_w_error`; same C11 replacement. |
+| src/emitter/cprint/program.byn `({ps.finish()}) __asm__` | `__asm__` | An `extern c` function's prototype is declared under its mangled name and bound to its C symbol (`@cName` or its own name) by an asm label (spec §18; handoff 023 Q13). C11 replacement: none; a `#define` of the mangled name to the symbol, or prototypes under the C name. |
+| src/emitter/cprint/data.byn `extern const {ct} {name} __asm__` | `__asm__` | An `extern c` constant is declared under its mangled name and bound to C's global by an asm label (spec §18; handoff 023 Q13), as the prototype row. C11 replacement: none; as the prototype row. |
 
 ## Platform guards (not extensions, not checked by the regex)
 

@@ -42,10 +42,10 @@ void main() {
         let bits = bitcast<u64>(1.5)
         let back = bitcast<f64>(bits)
         let p = xs.span.pointer
-        let f: c_int -> c_int = x => settle(x) + kFoo
+        let f: c_int -> i64 = x => i64(settle(x)) + i64(kFoo)
         let _ = f(c_int(1))
         let t = now()
         sleepFor(t)
-        print($"{s > 0.0} {k == c_int(0)} {back} {flag(1.5, y: 2, z: 3)}")
+        print($"{f64(s) > 0.0} {i64(k) == 0} {back} {flag(1.5, y: 2, z: 3)}")
     }
 }
