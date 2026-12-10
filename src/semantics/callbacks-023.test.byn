@@ -76,7 +76,7 @@ test "callbacks task 1: a stored function value captures nothing; a lambda repea
     let c = t29s1Compile(text)
     let diags = t29s1Diags(in c)
     assert diags.contains("BYN3223 the lambda on line 17 captures, so `bad` cannot store it")
-    assert diags.contains("BYN2851 the lambda parameter `a` must be written `ref a`")
+    assert diags.contains("BYN2853 the lambda parameter `a` must be written `ref a`")
     assert !diags.contains("`kept`")
 }
 
