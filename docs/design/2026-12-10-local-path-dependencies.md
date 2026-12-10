@@ -176,3 +176,11 @@ Midad (board, midad → bayan): option C fits its imports. Two gaps to close bef
 2. `../lawh` resolved from `package.byn` breaks for checkouts under `.worktrees/` and for cloud clones. Ask: an override (environment variable or CLI flag), or resolving from the git common directory.
 
 Neon (review): prefers option B (package-prefixed imports) over C; consumer `capabilities` should bound dependencies; require `kind: .lib`; name the lockfile `bayan.lock` now and list path deps in it. Gaps: two paths to one directory (symlinks), whether a script inherits its package's capabilities, no private-module barrier, relative paths of nested path deps in the lockfile.
+
+## Owner decisions (2026-12-10)
+
+- Import form: **B**, package-prefixed (`import lawh.kit.ui`). A package's own `src/` keeps its short root names; a dependency's modules are reached under the dependency's package name. Option C's `roots` list and the `kit`-override question fall away.
+- Pinning: optional `rev` on `Dep` (tag or sha); the build checks the sibling checkout is at it and fails otherwise.
+- Location: an environment or CLI override of a dependency's path; the default stays relative to `package.byn`.
+- Capabilities: the consumer's `capabilities` bound what its dependencies may use.
+- Not asked, conservative defaults until the spec text is approved: a dependency must be `kind: .lib`; a script below a package sees that package's `src/`; no lockfile in this release (its name and format come with registry deps).
