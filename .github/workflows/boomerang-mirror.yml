@@ -10,10 +10,11 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      # No actions/checkout (spec 015, as in ci.yml): full history of the pushed commit, public repo, no token.
+      - name: fetch
+        run: |
+          git init -q .
+          git fetch -q --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
       - name: push to mirror
         env:
           KEY: ${{ secrets.BOOMERANG_MIRROR_KEY }}
@@ -21,4 +22,4 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/mirror && chmod 600 ~/.ssh/mirror
           GIT_SSH_COMMAND='ssh -i ~/.ssh/mirror -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
-            git push --force git@github.com:boomerang-org/bayan.git "HEAD:refs/heads/${GITHUB_REF_NAME}"
+            git push --force git@github.com:boomerang-org/bayan.git "${GITHUB_SHA}:refs/heads/${GITHUB_REF_NAME}"
