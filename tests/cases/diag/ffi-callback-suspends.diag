@@ -4,7 +4,7 @@ error BYN2888: `c_int -> void uses suspend` cannot be a C callback in a paramete
   4 │     void later((c_int) -> void uses suspend f)
     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
-  help: a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
 error BYN6005: `wait` uses `suspend`, beyond the bound `pure` declared by `c_int -> void`
 

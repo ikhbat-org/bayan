@@ -4,7 +4,7 @@ error BYN2888: `c_int -> c_int fails Oops` cannot be a C callback in a parameter
   6 │     void maybe((c_int) -> c_int fails Oops f)
     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
-  help: a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
 error BYN2202: expected `c_int -> void`, found `void check(c_int) fails Oops`
 

@@ -39,7 +39,7 @@ not a C type
   11 │     void callback((string) -> void f)
      │                   ^^^^^^^^^^^^^^^^
      │
-  help: a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
 error BYN2881: `string*` cannot cross the C boundary in a parameter of `strings`
 
