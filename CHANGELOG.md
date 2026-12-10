@@ -7,6 +7,7 @@
 ||||||| 592196e58e
 ### Fixed
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+- Test result cache tools (`tools/selfhost/`): `lookup` keeps an entry it cannot read and deletes only a corrupt one; the store refuses a symlinked `v1/tmp` and a path behind a prefix it cannot resolve; `shadow` reports an entry it could not remove; the R13 guard reads `.yaml` workflows and wants the off export before a gate script's first command; the verifier judges a `..` after a link anywhere in the checkout by where it lands, keys files made through a scratch link as their reads are keyed, swaps made-ness on a `RENAME_EXCHANGE` and excuses UNC-shaped probes; `result-record` refuses a symlinked `tmp/result-record` and gives the untraced rerun only what the traced run left of the part's 3 h bound.
 
 ## [0.5.0] - 2026-12-09
 
