@@ -8,7 +8,8 @@ set -uo pipefail
 rev=${1:-HEAD}
 git rev-parse -q --verify "$rev^{commit}" >/dev/null || { echo "check-authors: not a commit: $rev" >&2; exit 2; }
 # matched against the lower-cased identity: `x@T`, `x@EXAMPLE.COM`, `x@sub.example.com` and `x@example.co.uk` are placeholders too
-id_re='claude|anthropic|<([^>]*@t|[^>]*@([^>@]*\.)?example(\.[^>]*)?|[^>]*\.(invalid|test|local|localdomain))>$|<>$'
+# dots are `[.]`: awk -v turns `\.` into `.` (macOS awk), which then matches x@myexample.com
+id_re='claude|anthropic|<([^>]*@t|[^>]*@([^>@]*[.])?example([.][^>]*)?|[^>]*[.](invalid|test|local|localdomain))>$|<>$'
 msg_re='Co-[Aa]uthored-[Bb]y:.*([Cc]laude|[Aa]nthropic)|Generated (with|by) .*Claude|🤖'
 bad=$(git log --format='%H%x09%an <%ae>%x09%cn <%ce>' "$rev" | awk -F'\t' -v re="$id_re" 'tolower($2) ~ re || tolower($3) ~ re { print substr($1, 1, 12) " author " $2 " committer " $3 }') || exit 2
 msgs=$(git log -E --format='%H' --grep="$msg_re" "$rev" | cut -c1-12 | sed 's/$/ message: AI attribution line/') || exit 2
