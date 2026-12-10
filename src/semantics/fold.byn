@@ -242,8 +242,8 @@ Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
                 return null
             }
             if isFloat(t) {
-                let d = bigToF64(n)
-                return t6Real(t == prim(.f32) ? f64(f32(d)) : d)
+                return t6Real(bigToF32(n)) if t == prim(.f32)
+                return t6Real(bigToF64(n))
             }
             if t == prim(.char) {
                 if bigCmp(n, as: bigZero()) >= 0 && bigCmp(n, as: bigFromI64(0x10FFFF)) <= 0 {
