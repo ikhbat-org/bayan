@@ -1,9 +1,22 @@
-title: What's new in 0.5.1
+title: What's new in 0.5.2
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.1 is the current release, a prerelease. It is the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published, and 0.5.1 adds the fixes for that run. This page covers 0.5.1, 0.5.0, 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.1/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.2 is the current release, a prerelease. This page covers 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.2/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="deps">Packages that use other packages (0.5.2)</h2>
+<p>A package can now use another package on disk. List it in <code>package.byn</code> as <code>deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }]</code> and import its modules under the last part of its name: <code>import lawh.kit.ui</code>. The path is relative to <code>package.byn</code>. The optional <code>rev</code>, a tag or a full commit, pins the dependency: every build checks that the dependency's git checkout is at that commit with nothing changed in <code>package.byn</code> or <code>src/</code>.</p>
+<p>To read a dependency from somewhere else, pass <code>--dep local/lawh=/abs/path</code>, set <code>BAYAN_DEPS</code>, or write a <code>package.local.byn</code> that git ignores. While you change both packages, <code>--dep-unpinned local/lawh</code> skips the <code>rev</code> check with a warning. <code>bayan dist</code> refuses all of these and needs every dependency pinned. <code>bayan deps</code> lists every dependency as <code>name path rev</code> lines, for setup scripts.</p>
+<p>A dependency's files are checked with its own grammar words and its own settings, not yours, and its tests are never compiled.</p>
+
+<h2 id="ffi">Calling C (0.5.2)</h2>
+<p>An <code>extern c { … }</code> block declares C functions and constants with C types: <code>c_int</code>, <code>c_long</code>, <code>c_double</code>, <code>cstr</code>, pointers <code>T*</code>, and <code>T*?</code> for a pointer that may be NULL. Calls go inside <code>unsafe because "…" { … }</code>. <code>@link("m")</code> links a library, <code>@link(framework: "AppKit")</code> a macOS framework, and a <code>@cLayout</code> struct keeps C's field order. A NULL that reaches a plain <code>T*</code> stops the program in every build mode. A Bayan type that cannot cross into C is BYN2881.</p>
+
+<h2 id="callbacks">Stored functions and more (0.5.2)</h2>
+<p>A function value that captures nothing can be stored in a field, a list, an array or a map; storing a lambda that captures is BYN3223. <code>Owned&lt;dyn I&gt;</code> boxes any type that conforms to <code>I</code>. <code>Sender.trySend(value)</code> sends without waiting and hands the value back when the channel is full.</p>
+<p>Tests: <code>@cases</code>, <code>@pairwise</code> and <code>@nightly</code> (run with <code>bayan test --nightly</code>). A failed <code>assert a == b</code> on strings or structs prints a diff of the two sides, and <code>bayan test --jobs</code> passes an interrupt on to its workers. <code>bayan mcp</code> (experimental) starts the MCP server.</p>
+<p><strong>Breaking:</strong> converting a float to an integer type, <code>i32(x)</code>, now truncates toward zero and stops the program on <code>nan</code>, infinity or a value out of range; it used to clamp. Write <code>i32.saturatingFrom(x)</code> where clamping was meant.</p>
 
 <h2 id="concurrency">Concurrency: <code>scope</code>, <code>spawn</code> and fibers (0.5.0)</h2>
 <p>A <code>scope { … }</code> block starts child tasks with <code>spawn</code> and waits for every one before it exits, so a task cannot outlive the code that started it. <code>scope(timeout:)</code> sets a deadline. Tasks are fibers on one worker thread: <code>Fiber.sleep(for:)</code> and <code>Fiber.yieldNow()</code> hand control to another fiber, and <code>Fiber.checkCanceled()</code> and <code>Fiber.isCanceled</code> show a cancel. A <code>shield</code> block holds off cancellation for cleanup, and <code>defer canceling</code> runs a statement only when the task is canceled. Tasks talk through channels.</p>
@@ -40,7 +53,7 @@ template: docs
 <p><code>IoError</code> is <code>extensible</code>: a <code>switch</code> or <code>catch switch</code> over it needs a fallback arm (<code>_ =&gt; …</code>), even when it names every case, else BYN2412. A case added to <code>IoError</code> later then reaches that arm and breaks no program. Mark your own set the same way with <code>union error extensible Name { … }</code>.</p>
 
 <h2 id="cli">Command line (0.4.2)</h2>
-<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.5.0</code>.</p>
+<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.5.2</code>.</p>
 
 <h2 id="fixes">Safety fixes (0.4.2)</h2>
 <p>All twenty HIGH findings of the 0.4.0 audit are fixed, each with a regression test. A writable <code>Span</code> argument must be a writable place: a function result or a map value passed as <code>Span&lt;T&gt;</code> is BYN2106, and a slice of a <code>let</code> is read-only. <code>bump(ref n) + n</code> reads the new <code>n</code>. <code>requires</code> checks on fields cover <code>ref</code> and <code>out</code> arguments and nested fields. <code>bayan run</code> no longer starts a stale binary after a script's imported module changes.</p>
@@ -59,11 +72,12 @@ template: docs
 <example name="start-whats-new"/>
 
 <h2 id="limits">Known limits</h2>
-<p>Still open in 0.5.0:</p>
+<p>Still open in 0.5.2:</p>
 <ul>
 <li>Concurrency phase 2 is not built: <code>Mutex</code>, worker pools, sockets. All fibers share one thread.</li>
-<li>Under the Fil-C memory checker, fibers have no backend; it comes in 0.5.1.</li>
-<li>A failed <code>==</code> in a test does not print a diff yet, and <code>bayan test --jobs</code> does not forward an interrupt to its workers.</li>
+<li>Under the Fil-C memory checker, fibers have no backend yet.</li>
+<li>A stored function cannot capture state (no closures yet), and C cannot call back into Bayan.</li>
+<li>Dependencies come only from a path on disk; there is no registry and no lockfile.</li>
 <li>Generators cannot borrow, fail, or be generic.</li>
 <li>A <code>become</code> payload that borrows a parameter is not fully checked.</li>
 <li>Compound units such as <code>Meters / Seconds</code> are refused.</li>

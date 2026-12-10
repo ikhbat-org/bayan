@@ -2,7 +2,23 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-11
+
+Packages can use other packages from a path on disk (`Dep { name, path, rev }`), and Bayan code can call C (`extern c`, spec 023). Function values that capture nothing can be stored in fields and collections, and a failed `==` assert prints a diff. One breaking change: a float-to-integer conversion traps instead of saturating.
+
+### Known limits
+- Stored function values cannot capture state: a capturing lambda stored in a field, list or map is BYN3223, and `dyn (A -> B)` closures are a design only (`docs/design/2026-12-10-closures-on-owned-dyn.md`).
+- C cannot call back into Bayan: a function type in an `extern c` signature is BYN2881, and the runtime's callback registry is not used by the compiler yet. `@exportC` is checked but nothing is exported.
+- Path dependencies only: no registry and no lockfile; `rev` is the pin (spec §19.2).
+- Spec 027 phase 2 is not built (`Mutex`, `scope(workers:)`, sockets): every program runs on one worker thread.
+- Fibers still have no Fil-C backend: `scripts/hardening/filc.sh` lists fiber cases as unchecked.
+- Interrupt forwarding in `bayan test --jobs` was run on Linux only; the macOS and Windows runs are owed (spec 029 T5, T6). The assert diff covers strings and structs; spec 029 T16 (printing every type, maps in key order) is open.
+
 ### Added
+- Path dependencies (spec §19.2, `path` sources only): `deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }]` in `package.byn`, imported under the name's last part (`import lawh.kit.ui`). An optional `rev` (a tag or a full commit sha) is checked against the dependency's git checkout on every build. `--dep <name>=<path>`, the `BAYAN_DEPS` variable and a git-ignored `package.local.byn` point a dependency at another directory; `--dep-unpinned <name>` and `BAYAN_DEPS_UNPINNED` skip the `rev` check while working on both packages. `bayan dist` requires a `rev` on every dependency and records each one's commit in `BUILDINFO.json`. `bayan deps` lists every dependency, transitive ones included, as `name path rev` lines for setup scripts.
+- C FFI (spec §18, spec 023 #17): `extern c { … }` blocks declare C functions and constants with the C types (`c_int`, `c_long`, `c_size`, `c_double`, …), `cstr`, `T*` and the nullable `T*?`; calls go inside `unsafe because "…"`. `@link("m")` and `@link(framework: "AppKit")` link a library, `@cName` names the C symbol, `@cLayout` structs keep C field order, and `bitcast<T>(x)` reinterprets same-size values. A Bayan type that cannot cross the boundary is BYN2881; the FFI codes are BYN2880–BYN2887.
+- A failed `assert a == b` on strings or structs prints a line diff of the two sides, with a caret under the first difference on a long single line (spec 029 T15, T17, T18).
+- `bayan test --jobs`, the golden runner and `bayan mutate` workers forward SIGINT, SIGTERM and SIGHUP to their worker processes (spec 029 T5, T6, T9).
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
 - Testing (spec §20): `@cases(name)` takes a `const` list of single values from the test's file; `@pairwise` runs an all-pairs set over a test's `bool` and enum parameters (BYN2851, BYN2852); `@nightly` test blocks run only with the new `bayan test --nightly` and are reported as skipped otherwise.
 - Stored callbacks (callbacks tasks 1–3): a non-capturing function value can be stored in a struct field, a list or array element or a map value. A capturing lambda stored in one is BYN3223. Function types and lambda parameters take `ref` and `out`, and a lambda repeats the type's modifier (BYN2853).
@@ -21,11 +37,23 @@
 - Lexer, parser and language server review LOWs (fix/lows-parser-lsp): diagnostic prose keeps backticked code on one line when it wraps (Q505); `extensible error union` is BYN1044 with a fix, as `extensible union error` was; a bare `#:io` reads "`#:io` is not an `Io` choice" (BYN1083). bayan-lsp offers `extensible` in completion and indexes `union error extensible type { … }` as `type`. It no longer reloads a buffer dropped as too large when a watcher event spells its URI differently or a folder walk reaches it. It indexes `bin`, `dist` and `tmp` below the top level, as `format` and `audit` do, and names modules from the package root's `src`. A full-sync change keeps no copy in the message arena, and a read error on stdin exits 1.
 - Test result cache tools (`tools/selfhost/`): `lookup` keeps an entry it cannot read and deletes only a corrupt one; the store refuses a symlinked `v1/tmp` and a path behind a prefix it cannot resolve; `shadow` reports an entry it could not remove; the R13 guard reads `.yaml` workflows and wants the off export before a gate script's first command; the verifier judges a `..` after a link anywhere in the checkout by where it lands, keys files made through a scratch link as their reads are keyed, swaps made-ness on a `RENAME_EXCHANGE` and excuses UNC-shaped probes; `result-record` refuses a symlinked `tmp/result-record` and gives the untraced rerun only what the traced run left of the part's 3 h bound.
 - `scripts/release/peak-rss.sh` reads the peak from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) when it exists, so a process that exits before the first 10 ms sample no longer reports a peak of 0 KB (the `bound: a child streaming 100 MB through read(to:)` failure of CI run 48421472770); ci.yml installs GNU time on Linux runners that lack it.
+- A function named like an imported module (`string text(Session s)` beside a reachable `kit.ui.text`) used with a member access (`text.width`) is BYN3222, where the compiler panicked with `cannot lower BoundErrorExpr` (Midad); a member access on a function is BYN2003.
+- A program with any `spawn` runs `main` on a fiber the size of the thread stack (`RLIMIT_STACK`, else 8 MiB), not the 1 MiB of a spawned fiber, so deep recursion in `main` no longer hits the guard page (SIGBUS).
 
 ### Changed
 - `cstr` is now a built-in type name (spec §18, the C string type of `c"…"` literals). A type declared as `cstr` already failed BYN2008 (type names are PascalCase); its help now says the name is reserved for the built-in type.
 - Breaking (revision 0028 item 6, revision 0024): `I(x)` from `f32` or `f64` to an integer type truncates toward zero and traps in every build mode on `nan`, `±inf` or a value out of `I`'s range, like every other narrowing; it used to saturate. `I.saturatingFrom(x)` is the new saturating form (`nan` becomes `0`), and `I.tryFrom(x)` on a float is now `null` on a nonzero fraction too (`u8.tryFrom(255.5)` was `255`). Migrate: write `I.saturatingFrom(x)` where the old clamping was meant.
 - Driver and runtime: `-h`/`--help` as an option's value (`bayan build -o -h`, `bayan test --only -h`) is that value, not a help request, and `bayan help --help` prints the general help; the build cache reads a `program.sha256` with a UTF-16 or UTF-32 byte order mark and treats a path under an unsearchable directory as missing; `Io.remove` on a read-only file system is no error for a missing path; a dropped child that outlives its kill-wait is reported as not reaped (Io.Blocking) or reaped only on a later event-loop poll, no longer "reaped later".
+- A `BAYAN_CC` whose first word is a relative path with a directory part (`./cc`, `scripts/cc-wrap.sh`) is refused by `build`, `run`, `test` and `doctor` with exit 4: it broke builds started from another directory and its changes did not invalidate the program cache. Give an absolute path or a command name found on PATH; the C# compiler accepted it. A compiler found through a relative `PATH` entry (`.`, `bin`) is now an absolute path.
+
+### Revisions
+- 0030 — `digits:` on floats (`docs/revisions/0030-float-digits.md`); draft, not applied
+- 0031 — `case:` on floats (`docs/revisions/0031-float-case.md`); draft, not applied
+- 0032 — A notation option for floats (`docs/revisions/0032-float-notation.md`); draft, not applied
+- 0033 — Float parse guarantees (`docs/revisions/0033-float-parse-guarantees.md`); draft, not applied
+
+### Status changes
+- none
 
 ## [0.5.1] - 2026-12-10
 
@@ -92,7 +120,6 @@ The first published release of the 0.5.0 work: v0.5.0 was tagged, its release ru
 
 ### Changed
 - A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
-- A `BAYAN_CC` whose first word is a relative path with a directory part (`./cc`, `scripts/cc-wrap.sh`) is refused by `build`, `run`, `test` and `doctor` with exit 4: it broke builds started from another directory and its changes did not invalidate the program cache. Give an absolute path or a command name found on PATH; the C# compiler accepted it. A compiler found through a relative `PATH` entry (`.`, `bin`) is now an absolute path.
 
 ### Known limits
 - Revision 0027 concurrency is spec text and parsing only: a program that uses `scope`, `shield` or `spawn` parses but does not build yet.
