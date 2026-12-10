@@ -1642,12 +1642,26 @@ test "a file URI with an escaped NUL is invalid, so key() does not reach Path.fu
 }
 
 test "realPath of a path with thousands of missing parts returns in bounded depth and keeps the path" {
-    var p = "/tmp/bayan-no-such-dir"
+    let base = Path.fullPath("tmp/lsp-realpath-depth")
+    freshDir(base)
+    let real = Path.combine(base, "real")
+    let link = Path.combine(base, "link")
+    let mk: string[2] = ["-p", real]
+    let _ = Io.run("mkdir", mk.span) catch { panic($"cannot make {real}") }
+    if !linked(link, to: real) {
+        todo("`ln` makes the symbolic link; Windows has none")
+    }
+    var p = link
     for _ in 0..3000 {
         p = $"{p}/a"
     }
-    // Past the cap the path is kept as written, where /tmp would otherwise resolve (/private/tmp on macOS).
-    assert(realPath(p) == p)
+    // Past the cap the path is kept as written, where the link in it would otherwise resolve to `real`; that holds on every
+    // Unix, not only where /tmp is itself a link (macOS).
+    let got = realPath(p)
+    freshDir(base)
+    let rmdir: string[1] = [base]
+    let _ = Io.run("rmdir", rmdir.span) catch { panic($"cannot remove {base}") }
+    assert(got == p)
 }
 
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows).
