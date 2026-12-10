@@ -14,9 +14,17 @@ bayan_version() {
 # bayan_valid_version <v>: X.Y.Z with an optional -suffix.
 bayan_valid_version() { grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' <<<"$1"; }
 
-# bayan_latest_revision <root>: NNNN of the highest docs/revisions/NNNN-*.md.
+# bayan_latest_revision <root>: NNNN of the highest applied docs/revisions/NNNN-*.md; a file with a line starting
+# `Status: draft` in its first 5 lines is not applied and is skipped.
 bayan_latest_revision() {
-  (cd "$1/docs/revisions" && ls) | sed -nE 's/^([0-9]{4})-.*\.md$/\1/p' | LC_ALL=C sort | tail -n 1
+  local f n best=""
+  for f in "$1"/docs/revisions/[0-9][0-9][0-9][0-9]-*.md; do
+    [ -e "$f" ] || continue
+    head -n 5 "$f" | grep -q '^Status: draft' && continue
+    n="$(basename "$f")"; n="${n:0:4}"
+    [[ -z "$best" || "$n" > "$best" ]] && best="$n"
+  done
+  printf '%s\n' "$best"
 }
 
 # The docs whose first lines carry `Version: <v> (matches `bayan --version`)` and `Revisions applied: 0001–NNNN`.
