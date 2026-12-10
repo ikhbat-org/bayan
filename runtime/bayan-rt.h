@@ -74,7 +74,7 @@ static inline BYN_NORETURN BYN_COLD void bayan_trap_scalar(const char* file, int
 
 /* ── Panic handlers ──────────────────────────────────────────────────────── */
 
-/* What a `defer panicking` handler and `Panic.onPanic` receive. The message stays valid until the process aborts. */
+/* What a `defer panicking` handler and `Panic.handler` receive. The message stays valid until the process aborts. */
 typedef struct byn_panic_info {
     byn_str message;
 } byn_panic_info;
@@ -98,7 +98,7 @@ typedef struct byn_panic_handler {
 #endif
 
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
-/* Set by `Panic.onPanic = f;`, the first statement of `main`; runs after the handlers and before the trace. */
+/* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
@@ -113,7 +113,7 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
- * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
+ * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -300,7 +300,9 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. */
 extern byn_alloc* byn_context;
-/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. */
+/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
+ * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
+ * leaks under it. */
 void byn_release(byn_alloc* from, void* p);
 /* An `Owned<T>` box (callbacks task 2): size bytes copied from v into a block of `from`, behind a header that records
  * `from`, so byn_owned_release frees with that allocator whatever `context.allocator` is then (spec §16.1 rule 9). */
@@ -364,10 +366,12 @@ byn_str byn_path_combine(byn_str a, byn_str b, byn_alloc* to);
    last rooted part restarts the result. */
 byn_str byn_path_combine_span(const byn_str* p, int64_t n, byn_alloc* to);
 /* `Path.fullPath(p)`: .NET `Path.GetFullPath(p)` on this OS, copied into `to`; a relative path is made full against the working
-   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`; for a relative path, also
+   when the working directory cannot be read or (POSIX) is not valid UTF-8. */
 byn_str byn_path_full_path(byn_str p, byn_alloc* to, const char* file, int line);
 /* `Path.relative(from, to)`: .NET `Path.GetRelativePath(from, to)` on this OS, copied into `to`; both paths are made full against
-   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`, and as
+   byn_path_full_path on the working directory. */
 byn_str byn_path_relative(byn_str from, byn_str path, byn_alloc* to, const char* file, int line);
 
 /* Makes room for `need` elements: grows *ptr (capacity *cap) through alloc. */
@@ -470,8 +474,9 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc);
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc);
 /* `Io.stdin.readAll`: the same bytes as text; `BYN_IO_INVALID_UTF8` if they are not UTF-8. */
 uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc);
-/* `Io.stdin.read(to:)`: one read of at most `len` bytes from standard input into `ptr`, bytes as-is, after flushing
- * stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
+/* No Bayan code calls this (`Io.stdin.read(to:)` is byn_io_stdin_read below); kept for the runtime C tests
+ * (io-read-some.c, stdin-read.c, stdin-read-win.c). One read of at most `len` bytes from standard input into `ptr`,
+ * bytes as-is, after flushing stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
  * when `len` is 0. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got);
 /* Spec 027 T104, R11: the suspending stdin reads. Every stdin read, these and the three above, drains one shared
@@ -633,7 +638,8 @@ bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to);
 /* `Fs.fileExists`: .NET `File.Exists`; false for a directory, a missing entry, an empty path, a path with a NUL, and a path ending in a separator. */
 bool byn_fs_file_exists(byn_str path);
 
-/* `Io.remove`: as .NET `File.Delete`: a missing file is not an error, a directory is `permissionDenied`; a missing directory is `notFound`. */
+/* `Io.remove`: as .NET `File.Delete`: a missing file is not an error, a directory is `permissionDenied`; a missing directory is `notFound`.
+   On a read-only file system (POSIX EROFS) a path that does not exist is not an error, its parent missing or not. */
 uint32_t byn_io_remove(byn_str path);
 
 /* `Io.createDirectory`: as .NET `Directory.CreateDirectory`: missing parents are made, an existing directory is not an error, an existing file (or a file as a parent) is. */

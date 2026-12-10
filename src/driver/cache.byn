@@ -492,13 +492,19 @@ string? t9LookupEntry(string dir, by string file, from string sumName, through r
 }
 
 /// `Directory.Exists`, which has no builtin (`Fs.fileExists` is `File.Exists`): a directory `Io.listDir` reads, or one it may not
-/// read, as a 0300 directory that `Directory.Exists` holds to exist. Unlike `Directory.Exists`, a path under a parent that cannot be
-/// searched counts too (Q1113).
+/// read but can `stat` (`Fs.modified`), as a 0300 directory that `Directory.Exists` holds to exist. A path under a parent that
+/// cannot be searched fails both, and is missing as for `Directory.Exists` (Q1113 recorded the divergence this closes).
 bool t9DirectoryExists(string dir) uses alloc, fs {
     let _ = Io.listDir(dir) catch switch {
-        IoError.permissionDenied => return true,
+        IoError.permissionDenied => return t9Stats(dir),
         IoError e => return false,
     }
+    return true
+}
+
+/// True when `path` can be `stat`ed: its parents can be searched and it exists.
+bool t9Stats(string path) uses alloc, fs {
+    let _ = Fs.modified(path) catch return false
     return true
 }
 
@@ -512,12 +518,77 @@ List<rune> t9Whitespace() uses alloc {
     return ws
 }
 
-/// `File.ReadAllText(path).Trim()`: the text without a leading UTF-8 byte order mark, trimmed of `char.IsWhiteSpace`.
+/// `File.ReadAllText(path).Trim()`: the text decoded by its byte order mark as `ReadAllText` detects one (UTF-16 or UTF-32,
+/// either byte order: `t9WideText`; UTF-8, dropped; none: UTF-8), trimmed of `char.IsWhiteSpace`.
 string t9ReadTrimmed(string path) uses alloc, fs fails IoError {
+    let ws = t9Whitespace()
+    let bytes = try Io.readFile(path)
+    if (t9WideText(bytes) is { } wide) {
+        return wide.trimmed(by: ws.span).copy()
+    }
     let text = try Io.readText(path)
     let body = text.startsWith("\u{FEFF}") ? text.runes.skip(1) : text
-    let ws = t9Whitespace()
     return body.trimmed(by: ws.span).copy()
+}
+
+/// Appends code point `cp` to `sb`, or U+FFFD when it is a surrogate or past U+10FFFF (.NET's replacement decoding).
+void t9PutScalar(u32 cp, to ref StrBuf sb) uses alloc {
+    if cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
+        sb.append("\u{FFFD}")
+        return
+    }
+    sb.append($"{rune(cp)}")
+}
+
+/// The text of `bytes` after a UTF-32 (`FF FE 00 00`, `00 00 FE FF`) or UTF-16 (`FF FE`, `FE FF`) byte order mark, decoded as
+/// `StreamReader` detects and decodes them (an invalid unit, a lone surrogate or a partial unit at the end as U+FFFD); null
+/// without such a mark.
+string? t9WideText(List<u8> bytes) uses alloc {
+    let n = bytes.length
+    var width: i64 = 0
+    var big = false
+    if n >= 4 && bytes[0] == 0xff && bytes[1] == 0xfe && bytes[2] == 0 && bytes[3] == 0 {
+        width = 4
+    } else if n >= 4 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0xfe && bytes[3] == 0xff {
+        width = 4
+        big = true
+    } else if n >= 2 && bytes[0] == 0xff && bytes[1] == 0xfe {
+        width = 2
+    } else if n >= 2 && bytes[0] == 0xfe && bytes[1] == 0xff {
+        width = 2
+        big = true
+    }
+    return null if width == 0
+    var sb = StrBuf()
+    var high: u32 = 0
+    var i = width
+    while i + width <= n {
+        var u: u32 = 0
+        for k in 0..width {
+            u = (u << 8) | u32(bytes[big ? i + k : i + width - 1 - k])
+        }
+        i += width
+        if width == 4 {
+            t9PutScalar(u, to: ref sb)
+            continue
+        }
+        if high != 0 {
+            if u >= 0xDC00 && u <= 0xDFFF {
+                t9PutScalar(0x10000 + ((high - 0xD800) << 10) + (u - 0xDC00), to: ref sb)
+                high = 0
+                continue
+            }
+            sb.append("\u{FFFD}")
+            high = 0
+        }
+        if u >= 0xD800 && u <= 0xDBFF {
+            high = u
+            continue
+        }
+        t9PutScalar(u, to: ref sb)
+    }
+    sb.append("\u{FFFD}") if high != 0 || i < n
+    return sb.finish()
 }
 
 /// `File.ReadAllText(sum).Trim() == HashFile(exe)` of `Lookup`: false on an `IOException`, a failure on a permission error.

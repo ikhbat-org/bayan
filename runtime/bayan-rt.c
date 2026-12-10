@@ -75,7 +75,7 @@ static void byn_stdio_binary(void) {
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
- * location. A second panic while it is set comes from a handler or `Panic.onPanic`, and aborts at once with both. */
+ * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
 static _Thread_local char byn_panic_text[1024];
 static _Thread_local byn_panic_info byn_panic_now;
@@ -2357,6 +2357,11 @@ static bool byn_path_roots_equal(const uint16_t* a, const uint16_t* b, int64_t n
     }
     return true;
 #else
+    /* The ignore-case helpers stay compiled for std-path-case-tables-cases.c, which includes this file on every OS;
+     * naming them here keeps a case-sensitive build free of unused-function warnings. */
+    (void)byn_path_high;
+    (void)byn_path_upper_ordinal_unit;
+    (void)byn_path_upper_scalar_of;
     return memcmp(a, b, sizeof(uint16_t) * (size_t)n) == 0;
 #endif
 }
@@ -3367,6 +3372,21 @@ uint32_t byn_io_remove(byn_str path) {
         }
         free(f.p);
         return missing ? BYN_IO_NOT_FOUND : 0;
+    }
+    if (e == EROFS) {
+        /* As .NET's Unix `DeleteFile` (dotnet/runtime#22382): on a read-only file system a path that does not exist (stat
+         * fails and lstat fails with ENOENT, as `FileExists` falls back to LStat, trailing separators trimmed) is no
+         * error. A dangling symbolic link exists: its EROFS stands. */
+        int64_t n = f.n;
+        while (n > 1 && byn_path_sep(f.p[n - 1])) n--;
+        char* t = byn_cstr((byn_str){f.p, n});
+        struct stat st;
+        bool gone = stat(t, &st) != 0 && lstat(t, &st) != 0 && errno == ENOENT;
+        free(t);
+        if (gone) {
+            free(f.p);
+            return 0;
+        }
     }
     free(f.p);
     if (e == EISDIR) return BYN_IO_PERMISSION_DENIED;
@@ -6355,7 +6375,8 @@ static void byn_loop_unpark(byn_fiber* f) {
 }
 
 /* Gives up a registered child no fiber waits for: dropped now when already reaped, else marked so that the sweep that
- * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later). */
+ * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later, which happens only
+ * when byn_loop_poll runs again, i.e. while some fiber waits on a descriptor, a child or a timer). */
 static void byn_sched_child_forget(int pid) {
     int64_t i = byn_loop_find_child(pid);
     if (byn_loop_children[i].exited) byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
@@ -7548,7 +7569,14 @@ void byn_child_drop(byn_child* c) {
     if (!exited) {
         byn_stdout_flush();
         byn_stdio_binary();
-        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; it is reaped later\n", c->pid, (long long)ms);
+        /* POSIX: in a fiber the orphan is reaped only by a later event-loop poll (a fiber waiting on a descriptor, a
+         * child or a timer); under Io.Blocking nothing reaps it. Windows keeps no zombie: its handle is just closed. */
+#ifdef _WIN32
+        const char* after = "it is left running";
+#else
+        const char* after = c->sched ? "it is reaped only if the event loop polls again" : "it is not reaped";
+#endif
+        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; %s\n", c->pid, (long long)ms, after);
         fflush(stderr);
     }
     byn_child_free(c);
