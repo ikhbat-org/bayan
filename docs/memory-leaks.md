@@ -141,7 +141,7 @@ The `tests/tooling/mcp/bound.sh` line is the bayan-mcp bound (plan 021 T4): it b
 
 The second line runs the `bound: ` test blocks of `src/driver/bounds.byn` (spec 019 T28, R9, R15): the bounds
 the C# bound tests checked before 019b, with the same numbers, measured by
-`scripts/release/peak-rss.sh`. They are pending on Windows (no `sh` or `ps`) and the Linux-only C-compiler row is pending
+`scripts/release/peak-rss.sh`, which samples the peak and, when `/usr/bin/time` exists, takes it from time's max RSS instead (a process that exits before the first sample still has one). They are pending on Windows (no `sh` or `ps`) and the Linux-only C-compiler row is pending
 elsewhere; on Linux and macOS the gate fails when none of them passed. The `bound: evict …` blocks run the driver's evict over
 the trees of `tests/cases/bounds/evict/`, exported from the C# evict before 019b (spec 019 T28 part 2).
 The macOS bound of "bound: check of the driver stays under its plan 014 bound" is 520 MB (spec 019 T43, 2026-11-20; was 480):
