@@ -3,12 +3,15 @@
 # and a seed-dependent last line (a stdout finding), case 2's build says `No space left on device`, case 3 passes.
 # Checks: the run stops at case 2 with exit 2 naming it (case 3 is never built, case 2 is no build failure); each case's
 # build is gone from the cache and the runtime stays; a passing case keeps no run outputs; a kept finding's outputs
-# are cut to 1 MiB around a `bytes cut` line. Bash 3.2 safe.
+# are cut to 1 MiB around a `bytes cut` line. Bash 3.2 safe. A `timeout` stub first on PATH runs the command without a
+# limit, so the test needs no coreutils `timeout` (macOS has none by default; scripts/ci/script-tests.sh runs it there).
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$root/tmp/region-gen-check-test"
 rm -rf "$work" && mkdir -p "$work/bin" || exit 1
 fail() { echo "FAIL: $*"; exit 1; }
+printf '#!/bin/sh\nshift\nexec "$@"\n' > "$work/bin/timeout" && chmod +x "$work/bin/timeout" || exit 1
+PATH="$work/bin:$PATH"
 cat > "$work/bin/bayan" <<'STUB'
 #!/usr/bin/env bash
 # run <gen> -- ... --count <n> --out <dir>: one main.byn per case naming its kind; build: per case kind
