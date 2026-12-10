@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4494
-cases	diag	1266
+cases	diag	1268
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14545,6 +14545,7 @@ file	ba6b209a2cea4a206bff087db9e28733d56d4738	tests/cases/diag/if-let-postfix-sa
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
+file	205b33cc5d1665a72c33333372dd2ebd6b1683e8	tests/cases/diag/import-name-collision/main.diag
 file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
 file	f0e4eb3775546fb5f07490accfe7692849386ee6	tests/cases/diag/imported-type-as-alias/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/imported-type-collision-unused/main.diag
@@ -14695,6 +14696,7 @@ file	010a1ace3ab2cf272209d8f6e31c75784b2d750b	tests/cases/diag/map-literal-mixed
 file	5f7d936c6fdde048a270455a6567889d8196e11f	tests/cases/diag/map-modified-while-iterating.diag
 file	17778bd6afc322965572c571aec2173c75b18739	tests/cases/diag/map-slot-no-default.diag
 file	56f22d2ab6ef85684d4689526687631c7a43b0c1	tests/cases/diag/matches-after-v0-1.diag
+file	13f5a1e8929c519eb5851371301289dea5f4cfe5	tests/cases/diag/member-of-function.diag
 file	c5c8d2c34f19b5cae7718129f7e66e4a9fe57f83	tests/cases/diag/member-of-optional.diag
 file	4b6fcc487aff0bfb58c0aa9b30b26a0f54269fa0	tests/cases/diag/method-group-not-a-value.diag
 file	4129c80b0bd0feaa9ca51cca68afeffa5f94bca8	tests/cases/diag/millis-unknown.diag
