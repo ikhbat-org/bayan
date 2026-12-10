@@ -44,6 +44,15 @@ BExpr constantRef(ref Binder b, through ref Ctx c, at TextSpan span, for ConstId
 /// `constantRef` that records `syntax` as the C# `Syntax` of the node it returns (Q849).
 BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for ConstId k, from i64 syntax) {
     bindConstant(ref c, for: k)
+    if c.consts[k].isExtern {
+        // An extern constant is a C global: a read-only place, like a `const` array, read inside `unsafe` only.
+        unsafeOperation(ref b, through: ref c, at: span, by: $"reading the extern constant `{c.consts[k].name}`")
+        return recordSyntaxNode(
+            ref c,
+            for: addStaticArray(ref c, from: BStaticArray { span: span, constId: k, type: c.consts[k].type }),
+            at: syntax,
+        )
+    }
     return recordSyntaxNode(
         ref c,
         for: addStaticArray(ref c, from: BStaticArray { span: span, constId: k, type: c.consts[k].type }),
@@ -55,6 +64,21 @@ BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for Cons
         at: syntax,
     ) if !(c.consts[k].value is { } value)
     return t21ConstantLiteral(ref c, at: span, as: c.consts[k].type, by: in value, from: syntax)
+}
+
+/// Spec §18: an extern call, a pointer read, a `bitcast` and an extern constant are allowed inside `unsafe because`
+/// only (BYN8007).
+void unsafeOperation(ref Binder b, through ref Ctx c, at TextSpan span, by string what) {
+    return if b.unsafeDepth > 0
+    report(
+        ref b,
+        through: ref c,
+        for: .unsafeOperation,
+        at: span,
+        by: (what, "", "", "", ""),
+        label: "outside `unsafe`",
+        help: "wrap it in `unsafe because \"…\" { … }` with the reason it is safe",
+    )
 }
 
 BExpr constantLiteral(ref Ctx c, at TextSpan span, as Type type, by in Constant value) =>
@@ -1467,6 +1491,9 @@ BExpr t21BindValueMember(
     }
 
     if (builtinProperty(ref c, for: targetType, by: name) is { } builtin) {
+        if builtin.member == .spanPointer {
+            unsafeOperation(ref b, through: ref c, at: span, by: "taking a span's `.pointer`")
+        }
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
         var callType: Type = -1
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"

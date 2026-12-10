@@ -181,6 +181,8 @@ void checkGeneratorSyntax(
                 checkGeneratorSyntaxIn(ref c, from: file, for: v.value, at: where, to: ref yields, check: check)
             }
             checkGeneratorSyntax(ref c, from: file, for: n.value.body, at: "a `shield` block", to: ref yields, check: check)
+        case .unsafeStmt(let n):
+            checkGeneratorSyntax(ref c, from: file, for: n.value.body, at: where, to: ref yields, check: check)
         default:
             return
     }

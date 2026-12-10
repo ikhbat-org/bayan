@@ -1,0 +1,15 @@
+// Spec §18: an opaque struct of `extern c` is reached only through a pointer; here libc's `FILE` from `tmpfile`.
+extern c {
+    struct File
+    File* tmpfile()
+    c_int fputs(cstr s, File* stream)
+    c_long ftell(File* stream)
+    c_int fclose(File* stream)
+}
+
+unsafe because "tmpfile returns an open stream that fclose closes" {
+    let f = tmpfile()
+    let _ = fputs(c"hello", f)
+    print($"{i64(ftell(f))}")
+    print($"{i64(fclose(f))}")
+}

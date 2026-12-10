@@ -1,0 +1,20 @@
+error BYN2301: missing argument `symbol` for `@exportC`
+
+  3 │ @exportC
+    │ ^^^^^^^^
+    │
+  help: write `@exportC("symbol")` with the C symbol as one string literal
+
+error BYN1016: `@exportC(1)` is not allowed here
+
+  6 │ @exportC(1)
+    │ ^^^^^^^^^^^
+    │
+  help: write `@exportC("symbol")` with one string literal, the C symbol
+
+error BYN2301: missing argument `symbol` for `@cName`
+
+  10 │     @cName
+     │     ^^^^^^
+     │
+  help: write `@cName("symbol")` with the C symbol as one string literal

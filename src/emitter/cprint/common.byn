@@ -23,6 +23,21 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .f64: return "double"
                 case .bool: return "bool"
                 case .string: return "byn_str"
+                case .cstr: return "const char*"
+                case .cChar: return "char"
+                case .cSchar: return "signed char"
+                case .cUchar: return "unsigned char"
+                case .cShort: return "short"
+                case .cUshort: return "unsigned short"
+                case .cInt: return "int"
+                case .cUint: return "unsigned int"
+                case .cLong: return "long"
+                case .cUlong: return "unsigned long"
+                case .cLonglong: return "long long"
+                case .cUlonglong: return "unsigned long long"
+                case .cSize: return "size_t"
+                case .cFloat: return "float"
+                case .cDouble: return "double"
                 default: return "void"
             }
         // One error type for the program: every set converts to every union of sets without changing its bits.
@@ -63,6 +78,10 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
         case .owned:
             return cType(ref cc, from: ref c, for: c.ownedTypes[i]) if semantics.isDynOwned(ref c, for: c.ownedTypes[i])
             return $"{cType(ref cc, from: ref c, for: c.ownedTypes[i])}*"
+        // Spec §18: `T*` is C `T*`, `readonly T*` is `const T*`; `c_void*` is `void*`.
+        case .pointer:
+            let element = cType(ref cc, from: ref c, for: c.pointerTypes[i].element)
+            return $"{c.pointerTypes[i].readOnly ? "const " : ""}{element}*"
         case .untrusted: return cType(ref cc, from: ref c, for: c.untrustedTypes[i])
         // A state type is stored as its struct, which carries the tag.
         case .state: return cType(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
@@ -137,6 +156,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
         case .textView: return "textview"
         case .list: return $"list_{key(ref c, for: c.listTypes[i])}"
         case .owned: return $"own_{key(ref c, for: c.ownedTypes[i])}"
+        case .pointer: return $"{c.pointerTypes[i].readOnly ? "rptr" : "ptr"}_{key(ref c, for: c.pointerTypes[i].element)}"
         // Spec 027 T63: a `Task<T>` (`void*`) in a list or another generic type; other handles have no key yet.
         case .handle:
             return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task

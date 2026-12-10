@@ -1,0 +1,10 @@
+// os: unix
+// Spec §18 (Q1341): a C NULL crossing into a plain `cstr` (or `T*`) traps in every build mode; `cstr?` takes it.
+extern c {
+    cstr getenv(cstr name)
+}
+
+unsafe because "getenv of an unset variable returns NULL" {
+    let v = getenv(c"BAYAN_EXTERN_C_NULL_UNSET")
+    print("not reached")
+}

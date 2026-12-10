@@ -1,0 +1,10 @@
+// Spec §18: a function binds one C symbol, so a second `@cName` on it is BYN2885, not last-wins.
+extern c {
+    @cName("labs")
+    @cName("llabs")
+    c_long one(c_long x)
+    @cName("abs") @cName("abs")
+    c_int two(c_int x)
+}
+
+void main() {}

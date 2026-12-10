@@ -210,6 +210,8 @@ public enum BuiltinMember {
     cancelSourceIsCanceled
     childChunkFrom
     childChunkBytes
+    /// `span.pointer` (spec §18, inside `unsafe` only): the address of the first element, as `T*`.
+    spanPointer
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -234,6 +236,8 @@ public enum ConversionKind {
     toOwnedDyn
     /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
     toFinerUnit
+    /// `bitcast<T>(x)` (spec §18, 023 T4.4): the same bytes read as `T`, which has `x`'s size.
+    bitcast
     /// `I.saturatingFrom(x)`: a float to integer `I`, clamped to `I`'s bounds, `nan` to `0` (revision 0028 item 6).
     saturatingCast
 }
@@ -253,6 +257,8 @@ public enum ConstantKind {
     flag
     text
     rune
+    /// A `c"…"` literal: emitted as a C string, never as a `byn_str`.
+    cText
 }
 
 /// C# `ConstantValue`: only the field named by `kind` is meaningful.
@@ -272,6 +278,7 @@ string constantText(in Constant k) {
         case .real: return realText(k.real)
         case .flag: return k.flag ? "true" : "false"
         case .text: return $"\"{k.text}\""
+        case .cText: return $"c\"{k.text}\""
         case .rune: return $"{rune(k.rune)}"
     }
 }
@@ -850,8 +857,8 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordNodeSyntax(ref c, for: n, as: .assertStmt, at: span)
         case .contextStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .contextStmt, at: span)
-        case .scopeStmt(_) or .shieldStmt(_):
-            // No parser builds them until 027 T10, and no syntax kind names them yet.
+        case .scopeStmt(_) or .shieldStmt(_) or .unsafeStmt(_):
+            // No syntax kind names them yet.
             return recordNodeSyntax(ref c, for: n, as: .errorStmt, at: span)
         case .emptyStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .emptyStmt, at: span)

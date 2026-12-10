@@ -49,6 +49,7 @@
 //   UnionDecl              UnionDecl, Decl.unionDecl
 //   TypeAliasDecl          TypeAliasDecl, Decl.typeAliasDecl
 //   UnitDecl               UnitDecl, Decl.unitDecl
+//   ExternBlockDecl        ExternBlockDecl, Decl.externBlockDecl
 //   EffectDecl             EffectDecl, Decl.effectDecl
 //   TestDecl               TestDecl, Decl.testDecl
 //   TypeSyntax             union TypeSyntax
@@ -90,6 +91,7 @@
 //   ContextStmt            ContextStmt, Stmt.contextStmt
 //   ScopeStmt              ScopeStmt, Stmt.scopeStmt
 //   ShieldStmt             ShieldStmt, Stmt.shieldStmt
+//   UnsafeStmt             UnsafeStmt, Stmt.unsafeStmt
 //   EmptyStmt              EmptyStmt, Stmt.emptyStmt
 //   ErrorStmt              ErrorStmt, Stmt.errorStmt
 //   Expr                   union Expr
@@ -222,7 +224,19 @@ public union Decl {
     effectDecl(Owned<EffectDecl> node)
     unitDecl(Owned<UnitDecl> node)
     testDecl(Owned<TestDecl> node)
+    externBlockDecl(Owned<ExternBlockDecl> node)
     none
+}
+
+/// `extern c { … }` (spec §18): C function signatures, each with its own attributes (`@blocking`), and opaque
+/// `struct Name`s; each member carries `modifierExtern`.
+public struct ExternBlockDecl {
+    public TextSpan              span
+    /// The `c` after `extern`.
+    public TextSpan              abi
+    public List<Decl>            members
+    public string?               doc        = null
+    public List<AttributeSyntax> attributes = []
 }
 
 public struct ImportDecl {
@@ -627,6 +641,7 @@ public union Stmt {
     contextStmt(Owned<ContextStmt> node)
     scopeStmt(Owned<ScopeStmt> node)
     shieldStmt(Owned<ShieldStmt> node)
+    unsafeStmt(Owned<UnsafeStmt> node)
     emptyStmt(Owned<EmptyStmt> node)
     errorStmt(Owned<ErrorStmt> node)
     none
@@ -879,6 +894,14 @@ public struct ScopeStmt {
 public struct ShieldStmt {
     public TextSpan              span
     public List<NamedArg>        options
+    public Stmt                  body
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `unsafe because "…" { … }` (spec §4.4, §18); `becauseKeyword` is null when the reason is missing (BYN8001).
+public struct UnsafeStmt {
+    public TextSpan              span
+    public BecauseClause?        becauseKeyword
     public Stmt                  body
     public List<AttributeSyntax> attributes = []
 }

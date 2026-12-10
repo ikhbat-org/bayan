@@ -149,7 +149,9 @@ void checkType(ref Ctx c, from FileId f, at TextSpan name) {
             from: f,
             at: name,
             by: (a0: text, a1: "", a2: "", a3: "", a4: ""),
-            help: $"rename it `{fixedName}`",
+            help: primitiveByName(text) is null
+                ? $"rename it `{fixedName}`"
+                : $"`{text}` is a reserved built-in type name; rename it `{fixedName}`",
             hasFix: true,
             fixSpan: name,
             fixReplacement: fixedName,

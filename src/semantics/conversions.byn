@@ -167,6 +167,8 @@ bool isFinerUnit(ref Ctx c, for Type f, as Type u) {
 
 /// Lossless numeric widening; 64-bit `isize`/`usize` are assumed.
 bool isWidening(Type a, to Type t) {
+    // A C type converts to and from every other type explicitly only (Q9).
+    return false if isCType(a) || isCType(t)
     if isInteger(a) && isInteger(t) {
         let ab = primitiveBits(primKindOf(typeIndex(a)))
         let tb = primitiveBits(primKindOf(typeIndex(t)))

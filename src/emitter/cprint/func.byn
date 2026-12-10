@@ -611,6 +611,13 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                         && isPointerTemp(c, for: c.bLocals[target & 0xFFFFFFFF].local) {
                     let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
                     line(ref sb, by: in f, for: $"{f.names[c.bLocals[target & 0xFFFFFFFF].local]} = &{vx};")
+                } else if !ltree.isLowered(target)
+                        && semantics.boundKind(target) == .field
+                        && cLayoutPointerField(in c, for: c.bFields[target & 0xFFFFFFFF].field) != 0 {
+                    // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, written through its place.
+                    let tx = placeOf(ref cc, for: ref f, from: ref c, through: t, at: target)
+                    let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+                    line(ref sb, by: in f, for: $"{tx} = {cLayoutFieldWrite(ref cc, from: ref c, for: c.bFields[target & 0xFFFFFFFF].field, as: vx)};")
                 } else {
                     let tx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
                     let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)

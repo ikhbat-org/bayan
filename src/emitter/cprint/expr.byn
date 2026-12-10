@@ -272,7 +272,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             return emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: operand)
         case .field:
             let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bFields[i].receiver)
-            return $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
+            let raw = $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
+            return raw if cLayoutPointerField(in c, for: c.bFields[i].field) == 0
+            return cLayoutFieldRead(ref cc, from: ref c, for: c.bFields[i].field, at: raw, by: loc(in c, by: in f, at: c.bFields[i].span))
         case .tupleElement:
             let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bTupleElements[i].receiver)
             return $"{receiver}.item{c.bTupleElements[i].index + 1}"
@@ -328,10 +330,10 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             let ctype = cType(ref cc, from: ref c, for: structType)
             return $"(({ctype}){{0}})" if c.bStructLiterals[i].fields.length == 0
             var parts = List<string>()
+            let declared = t2Copy(in c.structs[c.bStructLiterals[i].structId].fields)
             for k in 0..c.bStructLiterals[i].fields.length {
-                parts.append(
-                    emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k]),
-                )
+                let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k])
+                parts.append(k < declared.length ? cLayoutFieldWrite(ref cc, from: ref c, for: declared[k], as: v) : v)
             }
             return $"(({ctype}){{{t10Join(in parts)}}})"
         case .tuple:

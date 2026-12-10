@@ -1,0 +1,10 @@
+cstr greeting() => c"hi \"é\"\n"
+
+cstr chosen(cstr a, by cstr b, bool first) => first ? a : b
+
+void main() {
+    let s: cstr = c"text"
+    let t = greeting()
+    let u = chosen(s, by: t, first: true)
+    print("bound")
+}
