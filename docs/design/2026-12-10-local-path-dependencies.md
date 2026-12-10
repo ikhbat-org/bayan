@@ -476,6 +476,14 @@ Expected text is generated with `BAYAN_UPDATE=1` once the build lands, never typ
 
 ### Questions left for the owner
 
+**Decided 2026-12-10 (owner, Fable advising; Neon unavailable):** each question below takes its recommendation, so
+1, 2, 4, 5, 6 and 7 are (a) and 3 is (b), built with path deps: a read-only command prints each dependency, transitive
+ones included, as `name path rev`, and works before the dependency directories exist. `dist` keeps accepting `--dep`
+and `BAYAN_DEPS` (the `rev` is still checked); only `package.local.byn` is refused, and a `--dep` for the same name does
+not lift that refusal. Settled during the build: whether the `rev` check must also cover C sources a dependency adds
+from outside `src/`, and whether `as` parses as a field name in `package.byn` (it is reserved either way).
+Review: `docs/design/assets/2026-12-10-path-deps-round3-fable.md`.
+
 Q1 to Q4 of the first draft are decided: (a) each (`import lawh` alone is an error; the capability bound is declared;
 a script stays unbounded; every module is importable). The rules above follow them.
 

@@ -561,6 +561,11 @@ spec), handlers on foreign threads (after 027 phase 3).
 
 ### Questions left for the owner
 
+**Decided 2026-12-10 (owner, Fable advising; Neon unavailable):** both (a). On 32-bit targets the 16-bit generation
+caps a process at about 4.3e9 registrations in total before `callback registry full`, so
+`bounds/ffi-callback-no-leak` (high-water mark 1 over 1,000,000 cycles) runs on 64-bit targets only. Review:
+`docs/design/assets/2026-12-10-path-deps-round3-fable.md`.
+
 1. **Foreign-thread APIs with a destroy-notify** (fix 1). (a) Not bindable yet; `PostKey` is unregister-shaped only
    (written above). (b) Add `PostNotifyKey<P>`, whose notify the runtime marshals to the owner like a post.
    Recommendation: (a) until a binding needs one; (b) adds a key type and a cross-thread release path.
