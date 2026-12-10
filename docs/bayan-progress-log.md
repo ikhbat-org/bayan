@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Review of `feat/test-cases-const-list` (`review/const-list`).**
+  Per `docs/handoffs/2026-12-10-1726-ccc-review-const-list.md`; result in `…-const-list-result.md`. Merged the branch into a
+  `dev` base (conflicts in CHANGELOG, progress log, questions: both kept; the branch's Q1328/Q1329 renumbered Q1329/Q1330, dev
+  had taken Q1328). Found 1 HIGH (FREEZE.tsv lacked the 12 changed expected files, freeze-check refused: 1bdc78fdb), 2 MEDIUM
+  (`--mutate` ran `@nightly` blocks; the rerun hint after `--nightly` dropped the flag and ran nothing: b4852420b, new
+  `cli/NightlyMutateTests`, 2 cases), 4 LOW to `work/todo.md`. Break-checks: each fix reverted fails its case. src/semantics 457
+  blocks passed; touched golden selectors, diagnostic-codes, freeze-check and golden-commit-check pass.
+
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a

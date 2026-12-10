@@ -1,5 +1,5 @@
 # Brief (ccc): independent review and fixes for `feat/test-cases-const-list`
-Status: open
+Status: done (result: docs/handoffs/2026-12-10-1726-ccc-review-const-list-result.md)
 Release: unscheduled
 Sources: the branch's own progress-log entry and handoff lines; `work/todo.md`
 
