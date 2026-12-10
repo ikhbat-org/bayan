@@ -1510,6 +1510,11 @@ void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
 
 void byn_owned_release(void* p) {
     if (!p) return;
+#ifdef BYN_DEBUG
+    /* The box's storage is gone: the ownership checker forgets it, or a later box at the same address would be a
+     * second owner. */
+    byn_own_release(p);
+#endif
     byn_owned_head* h = (byn_owned_head*)p - 1;
     byn_alloc* from = h->from;
     h->from = NULL;

@@ -1,0 +1,19 @@
+// Callbacks task 2: the `dyn I` an `Owned<dyn I>` holds (its `.value`) is not borrowed as `dyn ref readonly I`; its C
+// layout differs, and the conversion was accepted and then failed in the C compiler.
+interface ITick {
+    i64 total()
+}
+
+struct Counter : ITick {
+    i64 count
+
+    i64 total() => count
+}
+
+void show(dyn ref readonly ITick t) {
+}
+
+void main() {
+    let h: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    show(h.value)
+}

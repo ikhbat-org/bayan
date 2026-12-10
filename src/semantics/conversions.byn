@@ -56,7 +56,9 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
     }
     if kindOf(t) == .dynRef && !c.dynRefTypes[typeIndex(t)].owned {
         let dyn = c.dynRefTypes[typeIndex(t)]
-        return .identity if kindOf(a) == .dynRef && c.dynRefTypes[typeIndex(a)].iface == dyn.iface && dyn.readOnly
+        // The `dyn I` an `Owned<dyn I>` holds (its `.value`) has another C layout, so it is not borrowed this way.
+        return .identity if kindOf(a) == .dynRef && !c.dynRefTypes[typeIndex(a)].owned && c.dynRefTypes[typeIndex(a)].iface == dyn.iface
+            && dyn.readOnly
         if kindOf(a) == .structType {
             for id in c.structs[typeIndex(a)].conformances {
                 return .toDynRef if c.conformances[id].iface == dyn.iface
