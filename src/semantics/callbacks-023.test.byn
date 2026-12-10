@@ -80,6 +80,33 @@ test "callbacks task 1: a stored function value captures nothing; a lambda repea
     assert !diags.contains("`kept`")
 }
 
+test "callbacks task 1: BYN3223 finds a capturing lambda by its region kind, not by the region's wording" {
+    let text = """
+        type Step = i64 -> i64
+
+        struct Row {
+            Step step
+        }
+
+        void main() {
+            let row = Row { step: n => n }
+            print($"{row.step(1)}")
+        }
+        """
+    var c = t29s1Compile(text)
+    var row: LocalId = -1
+    for i in 0..c.locals.length {
+        row = i if c.locals[i].name == "row"
+    }
+    assert row != -1
+    let span = TextSpan { start: 0, length: 1 }
+    var r = Regions { fn: 0, source: 0 }
+    let renamed = Borrow { regions: [Region { depth: 1, name: "a closure", isLambda: true }], owners: [] }
+    assert t41StoredLambda(ref r, through: ref c, for: renamed, to: row, at: span)
+    let worded = Borrow { regions: [Region { depth: 1, name: "the lambda on line 9" }], owners: [] }
+    assert !t41StoredLambda(ref r, through: ref c, for: worded, to: row, at: span)
+}
+
 test "callbacks task 2: `Owned<dyn I>` resolves, an owned conformer converts to it, and it is unique" {
     let text = """
         interface ITick {

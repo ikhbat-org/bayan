@@ -162,6 +162,10 @@ string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
             return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn))}({receiver}, {value})"
         case .senderTrySend:
+            // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3201 and
+            // `let _ =` passes a temporary, so every call has a result place.
+            // coverage-exempt: unreachable, see above
+            panic("internal compiler error: `trySend` without a result place would drop the value it gives back") if outArg == "NULL"
             let item = c.locals[c.functions[fn].parameters[0]].type
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
             let helper = t86TrySend(

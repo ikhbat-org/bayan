@@ -178,8 +178,8 @@ test "express4 t29: maps, tuples, spreads and captures" {
         BYN5006 `g` is a required parameter besides the object and needs a particle
         BYN2821 `n` cannot be captured: it is a `ref` parameter
         BYN2821 `n` cannot be captured: it is a `move` parameter
-        BYN2821 `n` cannot be captured: it is a `out` parameter
-        BYN2821 `n` cannot be captured: it is a `in` parameter
+        BYN2821 `n` cannot be captured: it is an `out` parameter
+        BYN2821 `n` cannot be captured: it is an `in` parameter
         BYN2822 a function type is not supported as a map value yet
         BYN2022 spreading elements that own memory (`List<i64>`) is not supported in v0.1
         BYN2001 `nope` is not defined

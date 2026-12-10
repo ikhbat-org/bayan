@@ -5,7 +5,7 @@
 Borrow t37CopyBorrow(in Borrow b) {
     var regions = List<Region>()
     for x in b.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
     }
     let owners = copyIds(in b.owners)
     if (b.lends is { } lends) {
@@ -346,7 +346,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 } else {
                     var regions = List<Region>()
                     for x in lentArg.regions {
-                        regions.append(Region { depth: x.depth, name: x.name, source: x.source })
+                        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
                     }
                     let bare = Borrow { regions: move regions, owners: [] }
                     @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
@@ -839,7 +839,7 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
     var regions = List<Region>()
     // coverage-exempt: Q746
     for x in borrow.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
     }
     if depth > 0 {
         let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
@@ -960,7 +960,7 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
     var seen = List<Type>()
     return false if !t41HoldsFunction(ref c, for: type, by: ref seen)
     for region in t37Ordered(in value.regions) {
-        continue if !region.name.startsWith("the lambda on line ")
+        continue if !region.isLambda
         regionReport(
             ref r,
             through: ref c,
@@ -975,7 +975,8 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
     return false
 }
 
-/// Whether a value of `t` can hold a function value inside a struct, list, array, map, optional, tuple or union.
+/// Whether a value of `t` can hold a function value inside a struct, list, array, map, optional or tuple. Unions and
+/// channels are not walked: a function payload is rejected there already (BYN2822, BYN3221).
 bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
@@ -1064,7 +1065,7 @@ Borrow t41LentArgument(ref Regions r, through ref Ctx c, for BExpr argument, by 
     return lentArg if mayLend(ref c, for: exprType(c, for: argument), by: ref seen)
     var regions = List<Region>()
     for x in lentArg.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
     }
     return Borrow { regions: move regions, owners: [] }
 }
@@ -2278,13 +2279,13 @@ List<Region> t37Ordered(in List<Region> regions) {
             }
         }
         // `List` has no `insert`: append, then shift the tail up by one.
-        result.append(Region { depth: x.depth, name: x.name, source: x.source })
+        result.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
         var j = result.length - 1
         while j > at {
             result[j] = result[j - 1]
             j -= 1
         }
-        result[at] = Region { depth: x.depth, name: x.name, source: x.source }
+        result[at] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda }
     }
     return result
 }

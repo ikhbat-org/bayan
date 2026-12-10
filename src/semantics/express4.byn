@@ -786,7 +786,8 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
             case .inKeyword: m = "in"
             case .none: m = "none"
         }
-        reason = $"it is a `{m}` parameter"
+        let article = (m is "out" or "in") ? "an" : "a"
+        reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"

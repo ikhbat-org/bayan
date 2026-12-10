@@ -156,7 +156,7 @@ test "callbacks task 1: a function type's parameter takes `ref` or `out`; a tupl
         (ref App, i64) -> void @8
         (out i64) -> void @6
         (i64, ref App) -> bool uses fs @10
-        <missing> @0 [BYN1003 0+1]
+        (App, i64) @6 [BYN1016 1+3]
 
         """
     assert sb.finish() == expected
