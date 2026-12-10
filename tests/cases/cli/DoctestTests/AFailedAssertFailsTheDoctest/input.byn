@@ -1,0 +1,10 @@
+/// Halves `x`, rounding down.
+///
+/// ```
+/// assert half(7) == 4
+/// ```
+i64 half(i64 x) => x / 2
+
+test "half of an even number" {
+    assert half(8) == 4
+}

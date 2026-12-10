@@ -11,6 +11,8 @@ import parser
 /// The C# `CompilationOptions` record.
 public struct CompilationOptions {
     public bool             includeTests       = false
+    /// With `includeTests`: the fenced code of `///` comments runs as tests (spec §20, doctest.byn); only `bayan test` sets it.
+    public bool             doctests           = false
     public bool             library            = false
     public bool             skipOwnershipCheck = false
     public List<string>?    capabilities       = null
@@ -245,6 +247,7 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
     }
     return CompilationOptions {
         includeTests: o.includeTests,
+        doctests: o.doctests,
         library: o.library,
         skipOwnershipCheck: o.skipOwnershipCheck,
         capabilities: move capabilities,
@@ -283,6 +286,7 @@ Ctx t2Create(
         entryDir: entryDir,
         includeTests: options.includeTests,
         skipOwnershipCheck: options.skipOwnershipCheck,
+        doctests: options.includeTests && options.doctests,
     }
     c.options = t2CopyOptions(in options)
     c.packages = depCopyPackages(in options.packages)
@@ -299,6 +303,7 @@ Ctx t2Create(
     var clock = Io.monotonicNanos()
     c.entryModule = loadModule(ref c, for: "main", at: packageRoot, from: move entryFiles, by: -1)
     t11OrderModules(ref c)
+    doctestImports(ref c)
     for f in copyIds(in c.modules[c.entryModule].files) {
         c.files[f].isEntry = true
     }
@@ -321,6 +326,20 @@ Ctx t2Create(
     }
     c.checkTime = Io.monotonicNanos() - clock
     return c
+}
+
+/// Spec §20: a doctest companion sees what its file imports (doctest.byn); after `t11OrderModules`, so the ModIds are final.
+void doctestImports(ref Ctx c) uses alloc {
+    for f in 0..c.files.length {
+        let origin = c.files[f].doctestOf
+        continue if origin < 0
+        var imports = Map<string, ModId>()
+        for (alias, m) in c.files[origin].imports {
+            imports[alias] = m
+        }
+        c.files[f].imports = move imports
+        c.files[f].plainImports = copyStrings(in c.files[origin].plainImports)
+    }
 }
 
 /// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN1084. The
@@ -491,13 +510,18 @@ ModId loadModule(
     c.loading.append(module)
     var pending = move sources
     var inOrder = List<lexer.SourceText>()
+    // per `inOrder` entry: -1 for a file, else the file a doctest companion (doctest.byn) comes from
+    var origins = List<FileId>()
     while pending.length > 0 {
         inOrder.append(pending.removeLast())
+        origins.append(-1)
     }
+    let std = dir.startsWith("<std>/")
     // Whether each file's tree has an error (the C# `f.Tree.Diagnostics.Any(d => d.IsError)`).
     var broken = List<bool>()
     while inOrder.length > 0 {
         let source = inOrder.removeLast()
+        let origin = origins.removeLast()
         let path = source.path
         var text = List<u8>()
         for b in source.bytes {
@@ -531,8 +555,9 @@ ModId loadModule(
             })
             hasError = true
         }
-        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics.
+        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {
+            continue if origin >= 0
             addDiag(ref c, by: Diag {
                 code: d.code,
                 file: fileId,
@@ -548,7 +573,7 @@ ModId loadModule(
             })
         }
         // Compilation.cs: LoadModule. The style lints (BYN1072–BYN1076) are kept apart for `bayan check`; the standard library has none.
-        unless dir.startsWith("<std>/") {
+        if !std && origin < 0 {
             for d in p.styleLints {
                 c.styleLints.append(Diag {
                     code: d.code,
@@ -584,9 +609,21 @@ ModId loadModule(
             isTestFile: path.endsWith(".test.byn"),
             imports: Map<string, ModId>(),
             plainImports: List<string>(),
+            doctestOf: origin,
         })
         c.modules[module].files.append(fileId)
         broken.append(hasError)
+        // spec §20: the file's doc-comment fences, as a companion of the same path parsed next (doctest.byn)
+        if c.doctests && !std && origin < 0 && !hasError {
+            if (doctestSource(c, from: fileId) is { } companion) {
+                var bytes = List<u8>()
+                for b in companion.bytes {
+                    bytes.append(b)
+                }
+                inOrder.append(lexer.SourceText.create(path, from: move bytes))
+                origins.append(fileId)
+            }
+        }
     }
     let files = copyIds(in c.modules[module].files)
     for i in 0..files.length {
@@ -2081,6 +2118,7 @@ void t11DeclareTest(
             declIndex: declIndex,
             serial: c.serial.contains(declKey(file, at: declIndex)),
             nightly: c.nightly.contains(declKey(file, at: declIndex)),
+            doctest: c.files[file].doctestOf >= 0,
         },
     )
     c.modules[module].tests.append(testId)

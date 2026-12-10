@@ -199,6 +199,15 @@ One entry per working session, added at the end of the session. Entries are kept
   C sources outside `src/` (`build.addCSource` does not exist), so the rev check covers `package.byn` and `src/`;
   `as` parses as a field name and is BYN3101 with a reserved-alias help. Open: Q1335 (three helps reworded to pass
   R15, BYN2004 help scope, §21 table line for `bayan deps`, language server, script cache rows). Not merged.
+- **2026-12-10 — Doctests, tasklist T18 part 2 (`feat/doctests`).**
+  Per `docs/handoffs/2026-12-10-1433-doctests.md`. With tests included, `bayan test` gives each file with runnable
+  doc fences a companion source of the same path (`src/semantics/doctest.byn`): every fence becomes a `test` block on
+  the fence's own lines (code keeps its columns, `///` read as spaces), titled `doc <declaration> #<n>`; `loadModule`
+  parses it into the file's module and `doctestImports` gives it the file's imports. A `// prints:` line becomes a
+  marker `print` that `doctestOutcome` (`src/driver/test.byn`) checks and strips. Gated by
+  `CompilationOptions.doctests`, set only by `bayan test` (not `--mutate`). Five `cli/DoctestTests` cases; four
+  break-checks each failed their case. No fences in `src/` or `lib/std/` doc comments. Conservative choices: Q1367.
+  `bootstrap/bayan.c` not regenerated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
