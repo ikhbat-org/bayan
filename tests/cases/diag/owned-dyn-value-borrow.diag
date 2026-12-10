@@ -1,4 +1,9 @@
-error BYN2202: expected `dyn ref readonly ITick`, found `dyn ITick`
+error BYN2003: `value` is not a member of `Owned<dyn ITick>`
 
-  18 │     show(h.value)
-     │          ^^^^^^^
+  21 │     show(h.value)
+     │            ^^^^^
+
+error BYN2003: `value` is not a member of `Owned<dyn ITick>`
+
+  22 │     let v = h.value
+     │               ^^^^^

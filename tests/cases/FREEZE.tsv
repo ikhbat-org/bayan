@@ -14879,7 +14879,7 @@ file	13e39d6ab52679ae74a06029b475b537719b9d48	tests/cases/diag/open-range.diag
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
 file	095c365b88e4fa021a0203d6ca677b0428b32edc	tests/cases/diag/overload-overlap.diag
 file	b659351c09d7863b926822578852b12789ed45c6	tests/cases/diag/overload-selected-not-visible/main.diag
-file	7cb632d296cdd9a86a8d7338fd1e2d7794fd2a17	tests/cases/diag/owned-dyn-value-borrow.diag
+file	85b8043970ff2132c3e37e52324cc8f9b1fbf6b0	tests/cases/diag/owned-dyn-value-borrow.diag
 file	a98120656185a8833621f4b333fb530bd43eb832	tests/cases/diag/owned-dyn.diag
 file	fd84cc48d155a12f61ab5485a545dcbbe10ec6df	tests/cases/diag/owned-escapes-arena.diag
 file	2e8c787f765e0f7fdc2786a72fb4902ab715f0fd	tests/cases/diag/owned-read-only.diag
