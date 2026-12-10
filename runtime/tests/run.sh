@@ -673,19 +673,24 @@ fi
 # elsewhere plainly, with a skip line for the sanitizer. Then the R17 bound without ASan: the 1 MiB pair grows the peak RSS
 # by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s; the width test of R11 on two 32 MiB sides keeps the same
 # bound; a struct's debug lines keep their `\\` as written (`fields`).
-if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -I "$rt" \
-        "$here/assert-diff.c" "$rt/bayan-rt.c" -o "$work/assert-diff-asan.exe" $lib >"$work/assert-diff-asan.build" 2>&1; then
-    # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
-    # without the leak check.
-    leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
-    out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
-    [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
+printf 'int main(void) { return 0; }\n' >"$work/asan-probe.c"
+if "${cc[@]}" -fsanitize=address "$work/asan-probe.c" -o "$work/asan-probe.exe" >/dev/null 2>&1; then
+    if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -I "$rt" \
+            "$here/assert-diff.c" "$rt/bayan-rt.c" -o "$work/assert-diff-asan.exe" $lib >"$work/assert-diff-asan.build" 2>&1; then
+        # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
+        # without the leak check.
+        leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
+        out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
+        [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
+    else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; adfail=1; fi
 else
     skip "assert-diff.c (asan)" "no AddressSanitizer"
     check assert-diff "ok
 "
+    [ -e "$work/assert-diff.exe" ] || adfail=1  # check already reported the build failure
 fi
-if build assert-diff; then
+if [ "${adfail:-0}" = 1 ]; then :  # the build failure is already reported above
+elif build assert-diff; then
     read -r _ kib _ ms <<<"$("$work/assert-diff.exe" rss | tr -d '\r')"
     if [ -n "$kib" ] && [ "$kib" -lt 65536 ] && [ "$ms" -lt 2000 ]; then ok "assert-diff.c rss"
     else bad "assert-diff.c rss" "rss ${kib:-?} KiB, ${ms:-?} ms"; fi

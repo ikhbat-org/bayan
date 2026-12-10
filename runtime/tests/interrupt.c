@@ -6,6 +6,9 @@
  * `unreaped` runs only the timed-out-unreaped check, against a runtime whose SIGKILL of the timeout path always fails. */
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _XOPEN_SOURCE 700 /* realpath */
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE /* mkdtemp */
+#endif
 #endif
 #include "bayan-rt.h"
 #include <errno.h>

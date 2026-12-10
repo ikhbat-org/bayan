@@ -16,7 +16,7 @@ Severity counts: HIGH 0, MEDIUM 1 (fixed), LOW 8 (to `work/todo.md`).
 
 | Severity | file:line | finding | failure scenario | evidence | fixed in |
 |---|---|---|---|---|---|
-| MEDIUM | `runtime/tests/interrupt.c` (grace checks); rule at `runtime/bayan-rt.c` `byn_forward_handler` | The grace-by-depth rule (017 item 1: `max(150, 1500 − 250 × depth)`, none at depth 6) was tested at depth 0 only. | A change to the step (250 → 100 or 300) or to depth 6 (no grace → 150 ms) passed `runtime/tests`; the order between levels that R6 depends on could break unnoticed. | ran: those three mutations of `bayan-rt.c`, 16 checks, all `ok` before the fix | 4e6827ea5 (checks at depths 3, 5, 6, and the child sees min(depth + 1, 6)) |
+| MEDIUM | `runtime/tests/interrupt.c` (grace checks); rule at `runtime/bayan-rt.c` `byn_forward_handler` | The grace-by-depth rule (017 item 1: `max(150, 1500 − 250 × depth)`, none at depth 6) was tested at depth 0 only. | A change to the step (250 → 100 or 300) or to depth 6 (no grace → 150 ms) passed `runtime/tests`; the order between levels that R6 depends on could break unnoticed. | ran: those three mutations of `bayan-rt.c`, 16 checks, all `ok` before the fix | 003f9f3ac9 (checks at depths 3, 5, 6, and the child sees min(depth + 1, 6)) |
 | LOW | `tools/selfhost/result-cache.byn:1120`, `scripts/test.sh:183` | The key hashes min(tool depth + 1, 6), but `test.sh` passes the inherited value to the parts unchanged, and the tool runs one Bayān level below it (`bayan run`). | Inherited depths 4, 5 and 6 share a key while the parts get different graces, so the cache could reuse a pass recorded at a different depth. Unset, `0` and `abc` also share a key, but they mean the same depth. | read (the key could not be run here: it needs zig on `PATH`) | todo; open point 1 |
 | LOW | `src/driver/test.byn:448` | An interrupted `bayan test` leaves its pool directory `<temp>/bayan-test-*`. | Every Ctrl-C leaves a directory, and nothing removes it. The `interrupt:` blocks leave 3 per run. The todo line "rv-029-wp1 item 5" assigned this to T9, which does not cover it. | ran: 3 dirs in `/tmp` after the 7 blocks | todo |
 | LOW | `src/driver/test.byn:1271` | A watched run reports "the progress watcher stopped early" whenever `sh` ends abnormally before `finished` exists. | `sh` killed from outside: the run fails with a misleading cause. | read | todo |
@@ -45,7 +45,7 @@ Questions I029-1 to I029-8, checked against the spec and decisions:
 | command | result |
 |---|---|
 | `bash runtime/tests/run.sh` (before the fix) | 20 ok, 0 failed, 15 skipped |
-| `bash runtime/tests/run.sh` (after 4e6827ea5) | 20 ok, 0 failed, 15 skipped; `interrupt.c` 16 checks (grace: depth 0 1521 ms, depth 3 771 ms, depth 5 265 ms, depth 6 11 ms) |
+| `bash runtime/tests/run.sh` (after 003f9f3ac9) | 20 ok, 0 failed, 15 skipped; `interrupt.c` 16 checks (grace: depth 0 1521 ms, depth 3 771 ms, depth 5 265 ms, depth 6 11 ms) |
 | `bayan test --package src src/driver --only 'interrupt:'` (driver built from `bootstrap/` at HEAD) | 7 passed, 18.9 s |
 | `bayan test tests/cases --only 'run/rt-internal-'` | 1 passed |
 | `scripts/selfhost/gen-driver-files.sh --check`; `runtime/` = `bootstrap/` rt files | clean; identical |
