@@ -244,6 +244,7 @@ missing-parent 0
 missing-trailing 0
 present 5
 directory 5
+dangling-link 5
 ok
 "
 fi
