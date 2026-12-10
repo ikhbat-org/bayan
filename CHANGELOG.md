@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
