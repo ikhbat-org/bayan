@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4494
-cases	diag	1271
+cases	diag	1272
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	598
+cases	run	599
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14259,6 +14259,7 @@ file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
+file	d5d9cedddc9a6cd5d2b16874d586569f7ee2e60e	tests/cases/diag/channel-try-send-suspend-free.diag
 file	3314143dcbb881d9784b5d1a40a08b5ce09536fc	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
@@ -49060,6 +49061,7 @@ file	8ff485e820c539827aba4897cb249ab7ba66f331	tests/cases/run/channel-map-from-c
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
 file	e68771f06d3ff06363ca9e3c07c988f06b0f7fbe	tests/cases/run/channel-streaming-bounded.stdout
 file	93d6a1a7e1d0cb36f59b9cbaec7dc6bdf9425cac	tests/cases/run/channel-three-senders.stdout
+file	8a1341bc8af6466443a3bf38e1bb478008308546	tests/cases/run/channel-try-send.stdout
 file	4629e36e72b736adc9b0817f0585afb7137340b8	tests/cases/run/channel-union-payload.stdout
 file	d97ae8642ffd77368241796e4744c2d38f8ba68e	tests/cases/run/child-combined-read.stdout
 file	33f0692f3c3adf0b9e6e7e74eecff9d1baba3c4a	tests/cases/run/child-directory-signals.stdout
