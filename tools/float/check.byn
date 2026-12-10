@@ -432,24 +432,31 @@ i64 hexDigit(u8 c) {
     return -1
 }
 
-/// %XX escapes (ASCII bytes only) decoded; `%%` alone is the empty string.
+/// %XX escapes decoded to the single byte XX (so `%D9%A1` is the two bytes of U+0661), then the bytes read as UTF-8;
+/// `%%` alone is the empty string.
 string unescaped(string s) uses alloc {
     if s == "%%" {
         return ""
     }
-    var sb = StrBuf()
+    var raw = List<u8>()
     var i: i64 = 0
     while i < s.length {
         if s.bytes[i] == '%' && i + 2 < s.length + 0 && hexDigit(s.bytes[i + 1]) >= 0 && hexDigit(s.bytes[i + 2]) >= 0 {
-            let v = hexDigit(s.bytes[i + 1]) * 16 + hexDigit(s.bytes[i + 2])
-            sb.append($"{rune(u32(v))}")
+            raw.append(u8(hexDigit(s.bytes[i + 1]) * 16 + hexDigit(s.bytes[i + 2])))
             i += 3
         } else {
-            sb.append(s[i..i + 1])
+            raw.append(s.bytes[i])
             i += 1
         }
     }
-    return sb.finish()
+    return Utf8.decode(raw, invalid: .replace)
+}
+
+test "unescaped decodes %XX to one byte" {
+    assert unescaped("%D9%A1.%D9%A5").bytes.length == 5
+    assert unescaped("%D9%A1.%D9%A5") == "\u{661}.\u{665}"
+    assert unescaped("%EF%BC%91") == "\u{FF11}"
+    assert unescaped("1%2E5") == "1.5"
 }
 
 /// Corpus lines `<type> <input> <bits> [note]`: parse, then the format checks on the expected value.
