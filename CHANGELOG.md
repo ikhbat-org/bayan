@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Lexer, parser and language server review LOWs (fix/lows-parser-lsp): diagnostic prose keeps backticked code on one line when it wraps (Q505); `extensible error union` is BYN1044 with a fix, as `extensible union error` was; a bare `#:io` reads "`#:io` is not an `Io` choice" (BYN1083). bayan-lsp offers `extensible` in completion and indexes `union error extensible type { … }` as `type`. It no longer reloads a buffer dropped as too large when a watcher event spells its URI differently or a folder walk reaches it. It indexes `bin`, `dist` and `tmp` below the top level, as `format` and `audit` do, and names modules from the package root's `src`. A full-sync change keeps no copy in the message arena, and a read error on stdin exits 1.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
