@@ -1,4 +1,4 @@
-error BYN2857: `@cName("1abs")` does not name a C identifier
+error BYN2884: `@cName("1abs")` does not name a C identifier
 
   3 │     @cName("1abs")
     │     ^^^^^^^^^^^^^^

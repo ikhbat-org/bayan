@@ -1,32 +1,32 @@
-error BYN2853: `c_void` is usable only behind a pointer
+error BYN2880: `c_void` is usable only behind a pointer
 
   4 │     c_void freeAll(c_void* p)
     │     ^^^^^^ not behind a pointer
     │
   help: write `void` for a function that returns nothing
 
-error BYN2853: `Sqlite3` is usable only behind a pointer
+error BYN2880: `Sqlite3` is usable only behind a pointer
 
   5 │     c_int close(Sqlite3 db)
     │                 ^^^^^^^ not behind a pointer
     │
   help: write `Sqlite3*`
 
-error BYN2853: `Sqlite3` is usable only behind a pointer
+error BYN2880: `Sqlite3` is usable only behind a pointer
 
   6 │     Sqlite3 open()
     │     ^^^^^^^ not behind a pointer
     │
   help: write `Sqlite3*`
 
-error BYN2853: `c_void` is usable only behind a pointer
+error BYN2880: `c_void` is usable only behind a pointer
 
   11 │     c_void x
      │     ^^^^^^ not behind a pointer
      │
   help: write `c_void*`
 
-error BYN2853: `c_void` is usable only behind a pointer
+error BYN2880: `c_void` is usable only behind a pointer
 
   15 │     let xs = List<c_void>()
      │                   ^^^^^^ not behind a pointer

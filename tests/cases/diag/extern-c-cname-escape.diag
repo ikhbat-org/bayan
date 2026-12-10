@@ -1,25 +1,25 @@
-error BYN2857: `@cName("ab\ns")` does not name a C identifier
+error BYN2884: `@cName("ab\ns")` does not name a C identifier
 
   4 │     @cName("ab\ns")
     │     ^^^^^^^^^^^^^^^
     │
   help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit
 
-error BYN2857: `@cName("ab\"s")` does not name a C identifier
+error BYN2884: `@cName("ab\"s")` does not name a C identifier
 
   6 │     @cName("ab\"s")
     │     ^^^^^^^^^^^^^^^
     │
   help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit
 
-error BYN2857: `@cName("ab\\s")` does not name a C identifier
+error BYN2884: `@cName("ab\\s")` does not name a C identifier
 
   8 │     @cName("ab\\s")
     │     ^^^^^^^^^^^^^^^
     │
   help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit
 
-error BYN2857: `@cName("\u{e9}t")` does not name a C identifier
+error BYN2884: `@cName("\u{e9}t")` does not name a C identifier
 
   10 │     @cName("\u{e9}t")
      │     ^^^^^^^^^^^^^^^^^

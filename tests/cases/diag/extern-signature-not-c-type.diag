@@ -1,53 +1,53 @@
-error BYN2854: `string` cannot cross the C boundary in the return type of `name`
+error BYN2881: `string` cannot cross the C boundary in the return type of `name`
 
   9 │     string name(List<i64> xs)
     │     ^^^^^^
     │
   help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
 
-error BYN2854: `List<i64>` cannot cross the C boundary in a parameter of `name`
+error BYN2881: `List<i64>` cannot cross the C boundary in a parameter of `name`
 
   9 │     string name(List<i64> xs)
     │                 ^^^^^^^^^
     │
   help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
 
-error BYN2854: `Plain` cannot cross the C boundary in a parameter of `take`
+error BYN2881: `Plain` cannot cross the C boundary in a parameter of `take`
 
   10 │     void take(Plain p, u8 b, ref c_int r)
      │               ^^^^^
      │
   help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
 
-error BYN2854: `u8` cannot cross the C boundary in a parameter of `take`
+error BYN2881: `u8` cannot cross the C boundary in a parameter of `take`
 
   10 │     void take(Plain p, u8 b, ref c_int r)
      │                        ^^
      │
   help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
 
-error BYN2854: `ref` cannot cross the C boundary in a parameter of `take`
+error BYN2881: `ref` cannot cross the C boundary in a parameter of `take`
 
   10 │     void take(Plain p, u8 b, ref c_int r)
      │                              ^^^^^^^^^^^
      │
   help: remove it; an extern parameter takes `out` only, for C's `T**`
 
-error BYN2854: `i64 -> void` cannot cross the C boundary in a parameter of `callback`
+error BYN2881: `i64 -> void` cannot cross the C boundary in a parameter of `callback`
 
   11 │     void callback((i64) -> void f)
      │                   ^^^^^^^^^^^^^
      │
   help: remove the callback; a C function pointer has no syntax yet
 
-error BYN2854: `string*` cannot cross the C boundary in a parameter of `strings`
+error BYN2881: `string*` cannot cross the C boundary in a parameter of `strings`
 
   12 │     void strings(string* s)
      │                  ^^^^^^^
      │
   help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
 
-error BYN2854: `string` cannot cross the C boundary in a `bitcast`
+error BYN2881: `string` cannot cross the C boundary in a `bitcast`
 
   17 │         let s = bitcast<string>(1)
      │                         ^^^^^^
