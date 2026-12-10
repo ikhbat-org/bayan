@@ -386,7 +386,7 @@ string t8RenderManifest(string path, from in List<T8Diag> diagnostics) uses allo
 
 /// Format.cs:320 `FormatFile`: the file's bytes with every input-form fix applied, then the project's spellings; null after reporting a
 /// blocking error. An input-form diagnostic left with no fix is reported and sets `unfixable`. With `inputOnly` (`format
-/// --input-forms`) only the input-form fixes are applied: no line-join lints, no restyle, no layout.
+/// --input-forms`) only the BYN1043 fixes are applied: no line-join lints, no restyle, no layout.
 List<u8>? formatFile(
     string file,
     from in List<u8> bytes,
@@ -431,7 +431,7 @@ List<u8>? formatFile(
         var fixes = List<T8Fix>()
         for d in p.lexed.diagnostics {
             // coverage-exempt: Q1123
-            if !d.code.isEmpty && inputForms(d.code) && d.hasFix {
+            if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1043") {
                 fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
             }
         }
@@ -466,7 +466,7 @@ List<u8>? formatFile(
             var fixless = List<T8Diagnostic>()
             for d in p.lexed.diagnostics {
                 // coverage-exempt: Q1123
-                if !d.code.isEmpty && inputForms(d.code) {
+                if !d.code.isEmpty && inputForms(d.code) && (!inputOnly || d.code == "BYN1043") {
                     fixless.append(d)
                 }
             }

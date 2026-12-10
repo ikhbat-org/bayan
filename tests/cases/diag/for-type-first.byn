@@ -1,5 +1,0 @@
-void show(List<i32> xs) {
-    for i32 x in xs {
-        print(x)
-    }
-}

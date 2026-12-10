@@ -1,0 +1,70 @@
+// L22 (type first for local and loop bindings): `bayan format --input-forms` rewrites the name-first typed forms and
+// the no-keyword typed local, and writes `var` for one the block assigns later, `let` otherwise.
+
+bool l22Same(List<u8> got, for string want) {
+    if got.length != want.bytes.length {
+        return false
+    }
+    var i = 0
+    for b in want.bytes {
+        if got[i] != b {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+import semantics
+
+test "format l22: name-first typed locals and loops rewrite to type first" {
+    var bytes = List<u8>()
+    for b in "void main() {\n    i64 n = 0\n    i64 m = 1\n    m = 2\n    let k: Grams = 0\n    var s: string? = null\n    for item: Item in items {\n    }\n}\n".bytes {
+        bytes.append(b)
+    }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "t.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 10,
+        to: ref unfixable,
+        as: LayoutOptions {},
+        inputOnly: true
+    )
+    assert !unfixable
+    if (got is { } fixed) {
+        assert l22Same(fixed, for: "void main() {\n    let i64 n = 0\n    var i64 m = 1\n    m = 2\n    let Grams k = 0\n    var string? s = null\n    for Item item in items {\n    }\n}\n")
+    } else {
+        assert false
+    }
+}
+
+test "format l22: a type-first local or loop is left as it is" {
+    var bytes = List<u8>()
+    for b in "void main() {\n    let i64 n = 0\n    for Item item in items {\n    }\n}\n".bytes {
+        bytes.append(b)
+    }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "t.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 10,
+        to: ref unfixable,
+        as: LayoutOptions {},
+        inputOnly: true
+    )
+    assert !unfixable
+    if (got is { } fixed) {
+        assert l22Same(fixed, for: "void main() {\n    let i64 n = 0\n    for Item item in items {\n    }\n}\n")
+    } else {
+        assert false
+    }
+}
