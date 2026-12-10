@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- `bayan mutate`: an empty `BAYAN_MUTATE_JOBS` counts as unset (one job), not as a bad job count; the `--jobs` workers' directory has an unguessable `bayan-mutate-jobs-*` name, so a crashed run's leftovers are swept, and each worker touches it before every mutant; `bayan test --mutate` makes its work directory again before each unmutated test run, so a directory another process swept no longer leaves every mutant not reached.
 - `tools/mutate-plan.byn`: each alternative of a `{a,b}` task-file pattern takes its own path or file-name rule (`{a.byn,src/x/b.byn}` matched `a.byn` against the whole path), and a tasks file that cannot be read for another reason than a missing file names the real error instead of `[Errno 2] No such file or directory`.
 - `tools/fuzz/region-meta.byn`: a chanwrap divergence whose form refuses its `Channel<Task<i32>>` open (BYN3217) is reduced again; BYN3217 had been missing from the codes the reducer accepts.
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
