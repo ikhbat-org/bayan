@@ -70,6 +70,14 @@ BExpr bindCall(
                         ) if member == "tryFrom"
                             && (primitiveByName(target) is { } tf)
                             && isNumeric(tf)
+                        return bindSaturatingFrom(
+                            ref b,
+                            through: ref c,
+                            for: in call,
+                            to: primKindOf(typeIndex(ts)),
+                        ) if member == "saturatingFrom"
+                            && (primitiveByName(target) is { } ts)
+                            && isInteger(ts)
                         if member == "tryParse"
                                 && (primitiveByName(target) is { } tt)
                                 && (isInteger(tt) || isFloat(tt)) {
@@ -183,7 +191,8 @@ BExpr bindCall(
                     ref b,
                     through: ref c,
                     for: in call,
-                    as: expected != -1 && kindOf(expected) == .owned ? c.ownedTypes[typeIndex(expected)] : -1,
+                    // Callbacks task 2: `Owned(x)` for an `Owned<dyn I>` boxes `x` as its own type; the call converts after.
+                    as: expected != -1 && kindOf(expected) == .owned && !isOwnedDyn(ref c, for: expected) ? c.ownedTypes[typeIndex(expected)] : -1,
                 )
             case .untrustedNew:
                 @unobservable because "Q616: bindOwned and bindUntrusted are stubs; add Owned and Untrusted constructor cases when T21 lands"
@@ -611,6 +620,63 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         ),
         at: syntaxOfCall(ref c, from: in call),
     )
+}
+
+/// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
+/// `nan` to `0`. Only a float operand converts; any other is BYN2206, as the spec lists `saturatingFrom` on `f32` and
+/// `f64` alone (Q1333).
+BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
+    if call.args.length != 1 || call.args[0].name is not null {
+        report(
+            ref b,
+            through: ref c,
+            for: .tooManyArguments,
+            at: parser.exprSpan(in call.callee),
+            by: ($"{typeDisplay(ref c, by: prim(target))}.saturatingFrom", "1", "", "", ""),
+        )
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let operand = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let type = exprType(in c, for: operand)
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    ) if isError(type)
+    if !isFloat(type) {
+        report(
+            ref b,
+            through: ref c,
+            for: .invalidCast,
+            at: parser.exprSpan(in call.args[0].value),
+            by: (typeDisplay(ref c, by: type), typeDisplay(ref c, by: prim(target)), "", "", ""),
+            help: $"`saturatingFrom` converts `f32` and `f64`; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
+        )
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let conv = recordSyntaxNode(
+        ref c,
+        for: addConversion(
+            ref c,
+            from: BConversion { span: call.span, operand: operand, type: prim(target), kind: .saturatingCast },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+    if (exprConstant(in c, for: operand) is { } k) {
+        if (foldSaturating(in k, to: prim(target)) is { } folded) {
+            setConstant(ref c, for: conv, to: folded)
+        }
+    }
+    return conv
 }
 
 /// BinderCalls.cs:146 BindTryParse: `i64.tryParse(text, as: radix)`, an integer read from text in a `Radix`, `.decimal` by
@@ -2091,6 +2157,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
     var ps = List<TextSpan>()
     ps.append(it)
     let noBlock: parser.BlockStmt? = null
+    let plain = List<parser.ParamModifier>()
     let lambda = recordSyntaxNode(
         ref c,
         for: bindLambda(
@@ -2101,6 +2168,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
             from: in e,
             by: in noBlock,
             to: type,
+            as: in plain,
         ),
         at: syntaxNode(ref c, from: in e),
     )

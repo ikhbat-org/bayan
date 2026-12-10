@@ -571,6 +571,8 @@ public struct TupleTypeElement {
     public TextSpan   span
     public TypeSyntax type
     public TextSpan?  name
+    /// Callbacks task 1: `ref` or `out` before a function type's parameter, `(ref App, i64) -> void`.
+    public ParamModifier modifier = .none
 }
 
 public struct TupleType {
@@ -585,6 +587,8 @@ public struct FunctionTypeSyntax {
     public TypeSyntax       returnKeyword
     public FailsClause?     failsKeyword
     public UsesClause?      usesKeyword
+    /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `params`; empty when every one is plain.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `dyn ref I`, `dyn ref readonly I`, or `dyn I`; `inner` is a `namedType`.
@@ -1256,6 +1260,8 @@ public struct LambdaExpr {
     public List<TextSpan> params
     public Expr           body
     public Stmt           block
+    /// Callbacks task 1: `ref` or `out` repeated from the function type, parallel to `params`; empty when none has one.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `stackalloc T[n]`.

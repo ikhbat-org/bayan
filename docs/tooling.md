@@ -86,7 +86,8 @@ Add `"--allow-write"` to `args` to let the client format and fix files. The clie
 - `bash tests/tooling/mcp/replay.sh [--driver] [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
   `BAYAN_UPDATE=1` rewrites their `out.jsonl`. `--driver` runs every session through `$BAYAN_EXE mcp` instead of the server. A
   session with a `bayan-on-path` file runs the server with `BAYAN_EXE` unset and `bayan` on `PATH`.
-- `bayan test tests/cases --only 'cli/McpShimTests/'` checks `bayan help mcp` and the not-found usage error.
+- `bayan test tests/cases --only 'cli/McpShimTests/'` checks `bayan help mcp`, the not-found usage error, and (Linux and macOS)
+  that a reply and the server's exit reach the client while its stdin is still open.
 - `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests, and 100 blank lines of 1 MB, stay under 8 MiB
   peak RSS. The release memory gate (`scripts/release/memory-gate.sh`) runs it.
 - `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta`, paths and diagnostic lines.

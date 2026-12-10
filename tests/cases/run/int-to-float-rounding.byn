@@ -1,0 +1,26 @@
+// Revision 0024 item 7, spec §6.2: an explicit conversion that rounds (`i64` → `f64`, `i32` → `f32`, `f64` → `f32` and
+// the rest) rounds once to nearest, ties to even; `f64` → `f32` overflows to `±inf`. Variables give the run-time
+// conversion, the last two lines literals, so the folded value must be the same.
+let tieDown: i64 = 9007199254740993
+let tieUp: i64 = 9007199254740995
+let maxI64: i64 = 9223372036854775807
+let minI64: i64 = -9223372036854775808
+print($"{f64(tieDown)} {f64(tieUp)} {f64(maxI64)} {f64(minI64)}")
+let maxU64: u64 = 18446744073709551615
+let tieU64: u64 = 9007199254740993
+let sizeTie: isize = 9007199254740995
+let usizeMax: usize = 18446744073709551615
+print($"{f64(maxU64)} {f64(tieU64)} {f64(sizeTie)} {f64(usizeMax)}")
+let tieDown32: i32 = 16777217
+let tieUp32: i32 = 16777219
+let maxU32: u32 = 4294967295
+let big64: i64 = 9007199254740993
+print($"{f32(tieDown32)} {f32(tieUp32)} {f32(maxU32)} {f32(big64)} {f32(maxU64)}")
+let half: f64 = 1.0000000596046448
+let threeHalves: f64 = 1.0000001788139343
+let huge: f64 = 1e300
+let tiny: f64 = 1e-50
+let nan: f64 = 0.0 / 0.0
+print($"{f32(half)} {f32(threeHalves)} {f32(huge)} {f32(-huge)} {f32(tiny)} {f32(-tiny)} {f32(nan)}")
+print($"{f64(9007199254740993)} {f64(9007199254740995)} {f32(16777217)} {f32(16777219)}")
+print($"{f32(1.0000000596046448)} {f32(1.0000001788139343)} {f32(1e300)} {f32(-1e300)}")

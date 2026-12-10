@@ -27,8 +27,8 @@ diag BYN2006 tmp/t11-cases/decls/one.byn 79:11 `A` is declared twice | already d
 diag BYN2013 tmp/t11-cases/decls/one.byn 81:6 the program has two entry points |  | 
 diag BYN1016 tmp/t11-cases/decls/one.byn 84:15 `i64 n, bool b` is not allowed here | a test without `@cases` takes no parameters | add `@cases(...)` with one value per parameter for each case, or remove the parameters
 diag BYN2773 tmp/t11-cases/decls/one.byn 86:19 `@cases` gives 1 values but the test takes 2 parameters |  | give each case one value per parameter, in order: `(n, b)`
-diag BYN2774 tmp/t11-cases/decls/one.byn 86:24 each `@cases` value must be a constant | cases from a const list are not supported yet | write each case as a tuple literal, such as `@cases((0, false), (1, true))`
-diag BYN2774 tmp/t11-cases/decls/one.byn 86:27 each `@cases` value must be a constant | cases from a const list are not supported yet | write each case as a tuple literal, such as `@cases((0, false), (1, true))`
+diag BYN2774 tmp/t11-cases/decls/one.byn 86:24 each `@cases` value must be a constant | a `const` list must be the only argument of `@cases` | declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write each case as a literal
+diag BYN2774 tmp/t11-cases/decls/one.byn 86:27 each `@cases` value must be a constant | a `const` list must be the only argument of `@cases` | declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write each case as a literal
 diag BYN2774 tmp/t11-cases/decls/one.byn 86:36 each `@cases` value must be a constant |  | write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 diag BYN2774 tmp/t11-cases/decls/one.byn 86:79 each `@cases` value must be a constant |  | write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 diag BYN2774 tmp/t11-cases/decls/one.byn 86:91 each `@cases` value must be a constant |  | write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`

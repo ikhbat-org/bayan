@@ -36,12 +36,28 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     }
     let name = f.names[n.local]
     line(ref sb, by: f, for: $"{t86DropCall(ref cc, from: ref c, for: n.type, as: name)};")
+    // Callbacks task 2: an `Owned<dyn I>` is a fat pointer; its box pointer says whether it holds one.
+    if semantics.kindOf(n.type) == .owned {
+        line(ref sb, by: f, for: $"{name}.data = NULL;")
+        return
+    }
     line(ref sb, by: f, for: $"{name} = NULL;")
 }
 
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
+    // Callbacks task 2: the conformer's `drop`, then its box freed with the allocator that made it.
+    if semantics.kindOf(type) == .owned {
+        let ct = cType(ref cc, from: ref c, for: type)
+        let name = helper(
+            ref cc,
+            for: $"bynh_odyn_drop_{key(ref c, for: type)}",
+            from: $"static void bynh_odyn_drop_{key(ref c, for: type)}({ct} v)",
+            as: "{\n    if (!v.data) return;\n    v.vt->drop(v.data);\n    byn_owned_release(v.data);\n}\n",
+        )
+        return $"{name}({v})"
+    }
     if semantics.kindOf(type) == .builtin {
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
@@ -105,12 +121,13 @@ i64 t86ClosedCode(ref Ctx c, for FuncId fn) {
     panic("`send` without ChannelError.closed")
 }
 
-/// The C text of a call of a `CancelSource` or channel builtin (`e`, a call of `fn`).
-string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+/// The C text of a call of a `CancelSource` or channel builtin (`e`, a call of `fn`); `outArg` receives `trySend`'s value.
+string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e, to string outArg = "NULL")
+        uses alloc {
     let n = e & 0xFFFFFFFF
     let fn = c.bCalls[n].function
     let builtin = c.functions[fn].builtin
-    if builtin is .senderSend or .receiverReceive {
+    if builtin is .senderSend or .senderTrySend or .receiverReceive {
         cc.runsFibers = true
     }
     if builtin == .cancelSourceNew {
@@ -144,6 +161,21 @@ string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
             let item = c.locals[c.functions[fn].parameters[0]].type
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
             return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn))}({receiver}, {value})"
+        case .senderTrySend:
+            // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3201 and
+            // `let _ =` passes a temporary, so every call has a result place.
+            // coverage-exempt: unreachable, see above
+            panic("internal compiler error: `trySend` without a result place would drop the value it gives back") if outArg == "NULL"
+            let item = c.locals[c.functions[fn].parameters[0]].type
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
+            let helper = t86TrySend(
+                ref cc,
+                from: ref c,
+                for: item,
+                as: c.functions[fn].returnType,
+                by: t86ClosedCode(ref c, for: fn),
+            )
+            return $"{helper}({receiver}, {value}, {outArg})"
         default:
             let item = c.optionalTypes[i64(c.functions[fn].returnType & 0xFFFFFFFF)]
             return $"{t86Receive(ref cc, from: ref c, for: item, as: c.functions[fn].returnType)}({receiver})"
@@ -207,5 +239,31 @@ string t86Receive(ref CCtx cc, from ref Ctx c, for Type item, as Type optional) 
         body.append("    r.value = s;\n")
     }
     body.append("    return r;\n}\n")
+    return helperFill(ref cc, for: name, from: proto, as: body.finish())
+}
+
+/// Callbacks rule 22: the helper that tries to send an `item`, writing `optional` (`T?`) to `out`: null once queued,
+/// the item back when the channel is full. It never parks; the relocated copy is freed again when nothing was queued.
+/// Returns 0, or the closed code when the receiver is gone.
+string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, by i64 closed) uses alloc {
+    let it = cType(ref cc, from: ref c, for: item)
+    let ot = cType(ref cc, from: ref c, for: optional)
+    let name = $"bynh_chan_try_send_{key(ref c, for: item)}"
+    let proto = $"static uint32_t {name}(byn_channel* ch, {it} v, {ot}* out)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    var body = StrBuf()
+    body.append($"{{\n    {ot} r = {{0}};\n    bool queued = false;\n")
+    if slot != it {
+        body.append($"    {slot} s;\n    s.a = byn_arena_new();\n")
+        body.append($"    s.v = {t68Relocate(ref cc, from: ref c, for: item, as: "v", to: "byn_arena_alloc(s.a)")};\n")
+        body.append($"    uint32_t st = byn_channel_try_send(ch, &s, UINT32_C({closed}), &queued);\n")
+        body.append("    if (!queued) byn_arena_free(s.a);\n")
+    } else {
+        body.append($"    uint32_t st = byn_channel_try_send(ch, &v, UINT32_C({closed}), &queued);\n")
+    }
+    body.append("    if (st != 0) return st;\n")
+    body.append("    if (!queued) {\n        r.has = true;\n        r.value = v;\n    }\n")
+    body.append("    if (out) *out = r;\n    return 0;\n}\n")
     return helperFill(ref cc, for: name, from: proto, as: body.finish())
 }

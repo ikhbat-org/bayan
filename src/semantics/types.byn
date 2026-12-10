@@ -1,3 +1,5 @@
+import parser
+
 // T3: Symbols/Types.cs plus interning; `range` returns ctx.byn's `Big`.
 //
 // A `Type` is `(TypeKind << 32) | index` (ctx.byn). Primitives, `ErrorType`, `NullType`, the four
@@ -608,6 +610,23 @@ public Type internDynRef(ref Ctx c, by InterfaceId iface, bool readOnly) uses al
     return makeType(.dynRef, at: id)
 }
 
+/// Callbacks task 2: the `dyn I` an `Owned<dyn I>` holds (option B).
+public Type internDynOwned(ref Ctx c, by InterfaceId iface) uses alloc {
+    let key = $"{iface},owned"
+    let found = c.dynRefIntern.tryGet(at: key)
+    return makeType(.dynRef, at: found) if found is not null
+    let id = c.dynRefTypes.length
+    c.dynRefTypes.append(DynRefData { iface: iface, readOnly: false, owned: true })
+    c.dynRefIntern[key] = id
+    return makeType(.dynRef, at: id)
+}
+
+/// Callbacks task 2: whether `t` is the `dyn I` of an `Owned<dyn I>`.
+public bool isDynOwned(ref Ctx c, for Type t) => kindOf(t) == .dynRef && c.dynRefTypes[typeIndex(t)].owned
+
+/// Callbacks task 2: whether `t` is an `Owned<dyn I>`.
+public bool isOwnedDyn(ref Ctx c, for Type t) => kindOf(t) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)])
+
 public Type internList(ref Ctx c, by Type element) uses alloc {
     let key = string(element)
     let found = c.listIntern.tryGet(at: key)
@@ -740,13 +759,51 @@ public Type internMarkedFunction(
     from in List<string> marked,
     through in List<ErrorSetId> markedSets
 ) uses alloc {
+    let plain = List<parser.ParamModifier>()
+    return internModifiedFunction(
+        ref c,
+        for: in parameters,
+        to: ret,
+        by: in errorSets,
+        as: in effects,
+        from: in marked,
+        through: in markedSets,
+        at: in plain,
+    )
+}
+
+/// internMarkedFunction with each parameter's `ref` or `out` (callbacks task 1): `(ref App, i64) -> void` is another
+/// type than `(App, i64) -> void`. `modifiers` is parallel to `parameters`, or empty when every one is plain.
+public Type internModifiedFunction(
+    ref Ctx c,
+    for in List<Type> parameters,
+    to Type ret,
+    by in List<ErrorSetId> errorSets,
+    as in List<string> effects,
+    from in List<string> marked,
+    through in List<ErrorSetId> markedSets,
+    at in List<parser.ParamModifier> modifiers
+) uses alloc {
+    var mods = List<parser.ParamModifier>()
+    var modText = StrBuf()
+    var anyModifier = false
+    for k in 0..parameters.length {
+        let m = k < modifiers.length ? modifiers[k] : parser.ParamModifier.none
+        anyModifier = anyModifier || m != .none
+        mods.append(m)
+        modText.append(m == .refKeyword ? "r" : m == .outKeyword ? "o" : "-")
+    }
+    let modKey = anyModifier ? $";mod {modText.finish()}" : ""
+    if !anyModifier {
+        mods = List<parser.ParamModifier>()
+    }
     var sortedFails = copyIds(in errorSets)
     sortedFails.sort()
     var sortedUses = copyStrings(in effects)
     sortedUses.sort()
     let names = marked.joined(by: ",")
     let mark = marked.length > 0 ? $";extensible {names}|{joinIds(in markedSets)}" : ""
-    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}"
+    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}{modKey}"
     let found = c.functionIntern.tryGet(at: key)
     return makeType(.function, at: found) if found is not null
     let id = c.functionTypes.length
@@ -759,6 +816,7 @@ public Type internMarkedFunction(
             effects: move sortedUses,
             marked: copyStrings(in marked),
             markedSets: copyIds(in markedSets),
+            modifiers: move mods,
         },
     )
     c.functionIntern[key] = id
@@ -896,7 +954,9 @@ string functionDisplay(ref Ctx c, by i64 idx) {
     let flen = c.functionTypes[idx].errorSets.length
     let ulen = c.functionTypes[idx].effects.length
     var sb = StrBuf()
+    let mods = c.functionTypes[idx].modifiers.length
     if plen == 1
+            && mods == 0
             && kindOf(c.functionTypes[idx].parameters[0]) != .tuple
             && kindOf(c.functionTypes[idx].parameters[0]) != .function {
         sb.append(typeDisplay(ref c, by: c.functionTypes[idx].parameters[0]))
@@ -905,6 +965,13 @@ string functionDisplay(ref Ctx c, by i64 idx) {
         for i in 0..plen {
             if i > 0 {
                 sb.append(", ")
+            }
+            if i < mods {
+                switch c.functionTypes[idx].modifiers[i] {
+                    case .refKeyword: sb.append("ref ")
+                    case .outKeyword: sb.append("out ")
+                    default: {}
+                }
             }
             sb.append(typeDisplay(ref c, by: c.functionTypes[idx].parameters[i]))
         }
@@ -993,6 +1060,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .dynRef:
             let d = c.dynRefTypes[typeIndex(t)]
             let inner = interfaceDisplayName(ref c, by: d.iface)
+            return $"dyn {inner}" if d.owned
             return d.readOnly ? $"dyn ref readonly {inner}" : $"dyn ref {inner}"
         case .list: return $"List<{typeDisplay(ref c, by: c.listTypes[typeIndex(t)])}>"
         case .map:

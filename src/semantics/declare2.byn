@@ -844,8 +844,8 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 panic("a field is declared by a `StructDecl` or a `type distinct`")
         }
         let type = c.fields[f].type
-        continue if functionTypeNotHere(ref c, for: type, from: file, at: span, as: "a field")
-        if isBorrow(ref c, by: type) {
+        // Callbacks task 1 (option C): a field may hold a function value that captures nothing (BYN3223 otherwise).
+        if isBorrow(ref c, by: type) && kindOf(type) != .function {
             let help = isString(
                 type,
             ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version"

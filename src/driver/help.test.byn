@@ -202,3 +202,29 @@ test "help: help of an unknown command is a one-line usage error" {
     assert(o.stdout == "")
     assert(o.stderr == "bayan: unknown command `nosuch`; `bayan help` lists the commands\n")
 }
+
+test "help: -h or --help as the value of an option is that value, not a help request" {
+    let build = commandHelp("build") ?? ""
+    let tests = commandHelp("test") ?? ""
+    assert(!asksHelp(["build", "-o", "-h"], by: build))
+    assert(!asksHelp(["test", "--only", "-h"], by: tests))
+    assert(!asksHelp(["test", "--only", "--help"], by: tests))
+    assert(!asksHelp(["build", "--target", "-h"], by: build))
+    assert(!asksHelp(["run", "x.byn", "--", "-h"], by: commandHelp("run") ?? ""))
+    assert(asksHelp(["build", "-v", "-h"], by: build))
+    assert(asksHelp(["build", "-o", "x", "--help"], by: build))
+    assert(asksHelp(["test", "--json", "-h"], by: tests))
+    let o = helpRun(["build", "-o", "-h", "nosuch.byn"])
+    assert(o.exitCode != exitOk)
+    assert(o.stdout == "")
+}
+
+test "help: help --help and help -h print the general help" {
+    let general = helpRun(["help"])
+    for spelled in ["--help", "-h"] {
+        let o = helpRun(["help", spelled])
+        print(o.stderr) if o.stderr != ""
+        assert(o.exitCode == exitOk)
+        assert(o.stdout == general.stdout)
+    }
+}

@@ -5,6 +5,9 @@
 ### Added
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
 - Testing (spec §20): `@cases(name)` takes a `const` list of single values from the test's file; `@pairwise` runs an all-pairs set over a test's `bool` and enum parameters (BYN2851, BYN2852); `@nightly` test blocks run only with the new `bayan test --nightly` and are reported as skipped otherwise.
+- Stored callbacks (callbacks tasks 1–3): a non-capturing function value can be stored in a struct field, a list or array element or a map value. A capturing lambda stored in one is BYN3223. Function types and lambda parameters take `ref` and `out`, and a lambda repeats the type's modifier (BYN2853).
+- `Owned<dyn I>`: an owned box of any conformer, converted from `Owned<S>` and called through a vtable that carries `drop` and the size. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released with it when its block ends.
+- `Sender.trySend(value)`: queues the value if the channel has room and returns `none`; otherwise it returns the value. It never suspends.
 
 ### Fixed
 - C FFI (spec §18, review batch 2): `@cName` must be a C identifier (BYN2884) and appear once per function (BYN2885); `bitcast` through `c_long`/`c_ulong` is BYN2886 and their constants keep to 32 bits (Q1340); an extern constant is declared without `const` in C; a run-time conversion into a C integer type (`c_int(n)`) no longer fails to link. The FFI codes are BYN2880–BYN2886.
@@ -18,6 +21,8 @@
 
 ### Changed
 - `cstr` is now a built-in type name (spec §18, the C string type of `c"…"` literals). A type declared as `cstr` already failed BYN2008 (type names are PascalCase); its help now says the name is reserved for the built-in type.
+- Breaking (revision 0028 item 6, revision 0024): `I(x)` from `f32` or `f64` to an integer type truncates toward zero and traps in every build mode on `nan`, `±inf` or a value out of `I`'s range, like every other narrowing; it used to saturate. `I.saturatingFrom(x)` is the new saturating form (`nan` becomes `0`), and `I.tryFrom(x)` on a float is now `null` on a nonzero fraction too (`u8.tryFrom(255.5)` was `255`). Migrate: write `I.saturatingFrom(x)` where the old clamping was meant.
+- Driver and runtime: `-h`/`--help` as an option's value (`bayan build -o -h`, `bayan test --only -h`) is that value, not a help request, and `bayan help --help` prints the general help; the build cache reads a `program.sha256` with a UTF-16 or UTF-32 byte order mark and treats a path under an unsearchable directory as missing; `Io.remove` on a read-only file system is no error for a missing path; a dropped child that outlives its kill-wait is reported as not reaped (Io.Blocking) or reaped only on a later event-loop poll, no longer "reaped later".
 
 ## [0.5.0] - 2026-12-09
 

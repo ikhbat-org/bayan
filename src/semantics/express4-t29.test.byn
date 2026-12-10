@@ -103,7 +103,6 @@ test "express4 t29: collections, stackalloc and format specs" {
     let expected = """
         BYN5004 `formatInto` has 2 unlabeled parameters; give each but one a particle
         BYN5006 `spec` is a required parameter besides the object and needs a particle
-        BYN2822 a function type is not supported as a field yet
         BYN2022 a lambda outside a function body is not supported in v0.1
         BYN2202 expected `i64`, found `a collection literal`
         BYN2217 cannot infer the type of `null`
@@ -179,8 +178,8 @@ test "express4 t29: maps, tuples, spreads and captures" {
         BYN5006 `g` is a required parameter besides the object and needs a particle
         BYN2821 `n` cannot be captured: it is a `ref` parameter
         BYN2821 `n` cannot be captured: it is a `move` parameter
-        BYN2821 `n` cannot be captured: it is a `out` parameter
-        BYN2821 `n` cannot be captured: it is a `in` parameter
+        BYN2821 `n` cannot be captured: it is an `out` parameter
+        BYN2821 `n` cannot be captured: it is an `in` parameter
         BYN2822 a function type is not supported as a map value yet
         BYN2022 spreading elements that own memory (`List<i64>`) is not supported in v0.1
         BYN2001 `nope` is not defined

@@ -37,8 +37,9 @@ bool isDynAt(ref Parser p, at i64 index) =>
 i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nested: false).end
 
 /// `scanType`; `nested` (inside a type's parentheses or type arguments, or where `parseType` takes BYN1055)
-/// scans `=>` as a function type's arrow, and `function` says whether the type scanned is a function type.
-(i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested) {
+/// scans `=>` as a function type's arrow, and `function` says whether the type scanned is a function type. With
+/// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1016).
+(i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
     var at = index
     var i: i64 = 0
     if p.kindAt(at) == .openParen {
@@ -46,10 +47,17 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
         var elements: i64 = 0
         var lone = false
         var names = true
+        var modified = false
         if p.kindAt(i) != .closeParen {
             while true {
+                // Callbacks task 1: `ref` or `out` before a parameter type; only a function type takes one.
+                if p.kindAt(i) is .refKeyword or .outKeyword {
+                    i += 1
+                    modified = true
+                    names = false
+                }
                 let elementStart = i
-                let element = scanTypeNested(ref p, at: i, nested: true)
+                let element = scanTypeNested(ref p, at: i, nested: true, modifiers: modifiers)
                 i = element.end
                 lone = element.function
                 return (end: -1, function: false) if i < 0
@@ -68,6 +76,7 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
         // `(a, b) => …` at a statement start is a lambda, not a tuple type.
         return (end: -1, function: false) if !nested && names && p.kindAt(i) == .fatArrow
         return scanFunctionType(ref p, at: i, nested: nested) if isTypeArrow(ref p, at: i, nested: nested)
+        return (end: -1, function: false) if modified && !modifiers
         return (end: -1, function: false) if elements < 2 && !(elements == 1 && lone)
     } else {
         if isDynAt(ref p, at: at) {
@@ -208,7 +217,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             return parseTypeParts(ref p, readOnlyStart: readOnlyStart >= 0 ? readOnlyStart : start)
         }
     }
-    if p.kind() == .openParen && scanTypeNested(ref p, at: p.pos, nested: fatArrow).end > 0 {
+    if p.kind() == .openParen && scanTypeNested(ref p, at: p.pos, nested: fatArrow, modifiers: true).end > 0 {
         let _ = p.advance()
         var elements = List<TupleTypeElement>()
         // A first element that is a function type, unnamed and alone, stays unwrapped until `)` says whether
@@ -216,18 +225,38 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
         var lone = ParsedType.done(.none)
         var loneSpan = TextSpan { start: 0, length: 0 }
         var hasLone = false
+        var firstModifier: TextSpan? = null
+        var modifierText = ""
         if p.kind() != .closeParen {
             do {
                 let elementStart = p.current().start
+                // Callbacks task 1: `ref` or `out` belongs before a function type's parameter; in a tuple type it is BYN1016.
+                var modifier = ParamModifier.none
+                if firstModifier is null && p.kind() is .refKeyword or .outKeyword {
+                    firstModifier = spanOf(p.current())
+                    modifierText = p.textOf(p.current())
+                }
+                if p.kind() == .refKeyword {
+                    let _ = p.advance()
+                    modifier = .refKeyword
+                } else if p.kind() == .outKeyword {
+                    let _ = p.advance()
+                    modifier = .outKeyword
+                }
                 let element = parseTypeParts(ref p, fatArrow: true, lists: lists)
                 let name: TextSpan? = isName(p.kind()) ? spanOf(p.advance()) : null
                 let span = p.spanFrom(elementStart)
-                if elements.length == 0 && name is null && element is .function(_) && p.kind() != .comma {
+                if elements.length == 0 && name is null && modifier == .none && element is .function(_) && p.kind() != .comma {
                     lone = move element
                     loneSpan = span
                     hasLone = true
                 } else {
-                    elements.append(TupleTypeElement { span: span, type: wrapType(move element), name: name })
+                    elements.append(TupleTypeElement {
+                        span: span,
+                        type: wrapType(move element),
+                        name: name,
+                        modifier: modifier,
+                    })
                 }
             } while p.accept(.comma)
         }
@@ -238,6 +267,15 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             }
             return ParsedType.function(
                 parseFunctionType(ref p, from: start, by: move elements, fatArrow: fatArrow, lists: lists),
+            )
+        }
+        // Callbacks task 1: only a function type's parameters take `ref` or `out`.
+        if (firstModifier is { } at) {
+            let _ = p.report(
+                .modifierNotAllowed,
+                at: at,
+                arg0: modifierText,
+                help: "remove it; only a function type's parameter takes `ref` or `out`, as in `(ref App, i64) -> void`",
             )
         }
         // `(Token -> bool) p`: the parentheses around a function type only group it.
@@ -377,8 +415,18 @@ FunctionTypeSyntax parseFunctionType(
         clauses.append(SignatureClause { rank: rank, keyword: keyword, end: p.prevEnd })
     }
     reportClauseOrder(ref p, for: in clauses)
+    var modifiers = List<ParamModifier>()
+    var anyModifier = false
+    for e in parameters {
+        modifiers.append(e.modifier)
+        anyModifier = anyModifier || e.modifier != .none
+    }
+    if !anyModifier {
+        modifiers = List<ParamModifier>()
+    }
     return FunctionTypeSyntax {
         span: p.spanFrom(start),
+        modifiers: move modifiers,
         params: elementTypes(move parameters),
         returnKeyword: move result,
         failsKeyword: move failsClause,

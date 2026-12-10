@@ -1,5 +1,5 @@
 # Brief (ccc): independent review and fixes for `feat/rev0024-conversions`
-Status: open
+Status: done
 Release: unscheduled
 Sources: the branch's own progress-log entry and handoff lines; `work/todo.md`
 

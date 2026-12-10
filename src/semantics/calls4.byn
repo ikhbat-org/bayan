@@ -473,7 +473,14 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         }
     }
     if op is null {
-        let assigned = bindExpr(ref b, through: ref c, for: in a.value, to: targetType)
+        // Callbacks task 1: a named function assigned to a function-typed place is a value (`rows[0].step = inc`).
+        var assigned: BExpr = -1
+        if kindOf(targetType) == .function {
+            let found = bindExprFor(ref b, through: ref c, for: in a.value, to: targetType)
+            assigned = built(ref b, through: ref c, for: found, from: in a.value)
+        } else {
+            assigned = bindExpr(ref b, through: ref c, for: in a.value, to: targetType)
+        }
         let _ = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         constrain(ref b, through: ref c, for: target, as: assigned, from: in a.value)
         // A `ref` parameter or `this` keeps its state: only a value in the one state its type names may replace it (BYN7012).

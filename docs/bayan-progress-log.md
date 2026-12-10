@@ -25,7 +25,7 @@ One entry per working session, added at the end of the session. Entries are kept
   recorded; `ref`/`out` and `fails` allowed; borrowed captures bind the closure's region; `suspend` allowed, not
   relocatable; no `==`; debug prints type and place. Blocking: `Owned<dyn I>` is released only from locals and its
   vtable `drop` frees nothing the conformer holds (that branch's Q1329 (6)), so derived cleanup is task 1. Landing
-  collisions seen: that branch's BYN2851 and Q1329 are taken on `dev`. New Q1331. Docs only; no tests run.
+  collisions seen: that branch's BYN2851 and Q1329 are taken on `dev`. New Q1331 (renumbered Q1334 at landing: the callbacks batch took Q1330–Q1333). Docs only; no tests run.
 - **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
   Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
   `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
@@ -50,6 +50,29 @@ One entry per working session, added at the end of the session. Entries are kept
   (1969e0785: fixpoint-check let any date pass that `src/` held, so a dated src/ note hid a same-day build stamp; now the
   text around it must match; break-checked), 5 LOWs to `work/todo.md`. 21/22 touched script tests pass; env.test.sh fails
   as root on the base too. golden-commit-check clean over the range.
+- **2026-12-10 — Independent review of `land/callbacks-base` (`review/callbacks-landing`).**
+  Per `docs/handoffs/2026-12-10-1725-ccc-review-callbacks-landing.md`; result in `…-result.md`. Merge `94063e8bc`:
+  conflicts in `CHANGELOG.md` and this log (kept both), `docs/bayan-questions.md` (`dev` had taken Q1328 for `bayan mcp`,
+  so the callbacks question is now Q1331), `FREEZE.tsv` (rewritten). Found 3 HIGH, 2 MEDIUM, all fixed:
+  - the debug ownership checker took an `Owned<dyn I>` fat pointer as storage, so every debug build with one failed in
+    C (`5693fbf90`);
+  - a released box stayed in the debug owner table, a "second owner" panic (`5693fbf90`);
+  - `.value` of an `Owned<dyn I>` gave an untracked view of the box, a use after free in safe mode (ASan) and a C error
+    as `dyn ref readonly I`; it is now BYN2003 (`c6922f16a`);
+  - 18 frozen `sem/` and `cli/` cases changed on purpose with no DIVERGENCES rows (rows `41e028df7`, `9ad270d25`).
+  Two LOWs went to `work/todo.md`. Break-checks: 4, each failing its case. Tests: `diag/` 1278, `typed/` 18, `run/`
+  601 (+3 pending), `emit/` 1, `parse/` 937 passed. `sem/` 6349 passed; its one failure fails on `dev` too. `cli/`: the
+  9 branch failures pass; 62 others fail on `dev`'s compiler here too (environment). Test blocks: semantics 464, parser
+  70, emitter 580, cprint 521, the driver's owned-dyn bound 1. `runtime/tests/run.sh` 41 ok. `bootstrap/` not
+  regenerated.
+- **2026-12-10 — Review of `feat/mcp-driver-shim` (`review/mcp-driver-shim`).**
+  Brief `docs/handoffs/2026-12-10-1840-ccc-review-mcp-driver-shim.md`; result `…-result.md`. The feat work was already on dev
+  through `land/mcp-shim`, so the merge changes no file (5 conflicts, dev's side kept in each). 1 MEDIUM fixed: the relay
+  (flush, feed cancel) had no automated test. New case `cli/McpShimTests/RelaysAReplyWhileStdinIsOpen` (Linux and macOS). The
+  driver without the flush, or without the cancel, fails it. 6 LOWs: the stray diff3 markers from 5bc552467 were removed; the
+  mixed golden commit 3121c1c43 was allow-listed; 4 went to todo, including a correction of the earlier "hang" todo line (the
+  server dies of SIGPIPE instead). Results: McpShimTests 4/4, `help:` 6/6, replay 28/28 and 28/28 `--driver`, `replay.test.sh`
+  ok, golden-commit-check clean, freeze-check ok.
 
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
@@ -62,6 +85,19 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
+- **2026-12-10 — Callbacks-base landing prep (`land/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1640-callbacks-base-landing.md`. Merged `feat/callbacks-base` (`90353e429b`) into the
+  `dev`-based branch (`aee57a695`): conflicts in `CHANGELOG.md` and this log kept both sides; `src/driver/diagdocs.byn`
+  regenerated (`gen-driver-files.sh`); `FREEZE.tsv` and `emit/run-c.sha256` taken from `dev`, then rewritten. Codes:
+  BYN2851, BYN3223 and Q1328 are free on `dev` (`b69f8f645`), so nothing was renumbered; unmerged `feat/path-deps`
+  (BYN2851–2869, Q1328) and `feat/test-cases-const-list` (BYN2851–2852, Q1328–1329) claim the same numbers, so
+  whichever lands second renumbers. LOWs (`bf82448f6`): BYN3223 keys on `Region.isLambda`; `t41HoldsFunction` comment;
+  `trySend` lowering panics without a result place (unreachable: BYN3201, `let _ =` passes a temporary); `ref`/`out`
+  in a tuple type is BYN1016 with a help (`diag/function-type-modifier-in-tuple`); BYN2821 says "an `out`". Left open:
+  `[f, g]` of function names stays BYN2019, as `let f = one` does. Break-checks run for the BYN3223, BYN1016 and
+  BYN2821 fixes. Goldens: brief selectors 40 passed; `diag/`, `parse/`, `typed/`, `run/` 2832 passed, 3 skipped (other
+  OS); test blocks `src/parser` 70, `src/semantics` 464 passed. `bootstrap/` not regenerated.
+
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
@@ -102,6 +138,17 @@ One entry per working session, added at the end of the session. Entries are kept
   `diag/pairwise-parameter`, `diag/cases-with-pairwise`, `diag/test-attribute-misplaced`; `diag/cases-not-constant`
   relabelled. Break-checks: each of the five changes fails its case. `src/semantics` blocks 457 passed;
   `scripts/ci/diagnostic-codes.test.sh` ok. `bootstrap/bayan.c` not regenerated; full runs not made here.
+
+- **2026-12-10 — Callbacks tasks 1–3 (`feat/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`. Task 3: `Sender.trySend(value)` (rule 22) never suspends
+  (`byn_channel_try_send`, `uses alloc`); cases `run/channel-try-send` and `diag/channel-try-send-suspend-free`. Task 1:
+  stored non-capturing function values in fields, list and array elements and map values. A capturing lambda stored in
+  one is BYN3223. `ref`/`out` work in function types and lambda parameters, and a mismatched modifier is BYN2853.
+  BYN1001 is lifted for lambda parameters only. Task 2: `Owned<dyn I>`, with a drop-and-size vtable, `byn_owned_new`
+  and `byn_owned_release`. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released when its
+  block ends. Bound `owned-dyn-no-leak`: 5M boxes peak at about 1.5 MB, and 137 MB without the release. Break-checks
+  were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1331 (filed as Q1328; renumbered in the review merge, `dev` took Q1328 for MCP).
+  `bootstrap/bayan.c` was not regenerated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
@@ -1405,3 +1452,27 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - Merged `fix/lows-tools-selfhost` onto `origin/dev`, no conflicts. 0 HIGH, 1 MEDIUM (fixed), 9 LOW (to `work/todo.md`). The MEDIUM: `foldedPath` walked links after a path's last `..` too, so a read through an undeclared checkout link written with a `..` before it passed verify (29ce63885: only the path up to the last `..` is walked physically; new test, break-checked).
 - Tests: result-cache 148/148, result-record 21/21, result-canary 32/32 with `--jobs 1` (31/32 at default jobs, pre-existing smoke-dir collision, todo line), `scripts/test.test.sh` and `scripts/ci/result-cache-nightly.test.sh` pass, golden-commit-check clean. Report: `docs/handoffs/2026-12-10-1722-ccc-review-lows-tools-selfhost-result.md`.
+## 2026-12-10 — revision 0024 part 1: numeric conversions (T19, `feat/rev0024-conversions`)
+
+- Brief `docs/handoffs/2026-12-10-1431-rev0024-conversions.md`. Source 6ea0145cf1, goldens ee5abda23 (FREEZE rows by `pre-commit.sh`); not merged.
+- Checked first: implicit widening (`isWidening`) agrees with all 132 non-`dec` pairs of the §6.2 table; every other numeric pair is an explicit `numericCast`, and int → float and `f64` → `f32` round nearest-even in C. Those rows needed no change; `run/int-to-float-rounding` now pins them (ties, `u64` max, `f64` → `f32` overflow to `±inf`, folded and run-time alike).
+- Changed: `I(x)` from a float traps on `nan`, `±inf` and out of range (`byn_f2ic_*`, `BYN_RUNTIME_VERSION` 9; constant folding no longer saturates). New `I.saturatingFrom(x)` (`.saturatingCast`, the old `byn_f2i_*`, `foldSaturating`). `I.tryFrom(x)` on a float is `null` on a nonzero fraction. `bootstrap/` untouched: the C seed still calls the saturating `byn_f2i_*`, which the runtime keeps.
+- Q1333, renumbered from Q1328 in review (`saturatingFrom` on a non-float is BYN2206) and Q1332 (a float literal that cannot fit traps at run time; a compile-time BYN2203 was tried and dropped because frozen corpus inputs hold `u8(300.0)`; the trap message is the narrowing one).
+- Tests: run/ 611 passed after the update (17 new cases), diag/ 1272, the 41 updated selectors 1986 passed; unit tests src/semantics 458, src/emitter 574. `cli/` had 62 failures before and after the change (zig targets, cache, doctor: environment), `out/dist` likewise. `lex/` not run (untouched). Break-checks: 7 rules, each failed its case and was restored.
+- Left for part 2: `dec` (D1 and every `dec` row, BYN2206 on `dec(f64)` with its fix-its, `dec.fromF64`, `dec.tryParse`).
+
+## 2026-12-10 (cloud: review of rev 0024 conversions, `review/rev0024-conversions`)
+
+- Merged `feat/rev0024-conversions` into the review branch (conflicts: CHANGELOG and progress log kept both; `emit/run-c.sha256` regenerated, FREEZE rewritten). 2 MEDIUM fixed: folded integer → `f32` rounded twice through `f64` (58abb258b, case `run/int-to-f32-fold-once`); `tools/llm-eval.byn` `wholeMember` trapped on a count beyond `i64` now that `I(x)` traps (70e7e7464). The branch's Q1328 collided with `bayan mcp`'s and is Q1333 now. 6 LOWs to `work/todo.md`; two stale todo lines removed. Result: `docs/handoffs/2026-12-10-1724-ccc-review-rev0024-conversions-result.md`.
+## 2026-12-10 — runtime and driver cache/main review LOWs (`fix/lows-runtime-driver`)
+
+- Took the first 25 of the 121 open `work/todo.md` lines naming `runtime/`, `src/driver/cache` or `src/driver/main`, in file order (brief `docs/handoffs/2026-12-10-1642-lows-runtime-driver.md`). Fixed, each with a test that fails before the fix and a break-check: the child kill-wait stderr line (`runtime/tests/child-drop-notice.c`); run.sh skips io-read-release on any build without a heap probe (`run.test.sh`, via `-DBYN_TEST_NO_HEAP_PROBE`); `-h`/`--help` as an option value and `help --help` (`src/driver/help.test.byn`); unused path-case helpers on a case-sensitive build (run.sh `-Werror=unused-function` check); the take/skip property tautology (`runtime-properties.c`); `Io.remove` on EROFS, ported from .NET's `FileSystem.Unix.cs` `DeleteFile` (`io-remove-erofs.c`, which stubs `unlink`); `t9ReadTrimmed` UTF-16/32 BOMs (`cache-bom.test.byn`); `t9DirectoryExists` under an unsearchable parent (`cache-t29.test.byn`, run as `nobody`, since root passes every mode check). Comment-only: `byn_io_read_stdin_some`, `Panic.handler`, `byn_release`'s two allocators, `Path.fullPath`'s working-directory panics.
+- Not reproducible: list/arena growth overflow (both sites checked now), the T1 `// stub: T5` and `// stub: T2` lines (gone). Left open: glob/LSP skip reporting and the user-facing `Path.fullPath` doc (outside these paths), the BYN4001 timeout (needs `cc.byn` and a golden that departs from the C#), wasm32-wasi (no wasi sysroot or zig here), the StrBuf leak (needs the checker), three Windows-only lines, `cacheStats` failing (needs `doctor.byn`), and `t1FileExists` (as `Fs.fileExists` it lets an unreadable `.byn` reach the Q571 panic in `t11ReadAllBytes`; dropped).
+- `bootstrap/bayan-rt.{h,c}` not regenerated: it needs refreshing from `runtime/` at landing. `src/driver/runtime.byn` regenerated per commit (`gen-driver-files.sh`).
+- Tests: `runtime/tests/run.sh` 43 ok, 0 failed, 16 skipped; `run.test.sh` ok. Driver test blocks (`--package src src/driver`) 14 failures as root and 33 as `nobody`, the same set as the branch base in both runs, apart from one L023/L025 failure seen in a base run only (no zig, not a git checkout, root). Goldens `cli/SelfhostDefaultT9Tests/`, `cli/SelfhostDriverT1Tests/`, `cli/SelfhostDefaultT1Tests/`, `cli/SelfhostDriverT5Tests/`, `cli/SelfhostDefaultT5Tests/`: the same failures as the pre-change driver (20, 8, 0, 0, 20; no zig).
+
+## 2026-12-10 — review of `fix/lows-runtime-driver` (`review/lows-runtime-driver`)
+
+- Merged the branch (no conflict) and reviewed 3176f1a7d..0f98db1e2: 0 HIGH, 2 MEDIUM (fixed), 4 LOW (to `work/todo.md`). Result: `docs/handoffs/2026-12-10-1830-ccc-review-lows-runtime-driver-result.md`.
+- MEDIUM 1: child-drop-notice.c's fiber case checked `byn_child_live_count`, which a drop empties anyway; it now checks the event loop's registered children (1 after the drop, 0 after a poll). MEDIUM 2: `Io.remove` on EROFS reported success for a dangling symbolic link; the gone-check now needs `lstat` to fail with ENOENT too, as .NET's `FileExists` LStat fallback.
+- Tests: runtime run.sh 43 ok / 0 failed / 16 skipped; run.test.sh ok; touched driver test blocks as `nobody` 129 passed; goldens `cli/SelfhostDefaultT9Tests/`, `cli/SelfhostDriverT1Tests/`, `cli/SelfhostDefaultT5Tests/` fail the same 20, 8, 20 cases as a base-commit driver (root, no zig); golden-commit-check clean.
