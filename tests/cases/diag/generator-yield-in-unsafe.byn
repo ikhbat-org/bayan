@@ -1,0 +1,12 @@
+// A `yield` inside `unsafe because` is the generator's own: only the `unsafe` block's BYN2022 is reported.
+Seq<i32> ticks() {
+    unsafe because "the ticks come from C" {
+        yield 1
+    }
+}
+
+void main() {
+    for t in ticks() {
+        print($"{t}")
+    }
+}

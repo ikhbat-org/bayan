@@ -1,0 +1,6 @@
+// C reads a `c"…"` up to its first NUL, so a `\0` inside is rejected.
+void main() {
+    let a = c"ab\0cd"
+    let b = c"\0"
+    let fine = c"abcd"
+}
