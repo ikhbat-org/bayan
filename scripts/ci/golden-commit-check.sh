@@ -15,6 +15,7 @@
 #   cause: the message holds a 7-40 hex commit sha containing a digit (all digits only when it names a commit here), a question number Q### or Q####, or a task reference T<digits>
 #     with an optional lowercase suffix (T21, T41b, T123).
 # Exit 0 clean, 1 refused (sha, subject and reason on stderr), 2 usage or git error.
+#   scripts/ci/golden-commit-check.sh --supports-refs   (exit 0; an older copy exits 2)
 #   scripts/ci/golden-commit-check.sh --expected-paths
 # reads repo-relative paths on stdin and prints those a golden-update commit may hold (expected files and the manifest):
 # the split rule of `worker.js` auto-commits (.claude/worker.json splitCommand), so both use this one definition.
@@ -29,6 +30,8 @@ is_expected() {
   esac
   return 1
 }
+# --supports-refs exits 0: pre-push.sh probes it before passing refs after the range (a copy without it exits 2, usage).
+[ "${1-}" = --supports-refs ] && [ $# -eq 1 ] && exit 0
 if [ "${1-}" = --expected-paths ]; then
   [ $# -eq 1 ] || { echo "usage: scripts/ci/golden-commit-check.sh --expected-paths < paths" >&2; exit 2; }
   while IFS= read -r f || [ -n "$f" ]; do

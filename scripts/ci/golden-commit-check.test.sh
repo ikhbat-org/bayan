@@ -86,4 +86,5 @@ for r in .. ..HEAD "$start.."; do
   rc=0; bash "$gc" "$r" >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "the range '$r' (an empty side, e.g. WORKER_BASE unset) exited $rc, not 2"
 done
 rc=0; bash "$gc" --expected-paths extra < /dev/null 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "--expected-paths with an argument exit $rc"
+rc=0; bash "$gc" --supports-refs >/dev/null 2>&1 || rc=$?; [ "$rc" = 0 ] || fail "--supports-refs exit $rc"
 echo "golden-commit-check.test: ok"
