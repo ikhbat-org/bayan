@@ -1,6 +1,8 @@
 # Brief (ccc): callback registry runtime in C (callbacks task 6)
 
-Release: unscheduled
+Status: open
+Release: unscheduled (foundation order: FFI, then path deps, then callbacks)
+Sources: docs/design/2026-12-10-stored-callbacks-options.md (§18.1 draft, Tests, Tasks for 023); docs/memory-leaks.md
 
 **Branch:** `feat/callbacks-registry-c`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
