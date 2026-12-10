@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4498
+cases	cli	4500
 cases	diag	1276
 cases	diag-json	2
 cases	emit	3
@@ -1142,6 +1142,12 @@ file	cd85dcfed96dd03a06d2dcc03c644a2f4c22b062	tests/cases/cli/MutatorTests/TestB
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/MutatorTests/Variant/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/MutatorTests/Variant/expected.stderr
 file	05d4b232fcc1db975e9a60275bde7f582585a87b	tests/cases/cli/MutatorTests/Variant/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/NightlyMutateTests/MutateLeavesOutNightlyBlocks/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/NightlyMutateTests/MutateLeavesOutNightlyBlocks/expected.stderr
+file	99a53ac39a8d749786b4ad06483a5b49d24e8a11	tests/cases/cli/NightlyMutateTests/MutateLeavesOutNightlyBlocks/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.exitcode
+file	8ce97048e07ab59e74ab34372f4f7cb96ddedd79	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.stderr
+file	4180e77bc57c4cd9350193050543a2d3a1487d07	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.stderr
 file	974729078b24b98a0715ca4325eb8f727dc3fcfe	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.stdout
@@ -49712,7 +49718,7 @@ file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases.test.ex
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/test-cases.test.stderr
 file	046d896530d519967501b6b47d90c51d0a2d2d16	tests/cases/run/test-cases.test.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-nightly-run.test.exitcode
-file	6f261e0402f2892589b92825badb5aa144cd51e0	tests/cases/run/test-nightly-run.test.stdout
+file	f98c98741e55634c67bb9f33a574418ebbf9b82c	tests/cases/run/test-nightly-run.test.stdout
 file	bba1f2f138489b3802f320151a752314297edfba	tests/cases/run/test-nightly.test.stdout
 file	8efb081d989c7cbfcfb3fb3d460c1b023725fa0a	tests/cases/run/test-output.test.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-pairwise.test.exitcode
