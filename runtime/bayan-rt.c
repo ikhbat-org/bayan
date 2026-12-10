@@ -101,7 +101,8 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
 
 static void byn_shield_drop_all(void);
 
-/* A message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, freed by the next one. */
+/* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
+ * held here so it stays reachable. */
 static _Thread_local uint8_t* byn_panic_long;
 
 static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
@@ -125,7 +126,8 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
     byn_panicking = true;
     byn_shield_drop_all();
     if (owned) {
-        free(byn_panic_long);
+        /* Not freed: another fiber's panic may still show the previous one (byn_fiber_swap_state keeps its pointer),
+         * and a panic is not recovered, so at most one per panicking fiber is kept. */
         byn_panic_long = owned;
         byn_panic_now.message = (byn_str){owned, (int64_t)len};
         byn_panic_file = file;
@@ -5479,7 +5481,9 @@ static byn_fiber* byn_fiber_self(void) {
 static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     byn_fiber_saved* s = &from->saved;
     s->panicking = byn_panicking;
-    if (byn_panicking) memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
+    /* A message kept whole (byn_panic_raise_as `owned`) is not in byn_panic_text: its pointer is saved as it is. */
+    if (byn_panicking && byn_panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
     s->panic_now = byn_panic_now;
     s->panic_file = byn_panic_file;
     s->panic_line = byn_panic_line;
@@ -5487,7 +5491,8 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     s->context = byn_context;
     s = &to->saved;
     byn_panicking = s->panicking;
-    if (s->panicking) memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
+    if (s->panicking && s->panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
     byn_panic_now = s->panic_now;
     byn_panic_file = s->panic_file;
     byn_panic_line = s->panic_line;
