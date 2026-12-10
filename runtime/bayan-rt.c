@@ -4949,6 +4949,8 @@ byn_time byn_time_now(void) {
 /* ── Fibers ──────────────────────────────────────────────────────────────── */
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
+/* The main fiber's stack when the thread's own size is unknown, unlimited or not above BYN_FIBER_STACK. */
+#define BYN_FIBER_MAIN_STACK ((size_t)8 << 20)
 
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
@@ -4957,6 +4959,7 @@ byn_time byn_time_now(void) {
    (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
 #define BYN_FIBER_ASM
 #include <sys/mman.h>
+#include <sys/resource.h>
 #ifndef MAP_ANON
 #define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
 #endif
@@ -5003,6 +5006,7 @@ struct byn_fiber {
     byn_fiber_fn* fn;
     void* arg;
     bool done;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
     byn_fiber* next; /* the next cached fiber */
     BYN_FIBER_SCHED_FIELDS
 };
@@ -5014,8 +5018,8 @@ static _Thread_local int byn_fiber_cached;
 
 #elif defined(BYN_FIBER_ASM)
 
-/* A fiber lives at the top of its mapping: one guard page, then BYN_FIBER_STACK bytes of stack with this struct at
- * their top. mmap reserves the stack; its pages are committed as the fiber first touches them. */
+/* A fiber lives at the top of its mapping: one guard page, then `size` bytes of stack with this struct at their top.
+ * mmap reserves the stack; its pages are committed as the fiber first touches them. */
 struct byn_fiber {
     void* sp; /* the saved stack pointer, with the callee-saved registers pushed below the return address */
     byn_fiber* creator;
@@ -5023,6 +5027,7 @@ struct byn_fiber {
     void* arg;
     bool done;
     char* base;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
     BYN_FIBER_SCHED_FIELDS
 };
 
@@ -5182,20 +5187,28 @@ static void WINAPI byn_fiber_main(void* p) {
     }
 }
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)((char*)dos + dos->e_lfanew);
+    size_t reserve = (size_t)nt->OptionalHeader.SizeOfStackReserve;
+    return reserve > BYN_FIBER_STACK ? reserve : BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     if (!byn_fiber_thread.handle) {
         byn_fiber_thread.handle = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
         if (!byn_fiber_thread.handle) byn_panic("cannot make the thread a fiber", NULL, 0);
     }
-    byn_fiber* f = byn_fiber_cache;
+    byn_fiber* f = size == BYN_FIBER_STACK ? byn_fiber_cache : NULL;
     if (f) {
         byn_fiber_cache = f->next;
         byn_fiber_cached--;
     } else {
         f = calloc(1, sizeof *f);
         if (!f) byn_panic("out of memory", NULL, 0);
-        f->handle = CreateFiberEx(0, BYN_FIBER_STACK, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
+        f->handle = CreateFiberEx(0, size, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
         if (!f->handle) byn_panic("out of memory", NULL, 0);
+        f->size = size;
     }
     f->creator = byn_fiber_self();
     f->fn = fn;
@@ -5221,7 +5234,7 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
-    if (f->done && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
+    if (f->done && f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
         f->next = byn_fiber_cache;
         byn_fiber_cache = f;
         byn_fiber_cached++;
@@ -5245,17 +5258,24 @@ static void byn_fiber_start(byn_fiber* f) {
     abort(); /* a done fiber is never resumed */
 }
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_STACK)
+        return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     size_t page = byn_fiber_page();
     char* base;
-    if (byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
+    if (size == BYN_FIBER_STACK && byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
     else {
-        base = mmap(NULL, page + BYN_FIBER_STACK, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        base = mmap(NULL, page + size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
         if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
         if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
     }
-    byn_fiber* f = (byn_fiber*)(base + page + BYN_FIBER_STACK - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
-    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .saved.context = byn_context};
+    byn_fiber* f = (byn_fiber*)(base + page + size - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .size = size, .saved.context = byn_context};
     uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
     memset(sp, 0, BYN_FIBER_FRAME);
 #if defined(__x86_64__)
@@ -5283,8 +5303,8 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
-    if (byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
-    else munmap(f->base, byn_fiber_page() + BYN_FIBER_STACK);
+    if (f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
+    else munmap(f->base, byn_fiber_page() + f->size);
 }
 
 void* byn_fiber_guard(const byn_fiber* f) {
@@ -5293,9 +5313,14 @@ void* byn_fiber_guard(const byn_fiber* f) {
 
 #else
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     (void)fn;
     (void)arg;
+    (void)size;
     byn_panic("fibers are not supported on this target", NULL, 0);
 }
 
@@ -5314,6 +5339,10 @@ void* byn_fiber_guard(const byn_fiber* f) {
 }
 
 #endif
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    return byn_fiber_create_sized(fn, arg, BYN_FIBER_STACK);
+}
 
 /* ── Scheduler ───────────────────────────────────────────────────────────── */
 
@@ -5582,8 +5611,8 @@ static void byn_sched_live_unlink(byn_fiber* f) {
     f->live_prev = f->live_next = NULL;
 }
 
-byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
-    byn_fiber* f = byn_fiber_create(fn, arg);
+static byn_fiber* byn_sched_spawn_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    byn_fiber* f = byn_fiber_create_sized(fn, arg, size);
     f->sched = byn_sched_state_now();
     f->site_name = f->site_file = NULL;
     f->site_line = 0;
@@ -5591,6 +5620,14 @@ byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
     byn_sched_live_link(f);
     byn_sched_push(f);
     return f;
+}
+
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_sized(fn, arg, BYN_FIBER_STACK);
+}
+
+byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_sized(fn, arg, byn_fiber_main_stack());
 }
 
 void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line) {
