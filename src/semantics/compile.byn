@@ -1611,6 +1611,16 @@ void t11CheckAttributeList(
                 by: ("@exportC", "", "", "", ""),
                 help: "put `@exportC` on a function declared outside `extern c`",
             )
+        } else if (name == "cName" || name == "exportC") && bare {
+            // A bare `@exportC` names no symbol: say that, not that the attribute is misplaced.
+            report(
+                ref c,
+                for: .missingArgument,
+                from: file,
+                at: span,
+                by: ("symbol", $"@{name}", "", "", ""),
+                help: $"write `@{name}(\"symbol\")` with the C symbol as one string literal",
+            )
         } else if (name == "cName" || name == "exportC") && (!stringArg || argName != "") {
             report(
                 ref c,
