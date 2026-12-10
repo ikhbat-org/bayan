@@ -18,7 +18,7 @@ at session start and after each merge, move bayan's lines to Taken/Done.
 - [x] **T8 — Stored callbacks, design options** — done when: the design doc is written (local worker from the ccc brief `docs/handoffs/2026-12-10-0000-ccc-callback-options.md`, branch `docs/ccc-callback-options`; the ccc session is silent) and the owner has picked an option. Needed for timers, display links and event-driven UI; not for Lawh's first window. Done 2026-12-10: owner picked C + `Owned<dyn I>` (rounds 1–3); spec text and 13 build tasks in `docs/design/2026-12-10-stored-callbacks-options.md`, built on `feat/023-ffi` after FFI lands.
 - [ ] **T24 — Std pieces from board asks** — done when: each consumer ask (e.g. `std.text` graphemes, normalization) is spec'd and built with the smallest API that serves it. Only from board asks.
 - [ ] **T2 — Dev batch PR #11** — done when: `chore/dev-batch-2026-12-09` is refreshed from `dev` after #12 merges, CI is green once, and the owner merges it.
-- [ ] **T3 — Bring back the ccc review results** — done when: the review sessions for 020 T2, 020 T13b, 029 interrupt, 029 assert-diff and 027 P2 w1–w3 have pushed, each branch is read, tested, reviewed (0 HIGH / 0 MEDIUM) and merged, or relaunched if still silent. Session ids: `tmp/ccc1209/review-sessions.txt`. No pushes as of 2026-12-10 afternoon; the callback canary (session_01D8dMhAGCH6SXBygccUiMMA) is silent too. Owner checks a session page before any relaunch.
+- [ ] **T3 — Bring back the ccc review results** — done when: the review sessions for 020 T2, 020 T13b, 029 interrupt, 029 assert-diff and 027 P2 w1–w3 have pushed, each branch is read, tested, reviewed (0 HIGH / 0 MEDIUM) and merged, or relaunched if still silent. Session ids: `tmp/ccc1209/review-sessions.txt`. No pushes as of 2026-12-10 afternoon; the callback canary (session_01D8dMhAGCH6SXBygccUiMMA) is silent too. Owner checks a session page before any relaunch. 2026-12-10 late: the eight reviews were recovered as `ccc-review/<slug>` refs; 020 T13b merged (acfdb2cc79; Linux cache-on run of the docs part still owed on wp1); 029 interrupt + assert-diff conflict with 027 `Io.start`, being merged up in ccc `merge/029-up` (session_01D8dMh7ts5GjSrFxD6poQSL); 027 P2 w1–w3 wait.
 
 ## Waits unless a consumer blocks on it (owner, 2026-12-10)
 
@@ -30,7 +30,7 @@ at session start and after each merge, move bayan's lines to Taken/Done.
 
 ## Waiting on the owner
 
-- [ ] **T11 — BAYAN_CC (#88)** — Neon and Fable both pick option 2 (make the PATH hit absolute); they differ on the doctor test shape (golden vs helper).
+- [x] **T11 — BAYAN_CC (#88)** — Neon and Fable both pick option 2 (make the PATH hit absolute); they differ on the doctor test shape (golden vs helper). Done 2026-12-10: merged cb5ad24f50 (option 2 + pure doctor unit test; split source/tests/expected/bootstrap).
 - [ ] **T12 — Open asks** — Fil-C (c) target version, M1 Max reference machine, Lawh 003 Q6/Q8 and RI>128, Midad 002/003 questions, std.text normalization.
 
 ## Carried over (open specs and earlier queue)
@@ -40,8 +40,8 @@ at session start and after each merge, move bayan's lines to Taken/Done.
 - [ ] **T15 — Spec 025, LLM eval set** (19 open) — `docs/specs/025-llm-eval-set/025-tasks.md`.
 - [ ] **T16 — Spec 015, tooling ports** (2 open) — `docs/specs/015-tooling/015-tasks.md`.
 - [ ] **T17 — Spec 030, generators** (1 open) — `docs/specs/030-generators/030-tasks.md`.
-- [ ] **T18 — Spec'd test features not built yet** — `@cases(constList)`, property tests, doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly` (spec §20); each with a `run/` case.
-- [ ] **T19 — Revision 0024 (waits) in the compiler** — numeric conversions and `dec`, with `diag/` and `run/` cases.
-- [ ] **T20 — Float engine** — `docs/handoffs/2026-12-03-float-engine.md` §8.
+- [ ] **T18 — Spec'd test features not built yet** — `@cases(constList)`, property tests, doctests, `bench`, `fuzz`, model tests, `@pairwise`, `@nightly` (spec §20); each with a `run/` case. 2026-12-10: ccc `feat/test-cases-const-list` (session_01D8dMhASAop67YnSLCghU1q) and `feat/doctests` (session_01D8dMh9cUPpk7BRzSv7aJjJ).
+- [ ] **T19 — Revision 0024 (waits) in the compiler** — numeric conversions and `dec`, with `diag/` and `run/` cases. 2026-12-10: conversions in ccc `feat/rev0024-conversions` (session_01D8dMhAy7e7cbFkSxooz7PZ); `dec` after it.
+- [ ] **T20 — Float engine** — `docs/handoffs/2026-12-03-float-engine.md` §8. 2026-12-10: F0 + F1 in ccc `feat/float-f0-f1` (session_01D8dMhAjJSGTiFeqfL4Um31).
 - [ ] **T21 — Measure-first performance baseline (waits)** — `docs/plans/2026-12-03-025-bench-harness.md`.
-- [ ] **T22 — Plan 021 T4, MCP server** — check what `tools/mcp/` already serves against `docs/plans/2026-11-27-021-tooling.md` T4, then tick or finish.
+- [ ] **T22 — Plan 021 T4, MCP server** — check what `tools/mcp/` already serves against `docs/plans/2026-11-27-021-tooling.md` T4, then tick or finish. 2026-12-10: ccc `feat/mcp-driver-shim` (session_01D8dMh8MJoA4D2fThHMaqfc).
