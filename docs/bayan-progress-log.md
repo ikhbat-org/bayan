@@ -17,7 +17,19 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
-||||||| 592196e58e
+- **2026-12-10 — Callbacks-base landing prep (`land/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1640-callbacks-base-landing.md`. Merged `feat/callbacks-base` (`90353e429b`) into the
+  `dev`-based branch (`aee57a695`): conflicts in `CHANGELOG.md` and this log kept both sides; `src/driver/diagdocs.byn`
+  regenerated (`gen-driver-files.sh`); `FREEZE.tsv` and `emit/run-c.sha256` taken from `dev`, then rewritten. Codes:
+  BYN2851, BYN3223 and Q1328 are free on `dev` (`b69f8f645`), so nothing was renumbered; unmerged `feat/path-deps`
+  (BYN2851–2869, Q1328) and `feat/test-cases-const-list` (BYN2851–2852, Q1328–1329) claim the same numbers, so
+  whichever lands second renumbers. LOWs (`bf82448f6`): BYN3223 keys on `Region.isLambda`; `t41HoldsFunction` comment;
+  `trySend` lowering panics without a result place (unreachable: BYN3201, `let _ =` passes a temporary); `ref`/`out`
+  in a tuple type is BYN1016 with a help (`diag/function-type-modifier-in-tuple`); BYN2821 says "an `out`". Left open:
+  `[f, g]` of function names stays BYN2019, as `let f = one` does. Break-checks run for the BYN3223, BYN1016 and
+  BYN2821 fixes. Goldens: brief selectors 40 passed; `diag/`, `parse/`, `typed/`, `run/` 2832 passed, 3 skipped (other
+  OS); test blocks `src/parser` 70, `src/semantics` 464 passed. `bootstrap/` not regenerated.
+
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
@@ -30,6 +42,17 @@ One entry per working session, added at the end of the session. Entries are kept
   (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
   run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
   box on the base commit too (zig cache chmod), unrelated.
+
+- **2026-12-10 — Callbacks tasks 1–3 (`feat/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`. Task 3: `Sender.trySend(value)` (rule 22) never suspends
+  (`byn_channel_try_send`, `uses alloc`); cases `run/channel-try-send` and `diag/channel-try-send-suspend-free`. Task 1:
+  stored non-capturing function values in fields, list and array elements and map values. A capturing lambda stored in
+  one is BYN3223. `ref`/`out` work in function types and lambda parameters, and a mismatched modifier is BYN2851.
+  BYN1001 is lifted for lambda parameters only. Task 2: `Owned<dyn I>`, with a drop-and-size vtable, `byn_owned_new`
+  and `byn_owned_release`. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released when its
+  block ends. Bound `owned-dyn-no-leak`: 5M boxes peak at about 1.5 MB, and 137 MB without the release. Break-checks
+  were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1329 (filed as Q1328; renumbered in the review merge, `dev` took Q1328 for MCP).
+  `bootstrap/bayan.c` was not regenerated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.

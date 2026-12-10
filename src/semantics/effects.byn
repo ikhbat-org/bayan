@@ -1010,6 +1010,8 @@ List<string> t23Builtin(BuiltinFunction f) {
     // Taking a stream or closing stdin parks nothing (R10: reads and writes are the suspend points), but it is a child operation.
     return ["process"] if f is .childTakeStdin or .childTakeStdout or .childTakeStderr or .childStdinClose
     return ["suspend", "alloc"] if f == .senderSend
+    // Callbacks rule 22: `trySend` is not a suspend point; it relocates the item like `send`.
+    return ["alloc"] if f == .senderTrySend
     return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
     return ["alloc"] if f is .listNew

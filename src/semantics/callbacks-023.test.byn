@@ -1,0 +1,139 @@
+// Callbacks tasks 1 and 3 (docs/design/2026-12-10-stored-callbacks-options.md, *Tasks for 023*): stored function
+// values that capture nothing, `ref` and `out` in function types and lambda parameters, and their diagnostics.
+
+test "callbacks task 1: `ref` and `out` are part of a function type" {
+    let text = """
+        struct App {
+            i64 total
+        }
+
+        type Clicked = (ref App, i64) -> void
+
+        type Plain = (App, i64) -> void
+
+        type Reset = (out i64) -> void
+
+        void add(ref App app, by i64 n) {
+            app.total += n
+        }
+
+        void plainAdd(App app, by i64 n) {
+            let _ = app.total + n
+        }
+
+        void main() {
+            let clicked: Clicked = add
+            let plain: Plain = plainAdd
+            let reset: Reset = (out n) => {
+                n = 1
+            }
+            var app = App { total: 0 }
+            var k: i64 = 0
+            clicked(ref app, 1)
+            plain(app, 1)
+            reset(out k)
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let clicked = t028LocalType(in c, for: "clicked")
+    let plain = t028LocalType(in c, for: "plain")
+    assert clicked != plain
+    assert typeDisplay(ref c, by: clicked) == "(ref App, i64) -> void"
+    assert typeDisplay(ref c, by: plain) == "(App, i64) -> void"
+    assert typeDisplay(ref c, by: t028LocalType(in c, for: "reset")) == "(out i64) -> void"
+    assert functionTypeModifier(ref c, for: clicked, at: 0) == .refKeyword
+    assert functionTypeModifier(ref c, for: clicked, at: 1) == .none
+    assert functionTypeModifier(ref c, for: plain, at: 0) == .none
+}
+
+test "callbacks task 1: a stored function value captures nothing; a lambda repeats the modifiers" {
+    let text = """
+        struct App {
+            i64 total
+        }
+
+        type Clicked = (ref App, i64) -> void
+
+        struct Row {
+            Clicked clicked
+        }
+
+        void main() {
+            let k = 2
+            var app = App { total: 0 }
+            let kept = Row { clicked: (ref a, n) => {
+                a.total += n
+            } }
+            let bad = Row { clicked: (ref a, n) => {
+                a.total += n + k
+            } }
+            let missing: Clicked = (a, n) => print($"{a.total + n}")
+            kept.clicked(ref app, 1)
+            bad.clicked(ref app, 1)
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN3223 the lambda on line 17 captures, so `bad` cannot store it")
+    assert diags.contains("BYN2851 the lambda parameter `a` must be written `ref a`")
+    assert !diags.contains("`kept`")
+}
+
+test "callbacks task 1: BYN3223 finds a capturing lambda by its region kind, not by the region's wording" {
+    let text = """
+        type Step = i64 -> i64
+
+        struct Row {
+            Step step
+        }
+
+        void main() {
+            let row = Row { step: n => n }
+            print($"{row.step(1)}")
+        }
+        """
+    var c = t29s1Compile(text)
+    var row: LocalId = -1
+    for i in 0..c.locals.length {
+        row = i if c.locals[i].name == "row"
+    }
+    assert row != -1
+    let span = TextSpan { start: 0, length: 1 }
+    var r = Regions { fn: 0, source: 0 }
+    let renamed = Borrow { regions: [Region { depth: 1, name: "a closure", isLambda: true }], owners: [] }
+    assert t41StoredLambda(ref r, through: ref c, for: renamed, to: row, at: span)
+    let worded = Borrow { regions: [Region { depth: 1, name: "the lambda on line 9" }], owners: [] }
+    assert !t41StoredLambda(ref r, through: ref c, for: worded, to: row, at: span)
+}
+
+test "callbacks task 2: `Owned<dyn I>` resolves, an owned conformer converts to it, and it is unique" {
+    let text = """
+        interface ITick {
+            void tick(ref this, i64 n)
+        }
+
+        struct Counter : ITick {
+            i64 count
+
+            void tick(ref this, i64 n) {
+                count += n
+            }
+        }
+
+        void main() {
+            let box: Owned<dyn ITick> = Owned(Counter { count: 0 })
+            box.tick(1)
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let box = t028LocalType(in c, for: "box")
+    assert typeDisplay(ref c, by: box) == "Owned<dyn ITick>"
+    assert isOwnedDyn(ref c, for: box)
+    assert isDynOwned(ref c, for: c.ownedTypes[typeIndex(box)])
+    assert isUnique(ref c, for: box)
+    let counter = internOwned(ref c, by: t29s1Type(in c, for: "Counter"))
+    assert implicit(ref c, from: counter, to: box) == .toOwnedDyn
+    assert implicit(ref c, from: box, to: counter) is null
+}

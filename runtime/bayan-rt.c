@@ -1492,6 +1492,30 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+/* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
+ * alignment. */
+typedef struct byn_owned_head {
+    byn_alloc* from;
+    int64_t size;
+} byn_owned_head;
+
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
+    if (size < 0 || size > INT64_MAX - (int64_t)sizeof(byn_owned_head)) byn_panic("out of memory", NULL, 0);
+    byn_owned_head* h = from->resize(from, NULL, 0, (int64_t)sizeof *h + size);
+    h->from = from;
+    h->size = size;
+    if (size > 0) memcpy(h + 1, v, (size_t)size);
+    return h + 1;
+}
+
+void byn_owned_release(void* p) {
+    if (!p) return;
+    byn_owned_head* h = (byn_owned_head*)p - 1;
+    byn_alloc* from = h->from;
+    h->from = NULL;
+    byn_release(from, h);
+}
+
 typedef struct byn_chunk {
     struct byn_chunk* next;
     int64_t size;
@@ -8591,6 +8615,23 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     if (w.sent) return 0; /* the item went in before a cancel could take it back */
     if (st) return st;
     return closed_code; /* only the receiver's drop wakes a sender without sending */
+}
+
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    *queued = false;
+    if (ch->receiver_gone) return closed_code;
+    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    int64_t i = (ch->head + ch->count) % ch->capacity;
+    if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+    ch->count++;
+    *queued = true;
+    if (ch->receiver) {
+        byn_fiber* r = ch->receiver;
+        ch->receiver = NULL;
+        r->chan = NULL;
+        byn_sched_push(r);
+    }
+    return 0;
 }
 
 uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {

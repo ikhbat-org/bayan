@@ -4,7 +4,10 @@
 
 ### Added
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
-||||||| 592196e58e
+- Stored callbacks (callbacks tasks 1–3): a non-capturing function value can be stored in a struct field, a list or array element or a map value. A capturing lambda stored in one is BYN3223. Function types and lambda parameters take `ref` and `out`, and a lambda repeats the type's modifier (BYN2851).
+- `Owned<dyn I>`: an owned box of any conformer, converted from `Owned<S>` and called through a vtable that carries `drop` and the size. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released with it when its block ends.
+- `Sender.trySend(value)`: queues the value if the channel has room and returns `none`; otherwise it returns the value. It never suspends.
+
 ### Fixed
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
 

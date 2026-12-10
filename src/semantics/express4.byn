@@ -562,7 +562,8 @@ BExpr bindLambda(
     for in List<TextSpan> parameters,
     from in parser.Expr? body,
     by in parser.BlockStmt? block,
-    to Type expected
+    to Type expected,
+    as in List<parser.ParamModifier> modifiers
 ) {
     if expected == -1 {
         report(
@@ -611,6 +612,26 @@ BExpr bindLambda(
         )
         return addErrorExpr(ref c, from: BErrorExpr { span: span })
     }
+    // Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type, and adds none.
+    var mismatched = false
+    for i in 0..count {
+        let wanted = functionTypeModifier(ref c, for: expected, at: i)
+        let written = i < modifiers.length ? modifiers[i] : parser.ParamModifier.none
+        continue if wanted == written
+        mismatched = true
+        let name = t15Text(in c, from: b.file, at: parameters[i])
+        let word = wanted == .refKeyword ? "ref" : wanted == .outKeyword ? "out" : ""
+        let form = wanted == .none ? $"`{name}`, with no modifier" : $"`{word} {name}`"
+        report(
+            ref b,
+            through: ref c,
+            for: .lambdaModifierMismatch,
+            at: parameters[i],
+            by: (name, form, typeDisplay(ref c, by: expected), "", ""),
+            help: $"write {form}",
+        )
+    }
+    return addErrorExpr(ref c, from: BErrorExpr { span: span }) if mismatched
     // Numbered in the order the enclosing function's lambdas are bound, which is source order (L009).
     let ordinal = (b.lambdaCount.tryGet(at: b.fn) ?? 0) + 1
     b.lambdaCount[b.fn] = ordinal
@@ -665,7 +686,7 @@ BExpr bindLambda(
             kind: .parameter,
             id: b.nextLocalId,
             isParameter: true,
-            modifier: .none,
+            modifier: functionTypeModifier(ref c, for: expected, at: i),
             ordinal: i,
         })
         b.nextLocalId += 1
@@ -765,7 +786,8 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
             case .inKeyword: m = "in"
             case .none: m = "none"
         }
-        reason = $"it is a `{m}` parameter"
+        let article = (m is "out" or "in") ? "an" : "a"
+        reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"

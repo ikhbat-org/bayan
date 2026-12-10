@@ -1,0 +1,15 @@
+error BYN1016: `ref` is not allowed here
+
+  4 │     let t: (ref i64, i64) = (1, 2)
+    │             ^^^
+    │
+  help: remove it; only a function type's parameter takes `ref` or `out`, as in
+        `(ref App, i64) -> void`
+
+error BYN1016: `out` is not allowed here
+
+  5 │     let u: (i64, out i64) = (1, 2)
+    │                  ^^^
+    │
+  help: remove it; only a function type's parameter takes `ref` or `out`, as in
+        `(ref App, i64) -> void`
