@@ -69,8 +69,10 @@ static void scheduled(void* p) {
     (void)p;
     byn_child* c = sh("sleep 0.3");
     drop_and_show("fiber", c);
+    /* The event loop still holds the orphan: byn_child_live_count is 0 once dropped, whether or not it was reaped. */
+    printf("fiber registered:%lld\n", (long long)byn_sched_child_count());
     byn_sched_sleep(600000000); /* the loop polls while this fiber sleeps, and reaps the orphan */
-    printf("fiber live:%lld\n", (long long)byn_child_live_count());
+    printf("fiber registered after poll:%lld\n", (long long)byn_sched_child_count());
 }
 
 int main(void) {
