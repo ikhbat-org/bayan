@@ -1,0 +1,6 @@
+error BYN6005: `writes` uses `alloc`, beyond the bound `pure` declared by `c_int -> void`
+
+  14 │         each(writes)
+     │              ^^^^^^ uses `alloc`
+     │
+  help: add `alloc` to the function type's `uses`, or pass a function without it
