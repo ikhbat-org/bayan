@@ -82,13 +82,17 @@ static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExc
 static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
 static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
 static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+#ifdef BYN_ALLOC_STATS
 static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#endif
 #else
 static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
 static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
 static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
 static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+#ifdef BYN_ALLOC_STATS
 static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
 #endif
 
 #ifdef _WIN32
@@ -151,6 +155,8 @@ static _Thread_local uint8_t* byn_panic_long;
 static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
 /* Set by the first panic of the process, on whichever worker (spec 027 P7). */
 static int64_t byn_aborting;
+/* Set on the thread whose panic set byn_aborting: its other fibers' panics run as before instead of waiting. */
+static _Thread_local bool byn_aborting_here;
 
 /* A second worker's panic: parks this thread until the first one's abort ends the process. */
 static BYN_NORETURN void byn_abort_wait(void) {
@@ -183,8 +189,13 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
         abort();
     }
     /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
-     * that panics meanwhile runs none of its handlers and waits for that abort. */
-    if (byn_atomic_exchange(&byn_aborting, 1)) byn_abort_wait();
+     * that panics meanwhile runs none of its handlers and waits for that abort. Another fiber of the first worker
+     * (its `defer` handler may suspend) goes on as in phase 1. */
+    if (byn_atomic_exchange(&byn_aborting, 1)) {
+        if (!byn_aborting_here) byn_abort_wait();
+    } else {
+        byn_aborting_here = true;
+    }
     byn_stdout_flush();
     byn_panicking = true;
     byn_shield_drop_all();
@@ -6709,14 +6720,16 @@ static void byn_child_fatal_mask(sigset_t* set) {
         sigaddset(set, byn_child_fatal_signals[i]);
 }
 
+/* pthread_sigmask, not sigprocmask: on macOS sigprocmask sets every thread's mask, so a worker restoring its own
+ * (all blocked) would block every signal on worker 0 too. */
 static void byn_child_fatal_block(sigset_t* old) {
     sigset_t set;
     byn_child_fatal_mask(&set);
-    sigprocmask(SIG_BLOCK, &set, old);
+    pthread_sigmask(SIG_BLOCK, &set, old);
 }
 
 static void byn_child_fatal_restore(const sigset_t* old) {
-    sigprocmask(SIG_SETMASK, old, NULL);
+    pthread_sigmask(SIG_SETMASK, old, NULL);
 }
 
 /* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
