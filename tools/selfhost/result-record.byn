@@ -28,8 +28,8 @@
 // scripts/test.sh validates it; anything else is a usage error, exit 2) runs `scripts/test.sh --only <part> --shard i/n`,
 // traced and in the untraced rerun alike, so the nightly verifies the golden part in shard jobs (spec 020 T15; test.sh
 // shards the golden part only); the output lines name the part as `<part> shard i/n` and the kept trace is
-// `<dir>/<part>.<i>of<n>.trace`, so shard jobs do not collide. `<root>/tmp/result-record` holds a CACHEDIR.TAG,
-// and each run first removes the scratch an earlier run left there more than 24 h ago (docs/memory-leaks.md rules 3
+// `<dir>/<part>.<i>of<n>.trace`, so shard jobs do not collide. `<root>/tmp/result-record` (refused, exit 2, when it
+// is a symlink) holds a CACHEDIR.TAG, and each run first removes the scratch an earlier run left there more than 24 h ago (docs/memory-leaks.md rules 3
 // and 7).
 // Requires: Linux with `strace` on PATH (elsewhere one line names what is missing, exit 2; R12: verification runs on
 // Linux only); `BAYAN_EXE` naming an existing executable, already built (scripts/bootstrap-build.sh) — this tool
@@ -476,6 +476,11 @@ i32 recordRun(Asked asked, at string root, by string tracer, as string store, th
         return 2
     }
     let runs = Path.combine(Path.combine(top, "tmp"), "result-record")
+    // the sweep deletes and the tag is written in the link's target otherwise (the store's R21 guard, here too)
+    if isLink(runs) {
+        lines.append($"result-record: {runs} is a symlink; the runs' scratch holds no link (R21)")
+        return 2
+    }
     Io.createDirectory(runs) catch {}
     let tag = Path.combine(runs, "CACHEDIR.TAG")
     unless Fs.fileExists(tag) {
@@ -927,6 +932,30 @@ test "the untraced rerun gets only what the traced run left of the part's bound,
     assert(logsOf(root) == "")
     gone(root)
     gone(storeOf(root))
+}
+
+test "a symlinked tmp/result-record is refused, exit 2, and nothing in its target is swept or tagged (R21)" {
+    return unless fakesRun()
+    let root = fakeRoot("runs-link", by: "", as: true)
+    let outside = scratch("runs-link-target")
+    write(outside, for: "golden.1/trace", as: "an old run's scratch\n")
+    let old: List<string> = ["-t", "200001010000", Path.combine(outside, "golden.1")]
+    let t = Io.run("touch", old.span) catch { panic("cannot run touch") }
+    assert(t.exitCode == 0)
+    Io.createDirectory(Path.combine(root, "tmp")) catch {}
+    let runs = Path.combine(Path.combine(root, "tmp"), "result-record")
+    let link: List<string> = ["-s", outside, runs]
+    let l = Io.run("ln", link.span) catch { panic("cannot run ln") }
+    assert(l.exitCode == 0)
+    var lines = List<string>()
+    assert(fakeRun("golden", at: root, to: ref lines) == 2)
+    let top = Fs.realPath(root) catch root
+    assert(lines.length == 1 && lines[0] == $"result-record: {Path.combine(top, "tmp/result-record")} is a symlink; the runs' scratch holds no link (R21)")
+    assert(Fs.fileExists(Path.combine(outside, "golden.1/trace")))
+    assert(!Fs.fileExists(Path.combine(outside, "CACHEDIR.TAG")))
+    gone(root)
+    gone(storeOf(root))
+    gone(outside)
 }
 
 test "this tool never stores or admits: its code names neither command (T13, R26)" {
