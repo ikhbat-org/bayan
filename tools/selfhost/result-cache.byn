@@ -4855,6 +4855,7 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     Io.createDirectory(Path.combine(repo, "sub2")) catch { panic($"cannot make {repo}/sub2") }
     let link4: List<string> = ["-s", Path.combine(repo, "sub2"), Path.combine(base, "x")]
     let _ = output("ln", by: link4, at: base, from: "", to: ref why)
+    assert(why == "")
     let link5: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(Path.combine(repo, "sub2"), "out")]
     let _ = output("ln", by: link5, at: base, from: "", to: ref why)
     assert(why == "")
