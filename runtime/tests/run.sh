@@ -570,7 +570,8 @@ else
     check child-drop-notice "blocking: child process N did not exit within 50 ms of its kill; it is not reaped
 blocking unreaped:yes
 fiber: child process N did not exit within 50 ms of its kill; it is reaped only if the event loop polls again
-fiber live:0
+fiber registered:1
+fiber registered after poll:0
 ok
 "
 fi
