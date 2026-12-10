@@ -7,8 +7,8 @@ Tools that sit beside the compiler. Plan 021 (`docs/plans/2026-11-27-021-tooling
 ## MCP server (`bayan-mcp`)
 
 **Experimental.** Its tools, arguments and results may change in any release. `bayan-mcp` is a Model Context Protocol server written in
-Bayān, under `tools/mcp/`. It speaks MCP over stdio and runs the `bayan` CLI for the client. There is no `bayan mcp` command yet: a
-driver shim that runs it comes later (plan 021 T4).
+Bayān, under `tools/mcp/`. It speaks MCP over stdio and runs the `bayan` CLI for the client. `bayan mcp [args]` runs it too (the
+driver shim, below).
 
 ### Build and run
 
@@ -24,6 +24,14 @@ bayan build --package tools/mcp/src -o <out>/bayan-mcp tools/mcp/src/app
 The server runs `$BAYAN_EXE` when that is set and not empty, and otherwise `bayan` on `PATH`. It reads newline-delimited JSON-RPC on
 stdin and writes one compact JSON object per line on stdout. Logs go to stderr. A line over 1 MiB is skipped and answered with
 `-32700` (`id: null`). End of input exits 0.
+
+### `bayan mcp`
+
+`bayan mcp [--root <dir>] [--allow-write]` (experimental, `src/driver/mcp.byn`) starts the server with the arguments after `mcp`
+and relays stdin to it and its stdout and stderr back, line by line as they come, until it exits; the server's exit code is the
+command's. The server is `$BAYAN_MCP` when that is set and not empty, else `bayan-mcp` on `PATH`, the same rule the server uses for
+the `bayan` it runs. When it is not found, `bayan mcp` prints a usage error and exits 2. The driver has no `exec`, so the server
+runs as a child process (`Io.start`). Release archives do not ship `bayan-mcp` yet: build it as above.
 
 ### Tools
 
@@ -75,8 +83,10 @@ Add `"--allow-write"` to `args` to let the client format and fix files. The clie
 
 ### Tests
 
-- `bash tests/tooling/mcp/replay.sh [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
-  `BAYAN_UPDATE=1` rewrites their `out.jsonl`.
+- `bash tests/tooling/mcp/replay.sh [--driver] [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.
+  `BAYAN_UPDATE=1` rewrites their `out.jsonl`. `--driver` runs every session through `$BAYAN_EXE mcp` instead of the server. A
+  session with a `bayan-on-path` file runs the server with `BAYAN_EXE` unset and `bayan` on `PATH`.
+- `bayan test tests/cases --only 'cli/McpShimTests/'` checks `bayan help mcp` and the not-found usage error.
 - `bash tests/tooling/mcp/bound.sh` is the memory bound test: 2,000 requests, and 100 blank lines of 1 MB, stay under 8 MiB
   peak RSS. The release memory gate (`scripts/release/memory-gate.sh`) runs it.
 - `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta`, paths and diagnostic lines.

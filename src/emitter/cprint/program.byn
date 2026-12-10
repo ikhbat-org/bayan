@@ -334,7 +334,7 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             let file = c.functions[main].file
             let blocking = file != -1 && c.files[file].unit.ioMode is .blocking
             let mainSpan = c.functions[main].nameSpan
-            sb.append($"    byn_sched_site(byn_sched_spawn(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
+            sb.append($"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
             sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
