@@ -1251,3 +1251,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-10 — path dependencies: spec text for the owner's picks
 
 - `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.
+
+## 2026-12-10 — path dependencies: landing review fixes
+
+- `src/driver/deps.byn`: every git call runs with `-c core.fsmonitor=false` and with `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` removed from its environment (`Io.run`'s `env:` map, a null value removes); the `rev` check also fails (BYN2866) when `package.byn` or `src` is a link or `src` holds one, since git tracks the link and not its target. New test blocks in `src/driver/deps-t29.test.byn`; the `cli/DepRevTests/` fake gits skip the two new arguments.
+- `t5DepsPlain` is right as it stands (a project directory takes `t26Compile`'s branch, which reads its own graph); its doc comment says so. Five review LOWs went to `work/todo.md`.

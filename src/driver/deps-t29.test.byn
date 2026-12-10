@@ -136,6 +136,57 @@ test "deps t29: changed, untracked and ignored files under src or package.byn fa
     assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
 }
 
+test "deps t29: a link at or under src, or at package.byn, fails the rev check though git status is clean" {
+    if Target.os == "windows" {
+        todo("`sh` makes the links")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    goldenWrite(root, for: "outside/o.byn", as: "public i64 o() => 1\n")
+    let git = "git -c user.name=t -c user.email=t@t -c commit.gpgsign=false"
+    let commit = $"git add -A && {git} commit -qm link && git tag -f v1 >/dev/null"
+    for link in [
+        "mkdir -p real && git mv src real/src && ln -s real/src src",
+        "ln -s ../../../outside src/kit/out",
+        "ln -s kit/text src/text",
+        "git mv package.byn pkg.byn && ln -s pkg.byn package.byn",
+    ] {
+        boundSh($"cd \"$1\" && {link} && {commit}", at: lawh)
+        let linked = depT29Run(root, by: ["build", "midad"])
+        assert linked.exitCode == 1 && linked.stderr.contains("error BYN2866: `local/lawh` at `../lawh` has changed, untracked or ignored files")
+        boundSh($"cd \"$1\" && {git} revert --no-edit HEAD >/dev/null && git tag -f v1 >/dev/null", at: lawh)
+        assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
+    }
+}
+
+test "deps t29: git checks the dependency's repository whatever GIT_DIR says, and runs no core.fsmonitor of it" {
+    if Target.os == "windows" {
+        todo("`sh` writes the fsmonitor hook")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    let other = Path.combine(root, "other")
+    goldenWrite(other, for: "a.txt", as: "a\n")
+    assert depT29Git(other, by: ["init", "-q"]) == 0
+    assert depT29Git(other, by: ["add", "-A"]) == 0
+    assert depT29Git(other, by: ["commit", "-qm", "other"]) == 0
+    let head = depT29Head(lawh)
+    let elsewhere: Map<string, string?> = [
+        "GIT_DIR": Path.combine(other, ".git"),
+        "GIT_WORK_TREE": other,
+        "GIT_INDEX_FILE": Path.combine(other, ".git/index"),
+    ]
+    let isolated = depT29Run(root, by: ["build", "midad"], extra: elsewhere)
+    assert isolated.exitCode == 0 && isolated.stderr.contains($"bayan: dep local/lawh at {head} (v1)\n")
+    let marker = Path.combine(root, "fsmonitor-ran")
+    boundSh("printf '#!/bin/sh\\ntouch \"%s\"\\n' \"$1/fsmonitor-ran\" > \"$1/hook.sh\" && chmod +x \"$1/hook.sh\"", at: root)
+    boundSh($"cd \"$1\" && git config core.fsmonitor \"{Path.combine(root, "hook.sh")}\"", at: lawh)
+    assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
+    assert !Fs.fileExists(marker)
+}
+
 test "deps t29: a pinned dependency outside a work tree fails; --dep-unpinned and BAYAN_DEPS_UNPINNED skip the check" {
     let root = Path.fullPath(Test.tempDir())
     depT29Fixture(root, by: ", rev: \"v1\"")

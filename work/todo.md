@@ -8,6 +8,11 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-10 feat/path-deps review LOW `src/driver/deps.byn:497-505` `depsCommand`: `bayan deps` ignores the graph's diagnostics (cycle, conflict, bad override) and exits 0.
+- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:301-309`: a graph over `depMaxPackages` is reported as BYN2860 `depCycle`, not as its own limit.
+- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:202`: an absolute path in `package.local.byn` is used as written, not normalized with `Path.fullPath` as a relative one is.
+- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:132-147` `depNearestManifest`: outside any repository the walk climbs up to 64 directories, and a stray ancestor `package.byn` becomes the script's package.
+- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:235`, `src/driver/deps.byn:467` (`--dep`): a `path` may climb with `..` anywhere on disk; only capabilities bound what it reaches.
 - 2026-12-10 CI flake LOW `src/driver/bounds.byn:1120` "bound: a child streaming 100 MB through read(to:) stays under 10 MB" failed in PR #12 run 48421472770 (linux-x64 other parts) on ae341a576e, while the same code passed on 1334defe24 (the only diff is test data). The CI log does not show the measured peak; print it in the failure message, then find the cause (timing or the RSS sample under load).
 - 2026-12-10 CI flake LOW `scripts/stdin-flags.test.sh` pty arm failed on osx-arm64 in the same run: "fd 0 flags 2 before, 65538 after". The extra bit is 0x10000, which is not O_NONBLOCK (0x4) and is not a public flag in the macOS SDK's `sys/fcntl.h`, and the same code passed on 1334defe24. Decide whether R11 means all F_GETFL bits or only the access-mode and O_NONBLOCK bits; if the latter, mask the comparison.
 - 2026-12-09 0.5.0 wp1 full run LOW `tests/cases/run/child-drop-evented`: the two fibers print "started" in child-reply order, so under load (14 jobs) the expected first/second order flips; 10/10 pass alone. Make the order deterministic (print after both joins, or sort) or pin it with a channel.

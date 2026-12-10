@@ -28,15 +28,23 @@ struct T5Git {
     string stdout
 }
 
-/// `git -C <dir> <args>`, its output bounded (`Io.run` with a timeout keeps a head and tail, docs/memory-leaks.md rule 4).
+/// `git -C <dir> -c core.fsmonitor=false <args>`, its output bounded (`Io.run` with a timeout keeps a head and tail,
+/// docs/memory-leaks.md rule 4). The repo-locating `GIT_*` variables are removed from its environment, so `dir` is the repo
+/// git inspects, and the dependency's `core.fsmonitor` never runs.
 T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, process {
     var all = List<string>()
     all.append("-C")
     all.append(dir)
+    all.append("-c")
+    all.append("core.fsmonitor=false")
     for a in args {
         all.append(a)
     }
-    let r = Io.run(git, all.span, timeout: Milliseconds(60000)) catch return T5Git { code: -1, stdout: "" }
+    var env: Map<string, string?> = []
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE"] {
+        env[name] = null
+    }
+    let r = Io.run(git, all.span, env: env, timeout: Milliseconds(60000)) catch return T5Git { code: -1, stdout: "" }
     return T5Git { code: r.exitCode, stdout: r.stdout.trimmed() }
 }
 
@@ -206,8 +214,9 @@ T5Deps t5Deps(
     return s
 }
 
-/// The graph of the package `path` is in, read with no override and no git (for the commands with no `--dep`: `types`,
-/// `features`); null outside a package or when its `package.byn` has errors.
+/// The graph of the package a file or a non-project directory `path` is in, read with no override and no git (`t5Compile`'s
+/// path branch for the commands with no `--dep`: `types`, `features`); null outside a package or when its `package.byn` has
+/// errors. A project directory never gets here: `t26Compile` reads its graph, so `scriptDir` is always set past `root`.
 semantics.DepGraph? t5DepsPlain(string path) uses alloc, fs {
     let at = t5DepRoot(path, by: null)
     let root = at.root ?? return null
@@ -281,9 +290,10 @@ string? t5DepResolve(string git, at string dir, by string rev) uses alloc, proce
 
 /// Spec §19.2 *Checking `rev`*: for each package of `g` with a pinned `Dep` (not in `skip`), every `rev` must resolve to one
 /// commit (`depRevConflict` before any checkout is compared), the checkout must be at it (`depRevMismatch`), and `package.byn`
-/// and `src/` must have no changed, untracked or ignored file (`depRevDirty`). A dependency can add no C source from outside
-/// `src/` (`build.addCSource` is not implemented), so `package.byn` and `src` are all a build reads of it.
-void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> skip, to ref T5Deps s) uses alloc, process {
+/// and `src/` must have no changed, untracked or ignored file and no link (`depRevDirty`). A dependency can add no C source from
+/// outside `src/` (`build.addCSource` is not implemented), so `package.byn` and `src` are all a build reads of it.
+void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> skip, to ref T5Deps s)
+        uses alloc, console, fs, process {
     for q in 1..g.packages.length {
         let name = g.packages[q].name
         continue if listHasText(in skip, by: name)
@@ -352,7 +362,8 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
             continue
         }
         let status = t5GitOf(tool, at: dir, by: ["status", "--porcelain", "--ignored", "--", "package.byn", "src"])
-        if status.code != 0 || status.stdout != "" {
+        // git tracks a link, not what it points at: a link compiles bytes `rev` does not hold.
+        if status.code != 0 || status.stdout != "" || t5DepHasLink(dir) {
             semantics.depReport(
                 ref g,
                 for: .depRevDirty,
@@ -365,6 +376,37 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
         s.pins.append($"bayan: dep {name} at {commit} ({rev})\n")
         g.packages[q].commit = commit
     }
+}
+
+/// Whether `package.byn` or `src` of the package at `root` (symlinks resolved) is a link, or `src` holds one (a link that
+/// resolves inside the repo too: git tracks the link, not its target). A walk past `t9TreeHash`'s budgets counts as one.
+bool t5DepHasLink(string root) uses alloc, console, fs {
+    for name in ["package.byn", "src"] {
+        let path = Path.combine(root, name)
+        let real = Fs.realPath(path) catch continue
+        return true if real != path
+    }
+    var w = T9Walk {}
+    return t5DepLinkUnder(Path.combine(root, "src"), through: ref w, at: 0)
+}
+
+/// Whether `dir` (no link itself) holds a link, `depth` levels below `src`; true past the budgets, after one line.
+bool t5DepLinkUnder(string dir, through ref T9Walk w, at i64 depth) uses alloc, console, fs {
+    w.dirs += 1
+    if depth > t9WalkDepth || w.dirs > t9WalkDirs || w.files > t9WalkFiles {
+        Io.stderr.write($"bayan: stopped at {dir}: past {t9WalkFiles} entries, {t9WalkDirs} directories or {t9WalkDepth} levels\n")
+        return true
+    }
+    let names = Io.listDir(dir) catch return false
+    for name in names {
+        let path = Path.combine(dir, name)
+        return true if (Fs.realPath(path) catch "") != path
+        w.files += 1
+        if !Fs.fileExists(path) && t5DepLinkUnder(path, through: ref w, at: depth + 1) {
+            return true
+        }
+    }
+    return false
 }
 
 /// The dependencies' part of a build key (spec §19.2: the commit a `rev` resolves to is part of it): per dependency, sorted by
