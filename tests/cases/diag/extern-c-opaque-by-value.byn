@@ -1,5 +1,5 @@
 // Spec §18: an opaque struct of `extern c` has no size in Bayān; beyond extern signatures (diag/c-void-not-pointer),
-// a `@cLayout` field, a list element and an optional local are BYN2853 too; `File*` stays fine.
+// a `@cLayout` field, a list element and an optional local are BYN2880 too; `File*` stays fine.
 extern c {
     struct File
     File* tmpfile()

@@ -1,4 +1,4 @@
-// Spec §18 (Q17): no operator applies to a C type until the spec says how; convert to a Bayān type first. BYN2856
+// Spec §18 (Q17): no operator applies to a C type until the spec says how; convert to a Bayān type first. BYN2883
 // for arithmetic, comparison, bitwise and unary operators and compound assignment, on either side.
 extern c {
     c_int abs(c_int x)

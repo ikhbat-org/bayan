@@ -1,5 +1,5 @@
 // Spec §18: `@cName` is checked after its escapes are decoded: `\n`, `\"`, `\\` and a non-ASCII `\u{…}` are
-// BYN2857; `\u{62}` decodes to `b`, so `"a\u{62}s"` names `abs` and is accepted.
+// BYN2884; `\u{62}` decodes to `b`, so `"a\u{62}s"` names `abs` and is accepted.
 extern c {
     @cName("ab\ns")
     c_int one(c_int x)

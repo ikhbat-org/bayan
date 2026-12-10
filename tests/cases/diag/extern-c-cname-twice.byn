@@ -1,4 +1,4 @@
-// Spec §18: a function binds one C symbol, so a second `@cName` on it is BYN2858, not last-wins.
+// Spec §18: a function binds one C symbol, so a second `@cName` on it is BYN2885, not last-wins.
 extern c {
     @cName("labs")
     @cName("llabs")

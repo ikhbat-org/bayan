@@ -1,5 +1,5 @@
 // Spec §18: an extern signature takes C types, `cstr`, pointers to them, `bool`, `f64` and `@cLayout` structs;
-// `out` is its only parameter modifier and it has no function types (Q3, Q4). Anything else is BYN2854, as is a
+// `out` is its only parameter modifier and it has no function types (Q3, Q4). Anything else is BYN2881, as is a
 // `bitcast` to a type C has no bits for.
 struct Plain {
     i64 x

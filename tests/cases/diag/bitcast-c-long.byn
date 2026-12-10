@@ -1,5 +1,5 @@
 // Spec §18, Q1332: C `long` is 32 bits on Windows and 64 elsewhere, so a `bitcast` to or from `c_long`/`c_ulong`
-// has no single size (BYN2859); `i64`, `c_longlong` and `i32` do.
+// has no single size (BYN2886); `i64`, `c_longlong` and `i32` do.
 void main() {
     unsafe because "testing bitcast sizes" {
         let a = bitcast<c_long>(i64(1))

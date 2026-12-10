@@ -1,4 +1,4 @@
-// Spec §18: an empty `@cName` names no C symbol (BYN2857).
+// Spec §18: an empty `@cName` names no C symbol (BYN2884).
 extern c {
     @cName("")
     c_int one(c_int x)
