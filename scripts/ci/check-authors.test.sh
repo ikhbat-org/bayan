@@ -24,13 +24,20 @@ case "$OUT" in *"author Claude <noreply@anthropic.com>"*"1 offending"*) ;; *) fa
 fresh; GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@mail.org GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com git -C "$FX" commit -q --allow-empty -m "fix: b"; check
 [ "$RC" -eq 1 ] || fail "committer: exit $RC: $OUT"
 
-for id in 't <t@t>' 'Fixture <a@example.com>' 'Fixture <x@host.invalid>' 'Fixture <x@box.local>'; do
+for id in 't <t@t>' 'Fixture <a@example.com>' 'Fixture <x@host.invalid>' 'Fixture <x@box.local>' 'Fixture <x@T>' \
+  'Fixture <x@EXAMPLE.COM>' 'Fixture <x@sub.example.com>' 'Fixture <x@example.co.uk>' 'Fixture <x@example.net>' \
+  'Fixture <x@box.test>' 'Fixture <x@box.localdomain>' 'Fixture <>'; do
   n=${id% <*}; e=${id##*<}; e=${e%>}
   fresh; GIT_AUTHOR_NAME=$n GIT_AUTHOR_EMAIL=$e GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: p"; check
   [ "$RC" -eq 1 ] || fail "placeholder author $id: exit $RC: $OUT"
   case "$OUT" in *"author $id"*"1 offending"*) ;; *) fail "placeholder author $id: $OUT" ;; esac
   fresh; GIT_COMMITTER_NAME=$n GIT_COMMITTER_EMAIL=$e GIT_AUTHOR_NAME=Person GIT_AUTHOR_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: q"; check
   [ "$RC" -eq 1 ] || fail "placeholder committer $id: exit $RC: $OUT"
+  case "$OUT" in *"committer $id"*"1 offending"*) ;; *) fail "placeholder committer $id: $OUT" ;; esac
+done
+for e in x@myexample.com x@examples.org.uk x@test.org; do
+  fresh; GIT_AUTHOR_NAME=Real GIT_AUTHOR_EMAIL=$e GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: s"; check
+  [ "$RC" -eq 0 ] || fail "a real address $e refused: $OUT"
 done
 fresh; GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@trusted.net GIT_COMMITTER_NAME=Person GIT_COMMITTER_EMAIL=p@mail.org git -C "$FX" commit -q --allow-empty -m "fix: r"; check
 [ "$RC" -eq 0 ] || fail "a real address ending in t refused: $OUT"

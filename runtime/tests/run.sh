@@ -177,6 +177,54 @@ deleted directory, empty PATH entry: 0 code 0
 "
 fi
 
+# interrupt.c (spec 029 T5, T6): interrupt forwarding, POSIX only; the PR_SET_PDEATHSIG line is Linux only. Then the
+# timed-out-unreaped check, against a runtime whose SIGKILL on the timeout path always fails (the child stays unreaped).
+if [ $windows = 1 ]; then skip interrupt.c "POSIX only"
+else
+    want='ok depth table
+ok SIGINT forwarded
+ok SIGTERM forwarded
+ok SIGHUP forwarded
+ok SIGQUIT forwarded
+ok child depth 1
+ok ignored signal killed after the grace
+ok grace at depth 3
+ok grace at depth 5
+ok grace at depth 6
+ok second signal kills at once
+ok leader reaped elsewhere
+ok inherited SIGINT ignore stays
+ok finished child, empty list
+'
+    [ "$(uname -s)" != Linux ] || want="${want}ok SIGKILL parent takes its timed child
+"
+    check interrupt "${want}ok runGroup child gets SIGTERM
+"
+    kill9='int group = kill(-pid, SIGKILL), self = kill(pid, SIGKILL);'
+    if [ "$(grep -cF "$kill9" "$rt/bayan-rt.c")" != 1 ]; then bad "interrupt.c unreaped" "no single timeout SIGKILL line to replace"
+    else
+        mkdir -p "$work/unreaped"
+        cp "$rt/bayan-rt.h" "$work/unreaped/"
+        awk -v t="$kill9" '{ i = index($0, t); if (i) $0 = substr($0, 1, i - 1) "int group = -1, self = -1;" substr($0, i + length(t)); print }' "$rt/bayan-rt.c" >"$work/unreaped/bayan-rt.c"
+        if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$work/unreaped" "$here/interrupt.c" "$work/unreaped/bayan-rt.c" \
+            -o "$work/interrupt-unreaped.exe" $lib >"$work/interrupt-unreaped.build" 2>&1; then
+            "$work/interrupt-unreaped.exe" unreaped >"$work/iu.out" 2>/dev/null
+            rc=$?
+            out=$(cat "$work/iu.out")
+            if [ $rc -eq 0 ] && [ "$out" = "ok timed out unreaped, empty list" ]; then ok "interrupt.c unreaped"
+            else bad "interrupt.c unreaped" "exit $rc: $out"; fi
+        else bad "interrupt.c unreaped" "build failed: $(cat "$work/interrupt-unreaped.build")"; fi
+    fi
+fi
+
+# interrupt-windows.c (spec 029 T6): a timed child's Job object ends its grandchild with the parent, and the child sees
+# BAYAN_INTERRUPT_DEPTH 1. Windows only.
+if [ $windows = 0 ]; then skip interrupt-windows.c "Windows only"
+else check interrupt-windows "ok child depth 1
+ok grandchild ends with the parent
+"
+fi
+
 # wait-status.c: a real SIGKILL status exists on POSIX only.
 want="failed raw 0: 5 code -1 detail -1
 query failed raw 259: 5 code -1 detail -1
@@ -620,6 +668,39 @@ else
 ok
 "
 fi
+
+# assert-diff.c: byn_assert_diff (spec 029 T15a–T15c), under AddressSanitizer (leaks included on Linux) where the compiler links it;
+# elsewhere plainly, with a skip line for the sanitizer. Then the R17 bound without ASan: the 1 MiB pair grows the peak RSS
+# by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s; the width test of R11 on two 32 MiB sides keeps the same
+# bound; a struct's debug lines keep their `\\` as written (`fields`).
+printf 'int main(void) { return 0; }\n' >"$work/asan-probe.c"
+if "${cc[@]}" -fsanitize=address "$work/asan-probe.c" -o "$work/asan-probe.exe" >/dev/null 2>&1; then
+    if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -I "$rt" \
+            "$here/assert-diff.c" "$rt/bayan-rt.c" -o "$work/assert-diff-asan.exe" $lib >"$work/assert-diff-asan.build" 2>&1; then
+        # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
+        # without the leak check.
+        leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
+        out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
+        [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
+    else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; adfail=1; fi
+else
+    skip "assert-diff.c (asan)" "no AddressSanitizer"
+    check assert-diff "ok
+"
+    [ -e "$work/assert-diff.exe" ] || adfail=1  # check already reported the build failure
+fi
+if [ "${adfail:-0}" = 1 ]; then :  # the build failure is already reported above
+elif build assert-diff; then
+    read -r _ kib _ ms <<<"$("$work/assert-diff.exe" rss | tr -d '\r')"
+    if [ -n "$kib" ] && [ "$kib" -lt 65536 ] && [ "$ms" -lt 2000 ]; then ok "assert-diff.c rss"
+    else bad "assert-diff.c rss" "rss ${kib:-?} KiB, ${ms:-?} ms"; fi
+    # R11's width test on two 32 MiB one-line sides stays under the same 64 MiB bound (Windows prints 0).
+    read -r _ kib <<<"$("$work/assert-diff.exe" wide | tr -d '\r')"
+    if [ -n "$kib" ] && [ "$kib" -lt 65536 ]; then ok "assert-diff.c wide"
+    else bad "assert-diff.c wide" "rss ${kib:-?} KiB"; fi
+    out=$("$work/assert-diff.exe" fields 2>&1 | tr -d '\r')
+    [ "$out" = ok ] && ok "assert-diff.c fields" || bad "assert-diff.c fields" "$out"
+else bad assert-diff.c "build failed: $(cat "$work/assert-diff.build")"; fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

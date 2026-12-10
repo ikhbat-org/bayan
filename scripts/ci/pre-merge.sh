@@ -3,7 +3,7 @@
 #   scripts/ci/pre-merge.sh <branch>
 # The global pre-merge-commit hook (and pre-commit, for a merge whose conflicts were resolved by hand) calls it from the top of
 # the work tree, with the merged files in the index and the work tree; a non-zero exit leaves the merge in progress (one merged
-# head: an octopus merge is checked against its first) (back out with `git merge --abort`, or fix it in place and `git commit`). Other branches: exit 0.
+# head per check; an octopus merge has each of its heads checked) (back out with `git merge --abort`, or fix it in place and `git commit`). Other branches: exit 0.
 # Checks, each the one scripts/ci/pre-push.sh runs at push time (2026-11-30: five pushes of dev were refused after many merges):
 #   golden-commit-check over the commits the merge brings in (HEAD..MERGE_HEAD, less what origin/dev or origin/main has),
 #   freeze-check on the merged tree (worktree mode), bootstrap-fresh over the same commits, and scripts/docs/check.sh.
@@ -14,10 +14,12 @@ set -uo pipefail
 case "$1" in (dev|main) ;; (*) exit 0 ;; esac
 top="$(git rev-parse --show-toplevel 2> /dev/null)" || { echo "pre-merge: not in a git repo" >&2; exit 2; }
 cd "$top" || exit 2
-# the merged commit: MERGE_HEAD in pre-commit; pre-merge-commit runs before git writes it, with GITHEAD_<sha> set per merged head
-merge_head="$(git rev-parse -q --verify MERGE_HEAD)" ||
-  merge_head="$(env | sed -n 's/^GITHEAD_\([0-9a-f]\{40,64\}\)=.*/\1/p' | head -n 1)"
-[ -n "$merge_head" ] || { echo "pre-merge: no merge in progress (no MERGE_HEAD, no GITHEAD_<sha>)" >&2; exit 2; }
+# the merged commits: MERGE_HEAD in pre-commit (one line per head); pre-merge-commit runs before git writes it, with
+# GITHEAD_<sha> set per merged head. Every head is checked: env order is no merge order, so "the first" was any of them.
+mh="$(git rev-parse -q --git-path MERGE_HEAD)"
+if [ -s "$mh" ]; then merge_heads="$(sed -n 's/^\([0-9a-f]\{40,64\}\).*/\1/p' "$mh")"
+else merge_heads="$(env | sed -n 's/^GITHEAD_\([0-9a-f]\{40,64\}\)=.*/\1/p' | LC_ALL=C sort -u)"; fi
+[ -n "$merge_heads" ] || { echo "pre-merge: no merge in progress (no MERGE_HEAD, no GITHEAD_<sha>)" >&2; exit 2; }
 head="$(git rev-parse -q --verify HEAD)" || { echo "pre-merge: no HEAD" >&2; exit 2; }
 published=()
 for r in origin/dev origin/main; do git rev-parse -q --verify "$r^{commit}" > /dev/null && published+=("$r"); done
@@ -31,12 +33,14 @@ run() {
     failed+=("$name")
   fi
 }
-run golden-commit-check bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
+for merge_head in $merge_heads; do
+  run "golden-commit-check (${merge_head:0:10})" bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
+  run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
+done
 [ -f tests/cases/FREEZE.tsv ] && run freeze-check bash scripts/ci/freeze-check.sh
-run bootstrap-fresh bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
 [ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh
 [ ${#failed[@]} = 0 ] && exit 0
-echo "pre-merge: refused the merge of ${merge_head:0:10} into $1: ${failed[*]} failed (the push of $1 would refuse it)." >&2
+echo "pre-merge: refused the merge of $(for h in $merge_heads; do printf '%s ' "${h:0:10}"; done)into $1: ${failed[*]} failed (the push of $1 would refuse it)." >&2
 echo "  The merge is still in progress: git merge --abort backs it out; fix the branch and merge again." >&2
 echo "  A missing FREEZE.tsv row: bash scripts/ci/freeze-check.sh --write, then git add tests/cases/FREEZE.tsv and git commit." >&2
 exit 1

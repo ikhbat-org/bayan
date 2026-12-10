@@ -1,0 +1,12 @@
+i64 inc(i64 x) {
+    return x + 1
+}
+
+test "inc" {
+    assert(inc(1) == 2)
+}
+
+@nightly
+test "nightly fails unmutated" {
+    assert(false)
+}

@@ -94,6 +94,13 @@ proc = subprocess.Popen(["nice", server], stdin=subprocess.PIPE, stdout=subproce
                         stderr=open(os.path.join(scratch, "stderr"), "wb"), cwd=scratch)
 received, answered = [], set()
 cond = threading.Condition()
+# What stopped the reader on a message it could not read; the session then fails instead of recording what came before.
+reader_error = []
+
+def stop_reading(why):
+    with cond:
+        reader_error.append(why)
+        cond.notify_all()
 
 def read():
     out = proc.stdout
@@ -107,10 +114,17 @@ def read():
                 if length is not None: break
                 continue
             k, _, v = line.partition(b":")
-            if k.strip().lower() == b"content-length": length = int(v)
+            if k.strip().lower() == b"content-length":
+                try:
+                    length = int(v)
+                except ValueError:
+                    return stop_reading(f"the server sent a Content-Length that is not a number: {v.strip()!r}")
         body = out.read(length)
         if len(body) < length: return
-        msg = json.loads(body)
+        try:
+            msg = json.loads(body)
+        except ValueError:
+            return stop_reading(f"the server sent a body that is not JSON: {body[:80]!r}")
         with cond:
             received.append(msg)
             if "method" not in msg and "id" in msg: answered.add(json.dumps(msg["id"]))
@@ -134,7 +148,7 @@ with open(os.path.join(session, "in.jsonl"), encoding="utf-8") as f:
         if "fs" in step:
             if last_was_notification: die(f"in.jsonl:{n}: an fs step must follow a request")
             with cond:
-                if not cond.wait_for(lambda: pending <= answered or proc.poll() is not None, timeout=600):
+                if not cond.wait_for(lambda: pending <= answered or reader_error or proc.poll() is not None, timeout=600):
                     die(f"in.jsonl:{n}: no answer to {sorted(pending - answered)}")
             op, p = step["fs"], at(step["path"])
             if op == "write":
@@ -168,6 +182,7 @@ try:
 except subprocess.TimeoutExpired:
     proc.kill(); die("the server did not exit")
 reader.join(timeout=60)
+if reader_error: die(reader_error[0])
 
 def canon(v):
     return json.dumps(v, ensure_ascii=False, separators=(",", ":"))

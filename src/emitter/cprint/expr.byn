@@ -765,6 +765,17 @@ public string call(
             return "byn_rt_cpu_count()"
         case .rtInternalProcessId:
             return "byn_rt_process_id()"
+        case .rtInternalRunGroup:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_rt_run_group",
+                from: $"static {opt} bynh_rt_run_group(byn_str program, {span} args)",
+                as: $"{{\n    {opt} r = {{0}};\n    r.has = byn_rt_run_group(program, args.ptr, args.len, &r.value);\n    return r;\n}}\n",
+            )
+            let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({program}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
         case .testTempDir:
             cc.testTempDir = true
             let name = helper(

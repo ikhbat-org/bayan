@@ -1,0 +1,9 @@
+running 2 tests in 1 module
+
+  ✗ run_test-nightly-run.test: slow sweep
+      assert(false)
+      test-nightly-run.test.byn:3
+  ◆ run_test-nightly-run.test: quick
+
+◆ 1 passed · ✗ 1 failed · 0 pending · Ts
+  rerun the failure: bayan test --only "slow sweep" --nightly

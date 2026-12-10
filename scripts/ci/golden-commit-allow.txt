@@ -185,3 +185,7 @@ cdf3a58769a0a5704ce3505563a6b81dc22c3316  # 027 phase 1 (expected-only, cause no
 fd89a49ae21a6ee854c6769d2c3e7681bc8fb8bf  # 027 phase 1 (expected-only, cause not named): test: expected output for scope-limit-latch
 279d8ce1ccd892ba5da4eebad5648a319c0838ae  # 027 phase 1 (expected-only, cause not named): test(emit): run-c hashes
 6b29e318c7e7df8e425ab24ecc4523f12ad2a95a  # BYN3004 (expected-only, cause not named): test(goldens): regenerate ExplainsEveryDocumentedCode-278 for BYN3004
+# 029 (mixed: case inputs with their expected files): commits on feat/029 made before it first reached dev (owner allowed 2026-12-10).
+d29d9fdbeda19226407c08c3ca324b772ec9f975  # 029 (mixed): test(029): run/ cases for the assert diff (T16-T18)
+445c81bf6233356eb3d8bd1625f3e53ffb249954  # 029 (mixed): test(029): run/rt-internal-run-group, recorded with the built compiler (T6)
+32c1333e60a9f3d1bb8be185a1e56142e26cf40b  # 029 (mixed): test(029): expected C after the assert diff, DIVERGENCES rows with expected files

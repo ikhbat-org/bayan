@@ -1,0 +1,4 @@
+test
+--mutate
+--nightly
+<repo>/tmp/nightly-mutate/MutateWithNightlyRunsThem/lib.byn

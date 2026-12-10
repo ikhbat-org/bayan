@@ -27,7 +27,7 @@ land in separate commits.
   `runtime/bayan-rt.c`, builtins, `bootstrap/` — covers: R7 (Q4) — done when: a held lock refuses a second process,
   and an unknown `statfs` type reports not-holding.
   Built: `Rt.Internal.lockFile(path: string) -> bool?` (blocks) and `tryLockFile(path: string) -> bool?`: true held for the process's life, false refused (another process holds it), null does not hold (Windows, open/flock failure, Linux `statfs` type off `byn_rt_flock_holds_on`'s list); runtime/tests/rt-internal.c.
-- [ ] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
+- [x] T5 Group list and forwarding handler (decision 2026-12-03-016): the static list; SIGINT, SIGTERM, SIGHUP and
   SIGQUIT blocked from before `fork`/`posix_spawnp` until the entry is written (child mask restored on the fork
   path, `POSIX_SPAWN_SETSIGMASK` on the spawn path); the reap and the removal in one blocked step (`runGroup` waits
   with `waitid(WNOWAIT)` first); the entry removed on every return path, including the
@@ -47,12 +47,20 @@ land in separate commits.
   timed child already finished, or timed out unreaped, dies by the signal as before with an empty list; on Linux, a
   parent killed with SIGKILL takes its timed child (the leader) with it; and the existing `run/` cases for timeout
   and kill pass on both paths.
-- [ ] T6 `Rt.Internal.runGroup` and the Windows Job Object per timed child — files: `runtime/bayan-rt.c`, builtins,
+  Built (ccc, handoff 2026-12-09): `byn_groups` (8 entries) with the handler `byn_forward_handler`; `byn_rt_interrupt_depth_of` (the clamp)
+  and `byn_rt_interrupt_depth`; every child gets `BAYAN_INTERRUPT_DEPTH` over `env:`; Linux timed children fork with `PR_SET_PDEATHSIG`
+  (SIGKILL) and the `getppid` check; result-cache hashes `interruptDepthDelivered` (an `env` row). Tests: runtime/tests/interrupt.c (table,
+  the four signals, grace kill 1516 ms, second signal, ECHILD, inherited ignore, finished and unreaped (fault build) child, SIGKILL parent),
+  result-cache table test and L066. macOS run owed (spawn path, `POSIX_SPAWN_SETSIGMASK`).
+- [x] T6 `Rt.Internal.runGroup` and the Windows Job Object per timed child — files: `runtime/bayan-rt.c`, builtins,
   emitter lowering, `bootstrap/` — covers: R6 — done when: a C test shows a `runGroup` child in its own group,
   listed, and sent SIGTERM when its parent gets SIGINT; a `run/` case runs a child through it; on wp1 (Windows)
   a test verifies the existing Job Object per timed child (`bayan-rt.c:3936-3990`): a timed child's grandchild ends
   when the parent exits, and the child sees `BAYAN_INTERRUPT_DEPTH` as min(depth + 1, 6) (decision
   2026-12-03-017 item 5). No other Windows runtime change.
+  Built (ccc): `Rt.Internal.runGroup(program, args) -> i32?` (`byn_rt_run_group`); runtime/tests/interrupt.c (own group, listed,
+  SIGTERM on the parent's SIGINT); run/rt-internal-run-group (the golden runner builds a subdirectory case with a `package.byn` as that
+  package); runtime/tests/interrupt-windows.c (cross-compiled; the wp1 run is owed).
 
 ## Parallel runner
 - [x] T7 Worker pool: `--test-worker`, claim counter, `result-<i>` files, source-order report; lift the refusal at
@@ -65,7 +73,7 @@ land in separate commits.
 - [x] T8 Watcher and progress line naming every running block — files: `src/driver/test.byn`,
   `src/driver/progress.byn` — covers: R5 — done when: nothing goes to a non-tty stderr; a tty run shows every running
   block, cut to the terminal width.
-- [ ] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
+- [x] T9 Interrupt wiring in the runners (the fixed script shape with the serial worker; `sh` started by
   `Rt.Internal.runGroup` in the test driver, the golden runner (`golden.byn:1628`) and `--mutate`'s `t13Workers`;
   the watcher ignores SIGTTOU, runs until `finished`, and on an early exit the script runs
   `[ -e finished ] || kill -TERM 0` before `wait` and the run fails) — files: `src/driver/test.byn`, `src/driver/golden.byn`, `src/driver/mutate.byn`, `bootstrap/` —
@@ -75,6 +83,10 @@ land in separate commits.
   nested `bayan test` child's timed grandchildren are ended at three run levels (a SIGTERM-ignoring process two Bayān levels
   down ended too, decision 2026-12-03-017); the harness starts the driver through
   `env -u BAYAN_INTERRUPT_DEPTH`, so the 1.5 s depth-0 grace is the one measured; and a tty run under `stty tostop` does not stop.
+  Built (ccc): `testPoolRun`, `goldenWorkers`, `t13Workers` start `sh` through `Rt.Internal.runGroup`; the pool's watcher starts only when
+  `/dev/tty` opens, then `[ -e finished ] || kill -TERM 0` (`test: the progress watcher stopped early`). Tests:
+  `src/driver/test-interrupt.test.byn` (7 blocks: pool, `@serial` and `--jobs 1`, golden `--jobs 4`, `mutate` workers, nested, `stty
+  tostop`, watcher early exit). Linux VM 1.6–1.8 s per run; the macOS run is owed.
 - [x] T10 Windows serial and the `--mutate` serial warning — files: `src/driver/test.byn` — covers: R3, R10 — done
   when: an explicit `--jobs 2` warns once on Windows and with `--mutate`; the default prints nothing.
 - [x] T11 `@serial because "…"` on test blocks — files: semantics attribute check, the block table, the driver, a
@@ -102,15 +114,15 @@ T15a–T15c prove themselves with C drivers under `runtime/tests/`; the `run/` c
 lowering and printing exist. `runtime/bayan-rt.c` and `src/emitter/cprint/**` are held by the spec 027 streams
 until they land on dev: start T15a–T15c after the 027 runtime stream (T110/T111/T124) lands, T16 after 027's
 emitter stream (T40, T54–T61).
-- [ ] T15a `byn_assert_diff`: Myers line diff (bounded, D > 1,000 → one replaced block), header with the two labels,
+- [x] T15a `byn_assert_diff`: Myers line diff (bounded, D > 1,000 → one replaced block), header with the two labels,
   40-line cap with an exact `… N more lines` — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h`,
   `runtime/tests/assert-diff.c`, `src/driver/runtime.byn` (regen, own commit), `bootstrap/` — covers: R12, R16 —
   done when: the driver checks the receipt example's text, the 40-line cap and N, and the result is freed on every
   path (ASan clean).
-- [ ] T15b Escapes, caret by display column, right-to-left fallback — files: `runtime/bayan-rt.c`,
+- [x] T15b Escapes, caret by display column, right-to-left fallback — files: `runtime/bayan-rt.c`,
   `runtime/tests/assert-diff.c` — covers: R14, R15 — after: T15a — done when: driver rows with `\r`, tab, trailing
   space, a wide character and Arabic text give the spec's lines.
-- [ ] T15c Head/tail cut over 128 KiB and the bounded cost — files: `runtime/bayan-rt.c`,
+- [x] T15c Head/tail cut over 128 KiB and the bounded cost — files: `runtime/bayan-rt.c`,
   `runtime/tests/assert-diff.c` — covers: R17 — after: T15a — done when: two 1 MiB strings give the header, the
   note, 40 lines and an exact N under 64 MiB RSS; a pair whose ends agree gives the "difference lies in the omitted
   middle" note.
@@ -119,10 +131,10 @@ emitter stream (T40, T54–T61).
   message — files: `src/emitter/cprint/` (`func.byn:713`, the write-part printer), `bootstrap/` — covers: R13 —
   after: T15a — done when: a `run/` case shows one `-`/`+` pair per changed element or field, and two map keys with
   equal printed forms keep left-then-right order.
-- [ ] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
+- [x] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
   `src/emitter/lowerassert.byn`, `src/emitter/powerassert.byn`, `bootstrap/` — covers: R11, R18 — after: T16 —
   done when: `run/` cases for the receipt example and a non-qualifying pair (unchanged output) pass.
-- [ ] T18 End-to-end `run/` cases for T15b and T15c — files: `tests/cases/run/` — covers: R14, R15, R17 — after:
+- [x] T18 End-to-end `run/` cases for T15b and T15c — files: `tests/cases/run/` — covers: R14, R15, R17 — after:
   T17 — done when: `run/` cases with `\r`, tab, trailing space, a wide character, Arabic text and the two-1-MiB-strings
   pair pass within the case time limit.
 
