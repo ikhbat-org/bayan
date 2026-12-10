@@ -236,7 +236,7 @@ program_case() {
   done
   # a panic writes them too (bayan-rt.c `byn_cov_flush`); a case that expects 137 is SIGKILLed (run/io-stdin-flush,
   # run/io-stdin-bytes-flush), so nothing can write them
-  if [ "$mode" = coverage ] && [ "$want" != 137 ] && ! ls "$d/counters" | grep -q '^cov\.'; then
+  if [ "$mode" = coverage ] && [ "$want" != 137 ] && ! ls "$d/counters" | grep '^cov\.' >/dev/null; then
     echo "BAYAN_COVERAGE set: no counter file cov.<pid>"
   fi
 }
@@ -308,7 +308,7 @@ worker() {
       if [ "$mode" = ownership ]; then r=$(ownership "$d" "$src" "$name")
       elif [ "$mode" = libc ]; then r=$(libc "$d" "$src" "$name")
       elif [ "${name%.test.byn}" != "$name" ]; then r=$(test_binary "$d" "$src" "$mode")
-      elif head -2 "$src" | tr -d '\r' | grep -qxF "$other"; then r=skip
+      elif head -2 "$src" | tr -d '\r' | grep -xF "$other" >/dev/null; then r=skip
       else r=$(program_case "$d" "$src" "$name" "$mode")
       fi
       # a run killed at its time limit fails the case, whatever its output compared as
