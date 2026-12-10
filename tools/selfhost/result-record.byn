@@ -21,7 +21,8 @@
 // (UNDECLARED:, the bar rows, the summary) print unchanged, its stderr follows when it fails, and its exit code is this
 // run's (R27). The scratch is passed so the part's reads of its fresh `BAYAN_CACHE` count as created by the run (R3,
 // R6). A part whose traced run fails is rerun once untraced with the same environment, and that rerun's result is the
-// part's printed result; nothing is ever stored or admitted (this tool calls neither), and the traced run's trace is
+// part's printed result (it gets what the traced run left of the part's bound, and is skipped when nothing is
+// left, so one part never takes two bounds); nothing is ever stored or admitted (this tool calls neither), and the traced run's trace is
 // still verified (R26). The scratch is removed when the run ends, whatever its outcome; `--keep-trace <dir>` first
 // moves the trace to `<dir>/<part>.trace` (the nightly's artifact). `--shard i/n` (whole numbers, 1 <= i <= n <= 64, as
 // scripts/test.sh validates it; anything else is a usage error, exit 2) runs `scripts/test.sh --only <part> --shard i/n`,
@@ -503,10 +504,10 @@ i32 recordRun(Asked asked, at string root, by string tracer, as string store, th
 /// The run of `part` (its golden `shard` when not "") in the checkout `top` with the scratch `logs`: the part under
 /// `tracer -f -o <trace>` with the scrubbed environment and a new empty `BAYAN_CACHE`; exit 2 with one line when that
 /// run did not finish or its trace holds no exit of its root process (nothing is verified); an untraced rerun when it
-/// fails (R26); then the trace
+/// fails (R26), bounded by what the traced run left of `limit` and skipped when nothing is left; then the trace
 /// through `<top>/tools/selfhost/result-cache.byn`'s `verify`, run in `top`, whose stdout lines are appended unchanged,
 /// its stderr after them when it fails, and whose exit code is returned (R27).
-i32 tracedRun(string part, as string shard, at string top, by string tracer, through string exe, from List<string> caller, for string logs, until i64 limit, to ref List<string> lines) uses alloc, env, fs, process {
+i32 tracedRun(string part, as string shard, at string top, by string tracer, through string exe, from List<string> caller, for string logs, until i64 limit, to ref List<string> lines) uses alloc, clock, env, fs, process {
     let cache = Path.combine(logs, "bayan-cache")
     Io.createDirectory(cache) catch {
         lines.append($"result-record: cannot make {cache}")
@@ -530,7 +531,10 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     // the scratch itself (020 T13a): in the checkout's tmp they predate the run, and links there poison the dirs above them
     env["BAYAN_SCRATCH_DIR"] = logs
     let label = partLabel(part, at: shard)
+    let started = Time.now().nanos
     let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part, at: shard), at: top, as: env, until: limit)
+    // the rerun gets what the traced run left of the part's bound, so one part never takes two bounds
+    let left = limit - (Time.now().nanos - started) / 1000000
     lines.append($"traced {label}: exit {traced.code} (trace {trace})")
     if traced.code == -1 {
         for line in outLines(traced.text) { lines.append(line) }
@@ -544,8 +548,11 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     }
     var reported = traced
     var which = "the traced run"
-    if traced.code != 0 {
-        reported = partRun("bash", by: partArgs(script, for: part, at: shard), at: top, as: env, until: limit)
+    if traced.code != 0 && left <= 0 {
+        lines.append($"rerun {label} untraced: not run, the traced run used the whole {limit / 1000} s bound")
+        which = "the traced run; no time was left for the untraced rerun"
+    } else if traced.code != 0 {
+        reported = partRun("bash", by: partArgs(script, for: part, at: shard), at: top, as: env, until: left)
         lines.append($"rerun {label} untraced: exit {reported.code}")
         which = "the untraced rerun, never stored; the traced run's trace is still verified (R26)"
     }
@@ -902,6 +909,24 @@ test "a part failing under the trace reruns once untraced with the same environm
     gone(storeOf(root))
     gone(both)
     gone(storeOf(both))
+}
+
+test "the untraced rerun gets only what the traced run left of the part's bound, so one part never takes two (T13, R26)" {
+    return unless fakesRun()
+    // traced: 3 s, then fails; untraced: 2 s, then passes. Under a 4 s bound the rerun has about 1 s left.
+    let root = fakeRoot("rerun-bound", by: "if [ -f under-trace ]; then sleep 3; exit 1; fi\nsleep 2\n", as: true)
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    var why = ""
+    let caller = callerNames(to: ref why)
+    var lines = List<string>()
+    let _ = recordRun(Asked { part: "golden" }, at: root, by: Path.combine(root, "bin/strace"), as: storeOf(root), through: exe, from: caller, for: "", until: 4000, to: ref lines)
+    for line in lines { print(line) }
+    assert(lines[0].startsWith("traced golden: exit 1"))
+    assert(holds(lines, at: "rerun golden untraced: exit -1"))
+    assert(holds(lines, at: "result golden: fail (the untraced rerun, never stored; the traced run's trace is still verified (R26))"))
+    assert(logsOf(root) == "")
+    gone(root)
+    gone(storeOf(root))
 }
 
 test "this tool never stores or admits: its code names neither command (T13, R26)" {
