@@ -12,11 +12,11 @@ One entry per working session, added at the end of the session. Entries are kept
   (22436332d, expected 45dee7249): `semantics/deps.byn` (graph, prefixes, cycles, two paths, capability bounds,
   editions), package-aware imports and effects, `driver/deps.byn` (`--dep`, `BAYAN_DEPS`, `package.local.byn`, the git
   `rev` check, `--dep-unpinned`, build keys), `dist` refusals and `BUILDINFO.json` deps, `bayan deps` (no existing verb
-  fit), `.gitignore` of `new`/`init`. BYN2851-BYN2869 with doc pages. Cases: 29 `diag/dep-*`, 9 `run/dep-*`, 10
+  fit), `.gitignore` of `new`/`init`. BYN2854-BYN2872 with doc pages. Cases: 29 `diag/dep-*`, 9 `run/dep-*`, 10
   `cli/DepRevTests` (a fake `git`), 15 `manifest/` Dep cases, 13 `deps t29` test blocks. 31 break-checks: 30 fail their
-  case; the self-dependency check survives (the cycle walk reports the same BYN2860). Settled: a dependency cannot add
+  case; the self-dependency check survives (the cycle walk reports the same BYN2863). Settled: a dependency cannot add
   C sources outside `src/` (`build.addCSource` does not exist), so the rev check covers `package.byn` and `src/`;
-  `as` parses as a field name and is BYN3101 with a reserved-alias help. Open: Q1328 (three helps reworded to pass
+  `as` parses as a field name and is BYN3101 with a reserved-alias help. Open: Q1335 (three helps reworded to pass
   R15, BYN2004 help scope, §21 table line for `bayan deps`, language server, script cache rows). Not merged.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
@@ -1254,5 +1254,5 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 ## 2026-12-10 — path dependencies: landing review fixes
 
-- `src/driver/deps.byn`: every git call runs with `-c core.fsmonitor=false` and with `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` removed from its environment (`Io.run`'s `env:` map, a null value removes); the `rev` check also fails (BYN2866) when `package.byn` or `src` is a link or `src` holds one, since git tracks the link and not its target. New test blocks in `src/driver/deps-t29.test.byn`; the `cli/DepRevTests/` fake gits skip the two new arguments.
+- `src/driver/deps.byn`: every git call runs with `-c core.fsmonitor=false` and with `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` removed from its environment (`Io.run`'s `env:` map, a null value removes); the `rev` check also fails (BYN2869) when `package.byn` or `src` is a link or `src` holds one, since git tracks the link and not its target. New test blocks in `src/driver/deps-t29.test.byn`; the `cli/DepRevTests/` fake gits skip the two new arguments.
 - `t5DepsPlain` is right as it stands (a project directory takes `t26Compile`'s branch, which reads its own graph); its doc comment says so. Five review LOWs went to `work/todo.md`.
