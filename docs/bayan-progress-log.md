@@ -6,6 +6,23 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Path dependencies landed on `feat/path-deps-land` (renumbered over dev; not merged).**
+  Per `docs/handoffs/2026-12-10-2215-path-deps-land.md`. The mirror `wip/path-deps-land` (2e0a01908) forked from an older
+  dev; dev had taken BYN2851–BYN2853 and Q1329–Q1334. Renumber, applied on `tmp-renumber` and then merged `--no-ff`:
+  diagnostic codes BYN2851…BYN2869 → BYN2854…BYN2872 (each +3, same order; `docs/diagnostics/` pages renamed highest first);
+  `Q1328` → `Q1335` in the progress log and `docs/bayan-questions.md`. BYN2880+ and Q1340+ untouched.
+  Conflicts: source files kept both sides; `compile.byn` gained `continue if t11InDependency(...)` before the `@pairwise`
+  slot; `diag.test.byn` code-table tests keep dev's exclusions and add `isDepCode`. Generated files regenerated, not
+  hand-edited: `diagdocs.byn`, `DIAGNOSTICS.md` (`gen-driver-files.sh --write`, `gen-diagnostics.sh --write`),
+  `emit/run-c.sha256` (cause b28792f5f). `cli/DepRevTests` got an `EXPORT.tsv` row (freeze-check refused without it);
+  `FREEZE.tsv` rewritten by `freeze-check.sh --write`. Two API index signatures (`loadModule`, `t26Compile`) updated to the
+  path-dependency signatures; `api-index-check` failed on them. `bootstrap/bayan.c` regenerated from the final source.
+  Tests: `diag/dep-` 29/29, `diag/import-name-collision-sibling` 1/1, `diag/lambda-modifier-mismatch` 1/1 (still BYN2853),
+  `run/dep-` 9/9, `manifest/deps-` 12/12, `manifest/local-` 3/3, `new/` 3/3, `emit/run-c` 1/1, `cli/DepRevTests` 10/10;
+  `src/semantics` test blocks 467/467; `src/driver` 1198 passed, 18 failed. Those 18: `generics t29` ×2 (also fail on dev's
+  tree), unreadable-file and permission cases (the container runs as root), `dist` to macOS (no `zig`), `L025` and an
+  interrupt watcher. `diagnostic-codes.test.sh` ok (415 codes), `docs/check.sh` ok, `api-index-check.sh` ok,
+  `bootstrap-check.sh` OK. Open: the 18 driver failures are not yet re-run on a root-free, zig-equipped host (wp1/wlt1).
 - **2026-12-10 — Design: `dyn (A -> B)` closures as sugar on `Owned<dyn I>` (`docs/closures-design`, ccc).**
   Per `docs/handoffs/2026-12-10-2130-closures-on-owned-dyn-design.md`; result `docs/design/2026-12-10-closures-on-owned-dyn.md`.
   Read callbacks tasks 1–3 from `review/callbacks-landing` (6034d1ab5; not on `dev` yet). Picks: `dyn F` a distinct type
