@@ -67,7 +67,17 @@ Tally errReader(move ChildReader source) {
 
 void main() {
     let exe = Env.get("BAYAN_EXE") ?? "bayan"
-    let source = Path.fullPath("../../../tests/cases/inputs/ide-p2-child.byn")
+    // The runners start a case at different depths under tmp/ (golden: 3, nightly-modes: 4), so look upward.
+    var up = "../../../"
+    var source = Path.fullPath($"{up}tests/cases/inputs/ide-p2-child.byn")
+    for i in 0..3 {
+        let probe = Io.readFile(source) catch {
+            up = $"{up}../"
+            source = Path.fullPath($"{up}tests/cases/inputs/ide-p2-child.byn")
+            continue
+        }
+        break
+    }
     Io.createDirectory("child") catch {
         print("cannot create child/")
         return
