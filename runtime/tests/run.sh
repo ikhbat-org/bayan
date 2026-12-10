@@ -746,29 +746,33 @@ ok
 # callbacks-key-32.c is built with BYN_CB_NARROW_KEYS (the 16 + 16 layout, §18.1 rule 12): retirement at the maximum
 # generation, and `callback registry full` past the capacity. callbacks-close-at-exit.c (rule 20): the leak report on
 # stderr, no handler run at exit. The panic cases exit non-zero with `panic: <message>` as the first stderr line.
-check callbacks-registry "reserve live idx 0 gen 1
+check callbacks-registry "reserve live idx 0 gen 1 key 1 bits 32
 call 1
 begin-close 1 closing
 closing-call 1
 release free drops 1 gen 2
 stale-release free drops 1 gen 2 begin-close 0
-reuse idx 0 gen 2
+reuse idx 0 gen 2 key 2
 draining draining depth 1 drops 1
 handler during drain 2
-reserve-while-draining idx 1 live
+reserve-while-draining idx 1 live key 4294967297
 exit free drops 2
 tombstone begin 1 made 1 tombstone drops 3
 once-call -1 free
 tombstone-release free drops 4 begin-close 0
 tombstone-in-call 1 draining depth 1
 tombstone-in-call-exit free drops 5
+nested depth 2 drops 5
+nested-released draining depth 2 drops 5
+nested-inner-exit draining depth 1 drops 5 alive 8
+nested-outer-exit free depth 0 drops 6
 ok
 "
 cb_panic() { # <exe> <mode> <message>: a panic exits non-zero, prints nothing on stdout, and names the panic first on stderr
     ("$work/$1.exe" "$2" >"$work/$1-$2.out" 2>"$work/$1-$2.err") 2>/dev/null; local rc=$?
-    local first; first=$(head -n 1 "$work/$1-$2.err" | tr -d '\r')
-    if [ $rc -ne 0 ] && [ ! -s "$work/$1-$2.out" ] && [ "$first" = "panic: $3" ]; then ok "$1 $2 panics"
-    else bad "$1 $2" "exit $rc, stdout $(head -c 80 "$work/$1-$2.out"), stderr: $first"; fi
+    # a close on abort prints the leak report before the panic line (rule 20), so the panic line may follow other lines
+    if [ $rc -ne 0 ] && [ ! -s "$work/$1-$2.out" ] && tr -d '\r' <"$work/$1-$2.err" | grep -qxF "panic: $3"; then ok "$1 $2 panics"
+    else bad "$1 $2" "exit $rc, stdout $(head -c 80 "$work/$1-$2.out"), stderr: $(head -n 3 "$work/$1-$2.err" | tr -d '\r' | tr '\n' '|')"; fi
 }
 if build callbacks-registry; then
     cb_panic callbacks-registry stale "callback on a released registration"
@@ -781,6 +785,15 @@ if build callbacks-registry; then
         else bad "callbacks-registry foreign" "build failed: $(cat "$work/callbacks-registry.build")"; fi
     fi
 else bad callbacks-registry.c "build failed: $(cat "$work/callbacks-registry.build")"; fi
+# callbacks-panic-close.c (rule 20): a panic closes the registry before its hook runs, so the hook's call gets the else value
+# (0) and the handler does not run; the debug leak report comes on stderr before the panic line.
+if build callbacks-panic-close; then
+    ("$work/callbacks-panic-close.exe" >"$work/cpc.out" 2>"$work/cpc.err") 2>/dev/null; rc=$?
+    tr -d '\r' <"$work/cpc.out" >"$work/cpc.lf"; tr -d '\r' <"$work/cpc.err" >"$work/cpc.ef"
+    if [ $rc -ne 0 ] && [ "$(cat "$work/cpc.lf")" = "hook-enter 0" ] &&
+        [ "$(cat "$work/cpc.ef")" = "$(printf 'callback leak: reserved at main.byn:5\npanic: boom\n  at main.byn:9')" ]; then ok callbacks-panic-close.c
+    else bad callbacks-panic-close.c "exit $rc: $(cat "$work/cpc.lf") / $(cat "$work/cpc.ef")"; fi
+else bad callbacks-panic-close.c "build failed: $(cat "$work/callbacks-panic-close.build")"; fi
 if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -DBYN_CB_NARROW_KEYS -I "$rt" "$here/callbacks-key-32.c" \
         "$rt/bayan-rt.c" -o "$work/callbacks-key-32.exe" $lib >"$work/callbacks-key-32.build" 2>&1; then
     check_key32=$("$work/callbacks-key-32.exe" 2>&1 | tr -d '\r'); want_key32='key 1 index 0 gen 1 bits 16 fits32 1

@@ -81,8 +81,8 @@ int main(int argc, char** argv) {
 
     /* Live, called, closing, released at depth 0. */
     void* a = byn_cb_reserve(handler(1), "main.byn", __LINE__);
-    printf("reserve %s idx %llu gen %llu\n", state_name(a), (unsigned long long)byn_cb_index_of(a),
-           (unsigned long long)byn_cb_generation_of(a));
+    printf("reserve %s idx %llu gen %llu key %llu bits %d\n", state_name(a), (unsigned long long)byn_cb_index_of(a),
+           (unsigned long long)byn_cb_generation_of(a), (unsigned long long)(uintptr_t)a, BYN_CB_KEY_BITS);
     printf("call %d\n", call(a));
     int closing = byn_cb_begin_close(a);
     printf("begin-close %d %s\n", closing, state_name(a));
@@ -95,8 +95,8 @@ int main(int argc, char** argv) {
 
     /* The freed slot is reused under the next generation. */
     void* b = byn_cb_reserve(handler(2), "main.byn", __LINE__);
-    printf("reuse idx %llu gen %llu\n", (unsigned long long)byn_cb_index_of(b),
-           (unsigned long long)byn_cb_generation_of(b));
+    printf("reuse idx %llu gen %llu key %llu\n", (unsigned long long)byn_cb_index_of(b),
+           (unsigned long long)byn_cb_generation_of(b), (unsigned long long)(uintptr_t)b);
 
     /* Released inside a call: draining, the handler alive until the call returns; a reserve meanwhile takes another slot. */
     void* h = NULL;
@@ -105,7 +105,8 @@ int main(int argc, char** argv) {
     printf("draining %s depth %lld drops %d\n", state_name(b), (long long)byn_cb_depth_of(b), drops);
     printf("handler during drain %d\n", ((obj*)h)->id);
     void* c = byn_cb_reserve(handler(3), "main.byn", __LINE__);
-    printf("reserve-while-draining idx %llu %s\n", (unsigned long long)byn_cb_index_of(c), state_name(c));
+    printf("reserve-while-draining idx %llu %s key %llu\n", (unsigned long long)byn_cb_index_of(c), state_name(c),
+           (unsigned long long)(uintptr_t)c);
     byn_cb_exit(b);
     printf("exit %s drops %d\n", state_name(b), drops);
 
@@ -132,6 +133,22 @@ int main(int argc, char** argv) {
     printf("tombstone-in-call %d %s depth %lld\n", inside, state_name(f), (long long)byn_cb_depth_of(f));
     byn_cb_exit(f);
     printf("tombstone-in-call-exit %s drops %d\n", state_name(f), drops);
+
+    /* Nested draining: two read-only calls (a read-only method re-enters, rule 13), released inside the inner one. The
+     * handler lives until the outermost return, so the inner exit leaves it alive and undropped. */
+    void* n = byn_cb_reserve(handler(8), "main.byn", __LINE__);
+    void* n1 = NULL;
+    void* n2 = NULL;
+    byn_cb_enter(n, false, &n1, "main.byn", __LINE__);
+    byn_cb_enter(n, false, &n2, "main.byn", __LINE__);
+    printf("nested depth %lld drops %d\n", (long long)byn_cb_depth_of(n), drops);
+    byn_cb_release(n);
+    printf("nested-released %s depth %lld drops %d\n", state_name(n), (long long)byn_cb_depth_of(n), drops);
+    byn_cb_exit(n);
+    printf("nested-inner-exit %s depth %lld drops %d alive %d\n", state_name(n), (long long)byn_cb_depth_of(n), drops,
+           ((obj*)n1)->id);
+    byn_cb_exit(n);
+    printf("nested-outer-exit %s depth %lld drops %d\n", state_name(n), (long long)byn_cb_depth_of(n), drops);
 
     printf("ok\n");
     return 0;
