@@ -123,7 +123,7 @@ public struct TestCases {
 }
 
 /// The identity of top-level declaration `declIndex` of `file` (the C# `Decl` reference, as a map key).
-i64 declKey(FileId file, at i64 declIndex) => (file << 32) | declIndex
+public i64 declKey(FileId file, at i64 declIndex) => (file << 32) | declIndex
 
 // ── Compilation.cs:69 FromPath ───────────────────────────────────────────────
 
@@ -1318,6 +1318,15 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
     }
 }
 
+/// A `@link` name that cannot be one compiler argument or sit inside a C comment: empty, a space or control byte, `*/`.
+bool t11BadLinkName(string name) {
+    return true if name.length == 0 || name.contains("*/")
+    for b in name.bytes {
+        return true if b <= 0x20 || b == 0x7F
+    }
+    return false
+}
+
 /// The value of the one string literal an attribute takes (`@link("m")`, `@cName("sym")`), which the caller checked.
 string t11StringArg(in parser.AttributeSyntax a) {
     switch a.args[0].value {
@@ -1525,6 +1534,16 @@ void t11CheckAttributeList(
                 at: span,
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
                 help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal",
+            )
+        } else if name == "link" && t11BadLinkName(t11StringArg(in attributes[ai])) {
+            // The name becomes one `-l`/`-framework` argument and a `/* bayan-link: … */` line of the emitted C.
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "name a library with no spaces, no control characters and no `*/`",
             )
         } else if name == "link" {
             let link = argName == "framework" ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
