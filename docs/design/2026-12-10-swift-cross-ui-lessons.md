@@ -1,8 +1,10 @@
 # Lessons from swift-cross-ui for Bayān, Lawh and Midad
 
-2026-12-10. Sources: a source-level read of `moreSwift/swift-cross-ui` at `c5f51e5`
-(`2026-12-10-swift-cross-ui-source-report.md`, file:line for each claim), the site swiftcrossui.dev, and Neon's review
-(`2026-12-10-swift-cross-ui-neon-review.md`). Status: proposals. Bayān items need owner picks; Lawh and Midad items
+Snapshot: 2026-12-10; not maintained. Asked by the owner: what swift-cross-ui attempts and what Bayān, Lawh and Midad take from it.
+
+Sources: a source-level read of `moreSwift/swift-cross-ui` at `c5f51e5`
+(`assets/2026-12-10-swift-cross-ui-source-report.md`, file:line for each claim), the site swiftcrossui.dev, and Neon's review
+(`assets/2026-12-10-swift-cross-ui-neon-review.md`). Status: proposals. Bayān items need owner picks; Lawh and Midad items
 are asks to those repos (coordination board), which decide them in their own specs.
 
 ## What they attempt
