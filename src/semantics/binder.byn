@@ -1309,13 +1309,21 @@ void bindTest(ref Binder b, through ref Ctx c, for TestBody body) {
                     var statements = List<BStmt>()
                     for i in 0..d.value.params.length {
                         let type = resolveType(ref b, through: ref c, for: in d.value.params[i].type)
-                        let value = t15BindCaseValue(
-                            ref b,
-                            through: ref c,
-                            for: in d.value.attributes[body.caseArgument.memberIndex].args[body.caseArgument.itemIndex].value,
-                            at: i,
-                            to: type,
-                        )
+                        var value: BExpr = -1
+                        if body.pairwiseAt >= 0 {
+                            let v = c.pairwiseValues[body.pairwiseAt + i]
+                            value = t15PairwiseValue(ref c, at: d.value.params[i].span, by: v, as: type)
+                        } else if body.fromList {
+                            value = t15BindListValue(ref b, through: ref c, for: in body.caseArgument, at: i, to: type)
+                        } else {
+                            value = t15BindCaseValue(
+                                ref b,
+                                through: ref c,
+                                for: in d.value.attributes[body.caseArgument.memberIndex].args[body.caseArgument.itemIndex].value,
+                                at: i,
+                                to: type,
+                            )
+                        }
                         let local = declareLocal(
                             ref b,
                             through: ref c,
@@ -1358,6 +1366,44 @@ BExpr t15BindCaseValue(ref Binder b, through ref Ctx c, for in parser.Expr arg, 
         default:
             return bindConverted(ref b, through: ref c, for: in arg, to: type)
     }
+}
+
+/// §20 `@cases(constList)`: `values[i]` of element `element.itemIndex` of the `const` list declared at `element.declIndex`.
+BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element, at i64 i, to Type type) {
+    switch c.files[element.file].unit.members[element.declIndex] {
+        case .globalStatement(let g):
+            switch g.value.statement {
+                case .localDecl(let k):
+                    switch k.value.init {
+                        case .collectionExpr(let items):
+                            return t15BindCaseValue(ref b, through: ref c, for: in items.value.elements[element.itemIndex], at: i, to: type)
+                        default:
+                            break
+                    }
+                default:
+                    break
+            }
+        default:
+            break
+    }
+    panic("internal error: a `@cases` list ref is not a `const` collection literal")
+}
+
+/// §20 `@pairwise`: the value `value` of a parameter of type `type` at `span`: `false` or `true` (0 or 1) for a `bool`, else
+/// the enum member with that id.
+BExpr t15PairwiseValue(ref Ctx c, at TextSpan span, by i64 value, as Type type) {
+    if type == prim(.bool) {
+        let flag = Constant { kind: .flag, flag: value == 1 }
+        let literal = recordNodeSyntax(
+            ref c,
+            for: addLiteral(ref c, from: BLiteral { span: span, type: prim(.bool), value: flag }),
+            as: .param,
+            at: span,
+        )
+        setConstant(ref c, for: literal, to: Constant { kind: .flag, flag: value == 1 })
+        return literal
+    }
+    return recordNodeSyntax(ref c, for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }), as: .param, at: span)
 }
 
 BExpr bindFieldDefault(ref Binder b, through ref Ctx c, for FieldId f) {

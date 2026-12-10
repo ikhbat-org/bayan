@@ -367,6 +367,8 @@ public struct TestSymbol {
     public i64      declIndex = -1
     /// spec 029 R8: marked `@serial`; the block runs alone, after the pool.
     public bool     serial    = false
+    /// §20: marked `@nightly`; a plain `bayan test` skips the block, `bayan test --nightly` runs it.
+    public bool     nightly   = false
 }
 
 public struct EnumSymbol {

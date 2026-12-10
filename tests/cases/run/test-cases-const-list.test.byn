@@ -1,0 +1,20 @@
+const quantities: i32[4] = [0, 1, 100, 101]
+const words: string[3] = ["a", "bc", "def"]
+
+bool inRange(i32 n) {
+    return n >= 1 && n <= 100
+}
+
+@cases(quantities)
+test "quantity in range" (i32 input) {
+    assert(inRange(input))
+}
+
+@cases(words)
+test "short words" (string word) {
+    assert(word.length < 3)
+}
+
+test "plain" {
+    assert(true)
+}
