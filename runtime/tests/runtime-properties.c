@@ -140,7 +140,14 @@ static void utf8(void) {
 
         int64_t k = (int64_t)(rnd() % 5);
         byn_str head = byn_str_take_runes(s, k, "props", 0), rest = byn_str_skip_runes(s, k, "props", 0);
-        CHECK(head.len + rest.len == n, "take and skip do not add up");
+        /* skip is defined through take, so their lengths always add up; check where take cuts instead. */
+        CHECK(head.ptr == s.ptr && rest.ptr == s.ptr + head.len && head.len + rest.len == n, "take and skip do not add up");
+        CHECK(byn_utf8_valid(head.ptr, head.len), "take splits a code point");
+        int64_t runes = 0, taken = 0;
+        for (int64_t p = 0; p < n; runes++) byn_str_next(s, &p);
+        for (int64_t p = 0; p < head.len; taken++) byn_str_next(head, &p);
+        CHECK(taken == (k < runes ? k : runes), "take kept %lld runes of %lld, expected %lld", (long long)taken,
+              (long long)runes, (long long)k);
         byn_str tail = byn_str_take_last_runes(s, k, "props", 0);
         CHECK(byn_utf8_valid(tail.ptr, tail.len), "takeLast splits a code point");
         byn_str trimmed = byn_str_trimmed_by(s, trim, 2);
