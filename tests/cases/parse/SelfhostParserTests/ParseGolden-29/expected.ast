@@ -49,3 +49,22 @@ CompilationUnit
   Let total = (+ (+ (+ (+ (+ (+ (+ (+ (+ (+ (+ (. n error) (. n flags)) (. n unit)) (. n distinct)) (. n open)) (. n extensible)) (. n set)) (. n type)) (. n law)) (. n derivation)) (. n attribute)) (. n embed))
   Let f = (. Failure set)
   Expr (call print (call error (type: 1)))
+
+error BYN1043: `let distinct: i64` is an input form; write `let i64 distinct`
+
+  42 │ let distinct: i64 = 4
+     │     ^^^^^^^^^^^^^ name before type
+     │
+  help: write `let i64 distinct`; local bindings put the type first
+     │ 42 │ let i64 distinct = 4
+     │    │     ++++++++++++
+
+error BYN1043: `let pair: (i64 error, i64 set)` is an input form; write
+`let (i64 error, i64 set) pair`
+
+  51 │ let pair: (i64 error, i64 set) = (1, 2)
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
+     │
+  help: write `let (i64 error, i64 set) pair`; local bindings put the type first
+     │ 51 │ let (i64 error, i64 set) pair = (1, 2)
+     │    │     +++++++++++++++++++++++++

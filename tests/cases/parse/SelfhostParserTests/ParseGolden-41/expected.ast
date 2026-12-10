@@ -87,3 +87,12 @@ CompilationUnit
         Expr (call flush)
       Guarded if (call unlikely buf)
         Expr (call flush)
+
+error BYN1043: `for x: i64` is an input form; write `for i64 x`
+
+  18 │     for x: i64 in xs { use(x) }
+     │         ^^^^^^ name before type
+     │
+  help: write `for i64 x`; loop variables put the type first
+     │ 18 │     for i64 x in xs { use(x) }
+     │    │         +++++

@@ -1,2 +1,11 @@
 CompilationUnit
   Let x: a.int = 1
+
+error BYN1043: `let x: a.int` is an input form; write `let a.int x`
+
+  1 │ let x: a.int = 1
+    │     ^^^^^^^^ name before type
+    │
+  help: write `let a.int x`; local bindings put the type first
+    │ 1 │ let a.int x = 1
+    │   │     +++++++

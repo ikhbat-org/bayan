@@ -68,3 +68,12 @@ CompilationUnit
       Expr (call print (interp (call digit '5') (call small 3) (call additive .add) (call mixed 8) (call named "a") (call field b) (call indexed xs (at: 0))))
       Expr (call print (interp (call calls xs) (call partial 1 (at: false)) (call single 1) (call reversed 3) (call floats 1.0) (call optional null)))
       Expr (call print (interp (call control 1) (call control 0x80) (call control 0x61C) (call control 0x41) (call flipped 1) (call flipped 0x7F) (call flipped 0x41) (call lone 1) (call between 5)))
+
+error BYN1043: `let xs: List<i32>` is an input form; write `let List<i32> xs`
+
+  92 │     let xs: List<i32> = [1, 2]
+     │         ^^^^^^^^^^^^^ name before type
+     │
+  help: write `let List<i32> xs`; local bindings put the type first
+     │ 92 │     let List<i32> xs = [1, 2]
+     │    │         ++++++++++++

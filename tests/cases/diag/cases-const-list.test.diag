@@ -1,21 +1,21 @@
 error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
 
-  2 │ const words: string[2] = ["a", "b"]
-    │                           ^^^
+  2 │ const string[2] words = ["a", "b"]
+    │                          ^^^
     │
   help: give each case one value per parameter, in order: `(s, n)`
 
 error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
 
-  2 │ const words: string[2] = ["a", "b"]
-    │                                ^^^
+  2 │ const string[2] words = ["a", "b"]
+    │                               ^^^
     │
   help: give each case one value per parameter, in order: `(s, n)`
 
 error BYN2774: each `@cases` value must be a constant
 
-  3 │ const mixed: i32[3] = [1, limit, 2]
-    │                           ^^^^^
+  3 │ const i32[3] mixed = [1, limit, 2]
+    │                          ^^^^^
     │
   help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 

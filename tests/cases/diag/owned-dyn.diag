@@ -16,10 +16,10 @@ error BYN2780: implicit copy of a unique value: `Owned<dyn ITick>` is unique: it
 
 error BYN2202: expected `Owned<dyn ITick>`, found `Owned<Plain>`
 
-  25 │     let c: Owned<dyn ITick> = Owned(Plain { count: 0 })
-     │                               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  25 │     let Owned<dyn ITick> c = Owned(Plain { count: 0 })
+     │                              ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error BYN2202: expected `Owned<dyn ITick>`, found `Counter`
 
-  26 │     let d: Owned<dyn ITick> = Counter { count: 0 }
-     │                               ^^^^^^^^^^^^^^^^^^^^
+  26 │     let Owned<dyn ITick> d = Counter { count: 0 }
+     │                              ^^^^^^^^^^^^^^^^^^^^

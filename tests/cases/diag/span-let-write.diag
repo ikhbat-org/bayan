@@ -43,7 +43,7 @@ error BYN2104: `a` is immutable
      │               ^ it is borrowed as `Span<i64>`; declared with `let` on line 22
      │
   help: declare it with `var` if it should change
-     │ 22 │     var a: i64[2] = [1, 2]
+     │ 22 │     var i64[2] a = [1, 2]
      │    │     +++
 
 error BYN2202: expected `Span<i64>`, found `ReadOnlySpan<i64>`
@@ -57,7 +57,7 @@ error BYN2104: `a` is immutable
      │             ^ `mutableSpan` modifies it; declared with `let` on line 22
      │
   help: declare it with `var` if it should change
-     │ 22 │     var a: i64[2] = [1, 2]
+     │ 22 │     var i64[2] a = [1, 2]
      │    │     +++
 
 error BYN2106: cannot modify this value
@@ -71,7 +71,7 @@ error BYN2104: `xs` is immutable
      │               ^^ it is borrowed as `Span<i64>`; declared with `let` on line 28
      │
   help: declare it with `var` if it should change
-     │ 28 │     var xs: List<i64> = [1, 2]
+     │ 28 │     var List<i64> xs = [1, 2]
      │    │     +++
 
 error BYN2202: expected `Span<i64>`, found `ReadOnlySpan<i64>`
@@ -85,7 +85,7 @@ error BYN2104: `xs` is immutable
      │             ^^ `mutableSpan` modifies it; declared with `let` on line 28
      │
   help: declare it with `var` if it should change
-     │ 28 │     var xs: List<i64> = [1, 2]
+     │ 28 │     var List<i64> xs = [1, 2]
      │    │     +++
 
 error BYN2104: `h` is immutable

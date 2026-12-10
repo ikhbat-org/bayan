@@ -1,2 +1,11 @@
 CompilationUnit
   Const x: i64 = 1
+
+error BYN1043: `const x: i64` is an input form; write `const i64 x`
+
+  1 │ const x: i64 = 1
+    │       ^^^^^^ name before type
+    │
+  help: write `const i64 x`; local bindings put the type first
+    │ 1 │ const i64 x = 1
+    │   │       +++++

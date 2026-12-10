@@ -2,11 +2,11 @@ CompilationUnit
   Var x: i64 = 1
   Inc x
 
-error BYN1043: `i64 x` is an input form; write `var x: i64`
+error BYN1043: `i64 x` is an input form; write `var i64 x`
 
   1 │ i64 x = 1
-    │ ^^^^^ type before name
+    │ ^^^^^ add let or var
     │
-  help: write `var x: i64`; local bindings put the name first
-    │ 1 │ var x: i64 = 1
-    │   │ ++++++++++
+  help: write `var i64 x`; a local binding names its keyword
+    │ 1 │ var i64 x = 1
+    │   │ ++++

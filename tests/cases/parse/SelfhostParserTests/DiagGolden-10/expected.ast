@@ -10,3 +10,12 @@ CompilationUnit
     Block
       Let lines: List<i32> = (list 1)
       Expr (try (call check lines))
+
+error BYN1043: `let lines: List<i32>` is an input form; write `let List<i32> lines`
+
+  13 │     let lines: List<i32> = [1]
+     │         ^^^^^^^^^^^^^^^^ name before type
+     │
+  help: write `let List<i32> lines`; local bindings put the type first
+     │ 13 │     let List<i32> lines = [1]
+     │    │         +++++++++++++++

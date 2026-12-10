@@ -23,3 +23,12 @@ CompilationUnit
         Fail .bad
       Return (struct _ (cents 7))
   Let caught: Money = (catch (call mk (ok: false)) (struct _ (cents 1)))
+
+error BYN1043: `let caught: Money` is an input form; write `let Money caught`
+
+  26 │ let caught: Money = mk(ok: false) catch { cents: 1 }
+     │     ^^^^^^^^^^^^^ name before type
+     │
+  help: write `let Money caught`; local bindings put the type first
+     │ 26 │ let Money caught = mk(ok: false) catch { cents: 1 }
+     │    │     ++++++++++++

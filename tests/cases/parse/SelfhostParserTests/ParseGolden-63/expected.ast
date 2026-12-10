@@ -15,3 +15,21 @@ CompilationUnit
     Block
       Let f: Pred = isBig
       Let g: i32 -> bool = isBig
+
+error BYN1043: `let f: Pred` is an input form; write `let Pred f`
+
+  16 │     let f: Pred = isBig
+     │         ^^^^^^^ name before type
+     │
+  help: write `let Pred f`; local bindings put the type first
+     │ 16 │     let Pred f = isBig
+     │    │         ++++++
+
+error BYN1043: `let g: i32 -> bool` is an input form; write `let (i32 -> bool) g`
+
+  17 │     let g: i32 -> bool = isBig
+     │         ^^^^^^^^^^^^^^ name before type
+     │
+  help: write `let (i32 -> bool) g`; local bindings put the type first
+     │ 17 │     let (i32 -> bool) g = isBig
+     │    │         +++++++++++++++

@@ -1,4 +1,4 @@
 error BYN2202: expected `string`, found `Seat`
 
-  24 │         let seat: string = guest
-     │                            ^^^^^
+  24 │         let string seat = guest
+     │                           ^^^^^

@@ -15,3 +15,41 @@ CompilationUnit
   For Let dyn in xs
     Block
       Expr (call print dyn)
+
+error BYN1043: `let t: dyn ref IShape` is an input form; write `let dyn ref IShape t`
+
+  2 │     let t: dyn ref IShape = s
+    │         ^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let dyn ref IShape t`; local bindings put the type first
+    │ 2 │     let dyn ref IShape t = s
+    │   │         ++++++++++++++++
+
+error BYN1043: `let u: dyn ref readonly IShape` is an input form; write
+`let dyn ref readonly IShape u`
+
+  3 │     let u: dyn ref readonly IShape = s
+    │         ^^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let dyn ref readonly IShape u`; local bindings put the type first
+    │ 3 │     let dyn ref readonly IShape u = s
+    │   │         +++++++++++++++++++++++++
+
+error BYN1043: `for x: dyn ref IShape` is an input form; write `for dyn ref IShape x`
+
+  4 │     for x: dyn ref IShape in shapes {
+    │         ^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `for dyn ref IShape x`; loop variables put the type first
+    │ 4 │     for dyn ref IShape x in shapes {
+    │   │         ++++++++++++++++
+
+error BYN1043: `for y: dyn ref readonly IShape` is an input form; write
+`for dyn ref readonly IShape y`
+
+  7 │     for y: dyn ref readonly IShape in shapes {
+    │         ^^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `for dyn ref readonly IShape y`; loop variables put the type first
+    │ 7 │     for dyn ref readonly IShape y in shapes {
+    │   │         +++++++++++++++++++++++++

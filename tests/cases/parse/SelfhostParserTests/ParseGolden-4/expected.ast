@@ -76,3 +76,48 @@ CompilationUnit
       Block
         Expr (call nested)
       Return
+
+error BYN1043: `let d: i64` is an input form; write `let i64 d`
+
+  5 │     let d: i64 = 4
+    │         ^^^^^^ name before type
+    │
+  help: write `let i64 d`; local bindings put the type first
+    │ 5 │     let i64 d = 4
+    │   │         +++++
+
+error BYN1043: `var e: u8` is an input form; write `var u8 e`
+
+  6 │     var e: u8 = 5
+    │         ^^^^^ name before type
+    │
+  help: write `var u8 e`; local bindings put the type first
+    │ 6 │     var u8 e = 5
+    │   │         ++++
+
+error BYN1043: `let f: i64` is an input form; write `let i64 f`
+
+  7 │     let f: i64 = 6
+    │         ^^^^^^ name before type
+    │
+  help: write `let i64 f`; local bindings put the type first
+    │ 7 │     let i64 f = 6
+    │   │         +++++
+
+error BYN1043: `var m: Money` is an input form; write `var Money m`
+
+  8 │     var m: Money
+    │         ^^^^^^^^ name before type
+    │
+  help: write `var Money m`; local bindings put the type first
+    │ 8 │     var Money m
+    │   │         +++++++
+
+error BYN1043: `for i: i64` is an input form; write `for i64 i`
+
+  33 │     for i: i64 in 0..=n {}
+     │         ^^^^^^ name before type
+     │
+  help: write `for i64 i`; loop variables put the type first
+     │ 33 │     for i64 i in 0..=n {}
+     │    │          ++++

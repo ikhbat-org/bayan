@@ -10,6 +10,33 @@ CompilationUnit
   Expr (call print (call (. u trustUnchecked) because `checked against the allow list`))
   Expr (call print (call trust (+ v v) (reason: "sum")))
 
+error BYN1043: `let u: Untrusted<string>` is an input form; write `let Untrusted<string> u`
+
+  1 │ let u: Untrusted<string> = Untrusted("x")
+    │     ^^^^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let Untrusted<string> u`; local bindings put the type first
+    │ 1 │ let Untrusted<string> u = Untrusted("x")
+    │   │     +++++++++++++++++++
+
+error BYN1043: `let v: Untrusted<i64>` is an input form; write `let Untrusted<i64> v`
+
+  2 │ let v: Untrusted<i64> = Untrusted(1)
+    │     ^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let Untrusted<i64> v`; local bindings put the type first
+    │ 2 │ let Untrusted<i64> v = Untrusted(1)
+    │   │     ++++++++++++++++
+
+error BYN1043: `let reason: string` is an input form; write `let string reason`
+
+  3 │ let reason: string = "checked"
+    │     ^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let string reason`; local bindings put the type first
+    │ 3 │ let string reason = "checked"
+    │   │     +++++++++++++
+
 error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
 
   4 │ print(trust(u, reason: "checked against the allow list"))

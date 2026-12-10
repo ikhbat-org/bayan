@@ -11,3 +11,21 @@ CompilationUnit
       Let x: Order is .paid or .shipped = o
       Var y: Order is .placed or .paid or .shipped = o
       Expr (call print (. x id))
+
+error BYN1043: `let x: Order` is an input form; write `let Order x`
+
+  14 │     let x: Order is .paid or .shipped = o
+     │         ^^^^^^^^ name before type
+     │
+  help: write `let Order x`; local bindings put the type first
+     │ 14 │     let Order x is .paid or .shipped = o
+     │    │         +++++++
+
+error BYN1043: `var y: Order` is an input form; write `var Order y`
+
+  15 │     var y: Order is .placed or .paid or .shipped = o
+     │         ^^^^^^^^ name before type
+     │
+  help: write `var Order y`; local bindings put the type first
+     │ 15 │     var Order y is .placed or .paid or .shipped = o
+     │    │         +++++++

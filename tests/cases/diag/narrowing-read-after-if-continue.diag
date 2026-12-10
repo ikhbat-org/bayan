@@ -11,9 +11,9 @@ error BYN2202: expected `List<string>`, found `List<string>?`
 
 error BYN2202: expected `List<string>`, found `List<string>?`
 
-  46 │                 let d: dyn ref IClearable = box
-     │                                             --- borrowed as a writable `dyn ref` here, which
-     │                                                 ends the narrowing before the loop repeats
+  46 │                 let dyn ref IClearable d = box
+     │                                            --- borrowed as a writable `dyn ref` here, which
+     │                                                ends the narrowing before the loop repeats
      │
   50 │             box.guests.append("b") // i == 1: d cleared box.guests
      │             ^^^^^^^^^^

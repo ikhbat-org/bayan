@@ -5,8 +5,8 @@ error BYN2204: constant arithmetic overflows `Nanoseconds`
 
 error BYN2204: constant arithmetic overflows `Nanoseconds`
 
-  9 │     let x: Nanoseconds = 9_223_372_037s
-    │                          ^^^^^^^^^^^^^^
+  9 │     let Nanoseconds x = 9_223_372_037s
+    │                         ^^^^^^^^^^^^^^
 
 error BYN2204: constant arithmetic overflows `Nanoseconds`
 

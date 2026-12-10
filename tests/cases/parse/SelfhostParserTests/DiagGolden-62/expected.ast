@@ -21,6 +21,16 @@ CompilationUnit
       Let after = (call any customers (by: (lambda (c) (. c isActive))))
       Expr (call print (interp before after))
 
+error BYN1043: `let customers: List<Customer>` is an input form; write
+`let List<Customer> customers`
+
+  15 │     let customers: List<Customer> = [Customer { isActive: true }]
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
+     │
+  help: write `let List<Customer> customers`; local bindings put the type first
+     │ 15 │     let List<Customer> customers = [Customer { isActive: true }]
+     │    │         ++++++++++++++++++++++++
+
 error BYN1047: `/* */` is an input form; write `//` lines
 
   16 │     if customers.isEmpty /* why */ {

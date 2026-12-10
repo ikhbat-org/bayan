@@ -1,0 +1,17 @@
+error BYN1043: `i64 unchanged` is an input form; write `let i64 unchanged`
+
+  3 │     i64 unchanged = 0
+    │     ^^^^^^^^^^^^^ add let or var
+    │
+  help: write `let i64 unchanged`; a local binding names its keyword
+    │ 3 │     let i64 unchanged = 0
+    │   │     ++++
+
+error BYN1043: `i64 changed` is an input form; write `var i64 changed`
+
+  4 │     i64 changed = 1
+    │     ^^^^^^^^^^^ add let or var
+    │
+  help: write `var i64 changed`; a local binding names its keyword
+    │ 4 │     var i64 changed = 1
+    │   │     ++++
