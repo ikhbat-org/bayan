@@ -7149,7 +7149,7 @@ test "a `..` after a link on disk, elsewhere in the checkout or entered through 
     write(target, for: "a/b/keep", as: "")
     let away = Path.fullPath(Path.combine("tmp", "t020-fold"))
     fresh(away)
-    let scratch = Path.fullPath(Path.combine("tmp", "t020-vlink"))
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-fold-scratch"))
     fresh(scratch)
     for dir in [away, scratch] {
         let args: List<string> = ["-s", Path.combine(target, "a/b"), Path.combine(dir, "ln")]
@@ -7174,7 +7174,7 @@ test "a `..` after a link on disk, elsewhere in the checkout or entered through 
 }
 
 test "a file or directory the part creates through a scratch link the trace did not make, then reads back, is its own (review 2026-12-01 loop 3)" {
-    let scratch = Path.fullPath(Path.combine("tmp", "t020-vlink"))
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-cr-scratch"))
     fresh(scratch)
     let target = Path.fullPath(Path.combine("tmp", "t020-cr"))
     fresh(target)
