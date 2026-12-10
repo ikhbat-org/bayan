@@ -89,7 +89,7 @@ test "copy-onto-itself-fails-invalid-input" {
         assert copied($"{work}/link.txt", to: file) == "invalidInput"
         assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
-    let text = Io.readText(file) catch { return }
+    let text = Io.readText(file) catch { panic("read of the kept file failed") }
     assert text == "kept"
 }
 
@@ -101,9 +101,9 @@ test "copy-has-a-new-write-time" {
     let old: i64 = 978307200000000000
     assert stamped(file, to: old) == "ok"
     assert copied(file, to: $"{work}/copy.txt") == "ok"
-    let source = Fs.modified(file) catch { return }
+    let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
     assert source.nanos == old
-    let copy = Fs.modified($"{work}/copy.txt") catch { return }
+    let copy = Fs.modified($"{work}/copy.txt") catch { panic("Fs.modified of the copy failed") }
     let age = Time.now().nanos - copy.nanos
     // Written within a minute of now.
     assert age > -60000000000
