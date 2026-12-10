@@ -299,3 +299,13 @@ since §16.1 depends on the answer.
    bound applies to it.
 8. Function values have no equality rule, so a handler cannot be found again to remove it. `Event<T>` avoids this
    with `Subscription`, but a plain handler table cannot.
+
+## Owner decisions (2026-12-10)
+
+After a follow-up round with Neon and Opus:
+
+- Q1, Q2: build C and B now (stored non-capturing functions, `Owned<dyn I>` with a vtable that carries `drop`). `dyn (A -> B)` closures come later as sugar lowered onto B, when a consumer has many one-off stateful callbacks.
+- Q3: (a), with one addition: a lambda repeats the modifier, `(ref app, n) => app.total += n`; BYN1001 is lifted for `ref` and `out` on lambda parameters only. `out` needs a definite-assignment check for lambda bodies.
+- Q4: (a), `unique`.
+- Q5: (a), a typed index only. Neither `dyn` form crosses into C, so no closure thunk is needed; the FFI paragraphs under options A and B no longer apply.
+- Still open before the emitter task: the object records the allocator that created it (as `Subscription` does, §16.1 rule 9).
