@@ -360,6 +360,43 @@ public string functionThunk(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn
     )
 }
 
+/// Spec §18.1 rule 1: the C function pointer type of a callback parameter of function type `f`, declared as `name` (empty
+/// for an unnamed one): `ret (*name)(params)`, with C's types only.
+public string t7CallbackDeclarator(ref CCtx cc, from ref Ctx c, for Type f, as string name) uses alloc {
+    let i = i64(f & 0xFFFFFFFF)
+    let parameters = t9Copy(c.functionTypes[i].parameters)
+    var ps = List<string>()
+    for p in parameters {
+        ps.append(cType(ref cc, from: ref c, for: p))
+    }
+    let params = ps.length == 0 ? "void" : t7Join(in ps)
+    return $"{cType(ref cc, from: ref c, for: c.functionTypes[i].ret)} (*{name})({params})"
+}
+
+/// Spec §18.1 rule 4: the C function that calls `target`, a named function or a lambda (`lambda`, which takes its
+/// environment first and gets NULL: it captures nothing), with C's signature for callback type `f`. Its name is
+/// `bynh_cb_<target>`, registered once.
+public string t7CallbackThunk(ref CCtx cc, from ref Ctx c, for semantics.FuncId target, as Type f, bool lambda) uses alloc {
+    let i = i64(f & 0xFFFFFFFF)
+    let ret = c.functionTypes[i].ret
+    let fname = functionName(ref cc, from: ref c, for: target)
+    let name = $"bynh_cb_{fname}"
+    var ps = List<string>()
+    var args = List<string>()
+    if lambda {
+        args.append("NULL")
+    }
+    let parameters = t9Copy(c.functionTypes[i].parameters)
+    for k in 0..parameters.length {
+        ps.append($"{cType(ref cc, from: ref c, for: parameters[k])} a{k}")
+        args.append($"a{k}")
+    }
+    let params = ps.length == 0 ? "void" : t7Join(in ps)
+    let proto = $"static {cType(ref cc, from: ref c, for: ret)} {name}({params})"
+    let returnWord = semantics.isVoid(ret) ? "" : "return "
+    return helper(ref cc, for: name, from: proto, as: $"{{\n    {returnWord}{fname}({t7Join(in args)});\n}}\n")
+}
+
 /// CEmitter.cs:661 `Vtable`: the name of struct `s`'s vtable for interface `i`, registering it; a thunk per slot casts `self` to the conformer.
 public string vtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as semantics.InterfaceId i) uses alloc {
     let sType = semantics.makeType(.structType, at: s)
