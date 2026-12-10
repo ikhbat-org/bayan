@@ -45,7 +45,8 @@ public struct Server {
 
     /// Reads and answers one message; returns the exit code, or -1 to go on.
     i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
-        let msg = rpc.read() ?? return 0
+        // The end of input exits 0; a read error exits 1.
+        let msg = rpc.read() ?? return (rpc.hasReadFailed ? 1 : 0)
         let root = msg.root
         return -1 if !(msg.kind(root) is .object)
         let methodFound = msg.find("method", at: root) catch { return -1 }
