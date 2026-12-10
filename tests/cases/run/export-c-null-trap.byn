@@ -1,0 +1,15 @@
+// os: unix
+// Spec §18 (`@exportC`): a C NULL into a plain `cstr` parameter of an exported function traps in every build mode;
+// the wrapper C calls checks it, as for an extern result.
+@exportC("bayan_mark")
+public i64 mark(cstr? name, cstr text) {
+    return name is null ? 1 : 2
+}
+
+extern c {
+    @cName("bayan_mark") i64 markC(cstr? name, cstr? text)
+}
+
+unsafe because "calls the exported symbol with C NULL in its plain cstr parameter" {
+    print($"{markC(c"n", null)}")
+}

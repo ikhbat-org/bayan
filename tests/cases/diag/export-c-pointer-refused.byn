@@ -1,0 +1,10 @@
+// Spec §18: an `@exportC` signature takes the C types and the pointers an `extern c` one may; a pointer to a Bayān
+// struct that is not an opaque C type is refused (BYN2881), as it is in `extern c`.
+struct Widget {
+    i64 n
+}
+
+@exportC("bayan_widget_size")
+public i64 widgetSize(Widget* w) {
+    return 0
+}
