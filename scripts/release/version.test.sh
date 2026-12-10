@@ -14,4 +14,14 @@ printf '# R1\n\nStatus: done\n' > "$t/docs/revisions/0001-first.md"
 check "a draft above the applied ones is skipped" "$(bayan_latest_revision "$t")" 0002
 printf '# R4\n\nStatus: done\n' > "$t/docs/revisions/0004-later.md"
 check "an applied revision above a draft counts" "$(bayan_latest_revision "$t")" 0004
+printf '1.2.3\n' > "$t/VERSION"
+check "bayan_version reads VERSION" "$(bayan_version "$t")" 1.2.3
+check "a bad version is refused" "$(bayan_valid_version 1.2 && echo yes || echo no)" no
+# site/build.sh and site/gen/test.sh source version.sh under sh (dash on the Pages runner).
+if command -v dash > /dev/null; then
+  got="$(dash -c '. "$1/scripts/release/version.sh"; bayan_version "$2"; bayan_latest_revision "$2"; bayan_valid_version 1.2 || echo refused' dash "$root" "$t" 2>&1)"
+  check "dash sources version.sh and runs its functions" "$got" "$(printf '1.2.3\n0004\nrefused')"
+else
+  echo "skip: dash not installed"
+fi
 exit $fail

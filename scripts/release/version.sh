@@ -1,4 +1,5 @@
-# shellcheck shell=bash
+# shellcheck shell=sh
+# POSIX sh: site/build.sh and site/gen/test.sh source it under sh (dash on Linux).
 # Sourced by scripts/release and scripts/docs: the one place that reads the version and knows where it is copied.
 # VERSION (repo root, one line) is the source; docs/RELEASING.md describes the mirrors.
 
@@ -12,7 +13,11 @@ bayan_version() {
 }
 
 # bayan_valid_version <v>: X.Y.Z with an optional -suffix.
-bayan_valid_version() { grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' <<<"$1"; }
+bayan_valid_version() {
+  grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' << EOF
+$1
+EOF
+}
 
 # bayan_latest_revision <root>: NNNN of the highest applied docs/revisions/NNNN-*.md; a file with a line starting
 # `Status: draft` in its first 5 lines is not applied and is skipped.
@@ -21,8 +26,8 @@ bayan_latest_revision() {
   for f in "$1"/docs/revisions/[0-9][0-9][0-9][0-9]-*.md; do
     [ -e "$f" ] || continue
     head -n 5 "$f" | grep -q '^Status: draft' && continue
-    n="$(basename "$f")"; n="${n:0:4}"
-    [[ -z "$best" || "$n" > "$best" ]] && best="$n"
+    n="$(basename "$f")"; n="${n%%-*}"
+    if [ -z "$best" ] || [ "$n" -gt "$best" ]; then best="$n"; fi
   done
   printf '%s\n' "$best"
 }
