@@ -231,6 +231,25 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
     let name = t18Text(in c, from: b.file, at: m.member)
     let bk = boundKind(target)
     return target if bk == .errorExpr
+    var bareName = false
+    switch m.target {
+        case .nameExpr(let n): bareName = true
+        default: bareName = false
+    }
+    if bk == .methodGroup && bareName && c.bMethodGroups[boundIndex(target)].receiver == -1 {
+        let fnName = c.functions[c.bMethodGroups[boundIndex(target)].function].name
+        if (c.files[b.file].imports.tryGet(at: fnName) is { } clash) {
+            report(
+                ref b,
+                through: ref c,
+                for: .importNameCollision,
+                at: parser.exprSpan(in m.target),
+                by: (fnName, c.modules[clash].name, "", "", ""),
+                help: $"rename one, or write `import {c.modules[clash].name} as <alias>`",
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
+        }
+    }
     return t18BindModuleMember(
         ref b,
         through: ref c,
@@ -1357,6 +1376,22 @@ BExpr t21BindValueMember(
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     } else if lk == .error {
+        if boundKind(target) == .methodGroup {
+            let fnName = c.functions[c.bMethodGroups[boundIndex(target)].function].name
+            var help = $"`{fnName}` is a function and has no members"
+            if c.bMethodGroups[boundIndex(target)].receiver == -1
+                && t18Text(in c, from: b.file, at: nodeSpan(in c, for: target)) == fnName {
+                help = $"`{fnName}` is a function and has no members; if you meant a module, a function here with the same name hides it"
+            }
+            report(
+                ref b,
+                through: ref c,
+                for: .unknownMember,
+                at: member,
+                by: (name, fnName, "", "", ""),
+                help: help,
+            )
+        }
         return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
     } else if lk == .typeParam {
         let tp = typeIndex(lookupType)

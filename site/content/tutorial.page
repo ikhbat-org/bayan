@@ -8,7 +8,7 @@ template: docs
 <ol class="steps">
   <li>
     <h2 id="get">Get the compiler</h2>
-    <p>Download the 0.4.3 archive for your machine from the <a href="https://github.com/ikhbat-org/bayan/releases">releases page</a>, unpack it and put <code>bayan</code> on <code>PATH</code>. A C compiler such as <code>zig</code> must also be on <code>PATH</code> to turn the generated C into an executable. <a href="install.html">Install Bayan</a> covers archive names, checksum and source build.</p>
+    <p>Download the 0.5.0 archive for your machine from the <a href="https://github.com/ikhbat-org/bayan/releases">releases page</a>, unpack it and put <code>bayan</code> on <code>PATH</code>. A C compiler such as <code>zig</code> must also be on <code>PATH</code> to turn the generated C into an executable. <a href="install.html">Install Bayan</a> covers archive names, checksum and source build.</p>
 <pre><code>bayan --version
 bayan doctor</code></pre>
     <p><code>bayan doctor</code> checks the C compiler, zig, git and the build cache, and reports gaps and fixes.</p>

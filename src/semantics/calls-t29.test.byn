@@ -76,7 +76,11 @@ test "calls t29: `Log` and `StrBuf` calls on module types of those names" {
 
 test "calls t29: a `Log` call on a module function named `Log`" {
     let text = "void Log() {}\n\nvoid main() {\n    Log.debug(\"x\")\n}\n"
-    assert t29s0Same(t29s0Diags(text), as: "BYN2009 5+3 `Log` must be camelCase;")
+    // Q1323: member access on a function reports BYN2003 (was a silent error node that reached lowering, BYN4002)
+    assert t29s0Same(
+        t29s0Diags(text),
+        as: "BYN2009 5+3 `Log` must be camelCase;BYN2003 37+5 `debug` is not a member of `Log`;",
+    )
 }
 
 test "calls t29: a `Log` call on a module constant named `Log`" {

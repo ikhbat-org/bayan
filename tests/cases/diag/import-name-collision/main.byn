@@ -1,0 +1,9 @@
+import text
+
+string text(i64 n) uses alloc {
+    return $"{n}"
+}
+
+void main() {
+    let w = text.width()
+}

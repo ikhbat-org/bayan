@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4497
-cases	diag	1282
+cases	diag	1287
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14568,6 +14568,10 @@ file	ba6b209a2cea4a206bff087db9e28733d56d4738	tests/cases/diag/if-let-postfix-sa
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
+file	65cabb7e2b713f0474a992186e6d6e86f03082dc	tests/cases/diag/import-name-collision-qualified/main.diag
+file	5348f1970dc2c64cf7708f95a0a695af3c013834	tests/cases/diag/import-name-collision-receiver/main.diag
+file	ced4dfd0028b354ca4b161611407d12bfb78ee51	tests/cases/diag/import-name-collision-sibling/main.diag
+file	205b33cc5d1665a72c33333372dd2ebd6b1683e8	tests/cases/diag/import-name-collision/main.diag
 file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
 file	f0e4eb3775546fb5f07490accfe7692849386ee6	tests/cases/diag/imported-type-as-alias/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/imported-type-collision-unused/main.diag
@@ -14718,6 +14722,7 @@ file	010a1ace3ab2cf272209d8f6e31c75784b2d750b	tests/cases/diag/map-literal-mixed
 file	5f7d936c6fdde048a270455a6567889d8196e11f	tests/cases/diag/map-modified-while-iterating.diag
 file	17778bd6afc322965572c571aec2173c75b18739	tests/cases/diag/map-slot-no-default.diag
 file	56f22d2ab6ef85684d4689526687631c7a43b0c1	tests/cases/diag/matches-after-v0-1.diag
+file	13f5a1e8929c519eb5851371301289dea5f4cfe5	tests/cases/diag/member-of-function.diag
 file	c5c8d2c34f19b5cae7718129f7e66e4a9fe57f83	tests/cases/diag/member-of-optional.diag
 file	4b6fcc487aff0bfb58c0aa9b30b26a0f54269fa0	tests/cases/diag/method-group-not-a-value.diag
 file	4129c80b0bd0feaa9ca51cca68afeffa5f94bca8	tests/cases/diag/millis-unknown.diag
@@ -27564,7 +27569,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	f04cfee9234ecf285fb565ed8bf537ab0ff8c076	tests/cases/emit/run-c.sha256
+file	8aef0aef89ba2af1a6483f4ad1fef963b4aab92e	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -47722,7 +47727,7 @@ file	07f2e2825795521757d33be2f441c5d7f44e2376	tests/cases/manifest/valid.diag
 file	9d0ec8e40ddc093246f2f5a755f4e51207531a33	tests/cases/new/app.tree
 file	6c620b54cfc88c2910f39fa3359a12cb98cd9bac	tests/cases/new/lib.tree
 file	ec030d73344be829dadd1c20884ec0515e82151a	tests/cases/new/script.tree
-file	70f608dfa07490d6e7f77347af746432075e22b2	tests/cases/out/dist.tree
+file	db44aa20e86bd634e7a2a1274b7f87c02950f9e0	tests/cases/out/dist.tree
 file	1a83e05f54bb8fea25c28cdd6ffe8282c3eef191	tests/cases/out/out.tree
 file	04bf9ce1197b03578343ac6c73df73fa0661e408	tests/cases/out/results-fail.json
 file	f2afb8f176c9738adbfc9ee62d1bf6d50ceb6754	tests/cases/parse/SelfhostParserO3Tests/FieldRulesSplitAsTheCSharpParser-2/expected.ast

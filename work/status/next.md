@@ -1,3 +1,3 @@
 # Next
 
-Queue (owner, 2026-12-02): cut 0.4.3 (the owner tags) → close spec 020 (test result cache) → finish the spec 027 text and enact its core laws before any code. Parked: spec 015 (tooling ports), spec 025, the full `work/todo.md` triage.
+- **T7 — C FFI (spec 023 #17)**: worker `ffi-023` in `.worktrees/feat-023-ffi`. Run 1 covers the gap list, T4.1 and T4.2. Run 2 covers T4.3 onward plus Lawh's board items (`tmp/rel050/ffi-run2-lawh-needs.md`). Each batch gets a code review and a Neon review of the C side, then merges to dev and goes into a patch release once a consumer item is complete.

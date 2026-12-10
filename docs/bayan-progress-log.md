@@ -6,6 +6,25 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
+  Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
+  `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
+  a 24-rule draft §18.1 (Fable's rules plus `replace`, `trySend` and `Io.Hosted`), the three Neon inconsistencies
+  resolved (`PostKey` is unregister-shaped only; a `draining` slot state; a 16+16 key on 32-bit targets), 9 new
+  diagnostics, `diag/`, `run/`, runtime C and bound tests, and 13 tasks for 023 in build order. Option C's
+  app-table FFI paragraph is marked superseded. `docs/design/2026-12-10-local-path-dependencies.md`: *Spec text (owner
+  picks)* amended in place: Q1–Q4 decided (a); `package.local.byn` (flag > `BAYAN_DEPS` > local file > `package.byn`,
+  must be git-ignored, `dist` refuses it); `--dep-unpinned` and `BAYAN_DEPS_UNPINNED`; rev failures non-fatal in
+  `check` and the language server; the Fable review's section 2 fixes; section 3 items written conservatively.
+  Questions left: 2 (callbacks), 7 (path deps). `bash scripts/docs/check.sh` passes (140 prose warnings, unchanged).
+
+- **2026-12-10 — BoundErrorExpr on a member of a function name (`chore/worker-fix-bounderror-1210`).**
+  The fix was already on `dev` (4441cd4b50 and follow-ups): BYN2003 for `f.width()` on a function, BYN3222 when the
+  function's name is also an imported module. Added `tests/cases/diag/import-name-collision-sibling/`: the function
+  and the `import text` with `text.width()` live in two files of one module. Break-check: with both checks disabled
+  the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
+  files, so a type error in a test file passes check.
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
@@ -1188,3 +1207,34 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Phase 1 stands at 164 of 169 tasks. Open: T143 (phase 3 plan, waits on spec 023 #17) and T154–T157 (L064/L065,
   owner's (c) wait).
 - Documents only.
+
+## 2026-12-09 — merges for 0.5.0, the 0.5.0 tag, and ccc offload
+
+- Merged into `dev`: `if let`, field-path and `take()` narrowing (a3ddaf2851); generators, spec 030 (1dded74dc4, wp1 golden and bayan pass, wlt1 golden pass); bootstrap regen after them (9ea2bd08d8); spec 027 phase 1, covering effects, concurrency, shield, IDE and Windows (81f8b8c93c, wlt1 bayan 1034 s and runtime 123 s pass); `filc.sh --compiler` sets `BAYAN_EXE` (9003a4a434); remote-test-clones `--host vm` (75a86a0463); bootstrap-fresh keeps its base (a99a5ddeca).
+- Release 0.5.0: release commit and goldens on `docs/release-0.5.0`, merged to `main` as PR #10, tagged by the owner. The release run failed, so nothing was published. The wp1 full run found the `run/child-drop-evented` order flake (todo, ed4fb253cb).
+- ccc: briefs for 023 C FFI and 023 derive merged (3b884bd42c, 4d688e0478); sessions started on `feat/023-ffi` and `feat/023-derive`. Seven review sessions (020 T2/T13b, 029 interrupt and assert-diff, 027 P2 w1–w3) started from `docs/ccc-review-*` branches; ids are in `tmp/ccc1209/review-sessions.txt`.
+- Lawh and Midad (extrode repos): ccc work collected and merged there (lawh 002 fixes, node-table LOWs; midad buffer todo and r2).
+
+## 2026-12-10 — 0.5.0 gate fixes, 0.5.1 release PR, work/ refreshed
+
+- Fixed the 0.5.0 release gates on `fix/050-release-gates` and merged them to `dev` at bcbb9b94c2: the memory gate's prebuild went from 4.66 GB to 78.5 MB (the break-check fails on the broken code and passes on the fix). The `child-drop-evented` order was made deterministic (ff6c006679).
+- The owner chose to cut 0.5.1 instead of re-running 0.5.0, with the L058 Statement reworded to name `byn_uptime_os`. `chore/release-0.5.1` is PR #12: L058 reword, release commit, goldens and FREEZE, bootstrap regen, and a refreshed `emit/run-c` digest for `run/child-drop-evented` (ae341a576e). The first CI run failed on that stale digest (linux golden 6); the same fix is on `dev` at 1d8b8cd5e0. The second run is in progress.
+- PR #11 (dev batch, `chore/dev-batch-2026-12-09`) waits until #12 merges, then gets refreshed from `dev`.
+- None of the 8 Bayān ccc sessions (7 reviews plus the callback-options doc) has pushed anything yet; they get a nudge, then a relaunch.
+- `work/` was out of date: the tasklist was last edited 2026-12-03 and still listed the 0.3.0 release, and the status trio was last edited 2026-12-04. From then on, sessions tracked work only in their own task list. The old tasklist is archived as `work/archive/2026-12-10-tasklist-before-release-051.md`, the stale previous status is `work/done/016-spec-024-sabk-phase-1.md`, and `work/tasklist.md`, `work/status/` and `work/milestones.md` are rewritten for 0.5.1 and the 0.5.x queue.
+- Documents only, apart from the release branch and the two merged fixes above.
+
+## 2026-12-10 — BYN3222 limited to a bare function name
+
+- BYN3222 now fires only when the member-access target is a bare name that resolved to a module function; `p.text.width()` (method) and `other.text.width()` (qualified function) report BYN2003 with help "`text` is a function and has no members". Two new diag cases (`import-name-collision-receiver`, `import-name-collision-qualified`); Q1323 and BYN3222.md say bare name only.
+- Merged to `dev` at e485c34b5d (with a bootstrap regen); the review watermark moved from f307d7724d to that merge. The unit test `calls-t29` now expects BYN2003 for `Log.debug`. Two driver tests timed out at 60 s with load near 100; L019 passed when rerun alone.
+
+## 2026-12-10 — 0.5.1 peak-RSS fix, FFI run 2 started, Lawh asks
+
+- `scripts/release/peak-rss.sh` reads peak RSS from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) and samples only when that is missing; it has a new `peak-rss.test.sh`, and CI installs GNU time. The fix is 7602d0cf76, merged into `chore/release-0.5.1` (PR #12) at 3a404e29a7.
+- FFI (`feat/023-ffi`, 4eb8840bf0): the batch-1 review fixes are merged, and the new diagnostics' help text now starts with a verb. Run 2a (T4.3 and T4.4 semantics, plus Lawh's type needs: `c_double`/`c_float`, `c_size`, `@cName`, extern constants, `.pointer`, lint exemption for C names, `@link(framework:)`, `@cLayout` by value) runs on worker key `ffi-023`; T4.5 emit comes next.
+- Lawh: T11 (Linux goldens) passed in a ccc session, 169 tests, 0 PNGs changed. Neon is reviewing laws L001–L006 and the spec 003 R7 damage-cost amendment before the owner decides. Plan order is 004 before 005.
+
+## 2026-12-10 — path dependencies: spec text for the owner's picks
+
+- `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.

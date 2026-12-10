@@ -24,7 +24,7 @@ bad=0
 say() { [ -z "$1" ] || { printf '%s\n' "$1" | sed 's/^/libc-inventory-check: /'; bad=1; }; }
 
 # Words before `(` that are not functions (SelfhostDriverT8Tests.NotFunctions).
-not_functions='defined if for while switch return sizeof else void double bool int32_t int64_t uint8_t uint32_t uint64_t UINT64_C
+not_functions='defined if elif for while switch return sizeof else void double bool int32_t int64_t uint8_t uint32_t uint64_t UINT64_C
 _Alignas _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush N X _i _u'
 
 # Prints `C <file> <name>` per called name and `D <file> <name>` per name defined at column 0 of the files' code
