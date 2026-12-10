@@ -204,6 +204,8 @@ BExpr bindCall(
                 )
             case .trust:
                 return bindTrust(ref b, through: ref c, for: in call)
+            case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
+                return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
             default:
                 break
         }
@@ -1794,7 +1796,11 @@ List<BExpr> t21BindArgumentList(
             given[o] = true
             continue
         }
-        result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        if fn != -1 && c.functions[fn].builtin == .ioEvented {
+            result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], as: name)
+        } else {
+            result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        }
         given[o] = true
     }
     if rest != -1 && !given[c.locals[rest].ordinal] {
@@ -1836,7 +1842,11 @@ List<BExpr> t21BindArgumentList(
             )
             continue
         }
-        if fn != -1 && (c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2 {
+        // Spec 027 P9 (T218): an `Io.Evented` size not given is the manifest's, else `.perCore` (64 for `blocking:`),
+        // which the lowering supplies.
+        if fn != -1
+                && (((c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2)
+                || c.functions[fn].builtin == .ioEvented) {
             result[i] = recordSyntaxNode(
                 ref c,
                 for: addDefault(ref c, from: BDefault { span: span, type: c.locals[p].type }),
@@ -2096,6 +2106,22 @@ bool preboundStale(in Binder b, at i64 start) {
         }
     }
     return false
+}
+
+/// Spec 027 P9 (T218): a size of `Io.Evented` is an `i64` or a `WorkerCount`, one parameter checked as either rather
+/// than two overloads. `.perCore` binds against `WorkerCount`; any other value binds alone, stays a `WorkerCount` if it
+/// is one, and is converted to `i64` otherwise, so another type is `.typeMismatch` against `i64`.
+BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+    let workerCount = t9Type(ref c, for: "WorkerCount")
+    switch arg.value {
+        case .targetMemberExpr(let _):
+            return t20BindArgumentValue(ref b, through: ref c, for: arg, as: workerCount, by: callee)
+        default: break
+    }
+    let value = t20BindArgumentValue(ref b, through: ref c, for: arg, as: -1, by: callee)
+    let type = exprType(in c, for: value)
+    return value if type == workerCount || isError(type)
+    return convert(ref b, through: ref c, for: value, to: prim(.i64), at: parser.exprSpan(in arg.value), argument: true)
 }
 
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.

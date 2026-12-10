@@ -271,6 +271,9 @@ Usage: bayan audit <path>
 
 List every `because` bypass and `unsafe` or `extern` declaration, with its
 reason.
+
+With `--sendable`, compile the package or file instead and list whether each
+public type may move to another thread, and the first part that keeps it.
 """
         case "explain":
             body = """

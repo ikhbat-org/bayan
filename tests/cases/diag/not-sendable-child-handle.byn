@@ -1,0 +1,13 @@
+// Spec 027 R16, P10 (design §5, worker-bound I/O handles): `Child`, `ChildStdin` and `ChildReader` are registered with
+// one worker's event loop, so none can move to another thread and a channel of one is `NotSendable`.
+struct Job {
+    string name
+    Child? process
+}
+
+void open() {
+    let children = Channel<Child>.open(capacity: 1)
+    let inputs = Channel<ChildStdin>.open(capacity: 1)
+    let outputs = Channel<ChildReader>.open(capacity: 1)
+    let jobs = Channel<Job>.open(capacity: 1)
+}

@@ -24,11 +24,8 @@ plan BYN2834 ShadowsCoreType Warning: `{0}` is the name of a core type; in this 
 plan BYN2835 ShadowsImportedType Warning: `{0}` hides `{1}.{0}` (from `import {2}`). Spec §19.1; revision 0028.
 plan BYN2836 NamespaceStructConstructed Error: `{0}` has only static members and is never constructed. Spec §3.10; revision 0028.
 plan BYN6014 ParameterEffectNotDeclared Error: `{0}` takes a function that uses `{1}`; declare `uses {1}`. Spec §14; revision 0028.
-plan BYN6017 NotSendable Error: `{0}` can't move to another thread: `{1}` is `{2}`. Spec 027 phase 2 (R16, plan P10); replaces BYN3217 and BYN3221.
 plan BYN6018 NotShareable Error: `{0}` can't be read from another thread: `{1}` is `{2}`. Spec 027 phase 2 (R16, plan P10).
-plan BYN6019 SendableContractBroken Error: `{0}` is marked `@sendable`, but `{1}` is `{2}`. Spec 027 phase 2 (R16, plan P11).
 plan BYN6020 GuardAcrossSuspend Error: the `Mutex` guard `{0}` is held across `{1}`, which suspends. Spec 027 phase 2 (R18).
 plan BYN6021 ThreadLocalBorrowAcrossSuspend Error: the borrow of `@threadLocal` `{0}` is held across `{1}`, which suspends. Spec 027 phase 2 (R18b).
-plan BYN6022 AtomicTypeNotSupported Error: `Atomic<{0}>` holds `bool` or an integer type. Spec 027 phase 2 (R18b).
 plan BYN6023 ModuleVarNotSynchronized Error: module-level `var {0}` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`. Spec 027 phase 2 (R18b, Needs decision 12 (a)).
 plan BYN6024 ComputeRefArgument Error: a `.compute` child cannot take `ref {0}`. Spec 027 phase 2 (R16, R17, Needs decision 2 (a)).

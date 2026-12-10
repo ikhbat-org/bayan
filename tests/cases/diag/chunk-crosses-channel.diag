@@ -1,19 +1,21 @@
-error BYN3217: `Untrusted<ReadOnlySpan<u8>>` holds a reference and cannot be a channel item
+error BYN6017: `Untrusted<ReadOnlySpan<u8>>` can't move to another thread:
+`Untrusted<ReadOnlySpan<u8>>` is `ReadOnlySpan<u8>`
 
-  5 │     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
-    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a
-    │                                                                       reference
+  6 │     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to
+    │                                                                       another fiber or thread
     │
-  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
-        it points into
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
 
-error BYN3217: `(ChildStream, Untrusted<ReadOnlySpan<u8>>)` holds a reference and cannot be a
-channel item
+error BYN6017: `(ChildStream, Untrusted<ReadOnlySpan<u8>>)` can't move to another thread:
+`(ChildStream, Untrusted<ReadOnlySpan<u8>>)` is `ReadOnlySpan<u8>`
 
-  10 │     let ends = Channel<(ChildStream, Untrusted<ReadOnlySpan<u8>>)>.open(capacity: 1)
+  11 │     let ends = Channel<(ChildStream, Untrusted<ReadOnlySpan<u8>>)>.open(capacity: 1)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item
-     │                                                                                      holds a
-     │                                                                                      reference
+     │                                                                                      would
+     │                                                                                      cross to
+     │                                                                                      another
+     │                                                                                      fiber or
+     │                                                                                      thread
      │
-  help: send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what
-        it points into
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

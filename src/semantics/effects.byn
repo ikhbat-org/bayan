@@ -463,24 +463,25 @@ void analyzeEffects(ref Ctx c) {
     }
 }
 
-/// Spec 027 R12: phase 1 runs one worker, so a constant `workers:` of `Io.Evented` other than 1 is BYN6013; another value traps.
+/// Spec 027 P9 (T219): a constant `workers:`, `compute:` or `blocking:` of `Io.Evented` below 1 is BYN6011; any other
+/// value is accepted (a computed one below 1 traps when the `Io` is made). BYN6013 is retired in phase 2.
 void t102EventedWorkers(ref Ctx c, for FuncId fn) {
+    let names = ["workers", "compute", "blocking"]
     for node in descendants(in c, for: c.functions[fn].body) {
         continue if boundKind(node) != .call
         let i = boundIndex(node)
-        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented || c.bCalls[i].arguments.length != 1
-        let workers = c.bCalls[i].arguments[0]
-        if (exprConstant(in c, for: workers) is { } k) {
-            continue if k.kind != .integer || bigEq(k.integer, as: Big { lo: 1, hi: 0 })
-            report(
-                ref c,
-                for: .workersNotOne,
-                from: c.functions[fn].file,
-                at: nodeSpan(in c, for: workers),
-                by: ("", "", "", "", ""),
-                label: "not 1",
-                help: "write `workers: 1`; more workers come in a later phase",
-            )
+        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented
+        for a in 0..c.bCalls[i].arguments.length {
+            let size = c.bCalls[i].arguments[a]
+            if (exprConstant(in c, for: size) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+                report(
+                    ref c,
+                    for: .countBelowOne,
+                    from: c.functions[fn].file,
+                    at: nodeSpan(in c, for: size),
+                    by: (names[a], "", "", "", ""),
+                )
+            }
         }
     }
 }
@@ -1024,6 +1025,10 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["alloc"] if f == .senderTrySend
     return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
+    // Spec 027 phase 2 (P14, T279): `AsyncMutex.lock` parks when the mutex is held; P13: the constructors move the
+    // value into the general heap.
+    return ["suspend"] if f == .asyncMutexLock
+    return ["alloc"] if f is .mutexNew or .asyncMutexNew or .arcNew
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow
