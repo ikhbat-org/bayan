@@ -17,7 +17,6 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
-||||||| 592196e58e
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
@@ -1279,3 +1278,9 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - Any `spawn` made `main` run on a 1 MiB `BYN_FIBER_STACK` fiber, so deep recursion that works without `spawn` died with SIGBUS (tmp/mcp-land/debug.out). The runtime gains `byn_fiber_create_sized`, `byn_fiber_main_stack` (RLIMIT_STACK soft limit when finite and above 1 MiB, the image's stack reserve on Windows, else 8 MiB) and `byn_sched_spawn_main`, which `program.byn` now emits for `main`. Each fiber keeps its size; only 1 MiB stacks go to the cache, a main-size stack is unmapped (Windows: deleted). Spawned fibers keep 1 MiB.
 - New case `run/fiber-main-stack-deep` (256 x 8 KiB frames with an uncalled `spawn`) prints 256 and exits 0; with HEAD's runtime and call site it exits 138. Fiber/spawn/scope/channel/child run cases (75) and `runtime/tests/run.sh` pass on macOS arm64; the runtime compiles for x86_64-windows-gnu, x86_64-linux-gnu and the Fil-C stub path. bootstrap/ not regenerated.
+
+## 2026-12-10 (cloud: lexer, parser and LSP review LOWs, fix/lows-parser-lsp)
+- Brief `docs/handoffs/2026-12-10-1521-lows-parser-lsp.md`. 50 todo lines named src/lexer, src/parser or editors/language-server. Fixed and removed 16, partly fixed and kept 5, marked 6 not reproducible, left the rest open with a reason. Each fix has a test that failed with the fix undone (break-checked).
+- Lexer/parser: `wrap` keeps backticked code (629e6d5d7); BYN1044 for `extensible error union` (d4d8e9bd7, case `diag/extensible-keyword-order-error-union`); bare `#:io` wording (93d35b0c2, `diag/io-directive-bare`, DIAGNOSTICS.md regenerated); restart-set test (af2c4710d); t29 fixtures removed (23056b186); stale comment (f92cd508c).
+- bayan-lsp: `extensible` completion and contextual-keyword names (aa627c2b5); full-sync copy in a scratch arena, with a 40-change bound (7fda4b47c); macOS awk TOTAL row (39cdf3106); too-large buffers keyed by workspace key and honoured by the walk (86f50aa84); nested bin/dist/tmp (ed3a4026a); BYN2311 (88c37cdd9); modulePath (4f88e139a); realPath cap test (a6499dc09); record.sh reader errors (823860e15); BYN6004 in package-mode check (78fa6ed5c); stdin read error exits 1 (3a33b077a). Four new sessions; four completion replies re-recorded (only `extensible` added).
+- Tests run here (Linux container, as root): golden diag 1273, parse 937, lex 20100 pass; `test --package src src/lexer` 27 and `src/parser` 70 pass; bayan-lsp blocks pass (bounds 37 + 1 pending (pre-existing), workspace 10); sessions 65 of 66 same. `close-keeps-doc-when-reload-denied` differs before and after these changes, because chmod does not deny root. record.test.sh passes. No full run.

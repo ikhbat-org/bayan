@@ -72,6 +72,19 @@ public struct Document {
         return delta
     }
 
+    /// Replaces the text by the UTF-16 units of `newText`, built with the current allocator, without analysing; returns the change
+    /// in length.
+    public i64 replaceText(ref this, string newText) uses alloc {
+        let before = text.length
+        var t = List<u16>()
+        for c in newText.utf16 {
+            t.append(c)
+        }
+        text = move t
+        computeLines()
+        return text.length - before
+    }
+
     /// Applies one LSP incremental change (UTF-16 line/character range); returns the change in length.
     public i64 apply(ref this, i32 startLine, at i32 startChar, to i32 endLine, through i32 endChar, by ReadOnlySpan<u16> newText) uses alloc {
         let a = offset(startLine, at: startChar)
@@ -459,10 +472,15 @@ bool sameUnits(ReadOnlySpan<u16> a, as ReadOnlySpan<u16> b) {
     return true
 }
 
-/// `IsSkippedDirectory`: a directory the indexer never enters.
-public bool isSkippedDirectory(string name) {
+/// `IsSkippedDirectory`: a directory the indexer never enters. `bin`, `dist` and `tmp` are skipped only directly under a root
+/// (`atRoot`), as `bayan format` and `audit` skip them only under the walk root (`src/driver/walk.byn`).
+public bool isSkippedDirectory(string name, bool atRoot) {
     return true if name.startsWith(".")
-    for d in ["node_modules", "bin", "obj", "dist", "tmp", "Library", "target", "out", "build"] {
+    for d in ["node_modules", "obj", "Library", "target", "out", "build"] {
+        return true if name.equals(d, as: .caseless)
+    }
+    return false if !atRoot
+    for d in ["bin", "dist", "tmp"] {
         return true if name.equals(d, as: .caseless)
     }
     return false
@@ -531,6 +549,10 @@ public struct Workspace {
     Arena                 rootsArena
     /// Everything the symbol index holds; freed when the index is dropped.
     Arena                 indexArena
+    /// Open buffers dropped for size, by key: no load from disk, the folder walk's included, replaces them while the editor holds
+    /// them. Its keys live in `tooLargeArena`.
+    Map<string, bool>     tooLargeKeys
+    Arena                 tooLargeArena
     // The symbol index: built lazily from all documents and dropped on any change, so requests between edits (hover, completion,
     // definition) are lookups instead of full scans.
     bool                  indexValid   = false
@@ -558,6 +580,8 @@ public struct Workspace {
         dirsArena: Arena(),
         rootsArena: Arena(),
         indexArena: Arena(),
+        tooLargeKeys: Map<string, bool>(),
+        tooLargeArena: Arena(),
     }
 
     /// The characters of text held, open buffers included.
@@ -628,8 +652,11 @@ public struct Workspace {
             }
             return false if dirs.length == 0
             var skipped = false
+            var atRoot = true
             for part in dirs.parts("/") {
-                if isSkippedDirectory(part) {
+                let here = atRoot
+                atRoot = false
+                if isSkippedDirectory(part, atRoot: here) {
                     skipped = true
                     break
                 }
@@ -713,6 +740,41 @@ public struct Workspace {
         text.length > maxFileBytes || (text.length * 3 > maxFileBytes && utf8Length(text) > maxFileBytes)
 
     /// Forgets a document whose buffer is too large, whether open or indexed from disk.
+    /// Whether the buffer at `uri`, in any spelling, was dropped for size.
+    public bool isTooLargeBuffer(ref this, string uri) uses alloc, fs {
+        let k = key(uri)
+        return tooLargeKeys.contains(k)
+    }
+
+    /// Drops the buffer at `uri` for size and keeps disk loads off it; false if it was already dropped.
+    public bool dropTooLarge(ref this, string uri) uses alloc, fs {
+        drop(uri)
+        let k = key(uri)
+        return false if tooLargeKeys.contains(k)
+        tooLargeKeys[k.copy(to: tooLargeArena)] = true
+        return true
+    }
+
+    /// Forgets that `uri` was dropped for size; true if it was. The other keys move to a fresh `tooLargeArena`.
+    public bool unmarkTooLarge(ref this, string uri) uses alloc, fs {
+        let dropped = key(uri)
+        return false if !tooLargeKeys.contains(dropped)
+        var keep = List<string>()
+        for e in tooLargeKeys {
+            if e.key != dropped {
+                keep.append(e.key.copy())
+            }
+        }
+        tooLargeArena.reset()
+        provide allocator: tooLargeArena {
+            tooLargeKeys = Map<string, bool>()
+            for k in keep {
+                tooLargeKeys[k.copy()] = true
+            }
+        }
+        return true
+    }
+
     public void drop(ref this, string uri) uses alloc, fs {
         let at = find(uri)
         if at >= 0 {
@@ -749,11 +811,12 @@ public struct Workspace {
         invalidate()
     }
 
-    /// A full-sync change to the document at `at`, not analysed.
-    public void replace(ref this, move List<u16> text, at i64 at) uses alloc {
+    /// A full-sync change to the document at `at`, not analysed. The UTF-16 copy of `text` is made in a scratch arena and `commit`
+    /// copies it out, so a didChange with many full changes keeps none of them in the message arena.
+    public void replace(ref this, string text, at i64 at) uses alloc {
         using let scratch = Arena()
         provide allocator: scratch {
-            chars += docs[at].replace(move text)
+            chars += docs[at].replaceText(text)
             commit(at)
         }
     }
@@ -811,7 +874,7 @@ public struct Workspace {
         let at = slotOf(k)
         let known = at >= 0
         return false if known && docs[at].isOpen
-        return false if (!known && isExcludedKey(k)) || isLink(full)
+        return false if (!known && (isExcludedKey(k) || tooLargeKeys.contains(k))) || isLink(full)
         // Sized before it is read, as Workspace.cs checks FileInfo.Length; the length is checked again, the file can grow between.
         let size = Fs.fileSize(full) catch { return false }
         if size > maxFileBytes {
@@ -827,7 +890,7 @@ public struct Workspace {
             }
             return false
         }
-        var text = decodeFile(bytes.span)
+        let text = decodeFile(bytes.span)
         // Watcher echo of our own state.
         return false if known && sameUnits(docs[at].text.span, as: text.span)
         let delta = text.length - (known ? docs[at].text.length : 0)
@@ -884,6 +947,14 @@ public struct Workspace {
             }
         }
         return removed
+    }
+
+    /// Whether the folded path `dir` is an indexed root.
+    bool isRoot(string dir) uses alloc {
+        for r in roots {
+            return true if folded(r) == dir
+        }
+        return false
     }
 
     /// Indexes a directory created or moved in under a root, with the rules of `indexFolder`; it does not become a root.
@@ -948,7 +1019,7 @@ public struct Workspace {
                         }
                     }
                     for sub in subs {
-                        continue if isSkippedDirectory(Path.fileName(sub)) || isLink(sub)
+                        continue if isSkippedDirectory(Path.fileName(sub), atRoot: isRoot(fd)) || isLink(sub)
                         stack.append(sub.copy(to: pending))
                     }
                 }
@@ -1164,10 +1235,24 @@ public struct Workspace {
         return mods
     }
 
-    /// The module of a file as a directory path, the way an `import` names it: under the last `src/` (`src/x/orders/` is `x/orders`),
-    /// else relative to a workspace root, else the directory's own name.
-    public string modulePath(ref this, string uri) uses alloc {
+    /// The module of a file as a directory path, the way an `import` names it: under the `src/` of the nearest directory above that
+    /// holds a `package.byn`, as the compiler counts it (`proj/src/a/src/b/` is `a/src/b`); without one, under the last `src/`
+    /// (`src/x/orders/` is `x/orders`), else relative to a workspace root, else the directory's own name.
+    public string modulePath(ref this, string uri) uses alloc, fs {
         let dir = directoryOf(uri)
+        var up = dir
+        while up.length > 0 {
+            if Fs.fileExists($"{up}/package.byn") {
+                let packageSrc = $"{up}/src"
+                return "" if dir == packageSrc
+                return dir[packageSrc.length + 1..dir.length] if dir.startsWith($"{packageSrc}/")
+                break
+            }
+            let slash = up.lastPosition("/")
+            break if slash is null
+            let cut = slash ?? 0
+            up = up[0..cut]
+        }
         let slashed = $"{dir}/"
         let src = slashed.lastPosition("/src/")
         if src is not null {
@@ -1503,6 +1588,36 @@ test "on Windows a key under an indexed drive root is not excluded and the root 
     }
 }
 
+test "modulePath counts from the src of the nearest package root, not the last src in the path" {
+    if Target.os == "windows" {
+        todo("the module path is read on `/` paths")
+    }
+    let base = Path.combine(Path.fullPath("tmp"), "lsp-module-path")
+    let proj = Path.combine(Path.combine(base, "src"), "proj")
+    let nested = Path.combine(Path.combine(Path.combine(Path.combine(proj, "src"), "a"), "src"), "b")
+    Io.createDirectory(base) catch {}
+    Io.createDirectory(Path.combine(base, "src")) catch {}
+    Io.createDirectory(proj) catch {}
+    Io.createDirectory(Path.combine(proj, "src")) catch {}
+    Io.createDirectory(Path.combine(Path.combine(proj, "src"), "a")) catch {}
+    Io.createDirectory(Path.combine(Path.combine(Path.combine(proj, "src"), "a"), "src")) catch {}
+    Io.createDirectory(nested) catch {}
+    let manifest = Path.combine(proj, "package.byn")
+    Io.writeFile(manifest, "Package {}\n".bytes) catch { panic($"cannot write {manifest}") }
+    var ws = Workspace.create()
+    let file = Path.combine(nested, "x.byn")
+    let top = Path.combine(Path.combine(proj, "src"), "y.byn")
+    let got = $"{ws.modulePath(file)}|{ws.modulePath(top)}"
+    Io.remove(manifest) catch {}
+    var dir = nested
+    while dir.length > base.length {
+        Io.removeDirectory(dir) catch {}
+        dir = Path.directoryName(dir) ?? ""
+    }
+    Io.removeDirectory(base) catch {}
+    assert(got == "a/src/b|")
+}
+
 test "removeFolder removes the documents under a deleted folder and no sibling; on Windows its prefix ends in a backslash, as the keys do" {
     let windows = Target.os == "windows"
     let dir = windows ? "C:\\proj\\sub" : "/proj/sub"
@@ -1527,28 +1642,26 @@ test "a file URI with an escaped NUL is invalid, so key() does not reach Path.fu
 }
 
 test "realPath of a path with thousands of missing parts returns in bounded depth and keeps the path" {
-    var p = "/tmp/bayan-no-such-dir"
+    let base = Path.fullPath("tmp/lsp-realpath-depth")
+    freshDir(base)
+    let real = Path.combine(base, "real")
+    let link = Path.combine(base, "link")
+    let mk: string[2] = ["-p", real]
+    let _ = Io.run("mkdir", mk.span) catch { panic($"cannot make {real}") }
+    if !linked(link, to: real) {
+        todo("`ln` makes the symbolic link; Windows has none")
+    }
+    var p = link
     for _ in 0..3000 {
         p = $"{p}/a"
     }
-    // Past the cap the path is kept as written, where /tmp would otherwise resolve (/private/tmp on macOS).
-    assert(realPath(p) == p)
-}
-
-/// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows).
-bool linked(string link, to string target) uses fs, alloc, process {
-    return false if Target.os == "windows"
-    let args: string[3] = ["-s", target, link]
-    let _ = Io.run("ln", args.span) catch { return false }
-    return true
-}
-
-/// Makes `dir` an empty directory with `rm` and `mkdir`; none on Windows, where the leftovers stay.
-void freshDir(string dir) uses fs, alloc, process {
-    let rm: string[2] = ["-rf", dir]
-    let _ = Io.run("rm", rm.span) catch { return }
-    let mk: string[2] = ["-p", dir]
-    let _ = Io.run("mkdir", mk.span) catch { return }
+    // Past the cap the path is kept as written, where the link in it would otherwise resolve to `real`; that holds on every
+    // Unix, not only where /tmp is itself a link (macOS).
+    let got = realPath(p)
+    freshDir(base)
+    let rmdir: string[1] = [base]
+    let _ = Io.run("rmdir", rmdir.span) catch { panic($"cannot remove {base}") }
+    assert(got == p)
 }
 
 test "loadFolder does not enter a symbolic link to a directory" {

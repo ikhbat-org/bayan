@@ -4,9 +4,10 @@
 
 ### Added
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
-||||||| 592196e58e
+
 ### Fixed
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+- Lexer, parser and language server review LOWs (fix/lows-parser-lsp): diagnostic prose keeps backticked code on one line when it wraps (Q505); `extensible error union` is BYN1044 with a fix, as `extensible union error` was; a bare `#:io` reads "`#:io` is not an `Io` choice" (BYN1083). bayan-lsp offers `extensible` in completion and indexes `union error extensible type { … }` as `type`. It no longer reloads a buffer dropped as too large when a watcher event spells its URI differently or a folder walk reaches it. It indexes `bin`, `dist` and `tmp` below the top level, as `format` and `audit` do, and names modules from the package root's `src`. A full-sync change keeps no copy in the message arena, and a read error on stdin exits 1.
 
 ## [0.5.0] - 2026-12-09
 

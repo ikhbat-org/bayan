@@ -1,0 +1,3 @@
+extensible error union Fault {
+    a
+}

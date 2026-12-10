@@ -84,3 +84,17 @@ test "lexer low041: render a fix that ends inside a line terminator" {
     let got = t29Render("ab\r\ncd", at: TextSpan { start: 2, length: 1 }, by: "x", hasFix: true)
     assert got == "error BYN0002: m\n\n  1 │ ab\n    │   ^\n    │\n    │ 1 │ abx\n    │   │   +\n"
 }
+
+string lowWrap(string text, by i64 width) uses alloc {
+    var lines = List<string>()
+    wrap(text, to: ref lines, by: Widths { first: width, rest: width })
+    var sb = StrBuf()
+    appendLines(ref lines, to: ref sb, by: "|")
+    return $"{sb.finish()}"
+}
+
+test "lexer low: wrap keeps backticked code one word, unless its line holds an unpaired backtick (Q505)" {
+    assert lowWrap("a `b c` d", by: 4) == "a|`b c`|d"
+    assert lowWrap("a `b c", by: 4) == "a `b|c"
+    assert lowWrap("`x y` z\na `b c", by: 4) == "`x y`|z|a `b|c"
+}
