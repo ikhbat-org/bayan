@@ -6,6 +6,23 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Review LOWs in scripts/ci (`fix/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1522-lows-scripts-ci.md`: the open `work/todo.md` lines naming `scripts/ci/`, each
+  reproduced first. Fixed, each with a test case that fails before the fix (break-checked by undoing it): check-authors
+  (case-blind placeholders, any `example.*`), bash32-parse (shift taken for a heredoc), golden-commit-check (a date as a
+  sha, a hex word after another, `--supports-refs`), pre-push (probe instead of grepping usage text; the base's
+  bootstrap-fresh.sh), bootstrap-fresh (a later invalid trailer hid a valid one), nightly-modes (`.exitcode` 0, CRLF
+  only, children of a timed-out run, a run lock, bound alone), libc-inventory-check (`a >f(x)`, state across files),
+  install-zig (retry, MSYS2 unames, zig_ok), uptime-guard-check (each platform's clock; new test, listed in
+  script-tests with check-authors.test.sh), fixpoint-check (date-times, dates src/ holds, TMPDIR), env.test (-e in a
+  bash of its own), inventory-check (says when (a) has no C# tree, names compound rows), freeze-check (SHA-256 ids, a
+  note for a `<pkg>/main` DIVERGENCES row), input-blobs (unstaged edit), result-cache-bar (mask only in Actions, gh
+  repo and limit), llm-eval-smoke (deleted files, a failed diff), pre-merge (every octopus head), diagnostic-codes
+  (dup check needs no driver), std-source, the SIGPIPE lines in scripts/ci, a ddc.sh comment. 19 lines marked not
+  reproducible with the reason; the rest stay open with one line why in the session report. Four new todo lines:
+  5 Claude-authored commits on dev fail the authors check; DIVERGENCES.tsv line 80; test-git-identity.test.sh fails;
+  root-only failures of env.test.sh and three cleanup tests in the cloud container.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
