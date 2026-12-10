@@ -1,6 +1,6 @@
 # Brief (ccc): design doc, `dyn (A -> B)` closures as sugar on `Owned<dyn I>`
 
-Status: open
+Status: done (`docs/design/2026-12-10-closures-on-owned-dyn.md`)
 Release: unscheduled (design only; no code)
 Sources: docs/design/2026-12-10-stored-callbacks-options.md (*Option A*, *Option B*, *Spec gaps*, *Owner decisions
 (2026-12-10)*, *Spec text (owner picks, round 2)*); docs/bayan-spec.md §3.15, §3.16, §10, §16.1, §18
