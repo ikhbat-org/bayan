@@ -1,0 +1,695 @@
+#!/usr/bin/env bayan
+// Float differential check (docs/float.md, handoff 2026-12-03 F1): runs the current engine (`string(x)` and
+// `f64.tryParse` / `f32.tryParse`) against the corpus and, when given, the Zig oracle's output.
+//
+//     check [--corpus FILE]... [--reject FILE] [--zig FILE] [--random-f64 N] [--random-f32 N] [--seed S] [--log FILE]
+//
+// Classes (one count each; the first differences print, every difference goes to --log):
+//   parse       tryParse(input) is not the expected bits (corpus: exact-parse.sh; --zig: Zig's parseFloat)
+//   reject      tryParse(input) is not null on a rejection-corpus input
+//   roundtrip   tryParse(string(x)) is not x, bit for bit (nan excluded, -0 included)
+//   shortest    a candidate one digit shorter than string(x) also parses back to x
+//   syntax      string(x) is not SPEC §6.6's rendering of its own (sign, digits, exponent)
+//   zig-format  (sign, digits, exponent) of string(x) differs from Zig's shortest output for the same bits
+// Bits are computed with exact float arithmetic (`bitcast` is not implemented yet): scaling by powers of two is
+// exact, so no step of `bitsOf` / `fromBits` rounds. Exit 0 when every class is 0, 1 when any is not, 2 on usage.
+
+union error CheckError {
+    failed(string message)
+}
+
+/// 2^e for e in -1074..=1023, at index e + 1074; built by halving and doubling 1.0, so every entry is exact.
+List<f64> powersOfTwo() uses alloc {
+    var p = List<f64>()
+    for _ in 0..2098 {
+        p.append(0.0)
+    }
+    p[1074] = 1.0
+    var i = 1074
+    while i < 2097 {
+        p[i + 1] = p[i] * 2.0
+        i += 1
+    }
+    i = 1074
+    while i > 0 {
+        p[i - 1] = p[i] * 0.5
+        i -= 1
+    }
+    return p
+}
+
+struct Engine {
+    List<f64> pow2
+}
+
+f64 two(Engine g, to i64 e) {
+    return g.pow2[e + 1074]
+}
+
+/// The largest e with 2^e <= a, for a finite a >= 2^-1074.
+i64 binade(Engine g, for f64 a) {
+    var lo: i64 = -1074
+    var hi: i64 = 1023
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2
+        if two(g, to: mid) <= a {
+            lo = mid
+        } else {
+            hi = mid - 1
+        }
+    }
+    return lo
+}
+
+bool negative(f64 x) {
+    return x < 0.0 || (x == 0.0 && 1.0 / x < 0.0)
+}
+
+/// The IEEE binary64 bits of x (any nan gives the quiet nan 0x7ff8000000000000).
+u64 bitsOf64(Engine g, for f64 x) {
+    if x != x {
+        return 0x7FF8000000000000
+    }
+    let sign: u64 = negative(x) ? 0x8000000000000000 : 0
+    let a = negative(x) ? -x : x
+    if a == 0.0 {
+        return sign
+    }
+    if a > 1.7976931348623157e308 {
+        return sign | 0x7FF0000000000000
+    }
+    if a < two(g, to: -1022) {
+        let k = a * two(g, to: 1022) * two(g, to: 52)
+        return sign | u64(i64(k))
+    }
+    let e = binade(g, for: a)
+    let m = u64(i64(a * two(g, to: -e) * two(g, to: 52)))
+    return sign | u64(e + 1023) << 52 | (m - 0x10000000000000)
+}
+
+/// The IEEE binary32 bits of x.
+u64 bitsOf32(Engine g, for f32 x32) {
+    let x = f64(x32)
+    if x != x {
+        return 0x7FC00000
+    }
+    let sign: u64 = negative(x) ? 0x80000000 : 0
+    let a = negative(x) ? -x : x
+    if a == 0.0 {
+        return sign
+    }
+    if a > 3.4028234663852886e38 {
+        return sign | 0x7F800000
+    }
+    if a < two(g, to: -126) {
+        return sign | u64(i64(a * two(g, to: 149)))
+    }
+    let e = binade(g, for: a)
+    let m = u64(i64(a * two(g, to: -e) * two(g, to: 23)))
+    return sign | u64(e + 127) << 23 | (m - 0x800000)
+}
+
+/// The f64 with bits b; false in the second slot for nan bits.
+f64? fromBits64(Engine g, from u64 b) {
+    let e = i64((b >> 52) & 0x7FF)
+    let m = b & 0xFFFFFFFFFFFFF
+    let neg = (b >> 63) != 0
+    var v = 0.0
+    if e == 0x7FF {
+        if m != 0 {
+            return null
+        }
+        v = 1.0 / 0.0
+    } else if e == 0 {
+        v = f64(i64(m)) * two(g, to: -1074)
+    } else {
+        v = f64(i64(m | 0x10000000000000)) * two(g, to: e - 1075)
+    }
+    return neg ? -v : v
+}
+
+f32? fromBits32(Engine g, from u64 b) {
+    let e = i64((b >> 23) & 0xFF)
+    let m = b & 0x7FFFFF
+    let neg = ((b >> 31) & 1) != 0
+    var v = 0.0
+    if e == 0xFF {
+        if m != 0 {
+            return null
+        }
+        v = 1.0 / 0.0
+    } else if e == 0 {
+        v = f64(i64(m)) * two(g, to: -149)
+    } else {
+        v = f64(i64(m | 0x800000)) * two(g, to: e - 150)
+    }
+    return f32(neg ? -v : v)
+}
+
+string hex(u64 b, i64 w = 16) uses alloc {
+    let h = string(b, as: .hex)
+    var sb = StrBuf()
+    for _ in h.length..w {
+        sb.append("0")
+    }
+    sb.append(h)
+    return sb.finish()
+}
+
+bool isDigit(u8 c) {
+    return c >= '0' && c <= '9'
+}
+
+/// A float's text as (sign, digits, exponent): `neg|D|q` with value D * 10^q, D without leading or trailing zeros;
+/// `0`, `-0`, `inf`, `-inf`, `nan` for the specials, `?` for text that is no number. Reads Bayān's, Zig's and the
+/// corpus's spellings alike: [-+]? digits [. digits]? ([eE] [-+]? digits)?.
+string normalized(string text) uses alloc {
+    var i: i64 = 0
+    var neg = false
+    if text.length > 0 && (text.bytes[0] == '-' || text.bytes[0] == '+') {
+        neg = text.bytes[0] == '-'
+        i = 1
+    }
+    let body = text[i..text.length]
+    if body == "inf" {
+        return neg ? "-inf" : "inf"
+    }
+    if body == "nan" {
+        return "nan"
+    }
+    var digits = StrBuf()
+    var q: i64 = 0
+    var seen = false
+    var point = false
+    while i < text.length && (isDigit(text.bytes[i]) || text.bytes[i] == '.') {
+        if text.bytes[i] == '.' {
+            if point {
+                return "?"
+            }
+            point = true
+        } else {
+            seen = true
+            if point {
+                q -= 1
+            }
+            digits.append(text[i..i + 1])
+        }
+        i += 1
+    }
+    if !seen {
+        return "?"
+    }
+    if i < text.length {
+        if text.bytes[i] != 'e' && text.bytes[i] != 'E' {
+            return "?"
+        }
+        i += 1
+        var eneg = false
+        if i < text.length && (text.bytes[i] == '-' || text.bytes[i] == '+') {
+            eneg = text.bytes[i] == '-'
+            i += 1
+        }
+        let ev = i64.tryParse(text[i..text.length]) ?? return "?"
+        q += eneg ? -ev : ev
+    }
+    let all = digits.finish()
+    var s: i64 = 0
+    while s < all.length && all.bytes[s] == '0' {
+        s += 1
+    }
+    if s == all.length {
+        return neg ? "-0" : "0"
+    }
+    var t = all.length
+    while all.bytes[t - 1] == '0' {
+        t -= 1
+        q += 1
+    }
+    return $"{neg ? "-" : ""}|{all[s..t]}|{q}"
+}
+
+/// SPEC §6.6's text for a normalized `neg|D|q`.
+string rendered(string key) uses alloc {
+    if !key.contains("|") {
+        return key
+    }
+    var bar1: i64 = 0
+    while key.bytes[bar1] != '|' {
+        bar1 += 1
+    }
+    var bar2 = bar1 + 1
+    while key.bytes[bar2] != '|' {
+        bar2 += 1
+    }
+    let sign = key[0..bar1]
+    let d = key[bar1 + 1..bar2]
+    let q = i64.tryParse(key[bar2 + 1..key.length]) ?? 0
+    let n = d.length
+    let e = q + n - 1
+    var sb = StrBuf()
+    sb.append(sign)
+    if e >= -5 && e < 15 {
+        if q >= 0 {
+            sb.append(d)
+            for _ in 0..q {
+                sb.append("0")
+            }
+        } else if e >= 0 {
+            sb.append(d[0..e + 1])
+            sb.append(".")
+            sb.append(d[e + 1..n])
+        } else {
+            sb.append("0.")
+            for _ in 0..(-e - 1) {
+                sb.append("0")
+            }
+            sb.append(d)
+        }
+    } else {
+        sb.append(d[0..1])
+        if n > 1 {
+            sb.append(".")
+            sb.append(d[1..n])
+        }
+        sb.append($"e{e}")
+    }
+    return sb.finish()
+}
+
+/// The two texts one digit shorter than `key` that bracket it: D without its last digit, and that plus one.
+List<string> shorter(string key) uses alloc {
+    var bar1: i64 = 0
+    while key.bytes[bar1] != '|' {
+        bar1 += 1
+    }
+    var bar2 = bar1 + 1
+    while key.bytes[bar2] != '|' {
+        bar2 += 1
+    }
+    let sign = key[0..bar1]
+    let d = key[bar1 + 1..bar2]
+    let q = i64.tryParse(key[bar2 + 1..key.length]) ?? 0
+    let lo = u64.tryParse(d[0..d.length - 1]) ?? 0
+    return [$"{sign}{lo}e{q + 1}", $"{sign}{lo + 1}e{q + 1}"]
+}
+
+struct Tally {
+    List<string> names
+    List<i64>    counts
+    List<i64>    checks
+    List<string> log
+    Engine       g
+    i64          shown
+}
+
+void count(ref Tally t, for string cls) {
+    for i in 0..t.names.length {
+        if t.names[i] == cls {
+            t.checks[i] += 1
+            return
+        }
+    }
+}
+
+void diff(ref Tally t, for string cls, at string line) uses console, alloc {
+    for i in 0..t.names.length {
+        if t.names[i] == cls {
+            t.counts[i] += 1
+        }
+    }
+    t.log.append($"{cls}\t{line}")
+    if t.shown < 20 {
+        print($"  {cls}: {line}")
+        t.shown += 1
+    }
+}
+
+/// tryParse in the type's width: the bits, or null.
+u64? parsed(Engine g, from string text, bool single = false) {
+    if single {
+        let v = f32.tryParse(text) ?? return null
+        return bitsOf32(g, for: v)
+    }
+    let v = f64.tryParse(text) ?? return null
+    return bitsOf64(g, for: v)
+}
+
+/// The format checks on one value: syntax, roundtrip, shortest; zig-format when `zig` is not empty.
+void formatChecks(ref Tally t, at u64 b, for string text, bool single = false, string zig = "", string where = "")
+        uses console, alloc {
+    let ty = single ? "f32" : "f64"
+    let w: i64 = single ? 8 : 16
+    let key = normalized(text)
+    count(ref t, for: "syntax")
+    if key == "?" || rendered(key) != text {
+        diff(
+            ref t,
+            for: "syntax",
+            at: $"{ty} {hex(b, w: w)} {where}: string(x) = {text}, §6.6 gives {key == "?" ? "?" : rendered(key)}",
+        )
+    }
+    // tryParse rejects `nan` and `inf` (rev 0015), so the specials have no round trip to check.
+    if key == "nan" || key == "inf" || key == "-inf" {
+        return
+    }
+    count(ref t, for: "roundtrip")
+    let back = parsed(t.g, from: text, single: single)
+    if back is null || back != b {
+        let got = back is null ? "null" : hex(back ?? 0, w: w)
+        diff(ref t, for: "roundtrip", at: $"{ty} {hex(b, w: w)} {where}: string(x) = {text}, tryParse gives {got}")
+    }
+    if key.contains("|") && key.length - key.replaced("|", by: "").length == 2 {
+        var bar1: i64 = 0
+        while key.bytes[bar1] != '|' {
+            bar1 += 1
+        }
+        var bar2 = bar1 + 1
+        while key.bytes[bar2] != '|' {
+            bar2 += 1
+        }
+        if bar2 - bar1 - 1 >= 2 {
+            count(ref t, for: "shortest")
+            let cands = shorter(key)
+            for c in cands {
+                let cb = parsed(t.g, from: c, single: single)
+                if cb is not null && cb == b {
+                    diff(
+                        ref t,
+                        for: "shortest",
+                        at: $"{ty} {hex(b, w: w)} {where}: string(x) = {text}, {c} also parses back",
+                    )
+                }
+            }
+        }
+    }
+    if !zig.isEmpty {
+        count(ref t, for: "zig-format")
+        let zk = normalized(zig)
+        if zk != key {
+            diff(ref t, for: "zig-format", at: $"{ty} {hex(b, w: w)} {where}: Bayān {text}, Zig {zig} ({rendered(zk)})")
+        }
+    }
+}
+
+void checkBits(ref Tally t, at u64 b, bool single = false, string zig = "", string where = "") uses console, alloc {
+    if single {
+        let v = fromBits32(t.g, from: b) ?? return
+        formatChecks(ref t, at: b, for: $"{v}", single: true, zig: zig, where : where)
+    } else {
+        let v = fromBits64(t.g, from: b) ?? return
+        formatChecks(ref t, at: b, for: $"{v}", single: false, zig: zig, where : where)
+    }
+}
+
+List<string> fields(string line) uses alloc {
+    var result = List<string>()
+    for p in line.parts(by: "\t") {
+        result.append(p)
+    }
+    return result
+}
+
+List<string> lines(string text) uses alloc {
+    var result = List<string>()
+    for p in text.parts(by: "\n") {
+        if !p.isEmpty && !p.startsWith("#") {
+            result.append(p)
+        }
+    }
+    return result
+}
+
+i64 hexDigit(u8 c) {
+    if c >= '0' && c <= '9' {
+        return i64(c - '0')
+    }
+    if c >= 'a' && c <= 'f' {
+        return i64(c - 'a') + 10
+    }
+    if c >= 'A' && c <= 'F' {
+        return i64(c - 'A') + 10
+    }
+    return -1
+}
+
+/// %XX escapes (ASCII bytes only) decoded; `%%` alone is the empty string.
+string unescaped(string s) uses alloc {
+    if s == "%%" {
+        return ""
+    }
+    var sb = StrBuf()
+    var i: i64 = 0
+    while i < s.length {
+        if s.bytes[i] == '%' && i + 2 < s.length + 0 && hexDigit(s.bytes[i + 1]) >= 0 && hexDigit(s.bytes[i + 2]) >= 0 {
+            let v = hexDigit(s.bytes[i + 1]) * 16 + hexDigit(s.bytes[i + 2])
+            sb.append($"{rune(u32(v))}")
+            i += 3
+        } else {
+            sb.append(s[i..i + 1])
+            i += 1
+        }
+    }
+    return sb.finish()
+}
+
+/// Corpus lines `<type> <input> <bits> [note]`: parse, then the format checks on the expected value.
+void runCorpus(ref Tally t, from string path) uses fs, console, alloc fails CheckError {
+    let text = Io.readText(path) catch { fail .failed(message: $"cannot read {path}") }
+    for line in lines(text) {
+        let f = fields(line)
+        if f.length < 3 {
+            fail .failed(message: $"{path}: bad line: {line}")
+        }
+        let single = f[0] == "f32"
+        let w: i64 = single ? 8 : 16
+        let want = u64.tryParse(f[2], as: .hex) ?? fail .failed(message: $"{path}: bad bits: {line}")
+        let input = f[1]
+        let shown = input.length > 60 ? $"{input[0..40]}…({input.length} bytes)" : input
+        count(ref t, for: "parse")
+        let got = parsed(t.g, from: input, single: single)
+        if got is null || got != want {
+            let gs = got is null ? "null" : hex(got ?? 0, w: w)
+            let note = f.length > 3 ? f[3] : ""
+            diff(ref t, for: "parse", at: $"{f[0]} {shown}: want {f[2]}, got {gs} ({note})")
+        }
+        checkBits(ref t, at: want, single: single, zig: "", where : $"corpus {shown}")
+    }
+}
+
+void runReject(ref Tally t, from string path) uses fs, console, alloc fails CheckError {
+    let text = Io.readText(path) catch { fail .failed(message: $"cannot read {path}") }
+    for line in lines(text) {
+        let f = fields(line)
+        let input = unescaped(f[0])
+        for single in [false, true] {
+            count(ref t, for: "reject")
+            let got = parsed(t.g, from: input, single: single)
+            if got is not null {
+                diff(
+                    ref t,
+                    for: "reject",
+                    at: $"{single ? "f32" : "f64"} [{f[0]}] ({f.length > 1 ? f[1] : ""}): want null, got {hex(got)}",
+                )
+            }
+        }
+    }
+}
+
+/// Zig oracle lines: `fmt <type> <bits> <zig text>` and `parse <type> <input> <bits>` (tests/float/oracle/oracle.zig).
+void runZig(ref Tally t, from string path) uses fs, console, alloc fails CheckError {
+    let text = Io.readText(path) catch { fail .failed(message: $"cannot read {path}") }
+    for line in lines(text) {
+        let f = fields(line)
+        if f.length < 4 {
+            fail .failed(message: $"{path}: bad line: {line}")
+        }
+        let single = f[1] == "f32"
+        if f[0] == "fmt" {
+            let b = u64.tryParse(f[2], as: .hex) ?? fail .failed(message: $"{path}: bad bits: {line}")
+            checkBits(ref t, at: b, single: single, zig: f[3], where : "zig")
+        } else {
+            let want = u64.tryParse(f[3], as: .hex) ?? fail .failed(message: $"{path}: bad bits: {line}")
+            count(ref t, for: "parse")
+            let got = parsed(t.g, from: f[2], single: single)
+            if got is null || got != want {
+                let gs = got is null ? "null" : hex(got ?? 0, w: 16)
+                diff(ref t, for: "parse", at: $"{f[1]} {f[2]}: Zig {f[3]}, got {gs}")
+            }
+        }
+    }
+}
+
+/// splitmix64; the same generator as tests/float/oracle/oracle.zig, so a seed names the same bits on both sides.
+u64 next(ref u64 state) {
+    state = state +% 0x9E3779B97F4A7C15
+    var z = state
+    z = (z ^ (z >> 30)) *% 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) *% 0x94D049BB133111EB
+    return z ^ (z >> 31)
+}
+
+/// The stratified random bits: one quarter each of uniform bits, subnormals, 2^k and 10^k +- 2 ULP, and short decimals.
+void runRandom(ref Tally t, by u64 seed, i64 n = 0, bool single = false) uses console, alloc {
+    var state = seed
+    let width: u64 = single ? 32 : 64
+    let mbits: u64 = single ? 23 : 52
+    let emax: u64 = single ? 0xFF : 0x7FF
+    let mmask: u64 = (u64(1) << mbits) - 1
+    var done: i64 = 0
+    // first every binade: 2^e - 2 .. 2^e + 2 ULP, deterministic
+    var be: u64 = 0
+    while be < emax && done < n {
+        for d in [-2, -1, 0, 1, 2] {
+            let base = be << mbits
+            if !(d < 0 && base < u64(-d)) {
+                let b = u64(i64(base) + d)
+                if ((b >> mbits) & emax) != emax {
+                    checkBits(ref t, at: b, single: single, where : "binade")
+                    done += 1
+                }
+            }
+        }
+        be += 1
+    }
+    var k: i64 = 0
+    while done < n {
+        let r = next(ref state)
+        var b: u64 = 0
+        let lane = k % 4
+        if lane == 0 {
+            b = width == 64 ? r : r & 0xFFFFFFFF
+        } else if lane == 1 {
+            b = (r & mmask) | ((r >> 63) << (width - 1))
+        } else if lane == 2 {
+            // 2^e +- 2 ULP over every binade
+            let e = (r >> 8) % emax
+            let d = i64((r & 7) % 5) - 2
+            let base = e << mbits
+            b = d < 0 && base < u64(-d) ? 0 : u64(i64(base) + d)
+        } else {
+            // 10^p +- 2 ULP, p over the type's range, and short decimals d * 10^p
+            let p = single ? i64((r >> 8) % 84) - 45 : i64((r >> 8) % 632) - 323
+            let digits = (r >> 20) % 10000000 + 1
+            let text = (r & 1) == 0 ? $"1e{p}" : $"{digits}e{p - 6}"
+            let pb = parsed(t.g, from: text, single: single) ?? 0
+            let d = (r & 1) == 0 ? i64((r >> 4) % 5) - 2 : 0
+            b = d < 0 && pb < u64(-d) ? pb : u64(i64(pb) + d)
+        }
+        k += 1
+        if ((b >> mbits) & emax) == emax {
+            continue
+        }
+        checkBits(ref t, at: b, single: single, zig: "", where : "random")
+        done += 1
+    }
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
+    var corpora = List<string>()
+    var reject = ""
+    var zig = ""
+    var logPath = ""
+    var n64: i64 = 0
+    var n32: i64 = 0
+    var seed: u64 = 1
+    var i: i64 = 0
+    while i < argv.length {
+        let a = argv[i]
+        if i + 1 >= argv.length {
+            print($"check: {a} needs a value", to: .stderr)
+            return 2
+        }
+        let v = argv[i + 1]
+        if a == "--corpus" {
+            corpora.append(v)
+        } else if a == "--reject" {
+            reject = v
+        } else if a == "--zig" {
+            zig = v
+        } else if a == "--log" {
+            logPath = v
+        } else if a == "--random-f64" {
+            n64 = i64.tryParse(v) ?? -1
+        } else if a == "--random-f32" {
+            n32 = i64.tryParse(v) ?? -1
+        } else if a == "--seed" {
+            seed = u64.tryParse(v) ?? 1
+        } else {
+            print($"check: unknown option {a}", to: .stderr)
+            return 2
+        }
+        i += 2
+    }
+    let g = Engine { pow2: powersOfTwo() }
+    var names = List<string>()
+    var counts = List<i64>()
+    var checks = List<i64>()
+    for c in ["parse", "reject", "roundtrip", "shortest", "syntax", "zig-format"] {
+        names.append(c)
+        counts.append(0)
+        checks.append(0)
+    }
+    var t = Tally {
+        names: move names,
+        counts: move counts,
+        checks: move checks,
+        log: List<string>(),
+        g: move g,
+        shown: 0,
+    }
+    var ok = true
+    for c in corpora {
+        runCorpus(ref t, from: c) catch switch {
+            .failed(let m) => {
+                print($"check: {m}", to: .stderr)
+                ok = false
+            },
+        }
+    }
+    if !reject.isEmpty {
+        runReject(ref t, from: reject) catch switch {
+            .failed(let m) => {
+                print($"check: {m}", to: .stderr)
+                ok = false
+            },
+        }
+    }
+    if !zig.isEmpty {
+        runZig(ref t, from: zig) catch switch {
+            .failed(let m) => {
+                print($"check: {m}", to: .stderr)
+                ok = false
+            },
+        }
+    }
+    if n64 > 0 {
+        runRandom(ref t, by: seed, n: n64)
+    }
+    if n32 > 0 {
+        runRandom(ref t, by: seed, n: n32, single: true)
+    }
+    var total: i64 = 0
+    for j in 0..t.names.length {
+        print($"{t.names[j]}: {t.counts[j]} diffs / {t.checks[j]} checks")
+        total += t.counts[j]
+    }
+    if !logPath.isEmpty {
+        Io.writeFile(logPath, logText(t.log).bytes) catch {
+            print($"check: cannot write {logPath}", to: .stderr)
+            return 2
+        }
+    }
+    if !ok {
+        return 2
+    }
+    return total == 0 ? 0 : 1
+}
+
+string logText(List<string> log) uses alloc {
+    var sb = StrBuf()
+    for l in log {
+        sb.append(l)
+        sb.append("\n")
+    }
+    return sb.finish()
+}
