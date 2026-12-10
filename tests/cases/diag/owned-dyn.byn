@@ -1,0 +1,28 @@
+// Callbacks task 2 (option B): `dyn I` by value appears only as `Owned<dyn I>` (BYN2809 elsewhere); an
+// `Owned<dyn I>` is unique (BYN2780 on a copy, owner Q4 (a)); only an `Owned<S>` whose `S` conforms converts to it.
+interface ITick {
+    void tick(ref this, i64 n)
+}
+
+struct Counter : ITick {
+    i64 count
+
+    void tick(ref this, i64 n) {
+        count += n
+    }
+}
+
+struct Plain {
+    i64 count
+}
+
+void keep(dyn ITick t) {
+}
+
+void main() {
+    let a: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    let b = a
+    let c: Owned<dyn ITick> = Owned(Plain { count: 0 })
+    let d: Owned<dyn ITick> = Counter { count: 0 }
+    b.tick(1)
+}

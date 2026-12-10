@@ -259,7 +259,7 @@ static bynt_map_str_i64* bynh_slot_map_i64_map_str_i64(bynt_map_i64_map_str_i64*
 }
 
 static bynt_map_str_i64* bynh_own_map_str_i64(bynt_map_str_i64 v) {
-    return (bynt_map_str_i64*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);
+    return (bynt_map_str_i64*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);
 }
 
 static bynt_map_str_i64* bynh_at_arr2_map_str_i64(bynt_arr2_map_str_i64* a, int64_t i, bool from_end, const char* file, int line) {

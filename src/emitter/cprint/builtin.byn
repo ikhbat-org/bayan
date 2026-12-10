@@ -457,6 +457,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .resultIsOk:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.err.code == 0)"
         case .ownedValue:
+            // Callbacks task 2: an `Owned<dyn I>` is already the fat pointer its `dyn I` is.
+            let receiverType = ltree.typeOf(in c, through: in t, for: r)
+            return t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r) if semantics.isOwnedDyn(ref c, for: receiverType)
             return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .resultValue or .resultError:
             let value = member == .resultValue
@@ -621,7 +624,9 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
     }
-    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .numericCast
+    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
+    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast
+    return $"byn_f2ic_{intSuffix(to)}((double){v}, {loc(in c, by: in f, at: span)})" if kind == .numericCast
         && semantics.isInteger(to)
         && semantics.isFloat(from)
     if (kind is .numericCast or .charToInteger) && semantics.isInteger(to) {
@@ -652,6 +657,13 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
                 as: c.dynRefTypes[i64(to & 0xFFFFFFFF)].iface,
             )
             return $"(({ct}){{&{v}, &{vt}}})"
+        // Callbacks task 2: the box of an `Owned<S>` with `S`'s owned vtable.
+        case .toOwnedDyn:
+            let ct = cType(ref cc, from: ref c, for: to)
+            let element = c.ownedTypes[i64(from & 0xFFFFFFFF)]
+            let target = c.dynRefTypes[i64(c.ownedTypes[i64(to & 0xFFFFFFFF)] & 0xFFFFFFFF)]
+            let vt = ownedVtable(ref cc, from: ref c, for: i64(element & 0xFFFFFFFF), as: target.iface)
+            return $"(({ct}){{(void*)({v}), &{vt}}})"
         // coverage-exempt: Q812
         default: panic($"cannot emit conversion {csName($"{kind}")}")
     }

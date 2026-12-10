@@ -2,9 +2,9 @@
 
 **Message.** "`{0}` is not allowed here"
 
-**Help.** "put `@sealed` on a struct" (on anything but a struct); "write `@sealed` with no arguments and no `because`" (with arguments or `because`); "put `@positional` on a struct" (on anything but a struct); "write `@positional` with no arguments and no `because`" (with arguments or `because`); "remove `@positional`: a struct with states is built with state literals" (on a struct with a `states` block).
+**Help.** "put `@sealed` on a struct" (on anything but a struct); "write `@sealed` with no arguments and no `because`" (with arguments or `because`); "put `@positional` on a struct" (on anything but a struct); "write `@positional` with no arguments and no `because`" (with arguments or `because`); "remove `@positional`: a struct with states is built with state literals" (on a struct with a `states` block); "remove it; only a function type's parameter takes `ref` or `out`, as in `(ref App, i64) -> void`" (`ref` or `out` before an element of a tuple type).
 
-**Why.** Each modifier applies to certain declarations only: `public` to functions, structs and members, `readonly` to fields and structs, `static` to members, and so on. An import, local or top-level function cannot take the modifier shown. `@sealed` and `@positional` belong on a struct and take no arguments and no `because`; a struct with states is built with state literals, so it cannot be `@positional`.
+**Why.** Each modifier applies to certain declarations only: `public` to functions, structs and members, `readonly` to fields and structs, `static` to members, and so on. An import, local or top-level function cannot take the modifier shown. `@sealed` and `@positional` belong on a struct and take no arguments and no `because`; a struct with states is built with state literals, so it cannot be `@positional`. `ref` and `out` mark how a function type's parameter is passed; a tuple is a value, and its elements are not passed.
 
 **Example.**
 

@@ -899,6 +899,15 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                             refThis: true,
                             channelFails: true,
                         }
+                        // Callbacks rule 22: never parks; the value comes back when the channel is full.
+                        case "trySend": return T9Member {
+                            kind: .senderTrySend,
+                            returns: internOptional(ref c, by: item),
+                            parameterName: "value",
+                            parameter: item,
+                            refThis: true,
+                            channelFails: true,
+                        }
                         case "share": return T9Member { kind: .senderShare, returns: receiver }
                         case "close": return T9Member { kind: .senderClose, returns: prim(.void), moveThis: true }
                     }
@@ -1579,7 +1588,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 case "err": return t9Property(.resultError, as: c.resultTypes[i].error)
             }
         case .owned:
-            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value"
+            // Callbacks task 2: an `Owned<dyn I>` has no `.value`: the `dyn I` it gives is the box itself, unowned and
+            // untracked, so a copy of it outlived the box (a use after free once the owner was reassigned).
+            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value" && !isOwnedDyn(ref c, for: type)
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))

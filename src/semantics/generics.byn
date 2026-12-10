@@ -1479,12 +1479,17 @@ FuncId invokeSymbol(ref Ctx c, for Type type) {
     let data = typeIndex(type)
     var parameters = List<LocalId>()
     for i in 0..c.functionTypes[data].parameters.length {
+        // Callbacks task 1: a `ref` or `out` parameter of the function type is one of the call too.
+        var modifier = parser.ParamModifier.none
+        if i < c.functionTypes[data].modifiers.length {
+            modifier = c.functionTypes[data].modifiers[i]
+        }
         parameters.append(newLocal(ref c, by: LocalSymbol {
             name: $"_{i}",
             type: c.functionTypes[data].parameters[i],
             kind: .parameter,
             isParameter: true,
-            modifier: .none,
+            modifier: modifier,
             ordinal: i,
         }))
     }

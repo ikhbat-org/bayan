@@ -59,13 +59,17 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
             }
         case .textView: return "byn_text_view"
         // A pointer needs only the forward typedef, so a type may hold an `Owned` of itself.
-        case .owned: return $"{cType(ref cc, from: ref c, for: c.ownedTypes[i])}*"
+        // Callbacks task 2: an `Owned<dyn I>` is its fat pointer, the box and the owned vtable.
+        case .owned:
+            return cType(ref cc, from: ref c, for: c.ownedTypes[i]) if semantics.isDynOwned(ref c, for: c.ownedTypes[i])
+            return $"{cType(ref cc, from: ref c, for: c.ownedTypes[i])}*"
         case .untrusted: return cType(ref cc, from: ref c, for: c.untrustedTypes[i])
         // A state type is stored as its struct, which carries the tag.
         case .state: return cType(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         // `dyn ref readonly I` shares the C type of `dyn ref I`.
         case .dynRef:
             let k = key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
+            return named(ref cc, from: ref c, for: t, as: $"byn_odyn_{k}") if c.dynRefTypes[i].owned
             return named(ref cc, from: ref c, for: t, as: $"byn_dyn_{k}")
         case .range: return cType(ref cc, from: ref c, for: semantics.rangeLayout(ref c, by: t))
         // Spec 027 T56: a `Task<T>` carries nothing until `join()` is lowered.
@@ -124,7 +128,9 @@ public string key(ref Ctx c, for Type t) uses alloc {
             let typeArgs = t2Copy(in c.interfaces[i].typeArgs)
             let args = t2TypeArgs(ref c, for: in typeArgs)
             return $"{c.modules[c.interfaces[i].module].cName}__{c.interfaces[i].name}{args}"
-        case .dynRef: return $"dyn_{key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))}"
+        case .dynRef:
+            let k = key(ref c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
+            return c.dynRefTypes[i].owned ? $"odyn_{k}" : $"dyn_{k}"
         case .optional: return $"opt_{key(ref c, for: c.optionalTypes[i])}"
         case .result: return $"res_{key(ref c, for: c.resultTypes[i].value)}"
         case .span: return $"span_{key(ref c, for: c.spanTypes[i].element)}"
