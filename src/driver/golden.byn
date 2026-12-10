@@ -1724,7 +1724,12 @@ i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string 
             return goldenWrote(next, as: $"{i - 1}\n") ? goldenWorkerMore : exitFailure
         }
         ran += 1
-        let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
+        // freed per case as in `goldenWorker`: without the arena a prebuild process held every build of its batch, about 4.4 GB at
+        // `goldenWorkerBatch` builds, four at once under the default --jobs 4 (release run 48334011764 lost its 16 GB ubuntu runner)
+        using let arena = Arena()
+        provide allocator: arena {
+            let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
+        }
     }
     return exitOk
 }
@@ -3995,10 +4000,16 @@ test "one worker of the driver itself runs more than a batch of cases, started a
 // Decision 2026-11-20 (Fable for the owner, T43): the release memory gate samples shard 1/12 (T9b), laws-nightly.yml the full tree.
 
 /// `sh -c` text: runs `BAYAN_EXE=$1 $1 test $2`, output dropped, writing its exit code to the file `$4` when it ends; until then, every 50 ms,
-/// the resident set (`ps`, KB) of it and of each `$1 test --golden-worker $3…`. Prints `<exit> <runner peak KB> <largest worker peak KB> <golden cases, 0 if none> <k:next>`:
+/// the resident set (`ps`, KB) of it, of each `$1 test --golden-worker $3…` and of each `$1 test --golden-prebuild $3…`. Prints `<exit> <runner peak KB>
+/// <largest worker peak KB> <golden cases, 0 if none> <largest prebuild peak KB> <k:next>`:
 /// the worker `k` that set the largest peak and the content of its `next-<k>` then (the index its running batch started at; `k` when the file
 /// is not there yet, the first batch), `-` when no worker was seen.
-const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } END { print a + 0, b + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $p\""
+const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; x=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" -v u=\"$1 test --golden-prebuild $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } index($0, u) == 1 && k > e { e = k } END { print a + 0, b + 0, e + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; e=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$e\" -gt \"$x\" ] && x=$e; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $x $p\""
+
+/// The largest `--golden-prebuild` process's resident set, KB. Without the per-case arena of `goldenPrebuildWorker` each one grew to about
+/// 4.4 GB over its batch (wp1, shard 1/12, 2026-12-10) and four at once lost the release run's 16 GB runner. With it: 78,540 KB
+/// (same shard, 2026-12-10); the bound is that ×1.5, rounded up to a MB.
+const goldenPrebuildBound: i64 = 116 * 1024
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
@@ -4069,21 +4080,22 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     for f in r.stdout.trimmed(from: .end).parts(by: " ") {
         fields.append(f)
     }
-    assert(fields.length == 5)
+    assert(fields.length == 6)
     let runner = t9Digits(fields[1], until: 9223372036854775807) ?? 0
     let worker = t9Digits(fields[2], until: 9223372036854775807) ?? 0
     let cases = t9Digits(fields[3], until: 9223372036854775807) ?? 0
+    let prebuild = t9Digits(fields[4], until: 9223372036854775807) ?? 0
     // The worker that set the peak and the index its running batch started at (`k:next`): the batch is the cases `next`, `next + 4` ... below
     // `next + 400` of the run's case list. The names are not read: the list is `tmp/golden-jobs-<n>/cases`, deleted when the run ends, and the
     // sampled run may be a shard, so the index window is printed alone.
-    var window = fields[4]
+    var window = fields[5]
     var peak = List<string>()
-    for f in fields[4].parts(by: ":") {
+    for f in fields[5].parts(by: ":") {
         peak.append(f)
     }
     if peak.length == 2 {
         let first = t9Digits(peak[1], until: 2147483647) ?? 0
-        window = $"{fields[4]} (worker {peak[0]}, case indexes {first} to {first + 4 * (goldenWorkerBatch - 1)} step 4 of the run's list)"
+        window = $"{fields[5]} (worker {peak[0]}, case indexes {first} to {first + 4 * (goldenWorkerBatch - 1)} step 4 of the run's list)"
     }
     // Decision 2026-11-21 (owner): the runner holds each case's result until the report is written (about 1.8 KB a case after the
     // per-entry report arenas), so over the full tree its bound is 15 MB plus 2 KB a case; a shard keeps the flat 15 MB the release gate
@@ -4108,7 +4120,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
         }
     }
     print(
-        $"{over}: exit {fields[0]}, {cases} cases, runner {runner} KB (bound {runnerBound}), largest worker {worker} KB (measured 9,984 and 9,792) at {window}, left in {tmp}: {t5Join(in left)}",
+        $"{over}: exit {fields[0]}, {cases} cases, runner {runner} KB (bound {runnerBound}), largest worker {worker} KB (measured 9,984 and 9,792) at {window}, largest prebuild {prebuild} KB (bound {goldenPrebuildBound}), left in {tmp}: {t5Join(in left)}",
     )
     print($"failed in the sampled run: {t5Join(failedRows)}") if fields[0] != "0"
     assert(fields[0] == "0")
@@ -4116,6 +4128,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     assert(runner > 0 && runner < runnerBound)
     print($"largest worker over its bound at {window}") if worker >= 15 * 1024
     assert(worker > 0 && worker < 15 * 1024)
+    assert(prebuild < goldenPrebuildBound)
     assert(left.length == 0)
 }
 

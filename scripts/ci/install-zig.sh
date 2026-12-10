@@ -43,7 +43,9 @@ if [ "$got" != "$sum" ]; then
   rm -f "$archive"; exit 1
 fi
 case "$ext" in
-  zip) unzip -q -o "$archive" -d "$dest" ;;
+  # A windows-latest image without unzip (PR #11 run 48341689592, exit 127): Windows' own bsdtar reads zip.
+  zip) if command -v unzip >/dev/null; then unzip -q -o "$archive" -d "$dest"
+       else "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$archive")" -C "$(cygpath -w "$dest")"; fi ;;
   *)   tar -xJf "$archive" -C "$dest" ;;
 esac
 rm -f "$archive"

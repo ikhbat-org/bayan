@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/release/peak-rss.sh` reads the peak from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) when it exists, so a process that exits before the first 10 ms sample no longer reports a peak of 0 KB (the `bound: a child streaming 100 MB through read(to:)` failure of CI run 48421472770); ci.yml installs GNU time on Linux runners that lack it.
+
+## [0.5.1] - 2026-12-10
+
+The first published release of the 0.5.0 work: v0.5.0 was tagged, its release run failed, and no release was published from it. Everything listed under 0.5.0 ships in 0.5.1.
+
+### Fixed
+- `bayan test` over golden cases: each `--golden-prebuild` process now frees every case's build when the case ends, as the golden workers do. Without it a prebuild process held every build of its batch, about 4.6 GB each, and four at once used up the 16 GB release runner (release run 48334011764). Measured on shard 1/12: 78.5 MB per prebuild process; the memory-gate test now bounds it at 116 MB.
+- `scripts/ci/uptime-guard-check.sh` (law L058) follows the clock split of spec 027 R12b: `byn_uptime_os` reads the platform clock under each of the three guards, and the one `byn_uptime_now` reads it, or the scheduler's virtual clock under `Io.Simulated`. L058's statement says the same.
+- `runtime/tests/child-abort.c` restores SIGPIPE's default action in the child of its SIGPIPE case, so the case passes under a runner that ignores SIGPIPE.
+- `scripts/ci/install-zig.sh` unpacks the Windows zig archive with Windows' own `tar.exe` when `unzip` is missing.
+- L043 (C# reexport parity): divergence rows for the 027 help-text changes, the `io` effect in BYN6007, the `if let` help and the error-table growth of 027 T32.
+
+### Revisions
+- none
+
+### Status changes
+- none
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

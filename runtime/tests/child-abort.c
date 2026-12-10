@@ -82,6 +82,9 @@ static void one(int m, const char* name) {
         close(out[0]);
         dup2(out[1], 2);
         if (m == 3) {
+            /* The case needs SIGPIPE's default action; a parent that ignores it (the laws job's runner did, release
+             * run 48334011764) passes SIG_IGN down through exec, and the flush then fails with EPIPE instead. */
+            signal(SIGPIPE, SIG_DFL);
             int closed[2];
             if (pipe(closed) != 0) _exit(2);
             close(closed[0]);
