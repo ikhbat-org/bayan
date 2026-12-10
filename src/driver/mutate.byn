@@ -184,7 +184,7 @@ i64 t13Index(MutantStatus s) {
 
 /// CliApp.cs:888 `MutateBinary`: `bayan mutate --binary <exe> --sites <map.json> [--jobs N] -- <cmd>`, the command run once per site
 /// of a prebuilt schemata binary, up to N sites at once (`--jobs`, else `$BAYAN_MUTATE_JOBS`, else 1; `mutationRunExternal`).
-i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, process {
+i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, process, random {
     return mutateWorker(args) if args.length > 0 && args[0] == "--mutate-worker"
     var binary: string? = null
     var sites: string? = null
@@ -219,7 +219,8 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
         Io.stderr.write("bayan: usage: bayan mutate --binary <exe> --sites <map.json> [--jobs N] -- <command>\n")
         return exitUsage
     }
-    if jobsText is null {
+    // an empty `BAYAN_MUTATE_JOBS` is unset, as an empty `TMPDIR` is
+    if jobsText is null && (Env.get("BAYAN_MUTATE_JOBS") ?? "") != "" {
         jobsText = Env.get("BAYAN_MUTATE_JOBS")
         jobsName = "BAYAN_MUTATE_JOBS"
     }
@@ -437,7 +438,7 @@ i32 runExternal(
     i64? minMutation = null,
     i64 jobs = 1,
     string driver = ""
-) uses alloc, clock, console, env, fs, process {
+) uses alloc, clock, console, env, fs, process, random {
     let total = Io.monotonicNanos()
     let results = mutationRunExternal(
         in sites,
@@ -528,6 +529,8 @@ MutationResult mutationRun(
     var excluded = List<i64>()
     for t in tests {
         let path = Path.combine(workDir, $"reach.{t}")
+        // MutationRunner.cs:44 `Directory.CreateDirectory(workDir)`: a directory another process swept is made again.
+        Io.createDirectory(workDir) catch {}
         t9DeleteFile(path)
         let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs, runId: runId)
         processes += 1
@@ -625,7 +628,7 @@ List<ExternalResult>? mutationRunExternal(
     as i64 baselineMs,
     i64 jobs = 1,
     string driver = ""
-) uses alloc, clock, console, env, fs, process {
+) uses alloc, clock, console, env, fs, process, random {
     // The command could not be started (not found, not executable).
     let baseline = t13RunCommand(in command, at: 0, by: binary, as: baselineMs) ?? return null
     return null if baseline.timedOut || baseline.exitCode != 0
@@ -672,9 +675,8 @@ string t13Workers(
     as i64 limitMs,
     to i64 jobs,
     through string driver
-) uses alloc, clock, env, fs, process {
-    let dir = Path.combine(t9TempPath(), $"bayan-mutjobs-{Io.monotonicNanos()}")
-    deleteWorkDir(dir)
+) uses alloc, clock, env, fs, process, random {
+    let dir = t13WorkersDir()
     var list = StrBuf()
     for s in sites {
         list.append(s.emitted ? $"{s.id}\n" : "-\n")
@@ -694,6 +696,12 @@ string t13Workers(
     // coverage-exempt: Q1286 needs `sh` to fail to start
     let _ = Io.run("sh", args.span) catch return dir
     return dir
+}
+
+/// A new name for `t13Workers`' directory under the temp path: `bayan-mutate-` (swept by `sweepStale` an hour after its last write,
+/// should this run die) and `t9Unique`'s clocks and 64 OS-random bits, so no other process can guess it before it is created.
+string t13WorkersDir() uses alloc, clock, env, random {
+    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
 }
 
 /// The outcome worker `mutateWorker` wrote for site index `i` in `dir`; null when there is none.
@@ -750,6 +758,8 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
         emitted += 1
         continue if (emitted - 1) % n != k
         let id = t9Digits(lines[i], until: 9223372036854775807) ?? return exitUsage
+        // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
+        Fs.setModified(dir, to: Time.now()) catch {}
         let ran = t13RunCommand(in command, at: id, by: args[5], as: limit)
         if ran is null {
             Io.stderr.write($"bayan: cannot run {command[0]} for mutant {id}\n")
@@ -1146,6 +1156,38 @@ test "mutation-runner: the work directory is touched so another process does not
     let modified = (Fs.modified(dir) catch Time.fromNanos(0)).nanos
     assert(modified > Time.now().nanos - 5 * 60 * 1000000000)
     deleteWorkDir(dir)
+}
+
+// MutationRunner.cs:44: the work directory is made before each unmutated test run, so a test still writes its reach file when
+// another process swept the directory first.
+test "mutation-runner: a work directory swept before the unmutated runs is made again for their reach files" {
+    if Target.os == "windows" {
+        todo("the test is a `sh` script")
+    }
+    var root = ""
+    var c = t13RunnerCompile("mutation-runner-recreate", by: "i64 inc(i64 n) {\n    return n + 1\n}\n", at: ref root)
+    let none = List<string>()
+    let schema = emitter.buildSchema(ref c, for: none)
+    assert(schema.sites.length > 0)
+    var ids = StrBuf()
+    for site in schema.sites {
+        ids.append($"{site.id}\\n")
+    }
+    goldenWrite(
+        root,
+        for: "test.sh",
+        as: $"#!/bin/sh\n[ -z \"$BAYAN_SITE_REACH\" ] || printf '{ids.finish()}' > \"$BAYAN_SITE_REACH\"\n",
+    )
+    boundSh("chmod 700 \"$1/test.sh\"", at: root)
+    let work = Path.combine(root, "work")
+    let result = mutationRun(Path.combine(root, "test.sh"), by: schema, for: [0], through: work, as: 10000)
+    deleteWorkDir(root)
+    assert(result.excluded.length == 0)
+    for m in result.mutants {
+        if m.site.emitted {
+            assert(m.status == .survived)
+        }
+    }
 }
 
 // MutationRunnerTests.AWorkDirectoryAnotherProcessSweptIsRecreatedAndARemovedReachFileReachesNothing.
