@@ -1,0 +1,3 @@
+const i64 distMaxFiles = 20000
+const i64 distMaxDirs  = 4000
+const i64 distMaxDepth = 64

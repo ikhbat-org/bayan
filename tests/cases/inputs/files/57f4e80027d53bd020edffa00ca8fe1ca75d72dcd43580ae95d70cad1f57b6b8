@@ -1,0 +1,12 @@
+// Clean facts of an `Untrusted<T>` are plain values: `length`, `isEmpty`, comparisons, and an `Untrusted<bool>` as a condition (J41).
+let Untrusted<string> u = Untrusted("hello")
+let i64 n = u.length
+let bool e = u.isEmpty
+let bool q = u == "hello"
+let Untrusted<bool> b = Untrusted(true)
+if b {
+    print("yes")
+}
+print($"{n} {e} {q}")
+let string s = u.trustUnchecked() because "a literal"
+print(s)

@@ -1,5 +1,0 @@
-void show() {
-    let d = a - b
-    let w: Grams = -weight
-    let f = c ?? -d
-}

@@ -1,0 +1,12 @@
+void main() fails IoError {
+    let Untrusted<string> path = Untrusted("./build.cmd")
+    let Untrusted<string> name = Untrusted("x")
+    let List<Untrusted<string>> many = List<Untrusted<string>>()
+    let ReadOnlySpan<Untrusted<string>> span = many.span
+    let List<string> none = List<string>()
+    let _ = try Io.runBatch(path, none.span)
+    let _ = try Io.runBatch("./build.cmd", ["a", name])
+    let _ = try Io.runBatch("./build.cmd", many)
+    let _ = try Io.runBatch("./build.cmd", span)
+    let _ = try Io.runBatch("./build.cmd", [name.trustUnchecked() because "checked against the allow list"])
+}

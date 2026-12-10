@@ -1,0 +1,7 @@
+i64 apply((i64, i64) -> i64 f) => f(1, 2)
+
+void main() {
+    let sum = apply(x => x)
+    let () -> i64 zero = n => n
+    let (i64 -> i64) one = (a, b) => a
+}

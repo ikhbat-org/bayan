@@ -1,0 +1,13 @@
+struct Holder {
+    Untrusted<string> value
+}
+
+void main() fails IoError {
+    let Untrusted<string> name = Untrusted("x")
+    let List<Untrusted<string>> many = List<Untrusted<string>>()
+    let ReadOnlySpan<Untrusted<string>> span = many.span
+    let Holder h = Holder { value: Untrusted("x") }
+    let List<Holder> holders = List<Holder>()
+    let List<string> none = List<string>()
+    let _ = try Io.run("git", ["a", name])
+}

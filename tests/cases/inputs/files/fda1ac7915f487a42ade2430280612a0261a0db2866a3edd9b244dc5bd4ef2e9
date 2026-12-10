@@ -1,0 +1,130 @@
+bool fn0(i64 p0) => p0 < 7
+
+bool call0(i64 a0, by (i64 -> bool) f) => f(a0)
+
+bool relay0(i64 a0, by (i64 -> bool) f) => call0(a0, by: f)
+
+void host0Direct() {
+    let bool r = fn0(3)
+    print($"c0 {r}")
+}
+
+void host0Local() {
+    let (i64 -> bool) f = fn0
+    let bool r = f(3)
+    print($"c0 {r}")
+}
+
+void host0Via1() {
+    let bool r = call0(3, by: fn0)
+    print($"c0 {r}")
+}
+
+void host0Via2() {
+    let bool r = relay0(3, by: fn0)
+    print($"c0 {r}")
+}
+
+i64 call1(string a0, to i64 a1, by ((string, i64) -> i64) f) => f(a0, a1)
+
+i64 relay1(string a0, to i64 a1, by ((string, i64) -> i64) f) => call1(a0, to: a1, by: f)
+
+void host1Direct() {
+    let i64 k0 = -7
+    let i64 p1 = -8
+    let i64 r = p1 - 3 + k0
+    print($"c1 {r}")
+}
+
+void host1Local() {
+    let i64 k0 = -7
+    let (string, i64) -> i64 f = (p0, p1) => p1 - 3 + k0
+    let i64 r = f("ab", -8)
+    print($"c1 {r}")
+}
+
+void host1Via1() {
+    let i64 k0 = -7
+    let i64 r = call1("ab", to: -8, by: (p0, p1) => p1 - 3 + k0)
+    print($"c1 {r}")
+}
+
+void host1Via2() {
+    let i64 k0 = -7
+    let i64 r = relay1("ab", to: -8, by: (p0, p1) => p1 - 3 + k0)
+    print($"c1 {r}")
+}
+
+string call2(bool a0, by (bool -> string) f) => f(a0)
+
+string relay2(bool a0, by (bool -> string) f) => call2(a0, by: f)
+
+void host2Direct(string q0) {
+    let string r = $"{q0}-{8}"
+    print($"c2 {r}")
+}
+
+void host2Local(string q0) {
+    let (bool -> string uses alloc) f = p0 => $"{q0}-{8}"
+    let string r = f(true)
+    print($"c2 {r}")
+}
+
+void host2Via1(string q0) {
+    let string r = call2(a0: true, by: p0 => $"{q0}-{8}")
+    print($"c2 {r}")
+}
+
+void host2Via2(string q0) {
+    let string r = relay2(a0: true, by: p0 => $"{q0}-{8}")
+    print($"c2 {r}")
+}
+
+bool call3(bool a0, by (bool -> bool) f) => f(a0)
+
+bool relay3(bool a0, by (bool -> bool) f) => call3(a0, by: f)
+
+void host3Direct(bool q0) {
+    let bool r = q0
+    print($"c3 {r}")
+}
+
+void host3Local(bool q0) {
+    let (bool -> bool) f = p0 => q0
+    let bool r = f(true)
+    print($"c3 {r}")
+}
+
+void host3Via1(bool q0) {
+    let bool r = call3(a0: true, by: p0 => q0)
+    print($"c3 {r}")
+}
+
+void host3Via2(bool q0) {
+    let (bool -> bool) f = p0 => q0
+    let bool r = relay3(a0: true, by: f)
+    print($"c3 {r}")
+}
+
+void main() {
+    print("== direct")
+    host0Direct()
+    host1Direct()
+    host2Direct("")
+    host3Direct(q0: true)
+    print("== local")
+    host0Local()
+    host1Local()
+    host2Local("")
+    host3Local(q0: true)
+    print("== via1")
+    host0Via1()
+    host1Via1()
+    host2Via1("")
+    host3Via1(q0: true)
+    print("== via2")
+    host0Via2()
+    host1Via2()
+    host2Via2("")
+    host3Via2(q0: true)
+}

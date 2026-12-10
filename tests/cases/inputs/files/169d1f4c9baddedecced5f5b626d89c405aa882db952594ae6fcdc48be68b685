@@ -1,0 +1,25 @@
+// Invalid UTF-8 fails, and `string.invalidUtf8At` gives the offset of the first bad sequence.
+string describe(ReadOnlySpan<u8> bytes) {
+    let s = Utf8.decode(bytes) catch switch {
+        .invalidSequence => "invalidSequence",
+    }
+    let at = string.invalidUtf8At(bytes) ?? -1
+    let t = Utf8.tryDecode(bytes) ?? "none"
+    return $"{s} at {at}, tryDecode {t}"
+}
+
+void main() fails Utf8Error {
+    let u8[3] overlongNul = [0x68, 0xC0, 0x80]
+    print($"overlong NUL: {describe(overlongNul.span)}")
+    let u8[5] overlong = [0x61, 0x62, 0xE0, 0x80, 0x80]
+    print($"overlong 3-byte: {describe(overlong.span)}")
+    let u8[4] surrogate = [0x61, 0xED, 0xA0, 0x80]
+    print($"surrogate: {describe(surrogate.span)}")
+    let u8[4] tooLarge = [0xF4, 0x90, 0x80, 0x80]
+    print($"above U+10FFFF: {describe(tooLarge.span)}")
+    let u8[3] truncated = [0x61, 0x62, 0xE2]
+    print($"truncated: {describe(truncated.span)}")
+    let u8[2] lone = [0x80, 0x61]
+    print($"lone continuation: {describe(lone.span)}")
+    let _ = try Utf8.decode(overlongNul.span)
+}

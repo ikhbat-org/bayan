@@ -1,0 +1,13 @@
+// `HashMap` is one diagnostic with a fix to `Map`, wherever a type is written (BYN2830).
+struct Counter {
+    HashMap<string, i32> counts
+}
+
+i64 total(HashMap<string, i32> counts) => counts.length
+
+void main() {
+    var HashMap<string, i32> local = []
+    local["a"] = 1
+    let List<HashMap<string, i32>> nested = []
+    print($"{total(local)} {nested.length}")
+}

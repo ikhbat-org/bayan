@@ -1,0 +1,4 @@
+void main() {
+    let i32 n = "éé"
+    print($"{n}")
+}

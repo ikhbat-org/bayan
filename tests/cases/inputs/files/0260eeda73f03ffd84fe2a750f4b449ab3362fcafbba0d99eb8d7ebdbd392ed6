@@ -1,4 +1,0 @@
-void main() {
-    let x: i32 = "no"
-    print(y)
-}

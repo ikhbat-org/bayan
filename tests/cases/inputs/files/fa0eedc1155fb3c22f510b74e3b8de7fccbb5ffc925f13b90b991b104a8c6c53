@@ -1,0 +1,4 @@
+void main() {
+    let (i32 => bool) f = x => x > 0
+    let _ = f(3)
+}

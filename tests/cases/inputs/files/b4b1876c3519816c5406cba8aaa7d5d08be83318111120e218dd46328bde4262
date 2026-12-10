@@ -1,0 +1,11 @@
+interface IShape {
+    f32 area()
+}
+
+void show(IShape s) {
+    let IShape t = s
+}
+
+void main() {
+    let List<IShape> shapes = []
+}

@@ -1,0 +1,202 @@
+i64 call0(string a0, by (string -> i64) f) => f(a0)
+
+i64 relay0(string a0, by (string -> i64) f) => call0(a0, by: f)
+
+void host0Direct() {
+    let i64 r = 3 + 1 - 9
+    print($"c0 {r}")
+}
+
+void host0Local() {
+    let (string -> i64) f = p0 => 3 + 1 - 9
+    let i64 r = f("bayan")
+    print($"c0 {r}")
+}
+
+void host0Via1() {
+    let i64 r = call0("bayan", by: p0 => 3 + 1 - 9)
+    print($"c0 {r}")
+}
+
+void host0Via2() {
+    let i64 r = relay0("bayan", by: p0 => 3 + 1 - 9)
+    print($"c0 {r}")
+}
+
+bool call1(string a0, by (string -> bool) f) => f(a0)
+
+bool relay1(string a0, by (string -> bool) f) => call1(a0, by: f)
+
+void host1Direct(i64 q0, to i64 q1) {
+    let bool r = q1 == 9
+    print($"c1 {r}")
+}
+
+void host1Local(i64 q0, to i64 q1) {
+    let (string -> bool) f = p0 => {
+        return q1 == 9
+    }
+    let bool r = f("ab")
+    print($"c1 {r}")
+}
+
+void host1Via1(i64 q0, to i64 q1) {
+    let bool r = call1("ab", by: p0 => {
+        return q1 == 9
+    })
+    print($"c1 {r}")
+}
+
+void host1Via2(i64 q0, to i64 q1) {
+    let (string -> bool) f = p0 => {
+        return q1 == 9
+    }
+    let bool r = relay1("ab", by: f)
+    print($"c1 {r}")
+}
+
+bool call2(string a0, to i64 a1, by ((string, i64) -> bool) f) => f(a0, a1)
+
+bool relay2(string a0, to i64 a1, by ((string, i64) -> bool) f) => call2(a0, to: a1, by: f)
+
+void host2Direct(i64 q0, to i64 q1) {
+    let i64 k0 = 16
+    let bool r = k0 < q0
+    print($"c2 {r}")
+}
+
+void host2Local(i64 q0, to i64 q1) {
+    let i64 k0 = 16
+    let (string, i64) -> bool f = (p0, p1) => k0 < q0
+    let bool r = f("ab", 14)
+    print($"c2 {r}")
+}
+
+void host2Via1(i64 q0, to i64 q1) {
+    let i64 k0 = 16
+    let bool r = call2("ab", to: 14, by: (p0, p1) => k0 < q0)
+    print($"c2 {r}")
+}
+
+void host2Via2(i64 q0, to i64 q1) {
+    let i64 k0 = 16
+    let (string, i64) -> bool f = (p0, p1) => k0 < q0
+    let bool r = relay2("ab", to: 14, by: f)
+    print($"c2 {r}")
+}
+
+string fn3(string p0) {
+    return $"{p0}-{p0}"
+}
+
+string call3(string a0, by (string -> string) f) => f(a0)
+
+string relay3(string a0, by (string -> string) f) => call3(a0, by: f)
+
+void host3Direct() {
+    let string r = fn3("x")
+    print($"c3 {r}")
+}
+
+void host3Local() {
+    let (string -> string uses alloc) f = fn3
+    let string r = f("x")
+    print($"c3 {r}")
+}
+
+void host3Via1() {
+    let string r = call3("x", by: fn3)
+    print($"c3 {r}")
+}
+
+void host3Via2() {
+    let string r = relay3("x", by: fn3)
+    print($"c3 {r}")
+}
+
+i64 fn4() => 1 + 1
+
+i64 call4(by (() -> i64) f) => f()
+
+i64 relay4(by (() -> i64) f) => call4(by: f)
+
+void host4Direct() {
+    let i64 r = fn4()
+    print($"c4 {r}")
+}
+
+void host4Local() {
+    let () -> i64 f = fn4
+    let i64 r = f()
+    print($"c4 {r}")
+}
+
+void host4Via1() {
+    let i64 r = call4(by: fn4)
+    print($"c4 {r}")
+}
+
+void host4Via2() {
+    let i64 r = relay4(by: fn4)
+    print($"c4 {r}")
+}
+
+string fn5(bool p0) {
+    return $"{p0}-{2}"
+}
+
+string call5(bool a0, by (bool -> string) f) => f(a0)
+
+string relay5(bool a0, by (bool -> string) f) => call5(a0, by: f)
+
+void host5Direct() {
+    let string r = fn5(p0: false)
+    print($"c5 {r}")
+}
+
+void host5Local() {
+    let (bool -> string uses alloc) f = fn5
+    let string r = f(false)
+    print($"c5 {r}")
+}
+
+void host5Via1() {
+    let string r = call5(a0: false, by: fn5)
+    print($"c5 {r}")
+}
+
+void host5Via2() {
+    let string r = relay5(a0: false, by: fn5)
+    print($"c5 {r}")
+}
+
+void main() {
+    print("== direct")
+    host0Direct()
+    host1Direct(2, to: 10)
+    host2Direct(-8, to: 3)
+    host3Direct()
+    host4Direct()
+    host5Direct()
+    print("== local")
+    host0Local()
+    host1Local(2, to: 10)
+    host2Local(-8, to: 3)
+    host3Local()
+    host4Local()
+    host5Local()
+    print("== via1")
+    host0Via1()
+    host1Via1(2, to: 10)
+    host2Via1(-8, to: 3)
+    host3Via1()
+    host4Via1()
+    host5Via1()
+    print("== via2")
+    host0Via2()
+    host1Via2(2, to: 10)
+    host2Via2(-8, to: 3)
+    host3Via2()
+    host4Via2()
+    host5Via2()
+}

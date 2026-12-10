@@ -1,0 +1,3 @@
+let Untrusted<string> u = Untrusted("x")
+print(u.trustUnchecked())
+print("x".trustUnchecked() because "a literal")

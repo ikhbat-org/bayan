@@ -1,0 +1,5 @@
+const i32 Log = 1
+
+void main() {
+    Log.debug("x")
+}
