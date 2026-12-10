@@ -132,7 +132,8 @@ while IFS= read -r doc; do
     docs/export/*|docs/misc/*|docs/bayan-design-round-*|docs/suq-*|docs/bayan-reference-app-*|docs/bayan-status-for-suq.md \
     |docs/bayan-brand-brief.md|docs/bayan-additional-concepts.md|docs/bayan-going-public.md|docs/laws-and-decisions.md|docs/design/lessons-from-other-languages.md|docs/design/2026-12-04-approved-changes.md|docs/design/2026-12-04-diagnostic-code-taxonomy.md \
     |docs/bayan-dev-process.md|docs/design/2026-12-05-dev-process-review.md|docs/design/2026-12-08-editor-in-bayan-evaluation.md \
-    |docs/design/2026-12-09-kit-ui-decisions-so-far.md|docs/design/2026-12-09-kit-ui-what-it-takes.md)
+    |docs/design/2026-12-09-kit-ui-decisions-so-far.md|docs/design/2026-12-09-kit-ui-what-it-takes.md \
+    |docs/design/2026-12-10-local-path-dependencies.md)
       head -n 10 "$root/$doc" | grep -q '^Snapshot: ' || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
