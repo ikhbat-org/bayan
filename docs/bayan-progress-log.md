@@ -6,6 +6,22 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Independent review of `land/callbacks-base` (`review/callbacks-landing`).**
+  Per `docs/handoffs/2026-12-10-1725-ccc-review-callbacks-landing.md`; result in `…-result.md`. Merge `94063e8bc`:
+  conflicts in `CHANGELOG.md` and this log (kept both), `docs/bayan-questions.md` (`dev` had taken Q1328 for `bayan mcp`,
+  so the callbacks question is now Q1329), `FREEZE.tsv` (rewritten). Found 3 HIGH, 2 MEDIUM, all fixed:
+  - the debug ownership checker took an `Owned<dyn I>` fat pointer as storage, so every debug build with one failed in
+    C (`5693fbf90`);
+  - a released box stayed in the debug owner table, a "second owner" panic (`5693fbf90`);
+  - `.value` of an `Owned<dyn I>` gave an untracked view of the box, a use after free in safe mode (ASan) and a C error
+    as `dyn ref readonly I`; it is now BYN2003 (`c6922f16a`);
+  - 18 frozen `sem/` and `cli/` cases changed on purpose with no DIVERGENCES rows (rows `41e028df7`, `9ad270d25`).
+  Two LOWs went to `work/todo.md`. Break-checks: 4, each failing its case. Tests: `diag/` 1278, `typed/` 18, `run/`
+  601 (+3 pending), `emit/` 1, `parse/` 937 passed. `sem/` 6349 passed; its one failure fails on `dev` too. `cli/`: the
+  9 branch failures pass; 62 others fail on `dev`'s compiler here too (environment). Test blocks: semantics 464, parser
+  70, emitter 580, cprint 521, the driver's owned-dyn bound 1. `runtime/tests/run.sh` 41 ok. `bootstrap/` not
+  regenerated.
+
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
