@@ -94,6 +94,8 @@ Tooling:
 
 ## Spec text to add
 
+Superseded by *Spec text (owner picks)* below (owner decisions, 2026-12-10).
+
 Replace the `deps: [],` example line in §19.2 with
 `deps: [Dep { name: "local/lawh", path: "../lawh", roots: ["kit"] }],` and add after §19.2's prose paragraph:
 
@@ -123,6 +125,8 @@ both a path and a version source is an error until registry sources are specifie
 
 ## New diagnostics
 
+Superseded by *Spec text (owner picks)* below (owner decisions, 2026-12-10).
+
 All codes `BYN2xxx (next free)`; each needs a `docs/diagnostics-allocated.txt` line and a `docs/diagnostics/` page.
 
 | Name | Message | Help |
@@ -140,6 +144,8 @@ All codes `BYN2xxx (next free)`; each needs a `docs/diagnostics-allocated.txt` l
 BYN2004's help (`compile.byn:791`) gains: "or declare the package that has it in `deps`".
 
 ## Test cases to add
+
+Superseded by *Spec text (owner picks)* below (owner decisions, 2026-12-10).
 
 - `tests/cases/manifest/`: `deps-path-ok`, `deps-path-absolute`, `deps-root-std`, `deps-root-duplicate-in-dep`,
   `deps-field-unknown` (a misspelled `Dep` field, BYN3101).
@@ -184,3 +190,205 @@ Neon (review): prefers option B (package-prefixed imports) over C; consumer `cap
 - Location: an environment or CLI override of a dependency's path; the default stays relative to `package.byn`.
 - Capabilities: the consumer's `capabilities` bound what its dependencies may use.
 - Not asked, conservative defaults until the spec text is approved: a dependency must be `kind: .lib`; a script below a package sees that package's `src/`; no lockfile in this release (its name and format come with registry deps).
+
+## Spec text (owner picks)
+
+Text for the owner's decisions above, to paste into `docs/bayan-spec.md` after approval. Where the decisions leave a
+rule open, the text takes the conservative choice and says so; *Questions left for the owner* lists those choices.
+
+Facts this text builds on (read 2026-12-10, `dev` at `90ef7e3ad`):
+- A `.lib`'s entry module is `camelOf` of the part of `name` after `/` (`t10ShortName`, `t10EntryModule`,
+  `src/semantics/manifest.byn:782-789`); a package name is two kebab names around one `/` (`t10IsPackageName`,
+  `manifest.byn:811-818`).
+- CLI flags take their value as the next argument (`--mode safe`, `--package <root>`: `src/driver/build.byn:70`, `:121`);
+  a bad value prints `bayan: …` and stops (`build.byn:74`). Environment variables are `BAYAN_*` (`BAYAN_CC`,
+  `src/driver/doctor.byn:172`; `BAYAN_CACHE`, `src/driver/cache.byn:14`). There is no `src/driver/cli.byn`; the
+  project/path split is in `src/semantics/cli.byn:165-222`.
+- `distReadSource` already asks git for a directory's commit and dirtiness: `rev-parse HEAD`, then
+  `status --porcelain -- .` (`src/driver/dist.byn:291-314`).
+- A package with no `capabilities` is unbounded: BYN6004 runs only when the list is present
+  (`src/semantics/effects.byn:319-353`); the capability effects are `net`, `fs`, `process`, `env`
+  (`effects.byn:80`).
+- A project build key accepts only loaded files under `src/` (`t5ProjectHolds`, `src/driver/build.byn:481-490`).
+
+### §19.1, one sentence added after the first paragraph
+
+> A dependency's modules are imported under its package prefix (§19.2): `import lawh.kit.ui` reads `src/kit/ui/` of
+> the package `local/lawh`.
+
+### §19.2, example and new paragraphs
+
+Replace `deps: [],` in the example with `deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }],` and add
+after the prose paragraph:
+
+> **Path dependencies** (partial in 0.5: only `path` sources). `deps` lists the packages this one imports from, each a
+> `Dep { name: …, path: …, rev: … }`, at most one `Dep` per `name`.
+>
+> - `name` is the dependency's package name (`local/lawh`). The directory `path` names must hold a `package.byn`
+>   whose `name` is the same and whose `kind` is `.lib`; an `.app` cannot be a dependency.
+> - `path` is relative, with `/` separators, and resolved against the directory that holds this `package.byn`, never a
+>   working directory (Bayan has none).
+> - `rev` (optional) is a tag or a full commit sha (40 or 64 hex digits). The build checks that the dependency's
+>   checkout is at it (below) and fails otherwise. Without `rev`, the build uses the directory as it is.
+>
+> **Import prefix.** A dependency's modules are imported under its *prefix*: the part of its `name` after `/`, in
+> camelCase, which is also the dependency's own entry module name (`local/lawh` → `lawh`, `acme/date-time` → `dateTime`).
+> `import lawh.kit.ui` reads `src/kit/ui/` of the dependency; the segments after the prefix are the dependency's own
+> spelling, so inside Lawh the same module is `import kit.ui`. An import of the prefix alone (`import lawh`) names no
+> module and is an error; the dependency's entry module is `lawh.lawh`. A package's own `src/` keeps its short root
+> names.
+>
+> A prefix must not be `std`, `core` or `kit` (the library tiers), must differ from every other dependency's prefix in
+> the same `deps`, and must not be a top-level directory of the package's own `src/` (for a script, also of the
+> directory beside it). Each of these is an error at the `Dep`, so no first segment has two meanings and an update
+> never changes what an import means (§19.1).
+>
+> **Resolution.** The first segment of an import resolves in this order: `std`; a dependency prefix of the importing
+> file's package; a module directory of that package. A dependency's files resolve their imports under its own `src/`
+> and its own `deps`, never the importer's; they are checked against their own `edition` (§19.4) and their own
+> `capabilities`, bounded by the importer's (§14). Its `tests/`, `*.test.byn` files and `test` blocks are never
+> compiled.
+>
+> **Transitive dependencies.** Dependencies are not re-exported: a package imports only the prefixes in its own `deps`.
+> When two packages in one build depend on one `name`, both must reach the same directory (compared after symlinks
+> are resolved), and it is compiled once; two directories for one `name` is an error naming both. A cycle of packages
+> (`local/a` → `local/b` → `local/a`, or a package that lists itself) is an error naming the chain. An import cycle that
+> runs through a dependency stays BYN2010.
+>
+> **Overriding a path.** `--dep <name>=<path>` (repeatable, on `build`, `run`, `check` and `test`) and the environment
+> variable `BAYAN_DEPS` (entries `<name>=<path>` separated by `;`) replace the `path` of every `Dep` with that `name` in
+> the build, transitive ones included. The flag wins over the variable, the variable over `package.byn`. An override
+> path must be absolute. The override changes only where the package is read: its `name`, `kind` and the `rev` of
+> every `Dep` that names it are checked as before. A `--dep` naming a package the build does not reach is an error; a
+> `BAYAN_DEPS` entry that matches nothing is ignored, so one variable can serve several projects.
+>
+> **Checking `rev`.** For each `Dep` with a `rev`, the build runs git in the dependency's directory:
+> `git rev-parse --verify --quiet <rev>^{commit}` for a full sha, `git rev-parse --verify --quiet refs/tags/<rev>^{commit}`
+> otherwise (so a branch name never matches), then `git rev-parse HEAD`, then `git status --porcelain -- .`. The check
+> passes only when both commits are equal and the status is empty. A working tree at the right commit with changes
+> under the dependency's directory, untracked files included, fails: what is built must be what `rev` names. Files git
+> ignores are not checked. Without git on `PATH`, or outside a git work tree, a `Dep` with `rev` fails. The check runs
+> on every build, before the build cache is consulted.
+>
+> **Scripts.** A file compiled outside a project (`bayan run demo/x.byn`) uses the nearest `package.byn` at or above its
+> directory, if any: its imports resolve `std`, then that package's dependency prefixes, then the script's own
+> directory, then that package's `src/`. A top-level directory beside the script with the name of a `src/` module is an
+> error unless both are the same directory (a symlink to it). Errors in that `package.byn` are reported and stop the
+> compile, as for a project.
+>
+> **Lockfile.** None in this release; `rev` is the pin. The lockfile's name and format come with registry dependencies
+> (§19.3).
+
+### §19.3, first bullet extended
+
+> - Minimal version selection (Go). Lockfile with content hashes. Path dependencies (§19.2) take no part in version
+>   selection and write no lockfile; `rev` pins them.
+
+### §14, after *Package capabilities are an upper bound*
+
+> A dependency's `capabilities` must be a subset of those of every package that lists it in `deps` (§19.2), so the
+> package being built bounds its whole dependency graph. A dependency with no `capabilities` list is unbounded, and only
+> a package with no list may depend on it. The dependency's own functions are then checked against its own list
+> (BYN6004), which is within the importer's.
+
+### Diagnostics
+
+Shape errors in a `Dep` reuse the manifest codes: an unknown field (`roots`) BYN3101; a `name` that is not a package
+name, an absolute `path` or one with `\`, a `rev` that is neither a tag name nor a full sha, a `name` listed twice, or
+`deps` not a list of `Dep` BYN3102; a missing `name` or `path` BYN3103. The cross-package rules get new codes, all
+`BYN2xxx (next free)`, each with a `docs/diagnostics-allocated.txt` line and a `docs/diagnostics/` page. They are
+reported at the `Dep` in the `package.byn` that declares it, except `depPrefixShadowsScriptDir` (at the import).
+
+| Name | Message | Help |
+|---|---|---|
+| depNotFound | no `package.byn` at `{1}` for dependency `{0}` | point `path` at the package's root directory, or override it with `--dep {0}=<path>` |
+| depNameMismatch | `{1}` holds the package `{2}`, not `{0}` | write `name: "{2}"`, or fix `path` |
+| depNotLibrary | `{0}` is an app; a dependency must be a library | depend on a package with `kind: .lib` |
+| depPrefixReserved | dependency `{0}` would be imported as `{1}`, which names a library tier | depend on a package with another name; `std`, `core` and `kit` are reserved |
+| depPrefixDuplicate | `{1}` and `{2}` would both be imported as `{0}` | keep one of them; two packages with one short name cannot both be dependencies |
+| depPrefixShadowsModule | dependency `{0}` is imported as `{1}`, which is also the directory `{2}` | rename the directory; a symlink to the dependency can go once `deps` names it |
+| depPrefixShadowsScriptDir | `{0}` beside this script is a different directory from `src/{0}/` of `{1}` | remove or rename one; a symlink to `src/{0}/` is allowed |
+| depTwoPaths | `{0}` is reached at both `{1}` and `{2}` | make every `Dep` for `{0}` point at one directory, or override it with `--dep {0}=<path>` |
+| depCycle | package cycle: {0} | move the shared modules into a package both depend on |
+| depCapabilityWider | `{0}` declares `.{1}`, which `{2}` does not | add `.{1}` to `capabilities` here, or drop the dependency |
+| depUnbounded | `{0}` declares no `capabilities`, so `{1}` cannot bound it | add a `capabilities` list to `{0}` |
+| depRevNotFound | `{0}` has no tag or commit `{1}` at `{2}` | fetch it there, or fix `rev`; a sha must be written in full |
+| depRevMismatch | `{0}` at `{2}` is at `{3}`, not `{1}` | check out `{1}` there, or change `rev` |
+| depRevDirty | `{0}` at `{2}` has changes under its directory, so it is not exactly `{1}` | commit or stash them, or drop `rev` while you work on both |
+| depRevNoGit | `{0}` pins `rev: "{1}"`, but `{2}` is not in a git work tree, or git is not on `PATH` | build from a git checkout, or drop `rev` |
+
+An import of a bare prefix (`import lawh`) is BYN2004 with the help "import a module under it, such as `lawh.lawh`";
+BYN2004's help (`src/semantics/compile.byn:791`) also gains "or declare the package that has it in `deps`". Override
+mistakes are CLI errors (`bayan: …`, as for `--mode`), not diagnostics:
+`bayan: --dep expects <name>=<path>, got \`{0}\``, `bayan: the --dep path for \`{0}\` must be absolute`,
+`bayan: --dep \`{0}\` names no dependency of this build`, and for the variable
+`bayan: BAYAN_DEPS entry \`{0}\` must be <name>=<absolute path>`.
+
+### Tests to add
+
+Expected text is generated with `BAYAN_UPDATE=1` once the build lands, never typed by hand.
+
+- `tests/cases/manifest/`: `deps-ok` (a `Dep` with all three fields), `deps-field-unknown` (`roots`, BYN3101),
+  `deps-name-invalid`, `deps-path-absolute`, `deps-path-backslash`, `deps-rev-short-hex` (no diagnostic: a short hex
+  string reads as a tag name), `deps-rev-invalid`, `deps-name-twice`,
+  `deps-not-list` (BYN3102), `deps-name-missing`, `deps-path-missing` (BYN3103).
+- `tests/cases/diag/` (directory cases holding sibling packages): `dep-not-found`, `dep-name-mismatch`,
+  `dep-not-library`, `dep-prefix-std`, `dep-prefix-core`, `dep-prefix-kit`, `dep-prefix-duplicate`,
+  `dep-prefix-shadows-module`, `dep-prefix-shadows-entry` (an app's `src/app/` and a dependency named `x/app`),
+  `dep-prefix-shadows-script-dir`, `dep-prefix-script-symlink-ok`, `dep-two-paths`, `dep-same-dir-two-spellings-ok`
+  (`../lawh` and `../x/../lawh`), `dep-cycle`, `dep-self`, `dep-import-cycle-across` (BYN2010), `dep-prefix-alone`
+  (BYN2004 help), `dep-not-transitive` (a consumer importing its dependency's dependency: BYN2004),
+  `dep-sees-no-importer` (a dependency importing a module of the consumer: BYN2004), `dep-capability-wider`,
+  `dep-capability-unbounded`, `dep-capability-unbounded-ok` (no list on either side), `dep-capability-own`
+  (a dependency function using an effect outside the dependency's own list: BYN6004 naming the dependency),
+  `dep-manifest-error` (an error in the dependency's `package.byn`, reported at that file).
+- `tests/cases/run/`: `dep-path-import` (`import lawh.kit.ui` from a sibling package), `dep-entry-module`
+  (`import lawh.lawh`), `dep-kebab-prefix` (`acme/date-time` imported as `dateTime`), `dep-own-imports` (the
+  dependency's `import kit.text` resolves in the dependency), `dep-transitive` (A → B → C, each importing only its own
+  `deps`), `dep-diamond` (A → B, A → C, B → C, C compiled once), `dep-script-src` (a script under `demo/` imports its
+  package's `src/`), `dep-script-deps` (a script imports its package's dependency), `dep-bare-types` (§19.1 bare
+  imported types through a prefix), `dep-tests-skipped` (a dependency's failing `test` block does not run).
+- `tests/cases/cli/`: `DepOverrideTests` (flag, variable, flag over variable, override of a transitive `Dep`,
+  relative path, malformed entry, unused `--dep`, unused `BAYAN_DEPS` entry ignored, `name` still checked at the
+  override path), `DepRevTests` (each run makes git repositories in a temp directory: tag match, full sha match,
+  branch name rejected, short sha rejected, other commit, dirty tracked file, untracked file, ignored file passes,
+  change outside the dependency's directory passes, no work tree, `rev` checked on a build-cache hit),
+  `DepBuildKeyTests` (editing a dependency file or its `package.byn` misses the key; a script's key gains the nearest
+  `package.byn` and each dependency's), `DepTestSkipsDependencyTests` (`bayan test` never reads the dependency's
+  `tests/`).
+- Language server, `editors/language-server/sessions/`: `dep-goto-definition` (from `lawh.kit.ui` in the consumer to
+  the file in the dependency), `dep-completion-prefix` (completing after `lawh.`), `dep-override-env` (the server reads
+  `BAYAN_DEPS` from its environment).
+
+### Build notes (not spec text)
+
+- `t26Compile` (`src/semantics/cli.byn:174-208`) reads each dependency's `package.byn` and passes a table
+  name → (prefix, directory, capabilities, edition) to `fromProject`; `resolveImport`
+  (`src/semantics/compile.byn:680-805`) then picks the root by the importing file's package instead of the one
+  `c.packageRoot` (`src/semantics/ctx.byn:605`), the way it already keeps `std` modules away from package modules
+  (`compile.byn:705-716`).
+- Capability checks become per package: `effects.byn:321` and `:342` read one `c.capabilities` and one `c.packageName` per
+  compilation today.
+- `t5ProjectHolds` (`src/driver/build.byn:485`) learns that dependency files are not under `src/`; the project key
+  (`build.byn:470`) adds each dependency's `package.byn` bytes and `src` tree hash, sorted by `name`.
+- The `rev` check reuses `distReadSource`'s git calls (`src/driver/dist.byn:291-314`) and adds the `^{commit}` query.
+- The language server needs a manifest reader (it has none) to index each dependency's `src/` as a read-only root.
+
+### Questions left for the owner
+
+1. **`import lawh` alone.** (a) An error; the entry module is `lawh.lawh` (implemented meanwhile: one mechanical rule,
+   `<prefix>.<rest>` is `src/<rest>/`). (b) `import lawh` is the dependency's entry module `src/lawh/`, and `lawh.lawh`
+   is an error so the module keeps one spelling. Recommendation: (b), once approved; it reads like a library's front
+   door and is what Lawh's users would type first.
+2. **Capability bound.** (a) Declared: a dependency's `capabilities` list must be within the importer's (implemented
+   meanwhile; checked from manifests alone, before any compile). (b) Used: a dependency may declare more, and only the
+   effects its compiled functions use must be within the importer's. Recommendation: (a); it is checkable
+   without compiling and an added capability shows in the dependency's manifest diff, which stands in for the lockfile
+   diff §14 promises.
+3. **A script's capabilities.** (a) A script below a package stays unbounded, as today (implemented meanwhile: no
+   existing script breaks). (b) It is bounded by that package's `capabilities`. Recommendation: (b) in a later
+   release, behind a check of the repositories' own scripts first.
+4. **Private modules.** (a) Every module under a dependency's `src/` is importable; `public` is the only barrier
+   (implemented meanwhile). (b) A dependency lists the top-level modules others may import (an `exports` field).
+   Recommendation: (a) until a consumer reaches a module its author meant to keep internal; (b) adds a field every
+   library must keep in step.
