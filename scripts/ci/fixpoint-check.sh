@@ -9,8 +9,8 @@
 # line and that line from each side. The scan, ported from BootstrapTests: the repo root (with `/`, `\` and `\\`), $HOME and
 # $TMPDIR (skipped when unset or `/tmp`: the driver names "/tmp/" as a fallback) as text, and a `#line` naming a rooted file;
 # for a timestamp, __DATE__, __TIME__, __TIMESTAMP__, today's date (local and UTC) as `YYYY-MM-DD` and as __DATE__ writes
-# it, and any date-time `YYYY-MM-DD[T ]hh:mm`; a date or date-time that src/ itself holds is the compiler's own text (a
-# diagnostic page quoting a revision date, a test's fixed time), not the build's, and is let pass. The full run sets TMPDIR
+# it, and any date-time `YYYY-MM-DD[T ]hh:mm`; a date or date-time that src/ itself holds with the same text around it is
+# the compiler's own text (a diagnostic page quoting a revision date, a test's fixed time), not the build's, and is let pass. The full run sets TMPDIR
 # under tmp/fixpoint-check/ when it is unset or /tmp, so a temp path that leaks into the C holds the repo root. Everything goes under tmp/fixpoint-check/ (BAYAN_CACHE too). The frozen-tree half of L027 runs in the ddc job
 # (scripts/ci/ddc.sh, scripts/ci/ddc-laws.txt). Exit 0 when it holds, 1 with the counterexample, 2 on a usage error. bash 3.2.
 set -uo pipefail
@@ -29,6 +29,13 @@ compare() {
   return 1
 }
 
+# the text around each match of the ERE $1 in the files or directories after it: the run of [A-Za-z0-9 ,:().+-] holding it,
+# outer spaces trimmed; sorted, one per line
+datectx() {
+  local re=$1; shift
+  LC_ALL=C grep -rhoE -- "[A-Za-z0-9 ,:().+-]*$re[A-Za-z0-9 ,:().+-]*" "$@" 2>/dev/null | sed 's/^ *//; s/ *$//' | LC_ALL=C sort -u
+}
+
 # an absolute path or a timestamp in $1; returns 1 after naming the file, line and match
 scan() {
   needles=()
@@ -40,14 +47,18 @@ scan() {
     hit=$(grep -nF -m1 -- "$n" "$1" || true)
     [ -z "$hit" ] || { echo "fixpoint-check: FAIL $1:${hit%%:*}: holds '$n' (an absolute path or a timestamp)"; return 1; }
   done
-  # dates: today's (four forms), then every date-time in the file; each counts unless src/ holds the same text
+  # dates: today's (four forms), then every date-time in the file; each occurrence counts unless src/ holds it with the same
+  # text around it: the run of word, space and punctuation characters holding it (`Revision 0028 (<date>)`), compared whole,
+  # so a dated comment in src/ does not let a bare build stamp of the same day pass
   dates=$( { printf '%s\n' "$(date +%Y-%m-%d)" "$(date -u +%Y-%m-%d)" "$(date '+%b %e %Y')" "$(date -u '+%b %e %Y')"
     grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}' "$1" || true; } | awk '!seen[$0]++')
   while IFS= read -r n; do
     [ -n "$n" ] || continue
-    hit=$(grep -nF -m1 -- "$n" "$1" || true)
-    [ -n "$hit" ] || continue
-    ! grep -rqF -- "$n" "$root/src" 2>/dev/null || continue
+    grep -qF -- "$n" "$1" || continue
+    re=$(printf '%s' "$n" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
+    left=$(LC_ALL=C comm -23 <(datectx "$re" "$1") <(datectx "$re" "$root/src") | head -n 1)
+    [ -n "$left" ] || continue
+    hit=$(grep -nF -m1 -- "$left" "$1" || true)
     echo "fixpoint-check: FAIL $1:${hit%%:*}: holds '$n' (an absolute path or a timestamp)"; return 1
   done <<EOT
 $dates

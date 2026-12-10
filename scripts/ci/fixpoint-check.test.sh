@@ -51,6 +51,12 @@ printf 'let t = "2001-02-03T04:05:06Z"\n// Revision 0028 (%s)\n' "$(date +%Y-%m-
 c "char *t = \"Revision 0028 ($(date +%Y-%m-%d))\";" > "$tmp/a.c"; cp "$tmp/a.c" "$tmp/b.c"
 [ "$(cd "$tmp" && HOME=/home/fixpoint-test bash "$tmp/repo/scripts/ci/fixpoint-check.sh" --compare safe "$tmp/a.c" "$tmp/b.c" > "$tmp/out" 2>&1 && echo pass)" = pass ] \
   || fail "today's date quoted in src/ failed" "$(cat "$tmp/out")"
+# a dated note in src/ does not cover a build stamp of the same day: the text around the date differs
+printf '/// measured on wp1 (shard 1/12, %s), not a revision\n' "$(date +%Y-%m-%d)" > "$tmp/repo/src/x.byn"
+c "char *t = \"$(date +%Y-%m-%d)\";" > "$tmp/a.c"; cp "$tmp/a.c" "$tmp/b.c"
+[ "$(cd "$tmp" && HOME=/home/fixpoint-test bash "$tmp/repo/scripts/ci/fixpoint-check.sh" --compare safe "$tmp/a.c" "$tmp/b.c" > "$tmp/out" 2>&1 && echo pass || echo fail)" = fail ] \
+  || fail "a build stamp passed because a src/ comment holds the same date" "$(cat "$tmp/out")"
+grep -q "FAIL $tmp/a.c:3: holds '$(date +%Y-%m-%d)'" "$tmp/out" || fail "the build stamp was not named" "$(cat "$tmp/out")"
 rm -rf "$tmp/repo/src"
 
 # a full run against a stand-in stage 1 that writes its temp dir into the C: with TMPDIR unset the run sets one under the
