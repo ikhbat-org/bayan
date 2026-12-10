@@ -1,4 +1,4 @@
-// Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type and adds none (BYN2851); a
+// Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type and adds none (BYN2853); a
 // named function's modifiers must match too, and a call through the value passes `ref` as any call does.
 struct App {
     i64 total
