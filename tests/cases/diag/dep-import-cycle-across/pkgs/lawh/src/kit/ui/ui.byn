@@ -1,0 +1,7 @@
+import kit.text
+
+public struct Button {
+    public string label
+}
+
+public i64 width(Button b) => b.label.length

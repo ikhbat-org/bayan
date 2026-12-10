@@ -97,6 +97,15 @@ c80ec9fd19dc44fc6c0112ea482f73c2612f68ef3b753803a61e24cb37ca3b25  run/data-enums
 a7cf366b60cd72476d6783f6153cb4962815540e851cbc01ec70a3e53f792d06  run/defer-modifier-registration.byn
 c09d64466f1d288b1f2e89171ceadd33eb71ede68825dcee331d6907136843a2  run/defer-shield-grace-expires.test.byn
 8ec12d844d8120a2dcff34080f538059e76a9317c207867bccd5d3ddfce06524  run/defer-shield-mid-cancel.byn
+49a1f828bbdd6ca9912de4e591c529ff3edbe941a92ae01239a973b2a1c01408  run/dep-bare-types/src/app/main.byn
+a94baa557de50247289b833932b60dc4fd48c8d2694ac0ac03e84dd9b755b14f  run/dep-diamond/src/app/main.byn
+f37a370a5e27118f36ec072368a434d22a67aa2c92e2dec836ea0d8cd4a06a3a  run/dep-entry-module/src/app/main.byn
+7419161950293cdea718a6fddfcc6b6105dce52d393f8ee6b34d1920fb1a95c2  run/dep-kebab-prefix/src/app/main.byn
+db25b4c72a22bcf4de7cfb03150b3506a36df2fa9e3b958e44c72d1dde30c2ef  run/dep-own-imports/src/app/main.byn
+89ed502521a32d2a232e29ae40cc1360592a72b406b9bb3c585badcfa1e8f511  run/dep-path-import/src/app/main.byn
+3006c529c28afff4c0f23318ab0ee38d3cdbaba795af0f4430964cb0f9d37829  run/dep-script-deps/demo/main.byn
+380398eca6f622277fef834cf067da3ca9a0caf4f9c58ccff999093192fcd343  run/dep-script-src/demo/main.byn
+92a8e35dacd582fe7ba1296d44d81351c0d40d55e704b2437ffa36ba8a692590  run/dep-transitive/src/app/main.byn
 7a9ccd1f955645492125729d37a817e8024d00425c23a6c13fc88bf093667d7a  run/distinct-field-assign.byn
 a6562a0d7bdad4ae900a5979ccce4d44f83afddf0bde4290279f5ca4920b90a0  run/distinct-field-method-write.byn
 6a9f2f2efc34353adb70a1eecf2abc73c48c55cfaab9cb0117dc7ac81be3c6b7  run/distinct-field-ref-write.byn

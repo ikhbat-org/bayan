@@ -35,6 +35,9 @@ struct T11Options {
     i64?          jobs        = null
     /// `--nightly` (§20): also run the `@nightly` test blocks.
     bool          nightly     = false
+    /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
+    List<string>  deps        = []
+    List<string>  unpinned    = []
 }
 
 /// CliApp.cs:168 `ParseBuildOptions` as `Test` calls it (CliApp.cs:641: `allowOutput: false, allowTestJson: true, allowVerbose:
@@ -57,6 +60,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var jobs: i64? = null
     var only = List<string>()
     var programArgs = List<string>()
+    var deps = List<string>()
+    var unpinned = List<string>()
     var i: i64 = 0
     while i < args.length {
         let a = args[i]
@@ -65,6 +70,12 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
                 programArgs.append(args[k])
             }
             i = args.length
+        } else if a == "--dep" && i + 1 < args.length {
+            i += 1
+            deps.append(args[i])
+        } else if a == "--dep-unpinned" && i + 1 < args.length {
+            i += 1
+            unpinned.append(args[i])
         } else if a == "--mode" && i + 1 < args.length {
             i += 1
             mode = args[i]
@@ -166,6 +177,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         package: package,
         jobs: jobs,
         nightly: nightly,
+        deps: move deps,
+        unpinned: move unpinned,
     }
 }
 
@@ -182,7 +195,18 @@ T5Options t11T5(in T11Options o) uses alloc =>
         verbose: o.verbose,
         all: o.all,
         package: o.package,
+        deps: t11Copy(in o.deps),
+        unpinned: t11Copy(in o.unpinned),
     }
+
+/// A copy of `xs`.
+List<string> t11Copy(in List<string> xs) uses alloc {
+    var list = List<string>()
+    for x in xs {
+        list.append(x)
+    }
+    return list
+}
 
 /// CliApp.cs:627 `DeleteWorkDir`: errors are ignored.
 void deleteWorkDir(string dir) uses alloc, fs {
@@ -306,10 +330,14 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         Io.stderr.write(warning)
     }
     let symbolsErr = t19Symbols(in d.styleErr)
+    let o5 = t11T5(in o)
+    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "test", as: t5T26(in o5), to: in symbolsErr, package: o.package)
+    return deps.exit if deps.exit >= 0
+    t5DepPrint(in deps)
     var reported = List<semantics.T26Reported>()
     var ok = false
     var compiled = t5Compile(
-        in t11T5(in o),
+        in o5,
         by: in symbolsErr,
         to: ref reported,
         through: ref ok,
@@ -317,6 +345,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         ascii: d.styleErr.ascii,
         width: d.styleErr.width,
         isTty: d.stderrTty,
+        deps: in deps.graph,
     )
     unless ok {
         return exitFailure

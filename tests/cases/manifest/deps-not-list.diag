@@ -1,0 +1,5 @@
+error BYN3102: `deps` must be a list of `Dep { name: …, path: …, rev: … }`, e.g.
+`[Dep { name: "local/lawh", path: "../lawh" }]`
+
+  4 │     deps: Dep { name: "local/lawh", path: "../lawh" },
+    │           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

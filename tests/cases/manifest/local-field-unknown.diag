@@ -1,0 +1,6 @@
+error BYN3101: `revs` is not a field of `LocalPackage`
+
+  3 │     revs: [],
+    │     ^^^^
+    │
+  help: use one of the fields `deps`

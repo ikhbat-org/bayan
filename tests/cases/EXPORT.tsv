@@ -2,6 +2,7 @@ class	kind	tests	cases	reason
 BuiltinResultsTests	sem	13	13	
 CcRelativeTests	cli	1	1	
 CollectionLiteralTests	emit-c	3	3	
+DepRevTests	cli	0	10	added after csharp-final (path dependencies, rev pins, env and CLI overrides): `cli/DepRevTests` drives a fake `git`; no C# counterpart
 DiagnosticRendererTests	cli	19	19	
 DynRefEmitTests	emit-c	3	3	
 ErrorUnionTypeTests	sem	1	1	

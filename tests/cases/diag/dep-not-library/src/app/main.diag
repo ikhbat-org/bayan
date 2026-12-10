@@ -1,0 +1,7 @@
+error BYN2856: `local/lawh` is an app; a dependency must be a library
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a package with `kind: .lib`

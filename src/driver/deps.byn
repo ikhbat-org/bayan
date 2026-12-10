@@ -1,0 +1,568 @@
+// Path dependencies in the driver (spec §19.2, design docs/design/2026-12-10-local-path-dependencies.md): `--dep`,
+// `--dep-unpinned`, `BAYAN_DEPS` and `BAYAN_DEPS_UNPINNED`, the git checks (`rev`, and that `package.local.byn` is ignored)
+// on the graph semantics/deps.byn reads, the part of the build key the dependencies add, and `bayan deps`, which lists them.
+
+import semantics
+
+type T5DepOverride = semantics.DepOverride
+
+/// What `t5Deps` found for one command: the graph to compile with (null when the path is in no package), or the exit code it
+/// stopped with after reporting; the `bayan: dep … at …` lines of the pinned dependencies, the unpinned warnings, and the
+/// dependencies' part of the build key.
+struct T5Deps {
+    semantics.DepGraph? graph    = null
+    /// -1 to go on; else the command's exit code (the reason is printed).
+    i32                 exit     = -1
+    List<string>        pins     = []
+    List<string>        warnings = []
+    /// Each dependency's name, directory, resolved commit, `package.byn` sha256 and `src` tree hash, sorted by name; "" without
+    /// dependencies; null when a tree has no hash (the build is not keyed then).
+    string?             key      = ""
+    /// The names whose `rev` check was skipped (`--dep-unpinned`, `BAYAN_DEPS_UNPINNED`).
+    List<string>        skipped  = []
+}
+
+/// The result of one git call: its exit code and its stdout, trimmed; code -1 when it could not run.
+struct T5Git {
+    i32    code
+    string stdout
+}
+
+/// `git --no-replace-objects -C <dir> -c core.fsmonitor=false <args>`, its output bounded (`Io.run` with a timeout keeps a head
+/// and tail, docs/memory-leaks.md rule 4). The repo-locating `GIT_*` variables are removed from its environment, so `dir` is
+/// the repo git inspects, and the dependency's `core.fsmonitor` never runs. `refs/replace/*` never swaps an object git reads.
+T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, process {
+    var all = List<string>()
+    all.append("--no-replace-objects")
+    all.append("-C")
+    all.append(dir)
+    all.append("-c")
+    all.append("core.fsmonitor=false")
+    for a in args {
+        all.append(a)
+    }
+    var env: Map<string, string?> = []
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE"] {
+        env[name] = null
+    }
+    let r = Io.run(git, all.span, env: env, timeout: Milliseconds(60000)) catch return T5Git { code: -1, stdout: "" }
+    return T5Git { code: r.exitCode, stdout: r.stdout.trimmed() }
+}
+
+/// `git -C <dir> a b …` for a literal list.
+T5Git t5GitOf(string git, at string dir, by List<string> args) uses alloc, process => t5Git(git, at: dir, by: in args)
+
+/// `git status --porcelain --ignored -- package.byn src` in `dir`, with every filter the dependency's config names switched off:
+/// `git status` runs a `clean` filter on a file whose stat info changed, so a `filter.<name>` command in the dependency's
+/// `.git/config` would run. `-c filter.<name>.clean=` (and `smudge`, `process`, `required=false`) runs none of them and reads the
+/// bytes as they are. Code -1 when the filter names cannot be read.
+T5Git t5StatusOf(string git, at string dir) uses alloc, process {
+    let listing = t5GitOf(git, at: dir, by: ["config", "--get-regexp", "^filter\\."])
+    if listing.code != 0 && listing.code != 1 {
+        return T5Git { code: -1, stdout: "" }
+    }
+    var all = List<string>()
+    for line in listing.stdout.parts(by: "\n") {
+        let text = $"{line}"
+        let sp = t5DepIndex(text, for: 0x20)
+        let key = sp < 0 ? text : text[0..sp]
+        let dot = t5DepLastIndex(key, for: 0x2E)
+        if dot <= 7 {
+            continue
+        }
+        let name = key[7..dot]
+        for setting in ["clean=", "smudge=", "process=", "required=false"] {
+            all.append("-c")
+            all.append($"filter.{name}.{setting}")
+        }
+    }
+    all.append("status")
+    all.append("--porcelain")
+    all.append("--ignored")
+    all.append("--")
+    all.append("package.byn")
+    all.append("src")
+    return t5Git(git, at: dir, by: in all)
+}
+
+/// The index of the last byte `b` in `text`, or -1.
+i64 t5DepLastIndex(string text, for u8 b) {
+    let t = text.bytes
+    var last: i64 = -1
+    for i in 0..t.length {
+        if t[i] == b {
+            last = i
+        }
+    }
+    return last
+}
+
+/// Whether a `git ls-files -v` listing marks an entry `h` (assume-unchanged) or `S` (skip-worktree): git then reads it as
+/// unchanged whatever its bytes, so every entry must carry the plain `H` tag.
+bool t5DepHiddenEntry(string listing) uses alloc {
+    for line in listing.parts(by: "\n") {
+        let text = $"{line}"
+        continue if text == ""
+        return true if !text.startsWith("H ")
+    }
+    return false
+}
+
+/// Whether `path` is absolute on this host (`/…`, or `C:\…` and `C:/…` on Windows).
+bool t5DepAbsolute(string path) uses alloc => Path.isRooted(path)
+
+/// The `--dep <name>=<path>` values as overrides; null after printing the usage error.
+List<semantics.DepOverride>? t5DepFlags(in List<string> values) uses alloc, console {
+    var list = List<semantics.DepOverride>()
+    for v in values {
+        let eq = t5DepIndex(v, for: 0x3D)
+        if eq <= 0 || eq == v.length - 1 {
+            Io.stderr.write($"bayan: --dep expects <name>=<path>, got `{v}`\n")
+            return null
+        }
+        let name = v[0..eq]
+        let path = v[eq + 1..v.length]
+        unless t5DepAbsolute(path) {
+            Io.stderr.write($"bayan: the --dep path for `{name}` must be absolute\n")
+            return null
+        }
+        list.append(T5DepOverride { name: name, path: path, source: "--dep" })
+    }
+    return list
+}
+
+/// `BAYAN_DEPS`: `<name>=<path>` entries separated by `;`, each split at its first `=`, the path absolute; null after printing.
+List<semantics.DepOverride>? t5DepEnv(string? value) uses alloc, console {
+    var list = List<semantics.DepOverride>()
+    let text = value ?? return list
+    for part in text.parts(by: ";") {
+        let entry = $"{part}"
+        continue if entry == ""
+        let eq = t5DepIndex(entry, for: 0x3D)
+        if eq <= 0 || !t5DepAbsolute(entry[eq + 1..entry.length]) {
+            Io.stderr.write($"bayan: BAYAN_DEPS entry `{entry}` must be <name>=<absolute path without ;>\n")
+            return null
+        }
+        list.append(T5DepOverride { name: entry[0..eq], path: entry[eq + 1..entry.length], source: "BAYAN_DEPS" })
+    }
+    return list
+}
+
+/// The index of the first byte `b` in `text`, or -1.
+i64 t5DepIndex(string text, for u8 b) {
+    let t = text.bytes
+    for i in 0..t.length {
+        return i if t[i] == b
+    }
+    return -1
+}
+
+/// The names of `BAYAN_DEPS_UNPINNED` (separated by `;`).
+List<string> t5DepNames(string? value) uses alloc {
+    var names = List<string>()
+    let text = value ?? return names
+    for part in text.parts(by: ";") {
+        let name = $"{part.trimmed()}"
+        if name != "" {
+            names.append(name)
+        }
+    }
+    return names
+}
+
+/// The package directory and, for a file compiled outside a project, its own directory, of the path a command compiles; null
+/// root when it is in no package. `--package` builds are never in one (spec 029 N1).
+struct T5DepRoot {
+    string? root      = null
+    string? scriptDir = null
+}
+
+T5DepRoot t5DepRoot(string path, by string? package) uses alloc, fs {
+    if t5DirectoryExists(path) && t1FileExists(Path.combine(path, "package.byn")) {
+        return T5DepRoot { root: Path.fullPath(path) }
+    }
+    return T5DepRoot {} if package is not null
+    let full = Path.fullPath(path)
+    let dir = t5DirectoryExists(full) ? full : Path.directoryName(full) ?? full
+    let manifest = semantics.depNearestManifest(dir) ?? return T5DepRoot {}
+    return T5DepRoot { root: Path.directoryName(manifest) ?? dir, scriptDir: dir }
+}
+
+/// Spec §19.2 for one command (`build`, `run`, `check`, `test`, `dist`): reads the graph of the package `path` is in, with the
+/// overrides, checks `package.local.byn` is ignored by git and each pinned dependency's checkout against its `rev`, and reports
+/// what stops the command. `check` goes on past a failed `rev` check (its diagnostics are reported with the compile's).
+T5Deps t5Deps(
+    string path,
+    by in List<string> flags,
+    through in List<string> unpinned,
+    for string command,
+    as in semantics.T26Options o26,
+    to in semantics.T26Symbols symbols,
+    string? package = null
+) uses alloc, console, env, fs, process {
+    var s = T5Deps {}
+    let given = t5DepFlags(in flags) ?? return T5Deps { exit: exitUsage }
+    let env = t5DepEnv(Env.get("BAYAN_DEPS")) ?? return T5Deps { exit: exitUsage }
+    let at = t5DepRoot(path, by: package)
+    var reported = List<semantics.T26Reported>()
+    if (at.root is not { } root) {
+        for f in given {
+            Io.stderr.write($"bayan: --dep `{f.name}` names no dependency of this build\n")
+            return T5Deps { exit: exitUsage }
+        }
+        for n in unpinned {
+            Io.stderr.write($"bayan: --dep-unpinned `{n}` names no dependency with a rev\n")
+            return T5Deps { exit: exitUsage }
+        }
+        return s
+    }
+    let manifestPath = Path.combine(root, "package.byn")
+    let m = semantics.manifestRead(manifestPath) catch return s
+    if semantics.manifestErrorCount(in m) > 0 {
+        // A project's manifest errors are `t26Compile`'s to report; a script's nearest `package.byn` stops it here.
+        return s if at.scriptDir is null
+        semantics.t26ReportManifest(in o26, by: in symbols, for: in m, at: manifestPath, to: ref reported)
+        return T5Deps { exit: semantics.t26Failed(in o26, from: in reported, by: in symbols) }
+    }
+    var g = semantics.depGraph(
+        root,
+        from: in m,
+        by: in given,
+        through: in env,
+        scriptDir: at.scriptDir,
+        base: at.scriptDir ?? root,
+    )
+    if !semantics.depBlocking(in g) {
+        for f in given {
+            unless listHasText(in g.used, by: f.name) {
+                Io.stderr.write($"bayan: --dep `{f.name}` names no dependency of this build\n")
+                return T5Deps { exit: exitUsage }
+            }
+        }
+    }
+    for n in unpinned {
+        unless t5DepPinned(in g, by: n) {
+            Io.stderr.write($"bayan: --dep-unpinned `{n}` names no dependency with a rev\n")
+            return T5Deps { exit: exitUsage }
+        }
+    }
+    var skip = List<string>()
+    for n in unpinned {
+        skip.append(n)
+    }
+    for n in t5DepNames(Env.get("BAYAN_DEPS_UNPINNED")) {
+        if t5DepPinned(in g, by: n) && !listHasText(in skip, by: n) {
+            skip.append(n)
+        }
+    }
+    let git = ccFindOnPath("git", for: Target.os)
+    t5DepLocalIgnored(ref g, at: root, by: git)
+    t5DepRevs(ref g, by: git, for: in skip, to: ref s)
+    if semantics.depBlocking(in g, revStops: command != "check") {
+        semantics.t26ReportDeps(in o26, by: in symbols, for: in g, to: ref reported)
+        return T5Deps { exit: semantics.t26Failed(in o26, from: in reported, by: in symbols) }
+    }
+    for n in skip {
+        s.skipped.append(n)
+        s.warnings.append($"bayan: warning: dep {n} is unpinned; rev {t5DepRev(in g, by: n)} is not checked\n")
+    }
+    s.key = t5DepKey(in g, by: in s)
+    s.graph = move g
+    return s
+}
+
+/// The graph of the package a file or a non-project directory `path` is in, read with no override and no git (`t5Compile`'s
+/// path branch for the commands with no `--dep`: `types`, `features`); null outside a package or when its `package.byn` has
+/// errors. A project directory never gets here: `t26Compile` reads its graph, so `scriptDir` is always set past `root`.
+semantics.DepGraph? t5DepsPlain(string path) uses alloc, fs {
+    let at = t5DepRoot(path, by: null)
+    let root = at.root ?? return null
+    let dir = at.scriptDir ?? return null
+    let m = semantics.manifestRead(Path.combine(root, "package.byn")) catch return null
+    return null if semantics.manifestErrorCount(in m) > 0
+    let none = List<semantics.DepOverride>()
+    return semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: dir, base: dir)
+}
+
+/// Whether `xs` holds `x`.
+bool listHasText(in List<string> xs, by string x) {
+    for s in xs {
+        return true if s == x
+    }
+    return false
+}
+
+/// Whether some `Dep` of `g` named `name` has a `rev`.
+bool t5DepPinned(in semantics.DepGraph g, by string name) {
+    for e in g.edges {
+        return true if e.name == name && e.rev is not null
+    }
+    return false
+}
+
+/// The first `rev` written for `name`.
+string t5DepRev(in semantics.DepGraph g, by string name) uses alloc {
+    for e in g.edges {
+        if e.name == name {
+            if (e.rev is { } rev) {
+                return rev
+            }
+        }
+    }
+    return ""
+}
+
+/// Spec §19.2: inside a git work tree, a `package.local.byn` the build read must be ignored by git (`depLocalNotIgnored`).
+void t5DepLocalIgnored(ref semantics.DepGraph g, at string root, by string? git) uses alloc, fs, process {
+    let local = Path.combine(root, "package.local.byn")
+    var file: i64 = -1
+    for i in 0..g.files.length {
+        if g.files[i].full == local {
+            file = i
+        }
+    }
+    return if file < 0
+    let tool = git ?? return
+    let inside = t5GitOf(tool, at: root, by: ["rev-parse", "--is-inside-work-tree"])
+    return if !(inside.code == 0 && inside.stdout == "true")
+    let ignored = t5GitOf(tool, at: root, by: ["check-ignore", "-q", "package.local.byn"])
+    return if ignored.code == 0
+    semantics.depReport(
+        ref g,
+        for: .depLocalNotIgnored,
+        at: file,
+        by: TextSpan { start: 0, length: 0 },
+        through: ("", "", "", "", ""),
+    )
+}
+
+/// The commit `rev` names in the checkout at `dir`: a full sha as itself, anything else only as a tag (so a branch never
+/// matches); null when there is none.
+string? t5DepResolve(string git, at string dir, by string rev) uses alloc, process {
+    let spec = semantics.t10IsFullSha(rev) ? $"{rev}^{{commit}}" : $"refs/tags/{rev}^{{commit}}"
+    let r = t5GitOf(git, at: dir, by: ["rev-parse", "--verify", "--quiet", spec])
+    return null if r.code != 0 || r.stdout == ""
+    return r.stdout
+}
+
+/// Spec §19.2 *Checking `rev`*: for each package of `g` with a pinned `Dep` (not in `skip`), every `rev` must resolve to one
+/// commit (`depRevConflict` before any checkout is compared), the checkout must be at it (`depRevMismatch`), and `package.byn`
+/// and `src/` must have no changed, untracked or ignored file and no link (`depRevDirty`). A dependency can add no C source from
+/// outside `src/` (`build.addCSource` is not implemented), so `package.byn` and `src` are all a build reads of it.
+void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> skip, to ref T5Deps s)
+        uses alloc, console, fs, process {
+    for q in 1..g.packages.length {
+        let name = g.packages[q].name
+        continue if listHasText(in skip, by: name)
+        let dir = g.packages[q].root
+        var first: i64 = -1
+        var commit = ""
+        var failed = false
+        for e in 0..g.edges.length {
+            continue if g.edges[e].to != q || failed
+            let rev = g.edges[e].rev ?? continue
+            let tool = git ?? ""
+            var inside = false
+            if tool != "" {
+                let r = t5GitOf(tool, at: dir, by: ["rev-parse", "--is-inside-work-tree"])
+                inside = r.code == 0 && r.stdout == "true"
+            }
+            unless inside {
+                semantics.depReport(
+                    ref g,
+                    for: .depRevNoGit,
+                    at: g.edges[e].file,
+                    by: g.edges[e].span,
+                    through: (name, rev, g.edges[e].shown, "", ""),
+                )
+                failed = true
+                continue
+            }
+            if (t5DepResolve(tool, at: dir, by: rev) is not { } resolved) {
+                semantics.depReport(
+                    ref g,
+                    for: .depRevNotFound,
+                    at: g.edges[e].file,
+                    by: g.edges[e].span,
+                    through: (name, rev, g.edges[e].shown, "", ""),
+                )
+                failed = true
+                continue
+            }
+            if first < 0 {
+                first = e
+                commit = resolved
+            } else if resolved != commit {
+                let firstRev = g.edges[first].rev ?? ""
+                semantics.depReport(
+                    ref g,
+                    for: .depRevConflict,
+                    at: g.edges[e].file,
+                    by: g.edges[e].span,
+                    through: (name, firstRev, g.files[g.edges[first].file].path, rev, g.files[g.edges[e].file].path),
+                )
+                failed = true
+            }
+        }
+        continue if failed || first < 0
+        let tool = git ?? ""
+        let rev = g.edges[first].rev ?? ""
+        let head = t5GitOf(tool, at: dir, by: ["rev-parse", "HEAD"])
+        if head.code != 0 || head.stdout != commit {
+            semantics.depReport(
+                ref g,
+                for: .depRevMismatch,
+                at: g.edges[first].file,
+                by: g.edges[first].span,
+                through: (name, rev, g.edges[first].shown, head.stdout, ""),
+            )
+            continue
+        }
+        let status = t5StatusOf(tool, at: dir)
+        // `update-index --assume-unchanged` or `--skip-worktree` hide an edit from `status`; `ls-files -v` shows the tag.
+        let flags = t5GitOf(tool, at: dir, by: ["ls-files", "-v", "--", "package.byn", "src"])
+        // git tracks a link, not what it points at: a link compiles bytes `rev` does not hold.
+        if status.code != 0 || status.stdout != "" || flags.code != 0 || t5DepHiddenEntry(flags.stdout) || t5DepHasLink(dir) {
+            semantics.depReport(
+                ref g,
+                for: .depRevDirty,
+                at: g.edges[first].file,
+                by: g.edges[first].span,
+                through: (name, rev, g.edges[first].shown, "", ""),
+            )
+            continue
+        }
+        s.pins.append($"bayan: dep {name} at {commit} ({rev})\n")
+        g.packages[q].commit = commit
+    }
+}
+
+/// Whether `package.byn` or `src` of the package at `root` (symlinks resolved) is a link, or `src` holds one (a link that
+/// resolves inside the repo too: git tracks the link, not its target). A walk past `t9TreeHash`'s budgets counts as one.
+bool t5DepHasLink(string root) uses alloc, console, fs {
+    for name in ["package.byn", "src"] {
+        let path = Path.combine(root, name)
+        let real = Fs.realPath(path) catch continue
+        return true if real != path
+    }
+    var w = T9Walk {}
+    return t5DepLinkUnder(Path.combine(root, "src"), through: ref w, at: 0)
+}
+
+/// Whether `dir` (no link itself) holds a link, `depth` levels below `src`; true past the budgets, after one line.
+bool t5DepLinkUnder(string dir, through ref T9Walk w, at i64 depth) uses alloc, console, fs {
+    w.dirs += 1
+    if depth > t9WalkDepth || w.dirs > t9WalkDirs || w.files > t9WalkFiles {
+        Io.stderr.write($"bayan: stopped at {dir}: past {t9WalkFiles} entries, {t9WalkDirs} directories or {t9WalkDepth} levels\n")
+        return true
+    }
+    let names = Io.listDir(dir) catch return false
+    for name in names {
+        let path = Path.combine(dir, name)
+        return true if (Fs.realPath(path) catch "") != path
+        w.files += 1
+        if !Fs.fileExists(path) && t5DepLinkUnder(path, through: ref w, at: depth + 1) {
+            return true
+        }
+    }
+    return false
+}
+
+/// The dependencies' part of a build key (spec §19.2: the commit a `rev` resolves to is part of it): per dependency, sorted by
+/// name, its name, directory, commit, `package.byn` sha256 and `src` tree hash; and `package.local.byn`'s sha256. "" with no
+/// dependency; null when a tree has no hash.
+string? t5DepKey(in semantics.DepGraph g, by in T5Deps s) uses alloc, console, fs {
+    return "" if g.packages.length <= 1
+    var names = List<string>()
+    for q in 1..g.packages.length {
+        names.append(g.packages[q].name)
+    }
+    names.sort()
+    var sb = StrBuf()
+    let none: Map<string, string> = []
+    for name in names {
+        for q in 1..g.packages.length {
+            continue if g.packages[q].name != name
+            let bytes = Io.readFile(Path.combine(g.packages[q].root, "package.byn")) catch return null
+            let tree = t9TreeHash(g.packages[q].src, by: in none) ?? return null
+            sb.append(
+                $"{name}\t{g.packages[q].root}\t{g.packages[q].commit}\t{Hex.encode(sha256(bytes.span).span)}\t{tree}\n",
+            )
+        }
+    }
+    for f in g.files {
+        if f.full.endsWith("package.local.byn") {
+            sb.append($"local\t{Hex.encode(sha256(f.text.span).span)}\n")
+        }
+    }
+    return Hex.encode(sha256(sb.finish().bytes).span)
+}
+
+/// Prints the `bayan: dep … at …` lines and the unpinned warnings of `s` to stderr.
+void t5DepPrint(in T5Deps s, bool pins = true, bool warnings = true) uses console {
+    if warnings {
+        for w in s.warnings {
+            Io.stderr.write(w)
+        }
+    }
+    return unless pins
+    for p in s.pins {
+        Io.stderr.write(p)
+    }
+}
+
+/// `bayan deps [<path>]` (spec §19.2, the read-only listing for setup scripts): each dependency of the package `path` is in,
+/// transitive ones included, once, as `name path rev` (`-` without a `rev`), the path relative to that package's directory
+/// unless an override made it absolute. A dependency whose directory is not there yet is listed and not followed, so the
+/// command works before any is cloned and can be run again after each clone. Exit 1 on errors in the package's own
+/// `package.byn`; 2 when the path is in no package.
+i32 depsCommand(in List<string> kept, by in DCtx d) uses alloc, console, env, fs {
+    let args = t2Rest(kept)
+    var path: string? = null
+    var flags = List<string>()
+    var i: i64 = 0
+    while i < args.length {
+        let a = args[i]
+        if a == "--dep" && i + 1 < args.length {
+            i += 1
+            flags.append(args[i])
+        } else if a.startsWith("-") || path is not null {
+            Io.stderr.write($"bayan: unexpected argument `{a}`\n")
+            return exitUsage
+        } else {
+            path = a
+        }
+        i += 1
+    }
+    let p = path ?? "."
+    let given = t5DepFlags(in flags) ?? return exitUsage
+    let env = t5DepEnv(Env.get("BAYAN_DEPS")) ?? return exitUsage
+    let at = t5DepRoot(p, by: null)
+    if (at.root is not { } root) {
+        Io.stderr.write($"bayan: `{p}` is in no package (no `package.byn` at or above it)\n")
+        return exitUsage
+    }
+    let manifestPath = Path.combine(root, "package.byn")
+    let m = semantics.manifestRead(manifestPath) catch {
+        Io.stderr.write($"bayan: cannot read {manifestPath}\n")
+        return exitFailure
+    }
+    if semantics.manifestErrorCount(in m) > 0 {
+        let o26 = T5T26Options { path: p }
+        var reported = List<semantics.T26Reported>()
+        semantics.t26ReportManifest(in o26, by: in t19Symbols(in d.styleErr), for: in m, at: manifestPath, to: ref reported)
+        return exitFailure
+    }
+    let g = semantics.depGraph(root, from: in m, by: in given, through: in env, scriptDir: at.scriptDir, base: root)
+    var listed = List<string>()
+    for e in g.edges {
+        continue if listHasText(in listed, by: e.name)
+        listed.append(e.name)
+        let shown = Path.isRooted(e.shown) && e.source != "package.byn" ? e.dir : depsRelative(root, to: e.dir)
+        print($"{e.name} {shown} {e.rev ?? "-"}")
+    }
+    return exitOk
+}
+
+/// `path` relative to `root`, with `/`.
+string depsRelative(string root, to string path) uses alloc => Path.relative(root, to: path).replaced("\\", by: "/")

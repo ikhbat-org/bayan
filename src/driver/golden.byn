@@ -731,6 +731,9 @@ List<semantics.StdSource>? goldenStd(string dir, through ref i32 exit) uses allo
 /// L022 (diag cases): DiagTests.cs:16: `DiagnosticRenderer.RenderAll` of the front end's diagnostics (and, for a `style-*` case, the style lints), with the path
 /// when the case is a subdirectory package: its `package.byn` names the package and bounds its capabilities, its `stdlib/` replaces the shipped std.
 string goldenDiag(string input) uses alloc, clock, console, fs {
+    if (goldenDepDiag(input) is { } text) {
+        return text
+    }
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     let package = Path.fileName(dir) != "diag"
     let manifestPath = Path.combine(dir, "package.byn")
@@ -769,9 +772,98 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
     return semantics.renderAll(in c, from: in shown, by: package, until: 2147483647, to: ref omitted)
 }
 
+/// A `diag/dep-*` case (spec §19.2 path dependencies): `<case>/src/<entry>/main.byn` is the entry module of the project `<case>/`,
+/// compiled as `bayan check` compiles a project; any other `main.byn` below `<case>/` is compiled alone, as a file outside a project,
+/// by its nearest `package.byn`. The text is the dependency graph's diagnostics, then the compile's (none after a graph error), every
+/// path relative to the project or to the file's directory. Null for every other case.
+string? goldenDepDiag(string input) uses alloc, clock, fs {
+    var text = StrBuf()
+    var stopped = false
+    let c = goldenDepCompile(input, for: "diag", to: ref text, through: ref stopped) ?? return null
+    return text.finish() if stopped
+    var omitted: i64 = 0
+    text.append(semantics.renderAll(in c, from: in c.diagnostics, by: true, until: 2147483647, to: ref omitted))
+    return text.finish()
+}
+
+/// The compile of a `<kind>/dep-*` case as `goldenDepDiag` describes it; null for every other case. `text` gets the manifest's or the
+/// graph's diagnostics, and `stopped` is set when they stop the compile (the result is then empty).
+semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf text, through ref bool stopped) uses alloc, clock, fs {
+    let dir = Path.directoryName(Path.fullPath(input)) ?? ""
+    var top = dir
+    while (Path.directoryName(top) is { } up) {
+        break if Path.fileName(up) == kind
+        return null if up == top
+        top = up
+    }
+    return null unless Path.fileName(top).startsWith("dep-")
+    let entryParent = Path.directoryName(dir) ?? ""
+    let project = Path.fileName(entryParent) == "src" && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
+    var root = Path.directoryName(entryParent) ?? ""
+    if !project {
+        let manifest = semantics.depNearestManifest(dir) ?? return null
+        root = Path.directoryName(manifest) ?? ""
+    }
+    let manifestPath = Path.combine(root, "package.byn")
+    stopped = true
+    let m = semantics.manifestRead(manifestPath) catch {
+        text.append("unreadable package.byn")
+        return semantics.t26EmptyCtx()
+    }
+    if semantics.manifestErrorCount(in m) > 0 {
+        text.append(goldenManifestDiags(manifestPath, by: in m.diagnostics))
+        return semantics.t26EmptyCtx()
+    }
+    let none = List<semantics.DepOverride>()
+    let script: string? = project ? null : dir
+    let g = semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: script, base: project ? root : dir)
+    var omitted: i64 = 0
+    if g.diagnostics.length > 0 {
+        let dc = semantics.depDiagCtx(in g)
+        text.append(semantics.renderAll(in dc, from: in dc.diagnostics, by: true, until: 2147483647, to: ref omitted))
+    }
+    return semantics.t26EmptyCtx() if semantics.depBlocking(in g, revStops: false)
+    stopped = false
+    if project {
+        var caps: List<string>? = null
+        if (m.capabilities is { } listed) {
+            caps = goldenStrings(in listed)
+        }
+        let options = GoldenOptions {
+            library: m.kind == .lib,
+            capabilities: move caps,
+            packageName: m.name,
+            packages: semantics.depCtxPackages(in g),
+        }
+        return semantics.fromProject(root, for: Path.fileName(dir), by: in options)
+    }
+    let options = GoldenOptions { packages: semantics.depCtxPackages(in g) }
+    return goldenCompile(input, by: in options)
+}
+
+/// A copy of `xs`.
+List<string> goldenStrings(in List<string> xs) uses alloc {
+    var list = List<string>()
+    for x in xs {
+        list.append(x)
+    }
+    return list
+}
+
 /// ManifestTests.cs:16: the manifest's diagnostics rendered, or the fields it read when there are none. Those fields are `name`, `version`, `edition`, `kind`,
 /// `targets`, `mode`, `booleans` and `primitives`.
 string goldenManifest(string input) uses alloc, fs {
+    if Path.fileName(input).startsWith("local-") {
+        let local = semantics.localRead(input) catch return "unreadable package.local.byn"
+        if local.diagnostics.length == 0 {
+            var lines = StrBuf()
+            for d in local.deps {
+                lines.append($"dep {d.name} {d.path}\n")
+            }
+            return lines.finish()
+        }
+        return goldenManifestDiags(input, by: in local.diagnostics)
+    }
     let m = semantics.manifestRead(input) catch return "unreadable manifest"
     var targets = ""
     for t in m.distTargets {
@@ -781,8 +873,17 @@ string goldenManifest(string input) uses alloc, fs {
         let kind = m.kind == .lib ? "Lib" : "App"
         let booleans = m.booleans == .words ? "Words" : "Symbols"
         let primitives = m.primitives == .csharp ? "Csharp" : "Sized"
-        return $"name {m.name}\nversion {m.version}\nedition {m.edition}\nkind {kind}\ntargets {targets}\nmode {m.distMode}\nbooleans {booleans}\nprimitives {primitives}\n"
+        var deps = StrBuf()
+        for d in m.deps {
+            deps.append($"dep {d.name} {d.path} {d.rev ?? "-"}\n")
+        }
+        return $"name {m.name}\nversion {m.version}\nedition {m.edition}\nkind {kind}\ntargets {targets}\nmode {m.distMode}\nbooleans {booleans}\nprimitives {primitives}\n{deps.finish()}"
     }
+    return goldenManifestDiags(input, by: in m.diagnostics)
+}
+
+/// The manifest diagnostics `diags` of the file `input`, rendered against its text as `package.byn`.
+string goldenManifestDiags(string input, by in List<semantics.Diag> diags) uses alloc, fs {
     var c = GoldenCtx {
         files: List<semantics.SourceFile>(),
         modules: List<semantics.Mod>(),
@@ -807,7 +908,7 @@ string goldenManifest(string input) uses alloc, fs {
         },
     )
     var shown = List<GoldenDiag>()
-    for d in m.diagnostics {
+    for d in diags {
         var copy = goldenCopyDiag(in d)
         copy.file = 0
         shown.append(move copy)
@@ -2648,8 +2749,11 @@ string goldenEmit(string root) uses alloc, clock, console, fs {
         let input = Path.combine(root, path)
         let tests = input.endsWith(".test.byn")
         let options = GoldenOptions { includeTests: tests, library: tests }
-        var c = goldenCompile(input, by: in options)
-        let digest = t5HasErrors(in c) ? "did not compile" : t9Hash(t5EmitC(ref c, by: goldenMode(input)))
+        // a `run/dep-*` case compiles with its dependency graph, as `bayan run` compiles it
+        var deps = StrBuf()
+        var stopped = false
+        var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped) ?? goldenCompile(input, by: in options)
+        let digest = stopped || t5HasErrors(in c) ? "did not compile" : t9Hash(t5EmitC(ref c, by: goldenMode(input)))
         sb.append($"{digest}  {path}\n")
     }
     return sb.finish()
