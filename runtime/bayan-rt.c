@@ -151,6 +151,8 @@ static _Thread_local uint8_t* byn_panic_long;
 static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
 /* Set by the first panic of the process, on whichever worker (spec 027 P7). */
 static int64_t byn_aborting;
+/* Set on the thread whose panic set byn_aborting: its other fibers' panics run as before instead of waiting. */
+static _Thread_local bool byn_aborting_here;
 
 /* A second worker's panic: parks this thread until the first one's abort ends the process. */
 static BYN_NORETURN void byn_abort_wait(void) {
@@ -183,8 +185,13 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
         abort();
     }
     /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
-     * that panics meanwhile runs none of its handlers and waits for that abort. */
-    if (byn_atomic_exchange(&byn_aborting, 1)) byn_abort_wait();
+     * that panics meanwhile runs none of its handlers and waits for that abort. Another fiber of the first worker
+     * (its `defer` handler may suspend) goes on as in phase 1. */
+    if (byn_atomic_exchange(&byn_aborting, 1)) {
+        if (!byn_aborting_here) byn_abort_wait();
+    } else {
+        byn_aborting_here = true;
+    }
     byn_stdout_flush();
     byn_panicking = true;
     byn_shield_drop_all();
