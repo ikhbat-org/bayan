@@ -91,4 +91,5 @@ request	-	definition	bare-uri-dotdot	definition of an imported bare type still r
 request	-	completion	test-temp-dir-completion	`Test.` in a test block offers `tempDir` (spec 029 R7)
 request	-	documentSymbol	error-union-contextual-name	`union error extensible type { … }` indexes a set named `type` and `struct law` a struct named `law`, as the parser's isName takes contextual keywords; completion offers `extensible` (review LOWs, fix/lows-parser-lsp)
 test	-	-	watcher-keeps-too-large-buffer-spelling	a change event that spells the dropped buffer's URI differently (`%62ig.byn` for `big.byn`) does not load the disk text either: the too-large set is keyed by the workspace key (review LOW, fix/lows-parser-lsp)
+test	-	-	nested-bin-dist-tmp-indexed	`bin`, `dist` and `tmp` are skipped only directly under the root, by the walk and the watcher, as `bayan format` and `audit` skip them (review LOW, fix/lows-parser-lsp)
 test	-	-	folder-walk-keeps-too-large-buffer	a folder created under the root that holds an open buffer dropped as too large does not load its disk text: the workspace keeps the dropped keys and `load` skips them (review LOW, fix/lows-parser-lsp)

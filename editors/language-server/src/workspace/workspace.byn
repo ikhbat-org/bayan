@@ -472,10 +472,15 @@ bool sameUnits(ReadOnlySpan<u16> a, as ReadOnlySpan<u16> b) {
     return true
 }
 
-/// `IsSkippedDirectory`: a directory the indexer never enters.
-public bool isSkippedDirectory(string name) {
+/// `IsSkippedDirectory`: a directory the indexer never enters. `bin`, `dist` and `tmp` are skipped only directly under a root
+/// (`atRoot`), as `bayan format` and `audit` skip them only under the walk root (`src/driver/walk.byn`).
+public bool isSkippedDirectory(string name, bool atRoot) {
     return true if name.startsWith(".")
-    for d in ["node_modules", "bin", "obj", "dist", "tmp", "Library", "target", "out", "build"] {
+    for d in ["node_modules", "obj", "Library", "target", "out", "build"] {
+        return true if name.equals(d, as: .caseless)
+    }
+    return false if !atRoot
+    for d in ["bin", "dist", "tmp"] {
         return true if name.equals(d, as: .caseless)
     }
     return false
@@ -647,8 +652,11 @@ public struct Workspace {
             }
             return false if dirs.length == 0
             var skipped = false
+            var atRoot = true
             for part in dirs.parts("/") {
-                if isSkippedDirectory(part) {
+                let here = atRoot
+                atRoot = false
+                if isSkippedDirectory(part, atRoot: here) {
                     skipped = true
                     break
                 }
@@ -941,6 +949,14 @@ public struct Workspace {
         return removed
     }
 
+    /// Whether the folded path `dir` is an indexed root.
+    bool isRoot(string dir) uses alloc {
+        for r in roots {
+            return true if folded(r) == dir
+        }
+        return false
+    }
+
     /// Indexes a directory created or moved in under a root, with the rules of `indexFolder`; it does not become a root.
     public void loadFolder(ref this, string path) uses alloc, console, fs {
         let given = trimEndingSeparator(Path.fullPath(path))
@@ -1003,7 +1019,7 @@ public struct Workspace {
                         }
                     }
                     for sub in subs {
-                        continue if isSkippedDirectory(Path.fileName(sub)) || isLink(sub)
+                        continue if isSkippedDirectory(Path.fileName(sub), atRoot: isRoot(fd)) || isLink(sub)
                         stack.append(sub.copy(to: pending))
                     }
                 }
