@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# bayan_latest_revision: the highest revision whose Status is not draft.
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+. "$root/scripts/release/version.sh"
+t="$root/tmp/version-test-$$"
+mkdir -p "$t/docs/revisions"
+trap 'rm -rf "$t"' EXIT
+fail=0
+check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1: got '$2', want '$3'"; fail=1; fi; }
+printf '# R2\n\nStatus: done (accepted)\n' > "$t/docs/revisions/0002-applied.md"
+printf '# R3\n\nStatus: draft (not applied)\n' > "$t/docs/revisions/0003-draft.md"
+printf '# R1\n\nStatus: done\n' > "$t/docs/revisions/0001-first.md"
+check "a draft above the applied ones is skipped" "$(bayan_latest_revision "$t")" 0002
+printf '# R4\n\nStatus: done\n' > "$t/docs/revisions/0004-later.md"
+check "an applied revision above a draft counts" "$(bayan_latest_revision "$t")" 0004
+exit $fail

@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
+  Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
+  (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
+  wide multiply in Bayān yet. F1: `tools/float/check.byn` (driver), `tests/float/oracle/exact-parse.sh` (exact bc
+  oracle), `oracle.zig` (written, not run: ziglang.org is blocked from the session, so no Zig is pinned), corpus of
+  1283 parse vectors + 66 rejections + 200k f64 / 100k f32 random, `tests/float/literals.sh`; one command
+  `sh tests/float/run.sh`. Findings F1-1..F1-5 (non-shortest output at 46 f64 / 3 f32 powers of two and one f32
+  double-rounding trap; f32 literals round twice, 94/1083; `digits:` rounds a rounded product; `digits:` on f32 prints
+  f64 digits) with reproducers in `tests/float/known/`; no engine code or golden changed. Draft revisions 0030–0033
+  (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
+  run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
+  box on the base commit too (zig cache chmod), unrelated.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
@@ -1243,3 +1256,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.
 ## 2026-12-10 (cloud: review of 020 T13b)
 - Reviewed 4df7f1581c..8dc6494515 (and the 849021b40 shell side it ticks). 2 MEDIUM fixed: `quick` groups made the scripts part, which then runs docs, cacheable (a818a4d16); test.test.sh now fails when a docs-group file is also in unix or slow (63901a1e4). 4 LOWs to work/todo.md. Result: docs/handoffs/2026-12-10-ccc-review-020-t13b-result.md.
+
+## 2026-12-10 — lib/std review LOWs (`fix/lows-std`)
+
+- Went through the 17 open `work/todo.md` lines naming `lib/std/`. Fixed, each with a test that fails before the fix: `std.path` glob nested-brace memory (one pattern with removed ranges, not a copy per level) and the quadratic unclosed-`{` scan; `fs.glob` insertion sort replaced by `List.sort`; `fs.test.byn` early returns turned into failures and the realPath row taken from the work dir's real path (it failed with `$BAYAN_SCRATCH_DIR` under a link); the locked-directory glob test checks chmod's status. The `r--` entry skip and the non-UTF-8 real path skip are documented in `glob`'s doc comment. `src/semantics/stdsource.byn` regenerated from lib/std; bootstrap not regenerated.
+- Not reproducible: the regex `[[:a]b:]` line (Go rejects it too) and the CliMemoryBoundsTests row (C#, removed in 019b). Left open: budgets and skip reporting (no channel in `glob`'s result), the locked-dir restore and test skips (runner), the formatter, BYN2014 on a std dir, `importsStdTime`, the JsonError split, the evals note, and the shared brace scan (needs a public std.path API).
+- Tests: lib/std fs 17, path 68, regex 107, json 96, encoding 32, time 3, all passing; golden `diag/style-imports-qualified*` (5), `run/std-` (1), `emit/` (1) pass with the rebuilt driver; `scripts/ci/std-source.test.sh` ok.
+
+## 2026-12-10 — main fiber gets the thread-stack size
+
+- Any `spawn` made `main` run on a 1 MiB `BYN_FIBER_STACK` fiber, so deep recursion that works without `spawn` died with SIGBUS (tmp/mcp-land/debug.out). The runtime gains `byn_fiber_create_sized`, `byn_fiber_main_stack` (RLIMIT_STACK soft limit when finite and above 1 MiB, the image's stack reserve on Windows, else 8 MiB) and `byn_sched_spawn_main`, which `program.byn` now emits for `main`. Each fiber keeps its size; only 1 MiB stacks go to the cache, a main-size stack is unmapped (Windows: deleted). Spawned fibers keep 1 MiB.
+- New case `run/fiber-main-stack-deep` (256 x 8 KiB frames with an uncalled `spawn`) prints 256 and exits 0; with HEAD's runtime and call site it exits 138. Fiber/spawn/scope/channel/child run cases (75) and `runtime/tests/run.sh` pass on macOS arm64; the runtime compiles for x86_64-windows-gnu, x86_64-linux-gnu and the Fil-C stub path. bootstrap/ not regenerated.
