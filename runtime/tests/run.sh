@@ -687,6 +687,7 @@ else
     skip "assert-diff.c (asan)" "no AddressSanitizer"
     check assert-diff "ok
 "
+    [ -e "$work/assert-diff.exe" ] || adfail=1  # check already reported the build failure
 fi
 if [ "${adfail:-0}" = 1 ]; then :  # the build failure is already reported above
 elif build assert-diff; then
