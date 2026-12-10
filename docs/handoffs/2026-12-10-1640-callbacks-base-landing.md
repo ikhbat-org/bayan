@@ -20,9 +20,9 @@ review LOWs below. No new features.
    bootstrap/bayan-rt.c -lm -o tmp/s0`, then `tmp/s0 build --package src -o tmp/bayan src/driver`.
 2. The merge of `origin/feat/callbacks-base` into this `dev`-based branch is the "merge dev in" step. Resolve conflicts keeping both sides; progress log and changelog conflicts keep every
    entry. Commit the merge.
-3. Codes: check each code the branch adds (BYN2851, BYN3223, and any in the `Owned<dyn I>` commits) against
+3. Codes: check each code the branch adds (BYN2853, BYN3223, and any in the `Owned<dyn I>` commits) against
    `docs/diagnostics-allocated.txt` and the code tables on `dev`. Any taken on `dev` moves to the next free number in its
-   range (BYN2851 is expected to become BYN2879; confirm, never assume). Rename everywhere: code tables, `diag/` case
+   range (BYN2853 is expected to become BYN2879; confirm, never assume). Rename everywhere: code tables, `diag/` case
    folders and expected files, `docs/diagnostics/` pages (via the repo's generator), `CHANGELOG.md`, the brief. Same for
    question numbers: if `Q1328` is taken on `dev` in `docs/bayan-questions.md`, take the next free one.
 4. LOWs, each with a test that fails before the fix:

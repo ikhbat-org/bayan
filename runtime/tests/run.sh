@@ -251,19 +251,19 @@ end: err 0 got 0 ""
 closed: failed 1 got -1
 '
 
-# io-read-release.c: the heap is measured on macOS and glibc only, elsewhere the driver prints "unsupported".
+# io-read-release.c: the heap is measured on macOS and glibc 2.33+ only; elsewhere the driver prints "unsupported".
 mkdir -p "$work/io"
 if build io-read-release; then
     "$work/io-read-release.exe" "$work/io/invalid.bin" "$work/io" >"$work/irr.out" 2>"$work/irr.err"
     rc=$?
     tr -d '\r' <"$work/irr.out" >"$work/irr.lf"
     out=$(cat "$work/irr.lf")
-    musl=0
-    ls /lib/ld-musl-* >/dev/null 2>&1 && musl=1
+    # "unsupported" comes only from a build whose libc has no heap probe (the driver picks it at compile time), so it
+    # is a skip whatever the host: a static musl build (zig cc -target x86_64-linux-musl) runs on a glibc Linux too.
     if [ $rc -ne 0 ]; then bad io-read-release.c "exit $rc"
     elif [ "$out" = "file 3 leaked 0, stdin 3 leaked 0, dir failed 1 leaked 0, dir stdin failed 1 leaked 0" ]; then ok io-read-release.c
-    elif [ "$out" = unsupported ] && { [ $windows = 1 ] || { [ "$(uname -s)" != Darwin ] && [ "$(uname -s)" != Linux ]; } || [ $musl = 1 ]; }; then
-        skip io-read-release.c "no heap introspection on this platform"
+    elif [ "$out" = unsupported ]; then
+        skip io-read-release.c "no heap introspection in this build's libc"
     else bad io-read-release.c "unexpected output: $out"; fi
 else bad io-read-release.c "build failed: $(cat "$work/io-read-release.build")"; fi
 
@@ -276,6 +276,26 @@ if build io-read-presize; then
     elif [ "$out" = "file 0 resizes 1 same 1" ]; then ok io-read-presize.c
     else bad io-read-presize.c "unexpected output: $out"; fi
 else bad io-read-presize.c "build failed: $(cat "$work/io-read-presize.build")"; fi
+
+# bayan-rt.c itself compiles with no unused static function on this OS (todo LOW 011 P2 fix 2: the path case helpers that
+# only ignore-case platforms call). The case-table driver includes bayan-rt.c and calls them on every OS.
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -Werror=unused-function -c "$rt/bayan-rt.c" -o "$work/rt-unused.o" \
+    >"$work/rt-unused.log" 2>&1; then ok bayan-rt.c-unused-function
+else bad bayan-rt.c-unused-function "$(grep -m1 'unused' "$work/rt-unused.log")"; fi
+
+# io-remove-erofs.c (todo LOW 012 T20 review r1): on a read-only file system a missing path is no error, as .NET's Unix
+# DeleteFile. The driver stubs unlink to fail with EROFS.
+if [ $windows = 1 ]; then skip io-remove-erofs.c "POSIX only"
+else
+    check io-remove-erofs "missing 0
+missing-parent 0
+missing-trailing 0
+present 5
+directory 5
+dangling-link 5
+ok
+"
+fi
 
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
@@ -490,7 +510,8 @@ ok
 "
 
 # fiber-channel.c (spec 027 T85): channels: three shared senders into capacity 2, closed by the receiver's drop,
-# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel.
+# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel, and
+# try_send (callbacks rule 22).
 check fiber-channel "three-senders received:15 max-buffered:2
 closed receiver-drops parked-send:9 later-send:9 dropped-sum:3
 cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
@@ -498,6 +519,7 @@ close-one close-first second-sends got:11@20 second-drops null@30
 fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
 handoff-then-cancel race-recv:21 race-send:0
 destructor-drops-last-sender destructor-dropped:1
+try-send queued:1 full:1 count:1 recv:1 woke:1 recv:3 closed:9
 ok
 "
 
@@ -588,6 +610,19 @@ if [ $windows = 1 ]; then skip child-reaped.c "POSIX only"
 else
     check child-reaped "reaped kills:0 live:0
 running kills:1 live:0
+ok
+"
+fi
+
+# child-drop-notice.c (todo 2026-12-04 027 T110 review): the line a drop prints when its child outlives the kill-wait
+# says what happens to it: nothing reaps it under Io.Blocking, only a later event-loop poll in a fiber. Stubs kill.
+if [ $windows = 1 ]; then skip child-drop-notice.c "POSIX only"
+else
+    check child-drop-notice "blocking: child process N did not exit within 50 ms of its kill; it is not reaped
+blocking unreaped:yes
+fiber: child process N did not exit within 50 ms of its kill; it is reaped only if the event loop polls again
+fiber registered:1
+fiber registered after poll:0
 ok
 "
 fi
@@ -701,6 +736,10 @@ elif build assert-diff; then
     out=$("$work/assert-diff.exe" fields 2>&1 | tr -d '\r')
     [ "$out" = ok ] && ok "assert-diff.c fields" || bad "assert-diff.c fields" "$out"
 else bad assert-diff.c "build failed: $(cat "$work/assert-diff.build")"; fi
+# owned-box.c (callbacks task 2): an Owned box released with the allocator that made it, whatever byn_context is.
+check owned-box "fixed requests 1
+ok
+"
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

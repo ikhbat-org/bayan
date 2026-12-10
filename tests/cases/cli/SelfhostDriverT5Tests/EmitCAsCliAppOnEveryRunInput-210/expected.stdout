@@ -87,7 +87,7 @@ static void bynh_add_list_main__Tree(bynt_list_main__Tree* l, bynt_main__Tree v)
 static void bynh_fmt_opt_own_main__Node(byn_writer* w, bynt_opt_own_main__Node v);
 
 static bynt_main__Node* bynh_own_main__Node(bynt_main__Node v) {
-    return (bynt_main__Node*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);
+    return (bynt_main__Node*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);
 }
 
 static void bynh_fmt_main__Node(byn_writer* w, bynt_main__Node v) {

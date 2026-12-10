@@ -136,6 +136,32 @@ test "bound: a test printing until killed stays under 300 MB and reports the eli
     assert(boundOmitted(run.stdout))
 }
 
+test "bound: owned-dyn-no-leak: 5,000,000 `Owned<dyn I>` boxes made, called and dropped stay under 16 MB" {
+    // Callbacks task 2: a local `Owned<dyn I>` releases its box when its block ends, with the allocator that made it.
+    // Without the release the loop keeps every box, about 240 MB.
+    if Target.os == "windows" {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("owned-dyn-no-leak")
+    var text = StrBuf()
+    text.append("interface ITick {\n    void tick(ref this, i64 n)\n}\n\n")
+    text.append("struct Counter : ITick {\n    i64 count\n\n    void tick(ref this, i64 n) {\n        count += n\n    }\n}\n\n")
+    text.append("void main() {\n    var total: i64 = 0\n    for i in 0..5000000 {\n")
+    text.append("        let box: Owned<dyn ITick> = Owned(Counter { count: i })\n        box.tick(1)\n        total += 1\n    }\n")
+    text.append("    print($\"{total}\")\n}\n")
+    Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
+    let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
+    let run = boundStart(boundList(["./prog"]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"build exit {build.exit}; peak {run.peakKb} KB, exit {run.exit}, {run.stdout.trimmed()}")
+    assert(build.exit == 0)
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "5000000")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
 // ── M3 ───────────────────────────────────────────────────────────────────────
 
 test "bound: format skips scratch directories and outward links" {

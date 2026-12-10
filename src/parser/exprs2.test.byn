@@ -82,8 +82,13 @@ void t10Expr(Expr e, from ref Parser p, to ref StrBuf sb) uses alloc {
             sb.append($" {n.value.span.start}..{n.value.span.end})")
         case .lambdaExpr(let n):
             sb.append("(lambda")
+            var k: i64 = 0
             for s in n.value.params {
                 sb.append(" ")
+                if k < n.value.modifiers.length && n.value.modifiers[k] != .none {
+                    sb.append(n.value.modifiers[k] == .refKeyword ? "ref " : "out ")
+                }
+                k += 1
                 t10Span(s, from: ref p, to: ref sb)
             }
             sb.append(" ")
@@ -224,4 +229,32 @@ test "parser t10: primaries parse as in C#" {
 
             """
     assert all.finish() == expected
+}
+
+test "callbacks task 1: a lambda parameter takes `ref` or `out`; another modifier or a type is still BYN1001" {
+    let keywords = Keywords.build()
+    let inputs = ["(ref a, n) => 1", "(out n) => 2", "(a, ref b, out c) => 3", "(move a) => 4", "(ref int a) => 5"]
+    var sb = StrBuf()
+    for input in inputs {
+        var bytes = List<u8>()
+        for b in input.bytes {
+            bytes.append(b)
+        }
+        var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: move bytes), by: keywords))
+        let e = parsePrimary(ref p)
+        t10Expr(e, from: ref p, to: ref sb)
+        for d in p.lexed.diagnostics {
+            sb.append($" [{d.code}]")
+        }
+        sb.append("\n")
+    }
+    let expected = """
+        (lambda ref a n (lit integer 1))
+        (lambda out n (lit integer 2))
+        (lambda a ref b out c (lit integer 3))
+        (lambda (lit integer 4)) [BYN1001]
+        (lambda (lit integer 5)) [BYN1001]
+
+        """
+    assert sb.finish() == expected
 }

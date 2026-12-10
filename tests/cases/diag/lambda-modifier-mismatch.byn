@@ -1,0 +1,23 @@
+// Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type and adds none (BYN2853); a
+// named function's modifiers must match too, and a call through the value passes `ref` as any call does.
+struct App {
+    i64 total
+}
+
+type Clicked = (ref App, i64) -> void
+
+type Plain = (App, i64) -> void
+
+void add(ref App app, by i64 n) {
+    app.total += n
+}
+
+void main() {
+    var app = App { total: 0 }
+    let missing: Clicked = (a, n) => print($"{a.total + n}")
+    let extra: Plain = (ref a, n) => print($"{a.total + n}")
+    let wrong: Plain = add
+    let fine: Clicked = add
+    fine(app, 1)
+    print($"{app.total}")
+}

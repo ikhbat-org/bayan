@@ -178,11 +178,11 @@ void byn_main__main(void) {
 #line 8 "conversions.byn"
     l9_g = (256.0);
 #line 9 "conversions.byn"
-    t10 = (((l8_f > (-1.0)) && (l8_f < (256.0))) ? ((bynt_opt_u8){true, byn_f2i_u8((double)l8_f)}) : ((bynt_opt_u8){0}));
+    t10 = ((((l8_f > (-1.0)) && (l8_f < (256.0))) && (((double)byn_f2ic_u8((double)l8_f, byn_file_0, 9)) == l8_f)) ? ((bynt_opt_u8){true, byn_f2ic_u8((double)l8_f, byn_file_0, 9)}) : ((bynt_opt_u8){0}));
 #line 9 "conversions.byn"
     t13 = (t10.has ? t10.value : ((uint8_t)0));
 #line 9 "conversions.byn"
-    t11 = (((l9_g > (-1.0)) && (l9_g < (256.0))) ? ((bynt_opt_u8){true, byn_f2i_u8((double)l9_g)}) : ((bynt_opt_u8){0}));
+    t11 = ((((l9_g > (-1.0)) && (l9_g < (256.0))) && (((double)byn_f2ic_u8((double)l9_g, byn_file_0, 9)) == l9_g)) ? ((bynt_opt_u8){true, byn_f2ic_u8((double)l9_g, byn_file_0, 9)}) : ((bynt_opt_u8){0}));
 #line 9 "conversions.byn"
     t14 = (t11.has ? t11.value : ((uint8_t)1));
 #line 9 "conversions.byn"

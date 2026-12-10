@@ -136,6 +136,7 @@ public enum BuiltinFunction {
     channelOpen
     taskJoin
     senderSend
+    senderTrySend
     senderShare
     senderClose
     receiverReceive

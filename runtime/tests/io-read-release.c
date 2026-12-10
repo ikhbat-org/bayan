@@ -6,7 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__APPLE__)
+#if defined(BYN_TEST_NO_HEAP_PROBE) /* run.test.sh: stands in for a libc with no probe (musl) */
+static long long in_use(void) { return -1; }
+#elif defined(__APPLE__)
 #include <malloc/malloc.h>
 static long long in_use(void) {
     malloc_statistics_t s;

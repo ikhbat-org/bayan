@@ -380,6 +380,29 @@ public f64 bigToF64(Big n) {
     return neg ? -d : d
 }
 
+/// `(float)Int128`, as the `f64` holding it: rounded once to nearest, ties to even (revision 0024 item 7), where
+/// `f32(bigToF64(n))` rounds twice. Cut to 53 bits rounding to odd (a nonzero discarded bit sets the last kept one),
+/// the value is exact in `f64` and its one rounding to `f32` is the correct one.
+public f64 bigToF32(Big n) {
+    let neg = bigIsNeg(n)
+    let m = neg ? bigNeg(n) : n
+    let k = bigUBitLength(m)
+    var d = f64(m.lo)
+    if k > 53 {
+        let sh = k - 53
+        let q = bigUShr(m, by: sh)
+        let rem = bigSub(m, by: bigShl(q, by: sh))
+        let sticky: u64 = bigUCmp(rem, as: bigZero()) != 0 ? 1 : 0
+        var scale: f64 = 1.0
+        for i in 0..sh {
+            scale = scale * 2.0
+        }
+        d = f64(q.lo | sticky) * scale
+    }
+    let s = f64(f32(d))
+    return neg ? -s : s
+}
+
 /// The integer part of `d`, truncated toward zero; the caller has clamped `d` to a 128-bit range.
 Big bigFromF64(f64 d) {
     return bigZero() if d != d

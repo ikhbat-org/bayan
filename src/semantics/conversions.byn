@@ -44,7 +44,17 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return .stringToBytes if isString(a) && span.readOnly && span.element == prim(.u8)
     }
     // A conforming value is borrowed as `dyn ref I`; a writable `dyn ref` may be read through a read-only one.
-    if kindOf(t) == .dynRef {
+    // Callbacks task 2: an owned conformer becomes an owned dynamic value.
+    if kindOf(t) == .owned && kindOf(a) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)]) {
+        let iface = c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].iface
+        let element = c.ownedTypes[typeIndex(a)]
+        if kindOf(element) == .structType {
+            for id in c.structs[typeIndex(element)].conformances {
+                return .toOwnedDyn if c.conformances[id].iface == iface
+            }
+        }
+    }
+    if kindOf(t) == .dynRef && !c.dynRefTypes[typeIndex(t)].owned {
         let dyn = c.dynRefTypes[typeIndex(t)]
         return .identity if kindOf(a) == .dynRef && c.dynRefTypes[typeIndex(a)].iface == dyn.iface && dyn.readOnly
         if kindOf(a) == .structType {
@@ -96,6 +106,9 @@ bool sameUnmarked(ref Ctx c, by Type a, as Type b) {
     return false if c.functionTypes[fa].errorSets.length != c.functionTypes[fb].errorSets.length
     return false if c.functionTypes[fa].effects.length != c.functionTypes[fb].effects.length
     for i in 0..c.functionTypes[fa].parameters.length {
+        return false if functionTypeModifier(ref c, for: a, at: i) != functionTypeModifier(ref c, for: b, at: i)
+    }
+    for i in 0..c.functionTypes[fa].parameters.length {
         return false if !sameUnmarkedType(ref c, by: c.functionTypes[fa].parameters[i], as: c.functionTypes[fb].parameters[i])
     }
     for i in 0..c.functionTypes[fa].errorSets.length {
@@ -123,7 +136,8 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     let parameters = copyIds(in c.functions[fn].parameters)
     return null if parameters.length != c.functionTypes[ft].parameters.length
     for i in 0..parameters.length {
-        return null if c.locals[parameters[i]].modifier != .none
+        // Callbacks task 1: `ref` and `out` must match the function type's; `move` and `in` never do.
+        return null if c.locals[parameters[i]].modifier != functionTypeModifier(ref c, for: t, at: i)
         return null if !sameUnmarkedType(ref c, by: c.locals[parameters[i]].type, as: c.functionTypes[ft].parameters[i])
     }
     return null if !sameUnmarkedType(ref c, by: c.functions[fn].returnType, as: c.functionTypes[ft].ret)
@@ -134,6 +148,13 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
         return null if !listContains(in c.functionTypes[ft].errorSets, by: e)
     }
     return .toFunction
+}
+
+/// Callbacks task 1: the `ref` or `out` of parameter `i` of function type `t`, else `.none`.
+public parser.ParamModifier functionTypeModifier(ref Ctx c, for Type t, at i64 i) {
+    let ft = typeIndex(t)
+    return .none if i >= c.functionTypes[ft].modifiers.length
+    return c.functionTypes[ft].modifiers[i]
 }
 
 /// Unit `f` is finer than unit `u` (spec 028 D-U4): one family, and `f`'s scale divides `u`'s and differs from it.

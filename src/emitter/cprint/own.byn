@@ -37,7 +37,10 @@ void t7StorageParts(ref Ctx c, for Type t, at string at, to ref List<T7Part> par
                     },
                 )
             }
-        case .owned: parts.append(T7Part { storage: at, place: $"&{at}", type: semantics.typeDisplay(ref c, by: t) })
+        // Callbacks task 2: an `Owned<dyn I>` is a fat pointer; its box is the `data` half.
+        case .owned:
+            let storage = semantics.isOwnedDyn(ref c, for: t) ? $"{at}.data" : at
+            parts.append(T7Part { storage: storage, place: $"&{at}", type: semantics.typeDisplay(ref c, by: t) })
         case .untrusted: t7StorageParts(ref c, for: c.untrustedTypes[i], at: at, to: ref parts)
         case .tuple:
             var types = List<Type>()

@@ -1,0 +1,12 @@
+// Revision 0024 item 7 and D7: an integer constant converted to `f32` rounds once to nearest, ties to even, so the
+// folded `f32(<literal>)` equals the run-time conversion of the same value. Rounding through `f64` first rounds twice:
+// 2^54 + 2^30 + 1 becomes the tie 2^54 + 2^30 in `f64`, then 2^54 in `f32` instead of 2^54 + 2^31.
+let above: i64 = 18014399583223809
+let below: i64 = -18014399583223809
+let tie: i64 = 18014399583223808
+let unsigned: u64 = 9223372586610589697
+print($"{f64(f32(above))} {f64(f32(below))} {f64(f32(tie))} {f64(f32(unsigned))}")
+print(
+    $"{f64(f32(18014399583223809))} {f64(f32(-18014399583223809))} {f64(f32(18014399583223808))} {f64(f32(9223372586610589697))}",
+)
+print($"{f32(above) == f32(18014399583223809)} {f32(unsigned) == f32(9223372586610589697)}")
