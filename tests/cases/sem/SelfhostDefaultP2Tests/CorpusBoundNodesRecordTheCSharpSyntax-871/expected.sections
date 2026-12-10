@@ -6,11 +6,11 @@
 190..217 blockStmt
 200..204 failStmt
 205..211 targetMemberExpr
-249..304 blockStmt
-255..281 localDecl
-278..281 collectionExpr
-279..280 literalExpr integer
-286..302 exprStmt
-286..302 tryExpr
-290..302 callExpr
-296..301 nameExpr
+249..303 blockStmt
+255..280 localDecl
+277..280 collectionExpr
+278..279 literalExpr integer
+285..301 exprStmt
+285..301 tryExpr
+289..301 callExpr
+295..300 nameExpr
