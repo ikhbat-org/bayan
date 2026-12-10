@@ -29,6 +29,13 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
         unless decl is .none {
             members.append(move decl)
         }
+        var reversed = List<Decl>()
+        while p.externMembers.length > 0 {
+            reversed.append(p.externMembers.removeLast())
+        }
+        while reversed.length > 0 {
+            members.append(reversed.removeLast())
+        }
         recoverIfNeeded(ref p, from: errors)
         if p.pos == start {
             let _ = p.advance()
@@ -194,6 +201,9 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         var d = parseExternBlock(ref p, at: start)
         d.doc = doc
         d.attributes = move attributes
+        if p.spliceExtern {
+            p.externMembers = d.members.take()
+        }
         decl = Decl.externBlockDecl(Owned(move d))
     } else if kind == .importKeyword && topLevel {
         rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)

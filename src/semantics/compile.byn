@@ -496,8 +496,8 @@ ModId loadModule(
             text.append(b)
         }
         var p = parser.Parser.create(lexer.lex(move source, by: lexer.Keywords.build()))
-        var unit = parser.parseCompilationUnit(ref p)
-        unit.members = t11SpliceExtern(unit.members.take())
+        p.spliceExtern = true
+        let unit = parser.parseCompilationUnit(ref p)
         // SyntaxTree.cs: Parse (Parser.cs: Parse, after the unit).
         parser.lintBanners(ref p)
         parser.lintPatterns(ref p)
@@ -605,44 +605,8 @@ ModId loadModule(
     return module
 }
 
-/// Spec §18 (Q6): each `extern c` block's members follow it as top-level declarations, keeping `modifierExtern`, so
-/// every pass that finds a declaration by its index finds them; the block keeps its span and attributes (`@link`).
-List<parser.Decl> t11SpliceExtern(move List<parser.Decl> members) {
-    var pending = List<parser.Decl>()
-    var rest = move members
-    while rest.length > 0 {
-        pending.append(rest.removeLast())
-    }
-    var spliced = List<parser.Decl>()
-    while pending.length > 0 {
-        let d = pending.removeLast()
-        if d is .externBlockDecl(_) {
-            switch move d {
-                case .externBlockDecl({ span: let s, abi: let a, members: let ms, doc: let d, attributes: let at }):
-                    var inner = move ms
-                    spliced.append(parser.Decl.externBlockDecl(Owned(parser.ExternBlockDecl {
-                        span: s,
-                        abi: a,
-                        members: [],
-                        doc: d,
-                        attributes: move at,
-                    })))
-                    var reversed = List<parser.Decl>()
-                    while inner.length > 0 {
-                        reversed.append(inner.removeLast())
-                    }
-                    while reversed.length > 0 {
-                        spliced.append(reversed.removeLast())
-                    }
-                default:
-                    continue
-            }
-        } else {
-            spliced.append(move d)
-        }
-    }
-    return spliced
-}
+/// The parser's `modifierExtern` (128): a declaration inside `extern c` (spec §18).
+bool isExternModifier(i64 modifiers) => (modifiers & 128) != 0
 
 /// Compilation.cs:163-181 `LoadModule`: `Modules.Add(module)` (:180) runs after `ResolveImport` (:177), so `Modules`
 /// lists an imported module before its importer, and every pass over `Modules` (field defaults, Compilation.cs:1418-1423)
@@ -1741,7 +1705,10 @@ void declareFile(ref Ctx c, for FileId file) {
                 if addType(ref c, from: file, at: s.value.name, as: structTypeOf(sym)) {
                     c.modules[module].structs.append(sym)
                 }
-                checkType(ref c, from: file, at: s.value.name)
+                // A name in `extern c` is a C name: the casing and grammar lints skip it (spec §18).
+                if !isExternModifier(i64(s.value.modifiers)) {
+                    checkType(ref c, from: file, at: s.value.name)
+                }
                 var needsFields = s.value.rules.length > 0
                 for m in s.value.members {
                     switch m {
@@ -2019,7 +1986,9 @@ void declareFile(ref Ctx c, for FileId file) {
                     refThis: f.value.refThis,
                     moveThis: f.value.moveThis,
                 })
-                checkValue(ref c, from: file, at: f.value.name)
+                if !isExternModifier(i64(f.value.modifiers)) {
+                    checkValue(ref c, from: file, at: f.value.name)
+                }
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in f.value.typeParams, to: ref into)
                 c.functions[sym].typeParams = move into

@@ -197,7 +197,14 @@ BExpr convert(
         for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: f64(f32(kReal.real)) }),
         from: value,
     ) if (exprConstant(in c, for: value) is { } kReal) && kReal.kind == .real
-        && target == prim(.f32)
+        && (target == prim(.f32) || target == prim(.cFloat))
+        && hasSyntax(in c, for: value, by: syntaxLiteral)
+    return t17SameSyntax(
+        ref c,
+        for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: kDouble.real }),
+        from: value,
+    ) if (exprConstant(in c, for: value) is { } kDouble) && kDouble.kind == .real
+        && target == prim(.cDouble)
         && hasSyntax(in c, for: value, by: syntaxLiteral)
 
     return t17SameSyntax(
@@ -1120,6 +1127,17 @@ BExpr bindLiteral(
                 from: in l,
             ) if suffixText == "f"
                 || (suffixText == "" && target != -1 && target == prim(.f32))
+            // Spec §18: an unsuffixed literal takes a C float type from its target (`sin(1.0)`).
+            return t17FromLiteral(
+                ref c,
+                for: literal(
+                    ref c,
+                    at: l.span,
+                    as: target,
+                    by: Constant { kind: .real, real: target == prim(.cFloat) ? f64(f32(value)) : value },
+                ),
+                from: in l,
+            ) if suffixText == "" && target != -1 && (target == prim(.cFloat) || target == prim(.cDouble))
             if (l.suffix is { } s) {
                 if (unitBySymbol(ref c, from: b.file, for: suffixText) is { } unit) {
                     let name = c.units[typeIndex(unit)].name

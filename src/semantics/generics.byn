@@ -1232,6 +1232,8 @@ List<(LocalId, Type)>? t13BindBody(ref Ctx c, for FuncId fn, by in List<(LocalId
         case .function or .method:
             // `when fn.Decl is { } decl`
             return null if d == -1
+            // An `extern c` function is declared by C: no body to bind (spec §18).
+            return null if isExternModifier(c.functions[fn].modifiers)
         case .getter:
             if (t13Handle(c.functions[fn].iface) is { } _) {
                 // `_interfaceGetters[fn]`: the getter's own member of the interface.
