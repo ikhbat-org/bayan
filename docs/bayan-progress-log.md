@@ -6,6 +6,16 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Callback registry runtime in C (callbacks task 6, `feat/callbacks-registry-c`, ccc).**
+  Per `docs/handoffs/2026-12-10-2240-callbacks-registry-c.md`; design `docs/design/2026-12-10-stored-callbacks-options.md`
+  §18.1 rules 6, 9, 10, 12–14, 15 (the worker-thread check), 20. `runtime/bayan-rt.{h,c}`: a static slot table
+  (`BYN_CB_CAP`, 4096) of `byn_cb_` slots; keys are 32 + 32 bits on 64-bit targets, 16 + 16 under `BYN_CB_NARROW_KEYS` or on
+  32-bit; a generation that reaches its maximum retires the slot. Operations: reserve, release, begin_close, tombstone,
+  enter/exit (the rule 13 checks in order), close at exit (debug leak report). Tests `runtime/tests/callbacks-registry.c`,
+  `callbacks-key-32.c`, `callbacks-close-at-exit.c` and the three rule 13 panics in `run.sh`. Break-check: the stale-key
+  guard removed, `callbacks-registry` fails; restored. Nothing in the compiler calls the registry yet. Q1360 records the
+  leak-report line and three rule-6 cases the spec leaves open. `runtime/tests/run.sh`: 57 ok, 0 failed, 17 skipped (Linux).
+  The seed (`bootstrap/bayan.c`) links `bootstrap/bayan-rt.{c,h}`; those are copies of `runtime/` (R26), updated in the bootstrap commit.
 - **2026-12-10 — Design: `dyn (A -> B)` closures as sugar on `Owned<dyn I>` (`docs/closures-design`, ccc).**
   Per `docs/handoffs/2026-12-10-2130-closures-on-owned-dyn-design.md`; result `docs/design/2026-12-10-closures-on-owned-dyn.md`.
   Read callbacks tasks 1–3 from `review/callbacks-landing` (6034d1ab5; not on `dev` yet). Picks: `dyn F` a distinct type
