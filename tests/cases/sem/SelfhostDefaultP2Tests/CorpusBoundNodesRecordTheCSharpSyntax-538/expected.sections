@@ -1,1 +1,24 @@
 == tests/cases/diag/grammar-forms-class
+733..744 globalStatement
+733..744 exprStmt
+733..744 callExpr
+739..743 literalExpr string
+733..744 callExpr
+401..427 blockStmt
+411..421 assignStmt add target 411..416 value 420..421
+411..416 nameExpr
+411..416 nameExpr
+420..421 literalExpr integer
+533..559 blockStmt
+543..553 assignStmt add target 543..548 value 552..553
+543..548 nameExpr
+543..548 nameExpr
+552..553 literalExpr integer
+594..620 blockStmt
+604..614 assignStmt add target 604..609 value 613..614
+604..609 nameExpr
+604..609 nameExpr
+613..614 literalExpr integer
+725..729 literalExpr trueKeyword
+725..729 literalExpr trueKeyword
+725..729 literalExpr trueKeyword

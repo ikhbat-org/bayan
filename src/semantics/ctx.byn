@@ -781,6 +781,9 @@ public struct Ctx {
     /// The C# `Naming.Grammars` cache (one `Grammar` per `Compilation`): the project dictionary `grammarOf` read, once `grammarKnown`. `Grammar` is unique, so `grammarOf` hands out copies.
     public Grammar grammarRead  = {}
     public bool    grammarKnown = false
+    /// The dictionaries of the path dependencies' own `package.byn` files, by `packages` index (spec §19.2), once `packageGrammarKnown`.
+    public List<Grammar> packageGrammars     = []
+    public List<bool>    packageGrammarKnown = []
     // ── Spec 030 state (generators.byn)
     /// Every generator's synthesized parts, in declaration order.
     public List<Generator>    generators       = []

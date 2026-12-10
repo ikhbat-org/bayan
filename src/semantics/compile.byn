@@ -392,11 +392,12 @@ bool t11HasErrors(in Ctx c) {
 
 // ── Compilation.cs:117 ModuleFiles ───────────────────────────────────────────
 
-/// The `.byn` files of `dir` (without `.test.byn` unless `includeTests`), as `dir/name`, in ordinal order.
+/// The `.byn` files of `dir` (without `.test.byn` unless `includeTests`), as `dir/name`, in ordinal order. A manifest
+/// (`package.byn`, `package.local.byn`, spec §19.2) is never a module source, wherever it sits.
 List<string> t11ModuleFiles(string dir, bool includeTests) {
     var files = List<string>()
     for name in t11ListFiles(dir) {
-        continue if !name.endsWith(".byn")
+        continue if !name.endsWith(".byn") || name == "package.byn" || name == "package.local.byn"
         let f = t11Combine(dir, by: name)
         // `Directory.EnumerateFiles` lists files only.
         continue if t11DirectoryExists(f)
