@@ -282,11 +282,15 @@ void flag(List<string> values, at string where, by bool allowRecord, to ref List
     }
 }
 
-/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`.
+/// Whether `text` has an uncommented line that is, after its leading space, `export BAYAN_RESULT_CACHE=off`, before
+/// the script runs anything: only blank lines, comments (the shebang among them) and `set` lines may precede it, so the
+/// gate never runs a command with reuse still on.
 bool exportsOff(string text) uses alloc {
     for line in text.parts(by: "\n") {
         let s = stripped(line)
         return true if s == "export BAYAN_RESULT_CACHE=off" || s.startsWith("export BAYAN_RESULT_CACHE=off ")
+        continue if s == "" || s.startsWith("#") || s == "set" || s.startsWith("set ")
+        return false
     }
     return false
 }
@@ -345,7 +349,7 @@ List<string> guardScan(string root) uses fs, alloc {
     }
     for rel in gateScripts {
         if Fs.fileExists(Path.combine(root, rel)) && !exportsOff(read(Path.combine(root, rel))) {
-            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` (R13 gate)")
+            failures.append($"{rel}: missing `export BAYAN_RESULT_CACHE=off` before its first command (R13 gate)")
         }
     }
     return failures
@@ -4011,6 +4015,16 @@ test "a commented-out off export counts as missing" {
     write(dir, for: "scripts/release/cut.sh", as: "set -euo pipefail\n# export BAYAN_RESULT_CACHE=off\n")
     let failures = guardScan(dir)
     assert(has(failures, for: "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off`"))
+}
+
+test "an off export after the gate's first command counts as missing (review 91d0ad46e..3ac717de5)" {
+    let dir = fixture("late-off")
+    write(dir, for: "scripts/release/cut.sh", as: "#!/usr/bin/env bash\n# cut\nset -euo pipefail\nbash scripts/test.sh\nexport BAYAN_RESULT_CACHE=off\n")
+    let failures = guardScan(dir)
+    for f in failures { print(f) }
+    assert(failures.length == 1 && failures[0] == "scripts/release/cut.sh: missing `export BAYAN_RESULT_CACHE=off` before its first command (R13 gate)")
+    write(dir, for: "scripts/release/cut.sh", as: "#!/usr/bin/env bash\n# cut\nset -euo pipefail\n\nexport BAYAN_RESULT_CACHE=off\nbash scripts/test.sh\n")
+    assert(guardScan(dir).isEmpty)
 }
 
 test "an on after an off on the same line fails" {
