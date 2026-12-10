@@ -2575,6 +2575,109 @@ public c_int settleC(…) { … }
 - `cstr` → `string` validates UTF-8; non-validating conversion only in `unsafe`. Exported signatures use C-compatible types; handing pointers to C requires `unsafe`.
 - Nul-terminated UTF-16 strings (Windows APIs) follow the same form as `cstr`: the conversion to `string` validates, and the non-validating one needs `unsafe`. `s.utf16` (§3.2) is the view for UTF-16 code units.
 
+### 18.1 Callbacks from C
+
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter); the registry, key types, `trySend` and `Io.Hosted` (rules 2, 3, 5–17, 19–24) are not built yet.
+
+1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
+   key types; it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
+   captures nothing (§9.4 rule 7).
+2. A key type (`ScopedKey<I>`, `UnregisterKey<I>`, `NotifyKey<I>`, `OnceKey<I>`, `PermanentKey<I>`, `PostKey<P>`) is
+   pointer-sized, is C `void*` and is never null. `I` is the handler's interface. Only the registry makes a key. A key
+   has no operators and converts only through `bitcast` in `unsafe`. A key type may appear only in an `extern`
+   signature, in a trampoline's parameters, and in `std.ffi`.
+3. An `extern` function with a function-typed parameter that mentions a key type has exactly one parameter of that same
+   key type: the user data. It has exactly one `CallbackNotify` parameter when the key is a `NotifyKey`, and none
+   otherwise (a `PostKey<P>` included).
+4. A function-typed parameter that mentions no key type is stateless: nothing is registered and nothing is owned.
+5. `CallbackNotify` is C `void (*)(void*)`. Its only value is `Callbacks.notify`. It is not optional.
+6. The program has one registry, owned by the runtime. Slots never move and are not allocated from
+   `context.allocator`. A slot holds a generation, a state, the registering worker thread, a call depth, the handler
+   and the handler's allocator. Its state is one of: `free`; `live`; `closing` (its `Registration` is being dropped,
+   and C may still call); `tombstone` (a `OnceKey` whose handler is dropped, waiting for C's one call); `draining`
+   (released at depth above 0, handler alive until the outermost return); `retired`.
+7. `Callbacks.reserve(move handler)` moves an `Owned<dyn I>` into a `free` slot, makes it `live`, and returns a
+   `unique` `Reserved` carrying the key. Dropping a `Reserved` releases its slot.
+8. Arming consumes a `Reserved`:
+   - For `UnregisterKey`, `NotifyKey` and `PostKey<P>` it takes a plain value `U` and a stored function `U -> void`
+     (the C unregister) and returns a `unique` `Registration<U>`.
+   - For `OnceKey` the unregister function is optional (a cancel).
+   - `permanent()` consumes a `Reserved` of a `PermanentKey` and returns nothing.
+   - A `ScopedKey` is never armed.
+9. Dropping a `Registration` whose key is stale does nothing. Otherwise the slot becomes `closing`, the unregister
+   function is called with `U`, and then by shape:
+   - `UnregisterKey`, `PostKey<P>`: the slot is released, and queued posts are discarded.
+   - `NotifyKey`: nothing more; `Callbacks.notify` releases it, which may already have happened inside the unregister
+     call.
+   - `OnceKey` with a cancel function: the slot is released.
+   - `OnceKey` without one: the handler is dropped and the slot becomes a `tombstone` until C calls once.
+
+   A `closing` slot still dispatches calls to its handler, because C may call back during the unregister (GLib runs
+   the destroy-notify inside `g_source_remove`).
+10. Release is the only operation that drops a handler. Once per generation it adds one to the generation, so the old
+    key is stale from then on. Then, at depth 0, it drops the handler through its vtable `drop`, frees it with the
+    recorded allocator and makes the slot `free`. At depth above 0 it makes the slot `draining` instead (rule 14).
+    Releasing a stale key does nothing, in every build mode.
+11. `Callbacks.notify` releases its key. A `OnceKey` slot is released when its call returns.
+12. Key layout: on a 64-bit target a 32-bit index and a 32-bit generation; on a 32-bit target 16 and 16. The
+    generation starts at 1. A slot whose generation reaches the maximum becomes `retired` and is never reused. A
+    `reserve` with no slot left panics `callback registry full`.
+13. A trampoline reaches its handler only through `Callbacks.call(key, else: v, h => …)`. In every build mode it
+    checks, in order:
+    - Registry closed: returns `v`.
+    - `tombstone`: returns `v`, and frees the slot.
+    - Generation mismatch: panics `callback on a released registration`.
+    - Calling thread is not the slot's thread: panics `callback on a foreign thread`.
+    - Depth above 0 and the method takes `ref this`: panics `callback re-entered`.
+
+    It then adds one to the depth, calls `h` with the handler, and subtracts one. A method with a read-only `this` may
+    re-enter.
+14. A release at depth above 0 defers the handler drop until the depth returns to 0, at which point the slot becomes
+    `free`. The unregister call of rule 9 is not deferred.
+15. `Reserved` and `Registration<U>` are not `ISendable`, and are dropped on the registering worker. Release runs only
+    on that worker.
+16. A `PostKey<P>` handler implements `IPost<P>` (`void receive(ref this, P value)`). Its trampoline is supplied by the
+    runtime. `P` is a `@cLayout` struct with no pointer field. On any thread, the trampoline reads the slot's
+    generation atomically, copies `P` into the owning worker's inbox, wakes the scheduler (`byn_sched_wake`), and
+    returns to C the constant given at `reserve`.
+    - The inbox capacity is given at `reserve`. A post to a full inbox is dropped and counted in
+      `registration.dropped`.
+    - The handler runs on the owning worker, in arrival order.
+    - A queued post whose key is stale is discarded. The inbox belongs to the slot and is never freed while the
+      registry is open, so a post that races a release is queued and discarded, or refused, and never touches freed
+      memory.
+17. A handler never runs on a thread other than its slot's thread.
+18. An `extern` call that passes a function has the `uses` of that parameter's function type, and the passed
+    function's effects must be within it (BYN6005). A panic in a callback aborts (§18).
+19. `Reserved` and `Registration<U>` borrow the region of the handler's allocator (§9.4 rules 3, 6 and 8): they cannot
+    outlive an arena, and `arena.reset()` is an error while one is live. `permanent()` requires a handler whose
+    allocator lives as long as the program. `Owned<T>` records the allocator that made it, and release frees with it
+    whatever `context.allocator` is at the time (as §16.1 rule 9).
+20. At exit, and on abort, the registry closes before anything else is torn down. No unregister function and no
+    handler `dispose` runs at exit. In debug builds and tests, each live slot that is not permanent is reported as a
+    leak with its `reserve` location (a test with one fails, §9.2); tombstones are reported separately.
+21. `registration.replace(move handler)` drops the slot's handler and puts the new one in the same slot, under the
+    same key and generation. It calls no C function. At depth above 0 the old handler's drop is deferred as in rule 14.
+    The handler type must be the registration's `I`. For a C setter that replaces the previous callback
+    (`glfwSetKeyCallback`, `sqlite3_trace_v2`), `replace` is the way to change handlers. Assigning a new
+    `Registration` to a variable that holds one registers the new callback first and then drops the old one, whose
+    unregister clears the new callback. This is a hazard the compiler does not catch.
+22. `sender.trySend(move value)` returns `T?`. It returns `null` when the value is queued, and gives the value back
+    when the channel is full. It fails `ChannelError.closed` when the receiver is gone. It never parks, is not a
+    suspend point, and may be called outside a fiber on the worker that owns the channel's receiver, which is where a
+    callback runs (§18: callbacks switch to the thread stack). It wakes a parked receiver.
+23. `provide io: Io.Hosted(by: host) { … }` runs fibers only inside `Io.turn()`. `host` implements `IHost`
+    (`void wake(this)`).
+    - `host.wake()` may be called from any thread, and makes the host loop call `Io.turn()` on the owning thread.
+    - `Io.turn()` never blocks. It runs runnable fibers up to a budget, and calls `host.wake()` if any remain.
+    - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
+      `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
+24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
+
+Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
+API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code
+except through what it sends (rule 22).
+
 > Round 2 §10: manifest fields use `:`.
 
 > Round 3 §2, §5, §6: extern declarations are type-first like C signatures and every other declaration (revised 2026-10-22), and attributes use `@` like everywhere else. Codes: BYN1043, BYN1045.
