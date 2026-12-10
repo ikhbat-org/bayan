@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4498
-cases	diag	1277
+cases	diag	1278
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	603
+cases	run	604
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14879,6 +14879,7 @@ file	13e39d6ab52679ae74a06029b475b537719b9d48	tests/cases/diag/open-range.diag
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
 file	095c365b88e4fa021a0203d6ca677b0428b32edc	tests/cases/diag/overload-overlap.diag
 file	b659351c09d7863b926822578852b12789ed45c6	tests/cases/diag/overload-selected-not-visible/main.diag
+file	7cb632d296cdd9a86a8d7338fd1e2d7794fd2a17	tests/cases/diag/owned-dyn-value-borrow.diag
 file	a98120656185a8833621f4b333fb530bd43eb832	tests/cases/diag/owned-dyn.diag
 file	fd84cc48d155a12f61ab5485a545dcbbe10ec6df	tests/cases/diag/owned-escapes-arena.diag
 file	2e8c787f765e0f7fdc2786a72fb4902ab715f0fd	tests/cases/diag/owned-read-only.diag
@@ -27562,7 +27563,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	26e94682d95b6c78fb0b979d31d0ab605f9cf7d9	tests/cases/emit/run-c.sha256
+file	47af6a584efdd1582cf625e0378e72c917ed8896	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49483,6 +49484,7 @@ file	479715d7d5cf3f98534a5f9d30c69fa98cb75ac0	tests/cases/run/overflow-fast.stde
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/overflow-fast.stdout
 file	a48cf0de7af6613887a8f33ce5957001234ac817	tests/cases/run/overload-selected-visible/main.stdout
 file	0077c8cdc0690f41792dfa3483a64d1c1b827a3e	tests/cases/run/overloads.stdout
+file	d7327ed5d5ca61612046dfb54ceb6cc16330e629	tests/cases/run/owned-dyn-debug.stdout
 file	eddbd1eadd10dbe22ce9594fa334adfbaa757ff7	tests/cases/run/owned-dyn-handlers.stdout
 file	2836eec4347525769c62932fcfd7f7c097bdd625	tests/cases/run/owned-expr.stdout
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
