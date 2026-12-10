@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Local path dependencies built (`feat/path-deps`).**
+  Per `docs/handoffs/2026-12-10-1245-path-deps-build.md` and `docs/design/2026-12-10-local-path-dependencies.md`.
+  Spec text copied (ab0adf548); manifest `Dep` and `package.local.byn` (a175ddd14, expected b3cb236f3); the build
+  (22436332d, expected 45dee7249): `semantics/deps.byn` (graph, prefixes, cycles, two paths, capability bounds,
+  editions), package-aware imports and effects, `driver/deps.byn` (`--dep`, `BAYAN_DEPS`, `package.local.byn`, the git
+  `rev` check, `--dep-unpinned`, build keys), `dist` refusals and `BUILDINFO.json` deps, `bayan deps` (no existing verb
+  fit), `.gitignore` of `new`/`init`. BYN2851-BYN2869 with doc pages. Cases: 29 `diag/dep-*`, 9 `run/dep-*`, 10
+  `cli/DepRevTests` (a fake `git`), 15 `manifest/` Dep cases, 13 `deps t29` test blocks. 31 break-checks: 30 fail their
+  case; the self-dependency check survives (the cycle walk reports the same BYN2860). Settled: a dependency cannot add
+  C sources outside `src/` (`build.addCSource` does not exist), so the rev check covers `package.byn` and `src/`;
+  `as` parses as a field name and is BYN3101 with a reserved-alias help. Open: Q1328 (three helps reworded to pass
+  R15, BYN2004 help scope, §21 table line for `bayan deps`, language server, script cache rows). Not merged.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
