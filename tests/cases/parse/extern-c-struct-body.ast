@@ -1,0 +1,10 @@
+CompilationUnit
+  ExternBlock c
+    Function extern sqrt(f64 x) -> f64
+
+error BYN1001: expected the end of the opaque struct, found a body
+
+  3 │     struct Foo {
+    │                ^
+    │
+  help: a struct in `extern c` is opaque and has no body; write `struct Name`

@@ -1,0 +1,13 @@
+error BYN2208: `==` cannot be applied to `cstr` and `cstr`
+
+  5 │         case c"ab": print("yes")
+    │              ^^^^^
+    │
+  help: a `cstr` cannot be matched; compare it in C
+
+error BYN2208: `==` cannot be applied to `cstr` and `cstr`
+
+  9 │         c"ab" => 1,
+    │         ^^^^^
+    │
+  help: a `cstr` cannot be matched; compare it in C
