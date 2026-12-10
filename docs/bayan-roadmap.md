@@ -2,7 +2,7 @@
 
 Version: 0.5.2 (matches `bayan --version`)
 
-State of `dev` at 68ac8dc900, 2026-12-11. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 8afff2d8a0, 2026-12-11. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -22,7 +22,7 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.4.4 | 2026-12-05 | `v0.4.4` | shipped | `CHANGELOG.md` `[0.4.4]` |
 | 0.5.0 | 2026-12-09 | `v0.5.0` | tagged; the release run failed, nothing was published; 0.5.1 replaces it | `CHANGELOG.md` `[0.5.0]` |
 | 0.5.1 | 2026-12-10 | `v0.5.1` | tagged | `CHANGELOG.md` `[0.5.1]` |
-| 0.5.2 | none yet | none yet | cut from `dev` at 68ac8dc900: path dependencies, C FFI (spec 023), stored callbacks; not tagged | `CHANGELOG.md` `[0.5.2]` |
+| 0.5.2 | none yet | none yet | cut from `dev` at 8afff2d8a0: path dependencies, C FFI (spec 023) with stateless C callbacks, stored callbacks; not tagged | `CHANGELOG.md` `[0.5.2]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 

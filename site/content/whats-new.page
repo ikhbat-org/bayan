@@ -12,6 +12,7 @@ template: docs
 
 <h2 id="ffi">Calling C (0.5.2)</h2>
 <p>An <code>extern c { … }</code> block declares C functions and constants with C types: <code>c_int</code>, <code>c_long</code>, <code>c_double</code>, <code>cstr</code>, pointers <code>T*</code>, and <code>T*?</code> for a pointer that may be NULL. Calls go inside <code>unsafe because "…" { … }</code>. <code>@link("m")</code> links a library, <code>@link(framework: "AppKit")</code> a macOS framework, and a <code>@cLayout</code> struct keeps C's field order. A NULL that reaches a plain <code>T*</code> stops the program in every build mode. A Bayan type that cannot cross into C is BYN2881.</p>
+<p>C can call back into Bayan: an <code>extern</code> parameter such as <code>(c_int) -> void uses console handler</code> takes a named function or a lambda that captures nothing, passed to C as a plain function pointer. A lambda that captures state is BYN2889. Callbacks that carry state (a registry with keys, for C APIs with a user-data argument) are designed (spec §18.1) but not built yet.</p>
 
 <h2 id="callbacks">Stored functions and more (0.5.2)</h2>
 <p>A function value that captures nothing can be stored in a field, a list, an array or a map; storing a lambda that captures is BYN3223. <code>Owned&lt;dyn I&gt;</code> boxes any type that conforms to <code>I</code>. <code>Sender.trySend(value)</code> sends without waiting and hands the value back when the channel is full.</p>
@@ -76,7 +77,7 @@ template: docs
 <ul>
 <li>Concurrency phase 2 is not built: <code>Mutex</code>, worker pools, sockets. All fibers share one thread.</li>
 <li>Under the Fil-C memory checker, fibers have no backend yet.</li>
-<li>A stored function cannot capture state (no closures yet), and C cannot call back into Bayan.</li>
+<li>A stored function cannot capture state (no closures yet), and a C callback cannot carry state (only named functions and capture-free lambdas cross).</li>
 <li>Dependencies come only from a path on disk; there is no registry and no lockfile.</li>
 <li>Generators cannot borrow, fail, or be generic.</li>
 <li>A <code>become</code> payload that borrows a parameter is not fully checked.</li>
