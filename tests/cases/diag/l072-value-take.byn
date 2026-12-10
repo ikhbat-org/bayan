@@ -3,6 +3,6 @@ void show(List<i64>? a, by List<i64>? b) {
 }
 
 void main() {
-    var xs: List<i64>? = [1, 2]
+    var List<i64>? xs = [1, 2]
     show(xs, by: xs.take())
 }

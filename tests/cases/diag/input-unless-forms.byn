@@ -1,14 +1,14 @@
 void main(ReadOnlySpan<string> args) {
     let n = args.length
-    let name: string? = null
-    unless n > 1 && n < 5 {
+    let string? name = null
+    if !(n > 1 && n < 5) {
         print("outside")
     }
-    unless name is null {
+    if name is not null {
         print("named")
     }
-    unless unlikely n > 3 {
+    unless n > 3 {
         print("small")
     }
-    print("one") unless n > 1 || n < 0
+    print("one") if !(n > 1 || n < 0)
 }

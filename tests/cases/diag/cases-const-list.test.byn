@@ -1,6 +1,6 @@
-const limit: i32 = 3
-const words: string[2] = ["a", "b"]
-const mixed: i32[3] = [1, limit, 2]
+const i32 limit = 3
+const string[2] words = ["a", "b"]
+const i32[3] mixed = [1, limit, 2]
 
 @cases(limits)
 test "unknown list" (i32 n) {

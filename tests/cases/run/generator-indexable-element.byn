@@ -10,13 +10,13 @@ struct Trio : IIndexable {
 }
 
 Seq<i64> gen() {
-    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    let Trio[2] trs = [Trio { base: 1 }, Trio { base: 2 }]
     for x in trs[1] {
         yield x
     }
 }
 
-let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+let Trio[2] trs = [Trio { base: 1 }, Trio { base: 2 }]
 for x in trs[1] {
     print($"eager {x}")
 }

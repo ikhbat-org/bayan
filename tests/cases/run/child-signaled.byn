@@ -39,7 +39,7 @@ void main() {
         return
     }
     if pid is null { return }
-    let s: string = pid.trustUnchecked() because "the test's own child"
+    let string s = pid.trustUnchecked() because "the test's own child"
     let _ = Io.run("kill", args: ["-TERM", s]) catch {
         print("kill failed")
         return

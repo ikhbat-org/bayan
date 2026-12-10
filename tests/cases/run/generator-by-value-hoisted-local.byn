@@ -2,7 +2,7 @@
 // locals hold (a `Duration` here) and whether the generator is declared before or after the call. The copy holds items
 // 0, 1, 2 and 9.
 Seq<i64> before() {
-    let d: Duration = 250ms
+    let Duration d = 250ms
     for i in 0..3 {
         yield i
     }
@@ -11,7 +11,7 @@ Seq<i64> before() {
 
 i64 remaining<T>(move T a, by bool stepped) where T : IEnumerator {
     var copy = move a
-    var n: i64 = 0
+    var i64 n = 0
     while copy.moveNext() {
         n += 1
     }
@@ -26,7 +26,7 @@ void main() {
 }
 
 Seq<i64> after() {
-    let d: Duration = 250ms
+    let Duration d = 250ms
     for i in 0..3 {
         yield i
     }

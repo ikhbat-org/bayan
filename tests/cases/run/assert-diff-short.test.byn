@@ -14,6 +14,6 @@ test "a short struct" {
 }
 
 test "integers" {
-    let n: i64 = 41
+    let i64 n = 41
     assert n == 42
 }

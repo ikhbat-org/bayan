@@ -3,7 +3,7 @@ void bump(ref i64 total) {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         for i in 0..2 {
             spawn bump(ref total)

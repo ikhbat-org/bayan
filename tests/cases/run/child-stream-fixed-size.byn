@@ -18,15 +18,15 @@ void writer(move ChildStdin input) {
 string reader(move ChildReader source) {
     let output = move source
     let buffer = Untrusted(stackalloc u8[4096])
-    var count: i64 = 0
-    var sum: i64 = 0
-    var chunks: i64 = 0
+    var i64 count = 0
+    var i64 sum = 0
+    var i64 chunks = 0
     while true {
         let chunk = output.read(to: buffer) catch {
             return "read failed"
         }
         if chunk is null { break }
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the test's own child"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "the test's own child"
         for b in bytes {
             sum += i64(b) - 48
         }

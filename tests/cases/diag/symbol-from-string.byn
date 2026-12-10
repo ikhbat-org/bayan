@@ -3,11 +3,11 @@ void keep<T>(T value) {
 }
 
 void main() {
-    let name: string = "total"
-    let local: Symbol = name
-    let interpolated: Symbol = $"{name}x"
-    let slice: Symbol = name[0..2]
-    let optional: Symbol? = name
+    let string name = "total"
+    let Symbol local = name
+    let Symbol interpolated = $"{name}x"
+    let Symbol slice = name[0..2]
+    let Symbol? optional = name
     keep<Symbol>(name)
-    let fine: Symbol = Symbol.intern(name)
+    let Symbol fine = Symbol.intern(name)
 }

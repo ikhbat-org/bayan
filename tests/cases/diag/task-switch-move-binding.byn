@@ -4,7 +4,7 @@ i32 work(i32 n) => n
 
 Task<i32>? letArm() {
     scope {
-        let t: Task<i32>? = spawn work(1)
+        let Task<i32>? t = spawn work(1)
         switch move t {
             case let x: return move x
         }
@@ -13,7 +13,7 @@ Task<i32>? letArm() {
 
 Task<i32>? someArm() {
     scope {
-        let t: Task<i32>? = spawn work(2)
+        let Task<i32>? t = spawn work(2)
         switch move t {
             case { } x: return x
             case null: return null

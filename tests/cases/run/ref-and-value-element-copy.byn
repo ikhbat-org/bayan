@@ -10,7 +10,7 @@ void main() {
     print($"{sum(xs[0], to: ref xs)}")
     add(xs[0], to: ref xs[1])
     print($"{xs[1]}")
-    var ys: i64[2] = [10, 20]
+    var i64[2] ys = [10, 20]
     print($"{sumArr(ys[0], to: ref ys)}")
     add(ys[0], to: ref ys[1])
     print($"{ys[1]}")

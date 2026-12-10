@@ -34,7 +34,7 @@ whole.append(7)
 print($"reused {show(whole)}")
 
 var words = List<string>()
-let letters: string[5] = ["a", "b", "c", "d", "e"]
+let string[5] letters = ["a", "b", "c", "d", "e"]
 for w in letters { words.append(w) }
 words.remove(from: 1, until: 3)
 var joined = StrBuf()

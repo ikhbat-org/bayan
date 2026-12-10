@@ -7,10 +7,10 @@ i64 next(ref Ctr c) {
 }
 
 void main() {
-    var c: Ctr = { n: 0 }
+    var Ctr c = { n: 0 }
     print($"{next(ref c), as: .hex}")
     print($"{c.n}")
-    let u: u64 = 255
-    let s: i8 = -16
+    let u64 u = 255
+    let i8 s = -16
     print($"{u, as: .hex} {s, as: .hex} {s, as: .binary}")
 }

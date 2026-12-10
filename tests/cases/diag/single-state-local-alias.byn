@@ -6,7 +6,7 @@ struct Order {
         paid
     }
 }
-type Paid = Order is .paid
+type Paid = Order.paid
 void ship(Order o) {
-    let x: Order is .paid = o
+    let Order.paid x = o
 }

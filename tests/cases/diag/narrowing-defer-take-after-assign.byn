@@ -1,5 +1,5 @@
 void main() {
-    var guests: List<string>? = null
+    var List<string>? guests = null
     if guests is null {
         defer {
             let _ = guests.take()

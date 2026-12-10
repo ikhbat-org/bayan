@@ -26,6 +26,6 @@ i64 handle(i64 n, by ref string? x) {
 }
 
 void main() {
-    var x: string? = "Aisha"
+    var string? x = "Aisha"
     print($"{handle(-1, by: ref x)}")
 }

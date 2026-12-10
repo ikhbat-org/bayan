@@ -1,11 +1,21 @@
-union Shape { circle(f64 r), square(f64 side) }
-
-enum Color {
-    red,
-    green,
-    blue,
+union Shape {
+    circle(f64 r)
+    square(f64 side)
 }
 
-union error ParseError { empty, tooLong }
+enum Color {
+    red
+    green
+    blue
+}
 
-union Size { /* small */ s, m /* medium */, l }
+union error ParseError {
+    empty
+    tooLong
+}
+
+union Size { // small
+    s
+    m // medium
+    l
+}

@@ -1,5 +1,5 @@
 i32 first() {
-    let s: Span<i32> = [1, 2, 3]
+    let Span<i32> s = [1, 2, 3]
     return s[0]
 }
 

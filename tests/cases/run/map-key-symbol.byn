@@ -4,7 +4,7 @@ void bump(ref i32 n) {
 }
 
 void main() {
-    var m: Map<Symbol, i32> = ["zeta": 1, "alpha": 2, "mid": 3]
+    var Map<Symbol, i32> m = ["zeta": 1, "alpha": 2, "mid": 3]
     for (key, value) in m {
         print($"{key} {value}")
     }

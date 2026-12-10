@@ -1,7 +1,7 @@
 void main() {
     var xs = List<i64>()
     xs.append(5)
-    var arr: ReadOnlySpan<i64>[1] = [[]]
+    var ReadOnlySpan<i64>[1] arr = [[]]
     let sp = arr.mutableSpan()
     sp[0] = xs.span
     for i in 0..100 { xs.append(i) }

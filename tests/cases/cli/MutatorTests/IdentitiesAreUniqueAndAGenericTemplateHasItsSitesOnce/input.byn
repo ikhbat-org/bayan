@@ -10,7 +10,7 @@ i64 check(i64 n) fails E {
 }
 
 i64 count<T>(T v) {
-    var n: i64 = 7
+    var i64 n = 7
     return n
 }
 

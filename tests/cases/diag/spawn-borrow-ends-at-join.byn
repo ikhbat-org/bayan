@@ -10,7 +10,7 @@ i32 add(ref i64 total) {
 }
 
 void joined() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         let t = spawn bump(ref total)
         t.join()
@@ -19,7 +19,7 @@ void joined() {
 }
 
 void joinedMaybe(bool b) {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         let t = spawn bump(ref total)
         if b {
@@ -30,7 +30,7 @@ void joinedMaybe(bool b) {
 }
 
 void joinedOrNot(bool b) {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         let t = spawn add(ref total)
         let n = b && t.join() > 0
@@ -40,9 +40,9 @@ void joinedOrNot(bool b) {
 
 // A spawn assigned to a local still borrows its arguments.
 void assigned() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
-        var t: Task<i32>? = null
+        var Task<i32>? t = null
         t = spawn add(ref total)
         total += 1
     }

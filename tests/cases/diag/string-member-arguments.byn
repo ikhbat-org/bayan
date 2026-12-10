@@ -5,6 +5,6 @@ void main() {
     let _ = s.equals("A", as: .loose)
     let _ = s.position(1)
     for x in s.lines {
-        let _: i64 = x
+        let i64 _ = x
     }
 }

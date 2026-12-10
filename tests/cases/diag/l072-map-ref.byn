@@ -4,6 +4,6 @@ void f(List<i64> a, by ref Map<string, List<i64>> m) {
     print($"{a[0]}")
 }
 void main() {
-    var m: Map<string, List<i64>> = ["a": [1]]
+    var Map<string, List<i64>> m = ["a": [1]]
     f(m["a"], by: ref m)
 }

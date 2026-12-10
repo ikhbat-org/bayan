@@ -1,6 +1,6 @@
 // Neon #2: the span of `a[0..3]` points into the generator's own storage.
 Seq<i32> firstThree() {
-    let a: i32[3] = [1, 2, 3]
+    let i32[3] a = [1, 2, 3]
     for x in a[0..3] {
         yield x
     }

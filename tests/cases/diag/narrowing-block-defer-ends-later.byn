@@ -1,5 +1,5 @@
 void main() {
-    var s: string? = null
+    var string? s = null
     {
         defer {
             s = null

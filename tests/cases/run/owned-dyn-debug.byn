@@ -20,14 +20,14 @@ struct Row {
 
 void main() {
     var rows = List<Row>()
-    let kept: Owned<dyn ITick> = Owned(Counter { count: 10 })
+    let Owned<dyn ITick> kept = Owned(Counter { count: 10 })
     rows.append(Row { handler: move kept })
-    var h: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    var Owned<dyn ITick> h = Owned(Counter { count: 0 })
     h.tick(1)
     h = Owned(Counter { count: 5 })
     h.tick(1)
     for i in 0..2 {
-        let local: Owned<dyn ITick> = Owned(Counter { count: i })
+        let Owned<dyn ITick> local = Owned(Counter { count: i })
         local.tick(1)
     }
     rows[0].handler.tick(1)

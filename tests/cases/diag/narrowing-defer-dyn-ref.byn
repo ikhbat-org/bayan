@@ -15,7 +15,7 @@ void main() {
     return if box.guests is null
     {
         defer {
-            let d: dyn ref IClearable = box
+            let dyn ref IClearable d = box
             d.clear()
         }
     }

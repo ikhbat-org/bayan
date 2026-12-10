@@ -2,7 +2,7 @@ void main() {
     var buf = StrBuf()
     buf.append("hi")
     let s = buf.view
-    let f: () -> i64 = () => s.length
+    let () -> i64 f = () => s.length
     buf.append("more")
     print($"{f()}")
     buf.clear()

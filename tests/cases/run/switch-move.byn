@@ -9,7 +9,7 @@ struct Holder {
 }
 
 i64 keep(move List<i64> xs) {
-    var total: i64 = 0
+    var i64 total = 0
     for x in xs { total += x }
     return total
 }

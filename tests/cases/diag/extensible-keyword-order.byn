@@ -1,7 +1,7 @@
-extensible union error Fault {
+union error extensible Fault {
     a
 }
 
-public extensible union error Other {
+public union error extensible Other {
     b
 }

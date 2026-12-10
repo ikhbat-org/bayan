@@ -1,6 +1,6 @@
 Seq<i32> each(i32 count) {
     yield count
-    let f: i32 -> i32 = x => {
+    let i32 -> i32 f = x => {
         yield x
         return x
     }

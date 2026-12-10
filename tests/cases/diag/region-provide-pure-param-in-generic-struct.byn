@@ -2,7 +2,7 @@ string run(i64 -> string f) => f(1)
 struct Box<T> {
     T v
     string via() uses alloc {
-        var s: string = ""
+        var string s = ""
         {
             using let a = Arena()
             provide allocator: a { s = run(n => $"v={n}") }

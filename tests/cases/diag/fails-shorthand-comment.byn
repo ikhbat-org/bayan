@@ -4,9 +4,9 @@ union error E {
 union error F {
     b
 }
-i32!E g() // keep me
-    fails F
-    uses console {
+i32 g()
+    uses console // keep me
+    fails E, F {
     print("g")
     return 1
 }

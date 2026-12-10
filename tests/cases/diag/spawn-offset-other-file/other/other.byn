@@ -5,7 +5,7 @@ void bumq(ref i64 total) {
 }
 
 public void mian() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
               bumq(ref total)
         let seen = total

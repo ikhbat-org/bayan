@@ -11,101 +11,101 @@ type UTrip = u64 -> bool
 
 bool usToNs(i64 r) {
     let u = Microseconds(r)
-    let f: Nanoseconds = u
+    let Nanoseconds f = u
     return f.floor<Microseconds>() == u && f.ceiling<Microseconds>() == u && f.rounded<Microseconds>() == u
 }
 bool msToNs(i64 r) {
     let u = Milliseconds(r)
-    let f: Nanoseconds = u
+    let Nanoseconds f = u
     return f.floor<Milliseconds>() == u && f.ceiling<Milliseconds>() == u && f.rounded<Milliseconds>() == u
 }
 bool msToUs(i64 r) {
     let u = Milliseconds(r)
-    let f: Microseconds = u
+    let Microseconds f = u
     return f.floor<Milliseconds>() == u && f.ceiling<Milliseconds>() == u && f.rounded<Milliseconds>() == u
 }
 bool sToNs(i64 r) {
     let u = Seconds(r)
-    let f: Nanoseconds = u
+    let Nanoseconds f = u
     return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
 }
 bool sToUs(i64 r) {
     let u = Seconds(r)
-    let f: Microseconds = u
+    let Microseconds f = u
     return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
 }
 bool sToMs(i64 r) {
     let u = Seconds(r)
-    let f: Milliseconds = u
+    let Milliseconds f = u
     return f.floor<Seconds>() == u && f.ceiling<Seconds>() == u && f.rounded<Seconds>() == u
 }
 bool minToNs(i64 r) {
     let u = Minutes(r)
-    let f: Nanoseconds = u
+    let Nanoseconds f = u
     return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
 }
 bool minToUs(i64 r) {
     let u = Minutes(r)
-    let f: Microseconds = u
+    let Microseconds f = u
     return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
 }
 bool minToMs(i64 r) {
     let u = Minutes(r)
-    let f: Milliseconds = u
+    let Milliseconds f = u
     return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
 }
 bool minToS(i64 r) {
     let u = Minutes(r)
-    let f: Seconds = u
+    let Seconds f = u
     return f.floor<Minutes>() == u && f.ceiling<Minutes>() == u && f.rounded<Minutes>() == u
 }
 bool hToNs(i64 r) {
     let u = Hours(r)
-    let f: Nanoseconds = u
+    let Nanoseconds f = u
     return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
 }
 bool hToUs(i64 r) {
     let u = Hours(r)
-    let f: Microseconds = u
+    let Microseconds f = u
     return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
 }
 bool hToMs(i64 r) {
     let u = Hours(r)
-    let f: Milliseconds = u
+    let Milliseconds f = u
     return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
 }
 bool hToS(i64 r) {
     let u = Hours(r)
-    let f: Seconds = u
+    let Seconds f = u
     return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
 }
 bool hToMin(i64 r) {
     let u = Hours(r)
-    let f: Minutes = u
+    let Minutes f = u
     return f.floor<Hours>() == u && f.ceiling<Hours>() == u && f.rounded<Hours>() == u
 }
 bool bdToPk(u64 r) {
     let u = Bundles(r)
-    let f: Packets = u
+    let Packets f = u
     return f.floor<Bundles>() == u && f.ceiling<Bundles>() == u && f.rounded<Bundles>() == u
 }
 bool crToPk(u64 r) {
     let u = Crates(r)
-    let f: Packets = u
+    let Packets f = u
     return f.floor<Crates>() == u && f.ceiling<Crates>() == u && f.rounded<Crates>() == u
 }
 bool crToBd(u64 r) {
     let u = Crates(r)
-    let f: Bundles = u
+    let Bundles f = u
     return f.floor<Crates>() == u && f.ceiling<Crates>() == u && f.rounded<Crates>() == u
 }
 
 // `factor` is the number of finer units in one coarser unit; the largest raw value that
 // converts without overflow is i64 max / factor.
 void pair(string name, for i64 factor, by Trip trip) uses console {
-    let lim: i64 = 9223372036854775807 / factor
-    var count: i64 = 0
-    var failed: i64 = 0
+    let i64 lim = 9223372036854775807 / factor
+    var i64 count = 0
+    var i64 failed = 0
     for r in -300..=300 {
         count += 1
         if !trip(r) {
@@ -124,9 +124,9 @@ void pair(string name, for i64 factor, by Trip trip) uses console {
 }
 
 void upair(string name, for u64 factor, by UTrip trip) uses console {
-    let lim: u64 = 18446744073709551615 / factor
-    var count: i64 = 0
-    var failed: i64 = 0
+    let u64 lim = 18446744073709551615 / factor
+    var i64 count = 0
+    var i64 failed = 0
     for r in 0..=600 {
         count += 1
         if !trip(u64(r)) {

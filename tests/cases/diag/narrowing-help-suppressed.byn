@@ -3,11 +3,11 @@ void clear(ref string? guest) {
 }
 
 void main() {
-    var guests: List<string>? = ["Aisha"]
+    var List<string>? guests = ["Aisha"]
     return if guests is null
     print($"{(guests ?? []).length}")
     let _ = guests.take()
-    var guest: string? = "Aisha"
+    var string? guest = "Aisha"
     return if guest is null
     print(guest ?? "nobody")
     clear(ref guest)

@@ -51,17 +51,17 @@ Seconds backSec(i32 k) {
 
 void positionsSec() {
     // initialize
-    let init0: Seconds = 0
-    let init1: Seconds = 1
-    let init2: Seconds = -1
-    let init3: Seconds = 2
-    let init4: Seconds = 9
-    let init5: Seconds = 60
-    let init6: Seconds = 500
-    let init7: Seconds = 1000
-    let init8: Seconds = 4294967295
-    let init9: Seconds = 9223372036854775807
-    let init10: Seconds = 18446744073709551615
+    let Seconds init0 = 0
+    let Seconds init1 = 1
+    let Seconds init2 = -1
+    let Seconds init3 = 2
+    let Seconds init4 = 9
+    let Seconds init5 = 60
+    let Seconds init6 = 500
+    let Seconds init7 = 1000
+    let Seconds init8 = 4294967295
+    let Seconds init9 = 9223372036854775807
+    let Seconds init10 = 18446744073709551615
     // assign
     var v = 1s
     v = 0
@@ -166,17 +166,17 @@ Duration backDur(i32 k) {
 
 void positionsDur() {
     // initialize
-    let init0: Duration = 0
-    let init1: Duration = 1
-    let init2: Duration = -1
-    let init3: Duration = 2
-    let init4: Duration = 9
-    let init5: Duration = 60
-    let init6: Duration = 500
-    let init7: Duration = 1000
-    let init8: Duration = 4294967295
-    let init9: Duration = 9223372036854775807
-    let init10: Duration = 18446744073709551615
+    let Duration init0 = 0
+    let Duration init1 = 1
+    let Duration init2 = -1
+    let Duration init3 = 2
+    let Duration init4 = 9
+    let Duration init5 = 60
+    let Duration init6 = 500
+    let Duration init7 = 1000
+    let Duration init8 = 4294967295
+    let Duration init9 = 9223372036854775807
+    let Duration init10 = 18446744073709551615
     // assign
     var v = 1ns
     v = 0
@@ -281,17 +281,17 @@ Hours backHrs(i32 k) {
 
 void positionsHrs() {
     // initialize
-    let init0: Hours = 0
-    let init1: Hours = 1
-    let init2: Hours = -1
-    let init3: Hours = 2
-    let init4: Hours = 9
-    let init5: Hours = 60
-    let init6: Hours = 500
-    let init7: Hours = 1000
-    let init8: Hours = 4294967295
-    let init9: Hours = 9223372036854775807
-    let init10: Hours = 18446744073709551615
+    let Hours init0 = 0
+    let Hours init1 = 1
+    let Hours init2 = -1
+    let Hours init3 = 2
+    let Hours init4 = 9
+    let Hours init5 = 60
+    let Hours init6 = 500
+    let Hours init7 = 1000
+    let Hours init8 = 4294967295
+    let Hours init9 = 9223372036854775807
+    let Hours init10 = 18446744073709551615
     // assign
     var v = 1h
     v = 0
@@ -396,17 +396,17 @@ Grams backGrm(i32 k) {
 
 void positionsGrm() {
     // initialize
-    let init0: Grams = 0
-    let init1: Grams = 1
-    let init2: Grams = -1
-    let init3: Grams = 2
-    let init4: Grams = 9
-    let init5: Grams = 60
-    let init6: Grams = 500
-    let init7: Grams = 1000
-    let init8: Grams = 4294967295
-    let init9: Grams = 9223372036854775807
-    let init10: Grams = 18446744073709551615
+    let Grams init0 = 0
+    let Grams init1 = 1
+    let Grams init2 = -1
+    let Grams init3 = 2
+    let Grams init4 = 9
+    let Grams init5 = 60
+    let Grams init6 = 500
+    let Grams init7 = 1000
+    let Grams init8 = 4294967295
+    let Grams init9 = 9223372036854775807
+    let Grams init10 = 18446744073709551615
     // assign
     var v = 1g
     v = 0
@@ -511,17 +511,17 @@ Cents backCnt(i32 k) {
 
 void positionsCnt() {
     // initialize
-    let init0: Cents = 0
-    let init1: Cents = 1
-    let init2: Cents = -1
-    let init3: Cents = 2
-    let init4: Cents = 9
-    let init5: Cents = 60
-    let init6: Cents = 500
-    let init7: Cents = 1000
-    let init8: Cents = 4294967295
-    let init9: Cents = 9223372036854775807
-    let init10: Cents = 18446744073709551615
+    let Cents init0 = 0
+    let Cents init1 = 1
+    let Cents init2 = -1
+    let Cents init3 = 2
+    let Cents init4 = 9
+    let Cents init5 = 60
+    let Cents init6 = 500
+    let Cents init7 = 1000
+    let Cents init8 = 4294967295
+    let Cents init9 = 9223372036854775807
+    let Cents init10 = 18446744073709551615
     // assign
     var v = Cents(1)
     v = 0
@@ -626,17 +626,17 @@ Packets backPkt(i32 k) {
 
 void positionsPkt() {
     // initialize
-    let init0: Packets = 0
-    let init1: Packets = 1
-    let init2: Packets = -1
-    let init3: Packets = 2
-    let init4: Packets = 9
-    let init5: Packets = 60
-    let init6: Packets = 500
-    let init7: Packets = 1000
-    let init8: Packets = 4294967295
-    let init9: Packets = 9223372036854775807
-    let init10: Packets = 18446744073709551615
+    let Packets init0 = 0
+    let Packets init1 = 1
+    let Packets init2 = -1
+    let Packets init3 = 2
+    let Packets init4 = 9
+    let Packets init5 = 60
+    let Packets init6 = 500
+    let Packets init7 = 1000
+    let Packets init8 = 4294967295
+    let Packets init9 = 9223372036854775807
+    let Packets init10 = 18446744073709551615
     // assign
     var v = 1pk
     v = 0

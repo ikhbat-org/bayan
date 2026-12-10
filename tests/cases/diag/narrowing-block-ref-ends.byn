@@ -3,7 +3,7 @@ void reset(ref string? s) {
 }
 
 void main() {
-    var s: string? = "a"
+    var string? s = "a"
     return if s is null
     {
         reset(ref s)

@@ -1,5 +1,5 @@
 void run(Arena arena) {
-    context (allocator: arena) {
+    provide allocator: arena {
         print("x")
     }
 }

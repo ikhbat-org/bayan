@@ -26,7 +26,7 @@ void keep(move S s) {
 
 void dynRef() {
     var s = make()
-    let d: dyn ref IThing = s
+    let dyn ref IThing d = s
     var t = move s
     t.xs.append(1)
     print($"{d.get()}")
@@ -34,14 +34,14 @@ void dynRef() {
 
 void readonlyDynRef() {
     let s = make()
-    let d: dyn ref readonly IThing = s
+    let dyn ref readonly IThing d = s
     keep(move s)
     print($"{d.get()}")
 }
 
 void spanOfField() {
     let s = make()
-    let sp: ReadOnlySpan<i64> = s.xs.span
+    let ReadOnlySpan<i64> sp = s.xs.span
     var t = move s
     t.xs.append(1)
     print($"{sp[0]}")
@@ -52,8 +52,8 @@ Span<i64> items(ref Slot slot, by Span<i64> none) => none
 
 void switchMove() {
     var slot = Slot.full(make())
-    var none: i64[1] = [0]
-    let sp: Span<i64> = items(ref slot, by: none)
+    var i64[1] none = [0]
+    let Span<i64> sp = items(ref slot, by: none)
     switch move slot {
         case .full(var x):
             x.xs.append(1)
@@ -65,7 +65,7 @@ void switchMove() {
 void take() {
     var xs = List<i64>()
     xs.append(1)
-    let sp: ReadOnlySpan<i64> = xs.span
+    let ReadOnlySpan<i64> sp = xs.span
     var ys = xs.take()
     ys.append(2)
     print($"{sp[0]}")

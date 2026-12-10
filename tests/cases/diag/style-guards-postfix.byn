@@ -21,6 +21,6 @@ void main() fails CartError {
     if n == 3 {
         print("three")
     }
-    let lines: List<i32> = [1]
+    let List<i32> lines = [1]
     print($"{try firstLine(lines)}")
 }

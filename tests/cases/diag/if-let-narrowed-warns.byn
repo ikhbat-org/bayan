@@ -20,7 +20,7 @@ void afterCheck(string? s) {
 
 void reset(string? s) {
     return if s is null
-    var t: string? = s
+    var string? t = s
     while let v = t {
         print(v)
         t = null

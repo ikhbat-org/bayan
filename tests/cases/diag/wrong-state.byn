@@ -14,7 +14,7 @@ i64 refund(Order.paid order) => order.id
 i64 archive(Order order is .paid or .shipped) => order.id
 
 let order = Order.draft { id: 1 }
-let any: Order = order
+let Order any = order
 let refunded = refund(any)
 let archived = archive(order)
 let receipt = order.receipt()

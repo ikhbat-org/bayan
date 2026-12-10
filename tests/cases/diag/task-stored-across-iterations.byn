@@ -3,9 +3,9 @@
 i32 work(i32 n) => n
 
 void forLoop() {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var t: Task<i32>? = null
+        var Task<i32>? t = null
         for i in 0..2 {
             outer = move t
             t = spawn work(i)
@@ -14,9 +14,9 @@ void forLoop() {
 }
 
 void whileLoop() {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var t: Task<i32>? = null
+        var Task<i32>? t = null
         var i = 0
         while i < 2 {
             outer = move t
@@ -27,10 +27,10 @@ void whileLoop() {
 }
 
 void freshEachIteration() {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
         for i in 0..2 {
-            var t: Task<i32>? = null
+            var Task<i32>? t = null
             outer = move t
             t = spawn work(i)
         }

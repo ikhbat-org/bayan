@@ -1,6 +1,6 @@
 struct Order { i64 total }
 
-delegate bool OrderFilter(Order order)
+type OrderFilter = Order -> bool
 
 void main() {
 }

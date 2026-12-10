@@ -8,7 +8,7 @@ bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)
 void main() fails RegexError {
     let digits = try Regex.parse("[0-9]+")
     print($"{whole(digits, for: "2026")} {whole(digits, for: "x")}")
-    let word: regex.Regex = try regex.Regex.parse("[a-z]+")
+    let regex.Regex word = try regex.Regex.parse("[a-z]+")
     print($"{whole(word, for: "bayan")}")
     print(Base64.encode("hi".bytes))
     print(encoding.Base64.encode("hi".bytes))

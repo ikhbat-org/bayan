@@ -7,7 +7,7 @@ void bump(ref i64 total) {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     var items = List<i64>()
     items.append(1)
     scope {

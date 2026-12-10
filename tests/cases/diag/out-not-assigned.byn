@@ -10,5 +10,5 @@ bool tryFirst(string text, to out i64 value) {
     return false
 }
 
-var v: i64
+var i64 v
 print($"{tryParse("1", to: out v)} {tryFirst("", to: out v)}")

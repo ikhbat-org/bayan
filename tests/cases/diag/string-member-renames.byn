@@ -6,6 +6,6 @@ void main() {
     var xs = List<i64>()
     let _ = xs.toList()
     let _ = xs.span.toList()
-    let fixed: i64[2] = [1, 2]
+    let i64[2] fixed = [1, 2]
     let _ = fixed.toList()
 }

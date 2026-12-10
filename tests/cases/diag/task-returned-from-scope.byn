@@ -16,7 +16,7 @@ Task<i32> leakDirect() {
 }
 
 void store() {
-    var held: Task<i32>? = null
+    var Task<i32>? held = null
     scope {
         held = spawn work(3)
     }

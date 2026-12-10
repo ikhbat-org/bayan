@@ -3,7 +3,7 @@ i64 clearAndOne(ref i64? x) {
     return 1
 }
 void main() {
-    var x: i64? = 10
+    var i64? x = 10
     if x is not null {
         x += clearAndOne(ref x) // x is null when += reads it
     }

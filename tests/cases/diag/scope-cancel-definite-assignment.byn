@@ -1,7 +1,7 @@
 void main() {
     let source = CancelSource()
-    var plain: i64
-    var cut: i64
+    var i64 plain
+    var i64 cut
     scope {
         plain = 1
     }

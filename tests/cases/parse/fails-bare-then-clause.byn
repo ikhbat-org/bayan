@@ -1,6 +1,6 @@
 interface J {
     void close()
-        fails
         uses io
+        fails
     Token next()
 }

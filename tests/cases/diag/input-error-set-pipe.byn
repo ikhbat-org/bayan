@@ -8,4 +8,4 @@ union error DbError {
     timeout
 }
 
-error set SignupError = EmailError | DbError
+union error SignupError = EmailError, DbError

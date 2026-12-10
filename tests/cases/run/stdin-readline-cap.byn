@@ -18,7 +18,7 @@ void main() {
             break
         }
 
-        let s: string = line.trustUnchecked() because "test output"
+        let string s = line.trustUnchecked() because "test output"
         print($"[{s}] {s.length}")
     }
 }

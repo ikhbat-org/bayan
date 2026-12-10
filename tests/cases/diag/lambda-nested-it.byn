@@ -14,7 +14,7 @@ struct Bag {
 }
 
 void main() {
-    let xss: List<List<i64>> = [[1, 2], [3]]
+    let List<List<i64>> xss = [[1, 2], [3]]
     if first(xss, by: any(it, by: it > 1)) {
         print("found")
     }

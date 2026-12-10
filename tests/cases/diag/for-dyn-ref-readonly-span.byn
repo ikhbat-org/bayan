@@ -14,8 +14,8 @@ struct S : IThing {
 void main() {
     var xs = List<S>()
     xs.append(S { n: 1 })
-    let r: ReadOnlySpan<S> = xs.span
-    for x: dyn ref IThing in r {
+    let ReadOnlySpan<S> r = xs.span
+    for dyn ref IThing x in r {
         x.bump()
     }
     print($"{xs[0].n}")

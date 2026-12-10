@@ -11,18 +11,18 @@ Symbol keyword() {
 }
 
 void main() {
-    let typed: Symbol = "total"
-    var mutable: Symbol = """raw"""
-    let optional: Symbol? = "maybe"
-    let argument: bool = same("a", to: typed)
+    let Symbol typed = "total"
+    var Symbol mutable = """raw"""
+    let Symbol? optional = "maybe"
+    let bool argument = same("a", to: typed)
     let entry = Entry { name: "field", rank: 1 }
     let returned = keyword()
-    let names: List<Symbol> = ["x", "y"]
-    let left: bool = "total" == typed
-    let right: bool = typed != "totals"
-    let lt: bool = typed < "u"
-    let le: bool = "a" <= typed
-    let gt: bool = typed > "a"
-    let ge: bool = "z" >= typed
+    let List<Symbol> names = ["x", "y"]
+    let bool left = "total" == typed
+    let bool right = typed != "totals"
+    let bool lt = typed < "u"
+    let bool le = "a" <= typed
+    let bool gt = typed > "a"
+    let bool ge = "z" >= typed
     mutable = "other"
 }

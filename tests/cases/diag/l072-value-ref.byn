@@ -17,7 +17,7 @@ void greet(string name, by i64 n) {
 }
 
 void main() {
-    var guest: string = "Aisha"
+    var string guest = "Aisha"
     greet(guest, by: rename(ref guest))
     var party = Party { host: "Aisha" }
     print(party.show(by: party.rename()))

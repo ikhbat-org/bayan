@@ -18,6 +18,6 @@ void look(dyn ref IDoor d) uses console {
 }
 
 void main() {
-    var d: Door = Door.shut { code: 4096, len: 100 }
+    var Door d = Door.shut { code: 4096, len: 100 }
     look(d)
 }

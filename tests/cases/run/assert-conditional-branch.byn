@@ -3,6 +3,6 @@ i64 bump(ref i64 n) {
     return n
 }
 
-let a: i64 = 4
-var calls: i64 = 0
+let i64 a = 4
+var i64 calls = 0
 assert (a > 3 ? bump(ref calls) + a : a - calls) == 9

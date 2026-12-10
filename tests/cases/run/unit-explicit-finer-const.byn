@@ -1,5 +1,5 @@
 // Spec 028 R7, D-OQ1: an explicit finer conversion of a constant is a constant.
-const a: Milliseconds = Milliseconds(2s)
+const Milliseconds a = Milliseconds(2s)
 
 void main() {
     print($"{a}")

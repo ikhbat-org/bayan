@@ -3,7 +3,7 @@ void seat(string guest) {
 }
 
 void main() {
-    var guest: string? = "Aisha"
+    var string? guest = "Aisha"
     guest = null
     defer {
         if guest is not null {

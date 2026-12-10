@@ -3,7 +3,7 @@ i64 build(i64 n, by (i64 -> i64 uses alloc) f) uses alloc => f(n)
 void main() {
     using var arena = Arena()
     let extra = 1
-    let fill: i64 -> i64 uses alloc = n => {
+    let i64 -> i64 uses alloc fill = n => {
         var xs = List<i64>()
         for i in 0..n {
             xs.append(i + extra)

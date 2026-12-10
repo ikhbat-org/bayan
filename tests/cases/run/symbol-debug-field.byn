@@ -5,7 +5,7 @@ struct P {
 }
 
 void main() {
-    let q: Symbol = "q\"x"
+    let Symbol q = "q\"x"
     let p = P { name: q, s: "q\"x" }
     print($"{p, as: .debug}")
 }

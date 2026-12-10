@@ -51,5 +51,5 @@ let back = Order.paid { id: 8, payment: 5 }
 if back is .paid {
     print($"{back.payment}")
 }
-let maybe: Order? = back
+let Order? maybe = back
 print($"{maybe is { }}")

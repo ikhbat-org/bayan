@@ -15,12 +15,12 @@ void main() {
     var l = List<C>()
     l.append(C { n: 1 })
     l.append(C { n: 2 })
-    let w: Span<C> = l.mutableSpan()
-    for x: dyn ref IC in w {
+    let Span<C> w = l.mutableSpan()
+    for dyn ref IC x in w {
         x.bump()
     }
-    let r: ReadOnlySpan<C> = l.span
-    for x: dyn ref readonly IC in r {
+    let ReadOnlySpan<C> r = l.span
+    for dyn ref readonly IC x in r {
         print($"{x.n}")
     }
 }

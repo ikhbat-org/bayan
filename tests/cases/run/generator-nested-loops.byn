@@ -1,7 +1,7 @@
 // Spec 030 R8: `yield` inside nested loops resumes in the inner loop with both counters kept.
 Seq<i64> pairs(i64 n) {
     for i in 0..n {
-        var j: i64 = 0
+        var i64 j = 0
         while j < i {
             yield i * 10 + j
             j += 1

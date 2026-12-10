@@ -3,7 +3,7 @@ struct Line {
 }
 
 i64 sum(List<Line> lines) {
-    let total: i64 = 0
+    let i64 total = 0
     for l in lines {
         total += l.amount
     }

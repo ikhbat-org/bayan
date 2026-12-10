@@ -77,11 +77,11 @@ void shape(Shape s, to i64 b) {
 }
 
 void main() {
-    var t: (i64 x, i64 y) = (x: 1, y: 1)
+    var (i64 x, i64 y) t = (x: 1, y: 1)
     tuple(t, to: setTuple(ref t))
-    var o: i64? = 1
+    var i64? o = 1
     optional(o, to: setOptional(ref o))
-    var a: i64[2] = [1, 2]
+    var i64[2] a = [1, 2]
     array(a, to: setArray(ref a))
     var r = Row { cells: [1, 2] }
     row(r, to: setRow(ref r))

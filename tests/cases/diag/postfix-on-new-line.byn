@@ -1,6 +1,5 @@
 void stop() {}
 
 void run(bool done) {
-    stop()
-        if done
+    stop() if done
 }

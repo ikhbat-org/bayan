@@ -1,13 +1,13 @@
 struct P { i32 x }
 
 void f(bool a, P? p) {
-    unless ((a && a)) {
+    if !(a && a) {
         print("a")
     }
-    unless ((!a)) {
+    if a {
         print("b")
     }
-    return unless (!a)
-    return unless ((a || a))
-    return unless (p is null)
+    return if a
+    return if !(a || a)
+    return if p is not null
 }

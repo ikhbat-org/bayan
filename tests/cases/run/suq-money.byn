@@ -16,7 +16,7 @@ public union error PricingError {
     overflow
 }
 
-const maxCents: i64 = 9223372036854775807
+const i64 maxCents = 9223372036854775807
 
 /// An amount in minor units (sen, cents) of one currency.
 public struct Money {

@@ -1,7 +1,7 @@
 union error E {
     a
 }
-i32!E g() uses console {
+i32 g() uses console fails E {
     print("g")
     return 1
 }

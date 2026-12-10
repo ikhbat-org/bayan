@@ -1,6 +1,6 @@
-void a(i32 n) nosuspend {
+void a(i32 n) {
     return
 }
-void b(i32 n) uses io suspends {
+void b(i32 n) uses io {
     return
 }

@@ -5,7 +5,7 @@ void bump(ref i64 total) {
 void main() {
     scope {
         {
-            var local: i64 = 0
+            var i64 local = 0
             spawn bump(ref local)
         }
     }

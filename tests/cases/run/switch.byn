@@ -26,8 +26,8 @@ category("b")
 category("hello")
 category("z")
 
-let maybe: i64? = 4
-let missing: i64? = null
+let i64? maybe = 4
+let i64? missing = null
 print(maybe switch { null => "none", let v => "some" })
 let label = missing switch {
     null => "none",

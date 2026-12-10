@@ -1,4 +1,4 @@
-bool g(i32 x) fails IoError uses net => true
+bool g(i32 x) uses net fails IoError => true
 
 void main() {
 }
