@@ -13,7 +13,7 @@ One entry per working session, added at the end of the session. Entries are kept
   recorded; `ref`/`out` and `fails` allowed; borrowed captures bind the closure's region; `suspend` allowed, not
   relocatable; no `==`; debug prints type and place. Blocking: `Owned<dyn I>` is released only from locals and its
   vtable `drop` frees nothing the conformer holds (that branch's Q1329 (6)), so derived cleanup is task 1. Landing
-  collisions seen: that branch's BYN2851 and Q1329 are taken on `dev`. New Q1331. Docs only; no tests run.
+  collisions seen: that branch's BYN2851 and Q1329 are taken on `dev`. New Q1331 (renumbered Q1334 at landing: the callbacks batch took Q1330–Q1333). Docs only; no tests run.
 - **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
   Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
   `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
