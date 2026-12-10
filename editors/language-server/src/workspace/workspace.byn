@@ -890,7 +890,7 @@ public struct Workspace {
             }
             return false
         }
-        var text = decodeFile(bytes.span)
+        let text = decodeFile(bytes.span)
         // Watcher echo of our own state.
         return false if known && sameUnits(docs[at].text.span, as: text.span)
         let delta = text.length - (known ? docs[at].text.length : 0)
