@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Breaking (revision 0028 item 6, revision 0024): `I(x)` from `f32` or `f64` to an integer type truncates toward zero and traps in every build mode on `nan`, `±inf` or a value out of `I`'s range, like every other narrowing; it used to saturate. `I.saturatingFrom(x)` is the new saturating form (`nan` becomes `0`), and `I.tryFrom(x)` on a float is now `null` on a nonzero fraction too (`u8.tryFrom(255.5)` was `255`). Migrate: write `I.saturatingFrom(x)` where the old clamping was meant.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
