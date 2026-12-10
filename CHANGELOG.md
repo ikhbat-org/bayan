@@ -17,10 +17,28 @@
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
 - Lexer, parser and language server review LOWs (fix/lows-parser-lsp): diagnostic prose keeps backticked code on one line when it wraps (Q505); `extensible error union` is BYN1044 with a fix, as `extensible union error` was; a bare `#:io` reads "`#:io` is not an `Io` choice" (BYN1083). bayan-lsp offers `extensible` in completion and indexes `union error extensible type { … }` as `type`. It no longer reloads a buffer dropped as too large when a watcher event spells its URI differently or a folder walk reaches it. It indexes `bin`, `dist` and `tmp` below the top level, as `format` and `audit` do, and names modules from the package root's `src`. A full-sync change keeps no copy in the message arena, and a read error on stdin exits 1.
 - Test result cache tools (`tools/selfhost/`): `lookup` keeps an entry it cannot read and deletes only a corrupt one; the store refuses a symlinked `v1/tmp` and a path behind a prefix it cannot resolve; `shadow` reports an entry it could not remove; the R13 guard reads `.yaml` workflows and wants the off export before a gate script's first command; the verifier judges a `..` after a link anywhere in the checkout by where it lands, keys files made through a scratch link as their reads are keyed, swaps made-ness on a `RENAME_EXCHANGE` and excuses UNC-shaped probes; `result-record` refuses a symlinked `tmp/result-record` and gives the untraced rerun only what the traced run left of the part's 3 h bound.
+- `scripts/release/peak-rss.sh` reads the peak from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) when it exists, so a process that exits before the first 10 ms sample no longer reports a peak of 0 KB (the `bound: a child streaming 100 MB through read(to:)` failure of CI run 48421472770); ci.yml installs GNU time on Linux runners that lack it.
 
 ### Changed
 - Breaking (revision 0028 item 6, revision 0024): `I(x)` from `f32` or `f64` to an integer type truncates toward zero and traps in every build mode on `nan`, `±inf` or a value out of `I`'s range, like every other narrowing; it used to saturate. `I.saturatingFrom(x)` is the new saturating form (`nan` becomes `0`), and `I.tryFrom(x)` on a float is now `null` on a nonzero fraction too (`u8.tryFrom(255.5)` was `255`). Migrate: write `I.saturatingFrom(x)` where the old clamping was meant.
 - Driver and runtime: `-h`/`--help` as an option's value (`bayan build -o -h`, `bayan test --only -h`) is that value, not a help request, and `bayan help --help` prints the general help; the build cache reads a `program.sha256` with a UTF-16 or UTF-32 byte order mark and treats a path under an unsearchable directory as missing; `Io.remove` on a read-only file system is no error for a missing path; a dropped child that outlives its kill-wait is reported as not reaped (Io.Blocking) or reaped only on a later event-loop poll, no longer "reaped later".
+
+## [0.5.1] - 2026-12-10
+
+The first published release of the 0.5.0 work: v0.5.0 was tagged, its release run failed, and no release was published from it. Everything listed under 0.5.0 ships in 0.5.1.
+
+### Fixed
+- `bayan test` over golden cases: each `--golden-prebuild` process now frees every case's build when the case ends, as the golden workers do. Without it a prebuild process held every build of its batch, about 4.6 GB each, and four at once used up the 16 GB release runner (release run 48334011764). Measured on shard 1/12: 78.5 MB per prebuild process; the memory-gate test now bounds it at 116 MB.
+- `scripts/ci/uptime-guard-check.sh` (law L058) follows the clock split of spec 027 R12b: `byn_uptime_os` reads the platform clock under each of the three guards, and the one `byn_uptime_now` reads it, or the scheduler's virtual clock under `Io.Simulated`. L058's statement says the same.
+- `runtime/tests/child-abort.c` restores SIGPIPE's default action in the child of its SIGPIPE case, so the case passes under a runner that ignores SIGPIPE.
+- `scripts/ci/install-zig.sh` unpacks the Windows zig archive with Windows' own `tar.exe` when `unzip` is missing.
+- L043 (C# reexport parity): divergence rows for the 027 help-text changes, the `io` effect in BYN6007, the `if let` help and the error-table growth of 027 T32.
+
+### Revisions
+- none
+
+### Status changes
+- none
 
 ## [0.5.0] - 2026-12-09
 

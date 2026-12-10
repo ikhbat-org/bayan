@@ -14,7 +14,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/result-cache-bar.test.sh scripts/ci/result-cache-nightly.test.sh scripts/ci/result-cache-nightly-steps.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh
   scripts/ci/uptime-guard-check.test.sh scripts/ci/check-authors.test.sh
   scripts/dist.test.sh tests/tooling/mcp/replay.test.sh
-  scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
+  scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
   scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
   scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/selfhost/gen-driver-files.test.sh
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
