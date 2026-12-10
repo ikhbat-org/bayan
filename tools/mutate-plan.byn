@@ -4,8 +4,11 @@
 // line per file, in file order, after --files and --shard; a filter is `|`-joined `bayan test tests/cases --only` selectors
 // (`<kind>/<Class>/`, a family default `<kind>/<Family>`; spec 019 T48c), or `bayan test --mutate src/driver` for the driver
 // family (T48c decision C4: it has no golden program to record); a plan error prints `mutate-batch: <reason>` on stderr and
-// exits 1. Divergences from the Python: a task line's status mark must be one byte (`[x]`, `[ ]`), and a line break is
-// `\n`, `\r\n` or `\r` only (not the other Unicode ones `str.splitlines` knows).
+// exits 1. Divergences from the Python: a task line's status mark must be one byte (`[x]`, `[ ]`); a line break is
+// `\n`, `\r\n` or `\r` only (not the other Unicode ones `str.splitlines` knows); a task-file pattern's `*` and `?` do not
+// cross `/` (`Glob.matches`; `fnmatch`'s did); `fs.glob` lists dot-files and enters dot-directories under src/ (Python's
+// `glob` skipped them); a tasks file that cannot be read for a reason other than a missing file, a denied read or a
+// directory names the `IoError` (Python printed its own exception text).
 // Usage: bash scripts/bayan-tool.sh mutate-plan <files a.byn,b.byn or ""> <shard k/n or ""> <tasks.md>...
 
 import std.fs
@@ -147,9 +150,59 @@ List<string> sortedSet(List<string> strings) uses alloc {
     return result
 }
 
-/// Whether task-file pattern `p` names `f`: a pattern with a `/` is matched against the path, any other against the
-/// file name, and only when no other file has that name.
+/// The patterns `p` stands for: its first closed `{a,b}` group (commas inside a nested group do not split it) replaced
+/// by each option in turn, expanded again; `p` alone when it has none.
+List<string> alternatives(string p) uses alloc {
+    var result = List<string>()
+    let open = p.position("{") ?? -1
+    var close = -1
+    var cuts = List<i64>()
+    if open >= 0 {
+        var depth = 0
+        var i = open
+        while i < p.length && close < 0 {
+            let b = p.bytes[i]
+            if b == '{' {
+                depth += 1
+            } else if b == '}' {
+                depth -= 1
+                if depth == 0 {
+                    close = i
+                }
+            } else if b == ',' && depth == 1 {
+                cuts.append(i)
+            }
+            i += 1
+        }
+    }
+    if close < 0 {
+        result.append($"{p}")
+        return result
+    }
+    cuts.append(close)
+    var from = open + 1
+    for c in cuts {
+        for a in alternatives($"{p[0..open]}{p[from..c]}{p[close + 1..p.length]}") {
+            result.append(a)
+        }
+        from = c + 1
+    }
+    return result
+}
+
+/// Whether task-file pattern `p` names `f`: each of its `{a,b}` alternatives with a `/` is matched against the path,
+/// any other against the file name, and only when no other file has that name.
 bool names(string f, for string p, from List<string> files) uses alloc {
+    for a in alternatives(p) {
+        if nameMatches(f, for: a, from: files) {
+            return true
+        }
+    }
+    return false
+}
+
+/// `names` for one alternative `p`, which holds no `{a,b}` group.
+bool nameMatches(string f, for string p, from List<string> files) uses alloc {
     if p.contains("/") {
         return Glob.matches(p, for: f)
     }
@@ -202,14 +255,24 @@ string join(List<string> strings) uses alloc {
     return sb.finish()
 }
 
+/// The text of tasks file `t`; a read failure gives Python's `OSError` text for a missing file, a denied read and a
+/// directory (the recorded parity cases name the first), else the error itself after the path.
+string readTasks(string t) uses fs, alloc fails PlanError {
+    let text = Io.readText(t) catch switch {
+        .notFound => fail .failed(message: $"cannot read the tasks file: [Errno 2] No such file or directory: '{t}'"),
+        .permissionDenied => fail .failed(message: $"cannot read the tasks file: [Errno 13] Permission denied: '{t}'"),
+        .isDirectory => fail .failed(message: $"cannot read the tasks file: [Errno 21] Is a directory: '{t}'"),
+        IoError e => fail .failed(message: $"cannot read the tasks file: '{t}': {e}"),
+    }
+    return text
+}
+
 string plan(string only, for string shard, from List<string> tasks) uses fs, alloc fails PlanError {
     let files = fs.glob("src/**/*.byn")
     var entries = List<Entry>()
     var all = List<string>()
     for t in tasks {
-        let text = Io.readText(t) catch {
-            fail .failed(message: $"cannot read the tasks file: [Errno 2] No such file or directory: '{t}'")
-        }
+        let text = try readTasks(t)
         for l in lines(text) {
             all.append(l)
         }
@@ -372,4 +435,45 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
     }
     print(text)
     return 0
+}
+
+test "a {a,b} pattern's alternatives each take the path or the file name rule" {
+    var files = List<string>()
+    for f in ["src/semantics/a.byn", "src/semantics/b.byn", "src/x/b.byn", "src/parser/p.byn"] {
+        files.append(f)
+    }
+    assert names("src/semantics/a.byn", for: "{a.byn,src/x/b.byn}", from: files)
+    assert names("src/x/b.byn", for: "{a.byn,src/x/b.byn}", from: files)
+    assert !names("src/semantics/b.byn", for: "{a.byn,src/x/b.byn}", from: files)
+    assert names("src/semantics/b.byn", for: "src/semantics/{a,b}.byn", from: files)
+    assert !names("src/x/b.byn", for: "{b.byn,p.byn}", from: files)
+    assert names("src/parser/p.byn", for: "{b.byn,p.byn}", from: files)
+}
+
+test "alternatives expand nested and later groups, and leave an unclosed one" {
+    assert alternatives("a{b,{c,d}e}f{1,2}").length == 6
+    assert alternatives("a{b,{c,d}e}f{1,2}")[3] == "acef2"
+    assert alternatives("a{b").length == 1 && alternatives("a{b")[0] == "a{b"
+    assert alternatives("plain.byn")[0] == "plain.byn"
+}
+
+test "a tasks file that cannot be read names the reason" {
+    let dir = Test.tempDir()
+    let missing = readTasks($"{dir}/none.md") catch switch {
+        .failed(let m) => m,
+    }
+    assert missing == $"cannot read the tasks file: [Errno 2] No such file or directory: '{dir}/none.md'"
+    let isDir = readTasks(dir) catch switch {
+        .failed(let m) => m,
+    }
+    assert isDir.startsWith("cannot read the tasks file: ") && !isDir.contains("Errno 2]")
+    var bad = List<u8>()
+    bad.append(0xff)
+    Io.writeFile($"{dir}/bad.md", bad.span) catch {
+        assert false
+    }
+    let notUtf8 = readTasks($"{dir}/bad.md") catch switch {
+        .failed(let m) => m,
+    }
+    assert notUtf8.startsWith($"cannot read the tasks file: '{dir}/bad.md': ") && !notUtf8.contains("Errno")
 }
