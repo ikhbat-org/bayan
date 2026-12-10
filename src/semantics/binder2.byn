@@ -636,10 +636,11 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options
             return body
         case .unsafeStmt(let un):
-            // T4.3 checks what the block may do; until then it is reported and its body bound as a block.
-            let keyword = TextSpan { start: un.value.span.start, length: 6 }
-            report(ref b, through: ref c, for: .unsupported, at: keyword, by: ("`unsafe` blocks", "", "", "", ""))
-            return bindBody(ref b, through: ref c, for: in un.value.body)
+            // Spec §18: an extern call, a pointer read and an extern constant are allowed inside only (BYN8007).
+            b.unsafeDepth += 1
+            let body = bindBody(ref b, through: ref c, for: in un.value.body)
+            b.unsafeDepth -= 1
+            return body
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
         case .assertStmt(let a):

@@ -358,7 +358,8 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     return decl
 }
 
-/// `extern c { … }`: C function signatures (no body) and opaque `struct Name`s, each with `modifierExtern`.
+/// `extern c { … }`: C function signatures (no body), constants (`T name`, a field) and opaque `struct Name`s, each
+/// with `modifierExtern`.
 ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
     let abi = spanOf(p.advance())
     let open = p.expect(.openBrace)
@@ -374,8 +375,11 @@ ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
         if doc is null {
             doc = docOf(ref p, for: p.current())
         }
-        let modifiers = parseModifiers(ref p)
+        // `readonly T* name` is a type here (C `const`), not a modifier.
+        let readOnlyType = p.kind() == .readonlyKeyword && isTypeThenName(ref p, at: p.pos + 1)
+        let modifiers = readOnlyType ? modifierNone : parseModifiers(ref p)
         rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
+        let afterType = readOnlyType ? scanType(ref p, at: p.pos + 1) : scanType(ref p, at: p.pos)
         if p.kind() == .structKeyword && isName(p.peek(1)) && p.peek(2) != .openBrace {
             let _ = p.advance()
             let name = expectName(ref p, what: "a struct name")
@@ -400,7 +404,22 @@ ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
             while p.pos <= close && !p.atEnd() {
                 let _ = p.advance()
             }
-        } else if isFunctionStart(ref p) {
+        } else if afterType > 0 && isName(p.kindAt(afterType)) && p.kindAt(afterType + 1) != .openParen
+                && p.kindAt(afterType + 1) != .less {
+            // An extern constant: `c_int kFoo`, defined by C, with no initializer.
+            let type = parseType(ref p)
+            let name = expectName(ref p, what: "a constant name")
+            expectEnd(ref p)
+            members.append(Decl.fieldDecl(Owned(FieldDecl {
+                span: p.spanFrom(memberStart),
+                modifiers: modifierExtern,
+                type: move type,
+                name: name,
+                defaultKeyword: .none,
+                doc: doc,
+                attributes: move attributes,
+            })))
+        } else if readOnlyType || isFunctionStart(ref p) {
             var d = parseFunction(ref p, at: memberStart, by: modifierExtern, allowNoBody: true)
             if !(d.body is .none) || !(d.expressionBody is .none) {
                 let _ = p.report(

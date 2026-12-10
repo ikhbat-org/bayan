@@ -496,7 +496,8 @@ ModId loadModule(
             text.append(b)
         }
         var p = parser.Parser.create(lexer.lex(move source, by: lexer.Keywords.build()))
-        let unit = parser.parseCompilationUnit(ref p)
+        var unit = parser.parseCompilationUnit(ref p)
+        unit.members = t11SpliceExtern(unit.members.take())
         // SyntaxTree.cs: Parse (Parser.cs: Parse, after the unit).
         parser.lintBanners(ref p)
         parser.lintPatterns(ref p)
@@ -602,6 +603,45 @@ ModId loadModule(
     }
     c.moduleOrder.append(module)
     return module
+}
+
+/// Spec §18 (Q6): each `extern c` block's members follow it as top-level declarations, keeping `modifierExtern`, so
+/// every pass that finds a declaration by its index finds them; the block keeps its span and attributes (`@link`).
+List<parser.Decl> t11SpliceExtern(move List<parser.Decl> members) {
+    var pending = List<parser.Decl>()
+    var rest = move members
+    while rest.length > 0 {
+        pending.append(rest.removeLast())
+    }
+    var spliced = List<parser.Decl>()
+    while pending.length > 0 {
+        let d = pending.removeLast()
+        if d is .externBlockDecl(_) {
+            switch move d {
+                case .externBlockDecl({ span: let s, abi: let a, members: let ms, doc: let d, attributes: let at }):
+                    var inner = move ms
+                    spliced.append(parser.Decl.externBlockDecl(Owned(parser.ExternBlockDecl {
+                        span: s,
+                        abi: a,
+                        members: [],
+                        doc: d,
+                        attributes: move at,
+                    })))
+                    var reversed = List<parser.Decl>()
+                    while inner.length > 0 {
+                        reversed.append(inner.removeLast())
+                    }
+                    while reversed.length > 0 {
+                        spliced.append(reversed.removeLast())
+                    }
+                default:
+                    continue
+            }
+        } else {
+            spliced.append(move d)
+        }
+    }
+    return spliced
 }
 
 /// Compilation.cs:163-181 `LoadModule`: `Modules.Add(module)` (:180) runs after `ResolveImport` (:177), so `Modules`
@@ -2044,9 +2084,9 @@ void declareFile(ref Ctx c, for FileId file) {
                         mainStatements.append(SyntaxRef { file: file, declIndex: d })
                     }
                 }
-            case .externBlockDecl(let x):
-                // T4.3 binds the C signatures; until then the block is parsed only.
-                report(ref c, for: .unsupported, from: file, at: x.value.abi, by: ("`extern c` blocks", "", "", "", ""))
+            case .externBlockDecl(_):
+                // Its members follow it at the top level (`t11SpliceExtern`).
+                continue
             case .testDecl(let t):
                 continue if !c.includeTests
                 if t.value.params.length == 0 {
