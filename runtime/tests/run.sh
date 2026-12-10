@@ -203,19 +203,19 @@ end: err 0 got 0 ""
 closed: failed 1 got -1
 '
 
-# io-read-release.c: the heap is measured on macOS and glibc only, elsewhere the driver prints "unsupported".
+# io-read-release.c: the heap is measured on macOS and glibc 2.33+ only; elsewhere the driver prints "unsupported".
 mkdir -p "$work/io"
 if build io-read-release; then
     "$work/io-read-release.exe" "$work/io/invalid.bin" "$work/io" >"$work/irr.out" 2>"$work/irr.err"
     rc=$?
     tr -d '\r' <"$work/irr.out" >"$work/irr.lf"
     out=$(cat "$work/irr.lf")
-    musl=0
-    ls /lib/ld-musl-* >/dev/null 2>&1 && musl=1
+    # "unsupported" comes only from a build whose libc has no heap probe (the driver picks it at compile time), so it
+    # is a skip whatever the host: a static musl build (zig cc -target x86_64-linux-musl) runs on a glibc Linux too.
     if [ $rc -ne 0 ]; then bad io-read-release.c "exit $rc"
     elif [ "$out" = "file 3 leaked 0, stdin 3 leaked 0, dir failed 1 leaked 0, dir stdin failed 1 leaked 0" ]; then ok io-read-release.c
-    elif [ "$out" = unsupported ] && { [ $windows = 1 ] || { [ "$(uname -s)" != Darwin ] && [ "$(uname -s)" != Linux ]; } || [ $musl = 1 ]; }; then
-        skip io-read-release.c "no heap introspection on this platform"
+    elif [ "$out" = unsupported ]; then
+        skip io-read-release.c "no heap introspection in this build's libc"
     else bad io-read-release.c "unexpected output: $out"; fi
 else bad io-read-release.c "build failed: $(cat "$work/io-read-release.build")"; fi
 
