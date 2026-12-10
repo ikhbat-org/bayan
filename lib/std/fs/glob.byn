@@ -15,17 +15,13 @@ const maxDepth: i64 = 64
 public List<string> glob(string pattern) uses fs, alloc {
     var found = List<string>()
     collect(pattern, to: ref found)
-    var j = 0
-    while j < found.length {
-        var k = j
-        while k > 0 && found[k] < found[k - 1] {
-            let t = found[k]
-            found[k] = found[k - 1]
-            found[k - 1] = t
-            k -= 1
-        }
-        j += 1
-    }
+    return sortedUnique(ref found)
+}
+
+/// `found` sorted by byte order (`List.sort`, O(n log n) where an insertion sort was O(n²) on input out of order), each
+/// path once; `found` is left sorted.
+List<string> sortedUnique(ref List<string> found) uses alloc {
+    found.sort()
     var kept = List<string>()
     for f in found {
         if kept.length == 0 || kept[kept.length - 1] != f {

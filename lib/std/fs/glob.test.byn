@@ -163,3 +163,20 @@ test "the walk depth counts the `/` after the base, not those in it" {
     assert depthOf("*.byn") == 1
     assert depthOf("a/**/*.byn") == maxDepth
 }
+
+test "the found paths are sorted in O(n log n), not O(n²), when they come out of order (`{z,…,a}` alternatives)" {
+    var found = List<string>()
+    var i = 200000
+    while i > 0 {
+        found.append($"d/{1000000 + i}.byn")
+        found.append($"d/{1000000 + i}.byn")
+        i -= 1
+    }
+    let kept = sortedUnique(ref found)
+    assert kept.length == 200000
+    assert kept[0] == "d/1000001.byn"
+    assert kept[199999] == "d/1200000.byn"
+    for k in 1..kept.length {
+        assert kept[k - 1] < kept[k]
+    }
+}
