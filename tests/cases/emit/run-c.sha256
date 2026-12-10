@@ -225,6 +225,7 @@ a6a4eb3b4259fb49818f08abc6f981bcffd42d935cef1d2d2fd29d3c8fea0b59  run/if-let.byn
 d14828eeebab83acf8d8eea0dc0a04587b7439c25784f76d0a5ebd64cfbe81bc  run/if-never.byn
 9c136560923285ac57562e2ac3052937c8ba49bbb6ca8b79e3b9000f478b634f  run/in-range.byn
 9b0da6ca677e59ddbd95d515d82f514de150f627bd59bcc2d7b4056bc051fcbe  run/int-parse.byn
+2187578295bfbe8eeb70a525daa4412a747a297799344be6d879e4aaad4d4d6d  run/int-to-f32-fold-once.byn
 e8ac5ece9c8d23a2ee7c153480c73e35c2cd7faffdc4c5e60992909acb06b756  run/int-to-float-rounding.byn
 5216fb83a035c1762bafbf264a7e8db6efa56557dd96f8248f27d6e321760e0a  run/int-try-parse.byn
 9ee2af445495303b6a49c79fc918907f199241d366849b21505609f1760cf78a  run/interface-associated-type-early.byn
