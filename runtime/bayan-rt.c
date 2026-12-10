@@ -82,13 +82,17 @@ static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExc
 static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
 static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
 static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+#ifdef BYN_ALLOC_STATS
 static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#endif
 #else
 static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
 static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
 static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
 static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+#ifdef BYN_ALLOC_STATS
 static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
 #endif
 
 #ifdef _WIN32
@@ -6716,14 +6720,16 @@ static void byn_child_fatal_mask(sigset_t* set) {
         sigaddset(set, byn_child_fatal_signals[i]);
 }
 
+/* pthread_sigmask, not sigprocmask: on macOS sigprocmask sets every thread's mask, so a worker restoring its own
+ * (all blocked) would block every signal on worker 0 too. */
 static void byn_child_fatal_block(sigset_t* old) {
     sigset_t set;
     byn_child_fatal_mask(&set);
-    sigprocmask(SIG_BLOCK, &set, old);
+    pthread_sigmask(SIG_BLOCK, &set, old);
 }
 
 static void byn_child_fatal_restore(const sigset_t* old) {
-    sigprocmask(SIG_SETMASK, old, NULL);
+    pthread_sigmask(SIG_SETMASK, old, NULL);
 }
 
 /* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
