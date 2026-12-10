@@ -13,6 +13,9 @@
  *                      `\` as the debug view wrote it (not escaped twice), else the message */
 #if !defined(_WIN32) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE /* ru_maxrss */
+#endif
 #endif
 #include "bayan-rt.h"
 #include <stdio.h>
