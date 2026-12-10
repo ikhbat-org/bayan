@@ -3098,10 +3098,13 @@ bool scratchExcusable(string rel) {
     return rel.startsWith("tmp/") || rel == "out/test" || rel.startsWith("out/test/")
 }
 
-/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`): a test that hands a Windows path
-/// to a helper probes it as a relative name off Windows, and an `input` row cannot declare it (`inCheckout` refuses `\`
-/// and `:`, which leave the checkout on Windows). A failed lookup of one the run never makes is excused (020 T13a).
+/// Whether checkout path `rel` starts with a drive-letter segment (an ASCII letter then `:`, as in `C:\s`, `C:\w\X/tmp`)
+/// or a UNC one (`\\server\share`): a test that hands a Windows path to a helper probes it as a relative name off
+/// Windows, and an `input` row cannot declare it (`inCheckout` refuses `\` and `:`, which leave the checkout on
+/// Windows). A failed lookup of one the run never makes is excused (020 T13a). A relative `a\b` is not excused: it is
+/// a legal name off Windows that a later commit can create, as `foo:bar` is.
 bool windowsShaped(string rel) uses alloc {
+    return true if rel.length > 2 && rel.startsWith("\\\\")
     let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     for segment in rel.parts(by: "/") {
         for letter in letters {
@@ -6680,6 +6683,19 @@ test "verify excuses a failed lookup of a Windows-shaped name the run never make
     print(r.text)
     assert(r.code == 1)
     assert(outLines(r.text)[0].startsWith("UNDECLARED: golden C:"))
+}
+
+test "verify excuses a failed lookup of a UNC-shaped name the run never makes, and still bars a relative backslash name (review 2026-12-06)" {
+    let t = traceFixture("t15-win-unc", as: "4242  stat(\"\\\\\\\\server\\\\share/x\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0] == "EXCUSED: golden \\\\server\\share/x")
+    let rel = traceFixture("t15-win-rel", as: "4242  stat(\"a\\\\b\", 0x7ffd00000000) = -1 ENOENT (No such file or directory)\n")
+    let r = verifyAt(rel, at: ".")
+    print(r.text)
+    assert(r.code == 1)
+    assert(r.text.contains("UNDECLARED: golden a\\b missing"))
 }
 
 test "verify excuses a tmp/ read only of a file the part created earlier in the run (020 decision 9)" {
