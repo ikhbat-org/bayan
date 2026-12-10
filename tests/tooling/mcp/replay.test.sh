@@ -62,9 +62,11 @@ if BAYAN_EXE="$tmp/stub" bash "$replay" --driver "$s" 2> "$tmp/log"; then fail "
 
 # bayan-on-path: BAYAN_EXE unset, and `bayan` on PATH a link to it.
 p="$tmp/sessions/path"; mkdir -p "$p"; : > "$p/bayan-on-path"; printf '{}\n' > "$p/in.jsonl"
-BAYAN_UPDATE=1 bash "$replay" "$p" 2> "$tmp/log" || fail "a bayan-on-path session failed: $(cat "$tmp/log")"
+# The link needs a target that exists: macOS has no /bin/false.
+f=/bin/false; [ -x "$f" ] || f=/usr/bin/false
+BAYAN_EXE="$f" BAYAN_UPDATE=1 bash "$replay" "$p" 2> "$tmp/log" || fail "a bayan-on-path session failed: $(cat "$tmp/log")"
 [ "$(sed -n 's/.*"exe":"\([^"]*\)".*/\1/p;2p' "$p/out.jsonl")" = "unset
-{\"bayan\":\"/bin/false\"}" ] || fail "bayan-on-path did not unset BAYAN_EXE and link bayan to it: $(cat "$p/out.jsonl")"
+{\"bayan\":\"$f\"}" ] || fail "bayan-on-path did not unset BAYAN_EXE and link bayan to it: $(cat "$p/out.jsonl")"
 
 sed -i.bak '3s/2000/1999/' "$s/out.jsonl"
 if bash "$replay" "$s" 2> "$tmp/log"; then fail "an edited out.jsonl passed"; fi
