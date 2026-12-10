@@ -64,7 +64,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {
@@ -516,7 +516,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
 /// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
 /// again with the front end's buffers for the files it read and the disk for the rest, are unchanged. Else it is not remembered.
 bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) uses alloc, console, fs {
-    var known: Map<string, string> = []
+    var Map<string, string> known = []
     for f in c.files {
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
         // A dependency's files are keyed by its tree, hashed again below (spec §19.2).

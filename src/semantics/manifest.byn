@@ -278,9 +278,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
 }
 
-const t10DepsExpected: string = "a list of `Dep { name: …, path: …, rev: … }`, e.g. `[Dep { name: \"local/lawh\", path: \"../lawh\" }]`"
-const t10DepPathExpected: string = "a relative path with `/` separators, e.g. `\"../lawh\"`"
-const t10DepRevExpected: string = "a tag name or a full commit sha (40 or 64 hex digits), e.g. `\"v0.4.0\"`"
+const string t10DepsExpected = "a list of `Dep { name: …, path: …, rev: … }`, e.g. `[Dep { name: \"local/lawh\", path: \"../lawh\" }]`"
+const string t10DepPathExpected = "a relative path with `/` separators, e.g. `\"../lawh\"`"
+const string t10DepRevExpected = "a tag name or a full commit sha (40 or 64 hex digits), e.g. `\"v0.4.0\"`"
 
 /// The `deps` part of `Bind` (spec §19.2): each item a `Dep { name, path, rev }`; shape errors are BYN3101, BYN3102 and BYN3103.
 void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
@@ -335,7 +335,7 @@ void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
             t10Report(ref m, for: .manifestMissingField, at: t10TypeSpan(in r, at: item), by: t10Args("path` in `Dep", by: ""))
             ok = false
         }
-        var rev: string? = null
+        var string? rev = null
         if fields.contains("rev") {
             let at = fields["rev"]
             if r.values[at].kind == .stringValue && (t10IsFullSha(r.values[at].text) || t10IsTagName(r.values[at].text)) {

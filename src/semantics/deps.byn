@@ -6,8 +6,8 @@
 import lexer
 
 /// Bounds of the walk over `deps` (docs/memory-leaks.md rule 1): packages read, and directories a script's walk climbs.
-const depMaxPackages: i64 = 256
-const depMaxClimb: i64    = 64
+const i64 depMaxPackages = 256
+const i64 depMaxClimb    = 64
 
 /// One package of a compilation. In `DepGraph.packages`, index 0 is the package being built; in `Ctx.packages`, index 0 is
 /// what the entry module belongs to (the package, or a script's own directory, `depCtxPackages`).
@@ -118,7 +118,7 @@ public void depReport(
 /// The import prefix of the package `name` (spec §19.2): the part after `/` in camelCase.
 public string depPrefix(string name) uses alloc {
     let t = name.bytes
-    var slash: i64 = -1
+    var i64 slash = -1
     for i in 0..t.length {
         if t[i] == 0x2F {
             slash = i
@@ -130,8 +130,8 @@ public string depPrefix(string name) uses alloc {
 /// The nearest `package.byn` at or above `dir` (full), for a file compiled outside a project: the walk stops after the first
 /// directory that holds a `.git` entry (a repository or worktree root) or at the filesystem root. Null when there is none.
 public string? depNearestManifest(string dir) uses alloc, fs {
-    var at: string? = dir
-    var climbed: i64 = 0
+    var string? at = dir
+    var i64 climbed = 0
     while let a = at {
         return null if climbed >= depMaxClimb
         let candidate = Path.combine(a, "package.byn")
@@ -206,7 +206,7 @@ public DepGraph depGraph(
         }
     }
     let real = depReal(root)
-    var caps: List<string>? = null
+    var List<string>? caps = null
     if (m.capabilities is { } c) {
         caps = copyStrings(in c)
     }
@@ -224,7 +224,7 @@ public DepGraph depGraph(
     for _ in 0..pending.length {
         owners.append(0)
     }
-    var k: i64 = 0
+    var i64 k = 0
     while k < pending.length {
         let from = owners[k]
         let dep = ManifestDep { name: pending[k].name, path: pending[k].path, rev: pending[k].rev, span: pending[k].span }
@@ -234,7 +234,7 @@ public DepGraph depGraph(
         // the strongest override of this name, else `path` against the declaring `package.byn`
         var dir = Path.fullPath(Path.combine(declaring, dep.path))
         var source = "package.byn"
-        var overrideAt: i64 = -1
+        var i64 overrideAt = -1
         for i in 0..g.overrides.length {
             if g.overrides[i].name == dep.name {
                 dir = g.overrides[i].path
@@ -277,7 +277,7 @@ public DepGraph depGraph(
             continue
         }
         let realDir = depReal(dir)
-        var known: i64 = -1
+        var i64 known = -1
         for i in 0..g.packages.length {
             if g.packages[i].name == dep.name {
                 known = i
@@ -330,7 +330,7 @@ public DepGraph depGraph(
             depReport(ref g, for: .depNotLibrary, at: file, by: dep.span, through: args)
             continue
         }
-        var depCaps: List<string>? = null
+        var List<string>? depCaps = null
         if (read.capabilities is { } listed) {
             depCaps = copyStrings(in listed)
         }
@@ -401,7 +401,7 @@ void depLink(ref DepGraph g, at i64 e) uses alloc {
 /// The prefix rules of spec §19.2 for every package's own `deps`: not a library tier, one package per prefix, and not a top-level
 /// directory of the package's `src/` (for a script's package, nor of the script's directory).
 void depCheckPrefixes(ref DepGraph g) uses alloc, fs {
-    var seen: Map<string, string> = []
+    var Map<string, string> seen = []
     for e in 0..g.edges.length {
         let from = g.edges[e].from
         let name = g.edges[e].name
@@ -487,20 +487,20 @@ void depVisit(ref DepGraph g, at i64 p, to ref List<i64> state, through ref List
 /// directory first (unbounded, the nearest package's prefixes, that package's `src/` as its fallback), the graph's after it.
 public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
     var list = List<DepPackage>()
-    let shift: i64 = g.scriptDir is null ? 0 : 1
+    let i64 shift = g.scriptDir is null ? 0 : 1
     if (g.scriptDir is { } dir) {
-        var deps: Map<string, i64> = []
+        var Map<string, i64> deps = []
         for (prefix, at) in g.packages[0].deps {
             deps[prefix] = at + 1
         }
         list.append(DepPackage { name: "", root: dir, src: dir, deps: move deps, fallback: 1 })
     }
     for p in g.packages {
-        var deps: Map<string, i64> = []
+        var Map<string, i64> deps = []
         for (prefix, at) in p.deps {
             deps[prefix] = at + shift
         }
-        var caps: List<string>? = null
+        var List<string>? caps = null
         if (p.capabilities is { } c) {
             caps = copyStrings(in c)
         }
@@ -523,11 +523,11 @@ public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
 public List<DepPackage> depCopyPackages(in List<DepPackage> packages) uses alloc {
     var list = List<DepPackage>()
     for p in packages {
-        var deps: Map<string, i64> = []
+        var Map<string, i64> deps = []
         for (prefix, at) in p.deps {
             deps[prefix] = at
         }
-        var caps: List<string>? = null
+        var List<string>? caps = null
         if (p.capabilities is { } c) {
             caps = copyStrings(in c)
         }

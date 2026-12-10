@@ -707,7 +707,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
     let std = parts[1] == "std"
     // Spec §19.2: with packages, the first segment is a dependency prefix of the importing file's package, else a module of
     // that package (for a script, its own directory, then its package's `src/`).
-    var package: i64 = 0
+    var i64 package = 0
     var depHelp = ""
     if !std && c.packages.length > 0 && !c.modules[c.files[file].module].directory.startsWith("<std>/") {
         let at = TextSpan.fromBounds(decl.path[0].start, until: decl.path[decl.path.length - 1].end)

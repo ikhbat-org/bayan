@@ -212,7 +212,7 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
     var site = "NULL, 0"
     let file = c.functions[fn].file
     if file != -1 {
-        var line: i64 = 1
+        var i64 line = 1
         for k in 0..c.functions[fn].span.start {
             if c.files[file].text[k] == 10 {
                 line += 1

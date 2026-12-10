@@ -781,7 +781,7 @@ string? goldenDepDiag(string input) uses alloc, clock, fs {
     var stopped = false
     let c = goldenDepCompile(input, for: "diag", to: ref text, through: ref stopped) ?? return null
     return text.finish() if stopped
-    var omitted: i64 = 0
+    var i64 omitted = 0
     text.append(semantics.renderAll(in c, from: in c.diagnostics, by: true, until: 2147483647, to: ref omitted))
     return text.finish()
 }
@@ -815,9 +815,9 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
         return semantics.t26EmptyCtx()
     }
     let none = List<semantics.DepOverride>()
-    let script: string? = project ? null : dir
+    let string? script = project ? null : dir
     let g = semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: script, base: project ? root : dir)
-    var omitted: i64 = 0
+    var i64 omitted = 0
     if g.diagnostics.length > 0 {
         let dc = semantics.depDiagCtx(in g)
         text.append(semantics.renderAll(in dc, from: in dc.diagnostics, by: true, until: 2147483647, to: ref omitted))
@@ -825,7 +825,7 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     return semantics.t26EmptyCtx() if semantics.depBlocking(in g, revStops: false)
     stopped = false
     if project {
-        var caps: List<string>? = null
+        var List<string>? caps = null
         if (m.capabilities is { } listed) {
             caps = goldenStrings(in listed)
         }

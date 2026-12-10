@@ -789,7 +789,7 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
         checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
     }
     let ps = copyIds(in c.functions[fn].parameters)
-    var i: i64 = -1
+    var i64 i = -1
     for p in decl.params {
         i += 1
         let site = $"a parameter of `{name}`"

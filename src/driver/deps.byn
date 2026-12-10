@@ -41,7 +41,7 @@ T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, proc
     for a in args {
         all.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE"] {
         env[name] = null
     }
@@ -88,7 +88,7 @@ T5Git t5StatusOf(string git, at string dir) uses alloc, process {
 /// The index of the last byte `b` in `text`, or -1.
 i64 t5DepLastIndex(string text, for u8 b) {
     let t = text.bytes
-    var last: i64 = -1
+    var i64 last = -1
     for i in 0..t.length {
         if t[i] == b {
             last = i
@@ -315,7 +315,7 @@ string t5DepRev(in semantics.DepGraph g, by string name) uses alloc {
 /// Spec §19.2: inside a git work tree, a `package.local.byn` the build read must be ignored by git (`depLocalNotIgnored`).
 void t5DepLocalIgnored(ref semantics.DepGraph g, at string root, by string? git) uses alloc, fs, process {
     let local = Path.combine(root, "package.local.byn")
-    var file: i64 = -1
+    var i64 file = -1
     for i in 0..g.files.length {
         if g.files[i].full == local {
             file = i
@@ -355,7 +355,7 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
         let name = g.packages[q].name
         continue if listHasText(in skip, by: name)
         let dir = g.packages[q].root
-        var first: i64 = -1
+        var i64 first = -1
         var commit = ""
         var failed = false
         for e in 0..g.edges.length {
@@ -479,7 +479,7 @@ string? t5DepKey(in semantics.DepGraph g, by in T5Deps s) uses alloc, console, f
     }
     names.sort()
     var sb = StrBuf()
-    let none: Map<string, string> = []
+    let Map<string, string> none = []
     for name in names {
         for q in 1..g.packages.length {
             continue if g.packages[q].name != name
@@ -518,9 +518,9 @@ void t5DepPrint(in T5Deps s, bool pins = true, bool warnings = true) uses consol
 /// `package.byn`; 2 when the path is in no package.
 i32 depsCommand(in List<string> kept, by in DCtx d) uses alloc, console, env, fs {
     let args = t2Rest(kept)
-    var path: string? = null
+    var string? path = null
     var flags = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--dep" && i + 1 < args.length {

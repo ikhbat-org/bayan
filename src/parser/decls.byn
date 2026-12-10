@@ -194,7 +194,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     }
 
     let kind = p.kind()
-    var decl: Decl = .none
+    var Decl decl = .none
     if (modifiers & modifierExtern) != 0 && topLevel && kind == .identifier && p.textOf(p.current()) == "c"
             && p.peek(1) == .openBrace {
         rejectModifiers(ref p, for: modifiers, by: modifierExtern, at: startIndex)

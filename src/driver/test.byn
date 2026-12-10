@@ -62,7 +62,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {

@@ -12,7 +12,7 @@ const i32 exitTestFailure = 3
 const i32 exitToolchain   = 4
 
 /// Toolchain.CompilerVersion (Toolchain.cs:33).
-const version: string = "0.5.1"
+const string version = "0.5.1"
 
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
@@ -56,7 +56,7 @@ project), a script (a file starting with `#!`), or a file or directory of
 """
 
 /// The path dependency options of `build`, `run`, `check` and `test` (spec §19.2).
-const depsHelp: string = """
+const string depsHelp = """
   --dep <name>=<path>  read the dependency <name> from <path> (absolute)
                        instead of its `path`; repeatable
   --dep-unpinned <name>

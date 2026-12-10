@@ -7,7 +7,7 @@
 
 /// `git -C <dir> <args>` with a fixed author; its exit code.
 i32 depT29Git(string dir, by List<string> args) uses alloc, process {
-    var all: List<string> = ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
+    var List<string> all = ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
     for a in args {
         all.append(a)
     }
@@ -17,7 +17,7 @@ i32 depT29Git(string dir, by List<string> args) uses alloc, process {
 
 /// `git -C <dir> rev-parse HEAD`.
 string depT29Head(string dir) uses alloc, process {
-    let all: List<string> = ["-C", dir, "rev-parse", "HEAD"]
+    let List<string> all = ["-C", dir, "rev-parse", "HEAD"]
     let r = Io.run("git", all.span, timeout: Milliseconds(60000)) catch return ""
     return $"{r.stdout.trimmed()}"
 }
@@ -173,7 +173,7 @@ test "deps t29: git checks the dependency's repository whatever GIT_DIR says, an
     assert depT29Git(other, by: ["add", "-A"]) == 0
     assert depT29Git(other, by: ["commit", "-qm", "other"]) == 0
     let head = depT29Head(lawh)
-    let elsewhere: Map<string, string?> = [
+    let Map<string, string?> elsewhere = [
         "GIT_DIR": Path.combine(other, ".git"),
         "GIT_WORK_TREE": other,
         "GIT_INDEX_FILE": Path.combine(other, ".git/index"),
@@ -305,7 +305,7 @@ test "deps t29: --dep, BAYAN_DEPS and package.local.byn override the path, stron
         goldenWrite(copy, for: "src/kit/ui/ui.byn", as: $"public struct Button {{\n    public string label\n}}\n\npublic string render(Button b) => \"{name}\"\n")
     }
     let flag = $"local/lawh={Path.combine(root, "flag")}"
-    let env: Map<string, string?> = ["BAYAN_DEPS": $"local/other=/nowhere;local/lawh={Path.combine(root, "env")}"]
+    let Map<string, string?> env = ["BAYAN_DEPS": $"local/other=/nowhere;local/lawh={Path.combine(root, "env")}"]
     goldenWrite(root, for: "midad/package.local.byn", as: "LocalPackage { deps: [\"local/lawh\": \"../local\", \"local/unused\": \"../gone\"] }\n")
     assert depT29Run(root, by: ["run", "midad"]).stdout == "local\n"
     assert depT29Run(root, by: ["run", "midad"], extra: env).stdout == "env\n"
@@ -313,7 +313,7 @@ test "deps t29: --dep, BAYAN_DEPS and package.local.byn override the path, stron
     // a path holding `=` is split at the first `=`
     goldenWrite(root, for: "a=b/package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib }\n")
     goldenWrite(root, for: "a=b/src/kit/ui/ui.byn", as: "public struct Button {\n    public string label\n}\n\npublic string render(Button b) => \"equals\"\n")
-    let equals: Map<string, string?> = ["BAYAN_DEPS": $"local/lawh={Path.combine(root, "a=b")}"]
+    let Map<string, string?> equals = ["BAYAN_DEPS": $"local/lawh={Path.combine(root, "a=b")}"]
     assert depT29Run(root, by: ["run", "midad"], extra: equals).stdout == "equals\n"
     // the name is still reportedCheck at the override path
     let wrong = depT29Run(root, by: ["run", "--dep", $"local/lawh={Path.combine(root, "midad")}", "midad"])
@@ -324,7 +324,7 @@ test "deps t29: --dep, BAYAN_DEPS and package.local.byn override the path, stron
     assert malformed.exitCode == 2 && malformed.stderr == "bayan: --dep expects <name>=<path>, got `local/lawh`\n"
     let unused = depT29Run(root, by: ["run", "--dep", "local/other=/x", "midad"])
     assert unused.exitCode == 2 && unused.stderr == "bayan: --dep `local/other` names no dependency of this build\n"
-    let bad: Map<string, string?> = ["BAYAN_DEPS": "local/lawh=relative/path"]
+    let Map<string, string?> bad = ["BAYAN_DEPS": "local/lawh=relative/path"]
     let badEnv = depT29Run(root, by: ["run", "midad"], extra: bad)
     assert badEnv.exitCode == 2 && badEnv.stderr == "bayan: BAYAN_DEPS entry `local/lawh=relative/path` must be <name>=<absolute path without ;>\n"
 }
