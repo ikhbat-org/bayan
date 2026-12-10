@@ -123,7 +123,7 @@ Type resolve(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax synt
             at: t8TypeSpan(in syntax),
             by: (name, "", "", "", ""),
             label: "not behind a pointer",
-            help: $"write `{name}*`",
+            help: allowVoid && t == prim(.cVoid) ? "write `void` for a function that returns nothing" : $"write `{name}*`",
         )
         return errorType()
     }

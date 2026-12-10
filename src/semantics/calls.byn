@@ -442,7 +442,7 @@ bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan spa
         for: .notCType,
         at: span,
         by: (typeDisplay(ref c, by: t), "a `bitcast`", "", "", ""),
-        help: "bitcast a number, a C type or a pointer",
+        help: "give `bitcast` a number, a C type or a pointer",
     )
     return false
 }
