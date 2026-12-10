@@ -1623,3 +1623,19 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - T200 ticked on the owner's word in the brief and the peer session's evidence: 0.5.1 shipped (PR #12 merged 2026-12-10 05:31 UTC; GitHub release "Bayān 0.5.1" 2026-12-10 12:07 UTC; tag `v0.5.1` at a0718274a3). The mirror (`origin`) has no `v0.5*` tag, so the tag is not checked here. dev's roadmap and changelog still say 0.5.1 is open: main is not merged back into dev yet.
 - Fold: the waves' 48 non-merge commits (w3 4, w1 26, w2 18 since `7729a9ed9a`) were cherry-picked onto this branch, not merged: the wave branches were cut from a sibling of dev (merge-base `bd8fe8ef53`), so `git merge` brought about 9,300 foreign commits and 7,644 conflict hunks. `regen:` commits were skipped and regenerated after the fold. Renumbered: the concurrency revision `0029` to `0034` (dev has `0029-generators`). Resolved: dev's side for version lines and generated files. Commits: `chore(027)` regen, `test(027)` ManifestMatchesCSharp (`workers` section, source b4bd8db73).
 - Tests (stage-1 built from the merged source): runtime `run.sh` 67 ok / 0 failed (interrupt.c failed once under load, passes on rerun); `run/` 634 passed, 3 pending; `diag/` 1296 passed, 1 pending; `manifest/` 23; `sem/` 6348 passed, 2 failed before the expected update (now updated); `emit/` 1. `scripts/test.sh --only bayan`: 18 test blocks fail as root (driver permission blocks; `semantics: generics t29` two blocks fail on a `BYN2311` warning in `types.byn`, a line dev has too). Not run on a dev build.
+
+## 2026-12-11 — 027 fold review fixes (`land/027-p2-fold-1211`)
+
+- Panic on a second fiber of the first panicking worker: `byn_panic_raise_as` (`runtime/bayan-rt.c`) records the thread
+  that set `byn_aborting` (`_Thread_local byn_aborting_here`); only a panic on another thread waits, so a panic on
+  another fiber of that worker, while the first fiber's `defer panicking` body is suspended, aborts as in phase 1
+  (it hung before). `src/driver/runtime.byn` regenerated. Case `run/panic-second-fiber-same-worker` (exit 134).
+- `@sendable` on a generic type (Q1367, conservative option): bare is checked with each type parameter taken as
+  sendable; `because` on a generic type is BYN1016 at the attribute. Cases `run/sendable-generic-bare`,
+  `diag/not-sendable-generic-marked`, `diag/sendable-because-generic`.
+- Break-check: with both source changes reverted the four cases fail (the run case times out). Selectors on a compiler
+  built from the branch: `diag/sendable` 5 + 1 pending, `diag/not-sendable` 5, `run/sendable` 1, `run/cancel-panic` 1,
+  `run/panic` 7, `diag/atomic` 1, `manifest/workers` 2; `sendable t278` test blocks 16. Runtime `run.sh` 79 ok,
+  0 failed after the gate round: `byn_atomic_add_relaxed` now sits under `BYN_ALLOC_STATS` (it was unused otherwise)
+  and the child signal mask is set with `pthread_sigmask`. Eight LOWs to `work/todo.md`.
+

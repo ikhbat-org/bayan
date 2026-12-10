@@ -1,0 +1,8 @@
+// Spec 027 P11 (Q1367): bare `@sendable` on `Box<T>` holds for the template, but each instance is still derived where
+// it crosses a thread: `Box<Receiver<i32>>` is `NotSendable`, `Box<i64>` is not reported.
+@sendable struct Box<T> { T value }
+
+void open() {
+    let boxes = Channel<Box<Receiver<i32>>>.open(capacity: 1)
+    let numbers = Channel<Box<i64>>.open(capacity: 1)
+}

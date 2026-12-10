@@ -1856,25 +1856,39 @@ void t11CheckTestFlag(
 /// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
 /// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
 /// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
-/// and marks nothing. Runs after `declare`, when the fields have their types, and before anything asks the derivation.
+/// and marks nothing. On a generic type (Q1367), bare `@sendable` is checked with each type parameter taken as
+/// sendable, and `because` is `ModifierNotAllowed`. Runs after `declare`, when the fields have their types, and before
+/// anything asks the derivation.
 void t227CheckSendable(ref Ctx c) {
     var types = List<Type>()
     for k in 0..c.sendableMarks.length {
         let mark = c.sendableMarks[k]
         let module = c.files[mark.file].module
-        let t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
-        types.append(t)
+        var t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
         let reason = t227Because(in c, for: mark) ?? ""
         if t != -1 && !reason.trimmed().isEmpty {
-            c.sendableBecause[t] = reason
+            if t227Generic(in c, for: mark) {
+                report(
+                    ref c,
+                    for: .modifierNotAllowed,
+                    from: mark.file,
+                    at: t227AttributeSpan(in c, for: mark),
+                    by: ("because", "", "", "", ""),
+                    help: "`because` can't vouch for a generic type: mark it bare, or vouch for a non-generic wrapper",
+                )
+                t = -1
+            } else {
+                c.sendableBecause[t] = reason
+            }
         }
+        types.append(t)
     }
     for k in 0..types.length {
         let t = types[k]
         continue if t == -1
         let mark = c.sendableMarks[k]
         let span = t227AttributeSpan(in c, for: mark)
-        let check = sendableCheck(ref c, for: t)
+        let check = t227Generic(in c, for: mark) ? sendableTemplateCheck(ref c, for: t) : sendableCheck(ref c, for: t)
         continue if check.ok
         let shown = typeDisplay(ref c, by: t)
         if c.sendableBecause.contains(t) {
@@ -1909,6 +1923,15 @@ TextSpan t227AttributeSpan(in Ctx c, for SendableMark mark) {
         case .enumDecl(let e): return e.value.attributes[mark.attribute].span
         case .typeAliasDecl(let a): return a.value.attributes[mark.attribute].span
         default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// Whether `mark`'s type declares type parameters (Q1367).
+bool t227Generic(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.typeParams.length > 0
+        case .unionDecl(let u): return u.value.typeParams.length > 0
+        default: return false
     }
 }
 

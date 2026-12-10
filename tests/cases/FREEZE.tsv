@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4517
-cases	diag	1359
+cases	diag	1361
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	664
+cases	run	666
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14983,6 +14983,7 @@ file	d8301886a21f3213ed16baacda55bdcdf463b283	tests/cases/diag/not-iterable.diag
 file	4bd230e0ce20670b494dc15f63825d82a60adb5e	tests/cases/diag/not-sendable-child-handle.diag
 file	43960336162978c91d7185ecd7c0310758ac0717	tests/cases/diag/not-sendable-field-path.diag
 file	86100b73aecb856d6946dd48050533a1d06ad55e	tests/cases/diag/not-sendable-generic-item.diag
+file	ecf2ed24edc23044424ac7cbbac21e6a940981ed	tests/cases/diag/not-sendable-generic-marked.diag
 file	7d4bc2b50c69a4cd485265d80bb2ffe8392ec362	tests/cases/diag/not-sendable-receiver.diag
 file	5ee0436f11a5acff14535a91e3ffb448d47e7f93	tests/cases/diag/not-visible/main.diag
 file	c0b44c88a501d12402f81a1fc113249c0e3670dd	tests/cases/diag/nothing-to-handle.diag
@@ -15281,6 +15282,7 @@ file	a639d06f40d04ff1fce8d0d4404a2a24eed7c48f	tests/cases/diag/self-member.diag
 file	7a835be13eb347cf878d34ac1979f8e061af5411	tests/cases/diag/semicolon-input.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/sendable-because-c-handle.diag
 file	69e5026cd0a023871b6389c593b709cc3b178ab4	tests/cases/diag/sendable-because-empty.diag
+file	663a9a87fda2297b1d0b8966a8c6f35f5091df8b	tests/cases/diag/sendable-because-generic.diag
 file	50b692a2aab4ad70baf6eba154685754ab1f28a3	tests/cases/diag/sendable-because-relocatable.diag
 file	0a4eaa4db8d68ac3276cafa62d99beedc97b8210	tests/cases/diag/sendable-contract-broken.diag
 file	10fd209beaddd93553132ddc224a0cc3fd08a156	tests/cases/diag/sendable-on-function.diag
@@ -49770,6 +49772,9 @@ file	d77a7fe67f7e748112d98f6e80522427d4eaebb4	tests/cases/run/panic-kills-childr
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-message-utf8-cut.exitcode
 file	3cddb4cec713d9a5a11bf7cf7503e65f8064b690	tests/cases/run/panic-message-utf8-cut.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/panic-message-utf8-cut.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-second-fiber-same-worker.exitcode
+file	1cb7f34c7c378b21e7aecb23472245f6a063a841	tests/cases/run/panic-second-fiber-same-worker.stderr
+file	c54bcbaf00a00eae50f7f9f6c7fbd12b4b1519c7	tests/cases/run/panic-second-fiber-same-worker.stdout
 file	f189d29a025746cf582137099a686750ee20cdd1	tests/cases/run/path-combine-span.stdout
 file	17f6bfecc44aa3cb83164f320b31ee2426695bff	tests/cases/run/path-combine.stdout
 file	0a3c7c3850a87adec11cae05d4dd846c1257341b	tests/cases/run/path-directory-name.stdout
@@ -49877,6 +49882,7 @@ file	86e5677f9995eb1c03431c0724ef98143bd378ec	tests/cases/run/script-run-moved-p
 file	99930eaa6748cc8c91e5ca9deab802f2616d271e	tests/cases/run/self-hosting-lambdas.stdout
 file	af07cc12f23f14ae5257758129a8814b0245c8fe	tests/cases/run/self-hosting-shape.stdout
 file	4b70aed92b2a2a31aacd11cbb93908c4c0a63775	tests/cases/run/selfhost-symbol-tables.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/sendable-generic-bare.stdout
 file	9653b590526b77a19c5757f59be3da463227c1ca	tests/cases/run/shadowing-type-change.stdout
 file	0ab8b672f7fd840654af1c9d658900fb6623137b	tests/cases/run/shield-defer-own-grace.stdout
 file	ee921d34597f6d1997cee4d3affde5c930313fc6	tests/cases/run/shield-delays.stdout
