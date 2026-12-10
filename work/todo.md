@@ -2093,3 +2093,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - FFI (Lawh AppKit probe, 2026-12-10, f63bce8dcd): an `@exportC` function cannot take pointer parameters (BYN1067), and gets the naming checks BYN5004/BYN5006 that `extern` declarations are exempt from. Needed for C-called entry points. Fixing task: FFI follow-up after landing.
 - FFI (Lawh, 2026-12-10): `~` and the all-ones literal are rejected on `c_ulong` (NSUInteger masks). Fixing task: FFI follow-up after landing.
 - Callbacks task 5 acceptance case (Lawh, 2026-12-10): NSView `drawRect:` IMP `void (*)(id self, SEL _cmd, NSRect dirty)` set with `class_addMethod`, main thread only, no per-view state; Lawh needs it only for redraw during live resize.
+- path-deps rev check (src/driver/deps.byn t5StatusOf): a `filter.<name>` whose subsection holds a space is cut at the space, so its clean filter still runs; parse `git config -z --get-regexp` instead (review 2f4dec851d..8545439b16).
