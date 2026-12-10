@@ -74,7 +74,7 @@ static inline BYN_NORETURN BYN_COLD void bayan_trap_scalar(const char* file, int
 
 /* ── Panic handlers ──────────────────────────────────────────────────────── */
 
-/* What a `defer panicking` handler and `Panic.onPanic` receive. The message stays valid until the process aborts. */
+/* What a `defer panicking` handler and `Panic.handler` receive. The message stays valid until the process aborts. */
 typedef struct byn_panic_info {
     byn_str message;
 } byn_panic_info;
@@ -98,7 +98,7 @@ typedef struct byn_panic_handler {
 #endif
 
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
-/* Set by `Panic.onPanic = f;`, the first statement of `main`; runs after the handlers and before the trace. */
+/* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
@@ -113,7 +113,7 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
- * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
+ * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -300,7 +300,9 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. */
 extern byn_alloc* byn_context;
-/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. */
+/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
+ * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
+ * leaks under it. */
 void byn_release(byn_alloc* from, void* p);
 
 typedef struct byn_arena byn_arena;
@@ -358,10 +360,12 @@ byn_str byn_path_combine(byn_str a, byn_str b, byn_alloc* to);
    last rooted part restarts the result. */
 byn_str byn_path_combine_span(const byn_str* p, int64_t n, byn_alloc* to);
 /* `Path.fullPath(p)`: .NET `Path.GetFullPath(p)` on this OS, copied into `to`; a relative path is made full against the working
-   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`; for a relative path, also
+   when the working directory cannot be read or (POSIX) is not valid UTF-8. */
 byn_str byn_path_full_path(byn_str p, byn_alloc* to, const char* file, int line);
 /* `Path.relative(from, to)`: .NET `Path.GetRelativePath(from, to)` on this OS, copied into `to`; both paths are made full against
-   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`, and as
+   byn_path_full_path on the working directory. */
 byn_str byn_path_relative(byn_str from, byn_str path, byn_alloc* to, const char* file, int line);
 
 /* Makes room for `need` elements: grows *ptr (capacity *cap) through alloc. */

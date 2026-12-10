@@ -74,7 +74,7 @@ static void byn_stdio_binary(void) {
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
- * location. A second panic while it is set comes from a handler or `Panic.onPanic`, and aborts at once with both. */
+ * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
 static _Thread_local char byn_panic_text[1024];
 static _Thread_local byn_panic_info byn_panic_now;
