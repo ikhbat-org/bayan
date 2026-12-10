@@ -1,0 +1,8 @@
+error BYN2869: `package.local.byn` points `local/lawh` at `pkgs/lawh-elsewhere`, which does not
+exist
+  --> package.local.byn:2:26
+
+  2 │     deps: ["local/lawh": "pkgs/lawh-elsewhere"],
+    │                          ^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: fix the path, or remove the entry

@@ -1,0 +1,7 @@
+error BYN2852: `pkgs/lawh` holds the package `local/qalam`, not `local/lawh`
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: write `name: "local/qalam"`, or fix `path`

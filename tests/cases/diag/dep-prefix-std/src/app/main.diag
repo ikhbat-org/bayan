@@ -1,0 +1,7 @@
+error BYN2855: dependency `local/std` would be imported as `std`, which names a library tier
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/std", path: "pkgs/std" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a package with another name; `std`, `core` and `kit` are reserved

@@ -1,0 +1,7 @@
+error BYN2856: `acme/ui` and `local/ui` would both be imported as `ui`
+  --> package.byn:5:53
+
+  5 │     deps: [Dep { name: "acme/ui", path: "pkgs/a" }, Dep { name: "local/ui", path: "pkgs/b" }],
+    │                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: keep one of them; two packages with one short name cannot both be dependencies

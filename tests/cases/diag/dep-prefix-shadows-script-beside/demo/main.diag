@@ -1,0 +1,8 @@
+error BYN2857: dependency `local/lawh` is imported as `lawh`, which is also the directory
+`demo/lawh/`
+  --> ../package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: rename the directory; a symlink to the dependency can go once `deps` names it
