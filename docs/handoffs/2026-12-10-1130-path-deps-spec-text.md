@@ -1,4 +1,7 @@
 # Brief (ccc): path dependencies — spec text for the owner's 2026-12-10 picks
+Status: open
+Release: unscheduled
+Sources: docs/design/2026-12-10-local-path-dependencies.md
 
 **Branch:** `docs/path-deps-spec`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
