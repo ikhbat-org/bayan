@@ -1,6 +1,6 @@
 # Brief (ccc): path-deps follow-ups from Lawh's smoke test
 Status: open
-Release: 0.5.2 if it lands before the tag (owner 2026-12-10: the tag waits for FFI and path deps)
+Release: unscheduled (in 0.5.2 if it lands before the tag; owner 2026-12-10: the tag waits for FFI and path deps)
 Sources: work/todo.md (the two "Path deps (Lawh smoke test 2026-12-10" / "An entry directory that holds its own
 `package.byn`" lines), ~/Developer/ikhbat.org/coordination.md Open line "lawh → bayan: FYI … smoke test of feat/path-deps",
 docs/bayan-spec.md §5.2 (project dictionary / grammar), §19.1–19.3, §21.4 (layout)
