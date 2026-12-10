@@ -544,6 +544,10 @@ public struct Workspace {
     Arena                 rootsArena
     /// Everything the symbol index holds; freed when the index is dropped.
     Arena                 indexArena
+    /// Open buffers dropped for size, by key: no load from disk, the folder walk's included, replaces them while the editor holds
+    /// them. Its keys live in `tooLargeArena`.
+    Map<string, bool>     tooLargeKeys
+    Arena                 tooLargeArena
     // The symbol index: built lazily from all documents and dropped on any change, so requests between edits (hover, completion,
     // definition) are lookups instead of full scans.
     bool                  indexValid   = false
@@ -571,6 +575,8 @@ public struct Workspace {
         dirsArena: Arena(),
         rootsArena: Arena(),
         indexArena: Arena(),
+        tooLargeKeys: Map<string, bool>(),
+        tooLargeArena: Arena(),
     }
 
     /// The characters of text held, open buffers included.
@@ -726,6 +732,41 @@ public struct Workspace {
         text.length > maxFileBytes || (text.length * 3 > maxFileBytes && utf8Length(text) > maxFileBytes)
 
     /// Forgets a document whose buffer is too large, whether open or indexed from disk.
+    /// Whether the buffer at `uri`, in any spelling, was dropped for size.
+    public bool isTooLargeBuffer(ref this, string uri) uses alloc, fs {
+        let k = key(uri)
+        return tooLargeKeys.contains(k)
+    }
+
+    /// Drops the buffer at `uri` for size and keeps disk loads off it; false if it was already dropped.
+    public bool dropTooLarge(ref this, string uri) uses alloc, fs {
+        drop(uri)
+        let k = key(uri)
+        return false if tooLargeKeys.contains(k)
+        tooLargeKeys[k.copy(to: tooLargeArena)] = true
+        return true
+    }
+
+    /// Forgets that `uri` was dropped for size; true if it was. The other keys move to a fresh `tooLargeArena`.
+    public bool unmarkTooLarge(ref this, string uri) uses alloc, fs {
+        let dropped = key(uri)
+        return false if !tooLargeKeys.contains(dropped)
+        var keep = List<string>()
+        for e in tooLargeKeys {
+            if e.key != dropped {
+                keep.append(e.key.copy())
+            }
+        }
+        tooLargeArena.reset()
+        provide allocator: tooLargeArena {
+            tooLargeKeys = Map<string, bool>()
+            for k in keep {
+                tooLargeKeys[k.copy()] = true
+            }
+        }
+        return true
+    }
+
     public void drop(ref this, string uri) uses alloc, fs {
         let at = find(uri)
         if at >= 0 {
@@ -825,7 +866,7 @@ public struct Workspace {
         let at = slotOf(k)
         let known = at >= 0
         return false if known && docs[at].isOpen
-        return false if (!known && isExcludedKey(k)) || isLink(full)
+        return false if (!known && (isExcludedKey(k) || tooLargeKeys.contains(k))) || isLink(full)
         // Sized before it is read, as Workspace.cs checks FileInfo.Length; the length is checked again, the file can grow between.
         let size = Fs.fileSize(full) catch { return false }
         if size > maxFileBytes {

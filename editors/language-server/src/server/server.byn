@@ -20,17 +20,12 @@ const nullReference: string = "Object reference not set to an instance of an obj
 public struct Server {
     bool                shutdown = false
     workspace.Workspace ws
-    /// URIs of open buffers dropped for size; a didOpen or full change brings them under it. Its keys live in `tooLargeArena`.
-    Map<string, bool>   tooLarge
-    Arena               tooLargeArena
     /// The documentation of the last completion's items, by their `data`; it lives in `completionArena`.
     List<string>        completionDocs
     Arena               completionArena
 
     public static Server create() uses alloc => Server {
         ws: workspace.Workspace.create(),
-        tooLarge: Map<string, bool>(),
-        tooLargeArena: Arena(),
         completionDocs: List<string>(),
         completionArena: Arena(),
     }
@@ -94,24 +89,11 @@ public struct Server {
         return -1
     }
 
-    /// Forgets that `uri` was dropped for size; true if it was. The other keys move to a fresh `tooLargeArena`.
-    bool unmarkTooLarge(ref this, string uri) uses alloc {
-        return false if !tooLarge.contains(uri)
-        var keep = List<string>()
-        for e in tooLarge {
-            if e.key != uri {
-                keep.append(e.key.copy())
-            }
-        }
-        tooLargeArena.reset()
-        provide allocator: tooLargeArena {
-            tooLarge = Map<string, bool>()
-            for k in keep {
-                tooLarge[k.copy()] = true
-            }
-        }
-        return true
-    }
+    /// Whether the buffer at `uri`, in any spelling, was dropped for size.
+    bool isTooLarge(ref this, string uri) uses alloc, fs => ws.isTooLargeBuffer(uri)
+
+    /// Forgets that `uri` was dropped for size; true if it was.
+    bool unmarkTooLarge(ref this, string uri) uses alloc, fs => ws.unmarkTooLarge(uri)
 
     /// Answers a request; returns the message of the exception the C# handler would throw, or null.
     string? handle(ref this, string method, for Request r) uses alloc, console, fs {
@@ -866,8 +848,9 @@ public struct Server {
     void didChange(ref this, transport.JsonElement p, for transport.JsonDocument msg) uses alloc, console, fs fails transport.JsonUseError {
         let td = try msg.get("textDocument", at: p)
         let uri = try str(msg, at: try msg.get("uri", at: td))
-        var doc: i64 = tooLarge.contains(uri) ? -1 : ws.find(uri)
-        return if doc < 0 && !tooLarge.contains(uri)
+        let dropped = isTooLarge(uri)
+        var doc: i64 = dropped ? -1 : ws.find(uri)
+        return if doc < 0 && !dropped
         let version = try msg.int32(try msg.get("version", at: td))
         for ch in try msg.items(try msg.get("contentChanges", at: p)) {
             let range = try msg.find("range", at: ch)
@@ -943,7 +926,7 @@ public struct Server {
                 continue
             }
             // The editor holds a buffer we dropped; disk text would be stale.
-            continue if tooLarge.contains(uri)
+            continue if isTooLarge(uri)
             let u = workspace.parseUri(uri)
             if u.kind is .file {
                 // `loadFolder` checks that the path is a folder, after the exclusion test.
@@ -995,9 +978,7 @@ public struct Server {
     }
 
     void dropTooLarge(ref this, string uri) uses alloc, console, fs {
-        ws.drop(uri)
-        return if tooLarge.contains(uri)
-        tooLarge[uri.copy(to: tooLargeArena)] = true
+        return if !ws.dropTooLarge(uri)
         var w = transport.begin()
         w.writeString("textDocument/publishDiagnostics", for: "method")
         w.writeStartObject(for: "params")
