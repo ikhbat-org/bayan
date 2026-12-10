@@ -2068,3 +2068,12 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 2026-12-10 lows-scripts-ci): `scripts/ci/uptime-guard-check.sh:37` starts the body scan on the line after the definition, so a one-line definition (`... byn_uptime_os(void) { return mach_absolute_time(); }`) is not scanned and its "body" runs on to the next column-0 `}` of another function. Fixing task: none yet.
 - LOW (review 2026-12-10 lows-scripts-ci): `scripts/ci/golden-commit-check.sh:49` takes 7–40 hex tokens only, so a 64-hex SHA-256 commit id in a message is no cause (the freeze-check side of this branch accepts SHA-256). Fixing task: none yet.
 - LOW (review 2026-12-10 lows-scripts-ci): `scripts/ci/install-zig.test.sh:97` `zig_ok` now passes a download whose URL is in a variable (`curl -LO "$ZIG_URL"`); the old check refused any line naming zig. Fixing task: none yet.
+
+## Callback registry (task 6 review, `feat/callbacks-registry-c`)
+- LOW (review 2026-12-10 callbacks-task6): `runtime/bayan-rt.c` registry has no lock; needed when multi-worker threads land.
+- LOW (review 2026-12-10 callbacks-task6): the `_Thread_local` address used as thread identity can be reused after a thread exits, so a new thread could match an old slot's owner.
+- LOW (review 2026-12-10 callbacks-task6): `byn_cb_release`, `byn_cb_begin_close` and `byn_cb_tombstone` do not check the owner thread (rule 15).
+- LOW (review 2026-12-10 callbacks-task6): `byn_cb_state_of` and `byn_cb_depth_of` ignore the generation, so they read whatever slot a stale key names.
+- LOW (review 2026-12-10 callbacks-task6): a caught panic between enter and exit leaves depth above 0; the task 7 trampoline must make sure no recover can cross it.
+- LOW (review 2026-12-10 callbacks-task6): no test for a stale release after a drain that began inside a call, nor for a stale key on a tombstone (Q1360 (2)).
+- LOW (review 2026-12-10 callbacks-task6): a foreign-thread call on a tombstone frees the slot before the thread check, so it can race the owner (task 7/11).
