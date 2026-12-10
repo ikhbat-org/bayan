@@ -1,0 +1,23 @@
+// Spec 029 R11–R13: a failed `==` on two multi-line strings prints the diff under the power-assert tree.
+struct Line {
+    string item
+    i64    count
+    string price
+}
+
+string render(List<Line> order) uses alloc {
+    var sb = StrBuf()
+    sb.append("Aisha\n")
+    for l in order {
+        sb.append($"{l.count} × {l.item} {l.price}\n")
+    }
+    sb.append("Total 5.25\n")
+    return $"{sb.finish()}"
+}
+
+let order: List<Line> = [
+    Line { item: "dates", count: 2, price: " 4.00" },
+    Line { item: "laban", count: 1, price: "1.25" },
+]
+let expected = "Aisha\n2 × dates  4.00\n1 × laban 1.50\nTotal 5.50\n"
+assert render(order) == expected

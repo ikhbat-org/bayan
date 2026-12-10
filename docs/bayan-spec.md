@@ -2720,6 +2720,26 @@ model test "cart behaves like a list" {
            │    { cents: 500 }
            Cart { lines: [CartLine { sku: "A-1", qty: 2, … }], coupon: null }
   ```
+- **A diff under a failed `==`:** when `assert a == b` fails, both sides have one type that is a string or a struct
+  (lists and maps once they have `==`), and either side, printed on one line, spans more lines or is wider than 80
+  columns, a diff follows the tree. Strings diff by line, structs one `field: value` per line, so one changed field is
+  one `-`/`+` pair; unchanged lines are indented, three are kept around each change and the rest shown as `…`. The header
+  names each side by its source text, or bare `left` / `right` when that is over 60 columns or spans lines. `\r`, tabs,
+  `\`, other control characters and trailing spaces are escaped; two single-line sides get a caret under the first
+  differing display column, or `first difference at column N` when right-to-left text is present. At most 40 diff lines
+  are printed, then `… N more lines`. A side over 128 KiB is diffed on its first and last 64 KiB, with a note that the
+  middle was omitted, or that the difference lies there when the ends agree. Other assertions are unchanged.
+  ```
+    assert render(order) == expected
+    …
+    diff (- left: render(order), + right: expected):
+      Aisha
+      2 × dates  4.00
+    - 1 × laban 1.25
+    + 1 × laban 1.50
+    - Total 5.25
+    + Total 5.50
+  ```
 - **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN2605), and the pattern must match its error set (BYN2411).
 - **No fluent assertion API** in the standard library; plain expressions plus power output cover it.
 - **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (not in 0.5: `@cases(constList)`)

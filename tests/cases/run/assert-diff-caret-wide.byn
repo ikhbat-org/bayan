@@ -1,0 +1,2 @@
+// Spec 029 R15: the caret counts display columns, so a wide character takes two.
+assert "日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Aisha" == "日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Bilal"

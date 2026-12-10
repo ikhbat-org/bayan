@@ -25,6 +25,23 @@ One entry per working session, added at the end of the session. Entries are kept
   the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
   files, so a type error in a test file passes check.
 
+- **2026-12-10 — independent review of spec 029's assert diff (ccc, `claude/autocompact-250000-55mfbp`).**
+  - Reviewed `4df7f1581c..439b7152df`; result in `docs/handoffs/2026-12-10-ccc-review-029-assert-diff-result.md`.
+  - Fixed (`b01c63558`): `run.sh` sets `detect_leaks=1` on Linux only (macOS ASan stops on it); R11's width test counts
+    columns in place (a 32 MiB one-line side grew peak RSS by 164 MiB); a struct's debug lines keep their `\` (the diff
+    escaped it twice). New rows `assert-diff.c wide`, `fields`; new case `run/assert-diff-struct-escapes`.
+  - Six LOWs to `work/todo.md`. Runtime tests 22 ok; `run/` 464 passed, 3 pending.
+- **2026-12-09 — spec 029 T15a–T18: the diff under a failed `==` (ccc, `claude/ccc-029-assert-diff-hoiyv5`).**
+  - Runtime: `byn_assert_diff` (bounded Myers line diff, header with source labels, 3 lines of context, 40-line cap with
+    an exact N, escapes, caret or column text, 128 KiB head/tail cut with both notes) and `byn_panic_with_diff` (R11's
+    width test, a panic message kept whole past 1024 bytes), one block at the end of `runtime/bayan-rt.c`.
+    `runtime/tests/assert-diff.c` runs under ASan with leak checks; the 1 MiB pair grows peak RSS by 4.5 MiB, 5 ms.
+  - Emitter: `LWrite.diff*`; `cprint.diffable` (a string, or a struct whose fields the debug view prints), `diffPanic`
+    and the one-field-per-line helper; `lowerassert` keeps both sides of a qualifying `==` and their source text.
+    Lists and maps have no `==` yet (BYN2208), so their printers are not built (D029-9; T16 left open for that half).
+  - Cases: nine `run/assert-diff-*`; 10 frozen emit-c / cli cases and `emit/run-c.sha256` re-recorded with DIVERGENCES
+    rows. Spec §20 gains the diff paragraph. Choices D029-1–D029-12 in `docs/handoffs/2026-12-09-ccc-029-assert-diff.md`.
+  - Not done here: bootstrap regen (merge), the full suite (wp1), splitting the two mixed test commits (merge).
 - **2026-12-09 — spec 029 T5, T6, T9: interrupt forwarding (ccc, handoff `docs/handoffs/2026-12-09-ccc-029-interrupt.md`).**
   - Runtime: the list of groups a process created (timed and `runGroup` children), written with SIGINT/TERM/HUP/QUIT blocked from before the start, removed with the reap in one blocked step (and on the unreaped-timeout and failed-wait exits); the handler forwards (SIGTERM to a `runGroup` group), waits, SIGKILLs after max(150, 1500 − 250 × depth) ms or at once on a second signal, and re-raises. `BAYAN_INTERRUPT_DEPTH` is read once; every child gets min(depth + 1, 6). Linux timed children fork with `PR_SET_PDEATHSIG` (SIGKILL).
   - Behaviour change for every Bayān program (decision 2026-12-03-016): a timed child running when the program gets one of the four signals is ended and the program exits by the signal; a forwarded SIGQUIT makes a default-action child dump core where `ulimit -c` allows. Every child now gets one more variable, `BAYAN_INTERRUPT_DEPTH` (programs printing their environment show it). Pool workers start as background jobs of `sh`, so they do not get SIGINT or SIGTSTP from the terminal; test and mutation commands must not use the terminal (a descendant that opens `/dev/tty` stops on SIGTTIN/SIGTTOU).
