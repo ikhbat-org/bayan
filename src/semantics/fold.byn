@@ -159,10 +159,11 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
             return fields.tryGet(at: c.bFields[i].field)
         case .conversion:
             let kind = c.bConversions[i].kind
-            return null if kind != .identity && kind != .widen && kind != .numericCast
+            return null if kind != .identity && kind != .widen && kind != .numericCast && kind != .saturatingCast
             let operand = c.bConversions[i].operand
             let to = c.bConversions[i].type
             if (evaluate(ref c, for: operand, from: in locals, by: in fields) is { } v) {
+                return foldSaturating(in v, to: to) if kind == .saturatingCast
                 return foldCast(ref c, for: in v, from: exprType(in c, for: operand), to: to)
             }
             return null
@@ -210,6 +211,25 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
     }
 }
 
+/// `d` truncated toward zero, or null when it is `nan`, infinite or beyond every integer type (`2^64` and up in
+/// magnitude), so `bigFromF64` sees only values it can hold.
+Big? truncatedFloat(f64 d) {
+    return null if d != d || d >= 18446744073709551616.0 || d <= -18446744073709551616.0
+    return bigFromF64(d)
+}
+
+/// `I.saturatingFrom(x)` of a float constant: truncated toward zero, clamped to `I`'s bounds, `nan` to `0`
+/// (revision 0028 item 6); null for any other constant.
+Constant? foldSaturating(in Constant value, to Type t) {
+    return null if value.kind != .real || !isInteger(t)
+    let d = value.real
+    return t6Integer(bigZero()) if d != d
+    let r = range(primKindOf(typeIndex(t)))
+    return t6Integer(r.min) if d <= bigToF64(r.min)
+    return t6Integer(r.max) if d >= bigToF64(r.max)
+    return t6Integer(bigFromF64(d))
+}
+
 /// A cast of a constant, or null when the value does not fit (left to the run-time check).
 Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
     return null if kindOf(t) != .primitive
@@ -222,8 +242,8 @@ Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
                 return null
             }
             if isFloat(t) {
-                let d = bigToF64(n)
-                return t6Real(t == prim(.f32) ? f64(f32(d)) : d)
+                return t6Real(bigToF32(n)) if t == prim(.f32)
+                return t6Real(bigToF64(n))
             }
             if t == prim(.char) {
                 if bigCmp(n, as: bigZero()) >= 0 && bigCmp(n, as: bigFromI64(0x10FFFF)) <= 0 {
@@ -235,12 +255,11 @@ Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
         case .real:
             let d = value.real
             return t6Real(t == prim(.f32) ? f64(f32(d)) : d) if isFloat(t)
+            // `I(x)` truncates toward zero; `nan` and out of range are left to the run-time trap (revision 0028 item 6).
             if isInteger(t) {
-                return t6Integer(bigZero()) if d != d
-                let r = range(primKindOf(typeIndex(t)))
-                return t6Integer(r.min) if d <= bigToF64(r.min)
-                return t6Integer(r.max) if d >= bigToF64(r.max)
-                return t6Integer(bigFromF64(d))
+                let n = truncatedFloat(d) ?? return null
+                return t6Integer(n) if fits(n, for: primKindOf(typeIndex(t)))
+                return null
             }
         case .rune:
             if isInteger(t) {

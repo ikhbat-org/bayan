@@ -1,0 +1,5 @@
+// Revision 0028 item 6: `i32(x)` traps in every build mode when `x` is 0.0 / 0.0 (nan, infinite or out of range after truncation).
+let x: f64 = 0.0 / 0.0
+print("before")
+let n = i32(x)
+print($"{n}")

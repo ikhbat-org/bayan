@@ -232,6 +232,8 @@ public enum ConversionKind {
     toDynRef
     /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
     toFinerUnit
+    /// `I.saturatingFrom(x)`: a float to integer `I`, clamped to `I`'s bounds, `nan` to `0` (revision 0028 item 6).
+    saturatingCast
 }
 
 /// C# `IterationKind`.
