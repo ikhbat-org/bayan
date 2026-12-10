@@ -235,6 +235,19 @@ if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -Werror=unused-function -c "$rt
     >"$work/rt-unused.log" 2>&1; then ok bayan-rt.c-unused-function
 else bad bayan-rt.c-unused-function "$(grep -m1 'unused' "$work/rt-unused.log")"; fi
 
+# io-remove-erofs.c (todo LOW 012 T20 review r1): on a read-only file system a missing path is no error, as .NET's Unix
+# DeleteFile. The driver stubs unlink to fail with EROFS.
+if [ $windows = 1 ]; then skip io-remove-erofs.c "POSIX only"
+else
+    check io-remove-erofs "missing 0
+missing-parent 0
+missing-trailing 0
+present 5
+directory 5
+ok
+"
+fi
+
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
     "$work/fs-size.exe" "$work/io/size.bin" >"$work/fsz.out" 2>"$work/fsz.err"

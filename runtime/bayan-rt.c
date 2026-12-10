@@ -3323,6 +3323,20 @@ uint32_t byn_io_remove(byn_str path) {
         free(f.p);
         return missing ? BYN_IO_NOT_FOUND : 0;
     }
+    if (e == EROFS) {
+        /* As .NET's Unix `DeleteFile` (dotnet/runtime#22382): on a read-only file system a path that does not exist (stat
+         * fails with ENOENT, trailing separators trimmed) is no error. */
+        int64_t n = f.n;
+        while (n > 1 && byn_path_sep(f.p[n - 1])) n--;
+        char* t = byn_cstr((byn_str){f.p, n});
+        struct stat st;
+        bool gone = stat(t, &st) != 0 && errno == ENOENT;
+        free(t);
+        if (gone) {
+            free(f.p);
+            return 0;
+        }
+    }
     free(f.p);
     if (e == EISDIR) return BYN_IO_PERMISSION_DENIED;
     return byn_io_error(e);
