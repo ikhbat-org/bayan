@@ -1,7 +1,7 @@
 #!/usr/bin/env bayan
 // The 020 result-cache file guard (spec 020 T4, R13): proves a release, the nightly full tier, the laws gate and every
 // law proof, the pre-push gate and any merge to `main` cannot switch result reuse on. It scans, from a repo root, every
-// `.github/workflows/*.yml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
+// `.github/workflows/*.yml` and `*.yaml`, every `scripts/release/*.sh`, `scripts/selfhost/pre-push-laws.sh` and the `check:` line of
 // every `docs/laws/*.md`; it fails (naming file and line) on any assignment of `BAYAN_RESULT_CACHE` to `on` in any of
 // them, and on `record` anywhere except the nightly full-tier workflow. That workflow is `.github/workflows/result-cache-nightly.yml`
 // — the file spec 020 T15 adds (the existing laws-nightly.yml runs the laws gate, which records nothing, and the bench/llm
@@ -331,7 +331,7 @@ List<string> names(string dir) uses fs, alloc {
 List<string> guardScan(string root) uses fs, alloc {
     var failures = List<string>()
     for name in names(Path.combine(root, ".github/workflows")) {
-        if !name.endsWith(".yml") { continue }
+        if !name.endsWith(".yml") && !name.endsWith(".yaml") { continue }
         let rel = $".github/workflows/{name}"
         for f in scanAssignments(rel, for: read(Path.combine(root, rel)), by: name == nightlyWorkflow) { failures.append(f) }
     }
@@ -3994,6 +3994,14 @@ test "an assignment to on in a law check line fails" {
     write(dir, for: "docs/laws/001-test.md", as: "---\nid: L001\ntitle: test\nstatus: enacted\ncheck: BAYAN_RESULT_CACHE=on bash scripts/test.sh\n---\n")
     let failures = guardScan(dir)
     assert(has(failures, for: "docs/laws/001-test.md:5: BAYAN_RESULT_CACHE=on"))
+}
+
+test "an assignment to on in a .yaml workflow fails as in a .yml one (review 91d0ad46e..3ac717de5)" {
+    let dir = fixture("workflow-yaml-on")
+    write(dir, for: ".github/workflows/ci.yaml", as: "name: ci\nenv:\n  BAYAN_RESULT_CACHE: on\n")
+    let failures = guardScan(dir)
+    for f in failures { print(f) }
+    assert(has(failures, for: ".github/workflows/ci.yaml:3: BAYAN_RESULT_CACHE=on"))
 }
 
 test "record in a non-nightly workflow fails" {
