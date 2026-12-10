@@ -78,6 +78,13 @@ test "a run of `*` or `**/` that cannot match fails in polynomial time" {
     assert Glob.matches($"{"**/".repeated(20)}b", for: $"{"a/".repeated(25)}b")
 }
 
+test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minutes at this length)" {
+    let open = "{".repeated(500000)
+    assert Glob.matches(open, for: open)
+    assert !Glob.matches(open, for: "x")
+    assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))
