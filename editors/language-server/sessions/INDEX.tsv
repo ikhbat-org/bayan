@@ -89,3 +89,4 @@ request	-	hover	bare-core-before-import	a bare core type name (`List`, `IoError`
 request	-	definition	bare-uri-case	definition of an imported bare type still resolves after didOpen of the file under a differently cased URI
 request	-	definition	bare-uri-dotdot	definition of an imported bare type still resolves after didOpen of the file under a `..` URI spelling
 request	-	completion	test-temp-dir-completion	`Test.` in a test block offers `tempDir` (spec 029 R7)
+request	-	documentSymbol	error-union-contextual-name	`union error extensible type { … }` indexes a set named `type` and `struct law` a struct named `law`, as the parser's isName takes contextual keywords; completion offers `extensible` (review LOWs, fix/lows-parser-lsp)
