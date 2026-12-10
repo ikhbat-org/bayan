@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4504
-cases	diag	1314
+cases	diag	1315
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14458,6 +14458,7 @@ file	97e4f1ee3221e000d283e19e796a33581692cee9	tests/cases/diag/extern-c-cname-es
 file	5a04ea1c506b0396ce8d38badc6964d962f803e0	tests/cases/diag/extern-c-cname-injection.diag
 file	8a9817809a8052bd286c4913a9b2c70e4e30b37c	tests/cases/diag/extern-c-cname-leading-digit.diag
 file	7a889c10053aeb25b5b06399be54941aec0e48de	tests/cases/diag/extern-c-cname-twice.diag
+file	8b14713d9634f827c3483bd986f917f03ae5f14a	tests/cases/diag/extern-c-layout-pointer-by-ref.diag
 file	70352ec75c8c4738377a00166c4b2342ab3b2f44	tests/cases/diag/extern-c-link-name.diag
 file	f5dbfe9a8c2eb58c3afff4bf602753c647f2c592	tests/cases/diag/extern-c-names-exempt.diag
 file	4a110505d6c2082fe0f1a29dc20712fa145e7d8b	tests/cases/diag/extern-c-null-equality.diag
