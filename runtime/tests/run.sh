@@ -544,6 +544,18 @@ ok
 "
 fi
 
+# child-drop-notice.c (todo 2026-12-04 027 T110 review): the line a drop prints when its child outlives the kill-wait
+# says what happens to it: nothing reaps it under Io.Blocking, only a later event-loop poll in a fiber. Stubs kill.
+if [ $windows = 1 ]; then skip child-drop-notice.c "POSIX only"
+else
+    check child-drop-notice "blocking: child process N did not exit within 50 ms of its kill; it is not reaped
+blocking unreaped:yes
+fiber: child process N did not exit within 50 ms of its kill; it is reaped only if the event loop polls again
+fiber live:0
+ok
+"
+fi
+
 # child-read-into.c (spec 027 T162): chunk reads into a caller buffer: Child's combined read with its stream, a
 # ChildReader after a readLine, Io.stdin, 4 MiB streamed with no heap growth (glibc), an empty buffer traps.
 if [ $windows = 1 ]; then skip child-read-into.c "POSIX only (Windows child I/O: T123)"

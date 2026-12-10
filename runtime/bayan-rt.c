@@ -5979,7 +5979,8 @@ static void byn_loop_unpark(byn_fiber* f) {
 }
 
 /* Gives up a registered child no fiber waits for: dropped now when already reaped, else marked so that the sweep that
- * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later). */
+ * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later, which happens only
+ * when byn_loop_poll runs again, i.e. while some fiber waits on a descriptor, a child or a timer). */
 static void byn_sched_child_forget(int pid) {
     int64_t i = byn_loop_find_child(pid);
     if (byn_loop_children[i].exited) byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
@@ -7172,7 +7173,14 @@ void byn_child_drop(byn_child* c) {
     if (!exited) {
         byn_stdout_flush();
         byn_stdio_binary();
-        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; it is reaped later\n", c->pid, (long long)ms);
+        /* POSIX: in a fiber the orphan is reaped only by a later event-loop poll (a fiber waiting on a descriptor, a
+         * child or a timer); under Io.Blocking nothing reaps it. Windows keeps no zombie: its handle is just closed. */
+#ifdef _WIN32
+        const char* after = "it is left running";
+#else
+        const char* after = c->sched ? "it is reaped only if the event loop polls again" : "it is not reaped";
+#endif
+        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; %s\n", c->pid, (long long)ms, after);
         fflush(stderr);
     }
     byn_child_free(c);
