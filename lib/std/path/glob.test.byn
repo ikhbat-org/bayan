@@ -124,3 +124,17 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
     print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
     assert grown < 40 * 1024
 }
+
+test "nested `{…}` groups keep one copy of the pattern, not one per level (audit 0.4.0 13 #2, the quadratic half)" {
+    return if Target.os == "windows"
+    let n = 4000
+    let pattern = $"{"x{".repeated(n)}a{"}".repeated(n)}"
+    let path = $"{"x".repeated(n)}a"
+    let before = globResidentKb()
+    assert Glob.matches(pattern, for: path)
+    assert !Glob.matches(pattern, for: $"{path}b")
+    let grown = globResidentKb() - before
+    // One copy per level is about 4000 * 12000 bytes, 46 MB, for each call.
+    print($"{n} nested groups grew the resident set by {grown} KB") if grown >= 16 * 1024
+    assert grown < 16 * 1024
+}
