@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Path-deps landing review fixes (`feat/path-deps-land`, review by the session that reviewed 2f4dec851).**
+  M1: `git status` in a dependency ran its `filter.<name>` clean filter on a stat-dirty file (reproduced on git 2.43: the
+  marker appeared without `touch`ing content changes beyond the stat); the rev check now switches `clean`, `smudge`,
+  `process` off and `required` false for each filter name the dependency's config lists (`git config --get-regexp`, which runs
+  nothing). M2: `update-index --assume-unchanged` and `--skip-worktree` hid edits from `status`, and a `refs/replace/*` ref
+  on HEAD hid a staged edit; every git call now passes `--no-replace-objects`, and `ls-files -v` fails the pin on any tag
+  other than `H`. `core.ignoreStat` is not a git key (no effect, checked): not fixed, nothing to fix. New `deps t29` blocks
+  (filter, assume-unchanged, skip-worktree, replace ref) fail before the fix and pass after; the fsmonitor block gained its
+  positive control. `cli/DepRevTests` fake git takes the new argv (`shift 5`, `ls-files -v`). Spec *Checking `rev`* states
+  the tags, the link rule and the isolation. Five LOWs are in `work/todo.md`. Driver test blocks: 1202 passed, 18 failed
+  (the same environmental set: root, no zig, the two generics blocks).
 - **2026-12-10 — Path dependencies landed on `feat/path-deps-land` (renumbered over dev; not merged).**
   Per `docs/handoffs/2026-12-10-2215-path-deps-land.md`. The mirror `wip/path-deps-land` (2e0a01908) forked from an older
   dev; dev had taken BYN2851–BYN2853 and Q1329–Q1334. Renumber, applied on `tmp-renumber` and then merged `--no-ff`:
