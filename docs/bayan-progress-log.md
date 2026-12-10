@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — BoundErrorExpr on a member of a function name (`chore/worker-fix-bounderror-1210`).**
+  The fix was already on `dev` (4441cd4b50 and follow-ups): BYN2003 for `f.width()` on a function, BYN3222 when the
+  function's name is also an imported module. Added `tests/cases/diag/import-name-collision-sibling/`: the function
+  and the `import text` with `text.width()` live in two files of one module. Break-check: with both checks disabled
+  the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
+  files, so a type error in a test file passes check.
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
