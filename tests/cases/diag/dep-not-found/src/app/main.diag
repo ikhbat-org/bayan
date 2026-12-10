@@ -1,4 +1,4 @@
-error BYN2851: no `package.byn` at `pkgs/lawh` for dependency `local/lawh`
+error BYN2854: no `package.byn` at `pkgs/lawh` for dependency `local/lawh`
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],

@@ -1,4 +1,4 @@
-error BYN2857: dependency `local/lawh` is imported as `lawh`, which is also the directory
+error BYN2860: dependency `local/lawh` is imported as `lawh`, which is also the directory
 `demo/lawh/`
   --> ../package.byn:5:12
 

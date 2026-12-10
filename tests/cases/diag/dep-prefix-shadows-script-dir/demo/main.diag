@@ -1,4 +1,4 @@
-error BYN2858: `util` beside this script is a different directory from `src/util/` of `local/midad`
+error BYN2861: `util` beside this script is a different directory from `src/util/` of `local/midad`
   --> main.byn:1:8
 
   1 │ import util

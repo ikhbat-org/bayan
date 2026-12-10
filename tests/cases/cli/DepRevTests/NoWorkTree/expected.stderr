@@ -1,4 +1,4 @@
-error BYN2867: `local/lawh` pins `rev: "v1"`, but `../lawh` is not in a git work tree, or git is not
+error BYN2870: `local/lawh` pins `rev: "v1"`, but `../lawh` is not in a git work tree, or git is not
 on `PATH`
   --> package.byn:5:12
 
@@ -8,4 +8,4 @@ on `PATH`
   help: build from a git checkout, or pass `--dep-unpinned local/lawh`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2867
+  explain: bayan explain BYN2870

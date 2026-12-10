@@ -1,4 +1,4 @@
-error BYN2864: `local/lawh` has no tag or commit `v1` at `../lawh`
+error BYN2867: `local/lawh` has no tag or commit `v1` at `../lawh`
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
@@ -7,4 +7,4 @@ error BYN2864: `local/lawh` has no tag or commit `v1` at `../lawh`
   help: fetch it there, or fix `rev`; a sha must be written in full
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2864
+  explain: bayan explain BYN2867

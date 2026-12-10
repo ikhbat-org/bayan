@@ -1,4 +1,4 @@
-error BYN2859: `local/lawh` is reached at both `pkgs/lawh` and `pkgs/lawh-copy`
+error BYN2862: `local/lawh` is reached at both `pkgs/lawh` and `pkgs/lawh-copy`
   --> pkgs/qalam/package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "../lawh-copy" }],

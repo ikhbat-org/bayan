@@ -1,4 +1,4 @@
-error BYN2852: `pkgs/lawh` holds the package `local/qalam`, not `local/lawh`
+error BYN2855: `pkgs/lawh` holds the package `local/qalam`, not `local/lawh`
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],

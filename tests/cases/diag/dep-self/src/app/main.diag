@@ -1,4 +1,4 @@
-error BYN2860: package cycle: local/lawh → local/lawh
+error BYN2863: package cycle: local/lawh → local/lawh
   --> pkgs/lawh/package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "." }],

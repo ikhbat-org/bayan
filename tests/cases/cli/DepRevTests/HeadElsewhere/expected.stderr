@@ -1,4 +1,4 @@
-error BYN2865: `local/lawh` at `../lawh` is at `2222222222222222222222222222222222222222`, not `v1`
+error BYN2868: `local/lawh` at `../lawh` is at `2222222222222222222222222222222222222222`, not `v1`
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
@@ -7,4 +7,4 @@ error BYN2865: `local/lawh` at `../lawh` is at `22222222222222222222222222222222
   help: check out `v1` there, or pass `--dep-unpinned local/lawh` while you work on both
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2865
+  explain: bayan explain BYN2868

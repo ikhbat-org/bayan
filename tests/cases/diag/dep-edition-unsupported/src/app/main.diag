@@ -1,4 +1,4 @@
-error BYN2854: `local/lawh` uses edition 2031, which this toolchain does not support
+error BYN2857: `local/lawh` uses edition 2031, which this toolchain does not support
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],

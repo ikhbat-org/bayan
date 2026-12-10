@@ -1,4 +1,4 @@
-error BYN2855: dependency `local/kit` would be imported as `kit`, which names a library tier
+error BYN2858: dependency `local/kit` would be imported as `kit`, which names a library tier
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/kit", path: "pkgs/kit" }],

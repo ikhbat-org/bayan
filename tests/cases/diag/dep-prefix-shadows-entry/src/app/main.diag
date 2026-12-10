@@ -1,4 +1,4 @@
-error BYN2857: dependency `x/app` is imported as `app`, which is also the directory `src/app/`
+error BYN2860: dependency `x/app` is imported as `app`, which is also the directory `src/app/`
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "x/app", path: "pkgs/app" }],

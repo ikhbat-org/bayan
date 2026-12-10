@@ -1,4 +1,4 @@
-error BYN2861: `local/lawh` declares `.fs`, which `local/midad` does not
+error BYN2864: `local/lawh` declares `.fs`, which `local/midad` does not
   --> package.byn:5:12
 
   5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
