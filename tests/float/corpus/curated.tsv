@@ -1,0 +1,123 @@
+f64	0	0000000000000000	specials (handoff F1.7)
+f64	-0	8000000000000000	specials (handoff F1.7)
+f64	5e-324	0000000000000001	min subnormal (handoff F1.7)
+f64	4.9406564584124654e-324	0000000000000001	min subnormal, 17 digits (Go strconv atof_test.go, recalled)
+f64	2.2250738585072009e-308	000fffffffffffff	max subnormal (handoff F1.7)
+f64	2.2250738585072014e-308	0010000000000000	min normal (handoff F1.7)
+f64	2.2250738585072011e-308	000fffffffffffff	PHP/Java hang value (Eisel-Lemire paper; Go atof_test.go)
+f64	2.2250738585072012e-308	0010000000000000	PHP/Java hang value (Go atof_test.go)
+f64	1.7976931348623157e308	7fefffffffffffff	max (handoff F1.7)
+f64	1.7976931348623158e308	7fefffffffffffff	just under the overflow midpoint (Go atof_test.go, recalled)
+f64	1.7976931348623159e308	7ff0000000000000	over the overflow midpoint (Go atof_test.go, recalled)
+f64	-1.7976931348623159e308	fff0000000000000	negative overflow (Go atof_test.go, recalled)
+f64	1.797693134862315808e308	7ff0000000000000	over the overflow midpoint, 19 digits (Go atof_test.go)
+f64	2.4703282292062327e-324	0000000000000000	below half the min subnormal (Go atof_test.go)
+f64	2.4703282292062328e-324	0000000000000001	above half the min subnormal (Go atof_test.go)
+f64	1e-350	0000000000000000	underflow (Go atof_test.go)
+f64	-1e-350	8000000000000000	underflow keeps sign (Go atof_test.go)
+f64	1e-400	0000000000000000	underflow (handoff F1.7)
+f64	-1e-400	8000000000000000	underflow keeps sign (handoff F1.7)
+f64	0.1	3fb999999999999a	handoff F1.7
+f64	0.2	3fc999999999999a	handoff F1.7
+f64	0.30000000000000004	3fd3333333333334	0.1 + 0.2 (handoff F1.7)
+f64	0.3	3fd3333333333333	handoff F1.7
+f64	1e23	44b52d02c7e14af6	handoff F1.7; Go atof_test.go
+f64	1e22	4480f0cf064dd592	largest exact power of ten (Clinger 1990)
+f64	8.988465674311580536566680e307	7fe0000000000000	Clinger 1990 hard case (recalled)
+f64	9007199254740993	4340000000000000	2^53 + 1 (handoff F1.7)
+f64	9007199254740992.9999999999999	4340000000000000	just below 2^53 + 1 (fast_float tests, recalled)
+f64	4503599627370496.5	4330000000000000	tie at 2^52 + 0.5 (Eisel-Lemire paper, recalled)
+f64	4503599627370497.5	4330000000000002	tie at 2^52 + 1.5 (Eisel-Lemire paper, recalled)
+f64	100000000000000016777215	44b52d02c7e14af7	Go atof_test.go
+f64	100000000000000016777216	44b52d02c7e14af8	Go atof_test.go
+f64	1.00000000000000011102230246251565404236316680908203125	3ff0000000000000	exact midpoint 1 + 2^-53 (Go atof_test.go)
+f64	1.00000000000000011102230246251565404236316680908203124	3ff0000000000000	just below the midpoint (Go atof_test.go)
+f64	1.00000000000000011102230246251565404236316680908203126	3ff0000000000001	just above the midpoint (Go atof_test.go)
+f64	1.00000000000000033306690738754696212708950042724609375	3ff0000000000002	exact midpoint 1 + 3*2^-53, ties up to even (Go atof_test.go)
+f64	7.3177701707893310e15	4339ff792393edd3	Eisel-Lemire paper (recalled)
+f64	1e-5	3ee4f8b588e368f1	notation boundary (handoff F1.7)
+f64	9.999999999999999e-6	3ee4f8b588e368f0	just below 1e-5 (handoff F1.7)
+f64	1e15	430c6bf526340000	notation boundary (handoff F1.7)
+f64	999999999999999.9	430c6bf52633ffff	just below 1e15 (handoff F1.7)
+f64	-1.0000000000000001e-5	bee4f8b588e368f1	longest fixed output (handoff F2.9)
+f64	-1.2345678901234567e-308	8008e0a3a2bc301f	longest exponential output (handoff F2.9)
+f64	123456789012345	42dc12218377de40	integral below 1e15 (handoff F1.7)
+f64	999999999999999	430c6bf52633fff8	integral below 1e15 (handoff F1.7)
+f64	0.01563	3f90014f8b588e37	Zig PR 37793 tie-to-even expectations (handoff §1)
+f64	3.1415	400921cac083126f	Zig PR 37793 tie-to-even expectations (handoff §1)
+f64	123.1	405ec66666666666	handoff F1.6
+f64	-0.001	bf50624dd2f1a9fc	handoff F1.6
+f64	0.125	3fc0000000000000	handoff F1.6
+f64	1e20	4415af1d78b58c40	handoff F1.6
+f64	1e-100	2b2bff2ee48e0530	handoff F1.6
+f64	0e99999999999999999999	0000000000000000	zero with a giant exponent (handoff F1.7)
+f64	1e99999999999999999999	7ff0000000000000	rule; giant exponent (handoff F1.7)
+f64	1e-99999999999999999999	0000000000000000	rule; giant negative exponent
+f64	00	0000000000000000	accepted form: leading zero (rev 0015 "one or more digits")
+f64	01.5	3ff8000000000000	accepted form: leading zero (rev 0015)
+f64	1E5	40f86a0000000000	accepted form: capital E (rev 0015)
+f64	1e+5	40f86a0000000000	accepted form: exponent sign (rev 0015)
+f64	-2.109808898695963e16	c352bd2668e077c4	Ryu d2s_test.cc Regression (recalled)
+f64	4.940656e-318	00000000000f4240	Ryu d2s_test.cc Regression (recalled)
+f64	1.18575755e-316	00000000016e3600	Ryu d2s_test.cc Regression (recalled)
+f64	2.989102097996e-312	0000008cdcdea440	Ryu d2s_test.cc Regression (recalled)
+f64	9.0608011534336e15	434018601510c000	Ryu d2s_test.cc Regression (recalled)
+f64	4.708356024711512e18	43d055dc36f24000	Ryu d2s_test.cc Regression (recalled)
+f64	9.409340012568248e18	43e052961c6f8000	Ryu d2s_test.cc Regression (recalled)
+f64	1.2345678	3ff3c0ca2a5b1d5d	Ryu d2s_test.cc Regression (recalled)
+f64	5.764607523034235e39	4830f0cf064dd592	Ryu d2s_test.cc LooksLikePow5 (recalled)
+f64	1.152921504606847e40	4840f0cf064dd592	Ryu d2s_test.cc LooksLikePow5 (recalled)
+f64	2.305843009213694e40	4850f0cf064dd592	Ryu d2s_test.cc LooksLikePow5 (recalled)
+f64	1.9156918820264798e-56	345e0ffed391517e	Ryu d2s_test.cc (recalled)
+f64	6.6564021122018745e264	76ea6c767640cd71	Ryu d2s_test.cc (recalled)
+f64	4.394835237035074e-308	001f9a2dbf21d914	Ryu d2s_test.cc (recalled)
+f32	0	00000000	specials
+f32	-0	80000000	specials
+f32	0.1	3dcccccd	handoff F1.7 (0.1f)
+f32	16777217	4b800000	2^24 + 1 (handoff F1.7)
+f32	16777217.000000001	4b800001	double-rounding trap: must give 16777218 (handoff F1.7)
+f32	7.038531e-26	15ae43fd	double-rounding trap (handoff F1.7; Ryu f2s_test.cc)
+f32	3.4028235e38	7f7fffff	max (handoff F1.7)
+f32	3.4028236e38	7f800000	just over max, under the overflow midpoint
+f32	3.4028235677973366e38	7f7fffff	f32 overflow midpoint region (recalled)
+f32	3.5e38	7f800000	overflow
+f32	1e-45	00000001	min subnormal (handoff F1.7)
+f32	1.4e-45	00000001	min subnormal, Ryu f2s_test.cc
+f32	7e-46	00000000	below half the min subnormal
+f32	7.1e-46	00000001	above half the min subnormal
+f32	1.1754942e-38	007fffff	max subnormal
+f32	1.17549435e-38	00800000	min normal
+f32	1.000000059604644775390625	3f800000	exact midpoint 1 + 2^-24 (Go atof_test.go, f32 section)
+f32	1.000000059604644775390624	3f800000	just below the midpoint (Go atof_test.go, f32 section)
+f32	1.000000059604644775390626	3f800001	just above the midpoint (Go atof_test.go, f32 section)
+f32	1.000000178813934326171875	3f800002	exact midpoint 1 + 3*2^-24, ties up (Go atof_test.go, f32 section)
+f32	4.7223665e21	63800000	Ryu f2s_test.cc Regression (recalled)
+f32	8388608	4b000000	Ryu f2s_test.cc Regression (recalled)
+f32	3.3554436e7	4c000001	Ryu f2s_test.cc Regression (recalled)
+f32	6.7131496e7	4c800b0d	Ryu f2s_test.cc Regression (recalled)
+f32	1.9310392e-38	00d24584	Ryu f2s_test.cc Regression (recalled)
+f32	-2.47e-43	800000b0	Ryu f2s_test.cc Regression (recalled)
+f32	1.993244e-38	00d90b88	Ryu f2s_test.cc Regression (recalled)
+f32	4103.9003	45803f34	Ryu f2s_test.cc Regression (recalled)
+f32	5.3399997e9	4f9f24f7	Ryu f2s_test.cc Regression (recalled)
+f32	6.0898e-39	00424fe2	Ryu f2s_test.cc Regression (recalled)
+f32	0.0010310042	3a8722c3	Ryu f2s_test.cc Regression (recalled)
+f32	2.882326e17	5c800041	Ryu f2s_test.cc Regression (recalled)
+f32	9.223404e17	5d4cccfb	Ryu f2s_test.cc Regression (recalled)
+f32	6.710887e7	4c800001	Ryu f2s_test.cc Regression (recalled)
+f32	1e-44	00000007	Ryu f2s_test.cc Regression (recalled)
+f32	2.816025e14	57800ed8	Ryu f2s_test.cc Regression (recalled)
+f32	9.223372e18	5f000000	Ryu f2s_test.cc Regression (recalled)
+f32	1.5846086e29	700000f0	Ryu f2s_test.cc Regression (recalled)
+f32	1.1811161e19	5f23e9ac	Ryu f2s_test.cc Regression (recalled)
+f32	5.368709e18	5e9502f9	Ryu f2s_test.cc Regression (recalled)
+f32	4.6143166e18	5e8012b1	Ryu f2s_test.cc Regression (recalled)
+f32	0.007812537	3c000028	Ryu f2s_test.cc Regression (recalled)
+f32	1.18697725e20	60cde861	Ryu f2s_test.cc Regression (recalled)
+f32	1.00014165e-36	03aa2a50	Ryu f2s_test.cc Regression (recalled)
+f32	200	43480000	Ryu f2s_test.cc Regression (recalled)
+f32	3.3554432e7	4c000000	Ryu f2s_test.cc Regression (recalled)
+f32	1e-5	3727c5ac	notation boundary
+f32	1e15	58635fa9	notation boundary
+f32	-1e-400	80000000	underflow keeps sign
+f32	0e99999999999999999999	00000000	zero with a giant exponent
