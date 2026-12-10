@@ -3046,6 +3046,14 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     traceFail(ref judge, at: "VOLATILE", for: path, as: $"read the volatile system path {path}, not on a volatile row", by: "")
 }
 
+/// `path` keyed the way `observed` judges it: one in the recorder's scratch that a symlink there leads out of is the
+/// path it lands on (`own`: the link itself), so a file the tree creates through such a link and reads back is its own.
+string judgedPath(ref TraceJudge judge, at string path, by bool own) uses alloc, fs {
+    return path if !judge.verify || judge.scratch == "" || !within(path, at: judge.scratch)
+    let real = own ? linkPath(path) : physicalPath(path)
+    return within(real, at: judge.scratch) ? path : real
+}
+
 /// Whether the tree made `path` itself (R3): it created that exact path first (as before), or `path` lies below a
 /// directory one of its `mkdir` calls made (a `mkdir` that succeeds proves the directory was not there, so nothing below
 /// it predates the run). The directory excuse is refused for a path at or below something the tree moved or linked in
@@ -3258,7 +3266,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
-            judge.created[kept(path)] = true
+            judge.created[kept(judgedPath(ref judge, at: path, by: own))] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
             // only a checkout path can be an UNDECLARED read, so only one is kept
@@ -3310,8 +3318,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
-            judge.created[kept(path)] = true
-            judge.createdDirs[kept(path)] = false
+            let made = judgedPath(ref judge, at: path, by: true)
+            judge.created[kept(made)] = true
+            judge.createdDirs[kept(made)] = false
             observed(ref judge, for: "create", at: path, by: true)
         }
         return
@@ -7003,6 +7012,21 @@ test "a `..` after a link on disk, elsewhere in the checkout or entered through 
     print(v.text)
     assert(v.code == 1)
     assert(outLines(v.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
+}
+
+test "a file or directory the part creates through a scratch link the trace did not make, then reads back, is its own (review 2026-12-01 loop 3)" {
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-vlink"))
+    fresh(scratch)
+    let target = Path.fullPath(Path.combine("tmp", "t020-cr"))
+    fresh(target)
+    let args: List<string> = ["-s", target, Path.combine(scratch, "ln")]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    let t = traceFixture("t020-created-through", as: $"openat(AT_FDCWD, \"{scratch}/ln/f\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"{scratch}/ln/f\", O_RDONLY) = 3\nclose(3) = 0\nmkdir(\"{scratch}/ln/d\", 0755) = 0\nopenat(AT_FDCWD, \"{target}/d/x\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", t, ".", scratch])
+    print(v.text)
+    assert(v.code == 0)
+    assert(outLines(v.text)[0].endsWith("every read declared"))
 }
 
 test "a no-follow open or stat of a hard link or rename target to an older file reads that file; one of a symlink the tree made, moved with its directory, does not (review 2026-12-02)" {
