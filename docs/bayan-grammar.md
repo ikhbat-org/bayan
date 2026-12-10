@@ -163,7 +163,7 @@ Arabic puts the head first and its modifiers after. Bayan follows the same order
 |---|---|---|
 | Statement | The verb, then ḥāl modifiers (§2) | `defer failing` |
 | Declaration | The kind, then modifiers | `struct unique File`, `type distinct Sku = string`, `union error ShipError`, `union error extensible IoError` |
-| Local binding | `let` or `var`, then the name, then the type | `let w: Grams = 0g` |
+| Local binding | `let`, `var` or `const`, then the type, then the name | `let Grams w = 0g` |
 
 The declarations themselves (fields, parameters, return types, payloads) keep the type first:
 
@@ -184,8 +184,8 @@ test "bounds" (i32 input, bool valid) { … }
 ```
 
 - Fields, parameters, return types and union and state payloads put the type first (`timeout(Duration after)`); `void` marks a function that returns nothing. Visibility (`public`, `static`) leads the whole declaration. A particle leads its parameter like `ref` does: `by Carrier carrier`.
-- Local bindings put the name first: `let`/`var` already lead, and the name is what the reader scans for.
-- The name-first declaration forms are input forms that `bayan format` rewrites ([BYN1043](diagnostics/BYN1043.md)): `f() -> T` → `T f()`, `f(x: T)` → `f(T x)`, field `x: T` → `T x`, payload `case(x: T)` → `case(T x)`. In a function body, `Grams w = 0g` → `let w: Grams = 0g`; in a struct body the same text is a field with a default.
+- Local and loop bindings put the type first, after their keyword, like fields and parameters: `let Grams w = 0g`, `for Item item in items` (L22, 2026-12-04). `let w: Grams` and `for item: Item in items` are input forms.
+- The name-first declaration forms are input forms that `bayan format` rewrites ([BYN1043](diagnostics/BYN1043.md)): `f() -> T` → `T f()`, `f(x: T)` → `f(T x)`, field `x: T` → `T x`, payload `case(x: T)` → `case(T x)`. In a function body, `let w: Grams = 0g` → `let Grams w = 0g`, `for x: Item in xs` → `for Item x in xs`, and a typed local with no keyword (`Grams w = 0g`) → `var` or `let` (Q1329); in a struct body the same text is a field with a default.
 - A function type used as a field or parameter type is parenthesized so the name follows the closing paren: `(Line -> Money uses net) pricer`, `(Order -> bool) pred`; a single parameter type needs no inner parentheses. Without the parentheses the name would read as part of the return type or `uses` list.
 - In 0.3 a function type is a parameter type, a `type` alias target or a local's type (`let f: Pred = isBig`); as a field, property, return type, constant, payload, type argument or element type it is [BYN2822](diagnostics/BYN2822.md) (SPEC §3.16).
 - Revised 2026-10-22: round 3 first put names first in every declaration; that was meant only for local bindings, so declarations returned to type-first.

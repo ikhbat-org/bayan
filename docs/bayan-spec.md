@@ -375,7 +375,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - Fields, the `states` block (§3.17), events, properties, constructors, methods, operators, indexers, static members. The order is the style order (`docs/bayan-style.md`).
 - **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3216, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
 - **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5010 (plan).
-- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T` and payload `case(x: T)` are input forms (BYN1043). Local bindings are the exception: they put the name first (§7.1).
+- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)`, local `let x: T` and loop `for x: T in e` are input forms (BYN1043). Local and loop bindings put the type first too, after their keyword: `let Grams w = 0g`, `for Item item in items` (§7.1, L22).
 - **The receiver.** `this` is the receiver parameter's name; its type is the enclosing struct and is elided. Not written: read-only, any state. `this is .shipped`: read-only, only in that state (§3.17). `ref this`: mutating, any state. `ref this is .placed`: mutating, only in that state.
 - **Members are read-only by default.** A member that modifies `this` declares `ref this` as its first parameter (Form V, §5.2); see §10 for the call-site rules.
 - `required` fields must be set at construction. Definite assignment as in C#.
@@ -1143,11 +1143,11 @@ A statement may be preceded by attributes from an allow-list (§4.4), one per li
 
 ```csharp
 let w = 0g              // immutable, inferred
-let w: Grams = 0g       // immutable, explicit type
-var w: Grams = 0g       // mutable, explicit type
+let Grams w = 0g        // immutable, explicit type
+var Grams w = 0g        // mutable, explicit type
 ```
 
-A local binding puts the name first and the type after it; declarations (fields, parameters, returns, payloads) put the type first (§3.10). In a function body, `Grams w = 0g` is an input form for `let w: Grams = 0g` (BYN1043); in a struct body the same text is a field with a default, which is canonical.
+Local bindings put the type first, like every declaration (fields, parameters, returns, payloads; §3.10): the keyword leads, then the type, then the name. `let w: Grams = 0g` and `Grams w = 0g` in a function body are input forms (BYN1043); the formatter writes `let Grams w = 0g`, or `var Grams w = 0g` for a binding the block assigns later. In a struct body `Grams w = 0g` is a field with a default, which is canonical.
 
 **Shadowing** is allowed with `let`, in the same scope, only when the type changes. Same-type shadowing is a lint warning.
 
@@ -1208,7 +1208,7 @@ d++ if debtor.amount == 0
 ```csharp
 for i in 0..n { … }
 for x in xs { … }
-for x: Token in tokens { … }                  // loop bindings follow the local rule (§7.1)
+for Token x in tokens { … }                   // loop bindings put the type first (§7.1)
 for line in order.lines except inactive { … }
 for (i, x) in xs.indexed() { … }
 for (key, value) in prices { … }
@@ -3146,7 +3146,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 
 - **Round 3 (2026-10-22):**
   - One spelling per construct: synonyms are banned, paraphrase and ellipsis are allowed (§0).
-  - Head-first order: `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open`; names before types in local bindings, types before names in fields, parameters, returns and payloads (revised 2026-10-22: names first was meant only for local bindings); `->` only in function types (§0, §3.10, §3.16, §7.1).
+  - Head-first order: `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open`; types before names in local and loop bindings, fields, parameters, returns and payloads (L22, 2026-12-04; revised 2026-10-22 had names first for local bindings); `->` only in function types (§0, §3.10, §3.16, §7.1).
   - No `;`; waqf newline rules; an unused non-void value is an error (§2.5).
   - `@` attributes; `because` purpose clauses on every bypass (§4.4).
   - `union error` replaces `error set` (§3.14).
@@ -3178,6 +3178,8 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 > Round 2 §15, §19: `!` survives only as an input form (C22); the `with` decision of 2026-10-21.
 
 > Revision 0003 §1 (amends revision 0002 item 24): bytes decode through codecs (`try Utf8.decode(bytes)`, `Utf8.tryDecode(bytes)`), and `string(x)` always formats. Codes: BYN2230.
+
+- **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1043); `bayan format` rewrites them. Revision `docs/revisions/0034-l22-type-first-locals.md`.
 
 > Round 3, Rejected and "Resolved 2026-10-22": recorded here so they are not re-proposed.
 
