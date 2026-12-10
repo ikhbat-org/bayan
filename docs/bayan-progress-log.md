@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Callbacks-base landing prep (`land/callbacks-base`).**
+  Per `docs/handoffs/2026-12-10-1640-callbacks-base-landing.md`. Merged `feat/callbacks-base` (`90353e429b`) into the
+  `dev`-based branch (`aee57a695`): conflicts in `CHANGELOG.md` and this log kept both sides; `src/driver/diagdocs.byn`
+  regenerated (`gen-driver-files.sh`); `FREEZE.tsv` and `emit/run-c.sha256` taken from `dev`, then rewritten. Codes:
+  BYN2851, BYN3223 and Q1328 are free on `dev` (`b69f8f645`), so nothing was renumbered; unmerged `feat/path-deps`
+  (BYN2851–2869, Q1328) and `feat/test-cases-const-list` (BYN2851–2852, Q1328–1329) claim the same numbers, so
+  whichever lands second renumbers. LOWs (`bf82448f6`): BYN3223 keys on `Region.isLambda`; `t41HoldsFunction` comment;
+  `trySend` lowering panics without a result place (unreachable: BYN3201, `let _ =` passes a temporary); `ref`/`out`
+  in a tuple type is BYN1016 with a help (`diag/function-type-modifier-in-tuple`); BYN2821 says "an `out`". Left open:
+  `[f, g]` of function names stays BYN2019, as `let f = one` does. Break-checks run for the BYN3223, BYN1016 and
+  BYN2821 fixes. Goldens: brief selectors 40 passed; `diag/`, `parse/`, `typed/`, `run/` 2832 passed, 3 skipped (other
+  OS); test blocks `src/parser` 70, `src/semantics` 464 passed. `bootstrap/` not regenerated.
+
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
