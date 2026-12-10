@@ -1,8 +1,9 @@
 // Spec §18.1 rules 1 and 4: a named function and a lambda that captures nothing are C function pointers for an extern
 // callback parameter. libc's `signal` installs the handler and `raise` runs it on this thread before it returns, so C
-// calls each one. (The driver links no C helper, so libc stands in for the C caller.)
+// calls each one. The handlers print, so their type says `uses console` (rule 18). The driver links no C helper, so
+// libc stands in for the C caller.
 extern c {
-    @cName("signal") void cSignal(c_int sig, (c_int) -> void handler)
+    @cName("signal") void cSignal(c_int sig, (c_int) -> void uses console handler)
     @cName("raise") c_int cRaise(c_int sig)
 }
 
