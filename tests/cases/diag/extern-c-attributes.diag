@@ -1,0 +1,76 @@
+error BYN1016: `@link` is not allowed here
+
+  5 │     @link("m") c_int one(c_int x)
+    │     ^^^^^^^^^^
+    │
+  help: put `@link` on the `extern c` block
+
+error BYN1016: `@cLayout` is not allowed here
+
+  6 │     @cLayout struct Opaque
+    │     ^^^^^^^^
+    │
+  help: put `@cLayout` on a struct declared outside `extern c`
+
+error BYN1016: `@blocking(1)` is not allowed here
+
+  7 │     @blocking(1) c_int two(c_int x)
+    │     ^^^^^^^^^^^^
+    │
+  help: write `@blocking` with no arguments and no `because`
+
+error BYN1016: `@cName(1)` is not allowed here
+
+  8 │     @cName(1) c_int three(c_int x)
+    │     ^^^^^^^^^
+    │
+  help: write `@cName("symbol")` with one string literal, the C symbol
+
+error BYN1016: `@link(lib: "x")` is not allowed here
+
+  11 │ @link(lib: "x")
+     │ ^^^^^^^^^^^^^^^
+     │
+  help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal
+
+error BYN1016: `@blocking` is not allowed here
+
+  16 │ @blocking
+     │ ^^^^^^^^^
+     │
+  help: put `@blocking` on a function inside `extern c`
+
+error BYN1016: `@cName` is not allowed here
+
+  19 │ @cName("g")
+     │ ^^^^^^^^^^^
+     │
+  help: put `@cName` on a function inside `extern c`
+
+error BYN1016: `@exportC` is not allowed here
+
+  22 │ @exportC("s")
+     │ ^^^^^^^^^^^^^
+     │
+  help: put `@exportC` on a function declared outside `extern c`
+
+error BYN1016: `@link` is not allowed here
+
+  23 │ @link("m")
+     │ ^^^^^^^^^^
+     │
+  help: put `@link` on the `extern c` block
+
+error BYN1016: `@cLayout(1)` is not allowed here
+
+  28 │ @cLayout(1)
+     │ ^^^^^^^^^^^
+     │
+  help: write `@cLayout` with no arguments and no `because`
+
+error BYN1016: `@exportC(name)` is not allowed here
+
+  33 │ @exportC(name)
+     │ ^^^^^^^^^^^^^^
+     │
+  help: write `@exportC("symbol")` with one string literal, the C symbol

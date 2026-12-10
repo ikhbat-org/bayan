@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4494
-cases	diag	1273
+cases	diag	1280
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14224,6 +14224,7 @@ file	30321cad076385a9cfb0f419bc8d1fcb8c73843a	tests/cases/diag/become-undeclared
 file	6525eb74127ad112dcb063cf0d63955c97bebe4b	tests/cases/diag/become-without-ref-this.diag
 file	8aae740c3aa68cea100b29908a8d7f666c96b473	tests/cases/diag/becomes-needs-ref.diag
 file	7d740e7eae39b15d1305fb043cf6baa7f97a0705	tests/cases/diag/becomes-on-ref-parameter.diag
+file	6c7f4988de6aacdbd1e068209c70ec4c46618a61	tests/cases/diag/bitcast-size-mismatch.diag
 file	37583d612b99ef731f67b18499fb0434ca0f08ec	tests/cases/diag/block-comment.diag
 file	c5a9c5721fb06569e25cbe1707af693e5ab12a72	tests/cases/diag/bool-without-prefix-non-ascii.diag
 file	d93304e3a8844f2226bfc449a30854132fc19be9	tests/cases/diag/bool-without-prefix.diag
@@ -14240,6 +14241,7 @@ file	cee04349e90f3a835a757001029111e513eefd53	tests/cases/diag/bracket-attribute
 file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-mismatch.diag
 file	af65d2aec8ad636aeaab8881b99062ecc58b7b1a	tests/cases/diag/builtin-type-argument.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
+file	2adf305382e7e9ad4037d3922af1010cd937ec42	tests/cases/diag/c-void-not-pointer.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	79f0999e4388fda43681be8bc23607f32b9895f3	tests/cases/diag/cancel-source-copied.diag
 file	0a9a399f4dbedb76a1d70dd5b4b7dba6f03bb813	tests/cases/diag/cannot-infer-type.diag
@@ -14410,6 +14412,10 @@ file	0b6c8c31eb27766b384376a0e0d104df44b51b88	tests/cases/diag/extensible-keywor
 file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-optional-null.diag
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
 file	7b938a8217623ed7a109399e51d156973d25efd3	tests/cases/diag/extension-conformance.diag
+file	18f3bb9ec312b219ab9b277657688ddfc3b74867	tests/cases/diag/extern-c-attributes.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/extern-c-clean.diag
+file	f5dbfe9a8c2eb58c3afff4bf602753c647f2c592	tests/cases/diag/extern-c-names-exempt.diag
+file	90f81616b1962035722f23300a0a962c3f1dec70	tests/cases/diag/extern-signature-not-c-type.diag
 file	94447bfeb7f131fd04f6a636f58a45b8bdc408ac	tests/cases/diag/fail-from-infallible.diag
 file	60b7c55b7b0807c4372ab4fe21ead86e3515eea1	tests/cases/diag/fail-in-defer.diag
 file	0bcbfea9babb2420f1191fb18b726a143a38011c	tests/cases/diag/fail-undeclared-case.diag
@@ -14522,7 +14528,7 @@ file	f5f9063c04bd0e1a90edcb01e3b3e8fe1bf3c0be	tests/cases/diag/generator-yield-i
 file	31f4a8c67761bbe8553a476f4a7265acbef12525	tests/cases/diag/generator-yield-in-provide.diag
 file	aaf5d28f654b78340244cb91daf1c409aa56ba21	tests/cases/diag/generator-yield-in-scope.diag
 file	12364b09f6d60c62a14600d4a6e34b11a80a1d77	tests/cases/diag/generator-yield-in-shield.diag
-file	0d6af249d414635cd8b1e7bcd7eb92f93e567382	tests/cases/diag/generator-yield-in-unsafe.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/generator-yield-in-unsafe.diag
 file	8132ea448e5067b6ae80606230bb26cf3b22823b	tests/cases/diag/generator-yield-outside.diag
 file	fdcf01f0ecf1aa31c7c98d0cb15c5b58610a729e	tests/cases/diag/generic-argument-count.diag
 file	bf62579e439e3a7e815204761980d460476b86b2	tests/cases/diag/generic-body-changes-state.diag
@@ -14896,6 +14902,7 @@ file	38e82cdbf299fac1369b25120dc8a6c9c7ab9043	tests/cases/diag/pattern-outside-c
 file	982f15e5da399562c7625fc1e860300a206659e2	tests/cases/diag/payload-needs-name.diag
 file	ded4a55db883623aa8ff6b0f489cc46067c44ea1	tests/cases/diag/payload-not-in-state.diag
 file	6fc1a10027f99ddda3150e7f5e5cf923f618921e	tests/cases/diag/pointer-outside-extern.diag
+file	f7e9e13531add812aa59d427cc97823f0a620c76	tests/cases/diag/pointer-outside-unsafe.diag
 file	6654b002fe5838dd8039d8bcfc1d525b08d1a456	tests/cases/diag/pointer-type-closers.diag
 file	e028e8a3378557a4c09d7d4470b8b69e45a35eeb	tests/cases/diag/positional-after-named.diag
 file	cd591a43bf227b811c1dfd41386d49e8b4e79350	tests/cases/diag/positional-arguments.diag

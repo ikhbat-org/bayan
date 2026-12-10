@@ -1,4 +1,0 @@
-error BYN2022: `unsafe` blocks is not supported in v0.1
-
-  3 │     unsafe because "the ticks come from C" {
-    │     ^^^^^^
