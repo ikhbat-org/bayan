@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4500
-cases	diag	1276
+cases	diag	1278
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14422,6 +14422,7 @@ file	d69197f40fc92b221bbe6c645e6d182b7206ae94	tests/cases/diag/extensible-compos
 file	53356014d77127b22802465f0acc4a528b93d06e	tests/cases/diag/extensible-composition-two-marks.diag
 file	7636a12ff14b7590051d2fa6ffec022784722cc0	tests/cases/diag/extensible-defer-failing.diag
 file	e5e7642f555796a05d1889b75860b02e98eac10d	tests/cases/diag/extensible-io-catch-switch.diag
+file	13b7dd5f180e7b0321b0e3dd85d37dcb42a74409	tests/cases/diag/extensible-keyword-order-error-union.diag
 file	0b6c8c31eb27766b384376a0e0d104df44b51b88	tests/cases/diag/extensible-keyword-order.diag
 file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-optional-null.diag
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
@@ -14643,6 +14644,7 @@ file	902ed03edd43fe3db88c3874137d57dfd6d5f38d	tests/cases/diag/invalid-exit-code
 file	e77bbabb553ec7ce4c1f8fdec4788c01397a2262	tests/cases/diag/invalid-main-signature.diag
 file	673d16ab0fd2de2c5d0c664ece2099b40f50ecb0	tests/cases/diag/invalid-map-key.diag
 file	897473aaf45e68b9e2d8a8e317901468b4891651	tests/cases/diag/io-create-directory-needs-fs.diag
+file	a4688d967638cc47da66e0cdef1b72d3da61c94a	tests/cases/diag/io-directive-bare.diag
 file	aeb6b1b84399efc42420fd061354df8872a6e630	tests/cases/diag/io-directive-duplicate.diag
 file	1146bc15d7d8134ab4551222cbb896da1af364cb	tests/cases/diag/io-directive-in-library/main.diag
 file	29fdd0752db3d72fa470ff958d34052a66e6983c	tests/cases/diag/io-directive-invalid-utf8.diag

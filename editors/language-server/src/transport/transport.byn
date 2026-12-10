@@ -21,6 +21,8 @@ public struct Transport {
     List<u8>   feed
     bool       fromFeed = false
     i64        fed      = 0
+    /// Whether standard input ended in a read error rather than at its end; the server then exits 1.
+    public bool hasReadFailed = false
 
     public static Transport create(i64 maxMessage = defaultMaxMessage) uses alloc {
         var input = List<u8>()
@@ -53,7 +55,13 @@ public struct Transport {
         } else {
             // The chunk is a view of `input` itself, so only its length is taken; the bytes stay in `input`, and the framing
             // below parses and checks them (header lines, the declared length, the size cap) before anything else sees them.
-            let got = Io.stdin.read(to: Untrusted(input.mutableSpan())) catch { return false }
+            let got = Io.stdin.read(to: Untrusted(input.mutableSpan())) catch switch {
+                IoError e => {
+                    Io.stderr.write("bayan-lsp: reading standard input failed\n")
+                    hasReadFailed = true
+                    return false
+                },
+            }
             return false if got is null
             let bytes: ReadOnlySpan<u8> = got.trustUnchecked() because "only the length is used; the transport parses and validates the framing in `input` itself"
             n = bytes.length
@@ -64,7 +72,7 @@ public struct Transport {
         return true
     }
 
-    /// The next byte of standard input, or -1 at its end (a read error ends it too).
+    /// The next byte of standard input, or -1 at its end (a read error ends it too, and sets `hasReadFailed`).
     i64 readByte(ref this) uses console, suspend {
         if pos == filled {
             return -1 if !fill()

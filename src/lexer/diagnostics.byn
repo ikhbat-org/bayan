@@ -221,16 +221,22 @@ struct Widths {
 }
 
 /// Fills `lines` with `text` split into lines that fit `widths`. Words are never broken, so a long
-/// word overflows its line.
+/// word overflows its line, and backticked code is one word: a space inside a backtick pair does not split, unless the
+/// line of `text` holds an unpaired backtick (C# `DiagnosticRenderer.Words`).
 void wrap(string text, to ref List<string> lines, by Widths widths) {
     let t = text.bytes
     var lineFrom: i64 = 0
     var lineEnd: i64 = -1
     var lineRunes: i64 = 0
     var from: i64 = 0
+    var code = false
+    var paired = pairedTicks(text, from: 0)
     for i in 0..t.length + 1 {
         let end = i == t.length || t[i] == 0x0A
-        continue if !end && t[i] != 0x20
+        if !end && t[i] == 0x60 {
+            code = !code
+        }
+        continue if !end && (t[i] != 0x20 || (code && paired))
         let words = runeCount(t[from..i])
         let room = lines.length == 0 ? widths.first : widths.rest
         if lineEnd >= 0 && lineRunes + 1 + words > room {
@@ -246,9 +252,25 @@ void wrap(string text, to ref List<string> lines, by Widths widths) {
             lineFrom = i + 1
             lineEnd = -1
             lineRunes = 0
+            code = false
+            paired = pairedTicks(text, from: i + 1)
         }
         from = i + 1
     }
+}
+
+/// Whether the line of `text` that starts at byte `from` holds an even number of backticks.
+bool pairedTicks(string text, from i64 from) {
+    let t = text.bytes
+    var odd = false
+    var i = from
+    while i < t.length && t[i] != 0x0A {
+        if t[i] == 0x60 {
+            odd = !odd
+        }
+        i += 1
+    }
+    return !odd
 }
 
 /// Renders diagnostics in source order (a stable sort by span start), separated by blank lines.
