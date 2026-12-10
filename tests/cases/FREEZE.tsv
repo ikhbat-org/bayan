@@ -10,7 +10,7 @@ cases	manifest	36
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	662
+cases	run	664
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -27690,7 +27690,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	68db542fd5b0e85b92cc5b98dd94e1674b407b38	tests/cases/emit/run-c.sha256
+file	2f500827db1a5054dd5cc631239a2ed824827043	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49365,6 +49365,10 @@ file	fe0b6a1c99ccc55efc481558bde1d530f4ad7683	tests/cases/run/evented-deadlock-p
 file	3679f01a4427d40e9d25de97b782f938a8062cd8	tests/cases/run/extern-c-abs.stdout
 file	a58626ddf3d531e5e7871a6ba040b22600925685	tests/cases/run/extern-c-bitcast.stdout
 file	a788762f92a8236335dfe08c83216d12766be2d5	tests/cases/run/extern-c-cname.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/extern-c-constant-null-trap.exitcode
+file	a7b7ce082eec0ccd02709344b751b97d7079e2c5	tests/cases/run/extern-c-constant-null-trap.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/extern-c-constant-null-trap.stdout
+file	0ae678d4ce42eb903dd01e39f7337fd594c0cf6a	tests/cases/run/extern-c-constant-null.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/extern-c-constant.stdout
 file	65fe92df9f90128af131de5ce5063a6b6e5cefd4	tests/cases/run/extern-c-float-convert.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/extern-c-layout-null-trap.exitcode

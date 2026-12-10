@@ -70,16 +70,20 @@ public string enumField(ref CCtx cc, from ref Ctx c, for semantics.EnumFieldId f
 }
 
 /// CEmitter.cs:1073 `StaticArray` (Q845): the C expression that reads `const` array `k` in place, registering its table.
-public string staticArray(ref CCtx cc, from ref Ctx c, for semantics.ConstId k) uses alloc {
+public string staticArray(ref CCtx cc, from ref Ctx c, for semantics.ConstId k, by string site) uses alloc {
     // Spec §18: an extern constant is C's global, declared under its own name and bound to the C symbol by an asm label.
     // Not `const` in C: the library may write it (`optind`), and a `const` read could be folded; Bayān keeps it read-only.
+    // A `T*?`/`cstr?` one is C's bare pointer, `null` for NULL; a plain `T*`/`cstr` one traps on NULL (Q1341).
     if c.consts[k].isExtern {
+        let t = c.consts[k].type
         let name = $"byn_{c.modules[c.consts[k].module].cName}__{c.consts[k].name}"
         if t6StaticReserve(ref cc, for: name) {
-            let ct = cType(ref cc, from: ref c, for: c.consts[k].type)
+            let ct = cType(ref cc, from: ref c, for: semantics.nullablePointee(in c, for: t) ?? t)
             cc.statics[name] = $"extern {ct} {name} __asm__(BYN_CSYM(\"{c.consts[k].name}\"));\n\n"
         }
-        return name
+        return name if semantics.nullablePointee(in c, for: t) is null && semantics.kindOf(t) != .pointer && t != semantics.prim(.cstr)
+        let message = $"extern constant `{c.consts[k].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
+        return cPointerRead(ref cc, from: ref c, for: t, at: name, by: site, as: message)
     }
     let at = cType(ref cc, from: ref c, for: c.consts[k].type)
     let element = c.arrayTypes[c.consts[k].type & 0xFFFFFFFF].element
