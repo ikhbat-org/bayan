@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
