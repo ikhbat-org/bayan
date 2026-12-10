@@ -27,7 +27,10 @@ inv="$root/tests/inventory-019.tsv"
 bad=0
 offend() { echo "inventory-check: $1"; bad=1; }
 
-# (a) classes with a test member, one per line; only top-level classes (column 0), nested helpers hold no tests
+# (a) classes with a test member, one per line; only top-level classes (column 0), nested helpers hold no tests. Since spec
+# 019b neither folder is in the tree (the C# is at the tag csharp-final): the check says it is skipped rather than pass empty.
+[ -d "$root/csharp/tests" ] || [ -d "$root/src/tests" ] \
+  || echo "skip (a) classes without a row: no csharp/tests or src/tests (run with a csharp-final checkout as root)"
 classes="$(for d in csharp/tests src/tests; do [ -d "$root/$d" ] && find "$root/$d" -name '*.cs' -type f; done | sort | while read -r f; do
   awk '
     match($0, /^((public|internal|private|protected|sealed|static|abstract|partial)[ \t]+)*class[ \t]+[A-Za-z_][A-Za-z0-9_]*/) {
@@ -43,6 +46,9 @@ done
 # (b), (d), and the rows for (c)
 export_tsv="$root/tests/cases/EXPORT.tsv"
 if [ -f "$export_tsv" ]; then counting=1; else counting=0; echo "skip case counts: no tests/cases/EXPORT.tsv"; fi
+# a compound disposition (`golden + cli`, `sem + shell`) is checked for none of its parts; the rows are named, not passed silently
+compound="$(awk -F'\t' 'NR > 1 && $5 ~ / \+ / { printf "%s%s (%s)", n++ ? ", " : "", $1, $5 }' "$inv")"
+[ -z "$compound" ] || echo "skip rows with a compound disposition, not counted: $compound"
 # tabs become \037 so that read keeps empty fields (a tab IFS would merge them)
 while IFS="$(printf '\037')" read -r class file family tests disp target reason memberdata; do
   [ "$class" = class ] && continue

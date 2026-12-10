@@ -4,7 +4,7 @@
 # src/ change fails; a src/tests or runtime/tests change alone passes; a runtime change with its bootstrap/ copy
 # passes; a .test.byn change passes; a stale side line older than the last regeneration fails; a --no-ff merge of a stale branch fails;
 # a later `Bootstrap-unchanged: <sha>` trailer commit passes, one before a later src/ change or with no sha fails;
-# a main-line trailer does not cover a stale side line merged by hand, nor a side-line trailer a later main-line change; a trailer naming no commit fails; bad args exit 2.
+# a main-line trailer does not cover a stale side line merged by hand, nor a side-line trailer a later main-line change; a trailer naming no commit fails, and does not hide an earlier valid one; bad args exit 2.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -110,6 +110,10 @@ b10=$(git rev-parse HEAD)
 git switch -q dev
 git merge -q --no-ff rel/z -m "Merge rel/z again"
 check "a twice-merged published side line, its trailer at the base" "$b10" 0
+# a valid trailer is not hidden by a later invalid one
+b12=$(git rev-parse HEAD)
+edit src/driver/a.byn; trail "$(git rev-parse --short=9 HEAD)"; edit docs/x.md; trail 0000000
+check "a valid trailer before a later invalid one" "$b12" 0
 rc=0; bash "$bf" HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "one arg: exit $rc, wanted 2"
 rc=0; bash "$bf" nosuch HEAD > /dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "unknown commit: exit $rc, wanted 2"
 echo "bootstrap-fresh.test: ok"

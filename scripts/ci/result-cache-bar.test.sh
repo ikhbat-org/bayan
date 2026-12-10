@@ -14,6 +14,8 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/result-cache-bar-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/selfhost" "$t/repo/scripts/ci" "$t/bin"; cd "$t/repo"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+# a caller's GIT_CONFIG_KEY_n/VALUE_n past the count set here would show in the stub's env dump
+for v in $(env | sed -n 's/^\(GIT_CONFIG_[A-Z]*_*[0-9]*\)=.*/\1/p'); do unset "$v"; done
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
 cat > "$t/bin/gh" <<STUB
 #!/bin/sh
@@ -125,7 +127,8 @@ grep -qi 'warning' <<< "$out" && git -C "$t/origin.git" rev-parse -q --verify re
 rm -f "$t/listfail" "$t/prlist"
 
 printf 'bar\ttok\tt\n' > "$t/tok"; tokv=$(printf 't%.0s' $(seq 1 90))
-GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=60 bash $bar "$t/tok" > /dev/null 2>&1 || fail "token case exited non-zero"
+out="$(GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=60 bash $bar "$t/tok" 2>&1)" || fail "token case exited non-zero"
+! grep -q '::add-mask::' <<< "$out" || fail "outside Actions the auth header was printed as ::add-mask::: $out"
 exp=$(printf 'x-access-token:%s' "$tokv" | base64 | tr -d '\n')
 [ "$(cat "$t/genv")" = "$(printf 'GIT_CONFIG_COUNT=2\nGIT_CONFIG_KEY_0=core.hooksPath\nGIT_CONFIG_KEY_1=http.https://example.test/.extraheader\nGIT_CONFIG_VALUE_0=/dev/null\nGIT_CONFIG_VALUE_1=AUTHORIZATION: basic %s' "$exp")" ] || fail "the exported git config is: $(cat "$t/genv")"
 
@@ -134,6 +137,18 @@ git push -q origin "$(git commit-tree 'HEAD^{tree}' -m x):refs/heads/result-cach
 : > "$t/gh.log"; rc=0
 out="$(GITHUB_RUN_ID=70 bash $bar "$t/ref" 2>&1)" || rc=$?
 [ $rc = 1 ] && ! grep -q '^pr create' "$t/gh.log" && grep -qx $'bar\trefused\tr' <<< "$out" || fail "a refused push: exit $rc, gh log $(cat "$t/gh.log"), out: $out"
+
+printf 'bar\ttok2\tt\n' > "$t/tok2"
+out="$(GITHUB_ACTIONS=true GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=61 bash $bar "$t/tok2" 2>&1)" || fail "token case in Actions exited non-zero"
+grep -qx "::add-mask::$exp" <<< "$out" || fail "in Actions the auth header was not masked: $out"
+
+# gh is asked past its 30-row default, for the repository of the remote (a github URL rewritten to the bare repo here)
+printf 'bar\trepo\tr\n' > "$t/reporows"; : > "$t/gh.log"
+git config url."$t/origin.git".insteadOf https://github.example/o/r.git; git remote set-url origin https://github.example/o/r.git
+GITHUB_RUN_ID=62 bash $bar "$t/reporows" > /dev/null 2>&1 || fail "a github remote URL exited non-zero"
+git remote set-url origin "$t/origin.git"
+grep -q '^pr list --repo github.example/o/r .*--limit 1000' "$t/gh.log" || fail "pr list is not asked for the remote's repository past 30 rows: $(cat "$t/gh.log")"
+grep -q '^pr create --repo github.example/o/r ' "$t/gh.log" || fail "pr create is not for the remote's repository: $(cat "$t/gh.log")"
 
 rc=0; bash $bar > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "no argument exited $rc, not 2"
 rc=0; bash $bar "$t/missing" > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unreadable rows file exited $rc, not 2"

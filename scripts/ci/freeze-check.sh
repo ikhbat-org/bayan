@@ -103,7 +103,11 @@ awk -F'\t' -v write=$write -v view="$work/view" -v overlay="$work/overlay" -v mf
   function bad(m) { print "freeze-check: " m; nbad++ }
   BEGIN {
     split("tokens ast diag jsonl types stdout stderr exitcode tree color plain ascii", a, " "); for (i in a) exts[a[i]] = 1
-    while ((getline l < view) > 0) if (substr(l, 8, 5) == "blob ") blob[substr(l, 54)] = substr(l, 13, 40)
+    # `<mode> <type> <id>\t<path>`, split on the tab and the spaces: the id is 40 hex, or 64 in a SHA-256 repository
+    while ((getline l < view) > 0) {
+      i = index(l, "\t"); split(substr(l, 1, i - 1), m, " ")
+      if (m[2] == "blob") blob[substr(l, i + 1)] = m[3]
+    }
     while ((getline l < overlay) > 0) {
       i = index(l, "\t"); p = substr(l, 1, i - 1); b = substr(l, i + 1); ov[p] = 1
       if (b == "") delete blob[p]; else blob[p] = b
@@ -128,14 +132,14 @@ awk -F'\t' -v write=$write -v view="$work/view" -v overlay="$work/overlay" -v mf
       ln++; n = split(l, a, "\t")
       if (n != 3) { bad("FREEZE.tsv line " ln ": " n " columns, not 3"); continue }
       if (a[1] == "tag" || a[1] == "export") {
-        if (a[3] !~ /^[0-9a-f]+$/ || length(a[3]) != 40) bad("FREEZE.tsv line " ln ": " a[1] " " a[2] " has no 40-hex commit")
+        if (a[3] !~ /^[0-9a-f]+$/ || (length(a[3]) != 40 && length(a[3]) != 64)) bad("FREEZE.tsv line " ln ": " a[1] " " a[2] " has no 40-hex commit")
         if (a[1] == "tag") { ntag++; print "TAG\t" a[2] "\t" a[3] } else nexp++
       } else if (a[1] == "cases") {
         if (a[3] !~ /^[0-9]+$/) bad("FREEZE.tsv line " ln ": cases " a[2] " has no count")
         else if (a[2] in mcount) bad("FREEZE.tsv line " ln ": duplicate cases row for kind " a[2])
         else mcount[a[2]] = a[3] + 0
       } else if (a[1] == "file") {
-        if (a[2] !~ /^[0-9a-f]+$/ || length(a[2]) != 40) bad("FREEZE.tsv line " ln ": file " a[3] " has no 40-hex blob id")
+        if (a[2] !~ /^[0-9a-f]+$/ || (length(a[2]) != 40 && length(a[2]) != 64)) bad("FREEZE.tsv line " ln ": file " a[3] " has no 40-hex blob id")
         else if (a[3] in row) bad("FREEZE.tsv line " ln ": duplicate file row: " a[3])
         else row[a[3]] = a[2]
       } else bad("FREEZE.tsv line " ln ": unknown row type " a[1])
@@ -169,6 +173,9 @@ awk -F'\t' -v write=$write -v view="$work/view" -v overlay="$work/overlay" -v mf
       ln++; n = split(l, a, "\t"); if (ln == 1 && a[1] == "case") continue
       for (i = 1; i <= n; i++) if (a[i] == "pending") { bad("DIVERGENCES.tsv line " ln ": " a[1] " is pending (column " i ")"); break }
       if ((kindof(a[1]) in kinds) && !(a[1] in keys) && !((a[1] "/main") in keys)) bad("DIVERGENCES.tsv line " ln ": " a[1] " is no case of a manifest row")
+      # run/x/main is the package run/x by its main file: replay-csharp.sh keys it run/x, so the row would exempt nothing
+      # (a note, not a refusal, until the rows that do it are renamed: work/todo.md)
+      else if (a[1] ~ /\/main$/ && split(a[1], q, "/") >= 3) print "NOTE\tDIVERGENCES.tsv line " ln ": " a[1] " names a package case by its main file, so it exempts nothing; name it " substr(a[1], 1, length(a[1]) - 5)
     }
     exit (nbad > 0)
   }' > "$work/report"
@@ -184,7 +191,8 @@ if [ $write = 1 ]; then
   exit 0
 fi
 bad=0
-grep -v "^TAG$tab" "$work/report" >&2 && bad=1
+grep -v "^TAG$tab" "$work/report" | grep -v "^NOTE$tab" >&2 && bad=1
+sed -n "s/^NOTE$tab/freeze-check: note: /p" "$work/report"
 [ $rc -le 1 ] || { echo "freeze-check: awk failed ($rc)" >&2; exit 2; }
 [ $rc = 0 ] || bad=1
 while IFS="$tab" read -r _ t sha; do
