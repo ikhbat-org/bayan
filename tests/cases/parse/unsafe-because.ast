@@ -1,0 +1,11 @@
+CompilationUnit
+  Function main() -> void
+    Block
+      Unsafe because `the handle comes from sqlite3_open`
+        Block
+          Let p: i32* = null
+      Unsafe because `nested`
+        Block
+          Unsafe because `inner`
+            Block
+              Expr (call flush)
