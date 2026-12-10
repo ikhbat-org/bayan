@@ -1,6 +1,6 @@
 # 0034 — Concurrency phase 2: workers, sending and sharing, locks and shared state
 
-Status: draft (number 0029 was the next free number on `feat/027-effects` when written, 2026-12-09; `feat/030-generators` also holds a `0029-generators.md`, so whichever merges second renumbers, see the handoff's P2W3-1; owner approval of the phase 2 plan 2026-12-08 (T142) with Needs decisions 1–12 answered 1a–12a; text written 2026-12-09)
+Status: draft (number 0029 was taken on dev by generators: renumbered to 0034, the next free number on dev. Written 2026-12-09 as 0029 on `feat/027-effects`; `feat/030-generators` also holds a `0029-generators.md`, so whichever merges second renumbers, see the handoff's P2W3-1; owner approval of the phase 2 plan 2026-12-08 (T142) with Needs decisions 1–12 answered 1a–12a; text written 2026-12-09)
 Release: unscheduled (phase 2 of spec 027, merges after 0.5.0 ships)
 Sources: spec 027 (`docs/specs/027-concurrency/027-spec.md` R15–R18c, D8) and its plan's *Phase 2 — Approved* section (P1–P18, Data / interfaces, *Needs decision (phase 2)* 1–12 with the owner's answers); `docs/bayan-concurrency.md` (design R1, R4, R5, R6, §2, §5, §6, §11); SPEC §4.2, §5.2, §9.4, §13, §14, §15.1 and Appendix A as left by revisions 0027 and 0028; T201's reserved codes (`docs/diagnostics-allocated.txt`)
 
