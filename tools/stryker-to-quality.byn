@@ -4,7 +4,7 @@
 
 import std.json
 
-const filteredReason: string = "Removed by mutate filter"
+const string filteredReason = "Removed by mutate filter"
 
 struct Counts {
     i64 killed     = 0
@@ -132,7 +132,7 @@ i64 memberIndex(ReadOnlySpan<JsonMember> members, for string key) {
 /// `s[from..until]` by rune indices (0-based, clamped to `[0, runeCount]`), as Python's string slice `s[from:until]`.
 string runeSlice(string s, from i64 startRune, until i64 endRune) uses alloc {
     var sb = StrBuf()
-    var idx: i64 = 0
+    var i64 idx = 0
     for r in s.runes {
         if idx >= startRune && idx < endRune {
             sb.append($"{r}")
@@ -236,7 +236,7 @@ void runConvert(string outPath, from string root, at f64 buildS, until f64 total
     var filesOut = List<JsonValue>()
     var operators = List<OperatorEntry>()
     var survivors = List<SurvivingLine>()
-    var nextId: i64 = 1
+    var i64 nextId = 1
 
     for p in paths {
         let raw = Io.readText(p) catch {
@@ -284,10 +284,10 @@ void runConvert(string outPath, from string root, at f64 buildS, until f64 total
                                     }
                                     let li = memberIndex(mf.span, for: "location")
                                     if li < 0 { fail .failed(message: "KeyError('location')") }
-                                    var sLine: i64 = 0
-                                    var sCol: i64 = 0
-                                    var eLine: i64 = 0
-                                    var eCol: i64 = 0
+                                    var i64 sLine = 0
+                                    var i64 sCol = 0
+                                    var i64 eLine = 0
+                                    var i64 eCol = 0
                                     if mf[li].value is .object(let locFields) {
                                         let si = memberIndex(locFields.span, for: "start")
                                         let ei = memberIndex(locFields.span, for: "end")

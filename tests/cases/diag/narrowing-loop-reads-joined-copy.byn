@@ -17,7 +17,7 @@ struct Iter : IEnumerator {
 // loop are reads of it.
 void joinedAfterOtherPath(ReadOnlySpan<string> args) {
     var it = Iter { items: null, left: 5 }
-    var s: string? = null
+    var string? s = null
     if args.length < 5 {
         s = "x"
         it.items = ["a"]

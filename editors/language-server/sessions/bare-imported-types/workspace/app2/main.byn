@@ -2,5 +2,5 @@ import shapes
 import sizes
 
 void run() {
-    let b: Box
+    let Box b
 }

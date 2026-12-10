@@ -37,7 +37,7 @@ List<string> t29Args(string dir, by List<string> extra) uses alloc {
 }
 
 /// The `totals` object of a mutation report with 1 killed, 2 survived and 1 not emitted, as `qualityMutationJson` writes it.
-const t29Totals: string = "\"totals\": {\n    \"killed\": 1,\n    \"survived\": 2,\n    \"timeout\": 0,\n    \"marked\": 0,\n    \"not_reached\": 0,\n    \"not_emitted\": 1\n  }"
+const string t29Totals = "\"totals\": {\n    \"killed\": 1,\n    \"survived\": 2,\n    \"timeout\": 0,\n    \"marked\": 0,\n    \"not_reached\": 0,\n    \"not_emitted\": 1\n  }"
 
 test "mutate t29: --jobs 2 runs the sites through workers of $BAYAN_EXE and writes the report beside the binary" {
     if Target.os == "windows" {
@@ -188,7 +188,7 @@ test "mutate t29: a worker's outcome file is read back, null when missing or not
     goldenWrite(dir, for: "5", as: "1 1 7\n")
     goldenWrite(dir, for: "6", as: "0 0 9\n")
     goldenWrite(dir, for: "err-0", as: "a\n")
-    var nulls: i64 = 0
+    var i64 nulls = 0
     for i in 0..5 {
         nulls += t13WorkerOutcome(dir, at: i) is null ? 1 : 0
     }

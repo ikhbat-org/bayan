@@ -93,7 +93,7 @@ CFunc t11Func(ref CCtx scratch, from ref Ctx c, for in LoweredFunction lf, at st
         let env = cprint.cType(ref scratch, from: ref c, for: semantics.internTuple(ref c, for: in fields))
         for i in 0..c.functions[fn].captures.length { f.names[c.functions[fn].captures[i]] = $"(({env}*)env)->item{i + 1}" }
     }
-    var n: i64 = 0
+    var i64 n = 0
     for x in lf.locals {
         f.names[x] = c.locals[x].kind == .temp ? $"t{n}" : $"l{n}_{c.locals[x].name}"
         n += 1
@@ -116,7 +116,7 @@ string t11Cases(ref Ctx c, for string flags, by bool errors) uses alloc {
     }
     var sb = StrBuf()
     sb.append("== cases\n")
-    var n: i64 = 0
+    var i64 n = 0
     for i in 0..p.functions.length {
         if errors { break }
         let fn = p.functions[i].symbol

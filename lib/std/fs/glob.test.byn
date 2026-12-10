@@ -80,7 +80,7 @@ test "glob skips a directory it cannot read, and does not list it" {
 
 /// The exit status of `chmod mode path` run by `sh`; -1 when there is no `sh`.
 i64 chmod(string mode, at string path) uses fs, alloc, process {
-    let args: string[2] = ["-c", $"chmod {mode} {path}"]
+    let string[2] args = ["-c", $"chmod {mode} {path}"]
     let r = Io.run("sh", args.span) catch { return -1 }
     return r.exitCode
 }
@@ -93,7 +93,7 @@ bool unreadable(string dir) uses fs, alloc {
 
 /// Runs `ln -sfn target link` and `test -L link` in `sh`; false when there is no `sh` or the link was not made (Windows, or `ln` that copies).
 bool link(string target, at string path) uses fs, alloc, process {
-    let args: string[2] = ["-c", $"ln -sfn {target} {path} && test -L {path}"]
+    let string[2] args = ["-c", $"ln -sfn {target} {path} && test -L {path}"]
     let r = Io.run("sh", args.span) catch { return false }
     return r.exitCode == 0
 }

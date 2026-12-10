@@ -20,11 +20,11 @@ void show(dyn ref IShape s) => print(s.describe())
 void run() {
     var s = Square { side: 2 }
     show(s)
-    var n: i64 = 3
-    let m: dyn ref IShape = n
+    var i64 n = 3
+    let dyn ref IShape m = n
     var c = Circle { r: 2 }
-    let r: dyn ref readonly IShape = c
-    let w: dyn ref IShape = r
+    let dyn ref readonly IShape r = c
+    let dyn ref IShape w = r
 }
 
 run()

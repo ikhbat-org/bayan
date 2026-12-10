@@ -1,0 +1,15 @@
+struct Box { i64 weight }
+
+union Event { timeout(i64 after) }
+
+i64 add(i64 a, i64 b) {
+    return a + b
+}
+
+void main() {
+    let i64 t = add(1, 2)
+    var i64 u = 0
+    u = t
+    const i64 k = 3
+    print($"{u}{k}")
+}

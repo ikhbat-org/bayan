@@ -1,6 +1,6 @@
 var arena = Arena()
 provide allocator: arena {
-    let xs: List<i64> = [1, 2]
+    let List<i64> xs = [1, 2]
     print($"{xs.length}")
 }
 arena.reset()

@@ -1,8 +1,8 @@
-error BYN1043: `i32 -> bool f` is an input form; write `let f: i32 -> bool`
+error BYN1043: `i32 -> bool f` is an input form; write `let (i32 -> bool) f`
 
   4 │     i32 -> bool f = g
-    │     ^^^^^^^^^^^^^ type before name
+    │     ^^^^^^^^^^^^^ add let or var
     │
-  help: write `let f: i32 -> bool`; local bindings put the name first
-    │ 4 │     let f: i32 -> bool = g
-    │   │     ++++++++++++++++++
+  help: write `let (i32 -> bool) f`; a local binding names its keyword
+    │ 4 │     let (i32 -> bool) f = g
+    │   │     +++++++++++++++++

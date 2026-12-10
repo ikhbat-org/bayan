@@ -35,7 +35,7 @@ void take(move List<i64> items) {}
 // ── a child holds `ref`: the parent may not use the local ──
 
 void r01ParentReads() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         print($"{n}")
@@ -43,7 +43,7 @@ void r01ParentReads() {
 }
 
 void r02ParentAssigns() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         n = 1
@@ -51,7 +51,7 @@ void r02ParentAssigns() {
 }
 
 void r03ParentCompoundAssigns() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         n += 1
@@ -59,7 +59,7 @@ void r03ParentCompoundAssigns() {
 }
 
 void r04ParentPassesByRef() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         bump(ref n)
@@ -67,7 +67,7 @@ void r04ParentPassesByRef() {
 }
 
 void r05ParentPassesByValue() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         let m = value(n)
@@ -91,7 +91,7 @@ void r07ParentReadsReceiver() {
 }
 
 void r08ParentReadsInInnerScope() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         scope {
@@ -101,7 +101,7 @@ void r08ParentReadsInInnerScope() {
 }
 
 void r09ParentReadsAfterSkippableJoin(bool b) {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         let t = spawn bump(ref n)
         if b {
@@ -114,7 +114,7 @@ void r09ParentReadsAfterSkippableJoin(bool b) {
 // ── a child holds `ref`: a sibling may not use the local ──
 
 void r10SiblingReads() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         spawn peek(n)
@@ -122,7 +122,7 @@ void r10SiblingReads() {
 }
 
 void r11SiblingWrites() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         spawn bump(ref n)
@@ -138,7 +138,7 @@ void r12SiblingReadsReceiver() {
 }
 
 void r13SiblingOfEarlierIteration() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         for i in 0..3 {
             spawn bump(ref n)
@@ -147,7 +147,7 @@ void r13SiblingOfEarlierIteration() {
 }
 
 void r14SiblingInInnerScope() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn bump(ref n)
         scope {
@@ -159,7 +159,7 @@ void r14SiblingInInnerScope() {
 // ── a child holds a read-only borrow: neither the parent nor a sibling may mutate the local ──
 
 void r15ParentAssignsWhileRead() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn peek(n)
         n = 1
@@ -167,7 +167,7 @@ void r15ParentAssignsWhileRead() {
 }
 
 void r16ParentCompoundAssignsWhileRead() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn peek(n)
         n += 1
@@ -175,7 +175,7 @@ void r16ParentCompoundAssignsWhileRead() {
 }
 
 void r17ParentPassesByRefWhileRead() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn peek(n)
         bump(ref n)
@@ -199,7 +199,7 @@ void r19ParentMovesWhileRead() {
 }
 
 void r20SiblingWritesWhileRead() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         spawn peek(n)
         spawn bump(ref n)

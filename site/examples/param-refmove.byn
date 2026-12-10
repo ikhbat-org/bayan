@@ -4,8 +4,8 @@ void bump(ref i32 n) {
 
 i64 count(move List<i32> xs) => xs.length
 
-var n: i32 = 1
+var i32 n = 1
 bump(ref n)
 bump(ref n)
-let xs: List<i32> = [1, 2, 3]
+let List<i32> xs = [1, 2, 3]
 print($"{n} {count(move xs)}")

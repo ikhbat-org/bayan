@@ -182,8 +182,8 @@
           "name": "f",
           "kind": "let",
           "span": {
-            "start": 477,
-            "end": 478
+            "start": 489,
+            "end": 490
           },
           "type": "i64 -> bool"
         },
@@ -191,8 +191,8 @@
           "name": "g",
           "kind": "let",
           "span": {
-            "start": 508,
-            "end": 509
+            "start": 525,
+            "end": 526
           },
           "type": "(i64, i64) -> i64"
         },
@@ -200,8 +200,8 @@
           "name": "big",
           "kind": "let",
           "span": {
-            "start": 545,
-            "end": 548
+            "start": 543,
+            "end": 546
           },
           "type": "bool"
         },
@@ -209,8 +209,8 @@
           "name": "low",
           "kind": "let",
           "span": {
-            "start": 564,
-            "end": 567
+            "start": 562,
+            "end": 565
           },
           "type": "i64"
         },
@@ -218,8 +218,8 @@
           "name": "kept",
           "kind": "let",
           "span": {
-            "start": 586,
-            "end": 590
+            "start": 584,
+            "end": 588
           },
           "type": "bool"
         },
@@ -227,8 +227,8 @@
           "name": "squeezed",
           "kind": "let",
           "span": {
-            "start": 620,
-            "end": 628
+            "start": 618,
+            "end": 626
           },
           "type": "i64"
         },
@@ -236,8 +236,8 @@
           "name": "passed",
           "kind": "let",
           "span": {
-            "start": 661,
-            "end": 667
+            "start": 659,
+            "end": 665
           },
           "type": "bool"
         },
@@ -245,8 +245,8 @@
           "name": "named",
           "kind": "let",
           "span": {
-            "start": 714,
-            "end": 719
+            "start": 712,
+            "end": 717
           },
           "type": "bool"
         },
@@ -254,8 +254,8 @@
           "name": "local",
           "kind": "let",
           "span": {
-            "start": 743,
-            "end": 748
+            "start": 741,
+            "end": 746
           },
           "type": "bool"
         }

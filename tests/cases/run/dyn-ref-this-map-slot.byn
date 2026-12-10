@@ -17,6 +17,6 @@ struct Bag {
 void main() {
     var b = Bag { items: Map<i64, S>() }
     b.items[1] = S { n: 7 }
-    let d: dyn ref IThing = b.entry(1)
+    let dyn ref IThing d = b.entry(1)
     print($"{d.get()}")
 }

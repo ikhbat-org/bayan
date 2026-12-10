@@ -33,40 +33,40 @@ struct PropertyResult {
 
 // ── Builtins.cs ──────────────────────────────────────────────────────────────
 
-const streamSource: string = "public enum Stream {\n    stdout,\n    stderr,\n}"
+const string streamSource = "public enum Stream {\n    stdout,\n    stderr,\n}"
 
-const radixSource: string = "public enum Radix {\n    binary,\n    octal,\n    decimal,\n    hex,\n}"
+const string radixSource = "public enum Radix {\n    binary,\n    octal,\n    decimal,\n    hex,\n}"
 
-const edgeSource: string = "public enum Edge {\n    start,\n    end,\n}"
+const string edgeSource = "public enum Edge {\n    start,\n    end,\n}"
 
-const alignSource: string = "public enum Align {\n    start,\n    end,\n    center,\n}"
+const string alignSource = "public enum Align {\n    start,\n    end,\n    center,\n}"
 
-const comparisonSource: string = "public enum Comparison {\n    ordinal,\n    caseless,\n}"
+const string comparisonSource = "public enum Comparison {\n    ordinal,\n    caseless,\n}"
 
-const logLevelSource: string = "public enum LogLevel {\n    debug,\n    info,\n    warn,\n    error,\n}"
+const string logLevelSource = "public enum LogLevel {\n    debug,\n    info,\n    warn,\n    error,\n}"
 
-const iterationSource: string = "public interface IEnumerator {\n    type Item;\n    bool moveNext(ref this);\n    Item current { get; }\n}\n\npublic interface IIndexable {\n    type Item;\n    i64 count { get; }\n    Item get(i64 index);\n}"
+const string iterationSource = "public interface IEnumerator {\n    type Item;\n    bool moveNext(ref this);\n    Item current { get; }\n}\n\npublic interface IIndexable {\n    type Item;\n    i64 count { get; }\n    Item get(i64 index);\n}"
 
-const utf8ErrorSource: string = "public union error Utf8Error {\n    /// The bytes are not well-formed UTF-8.\n    invalidSequence(i64 at),\n}"
+const string utf8ErrorSource = "public union error Utf8Error {\n    /// The bytes are not well-formed UTF-8.\n    invalidSequence(i64 at),\n}"
 
-const parseErrorSource: string = "public union error ParseError {\n    /// The text has no digit, or a character that is not a digit, at this byte offset.\n    badDigit(i64 at),\n    /// The number does not fit the type.\n    overflow,\n}"
+const string parseErrorSource = "public union error ParseError {\n    /// The text has no digit, or a character that is not a digit, at this byte offset.\n    badDigit(i64 at),\n    /// The number does not fit the type.\n    overflow,\n}"
 
-const utf8InvalidSource: string = "public enum Utf8Invalid {\n    replace,\n}"
+const string utf8InvalidSource = "public enum Utf8Invalid {\n    replace,\n}"
 
-const validationErrorSource: string = "public union error ValidationError {\n    /// The value breaks a `requires` rule of its type.\n    invalid,\n}"
+const string validationErrorSource = "public union error ValidationError {\n    /// The value breaks a `requires` rule of its type.\n    invalid,\n}"
 
-const ruleSource: string = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
+const string ruleSource = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const ioErrorSource: string = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
+const string ioErrorSource = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
 
-const deadlineErrorSource: string = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
+const string deadlineErrorSource = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
 
-const channelErrorSource: string = "public union error ChannelError {\n    /// The other end of the channel is gone.\n    closed,\n}"
+const string channelErrorSource = "public union error ChannelError {\n    /// The other end of the channel is gone.\n    closed,\n}"
 
-const childStreamSource: string = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
+const string childStreamSource = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
-const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
+const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
 /// The builtin module, built on first use (the C# `Builtins.Module`).
 ModId t9Module(ref Ctx c) {
@@ -1019,7 +1019,7 @@ FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
                 // A `var` may be reassigned anywhere in the function, also after this use is bound (a `var` that never
                 // is gets a warning), so its initializer does not say which spawn it holds.
                 return -1 if c.locals[id].kind != .letKeyword
-                var found: BExpr = -1
+                var BExpr found = -1
                 var i = c.bLocalDecls.length - 1
                 while i >= 0 && found == -1 {
                     found = c.bLocalDecls[i].initializer if c.bLocalDecls[i].local == id

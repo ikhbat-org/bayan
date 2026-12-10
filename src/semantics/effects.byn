@@ -149,7 +149,7 @@ void analyzeEffects(ref Ctx c) {
                 changed = true
             }
             // `move this` and `ref this` likewise.
-            var thisSpan: TextSpan? = c.functions[fn].moveThis
+            var TextSpan? thisSpan = c.functions[fn].moveThis
             if c.functions[fn].refThis is not null {
                 thisSpan = c.functions[fn].refThis
             }
@@ -378,8 +378,8 @@ void analyzeEffects(ref Ctx c) {
                     passed.append(p.value)
                 }
             }
-            var function: FuncId = -1
-            var type: Type = -1
+            var FuncId function = -1
+            var Type type = -1
             if kind == .lambda {
                 function = c.bLambdas[i].lambda
                 type = c.bLambdas[i].functionType
@@ -595,7 +595,7 @@ List<T23Passed> t23Passed(ref Ctx c, for i64 call) {
     var result = List<T23Passed>()
     let arguments = copyIds(in c.bCalls[call].arguments)
     let parameters = copyIds(in c.functions[c.bCalls[call].function].parameters)
-    var k: i64 = 0
+    var i64 k = 0
     while k < arguments.length && k < parameters.length {
         if kindOf(c.locals[parameters[k]].type) == .function {
             var value = arguments[k]
@@ -619,7 +619,7 @@ List<string> t23PassedValues(ref Ctx c, for i64 call) {
     var result = List<string>()
     let arguments = copyIds(in c.bCalls[call].arguments)
     let parameters = copyIds(in c.functions[c.bCalls[call].function].parameters)
-    var k: i64 = 0
+    var i64 k = 0
     while k < arguments.length && k < parameters.length {
         if kindOf(c.locals[parameters[k]].type) == .function {
             var value = arguments[k]
@@ -647,7 +647,7 @@ List<string> t23PassedValues(ref Ctx c, for i64 call) {
 FuncId t23LambdaTemplate(ref Ctx c, for FuncId fn) {
     return -1 if c.functions[fn].kind != .lambda || c.functions[fn].enclosing == -1
     let outer = c.functions[fn].enclosing
-    var target: FuncId = -1
+    var FuncId target = -1
     if (templateOf(ref c, for: outer) is { } template) {
         target = template
     } else if functionIsInstance(ref c, by: outer) {
@@ -830,7 +830,7 @@ Map<string, List<string>> t23ResolveAliases(ref Ctx c, for ModId module) {
         a.visiting = List<string>()
         let _ = t23Expand(ref a, through: ref c, for: name)
     }
-    var resolved: Map<string, List<string>> = []
+    var Map<string, List<string>> resolved = []
     for name in copyStrings(in a.order) {
         resolved[name] = copyStrings(in a.resolved[name])
     }
@@ -887,7 +887,7 @@ List<string> t23Expand(ref T23Aliases a, through ref Ctx c, for string name) {
     return distinct
 }
 
-const t23UnknownEffectHelp: string = "choose one of `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, or a declared effect alias"
+const string t23UnknownEffectHelp = "choose one of `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, or a declared effect alias"
 
 void reportUnknown(ref Ctx c, from FileId f, at TextSpan name) {
     report(

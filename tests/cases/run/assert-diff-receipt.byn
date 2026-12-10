@@ -15,7 +15,7 @@ string render(List<Line> order) uses alloc {
     return $"{sb.finish()}"
 }
 
-let order: List<Line> = [
+let List<Line> order = [
     Line { item: "dates", count: 2, price: " 4.00" },
     Line { item: "laban", count: 1, price: "1.25" },
 ]

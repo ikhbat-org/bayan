@@ -3,6 +3,6 @@ BYN6002 15:5 `quiet` uses `console` but does not declare it
   label uses `console`
   help add `console` to the `uses` clause, or remove the call
   fix 14:32-14:32  uses console
-BYN6005 24:26 `stored$lambda1` uses `console`, beyond the bound `pure` declared by `i64 -> void`
+BYN6005 24:27 `stored$lambda1` uses `console`, beyond the bound `pure` declared by `i64 -> void`
   label uses `console`
   help add `console` to the function type's `uses`, or pass a function without it

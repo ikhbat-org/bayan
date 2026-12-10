@@ -1,5 +1,5 @@
 void main() {
-    let xs: List<i32> = [3, 1, 2]
+    let List<i32> xs = [3, 1, 2]
     var sorted = xs.copy()
     sorted.sort()
     print($"{xs[0]} {sorted[0]}")

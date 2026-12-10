@@ -210,7 +210,7 @@ public Ctx create(
 /// Compilation.cs:129 WithFile: the same program compiled again with `text` in place of the file of the same path,
 /// entry or imported: spec 013 re-binds and ownership-checks each mutant this way.
 public Ctx withFile(in Ctx c, from in lexer.SourceText text) uses alloc, clock, fs {
-    var replaced: Map<string, lexer.SourceText> = []
+    var Map<string, lexer.SourceText> replaced = []
     var paths = List<string>()
     for path in c.replacedPaths {
         replaced[path] = t2CopySource(in c.replaced[path])
@@ -239,7 +239,7 @@ lexer.SourceText t2CopySource(in lexer.SourceText s) uses alloc => lexer.SourceT
 
 /// C# `CompilationOptions` copied, for `withFile`.
 CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
-    var capabilities: List<string>? = null
+    var List<string>? capabilities = null
     if (o.capabilities is { } caps) {
         capabilities = copyStrings(in caps)
     }
@@ -265,7 +265,7 @@ Ctx t2Create(
     string? displayRoot = null,
     string? entryDir = null
 ) uses alloc, clock, fs {
-    var capabilities: List<string>? = null
+    var List<string>? capabilities = null
     if (options.capabilities is { } caps) {
         capabilities = copyStrings(in caps)
     }
@@ -601,7 +601,7 @@ ModId loadModule(
             }
         }
     }
-    var at: i64 = 0
+    var i64 at = 0
     while at < c.loading.length {
         if c.loading[at] == module {
             c.loading.remove(at: at)
@@ -777,7 +777,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         return
     }
     let alias = t11Text(in c, from: file, at: decl.alias ?? decl.path[decl.path.length - 1])
-    var module: ModId = -1
+    var ModId module = -1
     if c.modulesByDir.contains(dir) {
         module = c.modulesByDir[dir]
         if listContains(in c.loading, by: module) {
@@ -805,7 +805,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         }
     } else if std {
         // C# `Options.Std ?? StdLibrary.Shipped` is `c.std`, built once in `create`.
-        let stdModule: i64 = decl.path.length > 1 && c.std.byPath.contains(stdPath) ? c.std.byPath[stdPath] : -1
+        let i64 stdModule = decl.path.length > 1 && c.std.byPath.contains(stdPath) ? c.std.byPath[stdPath] : -1
         if stdModule < 0 {
             var help = StrBuf()
             if c.std.names.length == 0 {
@@ -1484,7 +1484,7 @@ void t11CheckAttributeList(
             } else {
                 switch decl {
                     case .testDecl(let t):
-                        var list: i64 = -1
+                        var i64 list = -1
                         let args = t11CheckCases(ref c, from: file, for: in t.value, by: in attributes[ai], through: ref list)
                         c.testCases[declKey(file, at: declIndex)] = TestCases { attribute: ai, args: move args, list: list }
                     default:
@@ -1769,7 +1769,7 @@ void t11CheckTestFlag(
     let name = t11Text(in c, from: file, at: a.name)
     let help = name == "nightly" ? "put `@nightly` on a test block that runs only in nightly builds"
         : "put `@pairwise` on a test whose parameters are `bool`s or enums"
-    var params: i64 = -1
+    var i64 params = -1
     switch decl {
         case .testDecl(let t):
             params = t.value.params.length
@@ -2113,7 +2113,7 @@ void t11DeclarePairwise(ref Ctx c) {
         continue if slots.length == 0
         let old = copyIds(in c.modules[m].tests)
         c.modules[m].tests = []
-        var k: i64 = 0
+        var i64 k = 0
         for p in 0..(old.length + 1) {
             while k < slots.length && c.pairwiseSlots[slots[k]].position == p {
                 t11ExpandPairwise(ref c, from: c.pairwiseSlots[slots[k]].file, at: c.pairwiseSlots[slots[k]].declIndex)
@@ -2160,7 +2160,7 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
             return if !ok || !c.includeTests
             let n = sizes.length
             let rows = t11PairwiseRows(in sizes)
-            var at: i64 = 0
+            var i64 at = 0
             while at < rows.length {
                 let first = c.pairwiseValues.length
                 var sb = StrBuf()
@@ -2210,7 +2210,7 @@ List<i64> t11PairwiseRows(in List<i64> sizes) {
         return rows
     }
     var bases = List<i64>()
-    var total: i64 = 0
+    var i64 total = 0
     for i in 0..n {
         for j in 0..n {
             if i < j {
@@ -2226,7 +2226,7 @@ List<i64> t11PairwiseRows(in List<i64> sizes) {
         covered.append(false)
     }
     var left = total
-    var first: i64 = 0
+    var i64 first = 0
     while left > 0 {
         while covered[first] {
             first += 1
@@ -2246,10 +2246,10 @@ List<i64> t11PairwiseRows(in List<i64> sizes) {
         }
         for k in 0..n {
             continue if row[k] >= 0
-            var best: i64 = 0
-            var bestGain: i64 = -1
+            var i64 best = 0
+            var i64 bestGain = -1
             for v in 0..sizes[k] {
-                var gain: i64 = 0
+                var i64 gain = 0
                 for m in 0..n {
                     continue if m == k || row[m] < 0
                     if !covered[t11PairIndex(in bases, by: in sizes, at: k, as: v, to: m, from: row[m])] {
@@ -2599,7 +2599,7 @@ void declareFile(ref Ctx c, for FileId file) {
             case .functionDecl(let f):
                 let name = t11Text(in c, from: file, at: f.value.name)
                 // C# `Decl = f`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
-                var becomes: string? = null
+                var string? becomes = null
                 if (f.value.becomes is { } becomesAt) {
                     becomes = t11Text(in c, from: file, at: becomesAt)
                 }
@@ -2777,7 +2777,7 @@ void declareFile(ref Ctx c, for FileId file) {
 
 /// A copy of a type map.
 Map<string, Type> t11CopyMap(in Map<string, Type> m) {
-    var copy: Map<string, Type> = []
+    var Map<string, Type> copy = []
     for (k, v) in m {
         copy[k] = v
     }
@@ -2832,8 +2832,8 @@ Map<string, Type>? declareTypeParameters(
     to ref List<TypeParamId> into
 ) {
     return null if names.length == 0
-    var map: Map<string, Type> = []
-    var seen: Map<string, Location> = []
+    var Map<string, Type> map = []
+    var Map<string, Location> seen = []
     for name in names {
         checkType(ref c, from: file, at: name)
         let text = t11Text(in c, from: file, at: name)
@@ -2862,14 +2862,14 @@ void declareWhere(
     as string owner
 ) {
     return if clauses.length == 0
-    var args: Map<string, Type> = []
+    var Map<string, Type> args = []
     if (typeMap is { } m) {
         args = t11CopyMap(in m)
     }
     let types = TypeResolver { file: file, container: -1, typeArgs: move args }
     for w in clauses {
         let text = t11Text(in c, from: file, at: w.param)
-        var parameter: TypeParamId = -1
+        var TypeParamId parameter = -1
         for p in parameters {
             if c.typeParams[p].name == text {
                 parameter = p

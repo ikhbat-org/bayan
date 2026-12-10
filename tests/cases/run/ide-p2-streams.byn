@@ -37,7 +37,7 @@ Tally drain(ref ChildReader r, as string prefix, to ref Tally t) {
             return t
         }
         if got is null { return t }
-        let s: string = got.trustUnchecked() because "the test's own child"
+        let string s = got.trustUnchecked() because "the test's own child"
         t.lines += 1
         if s != $"{prefix} line {t.lines}" { t.outOfOrder += 1 }
     }
@@ -50,7 +50,7 @@ Tally outReader(move ChildReader source, to move Sender<string> firstSeen) {
         return t
     }
     if got is null { return t }
-    let s: string = got.trustUnchecked() because "the test's own child"
+    let string s = got.trustUnchecked() because "the test's own child"
     t.lines = 1
     t.first = s
     firstSeen.send(s) catch {

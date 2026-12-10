@@ -1,0 +1,2 @@
+let Map<string, List<i32> > m = make()
+let List<List<i32>> n = make()

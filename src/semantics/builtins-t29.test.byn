@@ -145,10 +145,10 @@ test "builtins t29: `Test.tempDir()` binds to `testTempDir` and returns `string`
 test "builtins t29: `Io.run` takes `timeout: Duration?` and `IoError.timeout` carries a `Duration` (spec 028 T35)" {
     let text = """
         void main() fails IoError {
-            let script: string[2] = ["-c", "true"]
+            let string[2] script = ["-c", "true"]
             let r = Io.run("sh", script.span, timeout: 2s) catch switch {
                 .timeout(let after, _, _) => {
-                    let d: Duration = after
+                    let Duration d = after
                     return
                 },
                 IoError e => return,

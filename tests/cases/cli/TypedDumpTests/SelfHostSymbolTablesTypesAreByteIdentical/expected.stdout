@@ -87,8 +87,8 @@
           "name": "keywords",
           "kind": "let",
           "span": {
-            "start": 614,
-            "end": 622
+            "start": 637,
+            "end": 645
           },
           "type": "Map<Symbol, TokenKind>"
         },
@@ -96,8 +96,8 @@
           "name": "src",
           "kind": "let",
           "span": {
-            "start": 720,
-            "end": 723
+            "start": 719,
+            "end": 722
           },
           "type": "string"
         },
@@ -105,8 +105,8 @@
           "name": "words",
           "kind": "var",
           "span": {
-            "start": 872,
-            "end": 877
+            "start": 871,
+            "end": 876
           },
           "type": "List<Symbol>"
         },
@@ -114,8 +114,8 @@
           "name": "start",
           "kind": "var",
           "span": {
-            "start": 903,
-            "end": 908
+            "start": 906,
+            "end": 911
           },
           "type": "i64"
         },
@@ -123,8 +123,8 @@
           "name": "i",
           "kind": "for",
           "span": {
-            "start": 926,
-            "end": 927
+            "start": 924,
+            "end": 925
           },
           "type": "i64"
         },
@@ -132,8 +132,8 @@
           "name": "scopes",
           "kind": "var",
           "span": {
-            "start": 1241,
-            "end": 1247
+            "start": 1239,
+            "end": 1245
           },
           "type": "List<Map<Symbol, i32>>"
         },
@@ -141,8 +141,8 @@
           "name": "declared",
           "kind": "var",
           "span": {
-            "start": 1321,
-            "end": 1329
+            "start": 1354,
+            "end": 1362
           },
           "type": "Map<(i32 scope, Symbol name), i32>"
         },
@@ -150,8 +150,8 @@
           "name": "members",
           "kind": "var",
           "span": {
-            "start": 1379,
-            "end": 1386
+            "start": 1402,
+            "end": 1409
           },
           "type": "Map<MemberKey, TokenKind>"
         },
@@ -159,8 +159,8 @@
           "name": "order",
           "kind": "var",
           "span": {
-            "start": 1427,
-            "end": 1432
+            "start": 1423,
+            "end": 1428
           },
           "type": "List<Symbol>"
         },
@@ -177,8 +177,8 @@
           "name": "w",
           "kind": "for",
           "span": {
-            "start": 1480,
-            "end": 1481
+            "start": 1475,
+            "end": 1476
           },
           "type": "i64"
         },
@@ -186,8 +186,8 @@
           "name": "kind",
           "kind": "let",
           "span": {
-            "start": 1519,
-            "end": 1523
+            "start": 1514,
+            "end": 1518
           },
           "type": "TokenKind"
         },
@@ -195,8 +195,8 @@
           "name": "name",
           "kind": "let",
           "span": {
-            "start": 1654,
-            "end": 1658
+            "start": 1649,
+            "end": 1653
           },
           "type": "Symbol"
         },
@@ -204,8 +204,8 @@
           "name": "scope",
           "kind": "let",
           "span": {
-            "start": 1686,
-            "end": 1691
+            "start": 1681,
+            "end": 1686
           },
           "type": "i32"
         },
@@ -213,8 +213,8 @@
           "name": "text",
           "kind": "for",
           "span": {
-            "start": 2316,
-            "end": 2320
+            "start": 2311,
+            "end": 2315
           },
           "type": "string"
         },
@@ -222,8 +222,8 @@
           "name": "_",
           "kind": "for",
           "span": {
-            "start": 2710,
-            "end": 2722
+            "start": 2705,
+            "end": 2717
           },
           "type": "((i32 scope, Symbol name) key, i32 value)"
         },
@@ -231,8 +231,8 @@
           "name": "key",
           "kind": "for",
           "span": {
-            "start": 2711,
-            "end": 2714
+            "start": 2706,
+            "end": 2709
           },
           "type": "(i32 scope, Symbol name)"
         },
@@ -240,8 +240,8 @@
           "name": "value",
           "kind": "for",
           "span": {
-            "start": 2716,
-            "end": 2721
+            "start": 2711,
+            "end": 2716
           },
           "type": "i32"
         },
@@ -249,8 +249,8 @@
           "name": "line",
           "kind": "var",
           "span": {
-            "start": 2865,
-            "end": 2869
+            "start": 2860,
+            "end": 2864
           },
           "type": "StrBuf"
         },
@@ -258,8 +258,8 @@
           "name": "name",
           "kind": "for",
           "span": {
-            "start": 2889,
-            "end": 2893
+            "start": 2884,
+            "end": 2888
           },
           "type": "Symbol"
         }

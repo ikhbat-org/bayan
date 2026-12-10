@@ -32,8 +32,8 @@
           "name": "s",
           "kind": "let",
           "span": {
-            "start": 187,
-            "end": 188
+            "start": 194,
+            "end": 195
           },
           "type": "Symbol"
         },
@@ -41,8 +41,8 @@
           "name": "text",
           "kind": "let",
           "span": {
-            "start": 215,
-            "end": 219
+            "start": 221,
+            "end": 225
           },
           "type": "string"
         }
@@ -52,16 +52,16 @@
       "path": "symbol-text.byn",
       "name": "internedText",
       "span": {
-        "start": 263,
-        "end": 275
+        "start": 261,
+        "end": 273
       },
       "bindings": [
         {
           "name": "source",
           "kind": "param",
           "span": {
-            "start": 283,
-            "end": 289
+            "start": 281,
+            "end": 287
           },
           "type": "string"
         },
@@ -69,8 +69,8 @@
           "name": "s",
           "kind": "let",
           "span": {
-            "start": 301,
-            "end": 302
+            "start": 299,
+            "end": 300
           },
           "type": "Symbol"
         }
@@ -80,16 +80,16 @@
       "path": "symbol-text.byn",
       "name": "main",
       "span": {
-        "start": 353,
-        "end": 357
+        "start": 351,
+        "end": 355
       },
       "bindings": [
         {
           "name": "s",
           "kind": "let",
           "span": {
-            "start": 370,
-            "end": 371
+            "start": 375,
+            "end": 376
           },
           "type": "Symbol"
         },
@@ -97,8 +97,8 @@
           "name": "length",
           "kind": "let",
           "span": {
-            "start": 397,
-            "end": 403
+            "start": 398,
+            "end": 404
           },
           "type": "i64"
         },
@@ -106,8 +106,8 @@
           "name": "shown",
           "kind": "let",
           "span": {
-            "start": 433,
-            "end": 438
+            "start": 436,
+            "end": 441
           },
           "type": "string"
         }

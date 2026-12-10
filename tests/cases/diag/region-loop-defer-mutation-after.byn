@@ -1,7 +1,7 @@
 void main() {
     var xs = List<i64>()
     xs.append(7)
-    var s: ReadOnlySpan<i64> = []
+    var ReadOnlySpan<i64> s = []
     for i in 0..100 {
         defer xs.append(i)
         s = xs.span

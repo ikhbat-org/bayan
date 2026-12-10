@@ -12,6 +12,6 @@ void main() {
     l.append(C { n: 1 })
     let a = move l
     let flag = a.length > 0
-    for x: dyn ref IC in (flag ? a : a) { x.bump() }
+    for dyn ref IC x in (flag ? a : a) { x.bump() }
     print($"{a[0].n}")
 }

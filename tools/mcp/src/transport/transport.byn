@@ -3,9 +3,9 @@
 // object per line on standard output.
 
 /// A line over this many bytes (its `\r` counted, its `\n` not) is read past to its `\n` and dropped.
-const maxLine: i64 = 1024 * 1024
+const i64 maxLine = 1024 * 1024
 
-const chunk: i64 = 64 * 1024
+const i64 chunk = 64 * 1024
 
 /// A line read: its bytes without the `\n` and one `\r` before it; `tooLong` (and no bytes) when it was over `maxLine`.
 public struct Line {
@@ -46,7 +46,7 @@ public struct Transport {
 
     /// Refills `input` from standard input, or from `feed`; false at the end of input (a read error ends it too).
     bool fill(ref this) uses console, suspend {
-        var n: i64 = 0
+        var i64 n = 0
         if fromFeed {
             n = feed.length - fed
             if n > step {
@@ -64,7 +64,7 @@ public struct Transport {
             // below splits them into lines, caps their length and hands each to the JSON parser, which validates it.
             let got = Io.stdin.read(to: Untrusted(input.mutableSpan())) catch { return false }
             return false if got is null
-            let bytes: ReadOnlySpan<u8> = got.trustUnchecked() because "only the length is used; the transport splits `input` into lines itself and the JSON parser validates each"
+            let ReadOnlySpan<u8> bytes = got.trustUnchecked() because "only the length is used; the transport splits `input` into lines itself and the JSON parser validates each"
             n = bytes.length
         }
         return false if n <= 0

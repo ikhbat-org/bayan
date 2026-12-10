@@ -1,3 +1,23 @@
+error BYN1043: `let a: bool` is an input form; write `let bool a`
+  --> <repo>/tmp/t2/diag/input-body-nested-diagnostic/input-body-nested-diagnostic.byn:2:9
+
+  2 │     let a: bool = true
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool a`; local bindings put the type first
+    │ 2 │     let bool a = true
+    │   │         ++++++
+
+error BYN1043: `let b: bool` is an input form; write `let bool b`
+  --> <repo>/tmp/t2/diag/input-body-nested-diagnostic/input-body-nested-diagnostic.byn:3:9
+
+  3 │     let b: bool = false
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool b`; local bindings put the type first
+    │ 3 │     let bool b = false
+    │   │          +++++
+
 error BYN1017: parentheses around a condition are an input form
   --> <repo>/tmp/t2/diag/input-body-nested-diagnostic/input-body-nested-diagnostic.byn:4:8
 
@@ -24,5 +44,5 @@ error BYN1006: `unless` cannot have an `else` branch
     │
   help: use `if` with the opposite condition, so both branches read positively
 
-✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN1017
+✗ build failed: 5 errors, 0 warnings
+  explain: bayan explain BYN1043

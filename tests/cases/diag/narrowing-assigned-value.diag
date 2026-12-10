@@ -1,12 +1,12 @@
 error BYN2202: expected `string`, found `Guest`
 
-  16 │     let guest: string = seat.guest
-     │                         ^^^^^^^^^^
+  16 │     let string guest = seat.guest
+     │                        ^^^^^^^^^^
 
 error BYN2202: expected `string`, found `i64`
 
-  22 │     let plates: string = seat.plates
-     │                          ^^^^^^^^^^^
+  22 │     let string plates = seat.plates
+     │                         ^^^^^^^^^^^
 
 error BYN2211: `name` is not a member of `Guest?`; the value may be null
 

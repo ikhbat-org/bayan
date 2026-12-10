@@ -1,5 +1,5 @@
 == diags.diag/generic-instantiation-rules
-BYN2760 19:10 `f64` cannot be a `Map` key
+BYN2760 19:5 `f64` cannot be a `Map` key
   label the generic code needs this of its type arguments
   help use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct of those as the key
 BYN2760 14:10 `f64` cannot be a `Map` key

@@ -1,18 +1,18 @@
 warning BYN2311: `e` is never reassigned; declare it with `let`
-  --> input.byn:6:9
+  --> input.byn:6:12
 
-  6 │     var e: u8 = 5
-    │         ^
+  6 │     var u8 e = 5
+    │            ^
     │
   help: declare it with `let` to tell the reader the value never changes
-    │ 6 │     let e: u8 = 5
+    │ 6 │     let u8 e = 5
     │   │     +++
 
 error BYN2002: unknown type `Money`
-  --> input.byn:8:12
+  --> input.byn:8:9
 
-  8 │     var m: Money
-    │            ^^^^^
+  8 │     var Money m
+    │         ^^^^^
 
 error BYN2001: `xs` is not defined
   --> input.byn:22:5
@@ -61,14 +61,14 @@ error BYN2001: `xs` is not defined
      │              ^^
 
 error BYN2001: `n` is not defined
-  --> input.byn:33:23
+  --> input.byn:33:22
 
-  33 │     for i: i64 in 0..=n {}
-     │                       ^
+  33 │     for i64 i in 0..=n {}
+     │                      ^
      │
   help: did you mean `a`?
-     │ 33 │     for i: i64 in 0..=a {}
-     │    │                       +
+     │ 33 │     for i64 i in 0..=a {}
+     │    │                      +
 
 error BYN2001: `ys` is not defined
   --> input.byn:34:14

@@ -13,16 +13,16 @@ import lexer
 Stmt parseSwitchStatement(ref Parser p, at i64 start) {
     let _ = p.advance()
     var parenthesized = false
-    var parens: i64 = -1
+    var i64 parens = -1
     let value = parseCondition(ref p, to: ref parenthesized, for: ref parens)
     let open = p.expect(.openBrace)
     var sections = List<SwitchSection>()
     while p.kind() == .caseKeyword || p.kind() == .defaultKeyword {
         let sectionStart = p.current().start
         let first = parseSwitchLabel(ref p)
-        var labelSpan: TextSpan = TextSpan { start: 0, length: 0 }
-        var labelPattern: Pattern = .none
-        var labelGuard: Expr = .none
+        var TextSpan labelSpan = TextSpan { start: 0, length: 0 }
+        var Pattern labelPattern = .none
+        var Expr labelGuard = .none
         switch move first {
             case { span: let s, pattern: let pat, guard: let g }:
                 labelSpan = s
@@ -101,7 +101,7 @@ SwitchLabel parseSwitchLabel(ref Parser p) {
     }
     let _ = p.advance()
     let pattern = parseArmPattern(ref p, for: "case ")
-    var guard: Expr = .none
+    var Expr guard = .none
     if atContextual(ref p, as: "when") {
         let _ = p.advance()
         guard = parseExpression(ref p)
@@ -143,7 +143,7 @@ Pattern parseArmPattern(ref Parser p, for string head) {
 /// `panicking` and `errdefer` take an optional `(name)`.
 Stmt parseDefer(ref Parser p, at i64 start) {
     let keyword = p.advance()
-    var kind: DeferKind = keyword.kind == .errdeferKeyword ? .failing : .always
+    var DeferKind kind = keyword.kind == .errdeferKeyword ? .failing : .always
     if kind == .failing {
         let _ = p.reportFix(
             .errdeferInput,
@@ -164,7 +164,7 @@ Stmt parseDefer(ref Parser p, at i64 start) {
         let _ = p.advance()
         kind = .canceling
     }
-    var binding: TextSpan? = null
+    var TextSpan? binding = null
     if (kind is .failing or .panicking) && isBinding(ref p, at: 0) {
         let _ = p.advance()
         binding = nameOf(p.advance())
@@ -278,7 +278,7 @@ Stmt parseGoto(ref Parser p, at i64 start) {
         label: "not a keyword in Bayan",
         help: "label the loop (`outer: for x in xs { … }`) and use `break outer` to leave it early",
     )
-    var label: TextSpan? = null
+    var TextSpan? label = null
     if p.kind() == .identifier && !p.current().hasNewlineBefore {
         label = nameOf(p.advance())
     }
@@ -317,7 +317,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
                 reportOnNewLine(ref p, for: keyword)
                 hasValue = true
             }
-            var value: Expr = .none
+            var Expr value = .none
             if hasValue {
                 value = parseExpression(ref p)
             }
@@ -331,7 +331,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
         case .yieldKeyword:
             // Spec 030 R3: `yield e` hands one value to the generator's consumer; a bare `yield` has none to hand.
             let keyword = p.advance()
-            var value: Expr = .none
+            var Expr value = .none
             if canStartExpression(p.kind()) && !breaksLine(ref p, at: p.pos) && !isStatementKeyword(p.kind()) {
                 value = parseExpression(ref p)
             } else {
@@ -500,7 +500,7 @@ bool isStatementExpression(in Expr expr) {
 }
 
 AssignOp? tryAssignOp(ref Parser p) {
-    let op: AssignOp? = p.kind() switch {
+    let AssignOp? op = p.kind() switch {
         .equals                 => AssignOp.assign,
         .plusEquals             => AssignOp.add,
         .minusEquals            => AssignOp.sub,

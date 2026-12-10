@@ -69,8 +69,8 @@
           "name": "any",
           "kind": "let",
           "span": {
-            "start": 354,
-            "end": 357
+            "start": 360,
+            "end": 363
           },
           "type": "Order"
         },
@@ -78,8 +78,8 @@
           "name": "done",
           "kind": "let",
           "span": {
-            "start": 381,
-            "end": 385
+            "start": 386,
+            "end": 390
           },
           "type": "Order is .paid or .shipped"
         }
@@ -89,16 +89,16 @@
       "path": "state-types.byn",
       "name": "main",
       "span": {
-        "start": 470,
-        "end": 513
+        "start": 468,
+        "end": 511
       },
       "bindings": [
         {
           "name": "paid",
           "kind": "let",
           "span": {
-            "start": 474,
-            "end": 478
+            "start": 472,
+            "end": 476
           },
           "type": "Order.paid"
         },
@@ -106,8 +106,8 @@
           "name": "draft",
           "kind": "let",
           "span": {
-            "start": 518,
-            "end": 523
+            "start": 528,
+            "end": 533
           },
           "type": "Order.draft"
         }

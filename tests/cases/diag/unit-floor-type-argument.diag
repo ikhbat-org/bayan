@@ -1,4 +1,4 @@
 error BYN2202: expected `string`, found `Seconds`
 
-  3 │     let s: string = w
-    │                     ^
+  3 │     let string s = w
+    │                    ^

@@ -1,44 +1,44 @@
 == tests/cases/run/io-run-batch.byn
-137..413 blockStmt
-143..182 localDecl
-168..182 callExpr
-187..379 localDecl
-195..379 catchExpr
-195..223 callExpr
-207..211 nameExpr
-213..222 memberExpr
-213..217 nameExpr
-230..379 switchExpr
-230..236 caughtErrorExpr
-247..259 constantPattern
-247..259 targetMemberExpr
-263..283 jumpExpr
-263..283 jumpExpr
-263..283 returnStmt value 270..283
-270..283 literalExpr string
-293..306 constantPattern
-293..306 targetMemberExpr
-310..332 jumpExpr
-310..332 jumpExpr
-310..332 returnStmt value 317..332
-317..332 literalExpr string
-342..343 discardPattern
-347..372 jumpExpr
-347..372 jumpExpr
-347..372 returnStmt value 354..372
-354..372 literalExpr string
-384..411 returnStmt value 391..411
-391..411 interpolatedExpr
-399..409 memberExpr
-399..400 nameExpr
-427..494 blockStmt
-433..460 exprStmt
-433..460 callExpr
-439..459 callExpr
-448..458 literalExpr string
-433..460 callExpr
-465..492 exprStmt
-465..492 callExpr
-471..491 callExpr
-480..490 literalExpr string
-465..492 callExpr
+137..412 blockStmt
+143..181 localDecl
+167..181 callExpr
+186..378 localDecl
+194..378 catchExpr
+194..222 callExpr
+206..210 nameExpr
+212..221 memberExpr
+212..216 nameExpr
+229..378 switchExpr
+229..235 caughtErrorExpr
+246..258 constantPattern
+246..258 targetMemberExpr
+262..282 jumpExpr
+262..282 jumpExpr
+262..282 returnStmt value 269..282
+269..282 literalExpr string
+292..305 constantPattern
+292..305 targetMemberExpr
+309..331 jumpExpr
+309..331 jumpExpr
+309..331 returnStmt value 316..331
+316..331 literalExpr string
+341..342 discardPattern
+346..371 jumpExpr
+346..371 jumpExpr
+346..371 returnStmt value 353..371
+353..371 literalExpr string
+383..410 returnStmt value 390..410
+390..410 interpolatedExpr
+398..408 memberExpr
+398..399 nameExpr
+426..493 blockStmt
+432..459 exprStmt
+432..459 callExpr
+438..458 callExpr
+447..457 literalExpr string
+432..459 callExpr
+464..491 exprStmt
+464..491 callExpr
+470..490 callExpr
+479..489 literalExpr string
+464..491 callExpr

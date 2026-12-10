@@ -130,7 +130,7 @@ void t3Remove(string dir, by string name) uses alloc, console, fs {
 
 /// Dist.cs:226 `Clean`. `kept` is the command and its arguments.
 i32 cleanCommand(List<string> kept) uses alloc, console, env, fs {
-    var path: string? = null
+    var string? path = null
     var dist = false
     var cache = false
     for i in 1..kept.length {
@@ -175,7 +175,7 @@ i32 cleanCommand(List<string> kept) uses alloc, console, env, fs {
 // `ComputeCompilerBuild` hashes the running executable (plan 026 step 1).
 
 /// Toolchain.cs:66 `CacheDirTag`, the CACHEDIR.TAG signature (bford.info/cachedir).
-const cacheDirTag: string = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
+const string cacheDirTag = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
 
 /// Toolchain.cs:62 `Programs`.
 string t9Programs() uses alloc, env => Path.combine(cacheData(), "programs")
@@ -221,7 +221,7 @@ string t9ModeName(string mode) => mode == "debug" ? "Debug" : mode == "fast" ? "
 string t9Runtime() uses alloc, env => Path.combine(cacheData(), "runtime")
 
 /// Toolchain.cs:93 `RuntimeObjectName`.
-const runtimeObjectName: string = "bayan-rt.o"
+const string runtimeObjectName = "bayan-rt.o"
 
 /// Toolchain.cs:194 `CompilerIdentity`: computed once per run and command.
 string t9CompilerIdentity(in List<string> compiler, through ref DCtx d) uses alloc, clock, env, fs, process {
@@ -289,7 +289,7 @@ string t9CompilerStamp(in List<string> compiler) uses alloc, env, fs {
 /// which is the C#'s `ResolveLinkTarget(returnFinalTarget: true)`.
 string t9FileStamp(string word) uses alloc, env, fs {
     // Toolchain.cs:239.
-    var file: string? = word
+    var string? file = word
     unless Path.isRooted(word) {
         file = ccFindOnPath(word, for: Target.os)
     }
@@ -395,7 +395,7 @@ T9Built t9BuildCached(
     // coverage-exempt: Q1114 `target` is null only when `targetHost()` is, on a host no target names (Toolchain.cs:262's host build)
     let targetOs = target ?? (Target.os == "windows" ? "windows" : "")
     let exeName = targetExecutableName("program", for: targetOs)
-    var triple: string? = null
+    var string? triple = null
     if cross {
         triple = targetTriple(target ?? "")
     }
@@ -512,7 +512,7 @@ bool t9Stats(string path) uses alloc, fs {
 
 /// The `char.IsWhiteSpace` set (as runes) `string.Trim()` removes.
 List<rune> t9Whitespace() uses alloc {
-    let ws: List<rune> = [
+    let List<rune> ws = [
         '\u{9}', '\u{A}', '\u{B}', '\u{C}', '\u{D}', ' ', '\u{85}', '\u{A0}', '\u{1680}',
         '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}', '\u{2007}', '\u{2008}',
         '\u{2009}', '\u{200A}', '\u{2028}', '\u{2029}', '\u{202F}', '\u{205F}', '\u{3000}',
@@ -547,7 +547,7 @@ void t9PutScalar(u32 cp, to ref StrBuf sb) uses alloc {
 /// without such a mark.
 string? t9WideText(List<u8> bytes) uses alloc {
     let n = bytes.length
-    var width: i64 = 0
+    var i64 width = 0
     var big = false
     if n >= 4 && bytes[0] == 0xff && bytes[1] == 0xfe && bytes[2] == 0 && bytes[3] == 0 {
         width = 4
@@ -562,10 +562,10 @@ string? t9WideText(List<u8> bytes) uses alloc {
     }
     return null if width == 0
     var sb = StrBuf()
-    var high: u32 = 0
+    var u32 high = 0
     var i = width
     while i + width <= n {
-        var u: u32 = 0
+        var u32 u = 0
         for k in 0..width {
             u = (u << 8) | u32(bytes[big ? i + k : i + width - 1 - k])
         }
@@ -897,11 +897,11 @@ void evict(string keep, through ref DCtx d) uses alloc, clock, env, fs, random {
 }
 
 /// Spec 019 T17d (R1): the most entries `<cache>/zig/o/` keeps (docs/memory-leaks.md).
-const zigCacheEntries: i64 = 2000
+const i64 zigCacheEntries = 2000
 
 /// An `o/` entry written less than this many nanoseconds ago (10 minutes, `evict`'s) is kept past the limit, so a concurrent `zig cc`
 /// keeps its entry.
-const zigCacheMinAge: i64 = 600000000000
+const i64 zigCacheMinAge = 600000000000
 
 /// The env of a `zig cc` the driver starts: `ZIG_GLOBAL_CACHE_DIR=<cacheDirectory()>/zig`, its `o/` trimmed first, when the
 /// driver's own `ZIG_GLOBAL_CACHE_DIR` is unset or empty; nothing for another compiler or a set value, which the child inherits.
@@ -924,7 +924,7 @@ Map<string, string?> zigCacheEnvFor(
     until i64 minAgeNanos
 )
         uses alloc, clock, fs {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     let zig = compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
     return env if !zig || (set ?? "") != ""
     let dir = Path.combine(cache, "zig")
@@ -1040,7 +1040,7 @@ bool zigDriverObject(string path) uses alloc, fs {
 /// another character or is above `max`.
 i64? t9Digits(string text, until i64 max) {
     return null if text.length == 0
-    var value: i64 = 0
+    var i64 value = 0
     for c in text.bytes {
         return null if c is < 0x30 or > 0x39
         let digit = i64(c) - 0x30
@@ -1060,7 +1060,7 @@ void evictWith(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAge
 /// `dir`'s real path joined with its name) is not entered, so a link cycle cannot recurse without end (docs/memory-leaks.md). Nor is a
 /// subdirectory more than 32 levels down, or one that cannot be listed: it counts 0 rather than stopping the eviction.
 i64 t9TreeSize(string dir, i64 depth = 0) uses alloc, fs fails IoError {
-    var size: i64 = 0
+    var i64 size = 0
     let real = try Fs.realPath(dir)
     let names = try Io.listDir(dir)
     for name in names {
@@ -1120,7 +1120,7 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
         order[at] = i
     }
     var count = dirs.length
-    var bytes: i64 = 0
+    var i64 bytes = 0
     for s in sizes {
         bytes += s
     }
@@ -1283,17 +1283,17 @@ string t9PointerLine(string path, for bool stamp) uses alloc, fs fails IoError {
 
 /// Plan 026 (docs/memory-leaks.md rule 3): the most entries `scripts/` and `builds/` each keep, the program cache's 4000 (`evict`); past it the oldest
 /// by write time go, none written in the last 10 minutes.
-const t9ScriptEntries: i64 = 4000
+const i64 t9ScriptEntries = 4000
 
 /// Plan 026 (docs/memory-leaks.md rule 1): the budgets of a project's source tree walk (files, bytes read, directories, depth); past
 /// one the walk stops, logs one line and the tree has no key.
-const t9WalkFiles: i64 = 20000
-const t9WalkBytes: i64 = 268435456
-const t9WalkDirs: i64  = 5000
-const t9WalkDepth: i64 = 32
+const i64 t9WalkFiles = 20000
+const i64 t9WalkBytes = 268435456
+const i64 t9WalkDirs  = 5000
+const i64 t9WalkDepth = 32
 
 /// Plan 026: the first field of a remembered build; a file without it (the pointer format before plan 026) is a miss.
-const t9ManifestMagic: string = "bayan-build-1"
+const string t9ManifestMagic = "bayan-build-1"
 
 /// Plan 026: `text` as one length-prefixed field, `<byte length>:<text>\n`, so no byte of it (a space, a newline) ends it early.
 void t9Field(ref StrBuf sb, as string text) uses alloc {
@@ -1520,10 +1520,10 @@ struct T9Remembered {
 /// a field not followed by a newline, or one that is not UTF-8.
 List<string>? t9Fields(in List<u8> bytes) uses alloc {
     var fields = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < bytes.length {
-        var n: i64 = 0
-        var digits: i64 = 0
+        var i64 n = 0
+        var i64 digits = 0
         while i < bytes.length && bytes[i] != 0x3A {
             let c = bytes[i]
             return null if c is < 0x30 or > 0x39
@@ -1564,10 +1564,10 @@ T9Remembered? t9ParseManifest(in List<u8> bytes) uses alloc {
     return null if f.length < 6 || f[0] != t9ManifestMagic || !t9IsKey(f[1])
     let count = t9Digits(f[4], until: 1000000) ?? return null
     var r = T9Remembered { program: f[1], output: f[2], name: f[3] }
-    var i: i64 = 5
+    var i64 i = 5
     for _ in 0..count {
         return null if i >= f.length
-        let width: i64 = f[i] == "absent" ? 2 : f[i] == "file" || f[i] == "dir" || f[i] == "cc" ? 3 : 0
+        let i64 width = f[i] == "absent" ? 2 : f[i] == "file" || f[i] == "dir" || f[i] == "cc" ? 3 : 0
         return null if width == 0 || i + width >= f.length
         r.kinds.append(f[i])
         r.paths.append(f[i + 1])
@@ -1825,7 +1825,7 @@ T9Remembered t9TestOneRow(string root, for string kind, at string path, by strin
 
 /// `t9TreeHash` of `src` with no buffers.
 string t9TestTree(string src) uses alloc, console, fs {
-    let known: Map<string, string> = []
+    let Map<string, string> known = []
     return t9TreeHash(src, by: in known) ?? panic($"{src} has no key")
 }
 
@@ -1922,7 +1922,7 @@ test "build-key: a link under src, to a directory outside, to a file outside or 
     Io.createDirectory(outside) catch { panic($"cannot create {outside}") }
     Io.writeFile(Path.combine(src, "main.byn"), "print(1)\n".bytes) catch { panic("cannot write main.byn") }
     Io.writeFile(Path.combine(outside, "o.byn"), "print(2)\n".bytes) catch { panic("cannot write o.byn") }
-    let known: Map<string, string> = []
+    let Map<string, string> known = []
     assert(t9TreeHash(src, by: in known) is { })
     for link in ["../outside", "../outside/o.byn", "loop"] {
         let at = Path.combine(src, "loop")
@@ -1965,7 +1965,7 @@ test "build-key: past the limit the oldest manifests are trimmed, none younger t
     for i in 0..5 {
         let path = Path.combine(root, $"m{i}")
         Io.writeFile(path, "x".bytes) catch { panic($"cannot write {path}") }
-        let secs: i64 = 1609459200 + i64(i) * 3600
+        let i64 secs = 1609459200 + i64(i) * 3600
         Fs.setModified(path, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {path}") }
     }
     let old = Path.combine(root, "k.1.tmp")
@@ -2101,7 +2101,7 @@ test "zig-cache-toolchain-over-limit: toolchain entries do not count toward keep
         let tc = Path.combine(o, $"t{i}")
         Io.createDirectory(tc) catch { panic($"cannot create {tc}") }
         Io.writeFile(Path.combine(tc, "libcompiler_rt.a"), "x".bytes) catch { panic($"cannot write in {tc}") }
-        let secs: i64 = 1609459200 - (5 - i64(i)) * 3600
+        let i64 secs = 1609459200 - (5 - i64(i)) * 3600
         Fs.setModified(tc, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {tc}") }
     }
     let env = zigCacheEnvFor(boundList(["zig", "cc"]), from: null, at: root, by: 4, until: 0)

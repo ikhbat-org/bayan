@@ -2,7 +2,7 @@
 315..316 nameExpr
 315..316 nameExpr
 315..316 nameExpr
-329..530 blockStmt
+329..529 blockStmt
 335..352 localDecl
 343..352 callExpr
 357..377 exprStmt
@@ -20,26 +20,26 @@
 433..448 localDecl
 441..445 moveExpr
 446..448 nameExpr
-453..502 forStmt
-474..489 indexExpr
-474..486 callExpr
-479..485 memberExpr
-479..480 nameExpr
-487..488 literalExpr integer
-490..502 blockStmt
-492..500 exprStmt
-492..500 callExpr
-492..493 nameExpr
-507..528 exprStmt
-507..528 callExpr
-513..527 interpolatedExpr
-516..525 memberExpr
-516..523 indexExpr
-516..520 indexExpr
-516..517 nameExpr
-518..519 literalExpr integer
-521..522 literalExpr integer
-507..528 callExpr
+453..501 forStmt
+473..488 indexExpr
+473..485 callExpr
+478..484 memberExpr
+478..479 nameExpr
+486..487 literalExpr integer
+489..501 blockStmt
+491..499 exprStmt
+491..499 callExpr
+491..492 nameExpr
+506..527 exprStmt
+506..527 callExpr
+512..526 interpolatedExpr
+515..524 memberExpr
+515..522 indexExpr
+515..519 indexExpr
+515..516 nameExpr
+517..518 literalExpr integer
+520..521 literalExpr integer
+506..527 callExpr
 247..257 blockStmt
 249..255 assignStmt add target 249..250 value 254..255
 249..250 nameExpr

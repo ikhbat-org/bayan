@@ -1,14 +1,14 @@
 == tests/cases/diag/cases-not-constant.byn
-33..49 blockStmt
-39..47 returnStmt value 46..47
-46..47 literalExpr integer
-107..128 blockStmt
-100..105 param
-80..81 literalExpr integer
-107..128 blockStmt
-113..126 assertStmt
-120..125 binaryExpr gt right 124..125
-120..121 nameExpr
-124..125 literalExpr integer
-238..241 blockStmt
-19..20 literalExpr integer
+32..48 blockStmt
+38..46 returnStmt value 45..46
+45..46 literalExpr integer
+106..127 blockStmt
+99..104 param
+79..80 literalExpr integer
+106..127 blockStmt
+112..125 assertStmt
+119..124 binaryExpr gt right 123..124
+119..120 nameExpr
+123..124 literalExpr integer
+237..240 blockStmt
+18..19 literalExpr integer

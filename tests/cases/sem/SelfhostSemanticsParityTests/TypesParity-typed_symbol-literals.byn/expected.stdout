@@ -50,8 +50,8 @@
           "name": "typed",
           "kind": "let",
           "span": {
-            "start": 262,
-            "end": 267
+            "start": 269,
+            "end": 274
           },
           "type": "Symbol"
         },
@@ -59,8 +59,8 @@
           "name": "mutable",
           "kind": "var",
           "span": {
-            "start": 294,
-            "end": 301
+            "start": 300,
+            "end": 307
           },
           "type": "Symbol"
         },
@@ -68,8 +68,8 @@
           "name": "optional",
           "kind": "let",
           "span": {
-            "start": 330,
-            "end": 338
+            "start": 336,
+            "end": 344
           },
           "type": "Symbol?"
         },
@@ -77,8 +77,8 @@
           "name": "argument",
           "kind": "let",
           "span": {
-            "start": 366,
-            "end": 374
+            "start": 368,
+            "end": 376
           },
           "type": "bool"
         },
@@ -86,8 +86,8 @@
           "name": "entry",
           "kind": "let",
           "span": {
-            "start": 412,
-            "end": 417
+            "start": 408,
+            "end": 413
           },
           "type": "Entry"
         },
@@ -95,8 +95,8 @@
           "name": "returned",
           "kind": "let",
           "span": {
-            "start": 461,
-            "end": 469
+            "start": 457,
+            "end": 465
           },
           "type": "Symbol"
         },
@@ -104,8 +104,8 @@
           "name": "names",
           "kind": "let",
           "span": {
-            "start": 490,
-            "end": 495
+            "start": 499,
+            "end": 504
           },
           "type": "List<Symbol>"
         },
@@ -122,8 +122,8 @@
           "name": "right",
           "kind": "let",
           "span": {
-            "start": 569,
-            "end": 574
+            "start": 568,
+            "end": 573
           },
           "type": "bool"
         },
@@ -131,8 +131,8 @@
           "name": "lt",
           "kind": "let",
           "span": {
-            "start": 609,
-            "end": 611
+            "start": 607,
+            "end": 609
           },
           "type": "bool"
         },
@@ -140,8 +140,8 @@
           "name": "le",
           "kind": "let",
           "span": {
-            "start": 640,
-            "end": 642
+            "start": 637,
+            "end": 639
           },
           "type": "bool"
         },
@@ -149,8 +149,8 @@
           "name": "gt",
           "kind": "let",
           "span": {
-            "start": 672,
-            "end": 674
+            "start": 668,
+            "end": 670
           },
           "type": "bool"
         },
@@ -158,8 +158,8 @@
           "name": "ge",
           "kind": "let",
           "span": {
-            "start": 703,
-            "end": 705
+            "start": 698,
+            "end": 700
           },
           "type": "bool"
         }

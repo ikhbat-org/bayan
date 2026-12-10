@@ -12,7 +12,7 @@ i64 total(List<i64> xs) {
 
 i64 consume(move List<i64> xs) => xs.length
 
-let a: List<i64> = [1, 2, 3]
+let List<i64> a = [1, 2, 3]
 print($"{total(a)}")
 let n = consume(move a)
 print($"{n}")

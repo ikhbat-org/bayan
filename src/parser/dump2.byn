@@ -76,7 +76,7 @@ string quote(string text) {
     var sb = StrBuf()
     sb.append("\"")
     let bytes = text.bytes
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < bytes.length {
         let b = bytes[pos]
         if b < 0x80 {
@@ -95,8 +95,8 @@ string quote(string text) {
             }
             pos += 1
         } else {
-            var value: u32 = 0
-            var n: i64 = 0
+            var u32 value = 0
+            var i64 n = 0
             if b < 0xE0 {
                 value = (u32(b & 0x1F) << 6) | u32(bytes[pos + 1] & 0x3F)
                 n = 2
@@ -124,7 +124,7 @@ string quote(string text) {
 /// Appends `\u{X}` for `value` (upper-case, no padding), as the C# `Rune.Value.ToString("X")`.
 void appendUnicodeEscape(u32 value, to ref StrBuf sb) {
     sb.append("\\u{")
-    var n: i64 = 1
+    var i64 n = 1
     while n < 8 && (value >> u32(4 * n)) != 0 {
         n += 1
     }
@@ -198,7 +198,7 @@ void appendFlattened(string text, to ref StrBuf sb) {
     while end > 0 && t[end - 1] == 0x0A {
         end -= 1
     }
-    var from: i64 = 0
+    var i64 from = 0
     var first = true
     for i in 0..end + 1 {
         let atEnd = i == end
@@ -294,7 +294,7 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
                 sb.append("(")
             }
             var first = true
-            var k: i64 = 0
+            var i64 k = 0
             for tp in n.value.params {
                 if !first {
                     sb.append(", ")

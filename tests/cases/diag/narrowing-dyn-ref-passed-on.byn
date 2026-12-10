@@ -16,7 +16,7 @@ void wipe(dyn ref IClearable c) {
 
 void passed() {
     var box = Box { guests: ["a"] }
-    let d: dyn ref IClearable = box
+    let dyn ref IClearable d = box
     return if box.guests is null
     wipe(d)
     box.guests.append("b") // wipe cleared box.guests through d
@@ -24,9 +24,9 @@ void passed() {
 
 void captured() {
     var box = Box { guests: ["a"] }
-    let d: dyn ref IClearable = box
+    let dyn ref IClearable d = box
     return if box.guests is null
-    let f: () -> void = () => d.clear()
+    let () -> void f = () => d.clear()
     f()
     box.guests.append("b") // f cleared box.guests through d
 }

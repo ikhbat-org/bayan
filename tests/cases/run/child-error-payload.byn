@@ -14,7 +14,7 @@ i64 waited() fails IoError {
 }
 
 i64 churn(i64 n) {
-    var total: i64 = 0
+    var i64 total = 0
     for i in 0..n {
         let s = $"churn {i} {i * 7} {i * 13} padding padding padding"
         total += s.length

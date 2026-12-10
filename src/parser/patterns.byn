@@ -53,7 +53,7 @@ Pattern parsePrimaryPattern(ref Parser p) {
     let start = p.current().start
     let kind = p.kind()
     if kind is .less or .lessEquals or .greater or .greaterEquals {
-        let op: BinaryOp = p.advance().kind switch {
+        let BinaryOp op = p.advance().kind switch {
             .less       => .lt,
             .lessEquals => .le,
             .greater    => .gt,
@@ -178,7 +178,7 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
         break if p.pos == before
     }
     expectClose(ref p, from: open, for: "property pattern")
-    var designation: TextSpan? = null
+    var TextSpan? designation = null
     if isName(p.kind()) && !(p.kind() == .identifier && lexer.sameBytes(p.text(p.current()), as: "when".bytes))
             && !p.current().hasNewlineBefore {
         designation = nameOf(p.advance())

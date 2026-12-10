@@ -1,1 +1,9 @@
 == tests/cases/diag/type-name-order-function-type.byn
+17..22 binaryExpr gt right 21..22
+17..22 binaryExpr gt right 21..22
+17..22 binaryExpr gt right 21..22
+17..18 nameExpr
+21..22 literalExpr integer
+36..67 blockStmt
+42..65 localDecl
+64..65 nameExpr

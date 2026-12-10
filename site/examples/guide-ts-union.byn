@@ -11,7 +11,7 @@ string render(Outcome r) => r switch {
 }
 
 void main() {
-    let all: List<Outcome> = [.ok("done"), .failed("timeout"), .pending]
+    let List<Outcome> all = [.ok("done"), .failed("timeout"), .pending]
     for r in all {
         print(render(r))
     }

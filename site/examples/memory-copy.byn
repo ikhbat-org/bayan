@@ -5,6 +5,6 @@ void main() {
     var b = a.copy()
     b.append(3)
     print($"{a.length} {b.length}")
-    let view: ReadOnlySpan<i32> = a.span
+    let ReadOnlySpan<i32> view = a.span
     print($"{view.length} {view[1]}")
 }

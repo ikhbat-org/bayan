@@ -1,8 +1,8 @@
-assert 30..52
-37..51 binaryExpr 37..51 left(binaryExpr 37..42 left(nameExpr 37..38))
-37..42 binaryExpr 37..42 left(nameExpr 37..38)
-37..38 nameExpr 37..38
-41..42 literalExpr 41..42
-46..51 binaryExpr 46..51 left(nameExpr 46..47)
-46..47 nameExpr 46..47
-50..51 literalExpr 50..51
+assert 28..50
+35..49 binaryExpr 35..49 left(binaryExpr 35..40 left(nameExpr 35..36))
+35..40 binaryExpr 35..40 left(nameExpr 35..36)
+35..36 nameExpr 35..36
+39..40 literalExpr 39..40
+44..49 binaryExpr 44..49 left(nameExpr 44..45)
+44..45 nameExpr 44..45
+48..49 literalExpr 48..49

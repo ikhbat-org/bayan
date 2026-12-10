@@ -544,7 +544,7 @@ public string call(
         case .ioStdinReadLine:
             cc.runsFibers = true
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            var tooLong: i64 = 0
+            var i64 tooLong = 0
             for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
                 if c.errorVariants[v].name == "lineTooLong" {
                     tooLong = c.errorVariants[v].code
@@ -887,13 +887,13 @@ public string call(
     }
     // Through `dyn ref` the conformer's method is the vtable slot; the receiver is a local, so naming it twice is safe.
     let receiver = c.bCalls[n].receiver
-    var dyn: string? = null
+    var string? dyn = null
     if receiver != -1 && semantics.kindOf(ltree.typeOf(in c, through: in t, for: receiver)) == .dynRef {
         dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
     // Through a function value: its code with its environment first; lowering leaves the receiver a local, so naming it twice is safe.
     // Q1: round 4 redoes this (CEmitter.cs:1919).
-    var value: string? = null
+    var string? value = null
     if c.functions[fn].kind == .invoke {
         value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
@@ -913,7 +913,7 @@ public string call(
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
         // An `out` argument initializes a moved-from local again.
-        var outLocal: semantics.LocalId = -1
+        var semantics.LocalId outLocal = -1
         if c.locals[param].modifier == .outKeyword && semantics.boundKind(argument) == .local {
             outLocal = c.bLocals[argument & 0xFFFFFFFF].local
         }

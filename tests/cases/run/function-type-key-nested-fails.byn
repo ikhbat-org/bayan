@@ -3,7 +3,7 @@ union error E {
 }
 i64 g((() -> (() -> i64 fails E)) f) => f()() catch 7
 i64 h((() -> (() -> i64) fails E) f) {
-    let inner: () -> i64 = () => 9
+    let () -> i64 inner = () => 9
     let got = f() catch inner
     return got()
 }

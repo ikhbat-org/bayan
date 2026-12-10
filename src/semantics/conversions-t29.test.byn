@@ -143,7 +143,7 @@ test "conversions t29: dyn refs, states, results and error unions" {
     let toOther = internDynRef(ref c, by: other, readOnly: false)
     assert implicit(ref c, from: internDynRef(ref c, by: thing, readOnly: false), to: toOther) is null
     assert implicit(ref c, from: t29s1Type(in c, for: "C"), to: toOther) is null
-    var param: Type = -1
+    var Type param = -1
     for i in 0..c.typeParams.length {
         param = makeType(.typeParam, at: i) if c.typeParams[i].name == "T"
     }
@@ -168,7 +168,7 @@ test "conversions t29: dyn refs, states, results and error unions" {
     assert implicit(ref c, from: e3, to: sum) is null
     c.errorUnionTypes.append(ErrorUnionData { sets: List<ErrorSetId>(), excluded: List<VariantId>() })
     assert implicit(ref c, from: e3, to: makeType(.errorUnion, at: c.errorUnionTypes.length - 1)) == .identity
-    var fn: FuncId = -1
+    var FuncId fn = -1
     for i in 0..c.functions.length {
         fn = i if c.functions[i].name == "one"
     }
@@ -195,7 +195,7 @@ test "conversions t29: finer units convert implicitly (028 T12)" {
 
         void main() {
             p0(5s)
-            let m: Milliseconds = 2s
+            let Milliseconds m = 2s
         }
         """
     var c = t29s1Compile(text)
@@ -243,6 +243,6 @@ test "conversions t29: the retired millisecond type name is an unknown type like
     let name = $"Mil{tail}"
     let retired = t29s1Compile($"void main() {{\n    let t: {name} = 5ms\n}}\n")
     assert t29s1Diags(retired) == $"BYN2002 unknown type `{name}`\n"
-    let other = t29s1Compile("void main() {\n    let t: Mollis = 5ms\n}\n")
+    let other = t29s1Compile("void main() {\n    let Mollis t = 5ms\n}\n")
     assert t29s1Diags(other) == "BYN2002 unknown type `Mollis`\n"
 }

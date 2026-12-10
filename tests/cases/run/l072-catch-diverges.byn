@@ -17,7 +17,7 @@ void greet(string name, by i64 n) {
 }
 
 void main() {
-    var guest: string = "Aisha"
+    var string guest = "Aisha"
     for s in ["", "x"] {
         greet(guest, by: parseIt(s) catch {
             let _ = rename(ref guest)

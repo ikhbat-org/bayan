@@ -5,15 +5,15 @@
 import lexer
 import parser
 
-const exitOk: i32      = 0
-const exitFailure: i32 = 1
-const exitUsage: i32   = 2
+const i32 exitOk      = 0
+const i32 exitFailure = 1
+const i32 exitUsage   = 2
 
 /// CliApp.cs:296 `ErrorLimit`.
-const errorLimit: i64 = 20
+const i64 errorLimit = 20
 
 /// C# `int.MaxValue` as `RenderAll`'s uncapped limit.
-const noLimit: i64 = 2147483647
+const i64 noLimit = 2147483647
 
 /// The `Symbols` members the CLI prints (Style.cs:59-60).
 public struct T26Symbols {
@@ -97,11 +97,11 @@ bool t26FileExists(string path) {
 /// CliApp.cs:151 `ParseBuildOptions` (`allowOutput: false`): `--`, `--mode`, `--diagnostics`, `--all`, and
 /// bayan-check's `--spans`. Null after reporting.
 public T26Options? t26ParseBuildOptions(in List<string> args, bool allowSpans) uses alloc, console, fs {
-    var path: string? = null
+    var string? path = null
     var json = false
     var all = false
     var spans = false
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         i += 1
@@ -195,7 +195,7 @@ public Ctx t26Compile(
             )
             return t26EmptyCtx()
         }
-        var capabilities: List<string>? = null
+        var List<string>? capabilities = null
         if (manifest.capabilities is { } caps) {
             capabilities = copyStrings(in caps)
         }
@@ -244,7 +244,7 @@ public Ctx t26Compile(
 /// The `imports.qualified` (BYN1085) severity of the `package.byn` nearest at or above `dir`; `.none` without one or when it
 /// cannot be read. `fix` and a single-file `check` both read the lint's setting here (plan 027).
 public LintSeverity importsQualifiedNear(string dir) uses alloc, fs {
-    var at: string? = dir
+    var string? at = dir
     while let a = at {
         let candidate = t11Combine(a, by: "package.byn")
         if Fs.fileExists(candidate) {
@@ -268,7 +268,7 @@ public bool t26StyleLints(
     string? qualifiedDir = null
 )
         uses alloc, console, fs {
-    var lintManifest: Manifest? = null
+    var Manifest? lintManifest = null
     if lintRoot is not null && t26FileExists(t11Combine(lintRoot, by: "package.byn")) {
         // An unreadable one reads as an empty one (Q565), whose BYN3100 leaves the defaults.
         let read = manifestRead(
@@ -279,7 +279,7 @@ public bool t26StyleLints(
         }
     }
     // A single file has no manifest of its own; `qualifiedDir` brings in the `imports.qualified` setting of the one near it.
-    var qualified: LintSeverity? = null
+    var LintSeverity? qualified = null
     if (qualifiedDir is { } near) {
         qualified = importsQualifiedNear(near)
     }
@@ -304,7 +304,7 @@ public bool t26StyleLints(
         Io.stderr.write(t26DiagnosticJsonAll(in c, from: in lints))
         return ok
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let rendered = renderAllBy(
         in c,
         from: in lints,
@@ -333,7 +333,7 @@ public void t26Report(in T26Options o, by in T26Symbols symbols, for ref Ctx c, 
         Io.stderr.write(t26DiagnosticJsonAll(in c, from: in c.diagnostics))
         return
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let rendered = renderAllBy(
         in c,
         from: in c.diagnostics,
@@ -479,9 +479,9 @@ public string t26Seconds(i64 nanos) uses alloc {
 public i32 t26Failed(in T26Options o, from in List<T26Reported> reported, by in T26Symbols symbols)
         uses alloc, console {
     return exitFailure if o.json
-    var first: i64 = -1
-    var errors: i64 = 0
-    var warnings: i64 = 0
+    var i64 first = -1
+    var i64 errors = 0
+    var i64 warnings = 0
     for i in 0..reported.length {
         if reported[i].isWarning {
             warnings += 1

@@ -9,7 +9,7 @@ Borrow t37CopyBorrow(in Borrow b) {
     }
     let owners = copyIds(in b.owners)
     if (b.lends is { } lends) {
-        var copied: Map<LocalId, i64> = []
+        var Map<LocalId, i64> copied = []
         for (k, v) in lends {
             copied[k] = v
         }
@@ -118,7 +118,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             r.mutations.append(Mutation { target: local, span: span })
         }
     }
-    var i: i64 = 0
+    var i64 i = 0
     while i < arguments.length && i < parameters.length {
         let argument = arguments[i]
         let argSpan = nodeSpan(in c, for: argument)
@@ -163,7 +163,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // Only a `ref` or `out` argument, or the receiver of a `ref this` method (index -1), is passed by `ref` (BYN3005).
     for k in -1..arguments.length {
-        var root: LocalId = -1
+        var LocalId root = -1
         // `this` itself has no local: it stands for the fields of `this` the callee may change.
         var whole = false
         var hit = List<LocalId>()
@@ -247,7 +247,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     let stores = t41Stores(ref c, for: fn, by: call)
     for pair in stores {
         continue if pair.target == regionResult
-        var target: BExpr = -1
+        var BExpr target = -1
         if pair.target == regionThis {
             // coverage-exempt: Q746
             if mutating {
@@ -274,7 +274,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 source = unionBorrow(source, by: t41LentArgument(ref r, through: ref c, for: arguments[pair.source], by: args[pair.source], at: span.end))
             }
         }
-        var note: Related? = null
+        var Related? note = null
         // coverage-exempt: Q746
         if (pair.site is { } at) && c.functions[template].file != -1 && c.functions[template].file == r.source {
             let callee = c.functions[template].name
@@ -335,7 +335,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // So may a function returning one: the result lives no longer than any argument passed by `ref` (`in` is by value),
     // and borrows the storage of those with storage to lend.
     if t37SpanOrDynRef(callType) {
-        var k: i64 = 0
+        var i64 k = 0
         while k < arguments.length && k < parameters.length {
             if t37RefOrOut(in c, for: parameters[k]) {
                 let lentArg = lendBorrow(ref r, through: ref c, for: arguments[k], by: in args[k], at: span.end)
@@ -417,7 +417,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
     var result = List<StorePair>()
     if t41IsBroad(c, for: fn) {
         var targets = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         // coverage-exempt: Q746
         while i < arguments.length && i < parameters.length {
             if writtenArgument(c, for: parameters[i], by: arguments[i]) != -1 {
@@ -705,7 +705,7 @@ bool t41PassesAllocating(ref Ctx c, for FuncId fn, from List<BExpr> arguments) {
         while boundKind(value) == .conversion {
             value = c.bConversions[boundIndex(value)].operand
         }
-        var passed: FuncId = -1
+        var FuncId passed = -1
         if boundKind(value) == .lambda {
             passed = c.bLambdas[boundIndex(value)].lambda
         } else if boundKind(value) == .functionRef {
@@ -874,7 +874,7 @@ void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by i
     let nodes = descendants(in c, for: pattern)
     for node in nodes {
         let ni = boundIndex(node)
-        var local: LocalId = -1
+        var LocalId local = -1
         switch boundKind(node) {
             case .bindPattern:
                 local = c.bBindPatterns[ni].local
@@ -1112,7 +1112,7 @@ void t41StoreIntoBorrow(
                 }
                 r.loans.append(Loan { owner: owner, holder: view, created: created, loopEnd: 0 })
             }
-            var depth: i64 = 0
+            var i64 depth = 0
             if r.locals.contains(view) {
                 var first = true
                 for x in r.locals[view].regions {
@@ -1285,7 +1285,7 @@ i64 lastUse(
     from i64 created
 ) {
     let declared = r.declaredAt.tryGet(at: holder) ?? -1
-    var end: i64 = -1
+    var i64 end = -1
     return end if !useOf.contains(holder)
     for use in useLists[useOf[holder]] {
         var pos = use
@@ -1321,7 +1321,7 @@ i64 lastUse(
 /// The smallest of `scopes` around `span`, or `span` itself.
 TextSpan innermostScope(List<TextSpan> scopes, for TextSpan span) {
     var inner = span
-    var size: i64 = -1
+    var i64 size = -1
     for s in scopes {
         if s.start <= span.start && span.end <= s.end && (size == -1 || s.length < size) {
             inner = s
@@ -1348,7 +1348,7 @@ i64 backEdgeUse(
 ) {
     let lower = window.start
     let upper = window.end
-    var first: i64 = -1
+    var i64 first = -1
     for u in reads {
         var deferred = false
         var inner = -1
@@ -1425,7 +1425,7 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
 
 void checkMutations(ref Regions r, through ref Ctx c) {
     return if r.mutations.length == 0 || r.loans.length == 0
-    var useOf: Map<LocalId, i64> = []
+    var Map<LocalId, i64> useOf = []
     var useLists = List<List<i64>>()
     var loops = List<TextSpan>()
     var whiles = List<bool>()
@@ -1538,7 +1538,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
     var deferEnds = List<i64>()
     for d in defers {
         var runs = d.end
-        var size: i64 = -1
+        var i64 size = -1
         for b in blocks {
             if b.start <= d.start && d.end <= b.end && (size == -1 || b.length < size) {
                 runs = b.end
@@ -1556,7 +1556,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
             continue if r.loans[li].owner != target
-            var end: i64 = -1
+            var i64 end = -1
             if created >= mSpan.end {
                 // A loan made after the mutation in the same loop is still held when the next iteration mutates.
                 continue if holder == -1 || !useOf.contains(holder)
@@ -1578,7 +1578,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 // runs the loop in text order, and a store after the mutation in its own deferred block runs right after it.
                 // A failing or panic defer runs only on an exit that leaves the loop, so it is not moved.
                 var mAt = mSpan
-                var outerDefer: i64 = -1
+                var i64 outerDefer = -1
                 for d in 0..defers.length {
                     let holds = defers[d].start <= mSpan.start && mSpan.end <= defers[d].end
                     let inLoop = bodies[p].start <= defers[d].start && defers[d].end <= bodies[p].end
@@ -1618,7 +1618,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                     closes = w != -1
                     // A jump before the mutation in a loop around it inside the scope runs after it on that loop's next turn.
                     var from = mAt.end
-                    var fromSize: i64 = -1
+                    var i64 fromSize = -1
                     for loop in loops {
                         let around = loop.start <= mSpan.start && mSpan.end <= loop.end
                         let inside = candidate.start <= loop.start && loop.end <= candidate.end
@@ -1658,7 +1658,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 // around this one that the holder outlives.
                 var lower = mAt.end
                 var upper = loops[p].end
-                var size: i64 = -1
+                var i64 size = -1
                 for loop in loops {
                     let around = loop.start <= mSpan.start && mSpan.end <= loop.end
                     let inside = scope.start <= loop.start && loop.end <= scope.end
@@ -2029,7 +2029,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                 }
                 let arguments = copyIds(in c.bCalls[i].arguments)
                 let parameters = copyIds(in c.functions[callee].parameters)
-                var k: i64 = 0
+                var i64 k = 0
                 while k < arguments.length && k < parameters.length {
                     let written = writtenArgument(in c, for: parameters[k], by: arguments[k])
                     k += 1
@@ -2339,8 +2339,8 @@ struct SpawnBorrow {
 
 /// The start of the innermost `scope` body of `file` around `position`, or -1; its end is `c.scopeBodies[declKey(file, at: start)]`.
 i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
-    var found: i64 = -1
-    var size: i64 = -1
+    var i64 found = -1
+    var i64 size = -1
     for (key, stop) in c.scopeBodies {
         let start = key & 4294967295
         if key >> 32 == file && start <= position && position < stop && (size == -1 || stop - start < size) {
@@ -2351,7 +2351,7 @@ i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
     return found
 }
 
-const spawnBorrowHelp: string = "finish with the task first by ending its `scope`, or give the task its own copy"
+const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
 /// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
@@ -2365,15 +2365,15 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     checkTaskEscape(ref r, through: ref c)
     let nodes = descendants(in c, for: c.functions[r.fn].body)
     // `spawnCalls` holds a bare `spawn` and a `let` initializer's; a spawn assigned or returned is found by its task.
-    var spawned: Map<i64, i64> = []
+    var Map<i64, i64> spawned = []
     for node in nodes {
         spawned[nodeSpan(in c, for: c.bConversions[boundIndex(node)].operand).start] = 1 if isTaskConversion(ref c, for: node)
     }
     var spawns = List<BNode>()
     var spans = List<TextSpan>()
-    var writeAt: Map<i64, LocalId> = []
-    var moveAt: Map<i64, LocalId> = []
-    var declared: Map<LocalId, i64> = []
+    var Map<i64, LocalId> writeAt = []
+    var Map<i64, LocalId> moveAt = []
+    var Map<LocalId, i64> declared = []
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
     for node in nodes {
@@ -2435,8 +2435,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         continue if scopeStart == -1
         let end = c.scopeBodies[declKey(r.source, at: scopeStart)]
         // The outermost loop of the scope body around the spawn: each iteration spawns another sibling (R2).
-        var loopStart: i64 = -1
-        var loopEnd: i64 = -1
+        var i64 loopStart = -1
+        var i64 loopEnd = -1
         for lp in loops {
             if lp.start >= scopeStart && lp.start <= span.start && span.end <= lp.end && (loopStart == -1 || lp.start < loopStart) {
                 loopStart = lp.start
@@ -2471,8 +2471,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             let name = c.locals[borrow.local].name
             // A local declared in a block that ends before the scope does cannot be borrowed by a task of the scope.
             if declared.contains(borrow.local) {
-                var home: i64 = -1
-                var size: i64 = -1
+                var i64 home = -1
+                var i64 size = -1
                 for bl in blocks {
                     if bl.start <= declared[borrow.local] && declared[borrow.local] < bl.end && (size == -1 || bl.length < size) {
                         home = bl.end
@@ -2563,7 +2563,7 @@ bool isTaskConversion(ref Ctx c, for BExpr e) {
         && c.handleTypes[typeIndex(t)].kind == .task
 }
 
-const taskEscapeHelp: string = "join the task before its `scope` ends; a `Task` cannot leave the block that spawned it"
+const string taskEscapeHelp = "join the task before its `scope` ends; a `Task` cannot leave the block that spawned it"
 
 /// Whether a value of type `t` holds a `Task<T>` anywhere inside it.
 bool typeHoldsTask(ref Ctx c, for Type t, by ref List<Type> seen) {
@@ -2628,7 +2628,7 @@ i64 taskScopeOf(ref Ctx c, for FileId file, by BExpr e, from Map<LocalId, i64> h
         let id = c.bLocals[boundIndex(e)].local
         return held.contains(id) ? held[id] : -1
     }
-    var best: i64 = -1
+    var i64 best = -1
     for child in children(in c, for: e) {
         let found = taskScopeOf(ref c, for: file, by: child, from: held)
         if found > best {
@@ -2695,7 +2695,7 @@ void checkTaskEscape(ref Regions r, through ref Ctx c) {
                 }
             }
         }
-        var body: BStmt = -1
+        var BStmt body = -1
         switch boundKind(node) {
             case .whileStmt: body = c.bWhiles[boundIndex(node)].body
             case .doWhile: body = c.bDoWhiles[boundIndex(node)].body
@@ -2750,7 +2750,7 @@ void walkTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
     // nothing. `held` only grows (a local is added or its scope start rises), so this ends after at most one pass per
     // (local, scope start) pair plus one.
     while true {
-        var before: Map<LocalId, i64> = []
+        var Map<LocalId, i64> before = []
         for (k, v) in w.held {
             before[k] = v
         }
@@ -2769,7 +2769,7 @@ void walkTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
         break if !changed
     }
     return if !report
-    var head: Map<LocalId, i64> = []
+    var Map<LocalId, i64> head = []
     for (k, v) in w.held {
         head[k] = v
     }
@@ -2890,7 +2890,7 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
         for section in c.bSwitches[i].sections {
             continue if section.pattern == -1
             for pn in descendants(in c, for: section.pattern) {
-                var local: LocalId = -1
+                var LocalId local = -1
                 switch boundKind(pn) {
                     case .bindPattern: local = c.bBindPatterns[boundIndex(pn)].local
                     case .propertyPattern: local = c.bPropertyPatterns[boundIndex(pn)].designation
@@ -2936,8 +2936,8 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
 /// at `end`, the end of the scope body.
 i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 end) {
     let spawnAt = nodeSpan(in c, for: spawn).start
-    var task: LocalId = -1
-    var home: BStmt = -1
+    var LocalId task = -1
+    var BStmt home = -1
     for node in nodes {
         continue if boundKind(node) != .block
         for st in c.bBlocks[boundIndex(node)].statements {
@@ -3072,7 +3072,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
             }
         default: return -1
     }
-    var shape: i64 = buffer ? 1 : 0
+    var i64 shape = buffer ? 1 : 0
     for p in parts {
         let s = t68Shape(ref c, for: p, at: depth + 1)
         return -1 if s < 0

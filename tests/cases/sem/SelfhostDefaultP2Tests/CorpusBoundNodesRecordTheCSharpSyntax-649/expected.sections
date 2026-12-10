@@ -1,6 +1,6 @@
 == tests/cases/diag/map-literal-mixed.byn
-0..44 globalStatement
-0..44 localDecl
-30..44 collectionExpr
-45..82 localDecl
-59..82 collectionExpr
+0..43 globalStatement
+0..43 localDecl
+29..43 collectionExpr
+44..81 localDecl
+58..81 collectionExpr

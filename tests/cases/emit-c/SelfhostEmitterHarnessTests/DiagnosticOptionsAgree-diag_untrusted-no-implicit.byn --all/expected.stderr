@@ -1,14 +1,14 @@
 error BYN2202: expected `string`, found `Untrusted<string>`
-  --> input.byn:6:17
+  --> input.byn:6:16
 
-  6 │ let s: string = u
-    │                 ^
+  6 │ let string s = u
+    │                ^
 
 error BYN2202: expected `Untrusted<string>`, found `string`
-  --> input.byn:7:28
+  --> input.byn:7:27
 
-  7 │ let v: Untrusted<string> = "y"
-    │                            ^^^
+  7 │ let Untrusted<string> v = "y"
+    │                           ^^^
 
 error BYN2202: expected `string`, found `Untrusted<string>`
   --> input.byn:8:6

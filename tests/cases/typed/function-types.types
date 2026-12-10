@@ -31,8 +31,8 @@
           "name": "f",
           "kind": "let",
           "span": {
-            "start": 109,
-            "end": 110
+            "start": 114,
+            "end": 115
           },
           "type": "i32 -> bool"
         },
@@ -40,8 +40,8 @@
           "name": "g",
           "kind": "let",
           "span": {
-            "start": 129,
-            "end": 130
+            "start": 140,
+            "end": 141
           },
           "type": "i32 -> bool"
         }
@@ -51,16 +51,16 @@
       "path": "function-types.byn",
       "name": "check",
       "span": {
-        "start": 172,
-        "end": 177
+        "start": 170,
+        "end": 175
       },
       "bindings": [
         {
           "name": "q",
           "kind": "param",
           "span": {
-            "start": 192,
-            "end": 193
+            "start": 190,
+            "end": 191
           },
           "type": "i32 -> bool"
         }
@@ -70,16 +70,16 @@
       "path": "function-types.byn",
       "name": "save",
       "span": {
-        "start": 209,
-        "end": 213
+        "start": 207,
+        "end": 211
       },
       "bindings": [
         {
           "name": "store",
           "kind": "param",
           "span": {
-            "start": 259,
-            "end": 264
+            "start": 257,
+            "end": 262
           },
           "type": "Order -> void fails ValidationError<Order>"
         }
@@ -89,16 +89,16 @@
       "path": "function-types.byn",
       "name": "fetch",
       "span": {
-        "start": 280,
-        "end": 285
+        "start": 278,
+        "end": 283
       },
       "bindings": [
         {
           "name": "get",
           "kind": "param",
           "span": {
-            "start": 310,
-            "end": 313
+            "start": 308,
+            "end": 311
           },
           "type": "() -> string uses net"
         }
@@ -108,16 +108,16 @@
       "path": "function-types.byn",
       "name": "pair",
       "span": {
-        "start": 329,
-        "end": 333
+        "start": 327,
+        "end": 331
       },
       "bindings": [
         {
           "name": "add",
           "kind": "param",
           "span": {
-            "start": 354,
-            "end": 357
+            "start": 352,
+            "end": 355
           },
           "type": "(i32, i32) -> i32"
         }
@@ -127,8 +127,8 @@
       "path": "function-types.byn",
       "name": "main",
       "span": {
-        "start": 373,
-        "end": 377
+        "start": 371,
+        "end": 375
       },
       "bindings": []
     }

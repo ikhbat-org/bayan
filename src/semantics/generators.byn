@@ -298,8 +298,8 @@ Type? generatorReturn(
     through in TypeResolver types
 ) uses alloc {
     let owner = c.functions[fn].owner
-    var seqSpan: TextSpan? = null
-    var element: Type = -1
+    var TextSpan? seqSpan = null
+    var Type element = -1
     switch decl.returnType {
         case .namedType(let n):
             if n.value.path.length == 1 && t12Text(in c, from: file, at: n.value.path[0]) == "Seq"
@@ -609,7 +609,7 @@ bool heldInPlace(Ctx c, for BExpr e) {
 /// The receiver or index target of `e` the lowering spills with it when `e` is not in place, or -1 when that is a place.
 BExpr spilledPart(Ctx c, for BExpr e) {
     let i = boundIndex(e)
-    var part: BExpr = -1
+    var BExpr part = -1
     switch boundKind(e) {
         case .index:
             part = c.bIndexes[i].target
@@ -633,7 +633,7 @@ bool heldBorrows(ref Ctx c, for Type t) uses alloc {
 /// R6: the first `yield` that runs after offset `at` (`runs`, each yield's offset in execution order) and inside the
 /// innermost scope around it, or null. A scope is a block, a `for` or `while` loop, or a `switch` section.
 TextSpan? yieldAfter(List<TextSpan> yields, by List<i64> runs, from List<TextSpan> scopes, at i64 at) {
-    var begin: i64 = 0
+    var i64 begin = 0
     var end = 9223372036854775807
     var size = 9223372036854775807
     for sc in scopes {

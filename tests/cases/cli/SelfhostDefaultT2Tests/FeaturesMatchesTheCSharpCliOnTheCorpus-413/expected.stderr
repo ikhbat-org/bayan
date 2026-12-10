@@ -1,17 +1,17 @@
 error BYN2202: expected `Order is .paid or .shipped`, found `Order`
-  --> <repo>/tests/cases/parse/refinement-local-alias.byn:14:41
+  --> <repo>/tests/cases/parse/refinement-local-alias.byn:14:40
 
-  14 │     let x: Order is .paid or .shipped = o
-     │                                         ^
+  14 │     let Order x is .paid or .shipped = o
+     │                                        ^
 
 warning BYN2311: `y` is never reassigned; declare it with `let`
-  --> <repo>/tests/cases/parse/refinement-local-alias.byn:15:9
+  --> <repo>/tests/cases/parse/refinement-local-alias.byn:15:15
 
-  15 │     var y: Order is .placed or .paid or .shipped = o
-     │         ^
+  15 │     var Order y is .placed or .paid or .shipped = o
+     │               ^
      │
   help: declare it with `let` to tell the reader the value never changes
-     │ 15 │     let y: Order is .placed or .paid or .shipped = o
+     │ 15 │     let Order y is .placed or .paid or .shipped = o
      │    │     +++
 
 error BYN2202: expected `string`, found `i64`

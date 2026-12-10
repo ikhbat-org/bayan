@@ -144,7 +144,7 @@ struct T10Reader {
 
 /// Manifest.cs:73 `HasErrors`, as a count.
 public i64 manifestErrorCount(in Manifest m) {
-    var n: i64 = 0
+    var i64 n = 0
     for d in m.diagnostics {
         unless d.isWarning {
             n += 1
@@ -196,8 +196,8 @@ Manifest manifestParse(move lexer.SourceText source) {
 
 // ── Bind ─────────────────────────────────────────────────────────────────────
 
-const t10NameExpected: string    = "a string `namespace/name` of lowercase words joined by `-`, e.g. `\"local/tally\"`"
-const t10VersionExpected: string = "a semantic version string, e.g. `\"0.1.0\"`"
+const string t10NameExpected    = "a string `namespace/name` of lowercase words joined by `-`, e.g. `\"local/tally\"`"
+const string t10VersionExpected = "a semantic version string, e.g. `\"0.1.0\"`"
 
 /// Manifest.cs:96 `Bind`.
 void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
@@ -804,7 +804,7 @@ Map<string, i64> t10Fields(
     for in List<string> removed,
     string reserved = ""
 ) {
-    var fields: Map<string, i64> = []
+    var Map<string, i64> fields = []
     for f in r.values[obj].fields {
         if reserved != "" && f.name == reserved {
             t10Report(
@@ -864,8 +864,8 @@ string? t10Text(ref Manifest m, from in T10Reader r, at i64 value, for string fi
 /// Manifest.cs:291 `CheckOverlap`: a word in two classes is an error, except a verb that is also a noun; the
 /// words compare in lowercase and a word repeated within one list is no overlap.
 void t10CheckOverlap(ref Manifest m, from T10Reader r, for Map<string, i64> fields) {
-    var seen: Map<string, string> = []
-    let classes: List<string> = ["verbs", "nouns", "adjectives", "collectives"]
+    var Map<string, string> seen = []
+    let List<string> classes = ["verbs", "nouns", "adjectives", "collectives"]
     for field in classes {
         unless fields.contains(field) {
             continue
@@ -1005,7 +1005,7 @@ public string kebabOf(string camel) uses alloc {
 public string camelOf(string kebab) uses alloc {
     let t = kebab.bytes
     var buf = List<u8>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < t.length {
         if t[i] == 0x2D && i + 1 < t.length {
             i += 1
@@ -1070,8 +1070,8 @@ public bool t10IsSemanticVersion(string text) {
     let dash = t10IndexOf(main, for: 0x2D)
     let core = dash < 0 ? main : main[0..dash]
     return false if dash >= 0 && !t10Identifiers(main[dash + 1..main.length])
-    var parts: i64 = 0
-    var start: i64 = 0
+    var i64 parts = 0
+    var i64 start = 0
     for i in 0..core.length + 1 {
         continue if i < core.length && core[i] != 0x2E
         let p = core[start..i]
@@ -1101,7 +1101,7 @@ public i64 compareVersions(string a, to string b) uses alloc {
         let y = pb.pre ?? return -1
         let u = x.bytes
         let w = y.bytes
-        var k: i64 = 0
+        var i64 k = 0
         while k < u.length && k < w.length {
             // coverage-exempt: Q1152 the only caller visits names in `Io.listDir` order (ordinal), so a name never sorts below the best so far inside a prerelease
             return u[k] < w[k] ? -1 : 1 if u[k] != w[k]
@@ -1128,7 +1128,7 @@ VersionParts splitVersion(string v) uses alloc {
     let dash = t10IndexOf(main, for: 0x2D)
     let core = dash < 0 ? main : main[0..dash]
     var numbers = List<i64>()
-    var value: i64 = 0
+    var i64 value = 0
     for i in 0..core.length + 1 {
         if i < core.length && core[i] != 0x2E {
             value = value * 10 + (i64(core[i]) - 0x30)
@@ -1137,7 +1137,7 @@ VersionParts splitVersion(string v) uses alloc {
         numbers.append(value)
         value = 0
     }
-    var pre: string? = null
+    var string? pre = null
     if dash >= 0 {
         var sb = StrBuf()
         appendUtf8(main[dash + 1..main.length], to: ref sb)
@@ -1148,7 +1148,7 @@ VersionParts splitVersion(string v) uses alloc {
 
 /// The local `Identifiers` of Manifest.cs:301: non-empty dot-separated runs of `[0-9A-Za-z-]`.
 bool t10Identifiers(ReadOnlySpan<u8> text) {
-    var length: i64 = 0
+    var i64 length = 0
     for c in text {
         if c == 0x2E {
             return false if length == 0
@@ -1260,7 +1260,7 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
         var items = List<i64>()
         var keys = List<i64>()
         // The first entry decides: `[a, b]` is a list, `[a: x, b: y]` a map (-1 undecided, 0 list, 1 map).
-        var isMap: i64 = -1
+        var i64 isMap = -1
         while !t10Accept(ref r, for: .closeBracket) {
             let item = t10ReadValue(ref r, to: ref diags)
             return -1 if item < 0
@@ -1340,8 +1340,8 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
 
 /// `long.TryParse(text.Replace("_", ""), NumberStyles.None)`: decimal digits only, at least one, in `i64`.
 i64? t10ParseLong(ReadOnlySpan<u8> text) {
-    var value: i64 = 0
-    var digits: i64 = 0
+    var i64 value = 0
+    var i64 digits = 0
     for b in text {
         continue if b == 0x5F
         unless t10IsAsciiDigit(b) {
@@ -1372,7 +1372,7 @@ string t10DecodeString(ReadOnlySpan<u8> token) {
             continue
         }
         let next = token[i + 1]
-        var escaped: i64 = -1
+        var i64 escaped = -1
         switch next {
             case 0x6E: escaped = 0x0A
             case 0x72: escaped = 0x0D
@@ -1408,10 +1408,10 @@ string t10DecodeString(ReadOnlySpan<u8> token) {
 /// `int.TryParse(hex, AllowHexSpecifier)` then `Rune.IsValid`: hex digits only, at most 8 after leading
 /// zeros (a ninth overflows `int`; 8 digits above `0x7FFFFFFF` wrap negative), not a surrogate. -1 if not.
 i64 t10ParseScalar(ReadOnlySpan<u8> hex) {
-    var value: i64 = 0
-    var significant: i64 = 0
+    var i64 value = 0
+    var i64 significant = 0
     for c in hex {
-        var digit: i64 = -1
+        var i64 digit = -1
         if t10IsAsciiDigit(c) {
             digit = i64(c - 0x30)
         } else if c is 0x61..=0x66 {

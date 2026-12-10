@@ -1,169 +1,169 @@
 == tests/cases/run/static-arrays.byn
-269..543 blockStmt
-275..290 localDecl
-289..290 literalExpr integer
-295..316 localDecl
-304..316 memberExpr
-304..309 nameExpr
-321..482 whileStmt
-327..334 binaryExpr lt right 332..334
-327..329 nameExpr
-332..334 nameExpr
-335..482 blockStmt
-345..373 localDecl
-355..373 binaryExpr add right 360..373
+264..537 blockStmt
+270..284 localDecl
+283..284 literalExpr integer
+289..310 localDecl
+298..310 memberExpr
+298..303 nameExpr
+315..476 whileStmt
+321..328 binaryExpr lt right 326..328
+321..323 nameExpr
+326..328 nameExpr
+329..476 blockStmt
+339..367 localDecl
+349..367 binaryExpr add right 354..367
+349..351 nameExpr
+354..367 binaryExpr div right 366..367
+355..362 binaryExpr sub right 360..362
 355..357 nameExpr
-360..373 binaryExpr div right 372..373
-361..368 binaryExpr sub right 366..368
-361..363 nameExpr
-366..368 nameExpr
-372..373 literalExpr integer
-382..476 ifStmt
-385..401 binaryExpr lt right 398..401
-385..395 indexExpr
-385..390 nameExpr
-391..394 nameExpr
-398..401 nameExpr
-402..438 blockStmt
-416..428 assignStmt assign target 416..418 value 421..428
-416..418 nameExpr
-421..428 binaryExpr add right 427..428
-421..424 nameExpr
-427..428 literalExpr integer
-444..476 blockStmt
-458..466 assignStmt assign target 458..460 value 463..466
-458..460 nameExpr
-463..466 nameExpr
-487..541 returnStmt value 494..541
-494..541 conditionalExpr
-494..531 binaryExpr logicalAnd right 515..531
-494..511 binaryExpr lt right 499..511
-494..496 nameExpr
-499..511 memberExpr
-499..504 nameExpr
-515..531 binaryExpr eq right 528..531
-515..524 indexExpr
-515..520 nameExpr
-521..523 nameExpr
-528..531 nameExpr
-534..536 nameExpr
-539..541 unaryExpr negate operand 540..541
-573..585 indexExpr
-573..585 indexExpr
-573..585 indexExpr
-573..579 nameExpr
-580..581 literalExpr integer
-583..584 literalExpr integer
-587..628 globalStatement
-587..628 localDecl
-606..628 collectionExpr
-607..608 literalExpr integer
-610..611 literalExpr integer
-613..614 literalExpr integer
-616..618 literalExpr integer
-620..622 literalExpr integer
-624..627 literalExpr integer
-629..698 forStmt
-640..644 nameExpr
-645..698 blockStmt
-651..696 exprStmt
-651..696 callExpr
-657..695 interpolatedExpr
-660..663 nameExpr
-669..693 callExpr
-676..682 nameExpr
-676..682 nameExpr
-689..692 nameExpr
-651..696 callExpr
-699..767 exprStmt
-699..767 callExpr
-705..766 interpolatedExpr
-715..728 memberExpr
-715..721 nameExpr
-736..746 indexExpr
-736..742 nameExpr
-744..745 literalExpr integer
-755..764 indexExpr
-755..761 nameExpr
-762..763 literalExpr integer
-699..767 callExpr
-768..793 localDecl
-781..793 indexExpr
-781..787 nameExpr
-788..789 literalExpr integer
-791..792 literalExpr integer
-794..863 exprStmt
-794..863 callExpr
-800..862 interpolatedExpr
-809..822 memberExpr
-809..815 nameExpr
-825..834 indexExpr
-825..831 nameExpr
-832..833 literalExpr integer
-837..860 callExpr
-844..850 nameExpr
-857..859 literalExpr integer
-794..863 callExpr
-864..926 exprStmt
-864..926 callExpr
-870..925 interpolatedExpr
-878..887 indexExpr
-878..884 callExpr
-885..886 literalExpr integer
-895..923 callExpr
-902..913 memberExpr
-902..908 nameExpr
-920..922 literalExpr integer
-864..926 callExpr
-927..971 exprStmt
-927..971 callExpr
-933..970 interpolatedExpr
-936..943 indexExpr
-936..940 nameExpr
-941..942 literalExpr integer
-946..956 indexExpr
-946..953 nameExpr
-954..955 literalExpr integer
-959..968 indexExpr
-959..965 nameExpr
-966..967 literalExpr integer
-927..971 callExpr
-972..988 localDecl
-987..988 literalExpr integer
-989..1021 forStmt
-998..1004 nameExpr
-1005..1021 blockStmt
-1011..1019 assignStmt add target 1011..1014 value 1018..1019
-1011..1014 nameExpr
-1018..1019 nameExpr
-1018..1019 nameExpr
-1022..1041 exprStmt
-1022..1041 callExpr
-1028..1040 interpolatedExpr
-1035..1038 nameExpr
-1022..1041 callExpr
-19..21 literalExpr integer
-46..101 collectionExpr
-47..48 literalExpr integer
-50..51 literalExpr integer
-53..54 literalExpr integer
-56..57 literalExpr integer
-59..61 literalExpr integer
-63..65 literalExpr integer
-67..69 literalExpr integer
-71..73 literalExpr integer
-75..77 literalExpr integer
-79..81 literalExpr integer
-83..85 literalExpr integer
-87..100 binaryExpr add right 99..100
-124..143 collectionExpr
-125..129 literalExpr trueKeyword
-131..136 literalExpr falseKeyword
-138..142 literalExpr trueKeyword
-169..184 collectionExpr
-170..173 literalExpr char
-175..178 literalExpr char
-180..183 literalExpr char
-208..218 collectionExpr
+360..362 nameExpr
+366..367 literalExpr integer
+376..470 ifStmt
+379..395 binaryExpr lt right 392..395
+379..389 indexExpr
+379..384 nameExpr
+385..388 nameExpr
+392..395 nameExpr
+396..432 blockStmt
+410..422 assignStmt assign target 410..412 value 415..422
+410..412 nameExpr
+415..422 binaryExpr add right 421..422
+415..418 nameExpr
+421..422 literalExpr integer
+438..470 blockStmt
+452..460 assignStmt assign target 452..454 value 457..460
+452..454 nameExpr
+457..460 nameExpr
+481..535 returnStmt value 488..535
+488..535 conditionalExpr
+488..525 binaryExpr logicalAnd right 509..525
+488..505 binaryExpr lt right 493..505
+488..490 nameExpr
+493..505 memberExpr
+493..498 nameExpr
+509..525 binaryExpr eq right 522..525
+509..518 indexExpr
+509..514 nameExpr
+515..517 nameExpr
+522..525 nameExpr
+528..530 nameExpr
+533..535 unaryExpr negate operand 534..535
+567..579 indexExpr
+567..579 indexExpr
+567..579 indexExpr
+567..573 nameExpr
+574..575 literalExpr integer
+577..578 literalExpr integer
+581..621 globalStatement
+581..621 localDecl
+599..621 collectionExpr
+600..601 literalExpr integer
+603..604 literalExpr integer
+606..607 literalExpr integer
+609..611 literalExpr integer
+613..615 literalExpr integer
+617..620 literalExpr integer
+622..691 forStmt
+633..637 nameExpr
+638..691 blockStmt
+644..689 exprStmt
+644..689 callExpr
+650..688 interpolatedExpr
+653..656 nameExpr
+662..686 callExpr
+669..675 nameExpr
+669..675 nameExpr
+682..685 nameExpr
+644..689 callExpr
+692..760 exprStmt
+692..760 callExpr
+698..759 interpolatedExpr
+708..721 memberExpr
+708..714 nameExpr
+729..739 indexExpr
+729..735 nameExpr
+737..738 literalExpr integer
+748..757 indexExpr
+748..754 nameExpr
+755..756 literalExpr integer
+692..760 callExpr
+761..786 localDecl
+774..786 indexExpr
+774..780 nameExpr
+781..782 literalExpr integer
+784..785 literalExpr integer
+787..856 exprStmt
+787..856 callExpr
+793..855 interpolatedExpr
+802..815 memberExpr
+802..808 nameExpr
+818..827 indexExpr
+818..824 nameExpr
+825..826 literalExpr integer
+830..853 callExpr
+837..843 nameExpr
+850..852 literalExpr integer
+787..856 callExpr
+857..919 exprStmt
+857..919 callExpr
+863..918 interpolatedExpr
+871..880 indexExpr
+871..877 callExpr
+878..879 literalExpr integer
+888..916 callExpr
+895..906 memberExpr
+895..901 nameExpr
+913..915 literalExpr integer
+857..919 callExpr
+920..964 exprStmt
+920..964 callExpr
+926..963 interpolatedExpr
+929..936 indexExpr
+929..933 nameExpr
+934..935 literalExpr integer
+939..949 indexExpr
+939..946 nameExpr
+947..948 literalExpr integer
+952..961 indexExpr
+952..958 nameExpr
+959..960 literalExpr integer
+920..964 callExpr
+965..980 localDecl
+979..980 literalExpr integer
+981..1013 forStmt
+990..996 nameExpr
+997..1013 blockStmt
+1003..1011 assignStmt add target 1003..1006 value 1010..1011
+1003..1006 nameExpr
+1010..1011 nameExpr
+1010..1011 nameExpr
+1014..1033 exprStmt
+1014..1033 callExpr
+1020..1032 interpolatedExpr
+1027..1030 nameExpr
+1014..1033 callExpr
+18..20 literalExpr integer
+44..99 collectionExpr
+45..46 literalExpr integer
+48..49 literalExpr integer
+51..52 literalExpr integer
+54..55 literalExpr integer
+57..59 literalExpr integer
+61..63 literalExpr integer
+65..67 literalExpr integer
+69..71 literalExpr integer
+73..75 literalExpr integer
+77..79 literalExpr integer
+81..83 literalExpr integer
+85..98 binaryExpr add right 97..98
+121..140 collectionExpr
+122..126 literalExpr trueKeyword
+128..133 literalExpr falseKeyword
+135..139 literalExpr trueKeyword
+165..180 collectionExpr
+166..169 literalExpr char
+171..174 literalExpr char
+176..179 literalExpr char
+203..213 collectionExpr
+204..207 literalExpr floatKeyword
 209..212 literalExpr floatKeyword
-214..217 literalExpr floatKeyword

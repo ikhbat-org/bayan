@@ -13,7 +13,7 @@
 206..214 callExpr
 206..207 nameExpr
 197..217 callExpr
-231..449 blockStmt
+231..448 blockStmt
 237..264 localDecl
 249..264 structLiteralExpr
 261..262 literalExpr integer
@@ -28,20 +28,20 @@
 301..327 localDecl
 312..327 structLiteralExpr
 324..325 literalExpr integer
-332..363 localDecl
-359..363 nameExpr
-359..363 nameExpr
-368..432 blockStmt
-378..405 localDecl
-390..405 structLiteralExpr
-402..403 literalExpr integer
-414..426 assignStmt assign target 414..418 value 421..426
-414..418 nameExpr
-421..426 nameExpr
-421..426 nameExpr
-437..447 exprStmt
-437..447 callExpr
-442..446 nameExpr
+332..362 localDecl
+358..362 nameExpr
+358..362 nameExpr
+367..431 blockStmt
+377..404 localDecl
+389..404 structLiteralExpr
+401..402 literalExpr integer
+413..425 assignStmt assign target 413..417 value 420..425
+413..417 nameExpr
+420..425 nameExpr
+420..425 nameExpr
+436..446 exprStmt
+436..446 callExpr
+441..445 nameExpr
 91..100 binaryExpr mul right 99..100
 91..100 binaryExpr mul right 99..100
 91..100 binaryExpr mul right 99..100

@@ -1,7 +1,7 @@
-const secondsPerDay: i64 = 86_400
+const i64 secondsPerDay = 86_400
 
 let name = "Aisha"
-let age: i64 = 36
+let i64 age = 36
 var visits = 0
 
 visits += 1

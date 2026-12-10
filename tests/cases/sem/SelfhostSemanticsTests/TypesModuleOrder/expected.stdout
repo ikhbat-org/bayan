@@ -31,8 +31,8 @@
           "name": "f",
           "kind": "let",
           "span": {
-            "start": 27,
-            "end": 28
+            "start": 40,
+            "end": 41
           },
           "type": "i64 -> i64"
         }
@@ -42,16 +42,16 @@
       "path": "b.byn",
       "name": "twice$lambda1",
       "span": {
-        "start": 45,
-        "end": 57
+        "start": 44,
+        "end": 56
       },
       "bindings": [
         {
           "name": "y",
           "kind": "param",
           "span": {
-            "start": 46,
-            "end": 47
+            "start": 45,
+            "end": 46
           },
           "type": "i64"
         }
@@ -62,8 +62,8 @@
       "path": "b.byn",
       "name": "ten",
       "span": {
-        "start": 81,
-        "end": 84
+        "start": 80,
+        "end": 83
       },
       "bindings": []
     }

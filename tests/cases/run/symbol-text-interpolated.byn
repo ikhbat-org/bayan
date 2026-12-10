@@ -3,8 +3,8 @@
 string name(Symbol s) => s.text
 
 void main() {
-    let s: Symbol = "name"
-    let shown: string = $"[{s}] {s, width: 8}"
+    let Symbol s = "name"
+    let string shown = $"[{s}] {s, width: 8}"
     print(shown)
     print($"{s} {name(s)}")
 }

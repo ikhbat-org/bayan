@@ -1,6 +1,6 @@
 void main(ReadOnlySpan<string> args) {
     let n = args.length
-    let name: string? = null
+    let string? name = null
     unless n > 1 && n < 5 {
         print("outside")
     }

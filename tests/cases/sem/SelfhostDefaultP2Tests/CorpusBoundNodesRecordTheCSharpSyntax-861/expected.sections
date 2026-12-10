@@ -23,28 +23,28 @@
 428..434 binaryExpr eq right 433..434
 428..429 nameExpr
 433..434 literalExpr integer
-450..679 blockStmt
-456..517 localDecl
-488..517 collectionExpr
-489..516 structLiteralExpr
-510..514 literalExpr trueKeyword
-522..576 ifStmt
-525..542 memberExpr
-525..534 nameExpr
-554..576 blockStmt
-564..570 returnStmt
-581..645 localDecl
-595..645 callExpr
-599..608 nameExpr
-614..644 lambdaExpr
-650..677 exprStmt
-650..677 callExpr
-656..676 interpolatedExpr
-659..666 nameExpr
-668..674 callExpr
-672..673 literalExpr integer
-650..677 callExpr
-634..644 memberExpr
-634..644 memberExpr
-634..644 memberExpr
-634..635 nameExpr
+450..678 blockStmt
+456..516 localDecl
+487..516 collectionExpr
+488..515 structLiteralExpr
+509..513 literalExpr trueKeyword
+521..575 ifStmt
+524..541 memberExpr
+524..533 nameExpr
+553..575 blockStmt
+563..569 returnStmt
+580..644 localDecl
+594..644 callExpr
+598..607 nameExpr
+613..643 lambdaExpr
+649..676 exprStmt
+649..676 callExpr
+655..675 interpolatedExpr
+658..665 nameExpr
+667..673 callExpr
+671..672 literalExpr integer
+649..676 callExpr
+633..643 memberExpr
+633..643 memberExpr
+633..643 memberExpr
+633..634 nameExpr

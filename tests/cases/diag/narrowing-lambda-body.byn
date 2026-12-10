@@ -8,7 +8,7 @@ struct Seat {
 
 void host(Seat seat) {
     if seat.guest is not null {
-        let name: () -> string = () => seat.guest.name
+        let () -> string name = () => seat.guest.name
         print(name())
     }
 }

@@ -16,4 +16,4 @@ print($"{countOf("fine")}")
 let xs = List<i64>()
 print($"{same(xs, as: xs)}")
 print(show(Arena()))
-var idx: Index<f64>
+var Index<f64> idx

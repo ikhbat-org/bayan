@@ -51,7 +51,7 @@ string t30hOwnCase(string file) uses alloc, fs => Io.readText(Path.fullPath($"te
 bool t30hOwnHas(List<u8> bytes, for string needle) {
     let n = needle.bytes
     for i in 0..bytes.length - n.length + 1 {
-        var k: i64 = 0
+        var i64 k = 0
         while k < n.length && bytes[i + k] == n[k] {
             k += 1
         }
@@ -85,7 +85,7 @@ test "ownership t30h: DebugCMovesASwitchSubjectOnce" {
     assert(lines.length == 4)
     let emitted = goldenLines(goldenLf(t30hOwnBuild(name, by: source, for: ["--mode", "debug", "--emit-c"]).stdout))
     for line in lines {
-        var count: i64 = 0
+        var i64 count = 0
         for l in emitted {
             if l.contains("bynh_chk_move_") && l.contains($", {line})") && !l.startsWith("static") {
                 count += 1

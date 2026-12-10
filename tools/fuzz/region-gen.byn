@@ -36,7 +36,7 @@
 // whatever the code around it. Case k's sub-seed is splitmix(seed ^ (k * phi)), so case
 // k is the same whatever `--count` is.
 
-const phi: u64 = 0x9E3779B97F4A7C15
+const u64 phi = 0x9E3779B97F4A7C15
 
 // ---------- SplitMix64 ----------
 
@@ -66,7 +66,7 @@ u64 caseSeed(u64 seed, for i64 index) {
 
 List<u64> caseSeeds(u64 seed, for i64 count) uses alloc {
     var seeds = List<u64>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < count {
         seeds.append(caseSeed(seed, for: i))
         i += 1
@@ -76,52 +76,52 @@ List<u64> caseSeeds(u64 seed, for i64 count) uses alloc {
 
 // ---------- Typed AST ----------
 
-const tyI64: i64 = 1
-const tyList: i64 = 2
-const tySpan: i64 = 3
-const tyBox: i64 = 4
-const tyText: i64 = 5
-const tyArena: i64 = 6
-const tyBytes: i64 = 7
+const i64 tyI64 = 1
+const i64 tyList = 2
+const i64 tySpan = 3
+const i64 tyBox = 4
+const i64 tyText = 5
+const i64 tyArena = 6
+const i64 tyBytes = 7
 
-const eLit: i64 = 0
-const eLocal: i64 = 1
-const eField: i64 = 2
-const eSpan: i64 = 3
-const eCall: i64 = 4
-const eMethod: i64 = 5
-const eLength: i64 = 6
-const eAdd: i64 = 7
-const eIndex: i64 = 8
+const i64 eLit = 0
+const i64 eLocal = 1
+const i64 eField = 2
+const i64 eSpan = 3
+const i64 eCall = 4
+const i64 eMethod = 5
+const i64 eLength = 6
+const i64 eAdd = 7
+const i64 eIndex = 8
 
-const sDecl: i64 = 0
-const sAssign: i64 = 1
-const sSetField: i64 = 2
-const sAppend: i64 = 3
-const sPrint: i64 = 4
-const sIf: i64 = 5
-const sFor: i64 = 6
-const sWhile: i64 = 7
-const sBreak: i64 = 8
-const sDefer: i64 = 9
-const sPush: i64 = 10
-const sFill: i64 = 11
-const sArena: i64 = 12
-const sText: i64 = 13
-const sStack: i64 = 14
-const sPrintText: i64 = 15
-const sAppendItems: i64 = 16
+const i64 sDecl = 0
+const i64 sAssign = 1
+const i64 sSetField = 2
+const i64 sAppend = 3
+const i64 sPrint = 4
+const i64 sIf = 5
+const i64 sFor = 6
+const i64 sWhile = 7
+const i64 sBreak = 8
+const i64 sDefer = 9
+const i64 sPush = 10
+const i64 sFill = 11
+const i64 sArena = 12
+const i64 sText = 13
+const i64 sStack = 14
+const i64 sPrintText = 15
+const i64 sAppendItems = 16
 
-const fTotal: i64 = 0
-const fPass: i64 = 1
-const fFill: i64 = 2
-const fTail: i64 = 3
-const fMain: i64 = 4
-const fOutline: i64 = 5
+const i64 fTotal = 0
+const i64 fPass = 1
+const i64 fFill = 2
+const i64 fTail = 3
+const i64 fMain = 4
+const i64 fOutline = 5
 
 // Statement kinds only relations add: a bare block around one statement, and the call of an outlined helper.
-const sBlock: i64 = 17
-const sCall: i64 = 18
+const i64 sBlock = 17
+const i64 sCall = 18
 
 /// A function's name before any suffix; `renamed` is the alpha-renamed one (`main` keeps its name: it is the entry).
 string kindName(i64 kind, bool renamed) {
@@ -189,17 +189,17 @@ struct Func {
 }
 
 // Task sinks (`--tasks`): where a task function's task value goes at the end of its `scope` body.
-const xNone: i64 = 0
-const xReturn: i64 = 1
-const xReturnTuple: i64 = 2
-const xReturnBox: i64 = 3
-const xReturnCond: i64 = 4
-const xAssign: i64 = 5
-const xAssignNested: i64 = 6
-const xAssignTuple: i64 = 7
-const xAppend: i64 = 8
-const xFieldMove: i64 = 9
-const xSend: i64 = 10
+const i64 xNone = 0
+const i64 xReturn = 1
+const i64 xReturnTuple = 2
+const i64 xReturnBox = 3
+const i64 xReturnCond = 4
+const i64 xAssign = 5
+const i64 xAssignNested = 6
+const i64 xAssignTuple = 7
+const i64 xAppend = 8
+const i64 xFieldMove = 9
+const i64 xSend = 10
 
 /// One line of a task function at `depth` (1 is the function body). In `text`, `%N%` is task local N's name, `%kN%`
 /// `var` or `let` for it, and `@` the case suffix. A line that `open`s a block has its body on the deeper lines after
@@ -273,7 +273,7 @@ string opText(i64 op) {
 
 string indent(i64 depth) uses alloc {
     var s = ""
-    var i: i64 = 0
+    var i64 i = 0
     while i < depth {
         s = $"{s}    "
         i += 1
@@ -301,7 +301,7 @@ bool holds(ReadOnlySpan<i64> ids, for i64 x) {
 }
 
 i64 newlines(string text) {
-    var n: i64 = 0
+    var i64 n = 0
     for c in text.bytes {
         if c == 10 { n += 1 }
     }
@@ -427,7 +427,7 @@ struct Gen {
         let boxes = this.ofType(tyBox, changeable: false)
         let lists = this.ofType(tyList, changeable: false)
         let spans = this.ofType(tySpan, changeable: false)
-        var e: i64 = -1
+        var i64 e = -1
         let r = this.rng.next(10)
         if (r < 5 && boxes.length > 0) || (lists.length == 0 && spans.length == 0) {
             let box = this.pick(boxes.span)
@@ -610,7 +610,7 @@ struct Gen {
             let saved = this.visible.length
             let arena = this.declare("arena", as: tyArena)
             let target = this.textTarget()
-            var fresh: i64 = -1
+            var i64 fresh = -1
             if target < 0 && this.room > 0 { fresh = this.declare("t", as: tyText) }
             let body = this.makeShortBlock(depth + 1)
             this.leave(saved)
@@ -623,7 +623,7 @@ struct Gen {
             let bytes = this.declare("bytes", as: tyBytes)
             let sb = this.declare("sb", as: tyBytes)
             let target = this.textTarget()
-            var fresh: i64 = -1
+            var i64 fresh = -1
             if target < 0 && this.room > 0 { fresh = this.declare("t", as: tyText) }
             let body = this.makeShortBlock(depth + 1)
             this.leave(saved)
@@ -694,7 +694,7 @@ struct Gen {
         while this.budget > 0 {
             ids.append(this.makeLine(1))
         }
-        var ret: i64 = -1
+        var i64 ret = -1
         if kind == fTotal { ret = this.makeI64(0) }
         if kind == fPass { ret = this.rng.odds(75) ? this.localRef(params[0]) : this.makeSpan() }
         if kind == fTail { ret = this.field(params[0], for: "xs", as: tyList) }
@@ -839,7 +839,7 @@ struct Gen {
     /// An outlined helper's parameters, the first unlabeled and the rest by `particles`, `ref` for those it changes.
     string headerText(ref this, Func f) uses alloc {
         var sb = StrBuf(capacity: 256)
-        var j: i64 = 0
+        var i64 j = 0
         while j < f.plen {
             let id = this.params[f.pstart + j]
             if j > 0 { sb.append($", {particle(j)} ") }
@@ -853,7 +853,7 @@ struct Gen {
     /// The arguments of a call to the outlined helper `f`: each parameter's local, by the same particle.
     string argsText(ref this, Func f) uses alloc {
         var sb = StrBuf(capacity: 256)
-        var j: i64 = 0
+        var i64 j = 0
         while j < f.plen {
             let id = this.params[f.pstart + j]
             if j > 0 { sb.append($", {particle(j)}: ") }
@@ -889,7 +889,7 @@ struct Gen {
         var sb = StrBuf(capacity: 4096)
         this.emitBody(f, to: ref sb)
         let text = sb.finish()
-        var n: i64 = 0
+        var i64 n = 0
         var first = true
         for line in text.parts(by: "\n") {
             let t = line.trimmed()
@@ -906,14 +906,14 @@ struct Gen {
         for x in this.order { order.append(x) }
         if order.length == 0 {
             order.append(-1)
-            var i: i64 = 0
+            var i64 i = 0
             while i < this.funcs.length {
                 order.append(i)
                 i += 1
             }
         }
         var sb = StrBuf(capacity: 8192)
-        var line: i64 = 0
+        var i64 line = 0
         for x in order {
             if (x < 0 && !this.hasMember("box")) || (x >= 0 && holds(this.droppedFuncs.span, for: x)) { continue }
             if line > 0 {
@@ -943,7 +943,7 @@ struct Gen {
             var names = List<string>()
             var texts = List<string>()
             this.taskParts(to: ref names, by: ref texts)
-            var j: i64 = 0
+            var i64 j = 0
             while j < texts.length {
                 if line > 0 {
                     sb.append("\n")
@@ -1039,7 +1039,7 @@ struct Gen {
     /// initializer names, transitively (a span borrows them).
     List<i64> reach(i64 id) uses alloc {
         var all = this.named(id)
-        var k: i64 = 0
+        var i64 k = 0
         while k < all.length {
             let x = all[k]
             k += 1
@@ -1084,7 +1084,7 @@ struct Gen {
 
     /// The block holding item index `at` (each item is in exactly one block before a relation runs).
     i64 blockAt(i64 at) {
-        var b: i64 = 0
+        var i64 b = 0
         while b < this.blocks.length {
             let blk = this.blocks[b]
             if at >= blk.start && at < blk.start + blk.len { return b }
@@ -1097,7 +1097,7 @@ struct Gen {
     void insertAt(ref this, i64 blk, at i64 pos, for i64 id) uses alloc {
         let b = this.blocks[blk]
         let start = this.items.length
-        var i: i64 = 0
+        var i64 i = 0
         while i < b.len {
             if i == pos { this.items.append(id) }
             this.items.append(this.items[b.start + i])
@@ -1128,7 +1128,7 @@ struct Gen {
 
     /// `rename`: every local and parameter gets a fresh name and the helpers their alternate names.
     bool renameAll(ref this) uses alloc {
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.locals.length {
             this.locals[i].name = $"v{i}"
             i += 1
@@ -1141,7 +1141,7 @@ struct Gen {
     bool shuffleOrder(ref this) uses alloc {
         var order = List<i64>()
         order.append(-1)
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.funcs.length {
             order.append(i)
             i += 1
@@ -1194,7 +1194,7 @@ struct Gen {
     /// Item indices of self-contained statements.
     List<i64> freeItems() uses alloc {
         var found = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.items.length {
             if this.selfContained(this.items[i]) { found.append(i) }
             i += 1
@@ -1228,7 +1228,7 @@ struct Gen {
     /// after every mutation in that block.
     bool addRead(ref this) uses alloc {
         var found = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.items.length {
             let s = this.stmts[this.items[i]]
             if s.kind == sStack || (s.kind == sDecl && this.locals[s.local].ty == tySpan) { found.append(i) }
@@ -1250,7 +1250,7 @@ struct Gen {
         while owners.length < this.blocks.length { owners.append(-1) }
         for f in this.funcs { this.markOwner(f.body, by: f.kind, to: ref owners) }
         var found = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.items.length {
             let id = this.items[i]
             let k = this.stmts[id].kind
@@ -1318,7 +1318,7 @@ struct Gen {
         for l in this.tlines {
             if l.id >= 0 { all.append($"t{l.id}") }
         }
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.funcs.length {
             if this.funcs[i].kind != fMain { all.append($"f{i}") }
             i += 1
@@ -1364,8 +1364,8 @@ struct Gen {
     void normalizeNames(ref this) uses alloc {
         var funcNames = List<string>()
         for _ in 0..6 { funcNames.append("") }
-        var next: i64 = 0
-        var i: i64 = 0
+        var i64 next = 0
+        var i64 i = 0
         while i < this.funcs.length {
             let k = this.funcs[i].kind
             if k != fMain && !holds(this.droppedFuncs.span, for: i) {
@@ -1605,7 +1605,7 @@ struct Gen {
             f.tdecl = this.tlines.length - start
             this.tAdd(1, for: $"let %{f.target}% = Channel<Task<i32>>.open(capacity: 1)", by: "-")
         }
-        var depth: i64 = 2
+        var i64 depth = 2
         if sink == xAssignNested {
             this.tAdd(1, for: "scope {", by: "}")
             f.target = this.tLocal("o", isVar: true)
@@ -1642,7 +1642,7 @@ struct Gen {
         let clause = f.failing ? " fails ChannelError" : ""
         sb.append($"{this.atText(f.ret)} {f.name}{this.suffix}(bool b){clause} {{\n")
         var open = List<i64>()
-        var skip: i64 = -1
+        var i64 skip = -1
         var i = f.start
         while i < f.start + f.len {
             let l = this.tlines[i]
@@ -1681,7 +1681,7 @@ struct Gen {
         var funcNames = List<string>()
         var funcTexts = List<string>()
         var all = StrBuf(capacity: 8192)
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.tfuncs.length {
             if !holds(this.tdroppedFuncs.span, for: i) {
                 let text = this.taskText(this.tfuncs[i])
@@ -1713,7 +1713,7 @@ struct Gen {
         let f = this.tfuncs[fi]
         let at = f.start + pos
         var next = List<TLine>()
-        var i: i64 = 0
+        var i64 i = 0
         while i <= this.tlines.length {
             if i == at {
                 for l in lines { next.append(l) }
@@ -1753,7 +1753,7 @@ struct Gen {
     /// The task functions task relation `name` applies to.
     List<i64> tPlaces(ref this, string name) uses alloc {
         var found = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < this.tfuncs.length {
             let f = this.tfuncs[i]
             let ret = f.sink >= xReturn && f.sink <= xReturnCond
@@ -1918,7 +1918,7 @@ Gen buildCase(u64 sub, bool tasks) uses alloc {
     }
     for k in kinds { g.makeBody(k) }
     g.makeBody(fMain)
-    var i: i64 = 0
+    var i64 i = 0
     while i < g.funcs.length {
         g.funcs[i].lines = g.bodyLines(i)
         i += 1
@@ -1956,7 +1956,7 @@ void makeDirs(string path) uses fs, alloc {
 
 i32 genAll(u64 seed, for i64 count, to string outDir, as string family, bool tasks) uses fs, console, alloc {
     makeDirs(outDir)
-    var idx: i64 = 0
+    var i64 idx = 0
     while idx < count {
         let src = family == "region" ? genCase(caseSeed(seed, for: idx), tasks: tasks)
                 : modelCase(family, from: caseSeed(seed, for: idx), for: idx)
@@ -2025,7 +2025,7 @@ struct FDecl {
 }
 
 // Narrowing places: 0 xs, 1 s, 2 n, 3 h.label, 4 h.count, 5 h.inner.items, 6 it.items; roots 0 xs, 1 s, 2 n, 3 h, 4 it.
-const placeCount: i64 = 7
+const i64 placeCount = 7
 
 string placeText(i64 p) {
     if p == 0 { return "xs" }
@@ -2266,7 +2266,7 @@ struct Fam {
         let t = placeType(p)
         let roll = this.rng.next(100)
         if root == 3 && roll < 50 {
-            var kind: i64 = 2
+            var i64 kind = 2
             let c = this.rng.next(10)
             if c >= 4 && c <= 8 { kind = 1 }
             let _ = this.begin(kind)
@@ -2574,7 +2574,7 @@ struct Fam {
         let saved = this.binds.length
         this.depth += 1
         let n = this.rng.range(1, to: 3)
-        var i: i64 = 0
+        var i64 i = 0
         while i < n && this.budget > 0 {
             this.makeStep()
             i += 1
@@ -2793,7 +2793,7 @@ struct Fam {
         this.depth += 1
         if withItem { this.addItem() }
         let n = this.rng.range(1, to: 3)
-        var i: i64 = 0
+        var i64 i = 0
         while i < n && this.budget > 0 {
             this.addStep()
             i += 1
@@ -3015,14 +3015,14 @@ struct Fam {
         this.mapFuncs = List<string>()
         var order = copyOf(this.order.span)
         if order.length == 0 {
-            var i: i64 = 0
+            var i64 i = 0
             while i < this.decls.length {
                 order.append(i)
                 i += 1
             }
         }
         var sb = StrBuf(capacity: 16384)
-        var line: i64 = 0
+        var i64 line = 0
         for d in order {
             if holds(this.droppedDecls.span, for: d) { continue }
             if line > 0 {
@@ -3047,7 +3047,7 @@ struct Fam {
         }
         if name == "shuffle" {
             var order = List<i64>()
-            var i: i64 = 0
+            var i64 i = 0
             while i < this.decls.length {
                 order.append(i)
                 i += 1
@@ -3065,7 +3065,7 @@ struct Fam {
         }
         if name != "block" && name != "dead" { return false }
         var found = List<i64>()
-        var u: i64 = 0
+        var i64 u = 0
         while u < this.unitKind.length {
             if this.unitKind[u] == 2 || (name == "block" && this.unitKind[u] == 1) { found.append(u) }
             u += 1
@@ -3078,12 +3078,12 @@ struct Fam {
 
     List<string> units() uses alloc {
         var all = List<string>()
-        var u: i64 = 0
+        var i64 u = 0
         while u < this.unitKind.length {
             all.append($"s{u}")
             u += 1
         }
-        var d: i64 = 0
+        var i64 d = 0
         while d < this.decls.length {
             if !this.decls[d].entry { all.append($"f{d}") }
             d += 1
@@ -3121,7 +3121,7 @@ Fam buildOptionalCase(u64 sub, for i64 index, by string sfx) uses alloc {
     f.addRoots()
     f.budget = f.rng.range(8, to: 20)
     while f.budget > 0 { f.makeStep() }
-    var r: i64 = 0
+    var i64 r = 0
     while r < f.written.length {
         if f.written[r] == 0 { makeLet(ref f, at: f.rootLines[r]) }
         r += 1
@@ -3153,7 +3153,7 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
     let _ = f.begin(0)
     f.putItem(extra < 5 ? "tag.length" : extra < 9 ? "b.nums[0]" : extra < 13 ? "extra.length" : "p")
     f.end()
-    var v: i64 = 0
+    var i64 v = 0
     while v < f.lname.length {
         if f.lline[v] >= 0 && f.lset[v] == 0 { makeLet(ref f, at: f.lline[v]) }
         v += 1
@@ -3231,7 +3231,7 @@ string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses
         sb.append($"i64 block{k}() {{\n    var sum: i64 = 0\n    scope {{\n")
         let n = rng.range(1, to: 4)
         var joins = List<string>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < n {
             fiberYields(ref rng, to: ref sb, at: "        ")
             let pick = rng.next(3)
@@ -3330,7 +3330,7 @@ string fiberCase(u64 sub, for i64 index) uses alloc {
     let n = rng.range(2, to: 6)
     var anyFails = false
     var calls = List<string>()
-    var k: i64 = 0
+    var i64 k = 0
     while k < n {
         var blockFails = false
         sb.append("\n")
@@ -3409,7 +3409,7 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
     let keep = indexList(o.keep)
     var entries = List<i64>()
     var sb = StrBuf(capacity: 65536)
-    var line: i64 = 0
+    var i64 line = 0
     var idx = lo
     while idx < hi {
         if keep.length > 0 && !holds(keep.span, for: idx) {
@@ -3447,7 +3447,7 @@ string batchText(Options o, from i64 lo, until i64 hi, for string name, to ref S
                 sb.append("\n")
                 line += 1
             }
-            var j: i64 = 0
+            var i64 j = 0
             while j < mapLines.length {
                 map.append($"{line + mapLines[j]} {idx} {mapFuncs[j]}\n")
                 j += 1
@@ -3507,7 +3507,7 @@ i32 genBatches(Options o) uses fs, console, alloc {
 
 i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
     var o = Options {}
-    var i: i64 = 0
+    var i64 i = 0
     while i < argv.length {
         let a = argv[i]
         if a == "-h" || a == "--help" {
@@ -3620,7 +3620,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc {
 
 /// The first of seed 1's cases 0..299 whose text contains `needle`, or "".
 string sampleWith(string needle) uses alloc {
-    var k: i64 = 0
+    var i64 k = 0
     while k < 300 {
         let t = genCase(caseSeed(1, for: k), tasks: false)
         if t.contains(needle) { return t }
@@ -3641,7 +3641,7 @@ test "splitmix values" {
 test "sub-seed independent of count" {
     let few = caseSeeds(7, for: 3)
     let many = caseSeeds(7, for: 9)
-    var i: i64 = 0
+    var i64 i = 0
     while i < 3 {
         assert few[i] == many[i]
         i += 1
@@ -3650,7 +3650,7 @@ test "sub-seed independent of count" {
 }
 
 test "bounds: functions, structs, statements, locals" {
-    var k: i64 = 0
+    var i64 k = 0
     while k < 200 {
         var g = buildCase(caseSeed(1, for: k), tasks: false)
         assert g.funcs.length >= 2 && g.funcs.length <= 4
@@ -3941,7 +3941,7 @@ Gen taskModel(i64 sink, bool opt, bool keep) uses alloc {
 
 /// The first `--tasks` case of seed 1 (of 300) whose text contains `needle`, or "".
 string taskSampleWith(string needle) uses alloc {
-    var k: i64 = 0
+    var i64 k = 0
     while k < 300 {
         let t = genCase(caseSeed(1, for: k), tasks: true)
         if t.contains(needle) { return t }
@@ -4073,7 +4073,7 @@ test "canonical names cover task locals" {
 /// The first `--tasks` case of seed 1 (of 300) that task relation `name` applies to and whose related text contains
 /// `needle`, or "".
 string relatedSampleWith(string name, for string needle) uses alloc {
-    var k: i64 = 0
+    var i64 k = 0
     while k < 300 {
         var g = buildCase(caseSeed(1, for: k), tasks: true)
         if g.relate(name) {
@@ -4134,7 +4134,7 @@ test "peek helpers: generated refnoise peek and peekList forms check with only r
 
 /// The first of 300 `family` cases from seed 1 whose text holds every `|`-separated part of `needle`, or "".
 string familyWith(string family, for string needle) uses alloc {
-    var k: i64 = 0
+    var i64 k = 0
     while k < 300 {
         let t = modelCase(family, from: caseSeed(1, for: k), for: k)
         var all = true
@@ -4195,7 +4195,7 @@ test "narrowing: generic helpers, argument orders and rest" {
 test "narrowing: the probe takes the value by copy and is dropped by unprobed" {
     let t = familyWith("narrowing", for: "probeL(")
     assert t.contains("i64 probeL(List<string>? v, at i64 site) {") && t.contains("@unsound ")
-    var k: i64 = 0
+    var i64 k = 0
     while k < 300 {
         var f = buildModel("narrowing", from: caseSeed(1, for: k), for: k, by: "")
         let probed = f.programText()
@@ -4263,7 +4263,7 @@ test "--family output is deterministic" {
 test "fibers cases are deterministic and use every block kind" {
     assert modelCase("fibers", from: caseSeed(9, for: 4), for: 4) == modelCase("fibers", from: caseSeed(9, for: 4), for: 4)
     var all = ""
-    var k: i64 = 0
+    var i64 k = 0
     while k < 40 {
         all = $"{all}{modelCase("fibers", from: caseSeed(1, for: k), for: k)}"
         k += 1

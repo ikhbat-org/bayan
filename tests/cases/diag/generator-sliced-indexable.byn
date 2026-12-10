@@ -11,21 +11,21 @@ struct Trio : IIndexable {
 }
 
 Seq<i64> gen() {
-    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    let Trio[2] trs = [Trio { base: 1 }, Trio { base: 2 }]
     for x in trs[0..1][0] {
         yield x
     }
 }
 
 Seq<Trio> whole() {
-    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    let Trio[2] trs = [Trio { base: 1 }, Trio { base: 2 }]
     for x in trs[0..2] {
         yield x
     }
 }
 
 Seq<i64> indexed() {
-    let trs: Trio[2] = [Trio { base: 1 }, Trio { base: 2 }]
+    let Trio[2] trs = [Trio { base: 1 }, Trio { base: 2 }]
     for x in trs[1] {
         yield x
     }

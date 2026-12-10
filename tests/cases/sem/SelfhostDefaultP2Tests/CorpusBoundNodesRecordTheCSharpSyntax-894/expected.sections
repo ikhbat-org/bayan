@@ -1,13 +1,13 @@
 == tests/cases/diag/trust-reason.byn
-0..41 globalStatement
-0..41 localDecl
-27..41 callExpr
-37..40 literalExpr string
-42..57 exprStmt
-42..57 callExpr
-48..56 callExpr
-42..57 callExpr
-58..84 exprStmt
-58..84 callExpr
-64..83 callExpr
-58..84 callExpr
+0..40 globalStatement
+0..40 localDecl
+26..40 callExpr
+36..39 literalExpr string
+41..56 exprStmt
+41..56 callExpr
+47..55 callExpr
+41..56 callExpr
+57..83 exprStmt
+57..83 callExpr
+63..82 callExpr
+57..83 callExpr

@@ -12,13 +12,13 @@ struct C : IC {
 }
 
 void main() {
-    var a: C[2] = [C { n: 0 }, C { n: 0 }]
-    for x: dyn ref IC in a {
+    var C[2] a = [C { n: 0 }, C { n: 0 }]
+    for dyn ref IC x in a {
         x.bump()
     }
     var l = List<C>()
     l.append(C { n: 0 })
-    for x: dyn ref IC in l {
+    for dyn ref IC x in l {
         x.bump()
     }
     print($"{a[0].n} {a[1].n} {l[0].n}")

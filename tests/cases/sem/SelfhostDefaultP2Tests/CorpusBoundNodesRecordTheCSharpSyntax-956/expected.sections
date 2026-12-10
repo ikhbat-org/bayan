@@ -4,23 +4,23 @@
 26..34 callExpr
 32..33 nameExpr
 26..34 callExpr
-38..79 globalStatement
-38..79 localDecl
-65..79 callExpr
-75..78 literalExpr string
-80..97 localDecl
-96..97 nameExpr
-98..128 localDecl
-125..128 literalExpr string
-129..136 exprStmt
-129..136 callExpr
-134..135 nameExpr
-137..150 exprStmt
-137..150 callExpr
-143..149 interpolatedExpr
-146..147 nameExpr
-137..150 callExpr
-151..200 exprStmt
-151..200 callExpr
-157..177 callExpr because
-151..200 callExpr
+38..78 globalStatement
+38..78 localDecl
+64..78 callExpr
+74..77 literalExpr string
+79..95 localDecl
+94..95 nameExpr
+96..125 localDecl
+122..125 literalExpr string
+126..133 exprStmt
+126..133 callExpr
+131..132 nameExpr
+134..147 exprStmt
+134..147 callExpr
+140..146 interpolatedExpr
+143..144 nameExpr
+134..147 callExpr
+148..197 exprStmt
+148..197 callExpr
+154..174 callExpr because
+148..197 callExpr

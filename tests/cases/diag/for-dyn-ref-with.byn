@@ -15,6 +15,6 @@ void main() {
     var l = List<C>()
     l.append(C { n: 1 })
     let a = W { items: move l, k: 0 }
-    for x: dyn ref IC in (a with { k: 2 }).items { x.bump() }
+    for dyn ref IC x in (a with { k: 2 }).items { x.bump() }
     print($"{a.items[0].n}")
 }

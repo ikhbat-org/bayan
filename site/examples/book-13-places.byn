@@ -1,4 +1,4 @@
-const title: string = "report"
+const string title = "report"
 
 struct Point {
     i64 x
@@ -11,7 +11,7 @@ void main() {
 
     // Stack: plain values and fixed-size arrays live in the frame of `main`.
     let p = Point { x: 3, y: 4 }
-    let grid: i64[3] = [10, 20, 30]
+    let i64[3] grid = [10, 20, 30]
     let scratch = stackalloc i64[4]
     scratch[0] = p.x + p.y
     print($"{p.x} {grid[1]} {scratch[0]} {scratch.length}")

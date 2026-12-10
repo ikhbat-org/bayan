@@ -14,7 +14,7 @@ string t27Render(string text, for move Diag d, by i64 width) uses alloc, clock, 
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     let c = create(from: move sources, at: ".", by: CompilationOptions {})
-    var at: i64 = -1
+    var i64 at = -1
     for i in 0..c.files.length {
         at = i if c.files[i].path == "a.byn"
     }
@@ -41,7 +41,7 @@ TextSpan t27Find(string text, for string needle) {
 List<string> t27Split(string rendered) uses alloc {
     let t = rendered.bytes
     var lines = List<string>()
-    var from: i64 = 0
+    var i64 from = 0
     for i in 0..t.length {
         if t[i] == 0x0A {
             lines.append(rendered[from..i])
@@ -136,7 +136,7 @@ Ctx t2Ctx() uses alloc {
 
 /// SelfhostSemanticsT2Tests.cs:167-171, the `==T2Q==` query: the omitted count, then the rendered text.
 string t2Render(Ctx c, by bool includePath, until i64 errorLimit) uses alloc {
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let rendered = renderAll(in c, from: in c.diagnostics, by: includePath, until: errorLimit, to: ref omitted)
     return $"omitted {omitted}\n{rendered}"
 }
@@ -905,7 +905,7 @@ test "diag t2: report builds the diag" {
         fixSpan: TextSpan { start: 18, length: 5 },
         fixReplacement: "value",
     )
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let text = renderAll(in c, from: in c.diagnostics, by: true, until: 1000, to: ref omitted)
     let expected = """
         error BYN2001: `total` is not defined

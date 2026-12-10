@@ -15,7 +15,7 @@ List<List<C>> make() {
     return ll
 }
 void main() {
-    for x: dyn ref IC in make()[0] {
+    for dyn ref IC x in make()[0] {
         x.bump()
         print($"{x.n}")
     }

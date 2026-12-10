@@ -8,9 +8,9 @@ struct Sq : IShape {
     i64 area() => s * s
 }
 
-let xs: Sq[2] = [Sq { s: 2 }, Sq { s: 3 }]
+let Sq[2] xs = [Sq { s: 2 }, Sq { s: 3 }]
 var sum = 0
-for x: dyn ref readonly IShape in xs {
+for dyn ref readonly IShape x in xs {
     sum += x.area()
 }
 print($"{sum}")

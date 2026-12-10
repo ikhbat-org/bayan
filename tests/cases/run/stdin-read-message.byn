@@ -4,7 +4,7 @@
 void main() {
     let buffer = Untrusted(stackalloc u8[4])
     var message = List<u8>()
-    var expected: i64 = -1
+    var i64 expected = -1
     var reads = 0
     while expected < 0 || message.length < expected {
         let chunk = Io.stdin.read(to: buffer) catch {
@@ -16,7 +16,7 @@ void main() {
             return
         }
         reads += 1
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the length byte is bounded below and only the declared count of bytes is kept"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "the length byte is bounded below and only the declared count of bytes is kept"
         var i = 0
         if expected < 0 {
             expected = i64(bytes[0])

@@ -49,7 +49,7 @@ emitter.Mutations t27Find(string text, by string file, for in List<string> skipF
     ),
     ("void set(out i32 r) {\n    r = 1\n}\n", "statement", 1),
     (
-        "void init(out i32 r) {\n    r = 1\n}\n\nvoid pass(out i32 r) {\n    init(out r)\n}\n\ni32 use() {\n    var x: i32\n    init(out x)\n    var y: i32 = 0\n    init(out y)\n    return x + y\n}\n",
+        "void init(out i32 r) {\n    r = 1\n}\n\nvoid pass(out i32 r) {\n    init(out r)\n}\n\ni32 use() {\n    var i32 x\n    init(out x)\n    var i32 y = 0\n    init(out y)\n    return x + y\n}\n",
         "statement",
         3
     ),
@@ -131,7 +131,7 @@ GoldenOutcome t13JobsRun(string dir, by List<string> extra, as string? jobs) use
     for a in ["--", "/bin/sh", Path.combine(dir, "replay.sh")] {
         args.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_MUTATE_JOBS"] = jobs
     let r = Io.run(exe, args.span, env: env) catch { panic($"cannot run {exe}") }
     var kept = StrBuf()

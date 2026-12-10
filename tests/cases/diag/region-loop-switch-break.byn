@@ -1,6 +1,6 @@
 void main() {
     var xs = List<i64>()
-    var s: ReadOnlySpan<i64> = []
+    var ReadOnlySpan<i64> s = []
     for i in 0..10 {
         xs.append(i)
         switch i % 2 {

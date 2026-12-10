@@ -10,11 +10,11 @@ struct Cell<T> {
 i64 two() => 2
 
 void optionalField(ref Plate p) {
-    var x: i64? = 1
+    var i64? x = 1
     var n = 0
     if x is not null {
         while n < 2 {
-            let y: i64 = x
+            let i64 y = x
             x = p.dates
             n += 1
         }
@@ -22,11 +22,11 @@ void optionalField(ref Plate p) {
 }
 
 void genericField(ref Cell<i64?> c) {
-    var x: i64? = 1
+    var i64? x = 1
     var n = 0
     if x is not null {
         while n < 2 {
-            let y: i64 = x
+            let i64 y = x
             x = c.value
             n += 1
         }
@@ -34,12 +34,12 @@ void genericField(ref Cell<i64?> c) {
 }
 
 void localHidesFunction() {
-    var x: i64? = 1
+    var i64? x = 1
     var n = 0
     if x is not null {
         while n < 2 {
-            let y: i64 = x
-            let two: (() -> i64?) = () => null
+            let i64 y = x
+            let (() -> i64?) two = () => null
             x = two()
             n += 1
         }

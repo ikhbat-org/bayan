@@ -25,7 +25,7 @@ Type userElement(
     // Inside a generic body the loop is checked against the constraint; each instance rebinds it to the conformer's members.
     if kindOf(itType) == .typeParam {
         let tp = typeIndex(itType)
-        var constraint: InterfaceId = -1
+        var InterfaceId constraint = -1
         for i in c.typeParams[tp].constraints {
             if i == iIndexable && constraint == -1 {
                 constraint = i
@@ -66,7 +66,7 @@ Type userElement(
     let gen = generatorStructIndex(in c, for: s)
     if gen >= 0 {
         let advance = c.generators[gen].advance
-        var genSpill: LocalId = -1
+        var LocalId genSpill = -1
         let k = boundKind(iterable)
         if k is .local or .thisRef or .field or .tupleElement or .index {
             c.mutationChecks.append(
@@ -93,7 +93,7 @@ Type userElement(
         user = UserIteration { kind: .enumerator, advance: advance, item: c.generators[gen].item, spill: genSpill }
         return c.generators[gen].element
     }
-    var conf: ConformanceId = -1
+    var ConformanceId conf = -1
     for k in c.structs[s].conformances {
         if c.conformances[k].iface == iIndexable && conf == -1 {
             conf = k
@@ -138,7 +138,7 @@ Type userElement(
         )
         return errorType()
     }
-    var spill: LocalId = -1
+    var LocalId spill = -1
     if !indexable {
         let k = boundKind(iterable)
         if k is .local or .thisRef or .field or .tupleElement or .index {
@@ -322,7 +322,7 @@ BStmt bindForTry(ref Binder b, through ref Ctx c, for in parser.ForStmt f, by BE
     let inPlace = boundKind(iterable) == .local
         && (localIsMutable(ref c, by: c.bLocals[boundIndex(iterable)].local)
             || paramIsByRef(ref c, by: c.bLocals[boundIndex(iterable)].local))
-    var sequence: LocalId = -1
+    var LocalId sequence = -1
     if !inPlace {
         sequence = declareLocal(
             ref b,
@@ -730,7 +730,7 @@ BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
             element = returns
         }
         let shown = isError(element) || isVoid(element) || isNever(element) ? "T" : typeDisplay(ref c, by: element)
-        var fixSpan: TextSpan? = null
+        var TextSpan? fixSpan = null
         let file = c.functions[fn].file
         if file >= 0 && c.functions[fn].declIndex >= 0 && c.functions[fn].kind == .function && c.functions[fn].owner == -1 {
             switch c.files[file].unit.members[c.functions[fn].declIndex] {
@@ -796,7 +796,7 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     let entry = c.functions[fn].kind is .main or .testKeyword
     // `(call?.Callee ?? f.Error) is TargetMemberExpr t`: its span and member, or null.
     var isCall = false
-    var targetSpan: TextSpan? = null
+    var TextSpan? targetSpan = null
     var member = TextSpan { start: 0, length: 0 }
     switch f.error {
         case .callExpr(let call):
@@ -1142,7 +1142,7 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
         )
     }
     pushScope(ref b)
-    var err: LocalId = -1
+    var LocalId err = -1
     if (d.binding is { } name) {
         let none = List<VariantId>()
         let sets = fn == -1 ? List<ErrorSetId>() : copyIds(in c.functions[fn].errorSets)
@@ -1186,7 +1186,7 @@ BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for parser.DeferStmt d) {
 /// `defer panicking [(p)] body`: `return`, `break`, `continue` and `try` in the body are BYN2612; T27's panic-handler check checks the rest.
 BStmt bindPanicDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     pushScope(ref b)
-    var panic: LocalId = -1
+    var LocalId panic = -1
     if (d.binding is { } name) {
         panic = declareLocal(ref b, through: ref c, at: name, as: builtinType(.panic), for: .letKeyword)
     }
@@ -1231,7 +1231,7 @@ BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     }
     let bound = bindExprOrType(ref b, through: ref c, for: in a.value)
     let value = boundKind(bound) == .methodGroup ? bound : asValue(ref b, through: ref c, for: bound, from: in a.value)
-    var handler: FuncId = -1
+    var FuncId handler = -1
     let isGroup = boundKind(value) == .methodGroup
     let g = isGroup ? c.bMethodGroups[boundIndex(value)].function : -1
     if isGroup
@@ -1327,7 +1327,7 @@ bool inPanicHandler(ref Binder b, through ref Ctx c, at TextSpan span, for strin
 // ── Binder.cs:1405 BindContext ───────────────────────────────────────────────
 
 BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) {
-    var allocator: BExpr = -1
+    var BExpr allocator = -1
     var ioExprs = List<BExpr>()
     for v in s.values {
         let name = t15Text(in c, from: b.file, at: v.name)
@@ -1421,7 +1421,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
         b.stateFacts = before.copy()
         pushScope(ref b)
         var learned = List<(i64, LocalId, Type)>()
-        var pattern: BPattern = -1
+        var BPattern pattern = -1
         if section.label.pattern is not .none {
             b.patternOwns = owns
             pattern = bindPattern(ref b, through: ref c, for: in section.label.pattern, as: exprType(in c, for: value))
@@ -1485,7 +1485,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
             if (subject(ref b, through: ref c, for: value) is { } found) {
                 subjectType = found.type
             }
-            let lastSection: TextSpan? = s.sections.length > 0 ? s.sections[s.sections.length - 1].span : null
+            let TextSpan? lastSection = s.sections.length > 0 ? s.sections[s.sections.length - 1].span : null
             exhaustive = checkStatesExhaustive(
                 ref b,
                 through: ref c,

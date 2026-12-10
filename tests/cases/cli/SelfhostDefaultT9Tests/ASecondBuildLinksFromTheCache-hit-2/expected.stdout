@@ -3,4 +3,4 @@
   emit       <t>s
   compile    from cache
   arithmetic
-◆ built arithmetic (safe, macos-arm64) in <t>s · from cache
+◆ built arithmetic (safe, linux-x64) in <t>s · from cache

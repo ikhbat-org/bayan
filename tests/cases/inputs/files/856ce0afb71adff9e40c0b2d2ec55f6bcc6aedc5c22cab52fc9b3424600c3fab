@@ -1,0 +1,9 @@
+void main() uses alloc {
+    let string? d = Path.directoryName("/a/b")
+    let ReadOnlySpan<string> parts = ["/a", "b"]
+    print(Path.combine("/a", "b"))
+    print(Path.combine(parts))
+    print(Path.fullPath("x"))
+    print(Path.relative("/a", "/a/b"))
+    print(d ?? "")
+}

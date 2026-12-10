@@ -8,6 +8,6 @@ string greet(string? name) {
 void main() {
     print(greet("Aisha"))
     print(greet(null))
-    let missing: string? = null
+    let string? missing = null
     print(missing ?? "default")
 }

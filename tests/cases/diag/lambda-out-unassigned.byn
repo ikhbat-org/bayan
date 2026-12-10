@@ -3,12 +3,12 @@ type Reset = (out i64) -> void
 
 void main() {
     let big = true
-    let unset: Reset = (out n) => {
+    let Reset unset = (out n) => {
         if big {
             n = 1
         }
     }
-    var k: i64 = 0
+    var i64 k = 0
     unset(out k)
     print($"{k}")
 }

@@ -25,15 +25,15 @@
       "name": "main",
       "span": {
         "start": 46,
-        "end": 67
+        "end": 66
       },
       "bindings": [
         {
           "name": "first",
           "kind": "let",
           "span": {
-            "start": 50,
-            "end": 55
+            "start": 55,
+            "end": 60
           },
           "type": "rune"
         }

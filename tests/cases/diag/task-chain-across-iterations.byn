@@ -3,10 +3,10 @@
 i32 work(i32 n) => n
 
 void chainOfTwo() {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var a: Task<i32>? = null
-        var b: Task<i32>? = null
+        var Task<i32>? a = null
+        var Task<i32>? b = null
         for i in 0..3 {
             outer = move a
             a = move b
@@ -16,11 +16,11 @@ void chainOfTwo() {
 }
 
 void chainOfThree() {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var a: Task<i32>? = null
-        var b: Task<i32>? = null
-        var d: Task<i32>? = null
+        var Task<i32>? a = null
+        var Task<i32>? b = null
+        var Task<i32>? d = null
         var i = 0
         while i < 4 {
             outer = move a

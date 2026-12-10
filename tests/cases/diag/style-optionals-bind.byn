@@ -78,7 +78,7 @@ i32 varOperand(List<i32> xs) {
 }
 
 void main() {
-    let xs: List<i32> = [1, 2, 3]
+    let List<i32> xs = [1, 2, 3]
     print($"{viaReturn(xs)}{viaLongReturn(xs)}{viaParameter(4)}{viaLet(xs)}{viaWhile(xs)}{viaContinue(xs)}")
     print($"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}")
 }

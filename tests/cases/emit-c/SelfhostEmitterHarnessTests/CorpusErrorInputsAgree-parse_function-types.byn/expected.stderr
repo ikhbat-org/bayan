@@ -67,16 +67,16 @@ error BYN5006: `limit` is a required parameter besides the object and needs a pa
   help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
 
 error BYN2001: `isBig` is not defined
-  --> input.byn:16:19
+  --> input.byn:16:18
 
-  16 │     let f: Pred = isBig
-     │                   ^^^^^
+  16 │     let Pred f = isBig
+     │                  ^^^^^
 
 error BYN2001: `isBig` is not defined
-  --> input.byn:17:26
+  --> input.byn:17:27
 
-  17 │     let g: i32 -> bool = isBig
-     │                          ^^^^^
+  17 │     let (i32 -> bool) g = isBig
+     │                           ^^^^^
 
 ✗ build failed: 12 errors, 0 warnings
   explain: bayan explain BYN5004

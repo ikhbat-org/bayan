@@ -20,6 +20,6 @@ public void receives(ref Receiver<i32> r) {
 }
 
 public void sleeps() {
-    let d: Duration = 5ms
+    let Duration d = 5ms
     Fiber.sleep(for: d)
 }

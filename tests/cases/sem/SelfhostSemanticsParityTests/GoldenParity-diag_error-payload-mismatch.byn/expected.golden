@@ -29,15 +29,15 @@ error BYN2302: `timeout` takes 1 argument(s)
 
 error BYN2706: variant `closed` has no payload
 
-  27 │     let e: CarrierError = .closed()
-     │                           ^^^^^^^^^
+  27 │     let CarrierError e = .closed()
+     │                          ^^^^^^^^^
      │
   help: write `.closed` without parentheses
 
 error BYN2705: variant `timeout` carries a payload
 
-  31 │     let e: CarrierError = .timeout
-     │                           ^^^^^^^^
+  31 │     let CarrierError e = .timeout
+     │                          ^^^^^^^^
      │
   help: pass it: `.timeout(after)`
 

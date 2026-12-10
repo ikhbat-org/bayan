@@ -1,0 +1,17 @@
+// A set whose case holds a `List` does not stop `==` on another set (Q344).
+union error ListError {
+    bad(List<i64> items)
+}
+
+union error ParseError {
+    badDigit(i64 at)
+    empty
+}
+
+let ParseError a = .badDigit(at: 1)
+let ParseError b = .badDigit(at: 5)
+let ParseError c = .badDigit(at: 1)
+let ParseError e = .empty
+print($"{a == b} {a == c} {a != b} {a == e}")
+let ListError l = .bad(items: List<i64>())
+print($"{l == .bad}")

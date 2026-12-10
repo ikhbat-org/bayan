@@ -7,7 +7,7 @@ test "every Inst form constructs" {
     let x3 = gp(3)
     let sp = Reg { kind: .sp, number: 31 }
     let target = Label(7)
-    let all: List<Inst> = [
+    let List<Inst> all = [
         .movz(.x, x0, 1, 0),
         .movk(.x, x0, 1, 16),
         .movReg(.w, x0, x1),

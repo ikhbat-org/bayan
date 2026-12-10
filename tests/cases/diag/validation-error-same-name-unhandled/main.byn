@@ -2,8 +2,8 @@ import a
 import b
 
 void both(i32 x, at i32 y) fails ValidationError<a.Point>, ValidationError<b.Point> {
-    let p: a.Point = try a.make(x)
-    let q: b.Point = try b.make(y)
+    let a.Point p = try a.make(x)
+    let b.Point q = try b.make(y)
     print($"ok {p.x} {q.x}")
 }
 

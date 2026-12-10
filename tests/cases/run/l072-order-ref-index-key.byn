@@ -8,8 +8,8 @@ void use(ref i64 slot, by i64 z) {
 }
 
 void main() {
-    var o: List<i64> = [10, 20]
-    var k: i64 = 0
+    var List<i64> o = [10, 20]
+    var i64 k = 0
     use(ref o[k], by: inc(ref k))
     print($"{o[0]} {o[1]} {k}")
 }

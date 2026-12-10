@@ -1,8 +1,8 @@
 // A typed `const` of `Symbol` is a literal-table entry fixed at compile time (spec 008 R2).
-const k: Symbol = "foo"
+const Symbol k = "foo"
 
 public void main() {
-  const j: Symbol = "bar"
+  const Symbol j = "bar"
   print(k.text)
   print(j.text)
   let t = Symbol.intern("foo")

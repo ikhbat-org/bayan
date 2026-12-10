@@ -1,3 +1,12 @@
+error BYN1043: `var s: string?` is an input form; write `var string? s`
+
+  5 │     var s: string? = null
+    │         ^^^^^^^^^^ name before type
+    │
+  help: write `var string? s`; local bindings put the type first
+    │ 5 │     var string? s = null
+    │   │          ++++++++
+
 error BYN1002: expected an expression, found keyword `let`
 
   6 │     s = pick("c") if let v = s

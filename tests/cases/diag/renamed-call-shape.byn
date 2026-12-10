@@ -7,6 +7,6 @@ void main() {
     prices["tea"] = 3
     let p = prices.getOr("tea", 0)
     let s = xs.asSpan()
-    let n: i32 = 255
+    let i32 n = 255
     print($"{n.toHex()} {p} {s.length}")
 }

@@ -11,7 +11,7 @@ import semantics
 type T29CoverageCounter = emitter.CoverageCounter
 
 /// A program with a line, a branch and an error path on each of its first lines.
-const t29QualityText: string = "union error E {\n    bad\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\nlet r = check(1) catch switch {\n    E.bad => 0\n}\nprint(r > 0 ? \"pos\" : \"neg\")\n"
+const string t29QualityText = "union error E {\n    bad\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\nlet r = check(1) catch switch {\n    E.bad => 0\n}\nprint(r > 0 ? \"pos\" : \"neg\")\n"
 
 /// The counter map of `t29QualityText` and the hits of every other counter.
 emitter.CoverageMap t29QualityMap(ref Map<i64, u64> hits) uses alloc, clock, fs {
@@ -29,7 +29,7 @@ emitter.CoverageMap t29QualityMap(ref Map<i64, u64> hits) uses alloc, clock, fs 
 }
 
 test "driver t29: qualityCoverage, its JSON, listing and summary with some counters hit" {
-    var hits: Map<i64, u64> = []
+    var Map<i64, u64> hits = []
     let map = t29QualityMap(ref hits)
     let f = Path.combine(Path.combine(Path.fullPath("tmp"), "quality-t29"), "main.byn")
     // the path as JSON writes it: a Windows path's `\` is escaped
@@ -181,7 +181,7 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
         qualityListing(in timedOut.files[0], from: t11ReadAllLines(t29QualityText)),
         as: "  union error E {\n      bad\n  }\n  \n  i64 check(i64 n) fails E {\n+     fail .bad if n < 0\n+     return n\n  }\n  \n~ let r = check(1) catch switch {\n      E.bad => 0\n  }\n+ print(r > 0 ? \"pos\" : \"neg\")\n",
     )
-    let none: Map<i64, u64> = []
+    let Map<i64, u64> none = []
     let noneReport = qualityCoverage("t29", by: in map, from: in none, for: false, through: 0, as: 0)
     t29Same(
         qualityCoverageSummary(in noneReport).replaced(f, by: "<f>"),
@@ -270,7 +270,7 @@ test "driver t29: qualityCoverage of a hand-built map over two files, a std file
     )
     counters.append(T29CoverageCounter { id: 10, kind: "error", file: "b.byn", line: 1, column: 1 })
     let map = T11CoverageMap { counters: move counters }
-    let hits: Map<i64, u64> = [2: 1, 4: 1, 6: 1, 8: 1, 9: 1]
+    let Map<i64, u64> hits = [2: 1, 4: 1, 6: 1, 8: 1, 9: 1]
     let report = qualityCoverage("t29", by: in map, from: in hits, for: false, through: 0, as: 0)
     let json = """
         {

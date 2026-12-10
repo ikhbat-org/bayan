@@ -2,5 +2,5 @@ struct Point {
     i64 x
 }
 
-let p: Point? = null
+let Point? p = null
 let x = p.x

@@ -6,8 +6,8 @@ struct Order {
 type Pred = i32 -> bool
 
 bool keep(Pred p) {
-    let f: Pred = p
-    let g: i32 -> bool = f
+    let Pred f = p
+    let i32 -> bool g = f
     return true
 }
 

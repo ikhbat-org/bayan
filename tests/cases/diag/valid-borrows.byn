@@ -5,7 +5,7 @@ List<i64> keep(ReadOnlySpan<i64> values, to Arena arena) => values.copy(to: aren
 string pick(string a, by string b) => a.length > b.length ? a : b
 
 i64 total(ReadOnlySpan<i64> values) {
-    var sum: i64 = 0
+    var i64 sum = 0
     for v in values {
         sum += v
     }
@@ -40,7 +40,7 @@ void main() {
         kept = "static"
     }
     print(kept)
-    var fixed: i64[3] = [1, 2, 3]
+    var i64[3] fixed = [1, 2, 3]
     let part = fixed.span[1..]
     print($"{part[0]}")
     fixed[0] = 9
@@ -53,7 +53,7 @@ void fillLocal() {
     let buf = stackalloc u8[16]
     var sb = StrBuf(buf)
     sb.append("hi")
-    var names: string[1] = ["x"]
+    var string[1] names = ["x"]
     let view = names.mutableSpan()
     view[0] = sb.finish()
     print(names[0])
@@ -68,7 +68,7 @@ struct Stack {
     ReadOnlySpan<i64> top() => pair.span[1..]
 
     i64 sum() {
-        var s: i64 = 0
+        var i64 s = 0
         for v in view() {
             s += v
         }

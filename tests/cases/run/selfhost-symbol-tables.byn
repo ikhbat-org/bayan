@@ -25,12 +25,12 @@ i32 resolve(Symbol name, through List<Map<Symbol, i32>> scopes) {
 }
 
 void main() {
-    let keywords: Map<Symbol, TokenKind> = ["let": .letKeyword, "var": .varKeyword, "func": .funcKeyword]
+    let Map<Symbol, TokenKind> keywords = ["let": .letKeyword, "var": .varKeyword, "func": .funcKeyword]
     let src = "func area let width var height let width func inner let height let depth"
 
     // Slice the words out of the source and intern each one.
     var words = List<Symbol>()
-    var start: i64 = 0
+    var i64 start = 0
     for i in 0..src.length + 1 {
         if i == src.length or src[i..i + 1] == " " {
             if i > start { words.append(readName(src, from: start, until: i)) }
@@ -41,10 +41,10 @@ void main() {
     // Declare each name after a keyword: `func` opens a scope, `let` and `var` declare in the innermost.
     var scopes = List<Map<Symbol, i32>>()
     scopes.append(Map<Symbol, i32>())
-    var declared: Map<(i32 scope, Symbol name), i32> = []
-    var members: Map<MemberKey, TokenKind> = []
+    var Map<(i32 scope, Symbol name), i32> declared = []
+    var Map<MemberKey, TokenKind> members = []
     var order = List<Symbol>()
-    var next: i32 = 0
+    var i32 next = 0
     for w in 0..words.length - 1 {
         let kind = keywords.contains(words[w]) ? keywords[words[w]] : TokenKind.identifier
         if kind == .identifier { continue }

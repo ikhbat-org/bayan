@@ -1,16 +1,16 @@
 == tests/cases/diag/unknown-union-variant.byn
-56..177 blockStmt
+56..176 blockStmt
 62..85 localDecl
 70..85 callExpr
-90..115 localDecl
-105..115 callExpr
-113..114 literalExpr integer
-120..175 ifStmt
-123..144 isExpr
-123..124 nameExpr
-128..144 variantPattern
-145..175 blockStmt
-155..169 exprStmt
-155..169 callExpr
-161..168 literalExpr string
-155..169 callExpr
+90..114 localDecl
+104..114 callExpr
+112..113 literalExpr integer
+119..174 ifStmt
+122..143 isExpr
+122..123 nameExpr
+127..143 variantPattern
+144..174 blockStmt
+154..168 exprStmt
+154..168 callExpr
+160..167 literalExpr string
+154..168 callExpr

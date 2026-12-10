@@ -1,12 +1,12 @@
 error BYN2202: expected `string`, found `Untrusted<string>`
 
-  6 │ let s: string = u
-    │                 ^
+  6 │ let string s = u
+    │                ^
 
 error BYN2202: expected `Untrusted<string>`, found `string`
 
-  7 │ let v: Untrusted<string> = "y"
-    │                            ^^^
+  7 │ let Untrusted<string> v = "y"
+    │                           ^^^
 
 error BYN2202: expected `string`, found `Untrusted<string>`
 

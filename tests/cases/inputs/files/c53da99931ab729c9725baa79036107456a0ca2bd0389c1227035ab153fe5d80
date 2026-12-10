@@ -1,0 +1,25 @@
+// `Symbol` is a built-in, copyable type: compared with `==`/`!=`, ordered by text, defaultable in `slot`.
+bool same(Symbol a, to Symbol b) => a == b
+
+bool compare(Symbol a, to Symbol b) {
+    let Symbol x = a
+    let bool ne = x != b
+    let bool lt = x < b
+    let bool le = x <= b
+    let bool gt = x > b
+    let bool ge = x >= b
+    return ne and lt and le and gt and ge
+}
+
+Symbol copyTwice(Symbol a) {
+    let first = a
+    let second = a
+    return first
+}
+
+void fill(ref Map<i32, Symbol> names) {
+    let Symbol name = names.slot(1)
+}
+
+void main() {
+}

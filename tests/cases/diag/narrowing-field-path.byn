@@ -18,7 +18,7 @@ struct Iftar {
 
 void host(Iftar iftar, by Iftar other) {
     if iftar.table.guest is not null {
-        let seat: string = iftar.table.guest
+        let string seat = iftar.table.guest
         print(other.table.guest.name)
     }
 }

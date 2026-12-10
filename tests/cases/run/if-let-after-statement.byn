@@ -6,7 +6,7 @@ void touch(ref string? s) {
 }
 
 void main() {
-    var s: string? = null
+    var string? s = null
     s = pick("c")
     if let v = s {
         print(v)

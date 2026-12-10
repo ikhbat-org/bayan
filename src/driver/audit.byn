@@ -91,7 +91,7 @@ List<T6Bypass> t6Bypasses(ref lexer.LexResult lexed) uses alloc {
         let token = tokens[i]
         if token.kind == .becauseKeyword && i > 0 {
             let construct = t6Construct(ref lexed, from: in tokens, at: i - 1)
-            var reason: string? = null
+            var string? reason = null
             if i + 1 < tokens.length && tokens[i + 1].kind == .stringLiteral {
                 reason = lexed.source.getText(lexer.TextSpan.fromBounds(tokens[i + 1].start, until: tokens[i + 1].end))
             }

@@ -1,10 +1,10 @@
 // T5: PowerAssert.cs 1-78.
 
 /// `Bar`: the column bar.
-const powerAssertBar: string = "│"
+const string powerAssertBar = "│"
 
 /// `Indent`: starts every diagram line, so the bars sit under the statement after the runtime's `panic: `.
-const powerAssertIndent: string = "       "
+const string powerAssertIndent = "       "
 
 /// `Piece`: `text`, or the value of column `value` when that is not -1. It is written when every column in `allShown`
 /// is shown, none in `noneShown` is, and, when `anyFrom` is not -1, some column from that index on is (C#'s `When`,
@@ -28,7 +28,7 @@ struct PowerAssertLine {
 /// and `TrimEnd(' ', '\t', '\r')` when it is not the last.
 PowerAssertLine powerAssertLine(string text, at i64 start, by bool first) {
     var end = text.length
-    var next: i64 = -1
+    var i64 next = -1
     let at = text.position("\n", from: start) ?? -1
     if at >= 0 {
         end = at
@@ -56,7 +56,7 @@ string powerAssertFlatten(string text) uses alloc {
         return text
     }
     var sb = StrBuf()
-    var start: i64 = 0
+    var i64 start = 0
     var first = true
     while start >= 0 {
         let line = powerAssertLine(text, at: start, by: first)
@@ -75,8 +75,8 @@ public i64 powerAssertColumn(string before) {
     unless before.contains("\n") {
         return before.runeCount
     }
-    var count: i64 = 0
-    var start: i64 = 0
+    var i64 count = 0
+    var i64 start = 0
     var first = true
     while start >= 0 {
         let line = powerAssertLine(before, at: start, by: first)
@@ -261,8 +261,8 @@ test "power-assert: bars sit under each column and values hang right to left" {
 
 // PowerAssertTests.AColumnThatDidNotRunIsLeftOut.
 test "power-assert: a column that did not run is left out" {
-    let columns: List<i64> = [2, 6, 9, 12]
-    let always: List<bool> = [true, false, true, false]
+    let List<i64> columns = [2, 6, 9, 12]
+    let List<bool> always = [true, false, true, false]
     let pieces = powerAssertDiagram(columns, by: always)
     for six in [false, true] {
         for twelve in [false, true] {
@@ -287,7 +287,7 @@ test "power-assert: a column that did not run is left out" {
 
 // PowerAssertTests.NoTrailingBlankWhenTheLastColumnsDidNotRun.
 test "power-assert: no trailing blank when the last columns did not run" {
-    let columns: List<i64> = [2, 6]
+    let List<i64> columns = [2, 6]
     let pieces = powerAssertDiagram(columns, by: [false, false])
     assert(powerAssertRender(pieces, by: columns, for: [false, false]) == "")
     assert(powerAssertRender(pieces, by: columns, for: [true, false]) == powerAssertAlways([2]))

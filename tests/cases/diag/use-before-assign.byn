@@ -1,5 +1,5 @@
 let ok = true
-var total: i64
+var i64 total
 if ok {
     total = 1
 }

@@ -103,7 +103,7 @@ i64 globResidentKb() uses alloc, process {
     }
     let r = Io.run("sh", args.span) catch { panic("cannot run sh to read the resident set") }
     assert(r.exitCode == 0)
-    var kb: i64 = 0
+    var i64 kb = 0
     for b in r.stdout.trimmed().bytes {
         assert(b >= '0' && b <= '9')
         kb = kb * 10 + i64(b - '0')

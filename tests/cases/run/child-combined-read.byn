@@ -8,8 +8,8 @@ void combined() {
         return
     }
     let buffer = Untrusted(stackalloc u8[4096])
-    var outBytes: i64 = 0
-    var errBytes: i64 = 0
+    var i64 outBytes = 0
+    var i64 errBytes = 0
     while true {
         let chunk = child.read(to: buffer) catch {
             print("read failed")
@@ -18,7 +18,7 @@ void combined() {
         if chunk is null { break }
         switch chunk {
             case (let from, let bytes):
-                let span: ReadOnlySpan<u8> = bytes.trustUnchecked() because "only the length is used"
+                let ReadOnlySpan<u8> span = bytes.trustUnchecked() because "only the length is used"
                 let n = span.length
                 if from == .stdout {
                     outBytes += n
@@ -49,7 +49,7 @@ void message() {
         print("null")
         return
     }
-    let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the test's own child"
+    let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "the test's own child"
     let text = Utf8.decode(bytes, invalid: .replace)
     print($"while the child stays open: {text}")
 }

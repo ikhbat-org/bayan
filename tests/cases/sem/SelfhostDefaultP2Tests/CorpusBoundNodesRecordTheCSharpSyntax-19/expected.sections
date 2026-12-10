@@ -1,36 +1,36 @@
 == tests/cases/run/condition-cast.byn
-0..17 globalStatement
-0..17 localDecl
-15..17 literalExpr integer
-18..58 ifStmt
-21..33 binaryExpr gt right 32..33
-21..29 callExpr
-25..28 nameExpr
-32..33 literalExpr integer
-34..58 blockStmt
-40..56 exprStmt
-40..56 callExpr
-46..55 literalExpr string
-40..56 callExpr
-59..118 whileStmt
-65..77 binaryExpr gt right 76..77
-65..73 callExpr
-69..72 nameExpr
-76..77 literalExpr integer
-78..118 blockStmt
-84..103 exprStmt
-84..103 callExpr
-90..102 literalExpr string
-84..103 callExpr
-108..116 assignStmt sub target 108..111 value 115..116
-108..111 nameExpr
-115..116 literalExpr integer
-119..140 localDecl
-136..140 literalExpr trueKeyword
-141..178 ifStmt
-144..148 nameExpr
-149..178 blockStmt
-151..176 exprStmt
-151..176 callExpr
-157..175 literalExpr string
-151..176 callExpr
+0..16 globalStatement
+0..16 localDecl
+14..16 literalExpr integer
+17..57 ifStmt
+20..32 binaryExpr gt right 31..32
+20..28 callExpr
+24..27 nameExpr
+31..32 literalExpr integer
+33..57 blockStmt
+39..55 exprStmt
+39..55 callExpr
+45..54 literalExpr string
+39..55 callExpr
+58..117 whileStmt
+64..76 binaryExpr gt right 75..76
+64..72 callExpr
+68..71 nameExpr
+75..76 literalExpr integer
+77..117 blockStmt
+83..102 exprStmt
+83..102 callExpr
+89..101 literalExpr string
+83..102 callExpr
+107..115 assignStmt sub target 107..110 value 114..115
+107..110 nameExpr
+114..115 literalExpr integer
+118..138 localDecl
+134..138 literalExpr trueKeyword
+139..176 ifStmt
+142..146 nameExpr
+147..176 blockStmt
+149..174 exprStmt
+149..174 callExpr
+155..173 literalExpr string
+149..174 callExpr

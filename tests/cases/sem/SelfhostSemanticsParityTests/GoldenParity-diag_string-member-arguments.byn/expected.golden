@@ -15,5 +15,5 @@ error BYN2202: expected `string`, found `i32`
 
 error BYN2202: expected `i64`, found `string`
 
-  8 │         let _: i64 = x
-    │                      ^
+  8 │         let i64 _ = x
+    │                     ^

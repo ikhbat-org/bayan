@@ -17,7 +17,7 @@ i64 marked(i64 n) fails Marked {
 }
 
 i64 named(i64 n) {
-    let f: i64 -> i64 fails Marked = marked
+    let i64 -> i64 fails Marked f = marked
     return f(n) catch switch {
         Closed.a => 1,
         Other.b => 2,
@@ -25,7 +25,7 @@ i64 named(i64 n) {
 }
 
 i64 lambda(i64 n) {
-    let f: i64 -> i64 fails Marked = x => try marked(x)
+    let i64 -> i64 fails Marked f = x => try marked(x)
     return f(n) catch switch {
         Closed.a => 1,
         Other.b => 2,

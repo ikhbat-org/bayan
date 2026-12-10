@@ -23,15 +23,15 @@ void each(string a, to string b, by (string -> void) act) {
 }
 
 void main() {
-    let f: i64 -> bool = isBig
+    let i64 -> bool f = isBig
     print($"{f(3)} {f(1)}")
-    let g: (i64, i64) -> i64 = clamp
+    let (i64, i64) -> i64 g = clamp
     print($"{g(9, 4)} {g(2, 4)}")
     print($"{keep(5, by: isBig)} {keep(0, by: isBig)}")
     print(hooked("hi", by: shout))
-    let h: string -> string uses alloc = shout
+    let string -> string uses alloc h = shout
     print(h(h("twice")))
     each("ana", to: "bo", by: greet)
-    let say: string -> void uses console = greet
+    let string -> void uses console say = greet
     say("cy")
 }

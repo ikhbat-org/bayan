@@ -17,7 +17,7 @@ void main() {
     peek(fixed)
     show(fixed)
     var kept = Circle { r: 2 }
-    var late: dyn ref IShape = kept
+    var dyn ref IShape late = kept
     {
         var inner = Circle { r: 3 }
         late = inner

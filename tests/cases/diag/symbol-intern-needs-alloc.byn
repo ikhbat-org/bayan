@@ -8,7 +8,7 @@ public Symbol declared(string text) uses alloc {
 }
 
 public string pure() {
-    let s: Symbol = "name"
+    let Symbol s = "name"
     return s.text
 }
 

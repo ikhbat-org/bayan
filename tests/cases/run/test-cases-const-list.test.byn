@@ -1,5 +1,5 @@
-const quantities: i32[4] = [0, 1, 100, 101]
-const words: string[3] = ["a", "bc", "def"]
+const i32[4] quantities = [0, 1, 100, 101]
+const string[3] words = ["a", "bc", "def"]
 
 bool inRange(i32 n) {
     return n >= 1 && n <= 100

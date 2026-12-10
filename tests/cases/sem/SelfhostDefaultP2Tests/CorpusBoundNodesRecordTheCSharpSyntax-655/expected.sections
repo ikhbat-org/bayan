@@ -1,4 +1,4 @@
 == tests/cases/diag/millis-bare-literal.byn
-106..137 blockStmt
-112..135 localDecl
-134..135 literalExpr integer
+106..136 blockStmt
+112..134 localDecl
+133..134 literalExpr integer

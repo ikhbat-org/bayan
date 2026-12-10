@@ -12,7 +12,7 @@ bool any(List<Customer> customers, by (Customer -> bool) p) {
 }
 
 void main() {
-    let customers: List<Customer> = [Customer { isActive: true }]
+    let List<Customer> customers = [Customer { isActive: true }]
     let before = any(customers, by: c => c.isActive)
     let after = any(customers, by: it.isActive)
     let grouped = any(customers, by: (c => c.isActive))

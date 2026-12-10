@@ -39,15 +39,15 @@ void main() {
     print($"{shifted(5)}")
     print($"{scaled(4, by: 10)}")
     let k = 7
-    var source: i64 = 1
+    var i64 source = 1
     let copied = source
-    let add: i64 -> i64 = x => x + k + copied
+    let i64 -> i64 add = x => x + k + copied
     source = 50
     print($"{add(1)} {add(2)}")
     print($"{forward(add, to: 10)} {forward(it * k, to: 3)}")
     print($"{nested(10)}")
     let name = "bayan"
-    let greet: string -> string uses alloc = s => $"{s} {name}"
+    let string -> string uses alloc greet = s => $"{s} {name}"
     print(greet("hello"))
     let s = Scale { factor: 3 }
     print($"{maybe(2)} {maybe(null)} {s.times(5)}")

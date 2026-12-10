@@ -21,7 +21,7 @@ string t4LastWord(string text) uses alloc {
 /// SelfhostSemanticsT4Tests.cs:611-614: each `struct` (or `public struct`) of `source` whose body lines all start with four spaces,
 /// mapped to its fields joined by ` `, a field being the last word of a body line before ` = `, `///` lines left out.
 Map<string, string> t4Structs(string source) uses alloc {
-    var structs: Map<string, string> = []
+    var Map<string, string> structs = []
     var name = ""
     var fields = StrBuf()
     var open = false

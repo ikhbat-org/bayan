@@ -27,14 +27,14 @@ struct ScaffoldNames {
     string module
 }
 
-const scaffoldScript: string = """
+const string scaffoldScript = """
     #!/usr/bin/env bayan
 
     print("Salam, world!")
 
     """
 
-const scaffoldPackage: string = """
+const string scaffoldPackage = """
     Package {
         name: "local/{kebab}",      // `local/` until published under a verified namespace
         version: "0.1.0",
@@ -50,7 +50,7 @@ const scaffoldPackage: string = """
 
     """
 
-const scaffoldReadmeLib: string = """
+const string scaffoldReadmeLib = """
     # {kebab}
 
     A Bayan library. Its code is in `src/{module}/`; other packages use it with `import {module}`.
@@ -63,7 +63,7 @@ const scaffoldReadmeLib: string = """
 
     """
 
-const scaffoldReadmeApp: string = """
+const string scaffoldReadmeApp = """
     # {kebab}
 
     A Bayan app. Its code is in `src/app/`.
@@ -82,7 +82,7 @@ const scaffoldReadmeApp: string = """
 
     """
 
-const scaffoldEditorconfig: string = """
+const string scaffoldEditorconfig = """
     root = true
 
     [*]
@@ -95,7 +95,7 @@ const scaffoldEditorconfig: string = """
 
     """
 
-const scaffoldLibSource: string = """
+const string scaffoldLibSource = """
     /// Returns twice `x`.
     public i64 twice(i64 x) {
         return x * 2
@@ -103,14 +103,14 @@ const scaffoldLibSource: string = """
 
     """
 
-const scaffoldLibTest: string = """
+const string scaffoldLibTest = """
     test "twice doubles" {
         assert(twice(21) == 42)
     }
 
     """
 
-const scaffoldAppSource: string = """
+const string scaffoldAppSource = """
     /// The line this app prints.
     string greeting() {
         return "Salam, world!"
@@ -120,14 +120,14 @@ const scaffoldAppSource: string = """
 
     """
 
-const scaffoldAppTest: string = """
+const string scaffoldAppTest = """
     test "greets the world" {
         assert(greeting() == "Salam, world!")
     }
 
     """
 
-const scaffoldCi: string = """
+const string scaffoldCi = """
     name: bayan
 
     on: [push, pull_request]
@@ -229,11 +229,11 @@ i64 scaffoldEntryCount(string full) uses alloc, fs {
 
 /// Scaffold.cs:79 `ParseOptions`: null after reporting.
 ScaffoldOptions? scaffoldParseOptions(ReadOnlySpan<string> args, for string command) uses alloc, console {
-    var target: string? = null
+    var string? target = null
     var layout = ScaffoldLayout.app
     var git = true
     var ci = false
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--lib" {
@@ -372,7 +372,7 @@ ScaffoldGitResult scaffoldGit(string git, at string dir, for string first, throu
 
 /// Scaffold.cs:191 `Files`: path to contents; `scaffoldWrite` sorts the paths.
 Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses alloc {
-    var files: Map<string, string> = []
+    var Map<string, string> files = []
     if o.layout == .script {
         files[$"{n.kebab}.byn"] = scaffoldScript
         return files
@@ -406,9 +406,9 @@ test "scaffold: new refuses the package name bayan" {
     let dir = Path.combine(Path.fullPath("tmp"), "scaffold/reserved")
     assert(goldenFresh(dir))
     let target = Path.combine(dir, "bayan")
-    let app: List<string> = [target]
+    let List<string> app = [target]
     assert(scaffoldNew(app.span) == exitUsage)
-    let lib: List<string> = [target, "--lib"]
+    let List<string> lib = [target, "--lib"]
     assert(scaffoldNew(lib.span) == exitUsage)
     assert(!Fs.fileExists(Path.combine(target, "package.byn")))
     deleteWorkDir(dir)
@@ -425,7 +425,7 @@ test "scaffold: a script with an empty PATH panics at chmod" {
         assert(exe != "")
         let dir = Path.combine(Path.fullPath("tmp"), "scaffold/empty-path")
         assert(goldenFresh(dir))
-        var env: Map<string, string?> = []
+        var Map<string, string?> env = []
         env["PATH"] = ""
         var args = List<string>()
         for a in ["new", "tally", "--script"] {

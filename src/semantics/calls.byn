@@ -20,7 +20,7 @@ BExpr bindCall(
     to Type expected
 ) {
     // A call to a member ending in `Unchecked` bypasses a safety rule and says why (J6); an empty reason is the parser's.
-    var calleeName: string? = null
+    var string? calleeName = null
     switch call.callee {
         case .memberExpr(let me): calleeName = t15Text(in c, from: b.file, at: me.value.member)
         case .nameExpr(let ne): calleeName = t15Text(in c, from: b.file, at: ne.value.name)
@@ -172,7 +172,7 @@ BExpr bindCall(
     }
     let outer = b.calleeOf
     b.calleeOf = calleeOfCall(call)
-    var callee: BExpr = -1
+    var BExpr callee = -1
     switch call.callee {
         case .targetMemberExpr(let tm): callee = bindTargetMember(ref b, through: ref c, for: in tm.value, to: expected)
         default: callee = bindExprOrType(ref b, through: ref c, for: in call.callee)
@@ -526,7 +526,7 @@ FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr c
     }
     return fn if overloads.length < 2
     var named = Map<string, bool>()
-    var positional: i64 = 0
+    var i64 positional = 0
     for a in call.args {
         if (a.name is { } n) {
             named[t15Text(in c, from: f, at: n)] = true
@@ -555,8 +555,8 @@ bool t20Accepts(Ctx c, for FuncId f, by Map<string, bool> named, as i64 position
     for p in ps {
         return false if (p.syntax is { } x) && x.hasParticle && !x.hasDefault && !named.contains(p.label)
     }
-    var open: i64 = 0
-    var needed: i64 = 0
+    var i64 open = 0
+    var i64 needed = 0
     var rest = false
     for i in 0..ps.length {
         if (ps[i].syntax is { } x) && !x.hasParticle && !named.contains(c.locals[c.functions[f].parameters[i]].name) {
@@ -941,7 +941,7 @@ BExpr bindFunctionCall(
     var target = fn
     let explicit = (typeArgs is { } ta) && ta.length > 0
     if c.functions[fn].typeParams.length > 0 || explicit {
-        var instance: FuncId = -1
+        var FuncId instance = -1
         if typeArgs is not null {
             instance = t20Instantiate(ref b, through: ref c, for: call, by: fn, from: typeArgs)
         } else {
@@ -1193,11 +1193,11 @@ FuncId t20Instantiate(
     let fps = copyIds(in c.functions[fn].parameters)
     var found = Map<Type, Type>()
     var conflict = false
-    var positional: i64 = 0
+    var i64 positional = 0
     var sawNamed = false
     var targets = List<LocalId>()
     // A `rest` tail takes every positional argument from its place on, as `t21BindArgumentList` binds it.
-    var rest: i64 = -1
+    var i64 rest = -1
     for x in fps {
         if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
             rest = c.locals[x].ordinal
@@ -1205,7 +1205,7 @@ FuncId t20Instantiate(
     }
     var collected = List<bool>()
     for arg in call.args {
-        var p: LocalId = -1
+        var LocalId p = -1
         collected.append(arg.name is null && rest != -1 && positional >= rest)
         if (arg.name is { } n) {
             sawNamed = true
@@ -1223,7 +1223,7 @@ FuncId t20Instantiate(
     }
     // The last argument bound here for inference: the arguments before it whose parameter is not generic are bound first,
     // once, in source order (spec §7.2), unless the `rest` tail collects them or a builtin's flags decide how they bind.
-    var last: i64 = -1
+    var i64 last = -1
     for ai in 0..call.args.length {
         if t20Infers(ref b, through: ref c, for: call.args[ai], by: targets[ai]) {
             last = ai
@@ -1234,7 +1234,7 @@ FuncId t20Instantiate(
     }
     // An argument not bound here binds later, at its place: a narrowing it ends makes an argument after it read here stale.
     var skipped = false
-    var ai: i64 = -1
+    var i64 ai = -1
     for arg in call.args {
         ai += 1
         let p = targets[ai]
@@ -1641,10 +1641,10 @@ List<BExpr> t21BindArgumentList(
         given.append(false)
     }
     var sawNamed = false
-    var positional: i64 = 0
+    var i64 positional = 0
     var mismatched = false
     // A `rest` tail takes every positional argument from its place on; parameters after it are named only (J64).
-    var rest: LocalId = -1
+    var LocalId rest = -1
     for x in ps {
         if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
             rest = x
@@ -1653,7 +1653,7 @@ List<BExpr> t21BindArgumentList(
     var tail = List<i64>()
     for ai in 0..args.length {
         let argSpan = args[ai].span
-        var p: LocalId = -1
+        var LocalId p = -1
         // The tail binds before a named argument after it, in source order, unless a positional argument after that joins it:
         // a narrowing it ends is ended there (spec §7.2).
         var joined = false
@@ -1943,9 +1943,9 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     let pm = c.locals[p].modifier
     let pname = c.locals[p].name
     let ptype = c.locals[p].type
-    let wanted: parser.ArgModifier = pm == .refKeyword ? .refKeyword : pm == .outKeyword ? .outKeyword : .none
+    let parser.ArgModifier wanted = pm == .refKeyword ? .refKeyword : pm == .outKeyword ? .outKeyword : .none
     // `move x` hands a value to a plain or `move` parameter.
-    let given: parser.ArgModifier = arg.modifier == .inKeyword
+    let parser.ArgModifier given = arg.modifier == .inKeyword
         || (arg.modifier == .moveKeyword && wanted == .none) ? .none : arg.modifier
     let valueSpan = parser.exprSpan(in arg.value)
     if given != wanted {
@@ -1967,7 +1967,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             let _ = b.prebound.remove(arg.span.start)
             early = null
         }
-        var place: BExpr = -1
+        var BExpr place = -1
         if early is not null {
             let _ = b.prebound.remove(arg.span.start)
             place = early
@@ -2112,7 +2112,7 @@ BExpr t20BindArgumentValue(
         let _ = b.prebound.remove(arg.span.start)
         early = null
     }
-    var value: BExpr = -1
+    var BExpr value = -1
     if early is not null {
         let _ = b.prebound.remove(arg.span.start)
         value = early
@@ -2173,7 +2173,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
     b.itDepth += 1
     var ps = List<TextSpan>()
     ps.append(it)
-    let noBlock: parser.BlockStmt? = null
+    let parser.BlockStmt? noBlock = null
     let plain = List<parser.ParamModifier>()
     let lambda = recordSyntaxNode(
         ref c,

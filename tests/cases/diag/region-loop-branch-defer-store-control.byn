@@ -1,6 +1,6 @@
 void main() {
     var xs = List<i64>()
-    var s: ReadOnlySpan<i64> = []
+    var ReadOnlySpan<i64> s = []
     for i in 0..10 {
         if i > 2 {
             defer print($"{s.length}")

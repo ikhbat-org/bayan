@@ -1,0 +1,9 @@
+var List<Untrusted<string>> names = []
+names.append(Untrusted("ada"))
+names.append(Untrusted("grace"))
+for n in names {
+    let string s = n.trustUnchecked() because "demo input"
+    print(s)
+}
+let Untrusted<i64> a = Untrusted(3)
+print($"{a == Untrusted(3)}")

@@ -7,7 +7,7 @@
 125..146 callExpr
 151..159 returnStmt value 158..159
 158..159 nameExpr
-198..539 blockStmt
+198..537 blockStmt
 204..245 guardedStmt
 238..245 binaryExpr gt right 242..245
 238..239 nameExpr
@@ -33,93 +33,93 @@
 306..352 callExpr
 336..342 literalExpr string
 350..351 literalExpr integer
-367..403 localDecl
-386..403 conditionalExpr
-386..392 binaryExpr eq right 391..392
-386..387 nameExpr
-391..392 literalExpr integer
-395..399 literalExpr nullKeyword
-402..403 nameExpr
-402..403 nameExpr
-408..442 localDecl
-420..442 binaryExpr coalesce right 430..434
-420..426 nameExpr
-430..434 jumpExpr
-430..434 failStmt
-435..442 targetMemberExpr
-447..486 localDecl
-465..486 conditionalExpr
-465..471 binaryExpr eq right 470..471
-465..466 nameExpr
-470..471 literalExpr integer
-474..478 literalExpr nullKeyword
-481..486 nameExpr
-481..486 nameExpr
-491..537 returnStmt value 498..537
-498..537 binaryExpr coalesce right 507..511
-498..503 nameExpr
-507..511 jumpExpr
-507..511 failStmt
-512..537 callExpr
-528..536 callExpr
-534..535 literalExpr integer
-560..806 blockStmt
-566..781 localDecl
-574..781 catchExpr
-574..581 callExpr
-579..580 nameExpr
-588..781 switchExpr
-588..594 caughtErrorExpr
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-605..619 declarationPattern
-623..774 blockExpr
-623..774 blockExpr
-623..774 blockStmt
-637..745 exprStmt
-637..745 callExpr
-643..744 interpolatedExpr
-654..742 conditionalExpr
-654..679 binaryExpr eq right 659..679
-654..655 nameExpr
-659..679 memberExpr
-682..691 literalExpr string
-694..742 conditionalExpr
-694..718 binaryExpr eq right 699..718
-694..695 nameExpr
-699..718 memberExpr
-721..729 literalExpr string
-732..742 literalExpr string
-637..745 callExpr
-758..764 returnStmt
-786..804 exprStmt
-786..804 callExpr
-792..803 interpolatedExpr
-800..801 nameExpr
-786..804 callExpr
-808..817 globalStatement
-808..817 exprStmt
-808..817 callExpr
-815..816 literalExpr integer
-818..829 exprStmt
-818..829 callExpr
-825..828 literalExpr integer
-830..840 exprStmt
-830..840 callExpr
-837..839 unaryExpr negate operand 838..839
-841..850 exprStmt
-841..850 callExpr
-848..849 literalExpr integer
-851..860 exprStmt
-851..860 callExpr
-858..859 literalExpr integer
-861..870 exprStmt
-861..870 callExpr
-868..869 literalExpr integer
+367..402 localDecl
+385..402 conditionalExpr
+385..391 binaryExpr eq right 390..391
+385..386 nameExpr
+390..391 literalExpr integer
+394..398 literalExpr nullKeyword
+401..402 nameExpr
+401..402 nameExpr
+407..441 localDecl
+419..441 binaryExpr coalesce right 429..433
+419..425 nameExpr
+429..433 jumpExpr
+429..433 failStmt
+434..441 targetMemberExpr
+446..484 localDecl
+463..484 conditionalExpr
+463..469 binaryExpr eq right 468..469
+463..464 nameExpr
+468..469 literalExpr integer
+472..476 literalExpr nullKeyword
+479..484 nameExpr
+479..484 nameExpr
+489..535 returnStmt value 496..535
+496..535 binaryExpr coalesce right 505..509
+496..501 nameExpr
+505..509 jumpExpr
+505..509 failStmt
+510..535 callExpr
+526..534 callExpr
+532..533 literalExpr integer
+558..804 blockStmt
+564..779 localDecl
+572..779 catchExpr
+572..579 callExpr
+577..578 nameExpr
+586..779 switchExpr
+586..592 caughtErrorExpr
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+603..617 declarationPattern
+621..772 blockExpr
+621..772 blockExpr
+621..772 blockStmt
+635..743 exprStmt
+635..743 callExpr
+641..742 interpolatedExpr
+652..740 conditionalExpr
+652..677 binaryExpr eq right 657..677
+652..653 nameExpr
+657..677 memberExpr
+680..689 literalExpr string
+692..740 conditionalExpr
+692..716 binaryExpr eq right 697..716
+692..693 nameExpr
+697..716 memberExpr
+719..727 literalExpr string
+730..740 literalExpr string
+635..743 callExpr
+756..762 returnStmt
+784..802 exprStmt
+784..802 callExpr
+790..801 interpolatedExpr
+798..799 nameExpr
+784..802 callExpr
+806..815 globalStatement
+806..815 exprStmt
+806..815 callExpr
+813..814 literalExpr integer
+816..827 exprStmt
+816..827 callExpr
+823..826 literalExpr integer
+828..838 exprStmt
+828..838 callExpr
+835..837 unaryExpr negate operand 836..837
+839..848 exprStmt
+839..848 callExpr
+846..847 literalExpr integer
+849..858 exprStmt
+849..858 callExpr
+856..857 literalExpr integer
+859..868 exprStmt
+859..868 callExpr
+866..867 literalExpr integer

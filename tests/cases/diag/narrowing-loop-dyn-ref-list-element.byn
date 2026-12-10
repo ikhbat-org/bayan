@@ -14,9 +14,9 @@ void main() {
     var h = Holder { label: "l" }
     return if h.label is null
     for _ in 0..2 {
-        let xs: List<string?> = [h.label]
+        let List<string?> xs = [h.label]
         print(xs[0] ?? "none")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
 }

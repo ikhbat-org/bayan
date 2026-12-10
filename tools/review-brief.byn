@@ -16,7 +16,7 @@ string readText(string path) fails {
 
 /// `text.split(sep)`.
 List<string> split(string text, by string sep) {
-    var result: List<string> = List<string>()
+    var List<string> result = List<string>()
     for p in text.parts(by: sep) { result.append(p) }
     return result
 }
@@ -65,8 +65,8 @@ i64 parenEnd(string s, at i64 i) {
 /// `re.sub(r'\([^()]*(\([^()]*\)[^()]*)*\)', '', s)`.
 string withoutParens(string s) {
     var buf = StrBuf(capacity: s.length)
-    var start: i64 = 0
-    var i: i64 = 0
+    var i64 start = 0
+    var i64 i = 0
     while i < s.length {
         if s.bytes[i] == 0x28 {
             let e = parenEnd(s, at: i)
@@ -85,8 +85,8 @@ string withoutParens(string s) {
 
 /// `re.findall(r'`([^`]+\.(?:byn|cs))`', s)`.
 List<string> codeFiles(string s) {
-    var found: List<string> = List<string>()
-    var i: i64 = 0
+    var List<string> found = List<string>()
+    var i64 i = 0
     while i < s.length {
         if s.bytes[i] == 0x60 {
             let k = s.position("`", from: i + 1) ?? -1
@@ -106,8 +106,8 @@ List<string> codeFiles(string s) {
 
 /// `re.findall(r'`docs/laws/(\d{3})-[^`]*\.md`', s)`.
 List<string> lawNumbers(string s) {
-    var found: List<string> = List<string>()
-    var i: i64 = 0
+    var List<string> found = List<string>()
+    var i64 i = 0
     while i < s.length {
         if s.bytes[i] == 0x60 {
             let k = s.position("`", from: i + 1) ?? -1
@@ -141,7 +141,7 @@ string currentPath(string f) {
 
 /// `re.fullmatch(r'(csharp/tests/Bayan\.Tests|src/tests)/[A-Za-z0-9]+Tests\.cs', f)`.
 bool isTestPath(string f) {
-    let start: i64 = f.startsWith("csharp/tests/Bayan.Tests/") ? 25 : f.startsWith("src/tests/") ? 10 : -1
+    let i64 start = f.startsWith("csharp/tests/Bayan.Tests/") ? 25 : f.startsWith("src/tests/") ? 10 : -1
     if start < 0 || f.length <= start + 8 || !f.endsWith("Tests.cs") { return false }
     for i in start..f.length - 8 {
         unless isAlnum(f.bytes[i]) { return false }
@@ -151,8 +151,8 @@ bool isTestPath(string f) {
 
 /// `re.findall(r'\bclass\s+(\w+Tests)\b', t)` (ASCII word and space bytes).
 List<string> testClasses(string t) {
-    var found: List<string> = List<string>()
-    var i: i64 = 0
+    var List<string> found = List<string>()
+    var i64 i = 0
     while true {
         let p = t.position("class", from: i) ?? -1
         if p < 0 { break }
@@ -181,8 +181,8 @@ i64 digitRun(string s, from i64 i) {
 
 /// `re.search(r'Q(\d{3,4})–Q(\d{3,4})', s)`: its two groups, or an empty list.
 List<string> questionRange(string s) {
-    var q: List<string> = List<string>()
-    var i: i64 = 0
+    var List<string> q = List<string>()
+    var i64 i = 0
     while true {
         let p = s.position("Q", from: i) ?? -1
         if p < 0 { break }
@@ -227,13 +227,13 @@ bool has(List<string> xs, for string x) {
 }
 
 i32 main(ReadOnlySpan<string> argv) {
-    var args: List<string> = List<string>()
+    var List<string> args = List<string>()
     for a in argv { args.append(a) }
     var spec = "010"
     for i in 0..args.length {
         if args[i] == "--spec" {
             spec = args[i + 1]
-            var rest: List<string> = List<string>()
+            var List<string> rest = List<string>()
             for j in 0..args.length {
                 if j != i && j != i + 1 { rest.append(args[j]) }
             }
@@ -262,14 +262,14 @@ i32 main(ReadOnlySpan<string> argv) {
         print($"review-brief: no brief text for spec {spec}", to: .stderr)
         return 1
     }
-    var top: List<string> = List<string>()
+    var List<string> top = List<string>()
     top.append("rev-parse")
     top.append("--show-toplevel")
     let topRun = Io.run("git", top.span) catch return 1
     let root = topRun.exitCode == 0 ? topRun.stdout.trimmed() : Path.fullPath(".")
     let table = readText(Path.combine(root, "scripts/selfhost/specs.tsv")) catch return 1
-    var head: List<string> = List<string>()
-    var row: List<string> = List<string>()
+    var List<string> head = List<string>()
+    var List<string> row = List<string>()
     let tableLines = splitLines(table)
     for i in 0..tableLines.length {
         let r = split(tableLines[i], by: "\t")
@@ -284,7 +284,7 @@ i32 main(ReadOnlySpan<string> argv) {
     let tasksText = readText(Path.combine(specDir, field(head, at: row, for: "tasks"))) catch return 1
     let tasks = split(tasksText, by: "\n")
     // the Question ranges wave-brief assigned: $BAYAN_QRANGES, else tmp/q-ranges.tsv of the main checkout (as preflight.sh reads them)
-    var gitArgs: List<string> = List<string>()
+    var List<string> gitArgs = List<string>()
     gitArgs.append("-C")
     gitArgs.append(wt)
     gitArgs.append("rev-parse")
@@ -294,21 +294,21 @@ i32 main(ReadOnlySpan<string> argv) {
     let common = commonRun.stdout.trimmed()
     var qranges = Env.get("BAYAN_QRANGES") ?? ""
     if qranges.isEmpty { qranges = Path.combine(common.isEmpty ? wt : Path.directoryName(common) ?? "", "tmp/q-ranges.tsv") }
-    var qrows: List<List<string>> = List<List<string>>()
+    var List<List<string>> qrows = List<List<string>>()
     if Fs.fileExists(qranges) {
         let qtext = readText(qranges) catch return 1
         let qlines = splitLines(qtext)
         for i in 1..qlines.length { qrows.append(split(qlines[i], by: "\t")) }
     }
     let apiPath = Path.combine(specDir, field(head, at: row, for: "api"))
-    var api: List<string> = List<string>()
+    var List<string> api = List<string>()
     if Fs.fileExists(apiPath) {
         let apiText = readText(apiPath) catch return 1
         api = split(apiText, by: "\n")
     }
     for ti in 1..args.length {
         let t = args[ti]
-        var block: List<string> = List<string>()
+        var List<string> block = List<string>()
         var on = false
         for line in tasks {
             if line.length > 4 && line.startsWith("- [") && (line.bytes[3] == 0x20 || line.bytes[3] == 0x78) && line[4..].startsWith($"] {t} ") {
@@ -332,16 +332,16 @@ i32 main(ReadOnlySpan<string> argv) {
         let filesText = first[fp + 7..cp]
         let csCut = filesText.position(" — C#:") ?? filesText.length
         let head2 = withoutParens(filesText[0..csCut])
-        var files: List<string> = List<string>()
+        var List<string> files = List<string>()
         for f in codeFiles(head2) { files.append(currentPath(f)) }
         // tests/, docs/, csharp/, runtime/, src/tests/ and work/ paths are written from the repo root; other src/ paths keep their own directory
-        var rooted: List<string> = List<string>()
+        var List<string> rooted = List<string>()
         for f in files {
             if f.startsWith("tests/") || f.startsWith("docs/") || f.startsWith("csharp/") || f.startsWith("runtime/") || f.startsWith("src/tests/") || f.startsWith("work/") { rooted.append(f) }
         }
-        var byns: List<string> = List<string>()
-        var tests: List<string> = List<string>()
-        var ownTests: List<string> = List<string>()
+        var List<string> byns = List<string>()
+        var List<string> tests = List<string>()
+        var List<string> ownTests = List<string>()
         for f in files {
             if f.endsWith(".byn") && !has(rooted, for: f) { byns.append(f.startsWith("src/") ? f : $"{field(head, at: row, for: "bydir")}/{f}") }
         }
@@ -360,7 +360,7 @@ i32 main(ReadOnlySpan<string> argv) {
         // the classes are those the task's test files declare, bare names or with their directory (SelfhostDriverInventoryTests.cs
         // holds SelfhostDriverT8Tests); a file not written yet counts by its name; never a `<prefix><n>Tests` class the task does not have (012 T17).
         // As in wave-brief, a task with bare test names keeps them alone (011 T14 re-pins the rooted ones)
-        var testPaths: List<string> = List<string>()
+        var List<string> testPaths = List<string>()
         for f in ownTests { testPaths.append($"{testDir(f)}/{f}") }
         if testPaths.isEmpty {
             for f in rooted {
@@ -368,10 +368,10 @@ i32 main(ReadOnlySpan<string> argv) {
             }
         }
         if spec != "010" && (!testPaths.isEmpty || law.isEmpty) {
-            var classes: List<string> = List<string>()
+            var List<string> classes = List<string>()
             for p in testPaths {
                 let full = Path.combine(wt, p)
-                var found: List<string> = List<string>()
+                var List<string> found = List<string>()
                 if Fs.fileExists(full) {
                     let text = readText(full) catch return 1
                     found = testClasses(text)
@@ -394,10 +394,10 @@ i32 main(ReadOnlySpan<string> argv) {
             if spec == "011" && t == "T21" { filt = $"{filt}|FullyQualifiedName~SelfhostSemantics" }
             if spec == "011" && t == "T13" { filt = $"{filt}|FullyQualifiedName~SelfhostEmitter" }  // integration: every emitter class (Q886)
         }
-        var sharedList: List<string> = List<string>()
+        var List<string> sharedList = List<string>()
         for c in field(head, at: row, for: "shared").parts(by: ",") { sharedList.append(c) }
         let shared = spec == "010" ? "`ctx.byn`" : ticked(sharedList, by: " and ")
-        var ownApi: List<string> = List<string>()
+        var List<string> ownApi = List<string>()
         for l in api {
             if l.startsWith($"- {t} ") { ownApi.append(l) }
         }

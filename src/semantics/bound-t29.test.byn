@@ -147,7 +147,7 @@ string t29bdRecorded(in Ctx c, for BNode n) uses alloc {
 }
 
 test "bound t29: recordStmtSyntax records the kind of every statement" {
-    let lines: List<string> = [
+    let List<string> lines = [
         "{ }",
         "let a = 1",
         "x",
@@ -186,7 +186,7 @@ test "bound t29: recordStmtSyntax records the kind of every statement" {
     let n = addErrorStmt(ref c, from: BErrorStmt { span: t29bdAt(0) })
     assert recordStmtSyntax(ref c, for: n, from: in parser.Stmt.none) == n
     shown.append(t29bdRecorded(in c, for: n))
-    let expected: List<string> = [
+    let List<string> expected = [
         "blockStmt@0",
         "localDecl@4",
         "exprStmt@14",

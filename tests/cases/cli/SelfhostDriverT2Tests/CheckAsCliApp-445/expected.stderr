@@ -19,24 +19,24 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │   │           ----
 
 error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
-  --> <repo>/tmp/t2/diag/hashmap-not-supported/hashmap-not-supported.byn:9:16
+  --> <repo>/tmp/t2/diag/hashmap-not-supported/hashmap-not-supported.byn:9:9
 
-  9 │     var local: HashMap<string, i32> = []
-    │                ^^^^^^^
+  9 │     var HashMap<string, i32> local = []
+    │         ^^^^^^^
     │
   help: write `Map<string, i32>`
-    │ 9 │     var local: HashMap<string, i32> = []
-    │   │                ----
+    │ 9 │     var HashMap<string, i32> local = []
+    │   │         ----
 
 error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
-  --> <repo>/tmp/t2/diag/hashmap-not-supported/hashmap-not-supported.byn:11:22
+  --> <repo>/tmp/t2/diag/hashmap-not-supported/hashmap-not-supported.byn:11:14
 
-  11 │     let nested: List<HashMap<string, i32>> = []
-     │                      ^^^^^^^
+  11 │     let List<HashMap<string, i32>> nested = []
+     │              ^^^^^^^
      │
   help: write `Map<string, i32>`
-     │ 11 │     let nested: List<HashMap<string, i32>> = []
-     │    │                      ----
+     │ 11 │     let List<HashMap<string, i32>> nested = []
+     │    │              ----
 
 ✗ build failed: 4 errors, 0 warnings
   explain: bayan explain BYN2830

@@ -1,5 +1,5 @@
 == tests/cases/run/io-remove-directory.byn
-157..739 blockStmt
+157..738 blockStmt
 163..218 exprStmt
 163..218 tryExpr
 167..218 callExpr
@@ -32,30 +32,30 @@
 478..502 callExpr
 484..501 literalExpr string
 478..502 callExpr
-509..533 localDecl
-527..533 collectionExpr
-528..532 literalExpr integer
-538..592 exprStmt
-538..592 tryExpr
-542..592 callExpr
-555..580 literalExpr string
-582..591 memberExpr
-582..586 nameExpr
-597..674 exprStmt
-597..674 catchExpr
-597..642 callExpr
-616..641 literalExpr string
-649..674 blockExpr
-649..674 blockStmt
-651..672 exprStmt
-651..672 callExpr
-657..671 literalExpr string
-651..672 callExpr
-679..719 exprStmt
-679..719 tryExpr
-683..719 callExpr
-693..718 literalExpr string
-724..737 exprStmt
-724..737 callExpr
-730..736 literalExpr string
-724..737 callExpr
+509..532 localDecl
+526..532 collectionExpr
+527..531 literalExpr integer
+537..591 exprStmt
+537..591 tryExpr
+541..591 callExpr
+554..579 literalExpr string
+581..590 memberExpr
+581..585 nameExpr
+596..673 exprStmt
+596..673 catchExpr
+596..641 callExpr
+615..640 literalExpr string
+648..673 blockExpr
+648..673 blockStmt
+650..671 exprStmt
+650..671 callExpr
+656..670 literalExpr string
+650..671 callExpr
+678..718 exprStmt
+678..718 tryExpr
+682..718 callExpr
+692..717 literalExpr string
+723..736 exprStmt
+723..736 callExpr
+729..735 literalExpr string
+723..736 callExpr

@@ -33,10 +33,10 @@ error BYN2807: `i32` does not conform to `IShape`: missing `area`
   help: pass a struct that conforms to `IShape`; primitives do not conform to interfaces
 
 error BYN2807: `Square` does not conform to `IShape`: missing `area`
-  --> <repo>/tmp/t2/diag/constraint-not-satisfied/constraint-not-satisfied.byn:34:12
+  --> <repo>/tmp/t2/diag/constraint-not-satisfied/constraint-not-satisfied.byn:34:9
 
-  34 │     let b: Box<Square> = Box<Square> { item: s }
-     │            ^^^^^^^^^^^ the generic code needs this of its type arguments
+  34 │     let Box<Square> b = Box<Square> { item: s }
+     │         ^^^^^^^^^^^ the generic code needs this of its type arguments
      │
   help: add `: IShape` to `Square` and provide `area`
 

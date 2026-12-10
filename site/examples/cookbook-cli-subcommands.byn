@@ -20,9 +20,9 @@ string describe(ReadOnlySpan<string> args) => run(args) catch switch {
 }
 
 void main() {
-    let add: string[3] = ["add", "2", "40"]
-    let bad: string[1] = ["frobnicate"]
-    let none: List<string> = List<string>()
+    let string[3] add = ["add", "2", "40"]
+    let string[1] bad = ["frobnicate"]
+    let List<string> none = List<string>()
     print(describe(add.span))
     print(describe(bad.span))
     print(describe(none.span))

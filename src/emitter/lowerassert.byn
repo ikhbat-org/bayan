@@ -236,8 +236,8 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         flags.append(flag)
         always.append(flag == -1)
     }
-    var diffLeft: BExpr = -1
-    var diffRight: BExpr = -1
+    var BExpr diffLeft = -1
+    var BExpr diffRight = -1
     if diff.length == 2 {
         let lv = values[diff[0]]
         let rv = values[diff[1]]
@@ -246,7 +246,7 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             diffRight = rv
         }
     }
-    var panic: BStmt = -1
+    var BStmt panic = -1
     if kept.length == 0 && diffLeft == -1 {
         panic = ltree.addLPanic(ref l.tree, from: T5LPanic { span: span, message: statement })
     } else {
@@ -330,7 +330,7 @@ string t17Label(Ctx c, through LCtx l, for BExpr e) uses alloc {
 /// Lowerer.cs:1437 `Assert`'s local `Guard`: the condition `piece` is written under (-1 for always), from the flags of the kept columns.
 BExpr t5Guard(ref Ctx c, through LCtx l, for PowerAssertPiece piece, at TextSpan span, by List<LocalId> flags)
         uses alloc {
-    var g: BExpr = -1
+    var BExpr g = -1
     for k in piece.allShown {
         let t = localExpr(ref c, at: span, for: flags[k])
         g = g == -1 ? t : andExpr(ref c, through: l, for: g, by: t)
@@ -373,7 +373,7 @@ void assertFails(ref Ctx c, through ref LCtx l, for BStmt s, by semantics.ErrorS
     let span = c.bAsserts[a].span
     let call = c.bAsserts[a].condition
     let r = lowerFailingCall(ref c, through: ref l, for: call) ?? return
-    var expected: BExpr = -1
+    var BExpr expected = -1
     if c.bAsserts[a].failsCase != -1 {
         expected = t5IsVariant(ref c, at: span, for: r.error, by: c.bAsserts[a].failsCase)
     } else {
@@ -516,7 +516,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
             && plainValue(ref c, for: semantics.exprType(in c, for: receiver), at: 0)
         lvalues.append(!reads && isLvalueShape(ref c, through: ref l, for: receiver))
     }
-    let offset: i64 = hasReceiver ? 1 : 0
+    let i64 offset = hasReceiver ? 1 : 0
     for k in 0..c.bCalls[i].arguments.length {
         ops.append(c.bCalls[i].arguments[k])
         let p = k
@@ -529,7 +529,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: offset, to: ref parts) {
         return -1
     }
-    var receiver: BExpr = -1
+    var BExpr receiver = -1
     if hasReceiver {
         receiver = parts[0]
         // A function value is named twice in C (its code and its environment), so anything but a local is evaluated once first.
@@ -597,7 +597,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         let taken = spill(ref c, through: ref l, for: read)
         // `take` on a narrowed optional path is typed as the payload (spec §7.2): the place gets the optional's empty value.
         let held = semantics.exprType(in c, for: receiver)
-        var empty: BExpr = -1
+        var BExpr empty = -1
         if member == .strBufTake {
             empty = semantics.addCall(ref c, from: BCall { span: span, function: c.builtinStrBufGrow, type: type })
         } else {
@@ -837,7 +837,7 @@ public BExpr lowerWriteParts(
         }
     }
     var parts = List<BInterpolationPart>()
-    var next: i64 = 0
+    var i64 next = 0
     for k in 0..c.bInterpolateds[ti].parts.length {
         let p = c.bInterpolateds[ti].parts[k]
         if p.value == -1 {
@@ -864,7 +864,7 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
     unless isRepeatable(c, through: l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
-    let result: LocalId = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
+    let LocalId result = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
     let end = newLabel(ref l, for: "switch_end")
     for k in 0..c.bSwitchExprs[si].arms.length {
         let arm = c.bSwitchExprs[si].arms[k]
@@ -937,7 +937,7 @@ public BExpr lowerTryFrom(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc
         value = spill(ref c, through: ref l, for: value)
     }
     let from = ltree.typeOf(c, through: l.tree, for: value)
-    var fits: BExpr = -1
+    var BExpr fits = -1
     if semantics.isInteger(target) && semantics.isFloat(from) {
         let r = semantics.range(semantics.primKindOf(i64(target & 0xFFFFFFFF)))
         let min = semantics.bigToF64(r.min)

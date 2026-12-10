@@ -14,7 +14,7 @@ void writer(move ChildStdin input) {
 
 i64 reader(move ChildReader source) {
     var r = move source
-    var lines: i64 = 0
+    var i64 lines = 0
     while true {
         let line = r.readLine(max: 64) catch {
             return -1

@@ -592,7 +592,7 @@ void bindChecks(ref Binder b, through ref Ctx c, for in StructChecks checks) {
         default: panic("a struct is declared by a `StructDecl` or a `type distinct`")
     }
     // A distinct type has no `T.Field`, so its set is the payload-less one and the first broken rule fails.
-    var list: LocalId = -1
+    var LocalId list = -1
     if c.errorVariants[invalid].fields.length != 0 {
         list = newLocal(
             ref c,
@@ -919,7 +919,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
         at: r.span,
     )
     if field != -1 {
-        var flag: LocalId = -1
+        var LocalId flag = -1
         if st.broken.contains(field) {
             flag = st.broken[field]
         } else {
@@ -1004,7 +1004,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
 /// constant integer ends; anything else is `custom`. `field` -1 is C#'s null.
 BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at FieldId field, by BExpr condition) {
     let rule = typeIndex(t8BuiltinUnion(in c, for: "Rule"))
-    var shape: string? = null
+    var string? shape = null
     switch r.condition {
         case .inExpr(let ie):
             switch ie.value.value {
@@ -1310,7 +1310,7 @@ void bindTest(ref Binder b, through ref Ctx c, for TestBody body) {
                     var statements = List<BStmt>()
                     for i in 0..d.value.params.length {
                         let type = resolveType(ref b, through: ref c, for: in d.value.params[i].type)
-                        var value: BExpr = -1
+                        var BExpr value = -1
                         if body.pairwiseAt >= 0 {
                             let v = c.pairwiseValues[body.pairwiseAt + i]
                             value = t15PairwiseValue(ref c, at: d.value.params[i].span, by: v, as: type)
@@ -1546,7 +1546,7 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
 
 /// The body of `BindModuleConstant` once `c.Decl` is found.
 void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl) {
-    var declared: Type = -1
+    var Type declared = -1
     if decl.type is not .none {
         declared = resolveType(ref b, through: ref c, for: in decl.type)
         if functionTypeNotHere(ref c, for: declared, from: b.file, at: typeSyntaxSpan(in decl.type), as: "a constant") {
@@ -1603,7 +1603,7 @@ void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in pa
     let name = t15Text(in c, from: b.file, at: decl.name)
     let help = $"write `const T[N] {name} = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only literals or constants inside"
     let type = c.consts[k].type
-    var element: Type = -1
+    var Type element = -1
     if kindOf(type) == .array {
         element = c.arrayTypes[typeIndex(type)].element
     }
@@ -1838,7 +1838,7 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
         return
     }
     let t = typeIndex(target)
-    var j: i64 = -1
+    var i64 j = -1
     for k in 0..scaled.length {
         if scaled[k].unit == t {
             j = k

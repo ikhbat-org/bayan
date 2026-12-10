@@ -89,7 +89,7 @@ bool optional(i32? x) {
 }
 
 void main() {
-    let xs: List<i32> = [1, 2]
+    let List<i32> xs = [1, 2]
     let b = Box { op: .add, n: 1 }
     print($"{digit('5')}{small(3)}{additive(.add)}{mixed(8)}{named("a")}{field(b)}{indexed(xs, at: 0)}")
     print($"{calls(xs)}{partial(1, at: false)}{single(1)}{reversed(3)}{floats(1.0)}{optional(null)}")

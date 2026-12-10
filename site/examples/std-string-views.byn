@@ -15,7 +15,7 @@ void main() {
     for r in "hé".runes {
         print($"rune {r}")
     }
-    let names: string[3] = ["aisha", "maryam", "fatimah"]
+    let string[3] names = ["aisha", "maryam", "fatimah"]
     print(names.span.joined(by: ", "))
     print("héllo".runes.take(2))
     print("héllo".runes.skip(3))

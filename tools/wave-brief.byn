@@ -40,9 +40,9 @@ struct Row {
 }
 
 // Every number is taken: open, answered, and the pre-split handoff a branch cut before 2026-11-14 still carries.
-const qdocs: string = "docs/bayan-questions.md\tdocs/decisions/2026-11-14-004-answered-questions.md\tdocs/bayan-handoff.md"
+const string qdocs = "docs/bayan-questions.md\tdocs/decisions/2026-11-14-004-answered-questions.md\tdocs/bayan-handoff.md"
 
-const harness010: string = "`src/tests/SelfhostSemanticsHarness.cs`: `SelfhostSemanticsHarness.RunSections(mainSource)` builds `src/semantics` with your generated `main.byn` (a C# string) and returns its output split at lines `== <section>`; `SelfhostSemanticsHarness.AssertSection(sections, \"<section>\", expectedLines)` names the first differing line. Build once per class (`static readonly Lazy<…>`). The oracle is the C# implementation: run the same input through `Bayan.Semantics` in-process (`Compilation.Create`, or the C# class directly when it is public/internal-visible) and print the same lines. Every ported function gets a compared case including a failure/diagnostic path; diagnostics compare as `code line:col message`."
+const string harness010 = "`src/tests/SelfhostSemanticsHarness.cs`: `SelfhostSemanticsHarness.RunSections(mainSource)` builds `src/semantics` with your generated `main.byn` (a C# string) and returns its output split at lines `== <section>`; `SelfhostSemanticsHarness.AssertSection(sections, \"<section>\", expectedLines)` names the first differing line. Build once per class (`static readonly Lazy<…>`). The oracle is the C# implementation: run the same input through `Bayan.Semantics` in-process (`Compilation.Create`, or the C# class directly when it is public/internal-visible) and print the same lines. Every ported function gets a compared case including a failure/diagnostic path; diagnostics compare as `code line:col message`."
 
 /// The brief texts of `spec`, or null when it has none.
 Brief? brief(string spec) {

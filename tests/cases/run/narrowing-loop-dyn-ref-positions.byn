@@ -16,7 +16,7 @@ string? second(ref Holder h) {
     return null if h.label is null
     for i in 0..2 {
         return h.label if i == 1
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
     return null
@@ -26,16 +26,16 @@ void main() {
     var h = Holder { label: "l" }
     return if h.label is null
     for _ in 0..2 {
-        let copy: string? = h.label
+        let string? copy = h.label
         let g = Holder { label: h.label }
-        let xs: List<string?> = [h.label]
+        let List<string?> xs = [h.label]
         print($"{copy ?? "none"} {g.label ?? "none"} {xs[0] ?? "none"} {peek(h.label)}")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
     var k = Holder { label: "k" }
     print(second(ref k) ?? "none")
-    var nested: string? = null
+    var string? nested = null
     {
         {
             nested = "ab"

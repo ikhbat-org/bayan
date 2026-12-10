@@ -3,7 +3,7 @@ bool clear(ref List<string>? xs) {
     return false
 }
 void f(i64 k) {
-    var xs: List<string>? = ["Aisha"]
+    var List<string>? xs = ["Aisha"]
     if xs is not null {
         switch k {
             case 1 when clear(ref xs): return

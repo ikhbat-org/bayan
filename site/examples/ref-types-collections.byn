@@ -1,7 +1,7 @@
-let grid: i32[3] = [1, 2, 3]
+let i32[3] grid = [1, 2, 3]
 print($"{grid.length} {grid[2]}")
 
-var xs: List<i64> = []
+var List<i64> xs = []
 xs.append(4)
 xs.append(5)
 xs.append(6)
@@ -20,7 +20,7 @@ print($"{view.length} {view[0]} {view[^ 1]}")
 xs.remove(from: 0, until: 1)
 print($"{xs.length}")
 
-var ages: Map<string, i32> = ["Aisha": 31, "Bilal": 29]
+var Map<string, i32> ages = ["Aisha": 31, "Bilal": 29]
 ages["Maryam"] = 40
 for (name, age) in ages {
     print($"{name}={age}")

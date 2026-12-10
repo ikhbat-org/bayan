@@ -1,1 +1,1 @@
-{"code":"BYN2106","severity":"error","file":"input.byn","span":{"start":359,"end":370,"line":15,"column":26,"endLine":15,"endColumn":37},"message":"cannot modify this value","label":"it is borrowed element by element as `dyn ref IC`","help":null,"fixes":[]}
+{"code":"BYN2106","severity":"error","file":"input.byn","span":{"start":358,"end":369,"line":15,"column":25,"endLine":15,"endColumn":36},"message":"cannot modify this value","label":"it is borrowed element by element as `dyn ref IC`","help":null,"fixes":[]}

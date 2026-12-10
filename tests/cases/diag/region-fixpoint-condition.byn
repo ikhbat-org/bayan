@@ -3,7 +3,7 @@ bool g(ref ReadOnlySpan<i64> o, from ReadOnlySpan<i64> p) {
     return true
 }
 ReadOnlySpan<i64> f(ReadOnlySpan<i64> e) {
-    let xs: i64[2] = [1, 2]
+    let i64[2] xs = [1, 2]
     var a = e
     var b = e
     var o = e
@@ -17,7 +17,7 @@ ReadOnlySpan<i64> f(ReadOnlySpan<i64> e) {
     return m
 }
 void main() {
-    let base: i64[2] = [7, 8]
+    let i64[2] base = [7, 8]
     let s = f(base.span)
     print($"{s[0]}")
 }

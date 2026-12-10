@@ -17,7 +17,7 @@ void main() {
         return
     }
     if line is null { return }
-    let s: string = line.trustUnchecked() because "the test's own child"
+    let string s = line.trustUnchecked() because "the test's own child"
     print($"directory: {s}")
     discard(move output)
     let code = child.wait() catch switch {

@@ -397,7 +397,7 @@ public string ownedVtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s,
 List<string> t7VtableThunks(ref CCtx cc, from ref Ctx c, for semantics.StructId s, as semantics.InterfaceId i) uses alloc {
     let sType = semantics.makeType(.structType, at: s)
     let iType = semantics.makeType(.interfaceType, at: i)
-    var conformance: semantics.ConformanceId = -1
+    var semantics.ConformanceId conformance = -1
     for k in c.structs[s].conformances {
         if conformance == -1 && c.conformances[k].iface == i {
             conformance = k

@@ -1,7 +1,7 @@
 error BYN6002: `holds` uses `suspend` but does not declare it
 
-  3 │     let slot: Child? = null
-    │     ^^^^^^^^^^^^^^^^^^^^^^^ uses `suspend`
+  3 │     let Child? slot = null
+    │     ^^^^^^^^^^^^^^^^^^^^^^ uses `suspend`
     │
   help: add `suspend` to the `uses` clause, or remove the call
     │ 2 │ public void holds() uses suspend {

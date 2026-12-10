@@ -13,6 +13,6 @@ void pull((() -> Token fails A, B) next, i32 limit) {
 }
 
 void main() {
-    let f: Pred = isBig
-    let g: i32 -> bool = isBig
+    let Pred f = isBig
+    let i32 -> bool g = isBig
 }

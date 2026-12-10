@@ -1,6 +1,6 @@
 void main() {
     {
-        var t: string? = null
+        var string? t = null
         t = "a"
     }
     print($"{t.length}")

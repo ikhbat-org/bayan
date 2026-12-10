@@ -1,5 +1,5 @@
 == tests/cases/diag/string-member-arguments.byn
-102..276 blockStmt
+102..275 blockStmt
 108..121 localDecl
 116..121 literalExpr string
 126..158 localDecl
@@ -15,9 +15,9 @@
 209..222 callExpr
 209..210 nameExpr
 220..221 literalExpr integer
-227..274 forStmt
+227..273 forStmt
 236..243 memberExpr
 236..237 nameExpr
-244..274 blockStmt
-254..268 localDecl
-267..268 nameExpr
+244..273 blockStmt
+254..267 localDecl
+266..267 nameExpr

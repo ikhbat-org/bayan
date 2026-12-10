@@ -87,10 +87,10 @@ public struct Diagnostic {
 
 // ── Rendering ────────────────────────────────────────────────────────────────
 
-const bar: string = "│"
+const string bar = "│"
 
 /// Prose (message, label, help) wraps at this width; the lexer renders plain text for a pipe.
-const wrapWidth: i64 = 100
+const i64 wrapWidth = 100
 
 /// Renders a diagnostic as plain text (the format `DiagnosticRendererTests` fixes):
 ///
@@ -178,7 +178,7 @@ void render(Diagnostic diagnostic, to ref StrBuf sb, from ref SourceText source)
         sb.append("\n")
     }
     if diagnostic.hasFix {
-        var offset: i64 = 0
+        var i64 offset = 0
         for i in 0..fixLines.length {
             let text = fixLines[i].bytes
             sb.append($"{blank} {lineNumber(fix.firstLine + i + 1, to: width)} {bar} ")
@@ -225,10 +225,10 @@ struct Widths {
 /// line of `text` holds an unpaired backtick (C# `DiagnosticRenderer.Words`).
 void wrap(string text, to ref List<string> lines, by Widths widths) {
     let t = text.bytes
-    var lineFrom: i64 = 0
-    var lineEnd: i64 = -1
-    var lineRunes: i64 = 0
-    var from: i64 = 0
+    var i64 lineFrom = 0
+    var i64 lineEnd = -1
+    var i64 lineRunes = 0
+    var i64 from = 0
     var code = false
     var paired = pairedTicks(text, from: 0)
     for i in 0..t.length + 1 {
@@ -331,14 +331,14 @@ FixView applyFix(TextSpan fix, by string replacement, from ref SourceText source
     let r = replacement.bytes
 
     let common = o.length < r.length ? o.length : r.length
-    var head: i64 = 0
+    var i64 head = 0
     while head < common && o[head] == r[head] {
         head += 1
     }
     while head > 0 && ((head < o.length && (o[head] & 0xC0) == 0x80) || (head < r.length && (r[head] & 0xC0) == 0x80)) {
         head -= 1
     }
-    var tail: i64 = 0
+    var i64 tail = 0
     while tail < common - head && o[o.length - 1 - tail] == r[r.length - 1 - tail] {
         tail += 1
     }
@@ -349,7 +349,7 @@ FixView applyFix(TextSpan fix, by string replacement, from ref SourceText source
     let inserted = r.length - head - tail > 0
     let shown = inserted ? replacement : original
     let text = $"{before}{shown}{after}"
-    var from: i64 = 0
+    var i64 from = 0
     for i in 0..text.length {
         if text.bytes[i] == 0x0A {
             lines.append(text[from..i])
@@ -368,7 +368,7 @@ FixView applyFix(TextSpan fix, by string replacement, from ref SourceText source
 /// Source text as shown in a diagnostic: control and bidi characters become U+FFFD, one scalar for
 /// one, so carets still line up and the terminal cannot be made to reorder text.
 void display(ReadOnlySpan<u8> text, to ref StrBuf sb) {
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < text.length {
         let d = decodeAt(text, at: pos)
         let v = d.value
@@ -380,7 +380,7 @@ void display(ReadOnlySpan<u8> text, to ref StrBuf sb) {
 
 /// Whitespace that lines up with `prefix`, keeping its tabs.
 void indent(ReadOnlySpan<u8> prefix, to ref StrBuf sb) {
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < prefix.length {
         let d = decodeAt(prefix, at: pos)
         sb.append(d.value == 0x09 ? "\t" : " ")

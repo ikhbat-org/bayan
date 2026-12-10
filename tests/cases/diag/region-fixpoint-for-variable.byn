@@ -8,7 +8,7 @@ struct S : IThing {
 void walk(Span<S> sp, by dyn ref IThing p) {
     var j = 0
     while j < 2 {
-        for x: dyn ref IThing in sp {
+        for dyn ref IThing x in sp {
             print($"{x.get()}")
             x = p
         }

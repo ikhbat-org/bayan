@@ -21,7 +21,7 @@ i64 why(string s, by (string -> i64 fails LexError) f) => f(s) catch switch {
 void main() {
     print($"{check("ab", by: parse) catch -5}")
     let limit = 2
-    let strict: string -> i64 fails LexError = s => {
+    let string -> i64 fails LexError strict = s => {
         fail .bad(at: limit, why: "strict") if s.length > limit
         return try parse(s)
     }

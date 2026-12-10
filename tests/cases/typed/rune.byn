@@ -1,4 +1,4 @@
 bool isVowel(rune c) => c == 'a' or c == 'e'
 
-let first: rune = 'x'
+let rune first = 'x'
 print($"{isVowel(first)}")

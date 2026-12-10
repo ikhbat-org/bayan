@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-map-index.byn
-260..457 blockStmt
+260..456 blockStmt
 266..296 localDecl
 274..296 callExpr
 301..318 localDecl
@@ -18,24 +18,24 @@
 368..382 localDecl
 376..380 moveExpr
 381..382 nameExpr
-387..427 forStmt
-408..414 indexExpr
-408..409 nameExpr
-410..413 literalExpr string
-415..427 blockStmt
-417..425 exprStmt
-417..425 callExpr
-417..418 nameExpr
-432..455 exprStmt
-432..455 callExpr
-438..454 interpolatedExpr
-441..452 memberExpr
-441..450 indexExpr
-441..447 indexExpr
-441..442 nameExpr
-443..446 literalExpr string
-448..449 literalExpr integer
-432..455 callExpr
+387..426 forStmt
+407..413 indexExpr
+407..408 nameExpr
+409..412 literalExpr string
+414..426 blockStmt
+416..424 exprStmt
+416..424 callExpr
+416..417 nameExpr
+431..454 exprStmt
+431..454 callExpr
+437..453 interpolatedExpr
+440..451 memberExpr
+440..449 indexExpr
+440..446 indexExpr
+440..441 nameExpr
+442..445 literalExpr string
+447..448 literalExpr integer
+431..454 callExpr
 235..245 blockStmt
 237..243 assignStmt add target 237..238 value 242..243
 237..238 nameExpr

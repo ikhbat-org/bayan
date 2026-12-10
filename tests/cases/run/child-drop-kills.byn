@@ -11,7 +11,7 @@ string startAndLeave(string name) {
     }
     if pid is null { return "no pid" }
     print($"{name}: started")
-    let s: string = pid.trustUnchecked() because "the test's own child"
+    let string s = pid.trustUnchecked() because "the test's own child"
     return s
 }
 

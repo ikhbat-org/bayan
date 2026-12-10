@@ -1,19 +1,19 @@
-i64Row: 1:source@271 1:held@295 0:c@339 6:t 6:t 0:c@385 0:c@464
-i32Row: 1:source@721 1:held@745 0:c@789 6:t 6:t 0:c@835 0:c@914
-u8Row: 1:source@1169 1:held@1192 0:c@1235 6:t 6:t 0:c@1281 0:c@1359
-f64Row: 1:source@1613 1:held@1639 0:c@1685 6:t 6:t 0:c@1731 0:c@1810
-boolRow: 1:source@2073 1:held@2101 0:c@2150 6:t 6:t 0:c@2196 0:c@2276
-runeRow: 1:source@2546 1:held@2573 0:c@2620 6:t 6:t 0:c@2666 0:c@2746
-stringRow: 1:source@3016 1:held@3047 0:c@3098 6:t 6:t 0:c@3144 0:c@3219
-structRow: 1:source@3501 1:held@3546 0:c@3611 6:t 6:t 0:c@3657 0:c@3751 6:t
-enumRow: 1:source@4104 1:held@4138 0:c@4194 6:t 6:t 0:c@4240 0:c@4320
-unionRow: 1:source@4604 1:held@4644 0:c@4704 6:t 6:t 0:c@4750 0:c@4843 6:t
-optionalRow: 1:source@5192 1:held@5217 0:c@5262 6:t 6:t 0:c@5308 0:c@5392
-tupleRow: 1:source@5667 1:held@5710 0:c@5773 6:t 6:t 0:c@5819 0:c@5912 6:t
-functionRow: 1:source@6261 1:held@6301 0:c@6363 6:t 6:t 0:c@6409 6:t 0:c@6497 6:t 6:t 6:t 6:t 6:t
+i64Row: 1:source@275 1:held@304 0:c@337 6:t 6:t 0:c@383 0:c@466
+i32Row: 1:source@722 1:held@751 0:c@784 6:t 6:t 0:c@830 0:c@913
+u8Row: 1:source@1166 1:held@1194 0:c@1227 6:t 6:t 0:c@1273 0:c@1354
+f64Row: 1:source@1608 1:held@1639 0:c@1674 6:t 6:t 0:c@1720 0:c@1803
+boolRow: 1:source@2066 1:held@2099 0:c@2136 6:t 6:t 0:c@2182 0:c@2267
+runeRow: 1:source@2536 1:held@2568 0:c@2603 6:t 6:t 0:c@2649 0:c@2734
+stringRow: 1:source@3005 1:held@3041 0:c@3078 6:t 6:t 0:c@3124 0:c@3206
+structRow: 1:source@3486 1:held@3536 0:c@3588 6:t 6:t 0:c@3634 0:c@3734 6:t
+enumRow: 1:source@4086 1:held@4125 0:c@4168 6:t 6:t 0:c@4214 0:c@4300
+unionRow: 1:source@4583 1:held@4628 0:c@4675 6:t 6:t 0:c@4721 0:c@4820 6:t
+optionalRow: 1:source@5167 1:held@5197 0:c@5230 6:t 6:t 0:c@5276 0:c@5365
+tupleRow: 1:source@5648 1:held@5696 0:c@5738 6:t 6:t 0:c@5784 0:c@5891 6:t
+functionRow: 1:source@6238 1:held@6285 0:c@6327 6:t 6:t 0:c@6373 6:t 0:c@6474 6:t 6:t 6:t 6:t 6:t
 call:
-parameterRow: 1:held@6802 6:t 6:t 6:t 6:t
-main: 1:v@7134
+parameterRow: 1:held@6777 6:t 6:t 6:t 6:t
+main: 1:v@7102
 i64Row$lambda1:
 i64Row$lambda2:
 i32Row$lambda1:

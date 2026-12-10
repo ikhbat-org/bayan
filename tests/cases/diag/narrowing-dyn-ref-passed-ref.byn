@@ -16,7 +16,7 @@ void wipeRef(ref dyn ref IClearable c) {
 
 void main() {
     var box = Box { guests: ["a"] }
-    var d: dyn ref IClearable = box
+    var dyn ref IClearable d = box
     return if box.guests is null
     wipeRef(ref d)
     box.guests.append("b") // wipeRef cleared box.guests through d

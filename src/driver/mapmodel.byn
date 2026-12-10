@@ -95,7 +95,7 @@ GoldenOutcome mmRun(string name, from string source) uses alloc, clock, console,
 
 test "map model: golden matches reference model" {
     var law = MmModel.create(64)
-    var state: u64 = 0x9E3779B97F4A7C15
+    var u64 state = 0x9E3779B97F4A7C15
     for step in 0..5000 {
         state ^= state << 13
         state ^= state >> 7
@@ -116,9 +116,9 @@ test "map model: golden matches reference model" {
     assert(expected.finish() == golden)
 }
 
-const mmKeySpace: i64       = 8
-const mmOpsPerSequence: i64 = 200
-const mmOpsPerPhase: i64    = 40
+const i64 mmKeySpace       = 8
+const i64 mmOpsPerSequence = 200
+const i64 mmOpsPerPhase    = 40
 
 /// `Key(k)` of `L003GeneratedSequenceMatchesModel`.
 string mmKey(i64 k, as bool stringKeys) uses alloc => stringKeys ? $"\"k{k}\"" : $"{k}"
@@ -258,7 +258,7 @@ i64 mmComposite(ref MmGen g, by ref MmRng r, as bool isStruct, at i64 depth, for
     var i = r.next(3)
     while i > 0 {
         let at = r.next(parts.length + 1)
-        var part: i64 = 0
+        var i64 part = 0
         if depth == 0 && r.next(3) == 0 {
             let nested = isStruct || r.next(2) == 0
             part = mmComposite(ref g, by: ref r, as: nested, at: depth + 1, for: ref counter)
@@ -312,7 +312,7 @@ MmGen mmSymbolKey() uses alloc {
 /// `KeyGen.Generate(next)`.
 MmGen mmGenerate(by ref MmRng r) uses alloc {
     var g = mmGenEmpty()
-    var counter: i64 = 0
+    var i64 counter = 0
     let isStruct = r.next(2) == 0
     g.root = mmComposite(ref g, by: ref r, as: isStruct, at: 0, for: ref counter)
     mmCollect(ref g, at: g.root)
@@ -348,7 +348,7 @@ string mmTypeOf(MmGen g, at i64 node) uses alloc {
 
 /// `Random()` of `Pool`: each leaf's digit drawn in leaf order.
 i64 mmRandom(MmGen g, by ref MmRng r) {
-    var code: i64 = 0
+    var i64 code = 0
     for i in 0..g.leaves.length {
         code += r.next(mmRadix(g.leaves[i])) * g.strides[i]
     }
@@ -422,7 +422,7 @@ string mmBuild(MmGen g, at i64 node, for i64 code, as bool literal, to ref i64 l
 
 /// `Literal(code)`: the key with `code`, spelled in place with literals.
 string mmLiteral(MmGen g, for i64 code) uses alloc {
-    var leaf: i64 = 0
+    var i64 leaf = 0
     return mmBuild(g, at: g.root, for: code, as: true, to: ref leaf)
 }
 
@@ -446,7 +446,7 @@ string mmDeclarations(MmGen g) uses alloc {
     for l in g.leaves {
         effects = " uses alloc" if l == 4 || l == 5
     }
-    var leaf: i64 = 0
+    var i64 leaf = 0
     sb.append($"{mmTypeOf(g, at: g.root)} make(i64 code){effects} ")
     sb.append("{\n")
     sb.append($"    return {mmBuild(g, at: g.root, for: 0, as: false, to: ref leaf)}\n")

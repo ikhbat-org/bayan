@@ -36,7 +36,7 @@ void t29s1Fixtures() uses alloc, fs {
     Io.createDirectory($"{root}/dir") catch {}
     t29s1Write($"{root}/dir/a.byn", from: "void main() {}\n")
     Io.createDirectory($"{root}/bad") catch {}
-    t29s1Write($"{root}/bad/a.byn", from: "void main() {\n    let a: i64 = \"s\"\n}\n")
+    t29s1Write($"{root}/bad/a.byn", from: "void main() {\n    let i64 a = \"s\"\n}\n")
     Io.createDirectory($"{root}/script") catch {}
     t29s1Write($"{root}/script/a.byn", from: "#!/usr/bin/env bayan\nprint(\"hi\")\n")
     t29s1Write($"{root}/one.txt", from: "#")
@@ -55,7 +55,7 @@ void t29s1Fixtures() uses alloc, fs {
     Io.createDirectory($"{root}/wrong/src") catch {}
     Io.createDirectory($"{root}/wrong/src/app") catch {}
     t29s1Write($"{root}/wrong/package.byn", from: "Package {\n    name: \"local/wrong\",\n    version: \"0.1.0\",\n}\n")
-    t29s1Write($"{root}/wrong/src/app/main.byn", from: "void main() {\n    let a: i64 = \"s\"\n}\n")
+    t29s1Write($"{root}/wrong/src/app/main.byn", from: "void main() {\n    let i64 a = \"s\"\n}\n")
 }
 
 /// `t26ParseBuildOptions` of `args` as one line: `null`, or the path and the json, all and spans flags.

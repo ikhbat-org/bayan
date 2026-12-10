@@ -3,7 +3,7 @@ Seq<i32> scaled(i32 n, by i32 k) {
     for i in 0..n {
         var v = 0
         {
-            let times: i32 -> i32 = x => x * k
+            let i32 -> i32 times = x => x * k
             v = times(i)
         }
         yield v

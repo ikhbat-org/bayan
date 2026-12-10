@@ -29,7 +29,7 @@ struct SteppedByHand {
 
 Seq<i64> pairs(i64 n) {
     for i in 0..n {
-        var j: i64 = 0
+        var i64 j = 0
         while j < i {
             yield i * 10 + j
             j += 1
@@ -157,10 +157,10 @@ struct ClassifyByHand {
     }
 }
 
-var seed: i64 = 20261208
-var failures: i64 = 0
-var items: i64 = 0
-var trials: i64 = 0
+var i64 seed = 20261208
+var i64 failures = 0
+var i64 items = 0
+var i64 trials = 0
 
 for trial in 0..200 {
     seed = nextSeed(seed)
@@ -180,7 +180,7 @@ for trial in 0..200 {
     // stepped
     var g1 = stepped(a, until: b, by: step)
     var h1 = SteppedByHand { x: a, end: b, step: step, current: 0 }
-    var k: i64 = 0
+    var i64 k = 0
     var copyG1 = g1
     var copyH1 = h1
     while true {

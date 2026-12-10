@@ -1,0 +1,20 @@
+interface IBox<T> {
+    T get()
+
+    T twice() {
+        return get()
+    }
+}
+
+struct Box : IBox<string> {
+    string s
+
+    string get() => s
+}
+
+void main() {
+    var b = Box { s: "a" }
+    let dyn ref IBox<string> d = b
+    let t = d.twice()
+    print(t)
+}

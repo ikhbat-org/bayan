@@ -4,21 +4,21 @@
 234..235 nameExpr
 238..242 moveExpr
 243..244 nameExpr
-260..378 blockStmt
-266..313 localDecl
-281..313 structLiteralExpr
-298..299 literalExpr integer
-310..311 literalExpr integer
-318..355 exprStmt
-318..355 callExpr
-322..343 structLiteralExpr
-340..341 literalExpr integer
-353..354 nameExpr
-360..376 exprStmt
-360..376 callExpr
-366..375 interpolatedExpr
-369..373 memberExpr
-369..370 nameExpr
-360..376 callExpr
+260..377 blockStmt
+266..312 localDecl
+280..312 structLiteralExpr
+297..298 literalExpr integer
+309..310 literalExpr integer
+317..354 exprStmt
+317..354 callExpr
+321..342 structLiteralExpr
+339..340 literalExpr integer
+352..353 nameExpr
+359..375 exprStmt
+359..375 callExpr
+365..374 interpolatedExpr
+368..372 memberExpr
+368..369 nameExpr
+359..375 callExpr
 228..246 blockStmt
 234..244 assignStmt assign target 234..235 value 238..242

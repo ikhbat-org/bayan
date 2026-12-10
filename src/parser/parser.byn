@@ -262,7 +262,7 @@ public struct Parser {
 
     /// The C# `ErrorCount`: diagnostics still reported, so a tombstone (code `""`, see `unreport`) does not count.
     i64 errorCount(ref this) {
-        var n: i64 = 0
+        var i64 n = 0
         for d in lexed.diagnostics {
             unless d.code.isEmpty {
                 n += 1

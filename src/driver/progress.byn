@@ -17,8 +17,8 @@ struct Progress {
 }
 
 /// `Progress.DefaultThreshold` (Progress.cs:17) and `s_interval` (:18), in nanoseconds.
-const progressThreshold: i64 = 300000000
-const progressInterval: i64  = 250000000
+const i64 progressThreshold = 300000000
+const i64 progressInterval  = 250000000
 
 /// The scalar's width in UTF-8 bytes.
 i64 t7Utf8Length(i64 scalar) {
@@ -45,8 +45,8 @@ string visible(string text) uses alloc {
         return text
     }
     var sb = StrBuf()
-    var from: i64 = 0
-    var at: i64 = 0
+    var i64 from = 0
+    var i64 at = 0
     for r in text.runes {
         let scalar = i64(u32(r))
         let next = at + t7Utf8Length(scalar)
@@ -81,14 +81,14 @@ i64 columns(i64 scalar) {
 
 /// Progress.cs:48 `Fit`: `phase` cut to `room` columns ending in `ellipsis`. The C# `ellipsis.Length` counts UTF-16 units: `length` is that count.
 string fit(string phase, to i64 room, by string ellipsis, for i64 length) uses alloc {
-    var width: i64 = 0
+    var i64 width = 0
     for r in phase.runes {
         width += columns(i64(u32(r)))
     }
     return phase if width <= room
     let keep = room - length > 0 ? room - length : 0
-    var kept: i64 = 0
-    var used: i64 = 0
+    var i64 kept = 0
+    var i64 used = 0
     for r in phase.runes {
         used += columns(i64(u32(r)))
         break if used > keep
@@ -103,7 +103,7 @@ Progress start(in DStyle style, by bool isTty, through bool json, for string pha
     let off = !isTty || json || (Env.get("CI") ?? "").length > 0
     // symbols.Progress[0].Length and symbols.Ellipsis.Length are 3 for ASCII ("...") and 3 and 1 for Unicode
     let ellipsis = style.ascii ? "..." : "…"
-    let ellipsisLength: i64 = style.ascii ? 3 : 1
+    let i64 ellipsisLength = style.ascii ? 3 : 1
     var p = Progress {
         off: off,
         ascii: style.ascii,
@@ -122,7 +122,7 @@ Progress start(in DStyle style, by bool isTty, through bool json, for string pha
 void tick(ref Progress p) uses alloc, console {
     return if p.done
     return if p.shown && p.ascii
-    let frames: List<string> = p.ascii ? ["..."] : ["◆◇◇", "◇◆◇", "◇◇◆"]
+    let List<string> frames = p.ascii ? ["..."] : ["◆◇◇", "◇◆◇", "◇◇◆"]
     let text = $"\r{frames[p.frame % frames.length]} {p.phase}"
     p.frame += 1
     if !p.off {
@@ -138,7 +138,7 @@ void progressRename(ref Progress p, by in DStyle style, to string phase) uses al
     return if p.done
     return if p.shown && p.ascii
     let ellipsis = style.ascii ? "..." : "…"
-    let ellipsisLength: i64 = style.ascii ? 3 : 1
+    let i64 ellipsisLength = style.ascii ? 3 : 1
     p.phase = fit(visible(phase), to: style.width - 1 - 3 - 1, by: ellipsis, for: ellipsisLength)
     if p.shown && !p.off {
         Io.stderr.write("\r\u{1b}[2K")
@@ -154,7 +154,7 @@ void done(ref Progress p) uses alloc, clock, console {
         let elapsed = Io.monotonicNanos() - p.begun
         if elapsed >= p.after {
             let owed = 1 + (elapsed - p.after) / progressInterval - p.frame
-            var i: i64 = 0
+            var i64 i = 0
             while i < owed {
                 tick(ref p)
                 i += 1

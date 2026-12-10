@@ -7,8 +7,8 @@ Symbol read(string text) uses alloc {
 
 void main() {
     // Literals, then the same texts interned at run time `b` first.
-    let x: Symbol = "b"
-    let y: Symbol = "a"
+    let Symbol x = "b"
+    let Symbol y = "a"
     print($"{y < x}")
     print($"{x}{y}")
     let rx = read("b")

@@ -1,9 +1,9 @@
 == tests/cases/diag/circular-constant.byn
-56..73 globalStatement
-56..73 exprStmt
-56..73 callExpr
-62..72 interpolatedExpr
-65..70 nameExpr
-56..73 callExpr
-19..29 binaryExpr add right 28..29
-50..55 nameExpr
+54..71 globalStatement
+54..71 exprStmt
+54..71 callExpr
+60..70 interpolatedExpr
+63..68 nameExpr
+54..71 callExpr
+18..28 binaryExpr add right 27..28
+48..53 nameExpr

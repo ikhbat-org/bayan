@@ -8,7 +8,7 @@ void pick(Symbol s) {
 }
 
 void main() {
-    let s: Symbol = "b"
+    let Symbol s = "b"
     switch s {
         case "a": print("a")
         case "b": print("b")

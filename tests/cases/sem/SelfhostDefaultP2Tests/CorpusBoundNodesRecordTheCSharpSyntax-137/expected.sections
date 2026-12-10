@@ -1,87 +1,87 @@
 == tests/cases/run/io-run-omitted.byn
-305..1012 blockStmt
-311..505 localDecl
-335..505 collectionExpr
-336..340 literalExpr string
-342..504 literalExpr string
-510..567 localDecl
-524..567 tryExpr
-528..567 callExpr
-535..539 literalExpr string
-541..552 memberExpr
-541..547 nameExpr
-528..567 callExpr
-528..567 callExpr
-528..567 callExpr
-563..566 literalExpr integer suffix 565..566
-563..566 literalExpr integer suffix 565..566
-563..566 literalExpr integer suffix 565..566
-572..594 localDecl
-580..594 memberExpr
-580..587 nameExpr
-599..633 localDecl
-611..633 binaryExpr coalesce right 631..633
-611..627 callExpr
-611..612 nameExpr
-622..626 literalExpr string
-631..633 unaryExpr negate operand 632..633
-638..675 localDecl
-649..675 binaryExpr coalesce right 673..675
-649..669 callExpr
-649..650 nameExpr
-664..668 literalExpr string
-673..675 unaryExpr negate operand 674..675
-680..797 exprStmt
-680..797 callExpr
-686..796 interpolatedExpr
-694..710 memberExpr
-694..701 nameExpr
-714..728 memberExpr
-714..721 memberExpr
-714..715 nameExpr
-743..748 nameExpr
-763..788 binaryExpr sub right 787..788
-763..784 binaryExpr sub right 780..784
-763..777 memberExpr
-763..770 memberExpr
-763..764 nameExpr
-780..784 nameExpr
-787..788 literalExpr integer
-680..797 callExpr
-802..865 exprStmt
-802..865 callExpr
-808..864 callExpr
-820..844 indexExpr
-820..827 memberExpr
-820..821 nameExpr
-828..837 binaryExpr add right 836..837
-828..833 nameExpr
-836..837 literalExpr integer
-839..843 nameExpr
-855..863 targetMemberExpr
-802..865 callExpr
-870..910 exprStmt
-870..910 callExpr
-876..909 interpolatedExpr
-888..907 callExpr
-888..889 nameExpr
-896..906 literalExpr string
-870..910 callExpr
-915..956 localDecl
-927..956 tryExpr
-931..956 callExpr
-938..942 literalExpr string
-944..955 memberExpr
-944..950 nameExpr
-931..956 callExpr
-931..956 callExpr
-931..956 callExpr
-931..956 callExpr
-961..1010 exprStmt
-961..1010 callExpr
-967..1009 interpolatedExpr
-976..1001 memberExpr
-976..994 memberExpr
-976..988 memberExpr
-976..981 nameExpr
-961..1010 callExpr
+305..1011 blockStmt
+311..504 localDecl
+334..504 collectionExpr
+335..339 literalExpr string
+341..503 literalExpr string
+509..566 localDecl
+523..566 tryExpr
+527..566 callExpr
+534..538 literalExpr string
+540..551 memberExpr
+540..546 nameExpr
+527..566 callExpr
+527..566 callExpr
+527..566 callExpr
+562..565 literalExpr integer suffix 564..565
+562..565 literalExpr integer suffix 564..565
+562..565 literalExpr integer suffix 564..565
+571..593 localDecl
+579..593 memberExpr
+579..586 nameExpr
+598..632 localDecl
+610..632 binaryExpr coalesce right 630..632
+610..626 callExpr
+610..611 nameExpr
+621..625 literalExpr string
+630..632 unaryExpr negate operand 631..632
+637..674 localDecl
+648..674 binaryExpr coalesce right 672..674
+648..668 callExpr
+648..649 nameExpr
+663..667 literalExpr string
+672..674 unaryExpr negate operand 673..674
+679..796 exprStmt
+679..796 callExpr
+685..795 interpolatedExpr
+693..709 memberExpr
+693..700 nameExpr
+713..727 memberExpr
+713..720 memberExpr
+713..714 nameExpr
+742..747 nameExpr
+762..787 binaryExpr sub right 786..787
+762..783 binaryExpr sub right 779..783
+762..776 memberExpr
+762..769 memberExpr
+762..763 nameExpr
+779..783 nameExpr
+786..787 literalExpr integer
+679..796 callExpr
+801..864 exprStmt
+801..864 callExpr
+807..863 callExpr
+819..843 indexExpr
+819..826 memberExpr
+819..820 nameExpr
+827..836 binaryExpr add right 835..836
+827..832 nameExpr
+835..836 literalExpr integer
+838..842 nameExpr
+854..862 targetMemberExpr
+801..864 callExpr
+869..909 exprStmt
+869..909 callExpr
+875..908 interpolatedExpr
+887..906 callExpr
+887..888 nameExpr
+895..905 literalExpr string
+869..909 callExpr
+914..955 localDecl
+926..955 tryExpr
+930..955 callExpr
+937..941 literalExpr string
+943..954 memberExpr
+943..949 nameExpr
+930..955 callExpr
+930..955 callExpr
+930..955 callExpr
+930..955 callExpr
+960..1009 exprStmt
+960..1009 callExpr
+966..1008 interpolatedExpr
+975..1000 memberExpr
+975..993 memberExpr
+975..987 memberExpr
+975..980 nameExpr
+960..1009 callExpr

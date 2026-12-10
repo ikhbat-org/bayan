@@ -31,40 +31,40 @@
 449..465 interpolatedExpr
 461..463 nameExpr
 443..466 callExpr
-476..531 globalStatement
-476..531 localDecl
-500..531 collectionExpr
-501..506 targetMemberExpr
-508..514 targetMemberExpr
-516..523 targetMemberExpr
-525..530 targetMemberExpr
-532..582 forStmt
-541..546 nameExpr
-547..582 blockStmt
-553..580 exprStmt
-553..580 callExpr
-559..579 interpolatedExpr
-562..573 callExpr
-571..572 nameExpr
-576..577 nameExpr
-553..580 callExpr
-583..639 exprStmt
-583..639 callExpr
-589..638 interpolatedExpr
-592..614 binaryExpr eq right 607..614
-592..603 memberExpr
-607..614 targetMemberExpr
-617..636 binaryExpr eq right 630..636
-617..626 memberExpr
-630..636 targetMemberExpr
-583..639 callExpr
-640..649 exprStmt
-640..649 callExpr
-645..648 targetMemberExpr
-650..670 exprStmt
-650..670 callExpr
-655..669 memberExpr
-671..692 exprStmt
-671..692 callExpr
-676..691 callExpr
-683..690 literalExpr string
+476..530 globalStatement
+476..530 localDecl
+499..530 collectionExpr
+500..505 targetMemberExpr
+507..513 targetMemberExpr
+515..522 targetMemberExpr
+524..529 targetMemberExpr
+531..581 forStmt
+540..545 nameExpr
+546..581 blockStmt
+552..579 exprStmt
+552..579 callExpr
+558..578 interpolatedExpr
+561..572 callExpr
+570..571 nameExpr
+575..576 nameExpr
+552..579 callExpr
+582..638 exprStmt
+582..638 callExpr
+588..637 interpolatedExpr
+591..613 binaryExpr eq right 606..613
+591..602 memberExpr
+606..613 targetMemberExpr
+616..635 binaryExpr eq right 629..635
+616..625 memberExpr
+629..635 targetMemberExpr
+582..638 callExpr
+639..648 exprStmt
+639..648 callExpr
+644..647 targetMemberExpr
+649..669 exprStmt
+649..669 callExpr
+654..668 memberExpr
+670..691 exprStmt
+670..691 callExpr
+675..690 callExpr
+682..689 literalExpr string

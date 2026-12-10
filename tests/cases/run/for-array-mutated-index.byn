@@ -17,14 +17,14 @@ struct Holder {
 }
 
 void main() {
-    var i: i64 = 0
-    let arrs: List<i64[2]> = [[1, 2], [3, 4]]
+    var i64 i = 0
+    let List<i64[2]> arrs = [[1, 2], [3, 4]]
     for v in arrs[i] {
         i = 1
         print($"{v}")
     }
 
-    var j: i64 = 0
+    var i64 j = 0
     for v in arrs[j] {
         let _ = bump(ref j)
         print($"{v}")

@@ -1,5 +1,5 @@
 == tests/cases/diag/borrow-own-field-mutated.byn
-412..817 blockStmt
+412..816 blockStmt
 418..459 localDecl
 430..459 structLiteralExpr
 444..457 callExpr
@@ -31,23 +31,23 @@
 625..638 callExpr
 625..630 nameExpr
 636..637 nameExpr
-649..695 localDecl
-681..695 callExpr
-681..686 nameExpr
-700..787 blockStmt
-710..751 localDecl
-722..751 structLiteralExpr
-736..749 callExpr
-760..781 assignStmt assign target 760..764 value 767..781
-760..764 nameExpr
-767..781 callExpr
-767..772 nameExpr
-792..815 exprStmt
-792..815 callExpr
-798..814 interpolatedExpr
-801..812 memberExpr
-801..805 nameExpr
-792..815 callExpr
+649..694 localDecl
+680..694 callExpr
+680..685 nameExpr
+699..786 blockStmt
+709..750 localDecl
+721..750 structLiteralExpr
+735..748 callExpr
+759..780 assignStmt assign target 759..763 value 766..780
+759..763 nameExpr
+766..780 callExpr
+766..771 nameExpr
+791..814 exprStmt
+791..814 callExpr
+797..813 interpolatedExpr
+800..811 memberExpr
+800..804 nameExpr
+791..814 callExpr
 104..113 memberExpr
 104..113 memberExpr
 104..113 memberExpr
@@ -79,8 +79,8 @@
 373..390 returnStmt value 380..390
 380..390 memberExpr
 380..385 nameExpr
-873..886 callExpr
-873..886 callExpr
-873..886 callExpr
-873..877 nameExpr
-873..877 nameExpr
+872..885 callExpr
+872..885 callExpr
+872..885 callExpr
+872..876 nameExpr
+872..876 nameExpr

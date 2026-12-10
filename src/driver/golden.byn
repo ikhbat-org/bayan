@@ -45,7 +45,7 @@ struct GoldenCase {
 
 /// `name` without its last extension (the whole name when it has none, or only a leading dot).
 string goldenStem(string name) {
-    var dot: i64 = -1
+    var i64 dot = -1
     for i in 0..name.length {
         if name.bytes[i] == 0x2e {
             dot = i
@@ -90,7 +90,7 @@ string goldenDirSlashed(string text, at string dir, by string tag, string sep = 
             first = false
             continue
         }
-        var lead: i64 = 0
+        var i64 lead = 0
         if part.startsWith(sep) {
             lead = sep.length
         } else if part.startsWith("/") {
@@ -127,8 +127,8 @@ string goldenHostMasked(string text, for string host) uses alloc {
 string goldenHostToken(string text, at string token) uses alloc {
     return text if !text.contains(token)
     var sb = StrBuf()
-    var from: i64 = 0
-    var i: i64 = 0
+    var i64 from = 0
+    var i64 i = 0
     while i + token.length <= text.length {
         let end = i + token.length
         if text.bytes[i] == token.bytes[0]
@@ -305,7 +305,7 @@ bool goldenListed(
         uses alloc, console, fs {
     var matched = false
     // the shard groups listed so far: the groups of the whole listing are numbered in case order
-    var groups: i64 = 0
+    var i64 groups = 0
     for kind in goldenKinds() {
         let classed = kind is "cli" or "emit-c" or "sem" or "lex" or "parse"
         {
@@ -600,7 +600,7 @@ semantics.Ctx goldenCompile(string input, by in semantics.CompilationOptions opt
 string goldenTyped(string input) uses alloc, clock, fs {
     let options = GoldenOptions { includeTests: false }
     var c = goldenCompile(input, by: in options)
-    var omitted: i64 = 0
+    var i64 omitted = 0
     if c.diagnostics.length > 0 {
         return semantics.renderAll(in c, from: in c.diagnostics, by: true, until: 2147483647, to: ref omitted)
     }
@@ -737,7 +737,7 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     let package = Path.fileName(dir) != "diag"
     let manifestPath = Path.combine(dir, "package.byn")
-    var manifest: semantics.Manifest? = null
+    var semantics.Manifest? manifest = null
     if Fs.fileExists(manifestPath) {
         manifest = semantics.manifestRead(manifestPath) catch return "unreadable package.byn"
     }
@@ -768,7 +768,7 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
             shown.append(goldenCopyDiag(in d))
         }
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     return semantics.renderAll(in c, from: in shown, by: package, until: 2147483647, to: ref omitted)
 }
 
@@ -913,7 +913,7 @@ string goldenManifestDiags(string input, by in List<semantics.Diag> diags) uses 
         copy.file = 0
         shown.append(move copy)
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     return semantics.renderAll(in c, from: in shown, by: false, until: 2147483647, to: ref omitted)
 }
 
@@ -1120,7 +1120,7 @@ string? goldenInChild(in GoldenCase c, by string exe, until i64 deadline, string
     for a in ["test", "--golden-case", c.kind, c.name, c.input] {
         args.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     if (coverage is { } prefix) {
         env["BAYAN_COVERAGE"] = prefix
     }
@@ -1175,14 +1175,14 @@ GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, 
     }
     let caseMs = goldenCaseLimitMs(name, for: limitMs)
     let deadline = Io.monotonicNanos() + caseMs * 1000000
-    var failure: string? = null
+    var string? failure = null
     let prefix = cases ?? Env.get("BAYAN_COVERAGE_CASES") ?? ""
     if prefix == "" && (c.kind is "style" or "run" or "new" or "out" or "cli") {
         failure = goldenRun(in c, deadline: deadline)
     } else {
         var missing = ""
         let driver = exe ?? goldenExe(through: ref missing)
-        let coverage: string? = prefix == "" ? null : goldenCoveragePrefix(prefix, for: c.kind, at: c.name)
+        let string? coverage = prefix == "" ? null : goldenCoveragePrefix(prefix, for: c.kind, at: c.name)
         failure = driver == "" ? $"{c.input}\n{missing}" : goldenInChild(
             in c,
             by: driver,
@@ -1290,8 +1290,8 @@ i32 goldenTest(
         uses alloc, clock, console, env, fs, process {
     var exit = 0
     let shard = Env.get("BAYAN_TEST_SHARD") ?? ""
-    var index: i64 = 0
-    var count: i64 = 1
+    var i64 index = 0
+    var i64 count = 1
     let refused = goldenShard(shard, to: ref index, by: ref count)
     // the listing is freed class by class (`goldenListed`); the cases this run keeps leave it as `<kind>\t<case>\t<input>` lines
     var kept = StrBuf()
@@ -1320,7 +1320,7 @@ i32 goldenTest(
     let listing = kept.finish()
     var cases = List<GoldenCase>()
     for line in listing.parts(by: "\n") {
-        var fields: i64 = 0
+        var i64 fields = 0
         var kind = ""
         var name = ""
         var input = ""
@@ -1420,7 +1420,7 @@ string? goldenShard(string value, to ref i64 index, by ref i64 count) uses alloc
 
 /// A shard group of more cases than this is split by case (second amendment, Decision 2026-11-20, Fable for the owner): one class
 /// (lex/SelfhostLexerTests, 20,075 cases) would otherwise set the slowest shard.
-const goldenShardSplit: i64 = 500
+const i64 goldenShardSplit = 500
 
 /// The shard group of a case: `<kind>/<Class>` for a nested case (`<Class>/<case>`, the exported kinds), the case itself for a flat one.
 string goldenShardGroup(string kind, for string name) uses alloc {
@@ -1435,7 +1435,7 @@ string goldenShardGroup(string kind, for string name) uses alloc {
 /// where the previous case's group differs.
 List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 count, through i64 split) uses alloc {
     var sizes = List<i64>()
-    var size: i64 = 0
+    var i64 size = 0
     var last = ""
     for c in cases {
         let key = goldenShardGroup(c.kind, for: c.name)
@@ -1448,8 +1448,8 @@ List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 c
     }
     sizes.append(size)
     var kept = List<GoldenCase>()
-    var group: i64 = -1
-    var j: i64 = 0
+    var i64 group = -1
+    var i64 j = 0
     last = ""
     for c in cases {
         let key = goldenShardGroup(c.kind, for: c.name)
@@ -1498,13 +1498,13 @@ void goldenPrint(in GoldenResult r) uses alloc, console {
 /// exits `goldenWorkerMore`, and waits for all of them; then, every build done, starts
 /// `$1 test --golden-worker $3 <k> $2 $4` for k from 0 to `$2 - 1`, in the background, stdout dropped and stderr in `$3`/err-<k>, again while it
 /// exits `goldenWorkerMore`, and waits for all.
-const goldenWorkersScript: string = "for p in prebuild cases; do k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-prebuild \"$3\" \"$k\" \"$2\" \"$1\" \"$5\" \"$p\" >/dev/null 2>>\"$3/err-prebuild-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait; done; k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-worker \"$3\" \"$k\" \"$2\" \"$4\" >/dev/null 2>>\"$3/err-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait"
+const string goldenWorkersScript = "for p in prebuild cases; do k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-prebuild \"$3\" \"$k\" \"$2\" \"$1\" \"$5\" \"$p\" >/dev/null 2>>\"$3/err-prebuild-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait; done; k=0; while [ \"$k\" -lt \"$2\" ]; do (while \"$1\" test --golden-worker \"$3\" \"$k\" \"$2\" \"$4\" >/dev/null 2>>\"$3/err-$k\"; [ $? -eq 75 ]; do :; done) & k=$((k + 1)); done; wait"
 
 /// A worker's (or the prebuild's) exit after `goldenWorkerBatch` cases with more left: the script starts it again, and it resumes at the index
 /// in `dir`/next-<k> (next-prebuild). A process keeps what it allocated until it ends (measured 2026-11-18: 300 reads of a 13 MB file, 3.9 GB),
 /// and each exported case reads the 3 MB of src/ its program key hashes (`goldenProgram`), so one process over all of them grew past 34 GB.
-const goldenWorkerMore: i32  = 75
-const goldenWorkerBatch: i64 = 100
+const i32 goldenWorkerMore  = 75
+const i64 goldenWorkerBatch = 100
 
 /// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/cases-<k> for k in 0..n,
 /// putting line i in `cases-(i % n)` in a single pass.
@@ -1517,7 +1517,7 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
         for _ in 0..n {
             slices.append(StrBuf())
         }
-        var i: i64 = 0
+        var i64 i = 0
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
             slices[i % n].append($"{line}\n")
@@ -1570,7 +1570,7 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
         var ends = List<i64>()
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
-            var fields: i64 = 0
+            var i64 fields = 0
             var kind = ""
             var input = ""
             for f in line.parts(by: "\t") {
@@ -1593,7 +1593,7 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 }
                 for token in plan.finish().parts(by: "\n") {
                     continue if token == ""
-                    var at: i64 = -1
+                    var i64 at = -1
                     for t in 0..tokens.length {
                         if tokens[t] == token {
                             at = t
@@ -1615,8 +1615,8 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
         for _ in 0..tokens.length {
             picked.append(false)
         }
-        var m: i64 = 0
-        var i: i64 = -1
+        var i64 m = 0
+        var i64 i = -1
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
             i += 1
@@ -1774,7 +1774,7 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
     }
     let next = Path.combine(dir, $"next-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? index
-    var ran: i64 = 0
+    var i64 ran = 0
     for j in (from > index ? (from - index) / count : 0)..lines.length {
         let i = index + j * count
         if ran == goldenWorkerBatch {
@@ -1812,8 +1812,8 @@ i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string 
     let text = Io.readText(Path.combine(dir, count == 1 ? "cases" : $"{phase}-{index}")) catch return exitFailure
     let next = Path.combine(dir, count == 1 ? "next-prebuild" : $"next-{phase}-{index}")
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
-    var i: i64 = 0
-    var ran: i64 = 0
+    var i64 i = 0
+    var i64 ran = 0
     for line in text.parts(by: "\n") {
         i += 1
         continue if i - 1 < from
@@ -1896,7 +1896,7 @@ string goldenStyleMask(string text, for string dir, at string cache) uses alloc 
                 first = false
                 continue
             }
-            var end: i64 = 0
+            var i64 end = 0
             while end < part.length && !(part.bytes[end] is 0x20 or 0x09 or 0x0a or 0x0d) {
                 end += 1
             }
@@ -1910,8 +1910,8 @@ string goldenStyleMask(string text, for string dir, at string cache) uses alloc 
     t = t.replaced(t5HostTarget(), by: "<host>").replaced(version, by: "<version>").replaced(".exe", by: "")
     // a match starts and ends at ASCII bytes, so the slices between matches keep whole code points
     var sb = StrBuf()
-    var from: i64 = 0
-    var i: i64 = 0
+    var i64 from = 0
+    var i64 i = 0
     while i < t.length {
         let end = goldenSecondsAt(t, at: i)
         if end > i {
@@ -2018,8 +2018,8 @@ string goldenStyleShape(string shape, for string ending, by string exe, through 
     if shape is "build-ok" or "build-ok-cache" or "build-ok-verbose" {
         deleteWorkDir(cache)
     }
-    let none: string? = null
-    var env: Map<string, string?> = []
+    let string? none = null
+    var Map<string, string?> env = []
     for name in ["NO_COLOR", "FORCE_COLOR", "TERM", "COLORTERM", "BAYAN_THEME", "COLORFGBG", "LC_ALL", "LC_CTYPE"] {
         env[name] = none
     }
@@ -2219,7 +2219,7 @@ GoldenOutcome goldenChild(
 /// The env the C# classes set for the CLI: `BAYAN_CACHE` is tmp/cache (RunTests.cs:29, ScaffoldTests.cs:18, OutputTests.cs:20), under
 /// `goldenScratchRoot`.
 Map<string, string?> goldenEnv() uses alloc, env, fs {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
     return env
 }
@@ -2521,7 +2521,7 @@ List<string> goldenFiles(string root) uses alloc, fs {
     var files = List<string>()
     var dirs = List<string>()
     dirs.append("")
-    var k: i64 = 0
+    var i64 k = 0
     while k < dirs.length {
         let rel = dirs[k]
         k += 1
@@ -2621,7 +2621,7 @@ string goldenOutMask(string text, by bool host) uses alloc {
             first = false
             continue
         }
-        var end: i64 = 0
+        var i64 end = 0
         while end < part.length && part.bytes[end] is 0x30..=0x39 or 0x2e {
             end += 1
         }
@@ -2760,7 +2760,7 @@ string goldenEmit(string root) uses alloc, clock, console, fs {
 }
 
 /// QualityReportTests.cs:13 `Fixture`.
-const goldenQualityFixture: string = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    @unobservable because \"nothing to mutate\"\n    var z = y\n    return z\n}\n"
+const string goldenQualityFixture = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    @unobservable because \"nothing to mutate\"\n    var z = y\n    return z\n}\n"
 
 /// QualityReportTests.cs:56 `JsonMatchesTheGolden`: the JSON of the mutation report of `Fixture` as `lib.test.byn`, compiled as a library,
 /// with :43 `Outcome` for each site of its schema, a 20 s build, mutants of 0.5 s and 1.5 s and 25 s in all.
@@ -2939,13 +2939,13 @@ bool goldenCountByn(string name) {
 i64 goldenCountCases(string root, for string kind) uses alloc, console, fs {
     let dir = Path.combine(root, kind)
     let real = Fs.realPath(dir) catch return 0
-    let fileBudget: i64 = 10000
-    let byteBudget: i64 = 16777216
-    let dirBudget: i64 = 10000
-    var count: i64 = 0
-    var files: i64 = 0
-    var bytes: i64 = 0
-    var dirs: i64 = 0
+    let i64 fileBudget = 10000
+    let i64 byteBudget = 16777216
+    let i64 dirBudget = 10000
+    var i64 count = 0
+    var i64 files = 0
+    var i64 bytes = 0
+    var i64 dirs = 0
     var pending = List<GoldenCountDir>()
     pending.append(GoldenCountDir { path: dir, real: real })
     while pending.length > 0 {
@@ -3000,7 +3000,7 @@ void goldenWrite(string root, for string rel, as string text) uses alloc, fs {
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "lex, parse and typed cases pass over tests/cases" {
     for kind in ["lex", "parse", "typed"] {
-        var count: i64 = 0
+        var i64 count = 0
         let failures = goldenFailures(Path.fullPath("tests/cases"), for: kind, to: ref count, top: true)
         assert(count > 0)
         assert(failures.length == 0)
@@ -3009,7 +3009,7 @@ test "lex, parse and typed cases pass over tests/cases" {
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "diag, manifest and diag-json cases pass over tests/cases" {
-    var count: i64 = 0
+    var i64 count = 0
     assert(goldenFailures(Path.fullPath("tests/cases"), for: "diag", to: ref count).length == 0)
     assert(count > 0 && count == goldenCountCases(Path.fullPath("tests/cases"), for: "diag"))
     count = 0
@@ -3059,7 +3059,7 @@ test "an unreadable package.byn renders as the empty grammar of diag/naming-pack
     let main = Path.combine(root, "main.byn")
     let manifest = Path.combine(root, "package.byn")
     let options = GoldenOptions { includeTests: false }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let empty = goldenCompile(main, by: in options)
     let emptyText = semantics.renderAll(
         in empty,
@@ -3817,7 +3817,7 @@ test "goldenWriteSlices writes one line per case with no empty line when the cas
     let s0 = Io.readText(Path.combine(dir, "cases-0")) catch "-"
     let s1 = Io.readText(Path.combine(dir, "cases-1")) catch "-"
     deleteWorkDir(dir)
-    var total: i64 = 0
+    var i64 total = 0
     for s in [s0, s1] {
         for b in s.bytes {
             if b == 0x0a {
@@ -3854,7 +3854,7 @@ test "goldenWritePrebuildSlices picks one case per shared program, and with the 
     goldenWrite(other, for: "expected.tokens", as: tokens)
     lines.append($"lex\tSelfhostOtherLexerTests/LexGolden-9\t{other}\n")
     let text = lines.finish()
-    let n: i64 = 3
+    let i64 n = 3
     let ok = goldenWritePrebuildSlices(root, from: text, for: n, by: exe) && goldenWriteSlices(root, from: text, for: n)
     var picks = List<string>()
     var shares = List<string>()
@@ -3875,13 +3875,13 @@ test "goldenWritePrebuildSlices picks one case per shared program, and with the 
     }
     assert(first == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n")
     // no slice of either phase past ceil(total / n) * 1.25 (11 cases, 3 slices: 5), and every case in exactly one second-phase slice
-    var total: i64 = 0
+    var i64 total = 0
     for line in text.parts(by: "\n") {
         total += line.length > 0 ? 1 : 0
     }
     let bound = (total + n - 1) / n * 5 / 4
     for slice in slices {
-        var held: i64 = 0
+        var i64 held = 0
         for kept in slice.parts(by: "\n") {
             held += kept.length > 0 ? 1 : 0
         }
@@ -4120,12 +4120,12 @@ test "one worker of the driver itself runs more than a batch of cases, started a
 /// <largest worker peak KB> <golden cases, 0 if none> <largest prebuild peak KB> <k:next>`:
 /// the worker `k` that set the largest peak and the content of its `next-<k>` then (the index its running batch started at; `k` when the file
 /// is not there yet, the first batch), `-` when no worker was seen.
-const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; x=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" -v u=\"$1 test --golden-prebuild $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } index($0, u) == 1 && k > e { e = k } END { print a + 0, b + 0, e + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; e=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$e\" -gt \"$x\" ] && x=$e; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $x $p\""
+const string goldenPeakScript = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; x=0; p=-; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" -v u=\"$1 test --golden-prebuild $3\" 'BEGIN { d = \"-\"; n = \"-\" } { k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k; r = substr($0, index($0, \"--golden-worker \") + 16); split(r, f, \" \"); d = f[1]; n = f[2] } index($0, u) == 1 && k > e { e = k } END { print a + 0, b + 0, e + 0, d, n }'); a=${s%% *}; r=${s#* }; b=${r%% *}; r=${r#* }; e=${r%% *}; r=${r#* }; d=${r%% *}; n=${r#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$e\" -gt \"$x\" ] && x=$e; if [ \"$b\" -gt \"$w\" ]; then w=$b; p=\"$n:$(cat \"$d/next-$n\" 2>/dev/null || echo \"$n\")\"; fi; sleep 0.05; done; c=$(grep -o '[0-9]* golden case' \"$4.out\" | tail -1 | cut -d' ' -f1); echo \"$(cat \"$4\") $t $w ${c:-0} $x $p\""
 
 /// The largest `--golden-prebuild` process's resident set, KB. Without the per-case arena of `goldenPrebuildWorker` each one grew to about
 /// 4.4 GB over its batch (wp1, shard 1/12, 2026-12-10) and four at once lost the release run's 16 GB runner. With it: 78,540 KB
 /// (same shard, 2026-12-10); the bound is that ×1.5, rounded up to a MB.
-const goldenPrebuildBound: i64 = 116 * 1024
+const i64 goldenPrebuildBound = 116 * 1024
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
@@ -4133,8 +4133,8 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let shard = Env.get("BAYAN_GOLDEN_BOUND_SHARD") ?? ""
-    var index: i64 = 0
-    var count: i64 = 0
+    var i64 index = 0
+    var i64 count = 0
     let refused = goldenShard(shard, to: ref index, by: ref count)
     print(
         $"BAYAN_GOLDEN_BOUND_SHARD expects i/n, whole numbers with 1 <= i <= n <= 64, got `{shard}`",
@@ -4165,7 +4165,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     ] {
         args.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_TEST_SHARD"] = shard == "" ? null : shard
     let over = shard == "" ? "full tree" : $"shard {shard}"
     let r = Io.run("sh", args.span, env: env, timeout: Milliseconds(limit - 10000)) catch {
@@ -4175,7 +4175,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     // each with the first 12 indented lines under it (the case's file and why it failed; laws-nightly 44875305683 named only the rows,
     // and 44886790373 kept 4, which cut a BYN4001 row before the C compiler's own output).
     var failedRows = List<string>()
-    var detail: i64 = -1
+    var i64 detail = -1
     for line in goldenLines(Io.readText(Path.combine(root, "exit.out")) catch "") {
         if line.startsWith("failed ") || line.startsWith("timed out ") {
             detail = -1
@@ -4282,7 +4282,7 @@ test "the peak script prints the worker that set the largest peak and its next-<
 }
 
 /// `goldenPeakScript` with `$2` split into words, so it can carry `--only` and `--jobs`.
-const goldenPeakWordsScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test $2 > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" '{ k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k } END { print a + 0, b + 0 }'); a=${s% *}; b=${s#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$b\" -gt \"$w\" ] && w=$b; sleep 0.05; done; echo \"$(cat \"$4\") $t $w\""
+const string goldenPeakWordsScript = "( BAYAN_EXE=\"$1\" \"$1\" test $2 > \"$4.out\" 2>&1; echo $? > \"$4\" ) & t=0; w=0; while [ ! -s \"$4\" ]; do s=$(ps -A -ww -o rss=,args= | awk -v p=\"$1 test $2\" -v q=\"$1 test --golden-worker $3\" '{ k = $1 + 0; sub(/^ *[0-9]+ /, \"\") } $0 == p && k > a { a = k } index($0, q) == 1 && k > b { b = k } END { print a + 0, b + 0 }'); a=${s% *}; b=${s#* }; [ \"$a\" -gt \"$t\" ] && t=$a; [ \"$b\" -gt \"$w\" ] && w=$b; sleep 0.05; done; echo \"$(cat \"$4\") $t $w\""
 
 // A worker's peak is set by the heavy cli case it runs, not by the batch: FeaturesMatchesTheCSharpCli-13 stages 7,615,584 bytes in 253 files.
 // `goldenCliPlace` kept every input file of a case in the case's arena (largest worker 21,840 KB, macOS arm64, 2026-11-21); it now holds one
@@ -4575,7 +4575,7 @@ test "a .pending case with BAYAN_EXE unset or naming a missing file fails naming
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "new, out, emit and quality cases pass over tests/cases" {
     for kind in ["new", "out", "emit", "quality"] {
-        var count: i64 = 0
+        var i64 count = 0
         let failures = goldenFailures(Path.fullPath("tests/cases"), for: kind, to: ref count)
         for f in failures {
             print(f)
@@ -4600,7 +4600,7 @@ test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .tes
     goldenWrite(root, for: $"run/{other}.stdout", as: goldenChangeLine(Io.readText(stdout) catch "", at: 0))
     // a stale file in the working directory of io-list-dir
     goldenWrite(Path.fullPath("tmp"), for: "run/run_io-list-dir/stale.txt", as: "x\n")
-    var count: i64 = 0
+    var i64 count = 0
     let failures = goldenFailures(root, for: "run", to: ref count)
     deleteWorkDir(root)
     for f in failures {
@@ -4620,7 +4620,7 @@ test "a changed run expected line or a missing .exitcode fails naming the expect
     goldenWrite(root, for: "run/main-args.stdout", as: goldenChangeLine(Io.readText(stdout) catch "", at: 1))
     goldenRunCopy(root, for: "assert-and-right")
     Io.remove(Path.combine(root, "run/assert-and-right.exitcode")) catch {}
-    var count: i64 = 0
+    var i64 count = 0
     let failures = goldenFailures(root, for: "run", to: ref count)
     deleteWorkDir(root)
     assert(failures.length == 2)
@@ -4651,7 +4651,7 @@ test "a changed new, emit or quality expected line fails naming the file and the
         }
     }
     goldenWrite(root, for: "emit/run-c.sha256", as: lines)
-    var count: i64 = 0
+    var i64 count = 0
     assert(goldenFailures(root, for: "emit", to: ref count).length == 0)
     var wants = List<string>()
     for rel in ["new/lib.tree", "emit/run-c.sha256", "quality/mutation-report.json"] {
@@ -4764,7 +4764,7 @@ test "@cases reports one result per row, each failing row on its own, and exits 
         }
     }
     // a failing row is its own result: another row of the same test passed
-    var failed: i64 = 0
+    var i64 failed = 0
     for row in rows {
         continue unless row.startsWith("  ✗ ")
         failed += 1
@@ -4830,7 +4830,7 @@ test "a non-constant @cases value is BYN2774 under check, as the frozen diag cas
     deleteWorkDir(root)
     // the diag file is the report without each `  --> <input>:<line>:<column>` line and without the closing summary
     var sb = StrBuf()
-    var located: i64 = 0
+    var i64 located = 0
     for line in goldenLines(goldenLf(o.stderr)) {
         if line.startsWith($"  --> {input}:") {
             located += 1
@@ -4853,7 +4853,7 @@ test "L041: --jobs N and --jobs M print the same masked report over 30 generated
     var failed = false
     var missing = false
     for seed in 0..30 {
-        var state: u64 = 0x9E3779B97F4A7C15 ^ (u64(seed + 1) *% 0xD1B54A32D192ED03)
+        var u64 state = 0x9E3779B97F4A7C15 ^ (u64(seed + 1) *% 0xD1B54A32D192ED03)
         let root = Path.combine(Path.fullPath("tmp"), $"golden-l041-{seed}")
         // one to three `lex` and one to three `parse` cases, each passing (its expected file copied), failing (one expected line changed) or
         // with no expected file
@@ -4895,7 +4895,7 @@ test "L041: --jobs N and --jobs M print the same masked report over 30 generated
             continue if n.stdout == m.stdout
             let a = goldenLines(n.stdout)
             let b = goldenLines(m.stdout)
-            var i: i64 = 0
+            var i64 i = 0
             while i < a.length && i < b.length && a[i] == b[i] {
                 i += 1
             }

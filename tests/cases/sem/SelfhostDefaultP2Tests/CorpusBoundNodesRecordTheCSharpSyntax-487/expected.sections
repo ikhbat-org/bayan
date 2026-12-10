@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-conditional.byn
-233..406 blockStmt
+233..405 blockStmt
 239..256 localDecl
 247..256 callExpr
 261..281 exprStmt
@@ -15,23 +15,23 @@
 316..324 memberExpr
 316..317 nameExpr
 327..328 literalExpr integer
-333..381 forStmt
-355..367 conditionalExpr
-355..359 nameExpr
-362..363 nameExpr
-366..367 nameExpr
-369..381 blockStmt
-371..379 exprStmt
-371..379 callExpr
-371..372 nameExpr
-386..404 exprStmt
-386..404 callExpr
-392..403 interpolatedExpr
-395..401 memberExpr
-395..399 indexExpr
-395..396 nameExpr
-397..398 literalExpr integer
-386..404 callExpr
+333..380 forStmt
+354..366 conditionalExpr
+354..358 nameExpr
+361..362 nameExpr
+365..366 nameExpr
+368..380 blockStmt
+370..378 exprStmt
+370..378 callExpr
+370..371 nameExpr
+385..403 exprStmt
+385..403 callExpr
+391..402 interpolatedExpr
+394..400 memberExpr
+394..398 indexExpr
+394..395 nameExpr
+396..397 literalExpr integer
+385..403 callExpr
 208..218 blockStmt
 210..216 assignStmt add target 210..211 value 215..216
 210..211 nameExpr

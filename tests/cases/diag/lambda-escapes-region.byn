@@ -1,14 +1,14 @@
 i64 apply((() -> (i64 -> i64)) make) => make()(1)
 
 void main() {
-    var kept: () -> i64 = () => 0
+    var () -> i64 kept = () => 0
     {
         using let arena = Arena()
         let name = "ann".copy(to: arena)
         kept = () => name.length
     }
     print($"{kept()}")
-    var last: i64 -> i64 = x => x
+    var i64 -> i64 last = x => x
     for i in 0..3 {
         last = x => x + i
     }

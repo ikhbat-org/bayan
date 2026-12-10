@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-get-or.byn
-252..487 blockStmt
+252..486 blockStmt
 258..288 localDecl
 266..288 callExpr
 293..310 localDecl
@@ -20,26 +20,26 @@
 373..374 nameExpr
 379..396 localDecl
 387..396 callExpr
-401..457 forStmt
-422..444 binaryExpr coalesce right 443..444
-422..439 callExpr
-422..423 nameExpr
-435..438 literalExpr string
-443..444 nameExpr
-445..457 blockStmt
-447..455 exprStmt
-447..455 callExpr
-447..448 nameExpr
-462..485 exprStmt
-462..485 callExpr
-468..484 interpolatedExpr
-471..482 memberExpr
-471..480 indexExpr
-471..477 indexExpr
-471..472 nameExpr
-473..476 literalExpr string
-478..479 literalExpr integer
-462..485 callExpr
+401..456 forStmt
+421..443 binaryExpr coalesce right 442..443
+421..438 callExpr
+421..422 nameExpr
+434..437 literalExpr string
+442..443 nameExpr
+444..456 blockStmt
+446..454 exprStmt
+446..454 callExpr
+446..447 nameExpr
+461..484 exprStmt
+461..484 callExpr
+467..483 interpolatedExpr
+470..481 memberExpr
+470..479 indexExpr
+470..476 indexExpr
+470..471 nameExpr
+472..475 literalExpr string
+477..478 literalExpr integer
+461..484 callExpr
 227..237 blockStmt
 229..235 assignStmt add target 229..230 value 234..235
 229..230 nameExpr

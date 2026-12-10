@@ -14,9 +14,9 @@ void main() {
     var h = Holder { label: "l" }
     return if h.label is null
     for _ in 0..2 {
-        let copy: string? = h.label
+        let string? copy = h.label
         print(copy ?? "none")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
 }

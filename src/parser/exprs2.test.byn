@@ -82,7 +82,7 @@ void t10Expr(Expr e, from ref Parser p, to ref StrBuf sb) uses alloc {
             sb.append($" {n.value.span.start}..{n.value.span.end})")
         case .lambdaExpr(let n):
             sb.append("(lambda")
-            var k: i64 = 0
+            var i64 k = 0
             for s in n.value.params {
                 sb.append(" ")
                 if k < n.value.modifiers.length && n.value.modifiers[k] != .none {

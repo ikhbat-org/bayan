@@ -6,7 +6,7 @@ let one = ["/a"]
 let three = ["/a", "b", "c"]
 let restart = ["/a", "b", "/c", "d"]
 let gaps = ["a", "", "b", ""]
-let none: List<string> = []
+let List<string> none = []
 print(join(one.span))
 print(join(three.span))
 print(join(restart.span))

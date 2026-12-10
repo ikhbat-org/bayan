@@ -22,7 +22,7 @@ struct LayoutResult {
 }
 
 /// Layout.cs: Rounds. Rounds of the engine over its own output: a join can fit only once a later break has shortened its line.
-const layoutRounds: i64 = 4
+const i64 layoutRounds = 4
 
 /// Layout.cs: GapItem. A newline, or a `//` comment (or a `#!`/`#:` line at the top) without its trailing blanks.
 struct LayoutGapItem {
@@ -374,7 +374,7 @@ string layoutString(List<u8> bytes) uses alloc {
 
 /// Layout.cs: CommentText. A comment as written, with one space after its `//` run when text follows it directly (proposal §3.8).
 List<u8> layoutCommentText(List<u8> bytes, from LayoutGapItem item) uses alloc {
-    var slashes: i64 = 0
+    var i64 slashes = 0
     let length = item.end - item.start
     while slashes < length && bytes[item.start + slashes] == 0x2F {
         slashes += 1
@@ -593,7 +593,7 @@ List<LayoutAttribute> layoutAttributeSpans(List<parser.AttributeSyntax> attribut
     var result = List<LayoutAttribute>()
     for a in attributes {
         var hasBecause = false
-        var becauseEnd: i64 = 0
+        var i64 becauseEnd = 0
         if (a.becauseKeyword is { } clause) {
             hasBecause = true
             becauseEnd = clause.span.end
@@ -739,7 +739,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.TokenAt. The first token starting at or after `offset`.
     i64 tokenAt(i64 offset) {
-        var lo: i64 = 0
+        var i64 lo = 0
         var hi = tokens.length - 1
         while lo < hi {
             let mid = (lo + hi) / 2
@@ -756,7 +756,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.Freeze.
     void freeze(ref this, List<parser.Decl> members) uses alloc {
-        var depth: i64 = 0
+        var i64 depth = 0
         for i in 0..tokens.length {
             if depth > 0 {
                 inHole[i] = true
@@ -783,7 +783,7 @@ struct LayoutEngine {
     /// Layout.cs: Engine.OriginalIndent. The columns of the spaces and tabs that start the original line of token `i`; a tab is a level.
     i64 originalIndent(i64 i) {
         var at = tokens[i].start
-        var n: i64 = 0
+        var i64 n = 0
         while at > bom && (source[at - 1] == 0x20 || source[at - 1] == 0x09) {
             at -= 1
             n += source[at] == 0x09 ? options.indent : 1
@@ -795,7 +795,7 @@ struct LayoutEngine {
     void levels(ref this) uses alloc {
         var frames = List<LayoutFrame>()
         frames.append(LayoutFrame { opener: .endOfFile, line: -1 })
-        var i: i64 = 0
+        var i64 i = 0
         while i < tokens.length {
             var j = i + 1
             while j < tokens.length && !lineStart[j] {
@@ -803,9 +803,9 @@ struct LayoutEngine {
             }
             let top = frames.length - 1
             let first = kind(i)
-            var level: i64 = 0
+            var i64 level = 0
             // A `{` that ends a header clause or a wrapped condition opens a body at the statement's level.
-            var body: i64 = -1
+            var i64 body = -1
             if first == .endOfFile {
                 level = 0
             } else if first is .closeParen or .closeBracket or .closeBrace {
@@ -934,7 +934,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.Columns. The columns token `i` takes: its UTF-8 lead bytes.
     i64 columns(i64 i) {
-        var n: i64 = 0
+        var i64 n = 0
         for b in tokens[i].start..tokens[i].end {
             if (source[b] & 0xC0) != 0x80 {
                 n += 1
@@ -1111,7 +1111,7 @@ struct LayoutEngine {
                 lineStart[c] = false
             }
         }
-        var o: i64 = 0
+        var i64 o = 0
         while o < tokens.length {
             if (kind(o) == .openParen || kind(o) == .openBracket) && matchOf[o] >= o {
                 let c = matchOf[o]
@@ -1253,7 +1253,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.ArmLine. Whether the line from link `j` holds a `=>` outside brackets: a switch arm, not a link.
     bool armLine(i64 j) {
-        var depth: i64 = 0
+        var i64 depth = 0
         var k = j
         while k < tokens.length - 1 && (k == j || !lineStart[k]) {
             if layoutIsOpener(kind(k)) {
@@ -1292,8 +1292,8 @@ struct LayoutEngine {
             }
             var dots = List<i64>()
             var breakable = List<i64>()
-            var calls: i64 = 0
-            var lambdas: i64 = 0
+            var i64 calls = 0
+            var i64 lambdas = 0
             var end = i
             var j = i
             while isLink(j) && (j == i || !lineStart[j] || !gaps[j].hasBlank && !armLine(j)) {
@@ -1384,7 +1384,7 @@ struct LayoutEngine {
             levels()
             let lineChains = chains()
             var changed = false
-            var s: i64 = 0
+            var i64 s = 0
             while s < tokens.length - 1 {
                 let e = lineEnd(s)
                 if !frozen[s]
@@ -1450,7 +1450,7 @@ struct LayoutEngine {
     /// fit, otherwise the most that fit in every row (at least one).
     i64 rowOf(i64 o, at List<i64> starts, by List<i64> widths) {
         let indent = (levelOf[lineStartOf(o)] + 1) * options.indent
-        var first: i64 = 1
+        var i64 first = 1
         while first < starts.length && !gaps[starts[first]].hasNewline {
             first += 1
         }
@@ -1465,7 +1465,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.Row (its local `Fits`). Whether rows of `n` items fit in `width`.
     bool rowFits(i64 n, by List<i64> widths, at i64 indent) {
-        var at: i64 = 0
+        var i64 at = 0
         while at < widths.length {
             var width = indent + 1
             let end = widths.length < at + n ? widths.length : at + n
@@ -1486,7 +1486,7 @@ struct LayoutEngine {
         let head = kind(p)
         if head is .ifKeyword or .whileKeyword or .unlessKeyword or .forKeyword or .elseKeyword {
             var k = p + 1
-            var depth: i64 = 0
+            var i64 depth = 0
             while k < e {
                 if layoutIsCloser(kind(k)) {
                     depth -= 1
@@ -1514,9 +1514,9 @@ struct LayoutEngine {
             }
         }
         // Header clauses after the `)` go one per line when the head before them fits.
-        var clauseDepth: i64 = 0
+        var i64 clauseDepth = 0
         var closed = false
-        var firstClause: i64 = -1
+        var i64 firstClause = -1
         for k in s..e {
             if layoutIsCloser(kind(k)) {
                 clauseDepth -= 1
@@ -1545,8 +1545,8 @@ struct LayoutEngine {
         let control = p < e && (kind(p) == .ifKeyword || kind(p) == .whileKeyword || kind(p) == .unlessKeyword)
         var ops = lowestOperators(s, from: p, until: e)
         if ops.length == 0 {
-            var widest: i64 = 0
-            var depth: i64 = 0
+            var i64 widest = 0
+            var i64 depth = 0
             for k in s..e {
                 if layoutIsCloser(kind(k)) {
                     depth = depth > 0 ? depth - 1 : 0
@@ -1579,8 +1579,8 @@ struct LayoutEngine {
         // `(` never opens: a line after its `)` would end the condition (BYN1017).
         var depths = List<i64>()
         var ternary = List<bool>()
-        var d: i64 = 0
-        var q: i64 = -1
+        var i64 d = 0
+        var i64 q = -1
         for k in s..e {
             if layoutIsCloser(kind(k)) {
                 d -= 1
@@ -1597,8 +1597,8 @@ struct LayoutEngine {
                 d += 1
             }
         }
-        var bestChain: i64 = -1
-        var best: i64 = 2147483647
+        var i64 bestChain = -1
+        var i64 best = 2147483647
         for ci in 0..lineChains.length {
             let count = lineChains[ci].breakable.length
             continue if count == 0 || lineChains[ci].breakable[0] < s || lineChains[ci].breakable[count - 1] >= e
@@ -1615,7 +1615,7 @@ struct LayoutEngine {
                 bestChain = ci
             }
         }
-        var bestList: i64 = -1
+        var i64 bestList = -1
         for o in s..e {
             continue if !(kind(o) == .openParen || kind(o) == .openBracket || isStructLiteral(o))
                 || isIndex(o)
@@ -1659,8 +1659,8 @@ struct LayoutEngine {
     List<i64> lowestOperators(i64 s, from i64 start, until i64 e) uses alloc {
         var found = List<i64>()
         var levels = List<i64>()
-        var ternaries: i64 = 0
-        var depth: i64 = 0
+        var i64 ternaries = 0
+        var i64 depth = 0
         for k in start..e {
             if layoutIsCloser(kind(k)) {
                 depth = depth > 0 ? depth - 1 : 0
@@ -1668,7 +1668,7 @@ struct LayoutEngine {
             if depth == 0 {
                 break if k > s && isClause(k)
                 let t = kind(k)
-                var level: i64 = -1
+                var i64 level = -1
                 if t == .question && trivia(k) {
                     level = 0
                 } else if t == .colon && ternaries > 0 {
@@ -1701,7 +1701,7 @@ struct LayoutEngine {
                 depth += 1
             }
         }
-        var lowest: i64 = 4
+        var i64 lowest = 4
         for l in levels {
             if l < lowest {
                 lowest = l
@@ -1865,7 +1865,7 @@ struct LayoutEngine {
         return -1 if kind(o) != .less
             || trivia(o)
             || !(kind(o - 1) == .identifier || parser.isContextualKeyword(kind(o - 1)))
-        var depth: i64 = 1
+        var i64 depth = 1
         var k = o + 1
         while k < tokens.length && !lineStart[k] {
             let at = kind(k)
@@ -1966,7 +1966,7 @@ struct LayoutEngine {
     /// that end in a comment align the comments. A column whose padding would push a line of its run past `width` stays unaligned in
     /// that run, and a line whose column sits after a gap the parser reads ends the run.
     void align(ref this, List<parser.Decl> members) uses alloc {
-        var shapeMap: Map<i64, LayoutShape> = []
+        var Map<i64, LayoutShape> shapeMap = []
         shapes(members, by: true, to: ref shapeMap)
         arms(ref shapeMap)
         var lines = List<i64>()
@@ -2021,7 +2021,7 @@ struct LayoutEngine {
             let s = lineStartOf(start)
             let e = lineEnd(s)
             if (s == start || kind(s) == .at) && tokenAt(span.end) == e {
-                var name: i64 = -1
+                var i64 name = -1
                 var hasBody = false
                 // A top-level `const` parses as a statement but declares like the rest.
                 var declares = true
@@ -2145,7 +2145,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.Pads. The padding the run has already put in tokens `(s, e)`.
     i64 pads(i64 s, until i64 e) {
-        var n: i64 = 0
+        var i64 n = 0
         for k in s + 1..e {
             n += pad[k]
         }
@@ -2181,14 +2181,14 @@ struct LayoutEngine {
                     at.append(width(s, until: column) + pads(s, until: column) + 1)
                 }
                 var target = at[0]
-                var widest: i64 = 0
+                var i64 widest = 0
                 for n in 0..at.length {
                     if at[n] > target {
                         target = at[n]
                         widest = n
                     }
                 }
-                var second: i64 = -2147483648
+                var i64 second = -2147483648
                 for n in 0..at.length {
                     if n != widest && at[n] > second {
                         second = at[n]
@@ -2243,7 +2243,7 @@ struct LayoutEngine {
         for n in 0..run.length {
             let item = gaps[lineEnd(run[n])].items[0]
             let comment = layoutCommentText(source, from: item)
-            var columns: i64 = 0
+            var i64 columns = 0
             for b in comment {
                 if (b & 0xC0) != 0x80 {
                     columns += 1
@@ -2273,7 +2273,7 @@ struct LayoutEngine {
         }
         let eof = kind(i) == .endOfFile
         let count = gaps[i].items.length
-        var at: i64 = 0
+        var i64 at = 0
         if i > 0 && count > 0 && gaps[i].items[0].isComment {
             spaces(1 + commentPad[i])
             let item = gaps[i].items[0]
@@ -2297,7 +2297,7 @@ struct LayoutEngine {
         }
         // Each line between the token's line and the one before: the index of a comment item, or -1 for a blank line.
         var lines = List<i64>()
-        var comment: i64 = -1
+        var i64 comment = -1
         while at < count {
             if gaps[i].items[at].isComment {
                 comment = at
@@ -2545,7 +2545,7 @@ struct LayoutEngine {
 
     /// Layout.cs: Engine.SpacedColon. Whether the `:` at `i` is a ternary's or a conformance's (`struct S : I`, `where T : I`).
     bool spacedColon(i64 i) {
-        var depth: i64 = 0
+        var i64 depth = 0
         // A `,` at this level ends a ternary operand, so a `?` before it is another entry's (`f(c ? a : b, by: x)`).
         var pastComma = false
         var k = i - 1

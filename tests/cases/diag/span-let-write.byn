@@ -19,13 +19,13 @@ void paramList(List<i64> xs) {
 }
 
 void main() {
-    let a: i64[2] = [1, 2]
+    let i64[2] a = [1, 2]
     a[0..2][0] = 99
     writeSpan(a)
     writeSpan(a[0..2])
     let _ = a.mutableSpan()
 
-    let xs: List<i64> = [1, 2]
+    let List<i64> xs = [1, 2]
     xs[0..2][0] = 99
     writeSpan(xs)
     writeSpan(xs[0..2])

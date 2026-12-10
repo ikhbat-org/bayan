@@ -3,7 +3,7 @@ interface IShape {
 }
 
 void show(dyn ref IShape s, to dyn ref readonly IShape r) {
-    let t: dyn ref readonly IShape = r
+    let dyn ref readonly IShape t = r
 }
 
 void main() {

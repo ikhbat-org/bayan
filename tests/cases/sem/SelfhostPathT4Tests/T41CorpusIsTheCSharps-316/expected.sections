@@ -3,7 +3,7 @@ BYN7006 9:19 `Order is .paid` is an input form; write `Order.paid`
   label one state
   help write the state type `Order.paid`
   fix 9:13-9:27 Order.paid
-BYN7006 11:18 `Order is .paid` is an input form; write `Order.paid`
+BYN7006 11:17 `Order x is .paid` is an input form; write `Order.paid x`
   label one state
   help write the state type `Order.paid`
-  fix 11:12-11:26 Order.paid
+  fix 11:9-11:25 Order.paid x

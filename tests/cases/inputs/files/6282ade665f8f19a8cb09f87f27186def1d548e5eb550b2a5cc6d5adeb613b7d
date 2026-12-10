@@ -1,0 +1,12 @@
+i64 inc(i64 n) => n + 1
+
+void main() {
+    let (i64 -> i64) f = inc
+    let xs = [f, f]
+    let k = 10
+    let (i64 -> i64) g = n => n + k
+    let ys = [g]
+    let t = (1, g)
+    let m = ["a": f]
+    let (i64, i64 -> i64) u = (1, f)
+}

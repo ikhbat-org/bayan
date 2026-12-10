@@ -913,7 +913,7 @@ test "sweep: a build leaves the fresh and the foreign seeded names in TMPDIR and
 
 /// `CliMemoryBoundsTests.RunWithSweptWorkDir`'s watcher: every `bayan-coverage-*` directory in `$T` is deleted as soon as it appears while
 /// the arguments run.
-const boundSweptScript: string = "( while :; do for d in \"$T\"/bayan-coverage-*; do [ -d \"$d\" ] && rm -rf \"$d\"; done; sleep 0.005; done ) & w=$!; \"$@\"; c=$?; kill $w; wait $w 2>/dev/null; exit $c"
+const string boundSweptScript = "( while :; do for d in \"$T\"/bayan-coverage-*; do [ -d \"$d\" ] && rm -rf \"$d\"; done; sleep 0.005; done ) & w=$!; \"$@\"; c=$?; kill $w; wait $w 2>/dev/null; exit $c"
 
 test "bound: a coverage work directory another process swept does not change the exit code" {
     if Target.os == "windows" {
@@ -966,7 +966,7 @@ test "bound: check of the driver stays under its plan 014 bound" {
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 680 : Target.os == "linux" ? 730 : 1700
+    let i64 bound = Target.os == "macos" ? 680 : Target.os == "linux" ? 730 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)
@@ -977,7 +977,7 @@ test "bound: check of the driver stays under its plan 014 bound" {
 }
 
 /// SelfhostDefaultBoundsTests `BuildFreesTheFrontendBeforeTheCCompiler`'s fake `zig`: records its parent's (the driver's) resident set and fails.
-const boundRssZig: string = "#!/bin/sh\nps -o rss= -p $PPID >> \"$Q31_RSS_LOG\"\nexit 1\n"
+const string boundRssZig = "#!/bin/sh\nps -o rss= -p $PPID >> \"$Q31_RSS_LOG\"\nexit 1\n"
 
 // measured on Linux (bayan-test01), the driver's resident set when the C compiler starts: 21 MB at `zig version`, 29 MB at the runtime
 // object (2026-11-14); without the frontend arena the whole compile is still resident, 788/801 MB (SelfhostDefaultBoundsTests `BuildAtCcBoundMb`).
@@ -1010,7 +1010,7 @@ test "bound: build frees the frontend before the C compiler starts" {
         let kb = t9Digits(line.trimmed(), until: 9223372036854775807) ?? -1
         samples.append(kb / 1024) if kb >= 0
     }
-    var peak: i64 = 0
+    var i64 peak = 0
     for mb in samples {
         peak = mb > peak ? mb : peak
     }
@@ -1046,7 +1046,7 @@ test "bound: doctor of a 256 MB cache stays under 100 MB" {
 /// A program that runs `Regex.findAll` with a 20,000-instruction pattern over 20,000 one-byte matches, then waits 200 ms
 /// on `sleep` with the matches still live. Without the wait it ended on the macOS and Linux runners before the sampler's
 /// first sample (peak 0, ci 45853205771).
-const boundFindAll: string = "import std.regex\n\nvoid main() fails IoError {\n    let re = regex.Regex.parse(\"(a{1000}){20}|b\") catch panic(\"parse failed\")\n    let all = re.findAll(\"b\".repeated(20000))\n    let hold: string[2] = [\"-c\", \"sleep 0.2\"]\n    let _ = try Io.run(\"sh\", hold.span)\n    print($\"{all.length}\")\n}\n"
+const string boundFindAll = "import std.regex\n\nvoid main() fails IoError {\n    let re = regex.Regex.parse(\"(a{1000}){20}|b\") catch panic(\"parse failed\")\n    let all = re.findAll(\"b\".repeated(20000))\n    let hold: string[2] = [\"-c\", \"sleep 0.2\"]\n    let _ = try Io.run(\"sh\", hold.span)\n    print($\"{all.length}\")\n}\n"
 
 // measured: 3.3 GB on macOS when each search made and zeroed its own work space (O(matches x program)), 10 MB with one
 // work space for all the searches of a findAll (2026-11-26); with the wait, sampled 11 MB on macOS and 20.9 MB on Linux
@@ -1100,7 +1100,7 @@ test "bound: stdin streamed through main stays under 10 MB" {
 /// fiber stack, yields, sums the buffer back (a buffer nothing reads is dropped by the C compiler at -O2) and builds 64
 /// strings in its child arena, so a stack or arena kept after its child ends shows in the resident set (about 160 MB
 /// of stacks alone).
-const boundSpawns: string = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    Fiber.yieldNow()\n    var sum: i64 = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 spawned\")\n}\n"
+const string boundSpawns = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    Fiber.yieldNow()\n    var sum: i64 = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 spawned\")\n}\n"
 
 // Spec 027 T131, R14 (plan T17): measured on Linux x86-64 (2026-12-08, ccc, stage-1 driver, five runs): peak 1696-1700 KB,
 // so 1.7 MB plus 5%, rounded up to the next 10 MB. The same program uncapped (`limit: 10000`) peaked at 202,264 KB.

@@ -11,7 +11,7 @@ type Done = Order is .paid or .shipped
 type Moving = Order is .placed or .paid or .shipped
 
 void archive(Order o) {
-    let x: Order is .paid or .shipped = o
-    var y: Order is .placed or .paid or .shipped = o
+    let Order x is .paid or .shipped = o
+    var Order y is .placed or .paid or .shipped = o
     print(x.id)
 }

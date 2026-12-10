@@ -2,7 +2,7 @@ let buf = stackalloc i64[4]
 for i in 0..4 {
     buf[i] = (i + 1) * 11
 }
-var sum: i64 = 0
+var i64 sum = 0
 for v in buf {
     sum += v
 }

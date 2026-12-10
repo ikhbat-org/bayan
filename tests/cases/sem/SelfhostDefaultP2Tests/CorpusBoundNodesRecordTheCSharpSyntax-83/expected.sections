@@ -1,17 +1,17 @@
 == tests/cases/run/format-debug-rune-escapes.byn
-0..18 globalStatement
-0..18 localDecl
-14..18 literalExpr char
-19..37 localDecl
-33..37 literalExpr char
-38..56 localDecl
-52..56 literalExpr char
-57..151 exprStmt
-57..151 callExpr
-63..150 interpolatedExpr
-66..67 nameExpr
-82..83 nameExpr
-98..99 nameExpr
-114..118 literalExpr char
-133..136 literalExpr char
-57..151 callExpr
+0..17 globalStatement
+0..17 localDecl
+13..17 literalExpr char
+18..35 localDecl
+31..35 literalExpr char
+36..53 localDecl
+49..53 literalExpr char
+54..148 exprStmt
+54..148 callExpr
+60..147 interpolatedExpr
+63..64 nameExpr
+79..80 nameExpr
+95..96 nameExpr
+111..115 literalExpr char
+130..133 literalExpr char
+54..148 callExpr

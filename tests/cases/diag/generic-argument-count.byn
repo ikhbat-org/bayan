@@ -8,4 +8,4 @@ struct Pair<A, B> {
 
 let x = pick<i64, string>(1, by: 2, first: true)
 let y = plain<i64>(1)
-var p: Pair<i64>
+var Pair<i64> p

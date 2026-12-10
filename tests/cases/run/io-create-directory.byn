@@ -4,7 +4,7 @@ void main() uses fs, alloc fails IoError {
     try Io.createDirectory("io-create-directory.tmp/a/b")
     let names = try Io.listDir("io-create-directory.tmp/a")
     print($"made: {names.length} {names[0]}")
-    let data: u8[1] = [0x41]
+    let u8[1] data = [0x41]
     try Io.writeFile("io-create-directory.tmp/file", data.span)
     Io.createDirectory("io-create-directory.tmp/file") catch {
         print("file: failed")

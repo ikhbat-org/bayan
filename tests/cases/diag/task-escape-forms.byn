@@ -32,14 +32,14 @@ void appendOuter() {
 }
 
 void storeTuple() {
-    var outer: (Task<i32>, i32)? = null
+    var (Task<i32>, i32)? outer = null
     scope {
         outer = (spawn work(1), 0)
     }
 }
 
 void storeMovedBox() {
-    var outer: Box? = null
+    var Box? outer = null
     scope {
         var localBox = Box {}
         localBox.t = spawn work(1)

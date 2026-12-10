@@ -501,7 +501,7 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
 string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span) uses alloc {
     let file = c.functions[fn].file
-    var line: i64 = 0
+    var i64 line = 0
     if file != -1 {
         let at = span.start
         for start in lineStartsOf(in c, for: file) {
@@ -627,7 +627,7 @@ public string filePath(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) use
 }
 
 /// CEmitter.cs:184 `MutantSelector`: a `--mutate` build's selector, `BAYAN_MUTANT`, and its reach log, `BAYAN_SITE_REACH`.
-const t10MutantSelector: string = """
+const string t10MutantSelector = """
     #include <stdio.h>
 
     static int64_t byn_mutant;
@@ -682,7 +682,7 @@ string t10CoverageCounters(i64 count) uses alloc {
     return $"{t10CoverageHead}static uint64_t byn_cov[{count > 1 ? count : 1}];\n{t10CoverageTail}"
 }
 
-const t10CoverageHead: string = """
+const string t10CoverageHead = """
     #include <stdio.h>
     #ifdef _WIN32
     #include <process.h>
@@ -697,7 +697,7 @@ const t10CoverageHead: string = """
 
     """
 
-const t10CoverageTail: string = """
+const string t10CoverageTail = """
     static char* byn_cov_path;
 
     static void byn_cov_write(void) {

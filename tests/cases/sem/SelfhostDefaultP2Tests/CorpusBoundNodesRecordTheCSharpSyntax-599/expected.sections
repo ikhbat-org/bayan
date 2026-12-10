@@ -7,23 +7,23 @@
 42..47 binaryExpr mul right 46..47
 42..43 nameExpr
 46..47 literalExpr integer
-192..204 globalStatement
-192..204 assignStmt assign target 192..200 value 203..204
-192..200 indexExpr
-192..197 nameExpr
-198..199 literalExpr integer
-203..204 literalExpr integer
-74..88 collectionExpr
-75..78 literalExpr string
-80..87 callExpr
-114..130 collectionExpr
-115..116 literalExpr integer
-118..126 callExpr
-124..125 literalExpr integer
-128..129 literalExpr integer
-155..161 collectionExpr
+188..200 globalStatement
+188..200 assignStmt assign target 188..196 value 199..200
+188..196 indexExpr
+188..193 nameExpr
+194..195 literalExpr integer
+199..200 literalExpr integer
+73..87 collectionExpr
+74..77 literalExpr string
+79..86 callExpr
+112..128 collectionExpr
+113..114 literalExpr integer
+116..124 callExpr
+122..123 literalExpr integer
+126..127 literalExpr integer
+152..158 collectionExpr
+153..154 literalExpr integer
 156..157 literalExpr integer
-159..160 literalExpr integer
-184..190 collectionExpr
-185..186 literalExpr integer
-188..189 literalExpr integer
+180..186 collectionExpr
+181..182 literalExpr integer
+184..185 literalExpr integer

@@ -1,0 +1,4 @@
+let i64 a = 1
+let u64 b = 2
+let c = a + b
+let d = true + 1

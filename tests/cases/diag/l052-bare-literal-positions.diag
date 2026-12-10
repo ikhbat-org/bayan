@@ -99,102 +99,102 @@ error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit litera
 
 error BYN3203: `0` has no unit; `Seconds` needs a unit literal
 
-  54 │     let init0: Seconds = 0
-     │                          ^
+  54 │     let Seconds init0 = 0
+     │                         ^
      │
   help: write `0s`
-     │ 54 │     let init0: Seconds = 0s
-     │    │                           +
+     │ 54 │     let Seconds init0 = 0s
+     │    │                          +
 
 error BYN3203: `1` has no unit; `Seconds` needs a unit literal
 
-  55 │     let init1: Seconds = 1
-     │                          ^
+  55 │     let Seconds init1 = 1
+     │                         ^
      │
   help: write `1s`
-     │ 55 │     let init1: Seconds = 1s
-     │    │                           +
+     │ 55 │     let Seconds init1 = 1s
+     │    │                          +
 
 error BYN3203: `-1` has no unit; `Seconds` needs a unit literal
 
-  56 │     let init2: Seconds = -1
-     │                          ^^
+  56 │     let Seconds init2 = -1
+     │                         ^^
      │
   help: write `Seconds(-1)`
-     │ 56 │     let init2: Seconds = Seconds(-1)
-     │    │                          +++++++++++
+     │ 56 │     let Seconds init2 = Seconds(-1)
+     │    │                         +++++++++++
 
 error BYN3203: `2` has no unit; `Seconds` needs a unit literal
 
-  57 │     let init3: Seconds = 2
-     │                          ^
+  57 │     let Seconds init3 = 2
+     │                         ^
      │
   help: write `2s`
-     │ 57 │     let init3: Seconds = 2s
-     │    │                           +
+     │ 57 │     let Seconds init3 = 2s
+     │    │                          +
 
 error BYN3203: `9` has no unit; `Seconds` needs a unit literal
 
-  58 │     let init4: Seconds = 9
-     │                          ^
+  58 │     let Seconds init4 = 9
+     │                         ^
      │
   help: write `9s`
-     │ 58 │     let init4: Seconds = 9s
-     │    │                           +
+     │ 58 │     let Seconds init4 = 9s
+     │    │                          +
 
 error BYN3203: `60` has no unit; `Seconds` needs a unit literal
 
-  59 │     let init5: Seconds = 60
-     │                          ^^
+  59 │     let Seconds init5 = 60
+     │                         ^^
      │
   help: write `60s`
-     │ 59 │     let init5: Seconds = 60s
-     │    │                            +
+     │ 59 │     let Seconds init5 = 60s
+     │    │                           +
 
 error BYN3203: `500` has no unit; `Seconds` needs a unit literal
 
-  60 │     let init6: Seconds = 500
-     │                          ^^^
+  60 │     let Seconds init6 = 500
+     │                         ^^^
      │
   help: write `500s`
-     │ 60 │     let init6: Seconds = 500s
-     │    │                             +
+     │ 60 │     let Seconds init6 = 500s
+     │    │                            +
 
 error BYN3203: `1000` has no unit; `Seconds` needs a unit literal
 
-  61 │     let init7: Seconds = 1000
-     │                          ^^^^
+  61 │     let Seconds init7 = 1000
+     │                         ^^^^
      │
   help: write `1000s`
-     │ 61 │     let init7: Seconds = 1000s
-     │    │                              +
+     │ 61 │     let Seconds init7 = 1000s
+     │    │                             +
 
 error BYN3203: `4294967295` has no unit; `Seconds` needs a unit literal
 
-  62 │     let init8: Seconds = 4294967295
-     │                          ^^^^^^^^^^
+  62 │     let Seconds init8 = 4294967295
+     │                         ^^^^^^^^^^
      │
   help: write `4294967295s`
-     │ 62 │     let init8: Seconds = 4294967295s
-     │    │                                    +
+     │ 62 │     let Seconds init8 = 4294967295s
+     │    │                                   +
 
 error BYN3203: `9223372036854775807` has no unit; `Seconds` needs a unit literal
 
-  63 │     let init9: Seconds = 9223372036854775807
-     │                          ^^^^^^^^^^^^^^^^^^^
+  63 │     let Seconds init9 = 9223372036854775807
+     │                         ^^^^^^^^^^^^^^^^^^^
      │
   help: write `9223372036854775807s`
-     │ 63 │     let init9: Seconds = 9223372036854775807s
-     │    │                                             +
+     │ 63 │     let Seconds init9 = 9223372036854775807s
+     │    │                                            +
 
 error BYN3203: `18446744073709551615` has no unit; `Seconds` needs a unit literal
 
-  64 │     let init10: Seconds = 18446744073709551615
-     │                           ^^^^^^^^^^^^^^^^^^^^
+  64 │     let Seconds init10 = 18446744073709551615
+     │                          ^^^^^^^^^^^^^^^^^^^^
      │
   help: write `18446744073709551615s`
-     │ 64 │     let init10: Seconds = 18446744073709551615s
-     │    │                                               +
+     │ 64 │     let Seconds init10 = 18446744073709551615s
+     │    │                                              +
 
 error BYN3203: `0` has no unit; `Seconds` needs a unit literal
 
@@ -792,102 +792,102 @@ error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit li
 
 error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
 
-  169 │     let init0: Duration = 0
-      │                           ^
+  169 │     let Duration init0 = 0
+      │                          ^
       │
   help: write `0ns`
-      │ 169 │     let init0: Duration = 0ns
-      │     │                            ++
+      │ 169 │     let Duration init0 = 0ns
+      │     │                           ++
 
 error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
 
-  170 │     let init1: Duration = 1
-      │                           ^
+  170 │     let Duration init1 = 1
+      │                          ^
       │
   help: write `1ns`
-      │ 170 │     let init1: Duration = 1ns
-      │     │                            ++
+      │ 170 │     let Duration init1 = 1ns
+      │     │                           ++
 
 error BYN3203: `-1` has no unit; `Nanoseconds` needs a unit literal
 
-  171 │     let init2: Duration = -1
-      │                           ^^
+  171 │     let Duration init2 = -1
+      │                          ^^
       │
   help: write `Nanoseconds(-1)`
-      │ 171 │     let init2: Duration = Nanoseconds(-1)
-      │     │                           +++++++++++++++
+      │ 171 │     let Duration init2 = Nanoseconds(-1)
+      │     │                          +++++++++++++++
 
 error BYN3203: `2` has no unit; `Nanoseconds` needs a unit literal
 
-  172 │     let init3: Duration = 2
-      │                           ^
+  172 │     let Duration init3 = 2
+      │                          ^
       │
   help: write `2ns`
-      │ 172 │     let init3: Duration = 2ns
-      │     │                            ++
+      │ 172 │     let Duration init3 = 2ns
+      │     │                           ++
 
 error BYN3203: `9` has no unit; `Nanoseconds` needs a unit literal
 
-  173 │     let init4: Duration = 9
-      │                           ^
+  173 │     let Duration init4 = 9
+      │                          ^
       │
   help: write `9ns`
-      │ 173 │     let init4: Duration = 9ns
-      │     │                            ++
+      │ 173 │     let Duration init4 = 9ns
+      │     │                           ++
 
 error BYN3203: `60` has no unit; `Nanoseconds` needs a unit literal
 
-  174 │     let init5: Duration = 60
-      │                           ^^
+  174 │     let Duration init5 = 60
+      │                          ^^
       │
   help: write `60ns`
-      │ 174 │     let init5: Duration = 60ns
-      │     │                             ++
+      │ 174 │     let Duration init5 = 60ns
+      │     │                            ++
 
 error BYN3203: `500` has no unit; `Nanoseconds` needs a unit literal
 
-  175 │     let init6: Duration = 500
-      │                           ^^^
+  175 │     let Duration init6 = 500
+      │                          ^^^
       │
   help: write `500ns`
-      │ 175 │     let init6: Duration = 500ns
-      │     │                              ++
+      │ 175 │     let Duration init6 = 500ns
+      │     │                             ++
 
 error BYN3203: `1000` has no unit; `Nanoseconds` needs a unit literal
 
-  176 │     let init7: Duration = 1000
-      │                           ^^^^
+  176 │     let Duration init7 = 1000
+      │                          ^^^^
       │
   help: write `1000ns`
-      │ 176 │     let init7: Duration = 1000ns
-      │     │                               ++
+      │ 176 │     let Duration init7 = 1000ns
+      │     │                              ++
 
 error BYN3203: `4294967295` has no unit; `Nanoseconds` needs a unit literal
 
-  177 │     let init8: Duration = 4294967295
-      │                           ^^^^^^^^^^
+  177 │     let Duration init8 = 4294967295
+      │                          ^^^^^^^^^^
       │
   help: write `4294967295ns`
-      │ 177 │     let init8: Duration = 4294967295ns
-      │     │                                     ++
+      │ 177 │     let Duration init8 = 4294967295ns
+      │     │                                    ++
 
 error BYN3203: `9223372036854775807` has no unit; `Nanoseconds` needs a unit literal
 
-  178 │     let init9: Duration = 9223372036854775807
-      │                           ^^^^^^^^^^^^^^^^^^^
+  178 │     let Duration init9 = 9223372036854775807
+      │                          ^^^^^^^^^^^^^^^^^^^
       │
   help: write `9223372036854775807ns`
-      │ 178 │     let init9: Duration = 9223372036854775807ns
-      │     │                                              ++
+      │ 178 │     let Duration init9 = 9223372036854775807ns
+      │     │                                             ++
 
 error BYN3203: `18446744073709551615` has no unit; `Nanoseconds` needs a unit literal
 
-  179 │     let init10: Duration = 18446744073709551615
-      │                            ^^^^^^^^^^^^^^^^^^^^
+  179 │     let Duration init10 = 18446744073709551615
+      │                           ^^^^^^^^^^^^^^^^^^^^
       │
   help: write `18446744073709551615ns`
-      │ 179 │     let init10: Duration = 18446744073709551615ns
-      │     │                                                ++
+      │ 179 │     let Duration init10 = 18446744073709551615ns
+      │     │                                               ++
 
 error BYN3203: `0` has no unit; `Nanoseconds` needs a unit literal
 
@@ -1485,102 +1485,102 @@ error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
 
 error BYN3203: `0` has no unit; `Hours` needs a unit literal
 
-  284 │     let init0: Hours = 0
-      │                        ^
+  284 │     let Hours init0 = 0
+      │                       ^
       │
   help: write `0h`
-      │ 284 │     let init0: Hours = 0h
-      │     │                         +
+      │ 284 │     let Hours init0 = 0h
+      │     │                        +
 
 error BYN3203: `1` has no unit; `Hours` needs a unit literal
 
-  285 │     let init1: Hours = 1
-      │                        ^
+  285 │     let Hours init1 = 1
+      │                       ^
       │
   help: write `1h`
-      │ 285 │     let init1: Hours = 1h
-      │     │                         +
+      │ 285 │     let Hours init1 = 1h
+      │     │                        +
 
 error BYN3203: `-1` has no unit; `Hours` needs a unit literal
 
-  286 │     let init2: Hours = -1
-      │                        ^^
+  286 │     let Hours init2 = -1
+      │                       ^^
       │
   help: write `Hours(-1)`
-      │ 286 │     let init2: Hours = Hours(-1)
-      │     │                        +++++++++
+      │ 286 │     let Hours init2 = Hours(-1)
+      │     │                       +++++++++
 
 error BYN3203: `2` has no unit; `Hours` needs a unit literal
 
-  287 │     let init3: Hours = 2
-      │                        ^
+  287 │     let Hours init3 = 2
+      │                       ^
       │
   help: write `2h`
-      │ 287 │     let init3: Hours = 2h
-      │     │                         +
+      │ 287 │     let Hours init3 = 2h
+      │     │                        +
 
 error BYN3203: `9` has no unit; `Hours` needs a unit literal
 
-  288 │     let init4: Hours = 9
-      │                        ^
+  288 │     let Hours init4 = 9
+      │                       ^
       │
   help: write `9h`
-      │ 288 │     let init4: Hours = 9h
-      │     │                         +
+      │ 288 │     let Hours init4 = 9h
+      │     │                        +
 
 error BYN3203: `60` has no unit; `Hours` needs a unit literal
 
-  289 │     let init5: Hours = 60
-      │                        ^^
+  289 │     let Hours init5 = 60
+      │                       ^^
       │
   help: write `60h`
-      │ 289 │     let init5: Hours = 60h
-      │     │                          +
+      │ 289 │     let Hours init5 = 60h
+      │     │                         +
 
 error BYN3203: `500` has no unit; `Hours` needs a unit literal
 
-  290 │     let init6: Hours = 500
-      │                        ^^^
+  290 │     let Hours init6 = 500
+      │                       ^^^
       │
   help: write `500h`
-      │ 290 │     let init6: Hours = 500h
-      │     │                           +
+      │ 290 │     let Hours init6 = 500h
+      │     │                          +
 
 error BYN3203: `1000` has no unit; `Hours` needs a unit literal
 
-  291 │     let init7: Hours = 1000
-      │                        ^^^^
+  291 │     let Hours init7 = 1000
+      │                       ^^^^
       │
   help: write `1000h`
-      │ 291 │     let init7: Hours = 1000h
-      │     │                            +
+      │ 291 │     let Hours init7 = 1000h
+      │     │                           +
 
 error BYN3203: `4294967295` has no unit; `Hours` needs a unit literal
 
-  292 │     let init8: Hours = 4294967295
-      │                        ^^^^^^^^^^
+  292 │     let Hours init8 = 4294967295
+      │                       ^^^^^^^^^^
       │
   help: write `4294967295h`
-      │ 292 │     let init8: Hours = 4294967295h
-      │     │                                  +
+      │ 292 │     let Hours init8 = 4294967295h
+      │     │                                 +
 
 error BYN3203: `9223372036854775807` has no unit; `Hours` needs a unit literal
 
-  293 │     let init9: Hours = 9223372036854775807
-      │                        ^^^^^^^^^^^^^^^^^^^
+  293 │     let Hours init9 = 9223372036854775807
+      │                       ^^^^^^^^^^^^^^^^^^^
       │
   help: write `9223372036854775807h`
-      │ 293 │     let init9: Hours = 9223372036854775807h
-      │     │                                           +
+      │ 293 │     let Hours init9 = 9223372036854775807h
+      │     │                                          +
 
 error BYN3203: `18446744073709551615` has no unit; `Hours` needs a unit literal
 
-  294 │     let init10: Hours = 18446744073709551615
-      │                         ^^^^^^^^^^^^^^^^^^^^
+  294 │     let Hours init10 = 18446744073709551615
+      │                        ^^^^^^^^^^^^^^^^^^^^
       │
   help: write `18446744073709551615h`
-      │ 294 │     let init10: Hours = 18446744073709551615h
-      │     │                                             +
+      │ 294 │     let Hours init10 = 18446744073709551615h
+      │     │                                            +
 
 error BYN3203: `0` has no unit; `Hours` needs a unit literal
 
@@ -2178,102 +2178,102 @@ error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
 
 error BYN3203: `0` has no unit; `Grams` needs a unit literal
 
-  399 │     let init0: Grams = 0
-      │                        ^
+  399 │     let Grams init0 = 0
+      │                       ^
       │
   help: write `0g`
-      │ 399 │     let init0: Grams = 0g
-      │     │                         +
+      │ 399 │     let Grams init0 = 0g
+      │     │                        +
 
 error BYN3203: `1` has no unit; `Grams` needs a unit literal
 
-  400 │     let init1: Grams = 1
-      │                        ^
+  400 │     let Grams init1 = 1
+      │                       ^
       │
   help: write `1g`
-      │ 400 │     let init1: Grams = 1g
-      │     │                         +
+      │ 400 │     let Grams init1 = 1g
+      │     │                        +
 
 error BYN3203: `-1` has no unit; `Grams` needs a unit literal
 
-  401 │     let init2: Grams = -1
-      │                        ^^
+  401 │     let Grams init2 = -1
+      │                       ^^
       │
   help: write `Grams(-1)`
-      │ 401 │     let init2: Grams = Grams(-1)
-      │     │                        +++++++++
+      │ 401 │     let Grams init2 = Grams(-1)
+      │     │                       +++++++++
 
 error BYN3203: `2` has no unit; `Grams` needs a unit literal
 
-  402 │     let init3: Grams = 2
-      │                        ^
+  402 │     let Grams init3 = 2
+      │                       ^
       │
   help: write `2g`
-      │ 402 │     let init3: Grams = 2g
-      │     │                         +
+      │ 402 │     let Grams init3 = 2g
+      │     │                        +
 
 error BYN3203: `9` has no unit; `Grams` needs a unit literal
 
-  403 │     let init4: Grams = 9
-      │                        ^
+  403 │     let Grams init4 = 9
+      │                       ^
       │
   help: write `9g`
-      │ 403 │     let init4: Grams = 9g
-      │     │                         +
+      │ 403 │     let Grams init4 = 9g
+      │     │                        +
 
 error BYN3203: `60` has no unit; `Grams` needs a unit literal
 
-  404 │     let init5: Grams = 60
-      │                        ^^
+  404 │     let Grams init5 = 60
+      │                       ^^
       │
   help: write `60g`
-      │ 404 │     let init5: Grams = 60g
-      │     │                          +
+      │ 404 │     let Grams init5 = 60g
+      │     │                         +
 
 error BYN3203: `500` has no unit; `Grams` needs a unit literal
 
-  405 │     let init6: Grams = 500
-      │                        ^^^
+  405 │     let Grams init6 = 500
+      │                       ^^^
       │
   help: write `500g`
-      │ 405 │     let init6: Grams = 500g
-      │     │                           +
+      │ 405 │     let Grams init6 = 500g
+      │     │                          +
 
 error BYN3203: `1000` has no unit; `Grams` needs a unit literal
 
-  406 │     let init7: Grams = 1000
-      │                        ^^^^
+  406 │     let Grams init7 = 1000
+      │                       ^^^^
       │
   help: write `1000g`
-      │ 406 │     let init7: Grams = 1000g
-      │     │                            +
+      │ 406 │     let Grams init7 = 1000g
+      │     │                           +
 
 error BYN3203: `4294967295` has no unit; `Grams` needs a unit literal
 
-  407 │     let init8: Grams = 4294967295
-      │                        ^^^^^^^^^^
+  407 │     let Grams init8 = 4294967295
+      │                       ^^^^^^^^^^
       │
   help: write `4294967295g`
-      │ 407 │     let init8: Grams = 4294967295g
-      │     │                                  +
+      │ 407 │     let Grams init8 = 4294967295g
+      │     │                                 +
 
 error BYN3203: `9223372036854775807` has no unit; `Grams` needs a unit literal
 
-  408 │     let init9: Grams = 9223372036854775807
-      │                        ^^^^^^^^^^^^^^^^^^^
+  408 │     let Grams init9 = 9223372036854775807
+      │                       ^^^^^^^^^^^^^^^^^^^
       │
   help: write `9223372036854775807g`
-      │ 408 │     let init9: Grams = 9223372036854775807g
-      │     │                                           +
+      │ 408 │     let Grams init9 = 9223372036854775807g
+      │     │                                          +
 
 error BYN3203: `18446744073709551615` has no unit; `Grams` needs a unit literal
 
-  409 │     let init10: Grams = 18446744073709551615
-      │                         ^^^^^^^^^^^^^^^^^^^^
+  409 │     let Grams init10 = 18446744073709551615
+      │                        ^^^^^^^^^^^^^^^^^^^^
       │
   help: write `18446744073709551615g`
-      │ 409 │     let init10: Grams = 18446744073709551615g
-      │     │                                             +
+      │ 409 │     let Grams init10 = 18446744073709551615g
+      │     │                                            +
 
 error BYN3203: `0` has no unit; `Grams` needs a unit literal
 
@@ -2871,102 +2871,102 @@ error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
 
 error BYN3203: `0` has no unit; `Cents` needs a unit literal
 
-  514 │     let init0: Cents = 0
-      │                        ^
+  514 │     let Cents init0 = 0
+      │                       ^
       │
   help: write `Cents(0)`
-      │ 514 │     let init0: Cents = Cents(0)
-      │     │                        ++++++++
+      │ 514 │     let Cents init0 = Cents(0)
+      │     │                       ++++++++
 
 error BYN3203: `1` has no unit; `Cents` needs a unit literal
 
-  515 │     let init1: Cents = 1
-      │                        ^
+  515 │     let Cents init1 = 1
+      │                       ^
       │
   help: write `Cents(1)`
-      │ 515 │     let init1: Cents = Cents(1)
-      │     │                        ++++++++
+      │ 515 │     let Cents init1 = Cents(1)
+      │     │                       ++++++++
 
 error BYN3203: `-1` has no unit; `Cents` needs a unit literal
 
-  516 │     let init2: Cents = -1
-      │                        ^^
+  516 │     let Cents init2 = -1
+      │                       ^^
       │
   help: write `Cents(-1)`
-      │ 516 │     let init2: Cents = Cents(-1)
-      │     │                        +++++++++
+      │ 516 │     let Cents init2 = Cents(-1)
+      │     │                       +++++++++
 
 error BYN3203: `2` has no unit; `Cents` needs a unit literal
 
-  517 │     let init3: Cents = 2
-      │                        ^
+  517 │     let Cents init3 = 2
+      │                       ^
       │
   help: write `Cents(2)`
-      │ 517 │     let init3: Cents = Cents(2)
-      │     │                        ++++++++
+      │ 517 │     let Cents init3 = Cents(2)
+      │     │                       ++++++++
 
 error BYN3203: `9` has no unit; `Cents` needs a unit literal
 
-  518 │     let init4: Cents = 9
-      │                        ^
+  518 │     let Cents init4 = 9
+      │                       ^
       │
   help: write `Cents(9)`
-      │ 518 │     let init4: Cents = Cents(9)
-      │     │                        ++++++++
+      │ 518 │     let Cents init4 = Cents(9)
+      │     │                       ++++++++
 
 error BYN3203: `60` has no unit; `Cents` needs a unit literal
 
-  519 │     let init5: Cents = 60
-      │                        ^^
+  519 │     let Cents init5 = 60
+      │                       ^^
       │
   help: write `Cents(60)`
-      │ 519 │     let init5: Cents = Cents(60)
-      │     │                        +++++++++
+      │ 519 │     let Cents init5 = Cents(60)
+      │     │                       +++++++++
 
 error BYN3203: `500` has no unit; `Cents` needs a unit literal
 
-  520 │     let init6: Cents = 500
-      │                        ^^^
+  520 │     let Cents init6 = 500
+      │                       ^^^
       │
   help: write `Cents(500)`
-      │ 520 │     let init6: Cents = Cents(500)
-      │     │                        ++++++++++
+      │ 520 │     let Cents init6 = Cents(500)
+      │     │                       ++++++++++
 
 error BYN3203: `1000` has no unit; `Cents` needs a unit literal
 
-  521 │     let init7: Cents = 1000
-      │                        ^^^^
+  521 │     let Cents init7 = 1000
+      │                       ^^^^
       │
   help: write `Cents(1000)`
-      │ 521 │     let init7: Cents = Cents(1000)
-      │     │                        +++++++++++
+      │ 521 │     let Cents init7 = Cents(1000)
+      │     │                       +++++++++++
 
 error BYN3203: `4294967295` has no unit; `Cents` needs a unit literal
 
-  522 │     let init8: Cents = 4294967295
-      │                        ^^^^^^^^^^
+  522 │     let Cents init8 = 4294967295
+      │                       ^^^^^^^^^^
       │
   help: write `Cents(4294967295)`
-      │ 522 │     let init8: Cents = Cents(4294967295)
-      │     │                        +++++++++++++++++
+      │ 522 │     let Cents init8 = Cents(4294967295)
+      │     │                       +++++++++++++++++
 
 error BYN3203: `9223372036854775807` has no unit; `Cents` needs a unit literal
 
-  523 │     let init9: Cents = 9223372036854775807
-      │                        ^^^^^^^^^^^^^^^^^^^
+  523 │     let Cents init9 = 9223372036854775807
+      │                       ^^^^^^^^^^^^^^^^^^^
       │
   help: write `Cents(9223372036854775807)`
-      │ 523 │     let init9: Cents = Cents(9223372036854775807)
-      │     │                        ++++++++++++++++++++++++++
+      │ 523 │     let Cents init9 = Cents(9223372036854775807)
+      │     │                       ++++++++++++++++++++++++++
 
 error BYN3203: `18446744073709551615` has no unit; `Cents` needs a unit literal
 
-  524 │     let init10: Cents = 18446744073709551615
-      │                         ^^^^^^^^^^^^^^^^^^^^
+  524 │     let Cents init10 = 18446744073709551615
+      │                        ^^^^^^^^^^^^^^^^^^^^
       │
   help: write `Cents(18446744073709551615)`
-      │ 524 │     let init10: Cents = Cents(18446744073709551615)
-      │     │                         +++++++++++++++++++++++++++
+      │ 524 │     let Cents init10 = Cents(18446744073709551615)
+      │     │                        +++++++++++++++++++++++++++
 
 error BYN3203: `0` has no unit; `Cents` needs a unit literal
 
@@ -3564,102 +3564,102 @@ error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit litera
 
 error BYN3203: `0` has no unit; `Packets` needs a unit literal
 
-  629 │     let init0: Packets = 0
-      │                          ^
+  629 │     let Packets init0 = 0
+      │                         ^
       │
   help: write `0pk`
-      │ 629 │     let init0: Packets = 0pk
-      │     │                           ++
+      │ 629 │     let Packets init0 = 0pk
+      │     │                          ++
 
 error BYN3203: `1` has no unit; `Packets` needs a unit literal
 
-  630 │     let init1: Packets = 1
-      │                          ^
+  630 │     let Packets init1 = 1
+      │                         ^
       │
   help: write `1pk`
-      │ 630 │     let init1: Packets = 1pk
-      │     │                           ++
+      │ 630 │     let Packets init1 = 1pk
+      │     │                          ++
 
 error BYN3203: `-1` has no unit; `Packets` needs a unit literal
 
-  631 │     let init2: Packets = -1
-      │                          ^^
+  631 │     let Packets init2 = -1
+      │                         ^^
       │
   help: write `Packets(-1)`
-      │ 631 │     let init2: Packets = Packets(-1)
-      │     │                          +++++++++++
+      │ 631 │     let Packets init2 = Packets(-1)
+      │     │                         +++++++++++
 
 error BYN3203: `2` has no unit; `Packets` needs a unit literal
 
-  632 │     let init3: Packets = 2
-      │                          ^
+  632 │     let Packets init3 = 2
+      │                         ^
       │
   help: write `2pk`
-      │ 632 │     let init3: Packets = 2pk
-      │     │                           ++
+      │ 632 │     let Packets init3 = 2pk
+      │     │                          ++
 
 error BYN3203: `9` has no unit; `Packets` needs a unit literal
 
-  633 │     let init4: Packets = 9
-      │                          ^
+  633 │     let Packets init4 = 9
+      │                         ^
       │
   help: write `9pk`
-      │ 633 │     let init4: Packets = 9pk
-      │     │                           ++
+      │ 633 │     let Packets init4 = 9pk
+      │     │                          ++
 
 error BYN3203: `60` has no unit; `Packets` needs a unit literal
 
-  634 │     let init5: Packets = 60
-      │                          ^^
+  634 │     let Packets init5 = 60
+      │                         ^^
       │
   help: write `60pk`
-      │ 634 │     let init5: Packets = 60pk
-      │     │                            ++
+      │ 634 │     let Packets init5 = 60pk
+      │     │                           ++
 
 error BYN3203: `500` has no unit; `Packets` needs a unit literal
 
-  635 │     let init6: Packets = 500
-      │                          ^^^
+  635 │     let Packets init6 = 500
+      │                         ^^^
       │
   help: write `500pk`
-      │ 635 │     let init6: Packets = 500pk
-      │     │                             ++
+      │ 635 │     let Packets init6 = 500pk
+      │     │                            ++
 
 error BYN3203: `1000` has no unit; `Packets` needs a unit literal
 
-  636 │     let init7: Packets = 1000
-      │                          ^^^^
+  636 │     let Packets init7 = 1000
+      │                         ^^^^
       │
   help: write `1000pk`
-      │ 636 │     let init7: Packets = 1000pk
-      │     │                              ++
+      │ 636 │     let Packets init7 = 1000pk
+      │     │                             ++
 
 error BYN3203: `4294967295` has no unit; `Packets` needs a unit literal
 
-  637 │     let init8: Packets = 4294967295
-      │                          ^^^^^^^^^^
+  637 │     let Packets init8 = 4294967295
+      │                         ^^^^^^^^^^
       │
   help: write `4294967295pk`
-      │ 637 │     let init8: Packets = 4294967295pk
-      │     │                                    ++
+      │ 637 │     let Packets init8 = 4294967295pk
+      │     │                                   ++
 
 error BYN3203: `9223372036854775807` has no unit; `Packets` needs a unit literal
 
-  638 │     let init9: Packets = 9223372036854775807
-      │                          ^^^^^^^^^^^^^^^^^^^
+  638 │     let Packets init9 = 9223372036854775807
+      │                         ^^^^^^^^^^^^^^^^^^^
       │
   help: write `9223372036854775807pk`
-      │ 638 │     let init9: Packets = 9223372036854775807pk
-      │     │                                             ++
+      │ 638 │     let Packets init9 = 9223372036854775807pk
+      │     │                                            ++
 
 error BYN3203: `18446744073709551615` has no unit; `Packets` needs a unit literal
 
-  639 │     let init10: Packets = 18446744073709551615
-      │                           ^^^^^^^^^^^^^^^^^^^^
+  639 │     let Packets init10 = 18446744073709551615
+      │                          ^^^^^^^^^^^^^^^^^^^^
       │
   help: write `18446744073709551615pk`
-      │ 639 │     let init10: Packets = 18446744073709551615pk
-      │     │                                               ++
+      │ 639 │     let Packets init10 = 18446744073709551615pk
+      │     │                                              ++
 
 error BYN3203: `0` has no unit; `Packets` needs a unit literal
 

@@ -1,0 +1,28 @@
+// A string literal where a `Symbol` is expected is a `Symbol` fixed at compile time (spec 008 R2).
+struct Entry {
+    Symbol name = "entry"
+    i32 rank
+}
+
+bool same(Symbol a, to Symbol b) => a == b
+
+Symbol keyword() {
+    return "let"
+}
+
+void main() {
+    let Symbol typed = "total"
+    var Symbol mutable = """raw"""
+    let Symbol? optional = "maybe"
+    let bool argument = same("a", to: typed)
+    let entry = Entry { name: "field", rank: 1 }
+    let returned = keyword()
+    let List<Symbol> names = ["x", "y"]
+    let bool left = "total" == typed
+    let bool right = typed != "totals"
+    let bool lt = typed < "u"
+    let bool le = "a" <= typed
+    let bool gt = typed > "a"
+    let bool ge = "z" >= typed
+    mutable = "other"
+}

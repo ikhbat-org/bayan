@@ -5,7 +5,7 @@
 // a node is built, since a node is read-only once it is in the tree.
 
 // Parser.cs: BannerColumn
-const bannerColumn: i64 = 80
+const i64 bannerColumn = 80
 
 /// The C# `TypedLintCheck`: how a typed lint's operand must bind for the compilation to confirm it.
 public enum TypedLintCheck {
@@ -112,7 +112,7 @@ public void lintBanners(ref Parser p) uses alloc {
                 || p.lexed.source.bytes[slash + 9] != ' ' {
             continue
         }
-        var fill: i64 = 0
+        var i64 fill = 0
         while isBoxDash(ref p, at: span.end - 3 * (fill + 1)) && span.end - 3 * (fill + 1) >= slash + 10 {
             fill += 1
         }
@@ -125,7 +125,7 @@ public void lintBanners(ref Parser p) uses alloc {
         // A `//` inside a multi-line string is not a comment.
         let next = tokenAt(ref p, at: slash)
         continue if next > 0 && p.lexed.tokens[next - 1].end > slash
-        var columns: i64 = 0
+        var i64 columns = 0
         for i in span.start..span.end {
             if (p.lexed.source.bytes[i] & 0xC0) != 0x80 {
                 columns += 1
@@ -273,7 +273,7 @@ bool lintPatternChain(ref Parser p, at i64 site) {
     let operandSpan = p.logical[site].items[0].operand
     let operand = p.lexed.source.getText(operandSpan)
     let kind = p.logical[site].items[0].kind
-    var tests: i64 = 0
+    var i64 tests = 0
     var patterns = StrBuf()
     for k in 0..count {
         return false if p.lexed.source.getText(p.logical[site].items[k].operand) != operand
@@ -439,7 +439,7 @@ public struct Bound {
 /// Whether `a` is at most `b`, both of one kind.
 bool boundAtMost(Bound a, to Bound b) {
     return a.negative if a.negative != b.negative
-    var order: i64 = 0
+    var i64 order = 0
     if a.l3 != b.l3 {
         order = a.l3 < b.l3 ? -1 : 1
     } else if a.l2 != b.l2 {
@@ -476,7 +476,7 @@ Bound? rangeBound(ref Parser p, for Expr e) {
             return null if s.length < 2
                 || p.lexed.source.bytes[s.start] != '\''
                 || p.lexed.source.bytes[s.end - 1] != '\''
-            var runes: i64 = 0
+            var i64 runes = 0
             for i in (s.start + 1)..(s.end - 1) {
                 return null if p.lexed.source.bytes[i] == '\\'
                 if (p.lexed.source.bytes[i] & 0xC0) != 0x80 {
@@ -484,7 +484,7 @@ Bound? rangeBound(ref Parser p, for Expr e) {
                 }
             }
             let b0 = p.lexed.source.bytes[s.start + 1]
-            let width: i64 = b0 < 0x80 ? 1 : b0 < 0xC2 ? 0 : b0 < 0xE0 ? 2 : b0 < 0xF0 ? 3 : b0 < 0xF5 ? 4 : 0
+            let i64 width = b0 < 0x80 ? 1 : b0 < 0xC2 ? 0 : b0 < 0xE0 ? 2 : b0 < 0xF0 ? 3 : b0 < 0xF5 ? 4 : 0
             return null if runes != 1 || width != s.length - 2
             return Bound { kind: .rune, negative: false, l0: scalarAt(ref p, at: s.start + 1), l1: 0, l2: 0, l3: 0 }
         default:
@@ -513,8 +513,8 @@ Bound? integerValue(ref Parser p, at TextSpan span) {
             digits.append(p.lexed.source.bytes[i])
         }
     }
-    var radix: u64 = 10
-    var from: i64 = 0
+    var u64 radix = 10
+    var i64 from = 0
     if digits.length >= 2 && digits[0] == '0' {
         let b = digits[1]
         if b == 'x' || b == 'X' {
@@ -533,7 +533,7 @@ Bound? integerValue(ref Parser p, at TextSpan span) {
     var v = Bound { kind: .integer, negative: false, l0: 0, l1: 0, l2: 0, l3: 0 }
     for k in from..digits.length {
         let c = digits[k]
-        var d: u64 = 99
+        var u64 d = 99
         if c >= '0' && c <= '9' {
             d = u64(c - '0')
         } else if c >= 'a' && c <= 'f' {
@@ -981,7 +981,7 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
             default:
                 continue
         }
-        var found: i64 = -1
+        var i64 found = -1
         for j in 0..p.bindExits.length {
             if sameSpan(p.bindExits[j].stmt, as: span) {
                 found = j

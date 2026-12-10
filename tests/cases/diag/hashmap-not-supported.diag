@@ -18,18 +18,18 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
 
 error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
-  9 │     var local: HashMap<string, i32> = []
-    │                ^^^^^^^
+  9 │     var HashMap<string, i32> local = []
+    │         ^^^^^^^
     │
   help: write `Map<string, i32>`
-    │ 9 │     var local: HashMap<string, i32> = []
-    │   │                ----
+    │ 9 │     var HashMap<string, i32> local = []
+    │   │         ----
 
 error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
-  11 │     let nested: List<HashMap<string, i32>> = []
-     │                      ^^^^^^^
+  11 │     let List<HashMap<string, i32>> nested = []
+     │              ^^^^^^^
      │
   help: write `Map<string, i32>`
-     │ 11 │     let nested: List<HashMap<string, i32>> = []
-     │    │                      ----
+     │ 11 │     let List<HashMap<string, i32>> nested = []
+     │    │              ----

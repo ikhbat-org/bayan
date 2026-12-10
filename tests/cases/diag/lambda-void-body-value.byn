@@ -5,6 +5,6 @@ void each(List<i32> xs, by (i32 -> void) f) {
 }
 
 void main() {
-    let xs: List<i32> = [1, 2]
+    let List<i32> xs = [1, 2]
     each(xs, by: x => x + 1)
 }

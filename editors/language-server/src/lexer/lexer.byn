@@ -36,13 +36,13 @@ public struct Problem {
 }
 
 /// Problems kept per file; the rest are only counted in `hidden`.
-const maxProblems: i64 = 1000
+const i64 maxProblems = 1000
 
 /// Interpolation holes nested deeper than this lex as plain string content.
-const maxInterpolationDepth: i64 = 256
+const i64 maxInterpolationDepth = 256
 
 /// Brackets and blocks nested deeper than this are reported once; the indexer opens no scope past it.
-const maxNesting: i64 = 256
+const i64 maxNesting = 256
 
 public struct Lexer {
     public List<Token>   tokens
@@ -198,7 +198,7 @@ public struct Lexer {
                 open -= 1
             }
             // Multi-char punctuation the analyzer cares about.
-            var len: i64 = 1
+            var i64 len = 1
             if i + 1 < n && isTwoCharPunct(s[i], to: s[i + 1]) {
                 len = 2
             }
@@ -242,7 +242,7 @@ public struct Lexer {
             if d == 0x7B {
                 add(.text, at: frag, by: i + 1 - frag)
                 let hole = i + 1
-                var level: i64 = 1
+                var i64 level = 1
                 var j = hole
                 while j < n && s[j] != 0x0A && level > 0 {
                     if s[j] == 0x22 {
@@ -310,7 +310,7 @@ bool isAsciiLetterOrDigit(u16 c) => isAsciiLetter(c) || isAsciiDigit(c)
 
 /// Whether `cp` lies in one of the inclusive `lo, hi` pairs of `ranges`.
 public bool inRanges(ReadOnlySpan<u32> ranges, for u32 cp) {
-    var lo: i64 = 0
+    var i64 lo = 0
     var hi = ranges.length / 2
     while lo < hi {
         let mid = lo + (hi - lo) / 2

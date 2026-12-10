@@ -43,7 +43,7 @@ void borrowed() {
     if box.guests is not null {
         for i in 0..2 {
             if i == 0 {
-                let d: dyn ref IClearable = box
+                let dyn ref IClearable d = box
                 d.clear()
                 continue
             }

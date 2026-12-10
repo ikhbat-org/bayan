@@ -8,7 +8,7 @@ Seq<i64> widths(i64 count) uses alloc {
 
 public i64 total(i64 count) {
     let values = widths(count)
-    var sum: i64 = 0
+    var i64 sum = 0
     for w in widths(count) {
         sum += w
     }

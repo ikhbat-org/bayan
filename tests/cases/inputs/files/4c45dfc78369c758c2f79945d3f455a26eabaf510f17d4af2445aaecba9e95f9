@@ -1,0 +1,10 @@
+void show(string s) {
+    print(s)
+}
+
+let Untrusted<string> u = Untrusted("x")
+let string s = u
+let Untrusted<string> v = "y"
+show(u)
+print($"{u}")
+print("z".trustUnchecked() because "not wrapped")

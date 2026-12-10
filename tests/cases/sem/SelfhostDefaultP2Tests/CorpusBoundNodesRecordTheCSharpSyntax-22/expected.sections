@@ -1,141 +1,141 @@
 == tests/cases/run/control-flow.byn
-0..16 globalStatement
-0..16 localDecl
-15..16 literalExpr integer
-17..47 forStmt
-26..30 rangeExpr
-26..27 literalExpr integer
-29..30 literalExpr integer
-31..47 blockStmt
-37..45 assignStmt add target 37..40 value 44..45
-37..40 nameExpr
-44..45 nameExpr
-44..45 nameExpr
-48..67 exprStmt
-48..67 callExpr
-54..66 interpolatedExpr
-61..64 nameExpr
-48..67 callExpr
-68..106 forStmt
-77..82 rangeExpr
-77..78 literalExpr integer
-81..82 literalExpr integer
-83..106 blockStmt
-89..104 exprStmt
-89..104 callExpr
-95..103 interpolatedExpr
-100..101 nameExpr
-89..104 callExpr
-107..116 localDecl
-115..116 literalExpr integer
-117..186 whileStmt
-123..128 binaryExpr gt right 127..128
-123..124 nameExpr
-127..128 literalExpr integer
-129..186 blockStmt
-135..141 assignStmt sub target 135..136 value 140..141
-135..136 nameExpr
-140..141 literalExpr integer
-146..164 guardedStmt
-158..164 binaryExpr eq right 163..164
-158..159 nameExpr
-163..164 literalExpr integer
-146..146 continueStmt
-169..184 exprStmt
-169..184 callExpr
-175..183 interpolatedExpr
-180..181 nameExpr
-169..184 callExpr
-187..216 doWhileStmt
-190..204 blockStmt
-196..202 assignStmt add target 196..197 value 201..202
-196..197 nameExpr
-201..202 literalExpr integer
-211..216 binaryExpr lt right 215..216
-211..212 nameExpr
-215..216 literalExpr integer
-217..232 exprStmt
-217..232 callExpr
-223..231 interpolatedExpr
-228..229 nameExpr
-217..232 callExpr
-240..371 forStmt
-249..253 rangeExpr
-249..250 literalExpr integer
-252..253 literalExpr integer
-254..371 blockStmt
-260..369 forStmt
-269..273 rangeExpr
-269..270 literalExpr integer
-272..273 literalExpr integer
-274..369 blockStmt
-284..307 guardedStmt
-302..307 binaryExpr gt right 306..307
-302..303 nameExpr
-306..307 nameExpr
-284..284 continueStmt
-316..337 guardedStmt
-331..337 binaryExpr eq right 336..337
-331..332 nameExpr
-336..337 literalExpr integer
-316..316 breakStmt
-346..363 exprStmt
-346..363 callExpr
-352..362 interpolatedExpr
-355..356 nameExpr
-359..360 nameExpr
-346..363 callExpr
-372..405 localDecl
-393..405 collectionExpr
-394..395 literalExpr integer
-397..398 literalExpr integer
-400..401 literalExpr integer
-403..404 literalExpr integer
-406..445 forStmt
-415..421 nameExpr
-422..445 blockStmt
-428..443 exprStmt
-428..443 callExpr
-434..442 interpolatedExpr
-439..440 nameExpr
-428..443 callExpr
-446..487 forStmt
-456..464 literalExpr string
-465..487 blockStmt
-471..485 exprStmt
-471..485 callExpr
-477..484 interpolatedExpr
-480..482 nameExpr
-471..485 callExpr
-488..589 ifStmt
-491..500 binaryExpr gt right 497..500
-491..494 nameExpr
-497..500 literalExpr integer
-501..521 blockStmt
-507..519 exprStmt
-507..519 callExpr
-513..518 literalExpr string
-507..519 callExpr
-527..589 ifStmt
-530..537 binaryExpr gt right 536..537
-530..533 nameExpr
-536..537 literalExpr integer
-538..561 blockStmt
-544..559 exprStmt
-544..559 callExpr
-550..558 literalExpr string
-544..559 callExpr
-567..589 blockStmt
-573..587 exprStmt
-573..587 callExpr
-579..586 literalExpr string
-573..587 callExpr
-590..619 exprStmt
-590..619 callExpr
-596..618 conditionalExpr
-596..603 binaryExpr gt right 602..603
-596..599 nameExpr
-602..603 literalExpr integer
-606..611 literalExpr string
-614..618 literalExpr string
-590..619 callExpr
+0..15 globalStatement
+0..15 localDecl
+14..15 literalExpr integer
+16..46 forStmt
+25..29 rangeExpr
+25..26 literalExpr integer
+28..29 literalExpr integer
+30..46 blockStmt
+36..44 assignStmt add target 36..39 value 43..44
+36..39 nameExpr
+43..44 nameExpr
+43..44 nameExpr
+47..66 exprStmt
+47..66 callExpr
+53..65 interpolatedExpr
+60..63 nameExpr
+47..66 callExpr
+67..105 forStmt
+76..81 rangeExpr
+76..77 literalExpr integer
+80..81 literalExpr integer
+82..105 blockStmt
+88..103 exprStmt
+88..103 callExpr
+94..102 interpolatedExpr
+99..100 nameExpr
+88..103 callExpr
+106..115 localDecl
+114..115 literalExpr integer
+116..185 whileStmt
+122..127 binaryExpr gt right 126..127
+122..123 nameExpr
+126..127 literalExpr integer
+128..185 blockStmt
+134..140 assignStmt sub target 134..135 value 139..140
+134..135 nameExpr
+139..140 literalExpr integer
+145..163 guardedStmt
+157..163 binaryExpr eq right 162..163
+157..158 nameExpr
+162..163 literalExpr integer
+145..145 continueStmt
+168..183 exprStmt
+168..183 callExpr
+174..182 interpolatedExpr
+179..180 nameExpr
+168..183 callExpr
+186..215 doWhileStmt
+189..203 blockStmt
+195..201 assignStmt add target 195..196 value 200..201
+195..196 nameExpr
+200..201 literalExpr integer
+210..215 binaryExpr lt right 214..215
+210..211 nameExpr
+214..215 literalExpr integer
+216..231 exprStmt
+216..231 callExpr
+222..230 interpolatedExpr
+227..228 nameExpr
+216..231 callExpr
+239..370 forStmt
+248..252 rangeExpr
+248..249 literalExpr integer
+251..252 literalExpr integer
+253..370 blockStmt
+259..368 forStmt
+268..272 rangeExpr
+268..269 literalExpr integer
+271..272 literalExpr integer
+273..368 blockStmt
+283..306 guardedStmt
+301..306 binaryExpr gt right 305..306
+301..302 nameExpr
+305..306 nameExpr
+283..283 continueStmt
+315..336 guardedStmt
+330..336 binaryExpr eq right 335..336
+330..331 nameExpr
+335..336 literalExpr integer
+315..315 breakStmt
+345..362 exprStmt
+345..362 callExpr
+351..361 interpolatedExpr
+354..355 nameExpr
+358..359 nameExpr
+345..362 callExpr
+371..403 localDecl
+391..403 collectionExpr
+392..393 literalExpr integer
+395..396 literalExpr integer
+398..399 literalExpr integer
+401..402 literalExpr integer
+404..443 forStmt
+413..419 nameExpr
+420..443 blockStmt
+426..441 exprStmt
+426..441 callExpr
+432..440 interpolatedExpr
+437..438 nameExpr
+426..441 callExpr
+444..485 forStmt
+454..462 literalExpr string
+463..485 blockStmt
+469..483 exprStmt
+469..483 callExpr
+475..482 interpolatedExpr
+478..480 nameExpr
+469..483 callExpr
+486..587 ifStmt
+489..498 binaryExpr gt right 495..498
+489..492 nameExpr
+495..498 literalExpr integer
+499..519 blockStmt
+505..517 exprStmt
+505..517 callExpr
+511..516 literalExpr string
+505..517 callExpr
+525..587 ifStmt
+528..535 binaryExpr gt right 534..535
+528..531 nameExpr
+534..535 literalExpr integer
+536..559 blockStmt
+542..557 exprStmt
+542..557 callExpr
+548..556 literalExpr string
+542..557 callExpr
+565..587 blockStmt
+571..585 exprStmt
+571..585 callExpr
+577..584 literalExpr string
+571..585 callExpr
+588..617 exprStmt
+588..617 callExpr
+594..616 conditionalExpr
+594..601 binaryExpr gt right 600..601
+594..597 nameExpr
+600..601 literalExpr integer
+604..609 literalExpr string
+612..616 literalExpr string
+588..617 callExpr

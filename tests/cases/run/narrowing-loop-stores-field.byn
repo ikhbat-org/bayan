@@ -9,7 +9,7 @@ struct Table {
 }
 
 void fromLocal() {
-    var x: i64? = 1
+    var i64? x = 1
     var n = 0
     let p = Plate { dates: 3 }
     let t = Table { plate: Plate { dates: 7 }, host: "Aisha" }
@@ -29,7 +29,7 @@ void fromLocal() {
 }
 
 void fromParameter(ref Table t) {
-    var s: string? = "Bilal"
+    var string? s = "Bilal"
     var n = 0
     if s is not null {
         while n < 2 {

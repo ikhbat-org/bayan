@@ -13,11 +13,11 @@ struct Holder : IClear {
 void main() {
     var h = Holder { label: "l" }
     return if h.label is null
-    var x: string? = null
+    var string? x = null
     for _ in 0..2 {
         x = h.label
         print($"{x.length}")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
 }

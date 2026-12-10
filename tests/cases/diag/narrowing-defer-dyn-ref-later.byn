@@ -7,7 +7,7 @@ void main() {
     var box = Box { guests: null }
     if box.guests is null {
         defer { 
-            let d: dyn ref IClearable = box
+            let dyn ref IClearable d = box
             d.clear()
         }
         box.guests = ["Aisha"]

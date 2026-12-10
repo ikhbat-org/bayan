@@ -1,4 +1,8 @@
 == diags.diag/unless-not-else-braceless-fix
+BYN1043 2:9 `let a: bool` is an input form; write `let bool a`
+  label name before type
+  help write `let bool a`; local bindings put the type first
+  fix 2:9-2:16 bool a
 BYN1007 3:5 `unless` with a negated condition is a double negative
   label `unless` already negates
   help use `if` with the condition as written

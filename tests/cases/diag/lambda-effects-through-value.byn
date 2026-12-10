@@ -1,5 +1,5 @@
 public void run() {
-    let h: (i64 -> void) -> void = f => f(1)
+    let (i64 -> void) -> void h = f => f(1)
     h(x => print($"leak {x}"))
 }
 
@@ -8,7 +8,7 @@ public void inner(((i64 -> void) -> void) p) {
 }
 
 public void declared() uses console {
-    let h: (i64 -> void) -> void = f => f(1)
+    let (i64 -> void) -> void h = f => f(1)
     h(x => print($"ok {x}"))
 }
 

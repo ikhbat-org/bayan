@@ -4,7 +4,7 @@ enum Level {
 }
 
 let code = 503
-let level: Level = .high
+let Level level = .high
 if code is 500..=599 {
     print("server error")
 }

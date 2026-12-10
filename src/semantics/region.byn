@@ -10,13 +10,13 @@ struct Region {
 }
 
 /// C# `NoSource`.
-const regionNoSource: i64 = -9223372036854775807
+const i64 regionNoSource = -9223372036854775807
 
 /// C# `This`: the index standing for `this` in a store summary.
-const regionThis: i64 = -1
+const i64 regionThis = -1
 
 /// The index standing for the call's result as a store summary's target.
-const regionResult: i64 = -2
+const i64 regionResult = -2
 
 /// One entry of a C# store summary: `(Source, Target)` and the first place the body stores it (none for a broad callee).
 struct StorePair {
@@ -63,12 +63,12 @@ struct ArgChange {
 /// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
 /// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
 /// of a tuple or union field's index (`argPathTuple - index`).
-const argPathElement: i64 = -1
-const argPathFixed: i64 = -2
-const argPathPayload: i64 = -3
-const argPathThis: i64 = -4
-const argPathHandle: i64 = -5
-const argPathTuple: i64 = -1000
+const i64 argPathElement = -1
+const i64 argPathFixed = -2
+const i64 argPathPayload = -3
+const i64 argPathThis = -4
+const i64 argPathHandle = -5
+const i64 argPathTuple = -1000
 
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
 struct WholeStore {
@@ -163,7 +163,7 @@ Borrow t25WithoutOwners(Borrow b) {
 
 Map<LocalId, i64>? t25CopyLends(Map<LocalId, i64>? lends) {
     if (lends is { } l) {
-        var m: Map<LocalId, i64> = []
+        var Map<LocalId, i64> m = []
         for (k, v) in l {
             m[k] = v
         }
@@ -220,16 +220,16 @@ Borrow lent(in Borrow b, for LocalId owner, at i64 at) {
         owners.append(o)
     }
     t25AddOwner(to: ref owners, by: owner)
-    var one: Map<LocalId, i64> = []
+    var Map<LocalId, i64> one = []
     one[owner] = at
-    let added: Map<LocalId, i64>? = move one
+    let Map<LocalId, i64>? added = move one
     return Borrow { regions: move regions, owners: move owners, lends: t25Merge(b.lends, by: added) }
 }
 
 Map<LocalId, i64>? t25Merge(Map<LocalId, i64>? a, by Map<LocalId, i64>? b) {
     return t25CopyLends(b) if a is null
     return t25CopyLends(a) if b is null
-    var result: Map<LocalId, i64> = []
+    var Map<LocalId, i64> result = []
     if (a is { } x) {
         for (k, v) in x {
             result[k] = v
@@ -342,11 +342,11 @@ void summarizeRegions(ref Ctx c) {
     while changed {
         changed = false
         for fn in functions {
-            var known: i64 = 0
+            var i64 known = 0
             if c.storeSummaries.contains(fn) {
                 known = c.storeSummaries[fn].length
             }
-            var returned: i64 = 0
+            var i64 returned = 0
             if c.returnSummaries.contains(fn) {
                 returned = c.returnSummaries[fn].length
             }
@@ -736,7 +736,7 @@ void iterateRegions(ref Regions r, through ref Ctx c, at i64 depth, for BStmt bo
     let outerDirty = r.dirty
     let cap = 2 * c.functions[r.fn].locals.length + 8
     var changed = false
-    var runs: i64 = 0
+    var i64 runs = 0
     while true {
         r.dirty = false
         if before != -1 {

@@ -24,7 +24,7 @@ void main() {
     let q = p.swapped(p.second, by: p.first)
     print($"{p.first} {p.second} / {q.first} {q.second}")
     let a = wrap("hi")
-    let b: Option<i64> = .nothing
+    let Option<i64> b = .nothing
     print($"{show(a)} {show(b)}")
     print($"{same(1, as: 1)} {same("a", as: "b")}")
     print($"{same<i64>(2, as: 3)}")

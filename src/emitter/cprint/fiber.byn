@@ -360,7 +360,7 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
 /// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
 /// of its error sets, -1 when one cannot be relocated.
 i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
-    var shape: i64 = 0
+    var i64 shape = 0
     let sets = t9Copy(c.functions[fn].errorSets)
     for set in sets {
         let variants = t9Copy(c.errorSets[set].variants)

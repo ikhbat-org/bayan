@@ -24,4 +24,4 @@ returns tokens -1
 returns view -1
 store spanAndCount -1 -2 229..253
 store tokens -1 -2 104..113
-store view -1 -2 873..886
+store view -1 -2 872..885

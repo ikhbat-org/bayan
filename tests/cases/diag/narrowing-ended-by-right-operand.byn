@@ -4,11 +4,11 @@ bool clear(ref List<i64>? xs) {
 }
 
 void main() {
-    var xs: List<i64>? = [1, 2, 3]
+    var List<i64>? xs = [1, 2, 3]
     if xs is not null && clear(ref xs) {
         xs.append(4)
     }
-    var ys: List<i64>? = [1]
+    var List<i64>? ys = [1]
     if ys is null || ys.take().length == 0 {
         return
     }

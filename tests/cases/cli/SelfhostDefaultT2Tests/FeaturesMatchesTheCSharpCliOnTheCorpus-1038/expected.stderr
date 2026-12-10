@@ -7,9 +7,9 @@ error BYN2705: variant `circle` carries a payload
   help: pass it: `Shape.circle(r)`
 
 error BYN2705: variant `circle` carries a payload
-  --> <repo>/tests/cases/diag/variant-needs-payload.byn:8:20
+  --> <repo>/tests/cases/diag/variant-needs-payload.byn:8:19
 
-  8 │     let t: Shape = .circle
-    │                    ^^^^^^^
+  8 │     let Shape t = .circle
+    │                   ^^^^^^^
     │
   help: pass it: `Shape.circle(r)`

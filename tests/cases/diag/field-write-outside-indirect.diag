@@ -89,16 +89,16 @@ has `requires`
 error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
-  45 │     let r: dyn ref IBump = o.inner
-     │                            ^^^^^^^
+  45 │     let dyn ref IBump r = o.inner
+     │                           ^^^^^^^
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
 error BYN3216: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
-  47 │     for e: dyn ref IBump in o.inners {
-     │                             ^^^^^^^^
+  47 │     for dyn ref IBump e in o.inners {
+     │                            ^^^^^^^^
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 

@@ -1,6 +1,6 @@
 void main() {
-    let host: string? = "Aisha"
-    var guest: string? = "Fatima"
+    let string? host = "Aisha"
+    var string? guest = "Fatima"
     let name = guest ?? return
     return if host is null
     return if guest is null

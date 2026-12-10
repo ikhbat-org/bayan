@@ -15,7 +15,7 @@ void main() {
             print($"read returned null after {reads} reads")
             break
         }
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the framing below checks the header and takes only the declared length"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "the framing below checks the header and takes only the declared length"
         for i in 0..bytes.length { pending.append(bytes[i]) }
         while true {
             let header = headerEnd(pending.span)
@@ -39,7 +39,7 @@ i64 headerEnd(ReadOnlySpan<u8> bytes) {
 
 // The digits after `Content-Length: ` up to the `\r`.
 i64 contentLength(ReadOnlySpan<u8> header) {
-    var n: i64 = 0
+    var i64 n = 0
     for i in 16..header.length {
         if header[i] == 13 { break }
         n = n * 10 + i64(header[i]) - 48

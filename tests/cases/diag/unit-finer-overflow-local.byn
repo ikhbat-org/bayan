@@ -6,6 +6,6 @@ Nanoseconds limit() {
 }
 
 void main() {
-    let x: Nanoseconds = 9_223_372_037s
+    let Nanoseconds x = 9_223_372_037s
     wait(9_223_372_037s)
 }

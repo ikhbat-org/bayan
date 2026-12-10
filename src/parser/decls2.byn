@@ -180,7 +180,7 @@ Decl parseFieldOrProperty(
     // `parseStruct` sets it for its own member only; clear it so nothing nested collects.
     let collect = p.collectField
     p.collectField = false
-    var type: TypeSyntax = .none
+    var TypeSyntax type = .none
     var name = TextSpan { start: 0, length: 0 }
     if isNameThenType(ref p, at: p.pos) {
         name = parseNameThenType(ref p, to: ref type)
@@ -226,7 +226,7 @@ Decl parseFieldOrProperty(
             attributes: move attributes,
         }))
     }
-    var init: Expr = .none
+    var Expr init = .none
     if p.accept(.equals) {
         init = parseExpression(ref p)
     }
@@ -445,7 +445,7 @@ bool isWhiteSpace(u8 b) => b == ' ' || b == '\t' || b == '\n' || b == '\r' || b 
 EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
     let _ = p.advance()
     let name = expectName(ref p, what: "an enum name")
-    var parameters: List<Param>? = null
+    var List<Param>? parameters = null
     if p.kind() == .openParen {
         parameters = parseParams(ref p)
     }
@@ -459,7 +459,7 @@ EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
         let doc = docOf(ref p, for: p.current())
         let memberStart = p.current().start
         let member = expectName(ref p, what: "a member name")
-        var args: List<Argument>? = null
+        var List<Argument>? args = null
         if p.kind() == .openParen {
             args = parseArguments(ref p)
         }
@@ -503,7 +503,7 @@ UnionDecl parseUnion(ref Parser p, at i64 start, by Modifiers modifiers) {
         let variantStart = p.current().start
         let variant = expectName(ref p, what: "a variant name")
         let fields = parsePayload(ref p, for: variant)
-        var value: Expr = .none
+        var Expr value = .none
         if p.accept(.equals) {
             value = parseExpression(ref p)
         }
@@ -538,7 +538,7 @@ List<UnionField> parsePayload(ref Parser p, for TextSpan variant) {
     while p.kind() != .closeParen && !p.atEnd() {
         let before = p.pos
         let fieldStart = p.current().start
-        var type: TypeSyntax = .none
+        var TypeSyntax type = .none
         var field = TextSpan { start: 0, length: 0 }
         if isNameThenType(ref p, at: p.pos) {
             field = parseNameThenType(ref p, to: ref type)
@@ -628,7 +628,7 @@ void reportCaseCommas(
 
 /// A `/* */` comment in a one-line gap between cases, kept at the end of its line; empty when there is none.
 string keptComment(string gap) {
-    var first: i64 = 0
+    var i64 first = 0
     var last = gap.length
     while first < last && (gap.bytes[first] == ' ' || gap.bytes[first] == '\t') {
         first += 1
@@ -733,7 +733,7 @@ TestDecl parseTest(ref Parser p, at i64 start) {
 UnitDecl parseUnit(ref Parser p, at i64 start, by Modifiers modifiers) {
     let _ = p.advance()
     let name = expectName(ref p)
-    var symbol: TextSpan? = null
+    var TextSpan? symbol = null
     if p.kind() == .openParen {
         let _ = p.advance()
         symbol = expectName(ref p, what: "a unit symbol")
