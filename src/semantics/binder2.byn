@@ -273,6 +273,10 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
             }
+        case .unsafeStmt(let n):
+            for a in n.value.attributes {
+                bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
+            }
         case .emptyStmt(let n):
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
@@ -631,6 +635,11 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let body = bindBody(ref b, through: ref c, for: in sh.value.body)
             c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options
             return body
+        case .unsafeStmt(let un):
+            // T4.3 checks what the block may do; until then it is reported and its body bound as a block.
+            let keyword = TextSpan { start: un.value.span.start, length: 6 }
+            report(ref b, through: ref c, for: .unsupported, at: keyword, by: ("`unsafe` blocks", "", "", "", ""))
+            return bindBody(ref b, through: ref c, for: in un.value.body)
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
         case .assertStmt(let a):
@@ -1406,6 +1415,8 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
         case .scopeStmt(let x):
             scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
         case .shieldStmt(let x):
+            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+        case .unsafeStmt(let x):
             scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
         default:
     }

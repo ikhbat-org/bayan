@@ -67,6 +67,7 @@ TextSpan t15StmtSpan(in parser.Stmt s) {
         case .contextStmt(let n): return n.value.span
         case .scopeStmt(let n): return n.value.span
         case .shieldStmt(let n): return n.value.span
+        case .unsafeStmt(let n): return n.value.span
         case .emptyStmt(let n): return n.value.span
         case .errorStmt(let n): return n.value.span
         case .none: return TextSpan { start: 0, length: 0 }

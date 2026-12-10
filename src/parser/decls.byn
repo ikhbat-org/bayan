@@ -178,7 +178,9 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     if doc is null {
         doc = docOf(ref p, for: p.current())
     }
-    let modifiers = parseModifiers(ref p)
+    // `unsafe because "…" { … }` / `unsafe { … }` is a statement, not a modifier.
+    let unsafeBlock = p.kind() == .unsafeKeyword && (p.peek(1) == .becauseKeyword || p.peek(1) == .openBrace)
+    let modifiers = unsafeBlock ? modifierNone : parseModifiers(ref p)
     let outerExtern = p.inExtern
     if (modifiers & modifierExtern) != 0 {
         p.inExtern = true
@@ -186,7 +188,14 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
 
     let kind = p.kind()
     var decl: Decl = .none
-    if kind == .importKeyword && topLevel {
+    if (modifiers & modifierExtern) != 0 && topLevel && kind == .identifier && p.textOf(p.current()) == "c"
+            && p.peek(1) == .openBrace {
+        rejectModifiers(ref p, for: modifiers, by: modifierExtern, at: startIndex)
+        var d = parseExternBlock(ref p, at: start)
+        d.doc = doc
+        d.attributes = move attributes
+        decl = Decl.externBlockDecl(Owned(move d))
+    } else if kind == .importKeyword && topLevel {
         rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
         var d = parseImport(ref p, at: start)
         d.doc = doc
@@ -347,6 +356,68 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     }
     p.inExtern = outerExtern
     return decl
+}
+
+/// `extern c { … }`: C function signatures (no body) and opaque `struct Name`s, each with `modifierExtern`.
+ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
+    let abi = spanOf(p.advance())
+    let open = p.expect(.openBrace)
+    var members = List<Decl>()
+    while p.kind() != .closeBrace && !p.atEnd() {
+        let before = p.pos
+        let errors = p.syntaxErrors
+        let first = p.current()
+        var doc = docOf(ref p, for: first)
+        let startIndex = p.pos
+        let memberStart = first.start
+        let attributes = parseAttributes(ref p)
+        if doc is null {
+            doc = docOf(ref p, for: p.current())
+        }
+        let modifiers = parseModifiers(ref p)
+        rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
+        if p.kind() == .structKeyword && isName(p.peek(1)) && p.peek(2) != .openBrace {
+            let _ = p.advance()
+            let name = expectName(ref p, what: "a struct name")
+            expectEnd(ref p)
+            members.append(Decl.structDecl(Owned(StructDecl {
+                span: p.spanFrom(memberStart),
+                modifiers: modifierExtern,
+                name: name,
+                members: [],
+                doc: doc,
+                attributes: move attributes,
+            })))
+        } else if isFunctionStart(ref p) {
+            var d = parseFunction(ref p, at: memberStart, by: modifierExtern, allowNoBody: true)
+            if !(d.body is .none) || !(d.expressionBody is .none) {
+                let _ = p.report(
+                    .expected,
+                    at: d.span,
+                    arg0: "the end of the C signature",
+                    arg1: "a body",
+                    help: "a function in `extern c` is declared by C; remove its body",
+                )
+            }
+            d.doc = doc
+            d.attributes = move attributes
+            members.append(Decl.functionDecl(Owned(move d)))
+        } else {
+            let _ = p.report(
+                .expected,
+                at: spanOf(p.current()),
+                arg0: "a C function signature or `struct Name`",
+                arg1: p.describe(p.current()),
+            )
+            synchronize(ref p)
+        }
+        recoverIfNeeded(ref p, from: errors)
+        if p.pos == before {
+            let _ = p.advance()
+        }
+    }
+    expectClose(ref p, from: open, for: "extern block")
+    return ExternBlockDecl { span: p.spanFrom(start), abi: abi, members: move members }
 }
 
 bool isAttributeStart(ref Parser p) =>

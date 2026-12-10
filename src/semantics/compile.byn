@@ -1296,6 +1296,7 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
             at: declIndex,
         )
         case .unitDecl(_): return
+        case .externBlockDecl(_): return
         case .testDecl(let n): t11CheckAttributeList(
             ref c,
             from: file,
@@ -2043,6 +2044,9 @@ void declareFile(ref Ctx c, for FileId file) {
                         mainStatements.append(SyntaxRef { file: file, declIndex: d })
                     }
                 }
+            case .externBlockDecl(let x):
+                // T4.3 binds the C signatures; until then the block is parsed only.
+                report(ref c, for: .unsupported, from: file, at: x.value.abi, by: ("`extern c` blocks", "", "", "", ""))
             case .testDecl(let t):
                 continue if !c.includeTests
                 if t.value.params.length == 0 {
@@ -2136,6 +2140,7 @@ TextSpan t11DeclSpan(in parser.Decl d) {
         case .typeAliasDecl(let x): return x.value.span
         case .effectDecl(let x): return x.value.span
         case .unitDecl(let x): return x.value.span
+        case .externBlockDecl(let x): return x.value.span
         case .testDecl(let x): return x.value.span
         case .none: panic("a declaration has a span")
     }

@@ -846,7 +846,7 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordNodeSyntax(ref c, for: n, as: .assertStmt, at: span)
         case .contextStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .contextStmt, at: span)
-        case .scopeStmt(_) or .shieldStmt(_):
+        case .scopeStmt(_) or .shieldStmt(_) or .unsafeStmt(_):
             // No parser builds them until 027 T10, and no syntax kind names them yet.
             return recordNodeSyntax(ref c, for: n, as: .errorStmt, at: span)
         case .emptyStmt(_):

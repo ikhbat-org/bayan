@@ -187,6 +187,8 @@ Stmt parseStatement(ref Parser p) {
                 failsKeyword: move failure,
                 attributes: takeStatementAttributes(ref p, at: start),
             }))
+        case .unsafeKeyword:
+            return parseUnsafe(ref p, at: start)
         case .identifier:
             return parseScope(ref p, at: start) if isScopeStart(ref p)
             if p.peek(1) == .colon {
@@ -692,6 +694,25 @@ Stmt parseScope(ref Parser p, at i64 start) {
     return Stmt.scopeStmt(Owned(ScopeStmt {
         span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
         options: move options,
+        body: move body,
+        attributes: takeStatementAttributes(ref p, at: start),
+    }))
+}
+
+/// `unsafe because "…" { … }` (spec §18); a missing reason is BYN8001. Pointer types are allowed in the block.
+Stmt parseUnsafe(ref Parser p, at i64 start) {
+    let keyword = p.advance()
+    let reason = parseBecause(ref p, for: "unsafe", at: spanOf(keyword))
+    if reason is null {
+        reportMissingBecause(ref p, for: "unsafe", at: spanOf(keyword))
+    }
+    let outerExtern = p.inExtern
+    p.inExtern = true
+    let body = parseBlock(ref p)
+    p.inExtern = outerExtern
+    return Stmt.unsafeStmt(Owned(UnsafeStmt {
+        span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
+        becauseKeyword: reason,
         body: move body,
         attributes: takeStatementAttributes(ref p, at: start),
     }))
@@ -1266,6 +1287,7 @@ public TextSpan stmtSpan(in Stmt s) => s switch {
     .contextStmt(let n)  => n.value.span,
     .scopeStmt(let n)    => n.value.span,
     .shieldStmt(let n)   => n.value.span,
+    .unsafeStmt(let n)   => n.value.span,
     .emptyStmt(let n)    => n.value.span,
     .errorStmt(let n)    => n.value.span,
     .none                => TextSpan { start: 0, length: 0 },
