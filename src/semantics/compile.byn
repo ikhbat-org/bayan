@@ -1327,6 +1327,18 @@ bool t11BadLinkName(string name) {
     return false
 }
 
+/// A C identifier, `[A-Za-z_][A-Za-z0-9_]*`: the only `@cName` symbol the emitter prints.
+public bool t11CIdentifier(string name) {
+    return false if name.length == 0
+    var first = true
+    for b in name.bytes {
+        let letter = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || b == '_'
+        return false if !letter && (first || b < '0' || b > '9')
+        first = false
+    }
+    return true
+}
+
 /// The value of the one string literal an attribute takes (`@link("m")`, `@cName("sym")`), which the caller checked.
 string t11StringArg(in parser.AttributeSyntax a) {
     switch a.args[0].value {
@@ -1364,6 +1376,7 @@ void t11CheckAttributeList(
             break
     }
     var hasCases = false
+    var hasCName = false
     for ai in 0..attributes.length {
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
@@ -1597,7 +1610,28 @@ void t11CheckAttributeList(
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
                 help: $"write `@{name}(\"symbol\")` with one string literal, the C symbol",
             )
+        } else if name == "cName" && hasCName {
+            report(
+                ref c,
+                for: .duplicateCName,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "keep one `@cName`; a function binds one C symbol",
+            )
+        } else if name == "cName" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
+            // The symbol is printed inside `__asm__("…")` of the emitted C: only an identifier may reach it.
+            hasCName = true
+            report(
+                ref c,
+                for: .cNameNotIdentifier,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write the C symbol with ASCII letters, digits and `_`, not starting with a digit",
+            )
         } else if name == "cName" {
+            hasCName = true
             c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
         } else if name == "exportC" {
             continue

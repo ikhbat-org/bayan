@@ -748,12 +748,13 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
 }
 
 string t17RangeHelp(PrimitiveKind k) {
-    let r = range(k)
-    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range of `{primitiveName(k)}`"
+    let r = constantRange(k)
+    let whose = k is .cLong or .cUlong ? $"`{primitiveName(k)}` has on every target" : $"of `{primitiveName(k)}`"
+    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}"
 }
 
 bool fits(Big n, for PrimitiveKind t) {
-    let r = range(t)
+    let r = constantRange(t)
     return bigCmp(n, as: r.min) >= 0 && bigCmp(n, as: r.max) <= 0
 }
 
@@ -1285,7 +1286,7 @@ BExpr t17CheckedIntegerLiteral(
     as PrimitiveKind typeKind,
     Type unit = -1
 ) {
-    let r = range(typeKind)
+    let r = constantRange(typeKind)
     if bigCmp(value, as: r.min) < 0 || bigCmp(value, as: r.max) > 0 {
         // Above 2^127-1 `value` is a truncated prefix; the text gives the exact digits (C# BigInteger).
         let text = bigParse(

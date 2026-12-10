@@ -408,6 +408,20 @@ BExpr bindBitcast(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         ok = bitcastOperand(ref b, through: ref c, for: source, at: parser.exprSpan(in call.args[0].value))
             && bitcastOperand(ref b, through: ref c, for: dest, at: typeSyntaxSpan(in target))
     }
+    // C `long` is 32 bits on Windows and 64 elsewhere, so a `bitcast` through it has no single size (Q1330).
+    let targetSized = source == prim(.cLong) || source == prim(.cUlong) ? source : dest
+    if ok && (targetSized == prim(.cLong) || targetSized == prim(.cUlong)) {
+        let name = typeDisplay(ref c, by: targetSized)
+        report(
+            ref b,
+            through: ref c,
+            for: .bitcastTargetSize,
+            at: call.span,
+            by: (name, "", "", "", ""),
+            help: $"use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or from `{name}` outside it",
+        )
+        ok = false
+    }
     if ok && bitcastSize(source) != bitcastSize(dest) {
         report(
             ref b,

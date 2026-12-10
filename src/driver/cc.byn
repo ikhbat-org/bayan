@@ -253,11 +253,18 @@ struct ZigOrCc : ICCompiler {
         by string mode,
         for string? target
     ) {
+        // Spec §18: the `@link` libraries of `source` follow the arguments of `ccArguments`, as in `t9CompileIn`.
+        let linkArgs = t9LinkArguments(source)
+        let frameworkRefusal = t9FrameworkRefusal(linkArgs, for: target)
+        return NativeBuild { errors: frameworkRefusal } if frameworkRefusal != ""
         let compiler = t5FindCompiler()
         let resolved = target ?? targetHost()
         let refusal = ccRefusal(in compiler, for: resolved)
         return NativeBuild { errors: refusal } if refusal != ""
-        let args = ccArguments(in compiler, for: dir, to: output, by: mode, through: resolved)
+        var args = ccArguments(in compiler, for: dir, to: output, by: mode, through: resolved)
+        for a in linkArgs {
+            args.append(a)
+        }
         // Toolchain.cs:390-391, :431-432: the runtime and the generated C, where the compiler reads them.
         var names = List<string>()
         names.append("bayan-rt.h")

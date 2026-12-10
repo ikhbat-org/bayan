@@ -1262,6 +1262,19 @@ BExpr t21BindConversion(
         at: syntax,
     )
     if (exprConstant(in c, for: operand) is { } k) {
+        if k.kind == .integer && (target == prim(.cLong) || target == prim(.cUlong))
+                && !fits(k.integer, for: primKindOf(typeIndex(target))) {
+            // A constant `c_long`/`c_ulong` keeps to 32 bits on every target, which a run-time check here would not.
+            report(
+                ref b,
+                through: ref c,
+                for: .literalOutOfRange,
+                at: span,
+                by: (bigText(k.integer), $"`{typeDisplay(ref c, by: target)}`", "", "", ""),
+                help: t17RangeHelp(primKindOf(typeIndex(target))),
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+        }
         if (foldCast(ref c, for: in k, from: ot, to: target) is { } folded) {
             setConstant(ref c, for: conv, to: folded)
             return conv

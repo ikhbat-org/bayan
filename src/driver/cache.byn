@@ -386,16 +386,8 @@ T9Built t9BuildCached(
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random fails IoError {
     sweepOnce(ref d)
-    // Spec §18: a framework is a macOS library; elsewhere no `-framework` exists to pass.
-    let linkArgs = t9LinkArguments(cSource)
-    let macos = (target ?? Target.os).startsWith("macos")
-    for i in 0..linkArgs.length {
-        return T9Built {
-            result: NativeBuild {
-                errors: $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? Target.os}",
-            },
-        } if linkArgs[i] == "-framework" && !macos
-    }
+    let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource), for: target)
+    return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
     let cross = target != targetHost()
     let compiler = t5FindCompiler()
     let refusal = ccRefusal(in compiler, for: target)
@@ -693,6 +685,18 @@ void t9DiscardLeft(string work, through ref DCtx d) uses alloc, clock, env, fs, 
     if t9DirectoryExists(work) {
         try discard(work, at: t9Staging(), through: ref d)
     }
+}
+
+/// Spec §18: a framework is a macOS library; elsewhere no `-framework` exists to pass. The refusal for the first framework
+/// of `linkArgs` (`t9LinkArguments`) when `target` (null: the host) is not macOS, else "".
+string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc {
+    return "" if (target ?? Target.os).startsWith("macos")
+    for i in 0..linkArgs.length {
+        if linkArgs[i] == "-framework" {
+            return $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? Target.os}"
+        }
+    }
+    return ""
 }
 
 /// The `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
