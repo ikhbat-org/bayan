@@ -67,7 +67,7 @@ Map<string, string> cSharpPrimitives() uses alloc => [
 
 /// Format.cs:33 `SizedPrimitives`: `CSharpPrimitives` with each key and value swapped.
 Map<string, string> sizedPrimitives() uses alloc {
-    var sized: Map<string, string> = []
+    var Map<string, string> sized = []
     for (key, value) in cSharpPrimitives() {
         sized[value] = key
     }
@@ -78,16 +78,19 @@ Map<string, string> sizedPrimitives() uses alloc {
 i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, random {
     let rest = t2Rest(in kept)
     var check = false
+    var inputOnly = false
     var args = List<string>()
     for a in rest {
         if a == "--check" {
             check = true
+        } else if a == "--input-forms" {
+            inputOnly = true
         } else {
             args.append(a)
         }
     }
     if args.length != 1 || args[0].startsWith("-") {
-        Io.stderr.write("usage: bayan format [--check] <path>\n")
+        Io.stderr.write("usage: bayan format [--check] [--input-forms] <path>\n")
         return exitUsage
     }
     let path = args[0]
@@ -110,8 +113,8 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
         return exitUsage
     }
     files.sort()
-    var manifests: Map<string, T6Found?> = []
-    var packageNamesByRoot: Map<string, Map<string, bool>> = []
+    var Map<string, T6Found?> manifests = []
+    var Map<string, Map<string, bool>> packageNamesByRoot = []
     for file in files {
         continue if Path.fileName(file) == "package.byn"
         let package = manifestFor(file, through: ref manifests) catch switch {
@@ -123,7 +126,7 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
         }
         var booleans = semantics.BooleanStyle.symbols
         var primitives = semantics.PrimitiveStyle.sized
-        var declared: Map<string, bool> = []
+        var Map<string, bool> declared = []
         var layout = LayoutOptions {}
         if package is not null {
             if package.hasErrors {
@@ -171,6 +174,7 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
             until: d.maxPasses,
             to: ref unfixable,
             as: layout,
+            inputOnly: inputOnly,
         )
         if (formatted is { } bytes) {
             if unfixable {
@@ -220,7 +224,7 @@ void writeReplacing(string file, from in List<u8> bytes) uses alloc, fs, random 
 
 /// Format.cs:301 `ApplyFixes`: the bytes with each distinct fix applied in order; a fix overlapping an earlier one is skipped.
 List<u8> applyFixes(in List<u8> bytes, for in List<T8Fix> fixes) uses alloc {
-    var applied: i64 = 0
+    var i64 applied = 0
     return applyFixesCounting(in bytes, for: in fixes, to: ref applied)
 }
 
@@ -249,7 +253,7 @@ List<u8> applyFixesCounting(in List<u8> bytes, for in List<T8Fix> fixes, to ref 
         }
     }
     var result = List<u8>()
-    var at: i64 = 0
+    var i64 at = 0
     for fix in ordered {
         continue if fix.span.start < at
         applied += 1
@@ -330,7 +334,7 @@ string t8RenderAllBy(
             related: List<semantics.Related>(),
         })
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     return semantics.renderAllBy(in c, from: in diags, by: true, until: 2147483647, to: ref omitted, through: symbols)
 }
 
@@ -376,12 +380,13 @@ string t8RenderManifest(string path, from in List<T8Diag> diagnostics) uses allo
             related: List<semantics.Related>(),
         })
     }
-    var omitted: i64 = 0
+    var i64 omitted = 0
     return semantics.renderAll(in c, from: in diags, by: true, until: 2147483647, to: ref omitted)
 }
 
 /// Format.cs:320 `FormatFile`: the file's bytes with every input-form fix applied, then the project's spellings; null after reporting a
-/// blocking error. An input-form diagnostic left with no fix is reported and sets `unfixable`.
+/// blocking error. An input-form diagnostic left with no fix is reported and sets `unfixable`. With `inputOnly` (`format
+/// --input-forms`) only the input-form fixes are applied: no line-join lints, no restyle, no layout.
 List<u8>? formatFile(
     string file,
     from in List<u8> bytes,
@@ -391,7 +396,8 @@ List<u8>? formatFile(
     bool> declared,
     until i64 maxPasses,
     to ref bool unfixable,
-    as LayoutOptions layout
+    as LayoutOptions layout,
+    bool inputOnly = false
 ) uses alloc, console {
     unfixable = false
     var converged = false
@@ -430,11 +436,14 @@ List<u8>? formatFile(
             }
         }
         for d in lints {
+            continue if inputOnly
             fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
         }
         var next = List<u8>()
         if fixes.length > 0 {
             next = applyFixes(in current, for: in fixes)
+        } else if inputOnly {
+            next = current.copy()
         } else {
             next = restyle(
                 file,
@@ -446,7 +455,7 @@ List<u8>? formatFile(
                 at: in declared,
             )
         }
-        if fixes.length == 0 && t8SameBytes(in next, as: in current) {
+        if !inputOnly && fixes.length == 0 && t8SameBytes(in next, as: in current) {
             let laid = layoutApply(current, by: layout)
             if (laid.skipReason is { } reason) {
                 Io.stderr.write($"bayan format: layout skipped for {file}: {reason}\n")
@@ -557,7 +566,7 @@ List<u8> restyle(
 
 /// The start of each name, as the keys of a map (the C# `Select(n => n.Span.Start).ToHashSet()`).
 Map<i64, bool> t8Starts(in List<T8TextSpan> names) uses alloc {
-    var starts: Map<i64, bool> = []
+    var Map<i64, bool> starts = []
     for n in names {
         starts[n.start] = true
     }
@@ -580,7 +589,7 @@ Map<string, bool> otherUses(
     let tokens = lexed.tokens.copy()
     let typeNames = t8Starts(parser.typeNames(in tree, from: ref p))
     let calleeNames = t8Starts(parser.calleeAndReceiverNames(in tree, from: ref p))
-    var found: Map<string, bool> = []
+    var Map<string, bool> found = []
     for i in 0..tokens.length {
         let t = tokens[i]
         continue if t.kind != .identifier || typeNames.contains(t.start) || calleeNames.contains(t.start)

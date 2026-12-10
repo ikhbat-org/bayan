@@ -5,19 +5,19 @@
 
 import semantics
 
-const exitOk: i32          = 0
-const exitFailure: i32     = 1
-const exitUsage: i32       = 2
-const exitTestFailure: i32 = 3
-const exitToolchain: i32   = 4
+const i32 exitOk          = 0
+const i32 exitFailure     = 1
+const i32 exitUsage       = 2
+const i32 exitTestFailure = 3
+const i32 exitToolchain   = 4
 
 /// Toolchain.CompilerVersion (Toolchain.cs:33).
-const version: string = "0.5.0"
+const string version = "0.5.0"
 
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
 /// `bayan help mutate` and `bayan help cache` describe them. `mcp` (experimental) is left out too; `bayan help mcp` describes it.
-const usageText: string = """
+const string usageText = """
 Usage: bayan <command> [options]
 
   new              Create a project in a new directory
@@ -49,14 +49,14 @@ Run 'bayan help <command>' for a command's options.
 """
 
 /// What `check`, `types`, `build`, `run`, `test` and `features` take as `<path>`.
-const pathHelp: string = """
+const string pathHelp = """
 <path> is a project directory (one with `package.byn`; the default inside a
 project), a script (a file starting with `#!`), or a file or directory of
 `.byn` files.
 """
 
 /// The options of `check`, `types`, `build`, `run` and `test`, and their exit codes.
-const compileHelp: string = """
+const string compileHelp = """
   --all                show every error instead of the first 20 (JSON is never
                        capped)
   --diagnostics json   print each diagnostic to stderr as one JSON object per
@@ -72,7 +72,7 @@ Exit codes:
 """
 
 /// The options of `new` and `init`.
-const newHelp: string = """
+const string newHelp = """
 Options:
   --lib                create a library instead of an app
   --script             create a script instead of an app
@@ -81,7 +81,7 @@ Options:
 """
 
 /// The options every command takes.
-const generalHelp: string = """
+const string generalHelp = """
 General options:
   --color auto|always|never
                        color for terminals (auto: on unless piped or NO_COLOR
@@ -235,13 +235,14 @@ Options:
 """
         case "format":
             body = """
-Usage: bayan format [--check] <path>
+Usage: bayan format [--check] [--input-forms] <path>
 
 Rewrite input forms (those with a fix-it) in a `.byn` file or a directory of
 them, and booleans and primitives to `style` in `package.byn`.
 
 Options:
   --check              list the files, don't write them
+  --input-forms        rewrite only the input forms: no layout, no restyle
 """
         case "fix":
             body = """
@@ -347,7 +348,7 @@ i32 helpCommand(string command) {
 /// placeholder (`-o <file>`, `--mode debug|safe|fast`); a flag is followed by two spaces, `,` or the line's end.
 bool helpTakesValue(string help, by string option) {
     let b = help.bytes
-    var i: i64 = 0
+    var i64 i = 0
     while i < b.length {
         var end = i
         while end < b.length && b[end] != 0x0a {
@@ -376,7 +377,7 @@ bool helpTakesValue(string help, by string option) {
 /// True when an argument of `kept` after the command and before any `--` is `--help` or `-h`, and not the value of an
 /// option that `help`, the command's help, lists with one (`bayan build -o -h` names the output `-h`).
 bool asksHelp(List<string> kept, by string help) {
-    var i: i64 = 1
+    var i64 i = 1
     while i < kept.length {
         return false if kept[i] == "--"
         return true if kept[i] is "--help" or "-h"
@@ -489,9 +490,9 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
 bool takeGlobalOptions(ReadOnlySpan<string> args, to ref List<string> kept, through ref DCtx d) {
     var color = "auto"
     var command = false
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
-        var value: string? = null
+        var string? value = null
         // A script's arguments are its own (`bayan --ascii tool.byn --color never`).
         if args[i] == "--"
                 || (!command && !args[i].startsWith("-") && args[i].endsWith(".byn") && t1FileExists(args[i])) {
@@ -553,7 +554,7 @@ DStyle decideStyle(string colorFlag, by bool ascii, through bool isTty, for i64 
                 color = isTty
             }
     }
-    var palette: i64 = 0
+    var i64 palette = 0
     if color {
         let term = Env.get("COLORTERM") ?? ""
         if term is "truecolor" or "24bit" {
@@ -575,7 +576,7 @@ bool t7Light() uses alloc, env {
     return false if theme == "dark"
     let fgbg = Env.get("COLORFGBG") ?? ""
     // digits after the last `;`; `int.TryParse` with `NumberStyles.None` rejects an empty, non-digit or out-of-range (above int.MaxValue) field
-    var bg: i64 = 0
+    var i64 bg = 0
     var digits = 0
     var bad = false
     for c in fgbg.bytes {
