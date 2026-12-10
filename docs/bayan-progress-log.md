@@ -15,7 +15,9 @@ One entry per working session, added at the end of the session. Entries are kept
   `sh tests/float/run.sh`. Findings F1-1..F1-5 (non-shortest output at 46 f64 / 3 f32 powers of two and one f32
   double-rounding trap; f32 literals round twice, 94/1083; `digits:` rounds a rounded product; `digits:` on f32 prints
   f64 digits) with reproducers in `tests/float/known/`; no engine code or golden changed. Draft revisions 0030–0033
-  (F-R1..F-R4). Not done: Zig run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle.
+  (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
+  run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
+  box on the base commit too (zig cache chmod), unrelated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.

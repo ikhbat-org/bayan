@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.5.0 (matches `bayan --version`)
-Revisions applied: 0001–0029
+Revisions applied: 0001–0033
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.5)`, `(not in 0.x)`, `(partial in 0.5: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
