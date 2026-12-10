@@ -318,6 +318,7 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.right), by: right)
     }
     // `x is null` is valid only on an optional `x`: for `null == null` or a non-optional operand BYN2208 reports alone.
+    var nullReported = false
     if nullTested != 0 {
         let testedIsNull = nullTested == 1 ? leftNull : rightNull
         if !testedIsNull && kindOf(exprType(in c, for: nullTested == 1 ? left : right)) == .optional {
@@ -334,6 +335,7 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
                 fixSpan: e.span,
                 fixReplacement: nullTest,
             )
+            nullReported = true
         }
     }
     if isError(exprType(in c, for: left)) || isError(exprType(in c, for: right)) {
@@ -475,8 +477,17 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     // A bare case compares by code (Q312), so it needs no payload equality (Q344).
     let byCode = (e.op is .eq or .ne) && (kindOf(common) == .errorSet || kindOf(common) == .errorUnion)
         && (t19IsBareCase(in c, for: left) || t19IsBareCase(in c, for: right))
-    return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if !byCode
-        && !operatorApplies(ref c, for: e.op, as: common)
+    if !byCode && !operatorApplies(ref c, for: e.op, as: common) {
+        // `p == null` on a `T*?` (Q1341) is BYN2027 alone: the input form says all there is to say.
+        return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if !nullReported
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
     left = convert(ref b, through: ref c, for: left, to: common, at: parser.exprSpan(in e.left), constrains: false)
     right = convert(ref b, through: ref c, for: right, to: common, at: parser.exprSpan(in e.right), constrains: false)
     let type = t19IsComparison(e.op) ? prim(.bool) : common
