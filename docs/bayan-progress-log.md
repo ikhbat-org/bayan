@@ -9,7 +9,7 @@ One entry per working session, added at the end of the session. Entries are kept
 - **2026-12-10 — Independent review of `land/callbacks-base` (`review/callbacks-landing`).**
   Per `docs/handoffs/2026-12-10-1725-ccc-review-callbacks-landing.md`; result in `…-result.md`. Merge `94063e8bc`:
   conflicts in `CHANGELOG.md` and this log (kept both), `docs/bayan-questions.md` (`dev` had taken Q1328 for `bayan mcp`,
-  so the callbacks question is now Q1329), `FREEZE.tsv` (rewritten). Found 3 HIGH, 2 MEDIUM, all fixed:
+  so the callbacks question is now Q1331), `FREEZE.tsv` (rewritten). Found 3 HIGH, 2 MEDIUM, all fixed:
   - the debug ownership checker took an `Owned<dyn I>` fat pointer as storage, so every debug build with one failed in
     C (`5693fbf90`);
   - a released box stayed in the debug owner table, a "second owner" panic (`5693fbf90`);
@@ -63,11 +63,11 @@ One entry per working session, added at the end of the session. Entries are kept
   Per `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`. Task 3: `Sender.trySend(value)` (rule 22) never suspends
   (`byn_channel_try_send`, `uses alloc`); cases `run/channel-try-send` and `diag/channel-try-send-suspend-free`. Task 1:
   stored non-capturing function values in fields, list and array elements and map values. A capturing lambda stored in
-  one is BYN3223. `ref`/`out` work in function types and lambda parameters, and a mismatched modifier is BYN2851.
+  one is BYN3223. `ref`/`out` work in function types and lambda parameters, and a mismatched modifier is BYN2853.
   BYN1001 is lifted for lambda parameters only. Task 2: `Owned<dyn I>`, with a drop-and-size vtable, `byn_owned_new`
   and `byn_owned_release`. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released when its
   block ends. Bound `owned-dyn-no-leak`: 5M boxes peak at about 1.5 MB, and 137 MB without the release. Break-checks
-  were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1329 (filed as Q1328; renumbered in the review merge, `dev` took Q1328 for MCP).
+  were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1331 (filed as Q1328; renumbered in the review merge, `dev` took Q1328 for MCP).
   `bootstrap/bayan.c` was not regenerated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**

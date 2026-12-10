@@ -24,7 +24,7 @@ Most attention went to `ed539d934` (`Owned<dyn I>`), `5f08f43dd` and `90353e429`
 What held up under probes (ASan and LSan, safe mode): a box moved into a list row, returned with `return move`,
 passed to a `move` parameter, moved conditionally inside a loop, reassigned, or released on `return` or `break` gives
 no double free, no use after free and no leak. Two more checks passed: `==` and formatting of `Owned<dyn I>` are
-rejected (BYN2208, BYN2225), and a conformer's fields stay unreleased, as a plain struct's do in 0.5 (Q1329 (6)). The
+rejected (BYN2208, BYN2225), and a conformer's fields stay unreleased, as a plain struct's do in 0.5 (Q1331 (6)). The
 LOW fixes of `bf82448f6` were checked: every `Region` copy carries `isLambda`, and the `trySend` panic and the BYN1016
 and BYN2821 changes are covered by their cases. Expected lines in `5f08f43dd`, `b2b9ff0a2` and this branch were
 recorded with `BAYAN_UPDATE=1`.
@@ -58,7 +58,7 @@ Each fix was reverted in a copy of `src/`, the compiler rebuilt, and the case ru
 
 - `CHANGELOG.md`, `docs/bayan-progress-log.md`: kept both sides' entries.
 - `docs/bayan-questions.md`: `dev` had taken Q1328 for `bayan mcp` (plan 021 T4) after the landing branch checked it.
-  The callbacks question is now Q1329 (table row, heading, and its reference in the callbacks progress entry).
+  The callbacks question is now Q1331 (table row, heading, and its reference in the callbacks progress entry).
 - `tests/cases/FREEZE.tsv`: took `dev`'s side, then rewrote it with `freeze-check.sh --write`.
 - `tests/cases/emit/run-c.sha256` merged cleanly. `emit/` passes.
 - None in code.
@@ -66,8 +66,8 @@ Each fix was reverted in a copy of `src/`, the compiler rebuilt, and the case ru
 ## Open points for the owner
 
 - Q1329 may collide again: `feat/test-cases-const-list` claims Q1328–1329 and BYN2851–2852, and `feat/path-deps`
-  claims BYN2851–2869. Whichever lands second renumbers.
+  claims BYN2853–2869. Whichever lands second renumbers.
 - `bootstrap/bayan.c` and `bootstrap/bayan-rt.c` are not regenerated (`runtime/bayan-rt.c` changed). The landing does
   that.
-- An `Owned<dyn I>` in a field, list element or optional, or in a plain parameter, is never released (Q1329 (6), LOW
+- An `Owned<dyn I>` in a field, list element or optional, or in a plain parameter, is never released (Q1331 (6), LOW
   above). Derived cleanup is the owner's (6b).
