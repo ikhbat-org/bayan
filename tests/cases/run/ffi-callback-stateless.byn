@@ -1,0 +1,20 @@
+// Spec §18.1 rules 1 and 4: a named function and a lambda that captures nothing are C function pointers for an extern
+// callback parameter. libc's `signal` installs the handler and `raise` runs it on this thread before it returns, so C
+// calls each one. (The driver links no C helper, so libc stands in for the C caller.)
+extern c {
+    @cName("signal") void cSignal(c_int sig, (c_int) -> void handler)
+    @cName("raise") c_int cRaise(c_int sig)
+}
+
+void named(c_int sig) {
+    print($"named {i64(sig)}")
+}
+
+void main() {
+    unsafe because "signal and raise are libc" {
+        cSignal(c_int(2), named)
+        print($"raised {i64(cRaise(c_int(2)))}")
+        cSignal(c_int(2), (sig) => print($"lambda {i64(sig)}"))
+        print($"raised {i64(cRaise(c_int(2)))}")
+    }
+}

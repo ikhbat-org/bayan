@@ -1,0 +1,15 @@
+// Spec §18.1 rule 1: a callback is not `suspend`. The function type is BYN2888, and so is a named function that uses
+// `suspend` passed as the argument.
+extern c {
+    void later((c_int) -> void uses suspend f)
+    void each((c_int) -> void f)
+}
+
+void wait(c_int x) uses suspend {
+}
+
+void main() {
+    unsafe because "a suspending callback" {
+        each(wait)
+    }
+}
