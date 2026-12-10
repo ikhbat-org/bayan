@@ -1,41 +1,41 @@
 == synth
-bool 741 1 false false false false true false false effect=1 spill=1 temps=1 same=false
-i64 741 1 true true true false true false false effect=0 spill=1 temps=1 same=false
+bool 739 1 false false false false true false false effect=1 spill=1 temps=1 same=false
+i64 739 1 true true true false true false false effect=0 spill=1 temps=1 same=false
 i64 604 3 false false false true true false false effect=1 spill=1 temps=1 same=false
-i64 842 5 false false true false true false false effect=1 spill=1 temps=1 same=false
+i64 839 5 false false true false true false false effect=1 spill=1 temps=1 same=false
 i64 620 12 false false false true true true true effect=1 spill=1 temps=1 same=false
-i32 755 6 true true false false true false false effect=0 spill=1 temps=1 same=false
-i64 755 6 true true false false true false false effect=0 spill=1 temps=1 same=false
-u32 778 7 true true false false true false false effect=0 spill=1 temps=1 same=false
-i64 778 7 true true false false true false false effect=0 spill=1 temps=1 same=false
+i32 753 6 true true false false true false false effect=0 spill=1 temps=1 same=false
+i64 753 6 true true false false true false false effect=0 spill=1 temps=1 same=false
+u32 775 7 true true false false true false false effect=0 spill=1 temps=1 same=false
+i64 775 7 true true false false true false false effect=0 spill=1 temps=1 same=false
 i64 576 1 false false false true true true true effect=1 spill=1 temps=1 same=false
 i32 590 1 false false false true true false false effect=1 spill=1 temps=1 same=false
 i32 668 3 false false false true true true true effect=1 spill=1 temps=1 same=false
-i64 842 5 false false true false true false false effect=1 spill=1 temps=1 same=false
-rune 800 3 false false false true true false false effect=1 spill=1 temps=1 same=false
-i64 942 11 false false false false true false false effect=0 spill=0 temps=0 same=true
-fn0_i64 891 1 false false false false true false false effect=1 spill=1 temps=1 same=false
-void 719 3 true true false false true false false effect=0 spill=0 temps=0 same=true
-i64 719 3 true true true false true false false effect=0 spill=1 temps=1 same=false
-i64 741 1 true false false false true false false effect=0 spill=1 temps=1 same=false
+i64 839 5 false false true false true false false effect=1 spill=1 temps=1 same=false
+rune 797 3 false false false true true false false effect=1 spill=1 temps=1 same=false
+i64 939 11 false false false false true false false effect=0 spill=0 temps=0 same=true
+fn0_i64 887 1 false false false false true false false effect=1 spill=1 temps=1 same=false
+void 718 3 true true false false true false false effect=0 spill=0 temps=0 same=true
+i64 718 3 true true true false true false false effect=0 spill=1 temps=1 same=false
+i64 739 1 true false false false true false false effect=0 spill=1 temps=1 same=false
 i64 668 3 true false false false true false false effect=0 spill=1 temps=1 same=false
 str 576 1 false false false true true false true effect=1 spill=1 temps=1 same=false
 i64 576 1 false false false true true false false effect=1 spill=1 temps=1 same=false
-i64 958 6 false false true true true false false effect=1 spill=1 temps=1 same=false
-i64 973 16 false false true true true false false effect=1 spill=1 temps=1 same=false
+i64 955 6 false false true true true false false effect=1 spill=1 temps=1 same=false
+i64 970 16 false false true true true false false effect=1 spill=1 temps=1 same=false
 stmt 576 1 false false
 stmt 590 1 false false
 stmt 604 3 false false
 stmt 620 12 false false
 stmt 668 3 false false
-stmt 719 3 false true
-stmt 741 1 false false
-stmt 755 6 false false
-stmt 778 7 false false
-stmt 800 3 false false
-stmt 817 11 false false
-stmt 842 5 false false
-stmt 891 1 false false
+stmt 718 3 false true
+stmt 739 1 false false
+stmt 753 6 false false
+stmt 775 7 false false
+stmt 797 3 false false
+stmt 814 11 false false
+stmt 839 5 false false
+stmt 887 1 false false
 note 1 1
 label loop_1 end_2
 i64 i64 5 0

@@ -1,1 +1,1 @@
-main: 0:xs@4 6:t 4:x@34 6:t 6:t 4:i@70 6:t 6:t 1:prices@108 0:_@195 4:_@225 6:t 6:t 4:item@226 4:price@232 0:grid@292 6:t 6:t 6:t 6:t 4:row@361 6:t 6:t 4:cell@383 6:t 6:t
+main: 0:xs@14 6:t 4:x@33 6:t 6:t 4:i@69 6:t 6:t 1:prices@107 0:_@194 4:_@224 6:t 6:t 4:item@225 4:price@231 0:grid@307 6:t 6:t 6:t 6:t 4:row@359 6:t 6:t 4:cell@381 6:t 6:t

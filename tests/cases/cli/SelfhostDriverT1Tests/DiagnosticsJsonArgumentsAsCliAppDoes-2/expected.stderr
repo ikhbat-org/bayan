@@ -1,12 +1,18 @@
-error BYN1043: `i32 x` is an input form; write `let x: i32`
-  --> <repo>/tmp/t7-diag-json/bad.byn:1:1
+error BYN2202: expected `i32`, found `string`
+  --> <repo>/tmp/t7-diag-json/bad.byn:1:13
 
-  1 │ i32 x = "no"
-    │ ^^^^^ type before name
+  1 │ let i32 x = "no"
+    │             ^^^^
+
+warning BYN2311: `y` is never reassigned; declare it with `let`
+  --> <repo>/tmp/t7-diag-json/bad.byn:2:5
+
+  2 │ var y = 1
+    │     ^
     │
-  help: write `let x: i32`; local bindings put the name first
-    │ 1 │ let x: i32 = "no"
-    │   │ ++++++++++
+  help: declare it with `let` to tell the reader the value never changes
+    │ 2 │ let y = 1
+    │   │ +++
 
-✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1043
+✗ build failed: 1 error, 1 warning
+  explain: bayan explain BYN2202

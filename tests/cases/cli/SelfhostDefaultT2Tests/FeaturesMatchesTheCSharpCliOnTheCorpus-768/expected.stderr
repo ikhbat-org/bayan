@@ -1,5 +1,5 @@
 error BYN2219: a `const` must be a compile-time constant
-  --> <repo>/tests/cases/diag/not-constant.byn:3:16
+  --> <repo>/tests/cases/diag/not-constant.byn:3:15
 
-  3 │ const n: i64 = compute()
-    │                ^^^^^^^^^
+  3 │ const i64 n = compute()
+    │               ^^^^^^^^^

@@ -1,4 +1,4 @@
-assert 113..126
-120..125 binaryExpr 120..125 left(nameExpr 120..121)
-120..121 nameExpr 120..121
-124..125 literalExpr 124..125
+assert 112..125
+119..124 binaryExpr 119..124 left(nameExpr 119..120)
+119..120 nameExpr 119..120
+123..124 literalExpr 123..124

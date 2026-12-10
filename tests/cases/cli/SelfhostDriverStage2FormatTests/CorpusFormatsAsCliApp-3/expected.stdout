@@ -47,7 +47,6 @@ formatted {D}/diag/for-dyn-ref-readonly-still-lint.byn
 formatted {D}/diag/for-dyn-ref-span-index.byn
 formatted {D}/diag/for-dyn-ref-with.byn
 formatted {D}/diag/for-try-next-not-visible/main.byn
-formatted {D}/diag/for-type-first.byn
 formatted {D}/diag/from-end-outside-index.byn
 formatted {D}/diag/function-type-placement-declarations.byn
 formatted {D}/diag/generic-body-changes-state.byn
@@ -159,8 +158,6 @@ formatted {D}/diag/take-unsupported.byn
 formatted {D}/diag/this-narrowing.byn
 formatted {D}/diag/trust-input.byn
 formatted {D}/diag/type-name-order-declarations.byn
-formatted {D}/diag/type-name-order-function-type.byn
-formatted {D}/diag/type-name-order-locals.byn
 formatted {D}/diag/union-pattern-arity.byn
 formatted {D}/diag/unique-borrowed-mutation.byn
 formatted {D}/diag/unique-state-copy.byn

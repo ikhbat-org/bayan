@@ -1,4 +1,4 @@
-assert 365..388
-372..388 binaryExpr 372..388 left(nameExpr 372..377)
-372..377 nameExpr 372..377
-381..388 targetMemberExpr 381..388
+assert 364..387
+371..387 binaryExpr 371..387 left(nameExpr 371..376)
+371..376 nameExpr 371..376
+380..387 targetMemberExpr 380..387

@@ -306,7 +306,7 @@ switches 143
       "id": 33,
       "file": "e.byn",
       "line": 88,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "-128",
       "mutated": "-127"
@@ -396,7 +396,7 @@ switches 143
       "id": 43,
       "file": "e.byn",
       "line": 91,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -405,7 +405,7 @@ switches 143
       "id": 44,
       "file": "e.byn",
       "line": 91,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -414,7 +414,7 @@ switches 143
       "id": 45,
       "file": "e.byn",
       "line": 91,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -423,7 +423,7 @@ switches 143
       "id": 46,
       "file": "e.byn",
       "line": 91,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -432,7 +432,7 @@ switches 143
       "id": 47,
       "file": "e.byn",
       "line": 91,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -441,7 +441,7 @@ switches 143
       "id": 48,
       "file": "e.byn",
       "line": 91,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "3",
       "mutated": "2"

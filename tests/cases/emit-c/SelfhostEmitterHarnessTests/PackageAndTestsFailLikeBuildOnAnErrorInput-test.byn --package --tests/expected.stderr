@@ -5,7 +5,7 @@ error BYN2202: expected `bool`, found `string`
     │            ^^^^^
 
 error BYN2202: expected `i32`, found `string`
-  --> cases-type-mismatch.test.byn:3:23
+  --> cases-type-mismatch.test.byn:3:22
 
-  3 │     let unused: i32 = "no"
-    │                       ^^^^
+  3 │     let i32 unused = "no"
+    │                      ^^^^

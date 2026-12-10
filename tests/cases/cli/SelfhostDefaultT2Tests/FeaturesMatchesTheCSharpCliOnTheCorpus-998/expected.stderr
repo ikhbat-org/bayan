@@ -7,7 +7,7 @@ error BYN2720: `gren` is not a member of `Color`
   help: did you mean `green`?
 
 error BYN2720: `purple` is not a member of `Color`
-  --> <repo>/tests/cases/diag/unknown-enum-member.byn:8:17
+  --> <repo>/tests/cases/diag/unknown-enum-member.byn:8:16
 
-  8 │ let d: Color = .purple
-    │                 ^^^^^^
+  8 │ let Color d = .purple
+    │                ^^^^^^

@@ -1,5 +1,5 @@
 error BYN2012: constant `first` depends on itself
-  --> <repo>/tests/cases/diag/circular-constant.byn:1:7
+  --> <repo>/tests/cases/diag/circular-constant.byn:1:11
 
-  1 │ const first: i64 = second + 1
-    │       ^^^^^
+  1 │ const i64 first = second + 1
+    │           ^^^^^

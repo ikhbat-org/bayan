@@ -23,10 +23,10 @@ error BYN2202: expected `i64 -> bool fails ReadError`, found `bool isChecked(i64
   help: pass a function of type `i64 -> bool fails ReadError`
 
 error BYN2202: expected `i64 -> i64`, found `bool isBig(i64)`
-  --> input.byn:37:25
+  --> input.byn:37:26
 
-  37 │     let d: i64 -> i64 = isBig
-     │                         ^^^^^
+  37 │     let (i64 -> i64) d = isBig
+     │                          ^^^^^
      │
   help: pass a function of type `i64 -> i64`
 

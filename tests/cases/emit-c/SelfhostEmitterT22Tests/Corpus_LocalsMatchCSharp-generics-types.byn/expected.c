@@ -1,4 +1,4 @@
-main: 0:p@924 0:q@967 0:flag@1128 0:some@1199 0:nothing@1231 0:word@1268 6:t 6:t 5:w@1444 5:n@1553 0:t@1592 0:text@1646 6:t 5:v@1678 6:t 5:kids@1711 6:t 1:box@1766 1:bySuit@1936 1:byName@2005 6:t 0:empty@2097 0:full@2123
+main: 0:p@923 0:q@966 0:flag@1144 0:some@1197 0:nothing@1242 0:word@1265 6:t 6:t 5:w@1441 5:n@1550 0:t@1589 0:text@1643 6:t 5:v@1675 6:t 5:kids@1708 6:t 1:box@1763 1:bySuit@1933 1:byName@2002 6:t 0:empty@2094 0:full@2120
 formatInto:
 formatInto:
 swap:
@@ -18,5 +18,5 @@ formatInto:
 swap:
 sameFirst:
 replace:
-total: 1:sum@855 4:e@876 6:t 6:t
-total: 1:sum@855 4:e@876 6:t 6:t
+total: 1:sum@859 4:e@875 6:t 6:t
+total: 1:sum@859 4:e@875 6:t 6:t

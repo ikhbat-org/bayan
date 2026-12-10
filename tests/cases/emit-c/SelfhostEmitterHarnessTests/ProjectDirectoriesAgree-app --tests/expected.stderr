@@ -1,11 +1,11 @@
 error BYN2015: top-level statements are allowed only in the entry module
   --> src/app/a.test.byn:1:1
 
-  1 │ let y: bool = 1
-    │ ^^^^^^^^^^^^^^^
+  1 │ let bool y = 1
+    │ ^^^^^^^^^^^^^^
 
 error BYN2202: expected `i32`, found `string`
-  --> src/app/main.byn:1:14
+  --> src/app/main.byn:1:13
 
-  1 │ let x: i32 = "s"
-    │              ^^^
+  1 │ let i32 x = "s"
+    │             ^^^
