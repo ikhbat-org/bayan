@@ -17,6 +17,14 @@ One entry per working session, added at the end of the session. Entries are kept
   side decided how they combine); the brief's `run/io-start` selector matches no case. Linux only: runtime/tests 46 ok,
   `interrupt:` 7, `run/` 607, `emit/`, `emit-c/` pass; 62 `cli/` failures are this host's (root, no zig), same on dev.
   macOS and wp1 runs owed.
+- **2026-12-10 — Review of `feat/test-cases-const-list` (`review/const-list`).**
+  Per `docs/handoffs/2026-12-10-1726-ccc-review-const-list.md`; result in `…-const-list-result.md`. Merged the branch into a
+  `dev` base (conflicts in CHANGELOG, progress log, questions: both kept; the branch's Q1328/Q1329 renumbered Q1329/Q1330, dev
+  had taken Q1328). Found 1 HIGH (FREEZE.tsv lacked the 12 changed expected files, freeze-check refused: 1bdc78fdb), 2 MEDIUM
+  (`--mutate` ran `@nightly` blocks; the rerun hint after `--nightly` dropped the flag and ran nothing: b4852420b, new
+  `cli/NightlyMutateTests`, 2 cases), 4 LOW to `work/todo.md`. Break-checks: each fix reverted fails its case. src/semantics 457
+  blocks passed; touched golden selectors, diagnostic-codes, freeze-check and golden-commit-check pass.
+
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
@@ -40,6 +48,18 @@ One entry per working session, added at the end of the session. Entries are kept
   (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
   run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
   box on the base commit too (zig cache chmod), unrelated.
+
+- **2026-12-10 — `@cases(constList)`, `@pairwise`, `@nightly`, T18 part 1 (`feat/test-cases-const-list`).**
+  Per `docs/handoffs/2026-12-10-1432-test-cases-const-list.md`. `@cases(name)` reads a `const` list in the test's
+  file (`src/semantics/compile.byn` `t11CaseList`, bound by `binder.byn` `t15BindListValue`); a `const` array of tuples
+  is still BYN2229 (§3), so only single-value lists work (Q1329). `@pairwise` expands after enum members are declared
+  (`t11DeclarePairwise`, greedy all-pairs `t11PairwiseRows`: 3×2×2 gives 6 cases); BYN2851 and BYN2852 are new, and
+  misplaced `@pairwise`/`@nightly` reuse BYN2837. No nightly switch existed: `bayan test --nightly` added (Q1330).
+  Golden `.test.byn` run cases now pass their `.args` to `test`. Cases: `run/test-cases-const-list`, `run/test-pairwise`,
+  `run/test-nightly`, `run/test-nightly-run`, `diag/cases-const-list`, `diag/cases-const-list-type`,
+  `diag/pairwise-parameter`, `diag/cases-with-pairwise`, `diag/test-attribute-misplaced`; `diag/cases-not-constant`
+  relabelled. Break-checks: each of the five changes fails its case. `src/semantics` blocks 457 passed;
+  `scripts/ci/diagnostic-codes.test.sh` ok. `bootstrap/bayan.c` not regenerated; full runs not made here.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.

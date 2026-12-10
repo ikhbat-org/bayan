@@ -2301,7 +2301,8 @@ List<string> goldenBuildArgs(string input, as string program, from string source
 }
 
 /// RunTests.cs:66 `Execute` of a `run` case through the driver `exe`: built in its `// mode:` and run with its `.args` and `.stdin` in an
-/// empty work directory tmp/run/<flat>; a `.test.byn` case is :126 `ExecuteTests`, `test -v` of a directory holding only it. A flat
+/// empty work directory tmp/run/<flat>; a `.test.byn` case is :126 `ExecuteTests`, `test -v` of a directory holding only it, its `.args`
+/// lines given to `test` before the directory (§20 `--nightly`; the C# took none). A flat
 /// case is built from a copy alone in a directory named for its kind, since the driver compiles every file of a file's directory.
 /// `failure` is set when it does not build or its child does not exit normally.
 GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref string failure, i64 deadline = 0)
@@ -2324,6 +2325,9 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
         }
         args.append("test")
         args.append("-v")
+        for a in goldenArgs(c.input) {
+            args.append(a)
+        }
         args.append(work)
         var o = goldenChild(
             exe,

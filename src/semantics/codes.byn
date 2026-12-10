@@ -221,6 +221,10 @@ enum SemaCode {
     internalBuiltin
     /// Bayan only (spec 029 R8): no `DiagnosticCodes.cs` descriptor.
     misplacedSerial
+    /// Bayan only (§20): no `DiagnosticCodes.cs` descriptor.
+    pairwiseParameter
+    /// Bayan only (§20): no `DiagnosticCodes.cs` descriptor.
+    casesWithPairwise
     seqOutsideGenerator
     generatorWithoutYield
     yieldOutsideGenerator
@@ -542,6 +546,8 @@ string codeText(SemaCode code) => code switch {
     .stringNotSymbol             => "BYN2832",
     .internalBuiltin             => "BYN2833",
     .misplacedSerial             => "BYN2837",
+    .pairwiseParameter           => "BYN2851",
+    .casesWithPairwise           => "BYN2852",
     .seqOutsideGenerator         => "BYN2850",
     .generatorWithoutYield       => "BYN2838",
     .yieldOutsideGenerator       => "BYN2839",
@@ -863,6 +869,8 @@ string messageFormat(SemaCode code) => code switch {
     .stringNotSymbol => "a `string` value is not a `Symbol`; only a string literal converts",
     .internalBuiltin => "`{0}` is internal to the compiler; only the package `bayan` can call it",
     .misplacedSerial => "`{0}` goes only on a test block, with no arguments",
+    .pairwiseParameter => "`@pairwise` combines `bool` and enum parameters; {0}",
+    .casesWithPairwise => "a test takes `@cases` or `@pairwise`, not both",
     .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
     .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
     .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",

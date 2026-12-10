@@ -120,6 +120,8 @@ void checkUptimeTarget(ref Ctx c) uses alloc {
 public struct TestCases {
     public i64       attribute
     public List<i64> args
+    /// §20 `@cases(constList)`: the declaration index of the `const` in the test's file whose elements `args` index, or -1.
+    public i64       list = -1
 }
 
 /// The identity of top-level declaration `declIndex` of `file` (the C# `Decl` reference, as a map key).
@@ -310,7 +312,7 @@ Ctx t2Create(
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.
     // (blocked: Q573) Untested: no current path produces a repeated diagnostic until T12's `checkOverloads` lands.
-    if c.testCases.length > 0 {
+    if c.testCases.length > 0 || c.pairwise.length > 0 {
         removeRepeats(ref c)
     }
     c.checkTime = Io.monotonicNanos() - clock
@@ -904,6 +906,7 @@ void declare(ref Ctx c) {
             declareEnumMembers(ref c, for: e)
         }
     }
+    t11DeclarePairwise(ref c)
     // `Range<i64>` is not a type name, so `Rule`'s cases are declared here rather than resolved.
     let rule = typeIndex(t9Type(ref c, for: "Rule"))
     let ruleFile = c.unions[rule].file
@@ -1328,10 +1331,23 @@ void t11CheckAttributeList(
             break
     }
     var hasCases = false
+    var hasPairwise = false
+    var anyCases = false
+    for a in attributes {
+        if t11Text(in c, from: file, at: a.name) == "cases" {
+            anyCases = true
+        }
+    }
     for ai in 0..attributes.length {
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
         let bare = attributes[ai].args.length == 0 && attributes[ai].becauseKeyword is null
+        if name is "pairwise" or "nightly" {
+            t11CheckTestFlag(ref c, from: file, for: in attributes[ai], by: in decl, at: declIndex, as: anyCases)
+            // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1016 for them as well
+            hasPairwise = hasPairwise || name == "pairwise" && isTest
+            continue
+        }
         if name == "cases" && isTest {
             if hasCases {
                 report(
@@ -1345,15 +1361,9 @@ void t11CheckAttributeList(
             } else {
                 switch decl {
                     case .testDecl(let t):
-                        c.testCases[declKey(
-                            file,
-                            at: declIndex,
-                        )] = TestCases { attribute: ai, args: t11CheckCases(
-                            ref c,
-                            from: file,
-                            for: in t.value,
-                            by: in attributes[ai],
-                        ) }
+                        var list: i64 = -1
+                        let args = t11CheckCases(ref c, from: file, for: in t.value, by: in attributes[ai], through: ref list)
+                        c.testCases[declKey(file, at: declIndex)] = TestCases { attribute: ai, args: move args, list: list }
                     default:
                         panic("`isTest` holds only for a `TestDecl`")
                 }
@@ -1459,7 +1469,7 @@ void t11CheckAttributeList(
     }
     switch decl {
         case .testDecl(let t):
-            if t.value.params.length > 0 && !hasCases {
+            if t.value.params.length > 0 && !hasCases && !hasPairwise {
                 let span = TextSpan.fromBounds(
                     t.value.params[0].span.start,
                     until: t.value.params[t.value.params.length - 1].span.end,
@@ -1483,11 +1493,83 @@ void t11CheckAttributeList(
     }
 }
 
+/// §20 `@pairwise` and `@nightly` on `decl`: on a test block, with no arguments (an optional `because`), else BYN2837. An accepted
+/// `@nightly` marks the test; an accepted `@pairwise` needs parameters (BYN2851) and no `@cases` (`anyCases`, BYN2852). The
+/// parameter types are checked once enum members are declared (`t11DeclarePairwise`).
+void t11CheckTestFlag(
+    ref Ctx c,
+    from FileId file,
+    for in parser.AttributeSyntax a,
+    by in parser.Decl decl,
+    at i64 declIndex,
+    as bool anyCases
+) {
+    let name = t11Text(in c, from: file, at: a.name)
+    let help = name == "nightly" ? "put `@nightly` on a test block that runs only in nightly builds"
+        : "put `@pairwise` on a test whose parameters are `bool`s or enums"
+    var params: i64 = -1
+    switch decl {
+        case .testDecl(let t):
+            params = t.value.params.length
+        default:
+            break
+    }
+    if params < 0 {
+        report(ref c, for: .misplacedSerial, from: file, at: a.span, by: ($"@{name}", "", "", "", ""), help: help)
+        return
+    }
+    if a.args.length > 0 {
+        report(
+            ref c,
+            for: .misplacedSerial,
+            from: file,
+            at: a.span,
+            by: (t11Text(in c, from: file, at: a.span), "", "", "", ""),
+            help: $"write `@{name}` with no arguments, and an optional `because \"…\"`",
+        )
+        return
+    }
+    if name == "nightly" {
+        c.nightly[declKey(file, at: declIndex)] = 1
+        return
+    }
+    if anyCases {
+        report(
+            ref c,
+            for: .casesWithPairwise,
+            from: file,
+            at: a.span,
+            by: ("", "", "", "", ""),
+            help: "keep `@cases(...)` to name the cases, or remove it and let `@pairwise` choose them",
+        )
+        return
+    }
+    if params == 0 {
+        report(
+            ref c,
+            for: .pairwiseParameter,
+            from: file,
+            at: a.span,
+            by: ("this test takes no parameters", "", "", "", ""),
+            help: "give the test the `bool` or enum parameters to combine, or remove `@pairwise`",
+        )
+        return
+    }
+    c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
 
 /// The cases of `@cases(...)` that fit `test`: a tuple per case, or a bare value when it takes one parameter, with
-/// one literal per parameter (BYN2773, BYN2774). Each case is the index of its argument in `a.args`.
-List<i64> t11CheckCases(ref Ctx c, from FileId file, for in parser.TestDecl t, by in parser.AttributeSyntax a) {
+/// one literal per parameter (BYN2773, BYN2774). Each case is the index of its argument in `a.args`; for `@cases(constList)`
+/// (§20) it is the index of an element of the list, and `list` is set to the list's declaration index.
+List<i64> t11CheckCases(
+    ref Ctx c,
+    from FileId file,
+    for in parser.TestDecl t,
+    by in parser.AttributeSyntax a,
+    through ref i64 list
+) {
     var cases = List<i64>()
     var names = StrBuf()
     for i in 0..t.params.length {
@@ -1507,50 +1589,113 @@ List<i64> t11CheckCases(ref Ctx c, from FileId file, for in parser.TestDecl t, b
                 break
         }
         if named {
-            report(
-                ref c,
-                for: .casesNotConstant,
-                from: file,
-                at: value,
-                by: ("", "", "", "", ""),
-                label: "cases from a const list are not supported yet",
-                help: "write each case as a tuple literal, such as `@cases((0, false), (1, true))`",
-            )
-            continue
-        }
-        let count = t11CaseValueCount(in a.args[ai].value)
-        if count != t.params.length {
-            let help = t.params.length == 1 ? "give one value per case: `@cases(1, 2, 3)`"
-                : $"give each case one value per parameter, in order: `({joined})`"
-            report(
-                ref c,
-                for: .casesArity,
-                from: file,
-                at: value,
-                by: (string(count), string(t.params.length), "", "", ""),
-                help: help,
-            )
-            continue
-        }
-        var constant = true
-        for k in 0..count {
-            if !t11CaseValueIsLiteral(in a.args[ai].value, at: k) {
+            let found = a.args.length == 1 ? t11CaseList(in c, from: file, for: in a.args[ai].value) : -1
+            if found < 0 {
                 report(
                     ref c,
                     for: .casesNotConstant,
                     from: file,
-                    at: t11CaseValueSpan(in a.args[ai].value, at: k),
+                    at: value,
                     by: ("", "", "", "", ""),
-                    help: "write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`",
+                    label: a.args.length == 1 ? $"`{t11Text(in c, from: file, at: value)}` is not a `const` list declared in this file"
+                        : "a `const` list must be the only argument of `@cases`",
+                    help: "declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write each case as a literal",
                 )
-                constant = false
+                continue
             }
+            list = found
+            switch c.files[file].unit.members[found] {
+                case .globalStatement(let g):
+                    switch g.value.statement {
+                        case .localDecl(let k):
+                            switch k.value.init {
+                                case .collectionExpr(let items):
+                                    for ei in 0..items.value.elements.length {
+                                        if t11CheckCase(ref c, from: file, for: in items.value.elements[ei], by: t.params.length, as: joined) {
+                                            cases.append(ei)
+                                        }
+                                    }
+                                default:
+                                    panic("`t11CaseList` finds only a collection literal")
+                            }
+                        default:
+                            panic("`t11CaseList` finds only a `const`")
+                    }
+                default:
+                    panic("`t11CaseList` finds only a top-level statement")
+            }
+            continue
         }
-        if constant {
+        if t11CheckCase(ref c, from: file, for: in a.args[ai].value, by: t.params.length, as: joined) {
             cases.append(ai)
         }
     }
     return cases
+}
+
+/// Whether case `e` (a literal argument of `@cases` or an element of its `const` list) gives one literal per parameter of a test
+/// with `params` parameters named `joined`; reports BYN2773 or BYN2774 when not.
+bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 params, as string joined) {
+    let count = t11CaseValueCount(in e)
+    if count != params {
+        let help = params == 1 ? "give one value per case: `@cases(1, 2, 3)`"
+            : $"give each case one value per parameter, in order: `({joined})`"
+        report(
+            ref c,
+            for: .casesArity,
+            from: file,
+            at: parser.exprSpan(in e),
+            by: (string(count), string(params), "", "", ""),
+            help: help,
+        )
+        return false
+    }
+    var constant = true
+    for k in 0..count {
+        if !t11CaseValueIsLiteral(in e, at: k) {
+            report(
+                ref c,
+                for: .casesNotConstant,
+                from: file,
+                at: t11CaseValueSpan(in e, at: k),
+                by: ("", "", "", "", ""),
+                help: "write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`",
+            )
+            constant = false
+        }
+    }
+    return constant
+}
+
+/// §20 `@cases(constList)`: the declaration index of the top-level `const` of `file` that `name` (a bare name) names when its
+/// value is a collection literal, else -1. Only the test's own file is searched, so its elements bind and report in that file.
+i64 t11CaseList(in Ctx c, from FileId file, for in parser.Expr name) {
+    var text = ""
+    switch name {
+        case .nameExpr(let n):
+            return -1 if n.value.typeArgs.length > 0
+            text = t11Text(in c, from: file, at: n.value.name)
+        default:
+            return -1
+    }
+    for d in 0..c.files[file].unit.members.length {
+        switch c.files[file].unit.members[d] {
+            case .globalStatement(let g):
+                switch g.value.statement {
+                    case .localDecl(let k):
+                        continue if k.value.kind != .constKeyword || t11Text(in c, from: file, at: k.value.name) != text
+                        switch k.value.init {
+                            case .collectionExpr(_): return d
+                            default: return -1
+                        }
+                    default:
+                        continue
+                }
+            default:
+                continue
+        }
+    }
+    return -1
 }
 
 /// The C# `values.Length` of a case: a tuple's element count, else 1.
@@ -1606,7 +1751,9 @@ void t11DeclareTest(
     by TextSpan span,
     for string title,
     as i64 attribute,
-    to i64 arg
+    to i64 arg,
+    i64 list = -1,
+    i64 pairwiseAt = -1
 ) {
     let module = c.files[file].module
     // Symbols.cs:207: `ReturnType` defaults to `PrimitiveType.Void`, which DeclareTest never changes.
@@ -1631,15 +1778,30 @@ void t11DeclareTest(
             file: file,
             declIndex: declIndex,
             serial: c.serial.contains(declKey(file, at: declIndex)),
+            nightly: c.nightly.contains(declKey(file, at: declIndex)),
         },
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)
-    if attribute < 0 {
+    if pairwiseAt >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            pairwiseAt: pairwiseAt,
+        }
+    } else if attribute < 0 {
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: false,
             caseArgument: SyntaxRef {},
+        }
+    } else if list >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef { file: file, declIndex: list, itemIndex: arg },
+            fromList: true,
         }
     } else {
         c.testBodies[fn] = TestBody {
@@ -1648,6 +1810,218 @@ void t11DeclareTest(
             caseArgument: SyntaxRef { file: file, declIndex: declIndex, memberIndex: attribute, itemIndex: arg },
         }
     }
+}
+
+/// The title of case `arg` of a `@cases` test: an argument of attribute `attribute`, or, when `list` is not -1, element `arg`
+/// of the `const` list declared at `list` (§20).
+string t11CaseTitleOf(in Ctx c, from FileId file, for in parser.TestDecl t, by i64 attribute, at i64 arg, as i64 list) {
+    return t11CaseTitle(in c, from: file, for: in t, by: in t.attributes[attribute].args[arg].value) if list < 0
+    switch c.files[file].unit.members[list] {
+        case .globalStatement(let g):
+            switch g.value.statement {
+                case .localDecl(let k):
+                    switch k.value.init {
+                        case .collectionExpr(let items):
+                            return t11CaseTitle(in c, from: file, for: in t, by: in items.value.elements[arg])
+                        default:
+                            break
+                    }
+                default:
+                    break
+            }
+        default:
+            break
+    }
+    panic("a `@cases` list is a `const` collection literal (`t11CaseList`)")
+}
+
+// ── §20 @pairwise ────────────────────────────────────────────────────────────
+
+/// §20 `@pairwise`: declares the cases of every accepted `@pairwise` test at its place in its module's test list, once enum
+/// members are declared (`declareFile` leaves a `PairwiseSlot` there).
+void t11DeclarePairwise(ref Ctx c) {
+    return if c.pairwiseSlots.length == 0
+    for m in copyIds(in c.moduleOrder) {
+        var slots = List<i64>()
+        for i in 0..c.pairwiseSlots.length {
+            if c.pairwiseSlots[i].module == m {
+                slots.append(i)
+            }
+        }
+        continue if slots.length == 0
+        let old = copyIds(in c.modules[m].tests)
+        c.modules[m].tests = []
+        var k: i64 = 0
+        for p in 0..(old.length + 1) {
+            while k < slots.length && c.pairwiseSlots[slots[k]].position == p {
+                t11ExpandPairwise(ref c, from: c.pairwiseSlots[slots[k]].file, at: c.pairwiseSlots[slots[k]].declIndex)
+                k += 1
+            }
+            if p < old.length {
+                c.modules[m].tests.append(old[p])
+            }
+        }
+    }
+}
+
+/// The cases of `@pairwise` test `declIndex` of `file`: each parameter must be a `bool` or an enum (BYN2851); each row of
+/// `t11PairwiseRows` is one test, titled with its values like a `@cases` case: `parse (c: .eur, negative: true)`.
+void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
+    switch c.files[file].unit.members[declIndex] {
+        case .testDecl(let t):
+            let r = TypeResolver { file: file }
+            var sizes = List<i64>()
+            var types = List<Type>()
+            var ok = true
+            for i in 0..t.value.params.length {
+                let type = resolve(ref c, through: in r, for: in t.value.params[i].type)
+                types.append(type)
+                if isError(type) {
+                    ok = false
+                } else if type == prim(.bool) {
+                    sizes.append(2)
+                } else if kindOf(type) == .enumType {
+                    sizes.append(c.enums[typeIndex(type)].members.length)
+                } else {
+                    let name = t11Text(in c, from: file, at: t.value.params[i].name)
+                    report(
+                        ref c,
+                        for: .pairwiseParameter,
+                        from: file,
+                        at: t8TypeSpan(in t.value.params[i].type),
+                        by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`", "", "", "", ""),
+                        help: "list this test's cases with `@cases(...)`, or give it only `bool` and enum parameters",
+                    )
+                    ok = false
+                }
+            }
+            return if !ok || !c.includeTests
+            let n = sizes.length
+            let rows = t11PairwiseRows(in sizes)
+            var at: i64 = 0
+            while at < rows.length {
+                let first = c.pairwiseValues.length
+                var sb = StrBuf()
+                sb.append(t.value.title)
+                sb.append(" (")
+                for i in 0..n {
+                    if i > 0 {
+                        sb.append(", ")
+                    }
+                    sb.append(t11Text(in c, from: file, at: t.value.params[i].name))
+                    sb.append(": ")
+                    let v = rows[at + i]
+                    if types[i] == prim(.bool) {
+                        c.pairwiseValues.append(v)
+                        sb.append(v == 1 ? "true" : "false")
+                    } else {
+                        let member = c.enums[typeIndex(types[i])].members[v]
+                        c.pairwiseValues.append(member)
+                        sb.append($".{c.enumMembers[member].name}")
+                    }
+                }
+                sb.append(")")
+                let title = $"{sb.finish()}"
+                t11DeclareTest(ref c, from: file, at: declIndex, by: t.value.span, for: title, as: -1, to: -1, pairwiseAt: first)
+                at += n
+            }
+        default:
+            panic("a `@pairwise` slot names a test")
+    }
+}
+
+/// An all-pairs covering set over parameters with `sizes` values each, flat, `sizes.length` values per row: every value pair of
+/// every two parameters is in some row. Greedy and deterministic: each row starts from the first pair not yet covered (by
+/// parameter, then value) and fills each other parameter, in order, with the value covering the most new pairs with the values
+/// already chosen, the lowest on a tie. One parameter gives each value once; a parameter with no values gives no rows.
+/// 3×2×2 gives 6 rows, the size of the largest pair of parameters.
+List<i64> t11PairwiseRows(in List<i64> sizes) {
+    var rows = List<i64>()
+    let n = sizes.length
+    for size in sizes {
+        return rows if size == 0
+    }
+    if n == 1 {
+        for v in 0..sizes[0] {
+            rows.append(v)
+        }
+        return rows
+    }
+    var bases = List<i64>()
+    var total: i64 = 0
+    for i in 0..n {
+        for j in 0..n {
+            if i < j {
+                bases.append(total)
+                total += sizes[i] * sizes[j]
+            } else {
+                bases.append(-1)
+            }
+        }
+    }
+    var covered = List<bool>()
+    for _ in 0..total {
+        covered.append(false)
+    }
+    var left = total
+    var first: i64 = 0
+    while left > 0 {
+        while covered[first] {
+            first += 1
+        }
+        var row = List<i64>()
+        for _ in 0..n {
+            row.append(-1)
+        }
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let base = bases[i * n + j]
+                if first >= base && first < base + sizes[i] * sizes[j] {
+                    row[i] = (first - base) / sizes[j]
+                    row[j] = (first - base) % sizes[j]
+                }
+            }
+        }
+        for k in 0..n {
+            continue if row[k] >= 0
+            var best: i64 = 0
+            var bestGain: i64 = -1
+            for v in 0..sizes[k] {
+                var gain: i64 = 0
+                for m in 0..n {
+                    continue if m == k || row[m] < 0
+                    if !covered[t11PairIndex(in bases, by: in sizes, at: k, as: v, to: m, from: row[m])] {
+                        gain += 1
+                    }
+                }
+                if gain > bestGain {
+                    best = v
+                    bestGain = gain
+                }
+            }
+            row[k] = best
+        }
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let p = t11PairIndex(in bases, by: in sizes, at: i, as: row[i], to: j, from: row[j])
+                if !covered[p] {
+                    covered[p] = true
+                    left -= 1
+                }
+            }
+        }
+        for v in row {
+            rows.append(v)
+        }
+    }
+    return rows
+}
+
+/// The index in `t11PairwiseRows`' `covered` of the pair (parameter `i` = value `a`, parameter `j` = value `b`), `i != j`.
+i64 t11PairIndex(in List<i64> bases, by in List<i64> sizes, at i64 i, as i64 a, to i64 j, from i64 b) {
+    let n = sizes.length
+    return bases[j * n + i] + b * sizes[i] + a if j < i
+    return bases[i * n + j] + a * sizes[j] + b
 }
 
 // ── Compilation.cs:371 CaseTitle ─────────────────────────────────────────────
@@ -2044,19 +2418,23 @@ void declareFile(ref Ctx c, for FileId file) {
                     }
                 }
             case .testDecl(let t):
+                if c.pairwise.contains(declKey(file, at: d)) {
+                    // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
+                    // parameter types are checked with or without tests, as the attributes are
+                    c.pairwiseSlots.append(
+                        PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                    )
+                    continue
+                }
                 continue if !c.includeTests
                 if t.value.params.length == 0 {
                     t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: t.value.title, as: -1, to: -1)
                 } else if c.testCases.contains(declKey(file, at: d)) {
                     let attribute = c.testCases[declKey(file, at: d)].attribute
+                    let list = c.testCases[declKey(file, at: d)].list
                     for arg in copyIds(in c.testCases[declKey(file, at: d)].args) {
-                        let title = t11CaseTitle(
-                            in c,
-                            from: file,
-                            for: in t.value,
-                            by: in t.value.attributes[attribute].args[arg].value,
-                        )
-                        t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: title, as: attribute, to: arg)
+                        let title = t11CaseTitleOf(in c, from: file, for: in t.value, by: attribute, at: arg, as: list)
+                        t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: title, as: attribute, to: arg, list: list)
                     }
                 }
             default:

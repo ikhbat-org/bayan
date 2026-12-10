@@ -117,6 +117,8 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     Io.createDirectory(work) catch { panic($"cannot create the directory {work}") }
     var tests = List<i64>()
     for i in 0..program.tests.length {
+        // §20: a `@nightly` block runs only with `--nightly`, here as under a plain `bayan test`
+        continue if compiled.tests[program.tests[i]].nightly && !o.nightly
         tests.append(i)
     }
     // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
