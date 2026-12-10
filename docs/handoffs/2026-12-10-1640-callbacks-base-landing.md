@@ -5,8 +5,9 @@ Release: unscheduled
 Sources: review of `feat/callbacks-base` at `d5a10ea320` (0 HIGH, 0 MEDIUM); owner picks in
 `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`
 
-**Branch:** `feat/callbacks-base` (already on this remote, head `90353e429b`). Continue on it; push that branch only; do
-not merge into `dev`, do not touch `dev` or `main`.
+**Branch:** `land/callbacks-base`, off `dev`. First `git fetch origin feat/callbacks-base` and `git merge
+origin/feat/callbacks-base` (head `90353e429b`) into it. Push `land/callbacks-base` only; do not push
+`feat/callbacks-base`, do not touch `dev` or `main`.
 
 ## Goal
 
@@ -17,7 +18,7 @@ review LOWs below. No new features.
 
 1. Read `AGENTS.md`. Build the compiler: `cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off -w bootstrap/bayan.c
    bootstrap/bayan-rt.c -lm -o tmp/s0`, then `tmp/s0 build --package src -o tmp/bayan src/driver`.
-2. `git merge dev` (no rebase). Resolve conflicts keeping both sides; progress log and changelog conflicts keep every
+2. The merge of `origin/feat/callbacks-base` into this `dev`-based branch is the "merge dev in" step. Resolve conflicts keeping both sides; progress log and changelog conflicts keep every
    entry. Commit the merge.
 3. Codes: check each code the branch adds (BYN2851, BYN3223, and any in the `Owned<dyn I>` commits) against
    `docs/diagnostics-allocated.txt` and the code tables on `dev`. Any taken on `dev` moves to the next free number in its
