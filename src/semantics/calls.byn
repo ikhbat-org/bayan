@@ -541,7 +541,7 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
 
 /// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
 /// `nan` to `0`. Only a float operand converts; any other is BYN2206, as the spec lists `saturatingFrom` on `f32` and
-/// `f64` alone (Q1330).
+/// `f64` alone (Q1333).
 BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
     if call.args.length != 1 || call.args[0].name is not null {
         report(
