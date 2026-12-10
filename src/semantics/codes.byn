@@ -259,6 +259,7 @@ enum SemaCode {
     unknownMutationOperator
     usedWhileFiberBorrows // target: 3xxx borrows
     channelItemNotRelocatable
+    importNameCollision
     manifestNotData
     manifestUnknownField
     manifestInvalidValue
@@ -579,6 +580,7 @@ string codeText(SemaCode code) => code switch {
     .unknownMutationOperator     => "BYN3219",
     .usedWhileFiberBorrows       => "BYN3220",
     .channelItemNotRelocatable   => "BYN3221",
+    .importNameCollision         => "BYN3222",
     .manifestNotData             => "BYN3100",
     .manifestUnknownField        => "BYN3101",
     .manifestInvalidValue        => "BYN3102",
@@ -899,6 +901,7 @@ string messageFormat(SemaCode code) => code switch {
     .unknownMutationOperator => "`{0}` is not a mutation operator",
     .usedWhileFiberBorrows => "`{0}` is used while the task `{1}` holds `ref` to it",
     .channelItemNotRelocatable => "`{0}` cannot be moved between fibers and cannot be a channel item",
+    .importNameCollision => "`{0}` names both a function in this module and the imported module `{1}`",
     .manifestNotData => "`package.byn` is data only: expected {0}",
     .manifestUnknownField => "`{0}` is not a field of `{1}`",
     .manifestInvalidValue => "`{0}` must be {1}",
