@@ -1,0 +1,62 @@
+// Callbacks tasks 1 and 3 (docs/design/2026-12-10-stored-callbacks-options.md, *Tasks for 023*): stored function
+// values that capture nothing, `ref` and `out` in function types and lambda parameters, and their diagnostics.
+
+test "callbacks task 1: `ref` and `out` are part of a function type" {
+    let text = """
+        struct App {
+            i64 total
+        }
+
+        type Clicked = (ref App, i64) -> void
+
+        type Plain = (App, i64) -> void
+
+        type Reset = (out i64) -> void
+
+        void main() {}
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let clicked = t29s1Type(in c, for: "Clicked")
+    let plain = t29s1Type(in c, for: "Plain")
+    assert clicked != plain
+    assert typeDisplay(ref c, by: clicked) == "(ref App, i64) -> void"
+    assert typeDisplay(ref c, by: plain) == "(App, i64) -> void"
+    assert typeDisplay(ref c, by: t29s1Type(in c, for: "Reset")) == "(out i64) -> void"
+    assert functionTypeModifier(ref c, for: clicked, at: 0) == .refKeyword
+    assert functionTypeModifier(ref c, for: clicked, at: 1) == .none
+    assert functionTypeModifier(ref c, for: plain, at: 0) == .none
+}
+
+test "callbacks task 1: a stored function value captures nothing; a lambda repeats the modifiers" {
+    let text = """
+        struct App {
+            i64 total
+        }
+
+        type Clicked = (ref App, i64) -> void
+
+        struct Row {
+            Clicked clicked
+        }
+
+        void main() {
+            let k = 2
+            var app = App { total: 0 }
+            let kept = Row { clicked: (ref a, n) => {
+                a.total += n
+            } }
+            let bad = Row { clicked: (ref a, n) => {
+                a.total += n + k
+            } }
+            let missing: Clicked = (a, n) => print($"{a.total + n}")
+            kept.clicked(ref app, 1)
+            bad.clicked(ref app, 1)
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN3223 the lambda on line 17 captures, so `bad` cannot store it")
+    assert diags.contains("BYN2851 the lambda parameter `a` must be written `ref a`")
+    assert !diags.contains("`kept`")
+}

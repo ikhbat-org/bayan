@@ -152,14 +152,8 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             }
             return isError(inner) ? inner : internOptional(ref c, by: inner)
         case .arrayType(let a):
+            // Callbacks task 1 (option C): an array element may be a function value (static handler tables).
             let element = resolve(ref c, through: in r, for: in a.value.element)
-            return errorType() if functionTypeNotHere(
-                ref c,
-                for: element,
-                from: r.file,
-                at: t8TypeSpan(in a.value.element),
-                as: "an array element",
-            )
             var b = t8Binder(in r)
             let size = bindArraySize(ref b, through: ref c, for: in a.value.size)
             return isError(element) || size < 0 ? errorType() : internArray(ref c, by: element, at: size)
@@ -247,9 +241,13 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
                     badParameter = true
                 }
             }
+            var modifiers = List<parser.ParamModifier>()
+            for m in f.value.modifiers {
+                modifiers.append(m)
+            }
             return failed
                 || isError(result)
-                || badParameter ? errorType() : internMarkedFunction(
+                || badParameter ? errorType() : internModifiedFunction(
                     ref c,
                     for: in parameters,
                     to: result,
@@ -257,6 +255,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
                     as: in effects,
                     from: in marked,
                     through: in markedSets,
+                    at: in modifiers,
                 )
         case .namedType(let n):
             return resolveNamed(ref c, through: in r, for: in n.value)
@@ -305,7 +304,8 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             if text is "Span" or "ReadOnlySpan" {
                 position = "a span element"
             }
-            return errorType() if functionTypeNotHere(
+            // Callbacks task 1 (option C): a list element may be a function value; spans, `Owned` and `Untrusted` not yet.
+            return errorType() if text != "List" && functionTypeNotHere(
                 ref c,
                 for: element,
                 from: r.file,
@@ -594,8 +594,8 @@ Type resolveMap(ref Ctx c, through in TypeResolver r, for in parser.NamedType n)
     let value = resolve(ref c, through: in r, for: in n.args[1])
     return errorType() if isError(key) || isError(value)
     let badKey = functionTypeNotHere(ref c, for: key, from: r.file, at: t8TypeSpan(in n.args[0]), as: "a map key")
-    let badValue = functionTypeNotHere(ref c, for: value, from: r.file, at: t8TypeSpan(in n.args[1]), as: "a map value")
-    return errorType() if badKey || badValue
+    // Callbacks task 1 (option C): a map value may be a function value; a key may not (function values have no equality).
+    return errorType() if badKey
     return internMap(ref c, by: key, to: value) if kindOf(key) == .typeParam
     let span = t8TypeSpan(in n.args[0])
     // The fields of a struct key, or of one inside a tuple key, may not be declared yet; the check waits until they are.

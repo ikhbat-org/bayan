@@ -938,6 +938,7 @@ void t41StoreBorrow(
         r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
     }
     let holder = c.locals[local].name
+    return if t41StoredLambda(ref r, through: ref c, for: value, to: local, at: span)
     t41CheckOutlives(
         ref r,
         through: ref c,
@@ -947,6 +948,65 @@ void t41StoreBorrow(
         at: span,
         note: note,
     )
+}
+
+/// Callbacks task 1 (option C): a capturing lambda's environment lives in the frame that made it, so only a local or
+/// parameter of a function type may hold it. Storing one in a struct, list, array or map that holds function values
+/// is BYN3223 (closures are later work, as sugar on `Owned<dyn I>`). Reports and returns true when `value` carries one.
+bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to LocalId local, at TextSpan span) {
+    let type = c.locals[local].type
+    return false if kindOf(type) == .function
+    var seen = List<Type>()
+    return false if !t41HoldsFunction(ref c, for: type, by: ref seen)
+    for region in t37Ordered(in value.regions) {
+        continue if !region.name.startsWith("the lambda on line ")
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .capturingLambdaStored,
+            at: span,
+            by: (region.name, c.locals[local].name, "", "", ""),
+            label: $"{region.name} captures a local of its frame",
+            help: "store a named function or a lambda that captures nothing, and keep the state in data",
+        )
+        return true
+    }
+    return false
+}
+
+/// Whether a value of `t` can hold a function value inside a struct, list, array, map, optional, tuple or union.
+bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .function: return true
+        case .list: return t41HoldsFunction(ref c, for: c.listTypes[i], by: ref seen)
+        case .array: return t41HoldsFunction(ref c, for: c.arrayTypes[i].element, by: ref seen)
+        case .map: return t41HoldsFunction(ref c, for: c.mapTypes[i].value, by: ref seen)
+        case .optional: return t41HoldsFunction(ref c, for: c.optionalTypes[i], by: ref seen)
+        case .tuple:
+            var types = List<Type>()
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+            for ft in types {
+                return true if t41HoldsFunction(ref c, for: ft, by: ref seen)
+            }
+            return false
+        case .structType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            for f in c.structs[i].fields {
+                types.append(c.fields[f].type)
+            }
+            for ft in types {
+                return true if t41HoldsFunction(ref c, for: ft, by: ref seen)
+            }
+            return false
+        case .state:
+            return t41HoldsFunction(ref c, for: structTypeOf(c.stateTypes[i].s), by: ref seen)
+        default: return false
+    }
 }
 
 /// Adds a pair to the summary for each parameter (or `this`) whose data `value` may hold.

@@ -1,0 +1,39 @@
+// Callbacks task 1 (option C): a struct field, a list, array or map element holds a function value that captures
+// nothing: a named function or a lambda that uses only its parameters. A stored one is assigned like any value.
+type Step = i64 -> i64
+
+struct Row {
+    string label
+    Step step
+}
+
+i64 twice(i64 n) => n * 2
+
+i64 inc(i64 n) => n + 1
+
+Row pick(bool big) => big ? Row { label: "twice", step: twice } : Row { label: "inc", step: inc }
+
+void main() {
+    var rows = List<Row>()
+    rows.append(Row { label: "twice", step: twice })
+    rows.append(Row { label: "square", step: n => n * n })
+    rows.append(pick(false))
+    for row in rows {
+        print($"{row.label}: {row.step(5)}")
+    }
+    var steps = List<Step>()
+    steps.append(inc)
+    steps.append(twice)
+    for s in steps {
+        print($"step: {s(10)}")
+    }
+    let table: Step[2] = [inc, twice]
+    print($"table: {table[0](7)} {table[1](7)}")
+    var named = Map<string, Step>()
+    named["inc"] = inc
+    named["neg"] = n => -n
+    print($"named: {named["inc"](1)} {named["neg"](1)}")
+    rows[0].step = inc
+    let f: Step = rows[1].step
+    print($"assigned: {rows[0].step(5)} {f(3)}")
+}

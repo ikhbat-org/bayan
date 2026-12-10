@@ -234,6 +234,7 @@ enum SemaCode {
     generatorCleanup
     generatorFails
     generatorRecursive
+    lambdaModifierMismatch
     generatorNotPure // spec 030 R1
     borrowField
     borrowOutlivesSource
@@ -259,6 +260,7 @@ enum SemaCode {
     unknownMutationOperator
     usedWhileFiberBorrows // target: 3xxx borrows
     channelItemNotRelocatable
+    capturingLambdaStored
     importNameCollision
     manifestNotData
     manifestUnknownField
@@ -555,6 +557,7 @@ string codeText(SemaCode code) => code switch {
     .generatorCleanup            => "BYN2847",
     .generatorFails              => "BYN2848",
     .generatorRecursive          => "BYN2849",
+    .lambdaModifierMismatch      => "BYN2851",
     .generatorNotPure            => "BYN6016",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
@@ -581,6 +584,7 @@ string codeText(SemaCode code) => code switch {
     .usedWhileFiberBorrows       => "BYN3220",
     .channelItemNotRelocatable   => "BYN3221",
     .importNameCollision         => "BYN3222",
+    .capturingLambdaStored       => "BYN3223",
     .manifestNotData             => "BYN3100",
     .manifestUnknownField        => "BYN3101",
     .manifestInvalidValue        => "BYN3102",
@@ -876,6 +880,7 @@ string messageFormat(SemaCode code) => code switch {
     .generatorCleanup => "a generator cannot contain `{0}` in v1",
     .generatorFails => "the generator `{0}` cannot fail",
     .generatorRecursive => "the value of the generator `{0}` would contain itself",
+    .lambdaModifierMismatch => "the lambda parameter `{0}` must be written {1}, as `{2}` declares it",
     .generatorNotPure => "`{0}` conforms to `{1}` only when its generator is pure",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
@@ -901,6 +906,7 @@ string messageFormat(SemaCode code) => code switch {
     .unknownMutationOperator => "`{0}` is not a mutation operator",
     .usedWhileFiberBorrows => "`{0}` is used while the task `{1}` holds `ref` to it",
     .channelItemNotRelocatable => "`{0}` cannot be moved between fibers and cannot be a channel item",
+    .capturingLambdaStored => "{0} captures, so `{1}` cannot store it",
     .importNameCollision => "`{0}` names both a function in this module and the imported module `{1}`",
     .manifestNotData => "`package.byn` is data only: expected {0}",
     .manifestUnknownField => "`{0}` is not a field of `{1}`",

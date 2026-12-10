@@ -289,6 +289,8 @@ public struct FunctionData {
     public List<string>     marked = []
     /// The sets `marked` covers.
     public List<ErrorSetId> markedSets = []
+    /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `parameters`; empty when every one is plain.
+    public List<parser.ParamModifier> modifiers = []
 }
 
 /// The value and error of a `Result<T, E>`.

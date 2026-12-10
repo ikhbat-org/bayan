@@ -96,6 +96,9 @@ bool sameUnmarked(ref Ctx c, by Type a, as Type b) {
     return false if c.functionTypes[fa].errorSets.length != c.functionTypes[fb].errorSets.length
     return false if c.functionTypes[fa].effects.length != c.functionTypes[fb].effects.length
     for i in 0..c.functionTypes[fa].parameters.length {
+        return false if functionTypeModifier(ref c, for: a, at: i) != functionTypeModifier(ref c, for: b, at: i)
+    }
+    for i in 0..c.functionTypes[fa].parameters.length {
         return false if !sameUnmarkedType(ref c, by: c.functionTypes[fa].parameters[i], as: c.functionTypes[fb].parameters[i])
     }
     for i in 0..c.functionTypes[fa].errorSets.length {
@@ -123,7 +126,8 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     let parameters = copyIds(in c.functions[fn].parameters)
     return null if parameters.length != c.functionTypes[ft].parameters.length
     for i in 0..parameters.length {
-        return null if c.locals[parameters[i]].modifier != .none
+        // Callbacks task 1: `ref` and `out` must match the function type's; `move` and `in` never do.
+        return null if c.locals[parameters[i]].modifier != functionTypeModifier(ref c, for: t, at: i)
         return null if !sameUnmarkedType(ref c, by: c.locals[parameters[i]].type, as: c.functionTypes[ft].parameters[i])
     }
     return null if !sameUnmarkedType(ref c, by: c.functions[fn].returnType, as: c.functionTypes[ft].ret)
@@ -134,6 +138,13 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
         return null if !listContains(in c.functionTypes[ft].errorSets, by: e)
     }
     return .toFunction
+}
+
+/// Callbacks task 1: the `ref` or `out` of parameter `i` of function type `t`, else `.none`.
+public parser.ParamModifier functionTypeModifier(ref Ctx c, for Type t, at i64 i) {
+    let ft = typeIndex(t)
+    return .none if i >= c.functionTypes[ft].modifiers.length
+    return c.functionTypes[ft].modifiers[i]
 }
 
 /// Unit `f` is finer than unit `u` (spec 028 D-U4): one family, and `f`'s scale divides `u`'s and differs from it.

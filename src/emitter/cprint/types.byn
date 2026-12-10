@@ -299,9 +299,12 @@ string t7FunctionSignature(ref CCtx cc, from ref Ctx c, for Type f, by string de
     for p in c.functionTypes[i].parameters {
         parameters.append(p)
     }
+    let mods = c.functionTypes[i].modifiers.length
     for k in 0..parameters.length {
         args.append($"a{k}")
-        ps.append($"{cType(ref cc, from: ref c, for: parameters[k])} a{k}")
+        // Callbacks task 1: a `ref` or `out` parameter is a pointer, as in `Signature`.
+        let star = k < mods && c.functionTypes[i].modifiers[k] != .none ? "*" : ""
+        ps.append($"{cType(ref cc, from: ref c, for: parameters[k])}{star} a{k}")
     }
     if failing && !semantics.isVoid(ret) && !semantics.isNever(ret) {
         args.append("byn_out")

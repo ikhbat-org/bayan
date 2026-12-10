@@ -2006,6 +2006,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
     var ps = List<TextSpan>()
     ps.append(it)
     let noBlock: parser.BlockStmt? = null
+    let plain = List<parser.ParamModifier>()
     let lambda = recordSyntaxNode(
         ref c,
         for: bindLambda(
@@ -2016,6 +2017,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
             from: in e,
             by: in noBlock,
             to: type,
+            as: in plain,
         ),
         at: syntaxNode(ref c, from: in e),
     )
