@@ -508,7 +508,7 @@ public TypeRange range(PrimitiveKind k) {
 }
 
 /// The range a constant of kind `k` must fit: `range(k)`, except `c_long`/`c_ulong`, whose constants keep to 32 bits,
-/// the width C `long` has on every supported target (LLP64 Windows included) until a target-aware check exists (Q1332).
+/// the width C `long` has on every supported target (LLP64 Windows included) until a target-aware check exists (Q1340).
 public TypeRange constantRange(PrimitiveKind k) {
     return TypeRange { min: bigMin(32, signed: true), max: bigMax(32, signed: true) } if k == .cLong
     return TypeRange { min: bigMin(32, signed: false), max: bigMax(32, signed: false) } if k == .cUlong
