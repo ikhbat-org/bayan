@@ -67,7 +67,7 @@ static void bynh_fmt_main__Expr(byn_writer* w, byn_main_Expr v);
 static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b);
 
 static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v) {
-    return (byn_main_Expr*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);
+    return (byn_main_Expr*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);
 }
 
 static void bynh_fmt_main__Expr(byn_writer* w, byn_main_Expr v) {
