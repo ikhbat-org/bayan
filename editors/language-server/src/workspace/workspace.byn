@@ -1235,10 +1235,24 @@ public struct Workspace {
         return mods
     }
 
-    /// The module of a file as a directory path, the way an `import` names it: under the last `src/` (`src/x/orders/` is `x/orders`),
-    /// else relative to a workspace root, else the directory's own name.
-    public string modulePath(ref this, string uri) uses alloc {
+    /// The module of a file as a directory path, the way an `import` names it: under the `src/` of the nearest directory above that
+    /// holds a `package.byn`, as the compiler counts it (`proj/src/a/src/b/` is `a/src/b`); without one, under the last `src/`
+    /// (`src/x/orders/` is `x/orders`), else relative to a workspace root, else the directory's own name.
+    public string modulePath(ref this, string uri) uses alloc, fs {
         let dir = directoryOf(uri)
+        var up = dir
+        while up.length > 0 {
+            if Fs.fileExists($"{up}/package.byn") {
+                let packageSrc = $"{up}/src"
+                return "" if dir == packageSrc
+                return dir[packageSrc.length + 1..dir.length] if dir.startsWith($"{packageSrc}/")
+                break
+            }
+            let slash = up.lastPosition("/")
+            break if slash is null
+            let cut = slash ?? 0
+            up = up[0..cut]
+        }
         let slashed = $"{dir}/"
         let src = slashed.lastPosition("/src/")
         if src is not null {
@@ -1572,6 +1586,36 @@ test "on Windows a key under an indexed drive root is not excluded and the root 
         assert(trimEndingSeparator("/proj\\") == "/proj\\")
         assert(trimEndingSeparator("/proj/") == "/proj")
     }
+}
+
+test "modulePath counts from the src of the nearest package root, not the last src in the path" {
+    if Target.os == "windows" {
+        todo("the module path is read on `/` paths")
+    }
+    let base = Path.combine(Path.fullPath("tmp"), "lsp-module-path")
+    let proj = Path.combine(Path.combine(base, "src"), "proj")
+    let nested = Path.combine(Path.combine(Path.combine(Path.combine(proj, "src"), "a"), "src"), "b")
+    Io.createDirectory(base) catch {}
+    Io.createDirectory(Path.combine(base, "src")) catch {}
+    Io.createDirectory(proj) catch {}
+    Io.createDirectory(Path.combine(proj, "src")) catch {}
+    Io.createDirectory(Path.combine(Path.combine(proj, "src"), "a")) catch {}
+    Io.createDirectory(Path.combine(Path.combine(Path.combine(proj, "src"), "a"), "src")) catch {}
+    Io.createDirectory(nested) catch {}
+    let manifest = Path.combine(proj, "package.byn")
+    Io.writeFile(manifest, "Package {}\n".bytes) catch { panic($"cannot write {manifest}") }
+    var ws = Workspace.create()
+    let file = Path.combine(nested, "x.byn")
+    let top = Path.combine(Path.combine(proj, "src"), "y.byn")
+    let got = $"{ws.modulePath(file)}|{ws.modulePath(top)}"
+    Io.remove(manifest) catch {}
+    var dir = nested
+    while dir.length > base.length {
+        Io.removeDirectory(dir) catch {}
+        dir = Path.directoryName(dir) ?? ""
+    }
+    Io.removeDirectory(base) catch {}
+    assert(got == "a/src/b|")
 }
 
 test "removeFolder removes the documents under a deleted folder and no sibling; on Windows its prefix ends in a backslash, as the keys do" {
