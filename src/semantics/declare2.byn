@@ -749,8 +749,8 @@ void declareParameters(
 }
 
 /// Spec §18: what an `extern c` signature may carry by value. The C types, `cstr`, a pointer, a `@cLayout` struct, and
-/// `i32`/`u32`/`i64`/`u64`/`f64`/`bool` (C `int32_t` … `double`, `_Bool`); a function type is a callback, which has no
-/// syntax yet (Q4).
+/// `i32`/`u32`/`i64`/`u64`/`f64`/`bool` (C `int32_t` … `double`, `_Bool`). A function type is a callback, checked by
+/// `checkExternCallback` (spec §18.1), not here.
 bool isExternValueType(in Ctx c, for Type t) {
     return true if isError(t) || kindOf(t) == .pointer || isCType(t) || t == prim(.cstr)
     return true if t == prim(.i32) || t == prim(.u32) || t == prim(.i64) || t == prim(.u64)
@@ -793,6 +793,20 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
     for p in decl.params {
         i += 1
         let site = $"a parameter of `{name}`"
+        // Spec §18.1 rule 4: a callback is a C function pointer by value; `out` or `ref` would drop the `*`.
+        let t = c.locals[ps[i]].type
+        if kindOf(t) == .function && (p.modifier == .outKeyword || p.modifier == .refKeyword) {
+            let by = p.modifier == .outKeyword ? "out" : "ref"
+            report(
+                ref c,
+                for: .externCallbackType,
+                from: file,
+                at: p.span,
+                by: (typeDisplay(ref c, by: t), site, $"it is `{by}`", "", ""),
+                help: "give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)",
+            )
+            continue
+        }
         var modifier = ""
         if p.modifier == .refKeyword {
             modifier = "ref"
@@ -820,7 +834,49 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
     }
 }
 
+/// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
+/// are C types, it takes no `ref` or `out` parameter, and it is neither `fails` nor `suspend`. BYN2888 otherwise.
+void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+    let ft = typeIndex(t)
+    var reason = ""
+    for p in c.functionTypes[ft].parameters {
+        if reason == "" && !isExternValueType(in c, for: p) {
+            reason = "a parameter is not a C type"
+        }
+    }
+    for m in c.functionTypes[ft].modifiers {
+        if reason == "" && m != .none {
+            reason = "a parameter is `ref` or `out`"
+        }
+    }
+    let ret = c.functionTypes[ft].ret
+    if reason == "" && !isVoid(ret) && !isExternValueType(in c, for: ret) {
+        reason = "its return is not a C type"
+    }
+    if reason == "" && (c.functionTypes[ft].errorSets.length > 0 || c.functionTypes[ft].marked.length > 0) {
+        reason = "it is `fails`"
+    }
+    for e in c.functionTypes[ft].effects {
+        if reason == "" && e == "suspend" {
+            reason = "it is `suspend`"
+        }
+    }
+    return if reason == ""
+    report(
+        ref c,
+        for: .externCallbackType,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: t), site, reason, "", ""),
+        help: "give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)",
+    )
+}
+
 void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+    if kindOf(t) == .function {
+        checkExternCallback(ref c, for: t, from: file, at: span, as: site)
+        return
+    }
     // Spec §18 (Q1341): `T*?` and `cstr?` are C's nullable pointer; C NULL crosses as `null`.
     let inner = nullablePointee(in c, for: t) ?? t
     var bad = !isExternValueType(in c, for: inner)
@@ -828,16 +884,13 @@ void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, 
         bad = !isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
     }
     return if !bad
-    let callback = kindOf(t) == .function
     report(
         ref c,
         for: .notCType,
         from: file,
         at: span,
         by: (typeDisplay(ref c, by: t), site, "", "", ""),
-        help: callback
-            ? "remove the callback; a C function pointer has no syntax yet"
-            : "use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct",
+        help: "use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct",
     )
 }
 
