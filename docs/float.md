@@ -65,7 +65,7 @@ Also:
 
 - Parse (path 2) passes an explicit `"C"` locale, so `LC_NUMERIC` cannot change it.
 - Format (path 1) calls plain `snprintf` and `strtod`, which read the C library's current locale. The runtime never calls `setlocale`, so a Bayān program stays in the `"C"` locale whatever `LC_NUMERIC`/`LC_ALL` say. **Latent:** a linked C library (through `extern`) that calls `setlocale(LC_ALL, "")` would make `string(1.5)` print `1,5` under a comma locale (finding F0-L below).
-- The `LC_NUMERIC=de_DE.UTF-8` run could not happen here: the locale is not installed. Given the point above, it is expected to change nothing; `run.sh` runs it where the locale exists and compares its diffs with `known/diffs.txt` like the others, so a locale effect shows up as a new diff.
+- The `LC_NUMERIC=de_DE.UTF-8` run on macos-arm64 gave 0 new diffs, as the point above predicts; it was not run on the Linux box, which lacks the locale. `run.sh` runs it where the locale exists and compares its diffs with `known/diffs.txt` like the others, so a locale effect shows up as a new diff.
 - `byn_c_locale` initialises a static lazily and without a lock. A first `tryParse` racing on two threads could create the locale twice (a leak, not a wrong value).
 
 ### f32 shortest (F0.4)
