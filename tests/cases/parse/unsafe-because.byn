@@ -1,0 +1,11 @@
+// `unsafe because "…" { … }` names why a block may use pointers (spec §18).
+void main() {
+    unsafe because "the handle comes from sqlite3_open" {
+        let p: i32* = null
+    }
+    unsafe because "nested" {
+        unsafe because "inner" {
+            flush()
+        }
+    }
+}
