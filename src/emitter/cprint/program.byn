@@ -34,6 +34,7 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
     for f in program.testFunctions {
         t6EmitFunction(ref cc, from: ref c, through: in t, for: in f, to: ref protos, by: ref bodies)
     }
+    t6ExportWrappers(ref cc, from: ref c, to: ref protos)
     let main = t6EmitMain(ref cc, from: ref c, through: in program)
 
     var errors = StrBuf()
@@ -271,6 +272,75 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
         } else {
             sb.append("    return r;\n")
         }
+    }
+    sb.append("}\n")
+    return sb.finish()
+}
+
+/// Spec §18 (`@exportC`): the C function `symbol` that C calls, over the Bayān function of `fn` with C types. A plain
+/// `T*` or `cstr` parameter traps on NULL; a `T*?` or `cstr?` one takes NULL as `null`; a `null` result returns NULL.
+void t6ExportWrappers(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses alloc {
+    for fn in 0..c.functions.length {
+        continue if c.functions[fn].kind != .function || c.functions[fn].owner != -1 || c.functions[fn].template >= 0
+        let key = semantics.declKey(c.functions[fn].file, at: c.functions[fn].declIndex)
+        continue unless c.exportCNames.contains(key)
+        let symbol = c.exportCNames[key]
+        protos.append(t6ExportWrapper(ref cc, from: ref c, for: fn, as: symbol))
+    }
+}
+
+string t6ExportWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string symbol) uses alloc {
+    let parameters = t9Copy(c.functions[fn].parameters)
+    let returns = c.functions[fn].returnType
+    let fname = c.functions[fn].name
+    var site = "NULL, 0"
+    let file = c.functions[fn].file
+    if file != -1 {
+        var line: i64 = 1
+        for k in 0..c.functions[fn].span.start {
+            if c.files[file].text[k] == 10 {
+                line += 1
+            }
+        }
+        site = $"{fileName(ref cc, from: ref c, for: fn)}, {line}"
+    }
+    var ps = StrBuf()
+    var checks = StrBuf()
+    var args = StrBuf()
+    if parameters.length == 0 {
+        ps.append("void")
+    }
+    for i in 0..parameters.length {
+        if i > 0 {
+            ps.append(", ")
+            args.append(", ")
+        }
+        let t = c.locals[parameters[i]].type
+        let nullable = t6NullablePointee(in c, for: t)
+        ps.append($"{cType(ref cc, from: ref c, for: nullable ?? t)} a{i}")
+        if nullable is not null {
+            args.append($"(({cType(ref cc, from: ref c, for: t)}){{a{i} != NULL, a{i}}})")
+        } else {
+            if t6PlainPointer(in c, for: t) {
+                let typeText = semantics.typeDisplay(ref c, by: t)
+                let message = $"`{fname}` received C NULL in `{typeText}`; declare it `{typeText}?`"
+                checks.append($"    if (BYN_UNLIKELY(a{i} == NULL)) byn_panic({cString(message)}, {site});\n")
+            }
+            args.append($"a{i}")
+        }
+    }
+    let nullableResult = t6NullablePointee(in c, for: returns)
+    var sb = StrBuf()
+    sb.append($"{cType(ref cc, from: ref c, for: nullableResult ?? returns)} {symbol}({ps.finish()}) {{\n")
+    sb.append(checks.finish())
+    let call = $"{functionName(ref cc, from: ref c, for: fn)}({args.finish()})"
+    if semantics.isVoid(returns) {
+        sb.append($"    {call};\n")
+    } else if nullableResult is not null {
+        sb.append($"    {cType(ref cc, from: ref c, for: returns)} r = {call};\n")
+        sb.append("    return r.has ? r.value : NULL;\n")
+    } else {
+        sb.append($"    return {call};\n")
     }
     sb.append("}\n")
     return sb.finish()

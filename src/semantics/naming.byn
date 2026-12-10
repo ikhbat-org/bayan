@@ -1443,9 +1443,10 @@ TextSpan typeSyntaxSpan(in parser.TypeSyntax t) => t switch {
 /// takes a particle (BYN5004, BYN5006); a particle appears once (BYN5013). The receiver is not a parameter
 /// here, and a `bool` parameter is passed by name, so neither counts. The parameters are read from the tree
 /// through `fn`'s `declIndex`/`memberIndex`, in `fn.parameters` order (Q552). Exempt: `extern` declarations
-/// and a `rest` tail, which takes no label (J39).
+/// and a `rest` tail, which takes no label (J39), and `@exportC` functions, whose signature a C caller fixes.
 void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
     return if c.functions[fn].template >= 0 || (c.functions[fn].modifiers & 128) != 0
+        || c.exportCNames.contains(declKey(f, at: c.functions[fn].declIndex))
     let params = paramFacts(ref c, for: fn)
     let fnName = $"{c.functions[fn].name}"
     var seen = List<string>()

@@ -1711,6 +1711,16 @@ void t11CheckAttributeList(
         } else if name == "cName" {
             hasCName = true
             c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
+        } else if name == "exportC" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
+            // The symbol is the exported C name: only an identifier may be one (as for `@cName`, BYN2884).
+            report(
+                ref c,
+                for: .cNameNotIdentifier,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write the C symbol with ASCII letters, digits and `_`, not starting with a digit",
+            )
         } else if name == "exportC" {
             continue
         } else {
