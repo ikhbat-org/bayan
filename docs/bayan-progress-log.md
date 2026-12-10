@@ -1204,3 +1204,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - None of the 8 Bayān ccc sessions (7 reviews plus the callback-options doc) has pushed anything yet; they get a nudge, then a relaunch.
 - `work/` was out of date: the tasklist was last edited 2026-12-03 and still listed the 0.3.0 release, and the status trio was last edited 2026-12-04. From then on, sessions tracked work only in their own task list. The old tasklist is archived as `work/archive/2026-12-10-tasklist-before-release-051.md`, the stale previous status is `work/done/016-spec-024-sabk-phase-1.md`, and `work/tasklist.md`, `work/status/` and `work/milestones.md` are rewritten for 0.5.1 and the 0.5.x queue.
 - Documents only, apart from the release branch and the two merged fixes above.
+
+## 2026-12-10 — BYN3222 limited to a bare function name
+
+- BYN3222 now fires only when the member-access target is a bare name that resolved to a module function; `p.text.width()` (method) and `other.text.width()` (qualified function) report BYN2003 with help "`text` is a function and has no members". Two new diag cases (`import-name-collision-receiver`, `import-name-collision-qualified`); Q1323 and BYN3222.md say bare name only.

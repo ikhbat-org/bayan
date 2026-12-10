@@ -1,0 +1,7 @@
+error BYN2003: `width` is not a member of `text`
+  --> main.byn:4:24
+
+  4 │     let w = other.text.width()
+    │                        ^^^^^
+    │
+  help: `text` is a function and has no members
