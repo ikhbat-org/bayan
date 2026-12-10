@@ -183,8 +183,77 @@ test "deps t29: git checks the dependency's repository whatever GIT_DIR says, an
     let marker = Path.combine(root, "fsmonitor-ran")
     boundSh("printf '#!/bin/sh\\ntouch \"%s\"\\n' \"$1/fsmonitor-ran\" > \"$1/hook.sh\" && chmod +x \"$1/hook.sh\"", at: root)
     boundSh($"cd \"$1\" && git config core.fsmonitor \"{Path.combine(root, "hook.sh")}\"", at: lawh)
+    // positive control: plain git runs the hook, so the marker shows the hook can run here
+    boundSh("cd \"$1\" && git status --porcelain >/dev/null", at: lawh)
+    assert Fs.fileExists(marker)
+    boundSh("rm -f \"$1/fsmonitor-ran\"", at: root)
     assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
     assert !Fs.fileExists(marker)
+}
+
+test "deps t29: a dependency's clean filter runs no command in the rev check, though git status runs it" {
+    if Target.os == "windows" {
+        todo("`sh` writes the filter command")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    let marker = Path.combine(root, "clean-ran")
+    // an untracked attribute and a local filter: no commit changes, so the pin stays v1
+    boundSh("cd \"$1\" && git config filter.x.clean 'touch ../clean-ran; cat' && printf 'src/** filter=x\\n' > .git/info/attributes", at: lawh)
+    // positive control: a stat-dirty file makes plain git status run the clean filter
+    boundSh("cd \"$1\" && touch src/lawh/lawh.byn && git status --porcelain >/dev/null", at: lawh)
+    assert Fs.fileExists(marker)
+    boundSh("cd \"$1\" && rm -f ../clean-ran && touch src/lawh/lawh.byn", at: lawh)
+    assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
+    assert !Fs.fileExists(marker)
+}
+
+test "deps t29: a staged edit hidden by assume-unchanged fails the rev check" {
+    if Target.os == "windows" {
+        todo("`sh` edits the file")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    boundSh("cd \"$1\" && printf '\\nx\\n' >> src/lawh/lawh.byn", at: lawh)
+    // positive control: the edit alone fails the check
+    let plain = depT29Run(root, by: ["build", "midad"])
+    assert plain.exitCode == 1 && plain.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
+    boundSh("cd \"$1\" && git update-index --assume-unchanged src/lawh/lawh.byn", at: lawh)
+    let hidden = depT29Run(root, by: ["build", "midad"])
+    assert hidden.exitCode == 1 && hidden.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
+}
+
+test "deps t29: a file marked skip-worktree with an edit fails the rev check" {
+    if Target.os == "windows" {
+        todo("`sh` edits the file")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    boundSh("cd \"$1\" && printf '\\nx\\n' >> src/lawh/lawh.byn", at: lawh)
+    let plain = depT29Run(root, by: ["build", "midad"])
+    assert plain.exitCode == 1 && plain.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
+    boundSh("cd \"$1\" && git update-index --skip-worktree src/lawh/lawh.byn", at: lawh)
+    let hidden = depT29Run(root, by: ["build", "midad"])
+    assert hidden.exitCode == 1 && hidden.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
+}
+
+test "deps t29: a staged edit hidden by a replace ref on HEAD fails the rev check" {
+    if Target.os == "windows" {
+        todo("`sh` edits the file")
+    }
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    boundSh("cd \"$1\" && printf '\\nx\\n' >> src/lawh/lawh.byn && git add src/lawh/lawh.byn", at: lawh)
+    // positive control: the staged edit alone fails the check
+    let plain = depT29Run(root, by: ["build", "midad"])
+    assert plain.exitCode == 1 && plain.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
+    boundSh("cd \"$1\" && T=$(git write-tree) && C=$(git -c user.name=t -c user.email=t@t commit-tree $T -p HEAD -m fake </dev/null) && git replace -f HEAD $C", at: lawh)
+    let hidden = depT29Run(root, by: ["build", "midad"])
+    assert hidden.exitCode == 1 && hidden.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed")
 }
 
 test "deps t29: a pinned dependency outside a work tree fails; --dep-unpinned and BAYAN_DEPS_UNPINNED skip the check" {
