@@ -1,7 +1,7 @@
 #!/bin/sh
 # Comptime-vs-runtime parse oracle (handoff F1.5): every corpus input written as a float literal (an `f` suffix for f32)
 # must give the same value as f32/f64.tryParse on the same text at run time. Generates DIR/literals.byn from the
-# corpus files and runs it with $BAYAN; it prints one line per difference and the count.
+# corpus files and runs it with $BAYAN (50 calls per function: one function of 1083 calls took clang minutes to build); it prints one line per difference and the count.
 #   BAYAN=<bayan> sh tests/float/literals.sh DIR corpus.tsv...
 # Inputs over 400 bytes and the `rule` lines (giant exponents) are skipped: the literal check is about the shared
 # numeric core, not the lexer's length limits. An integer input gets `.0`, so the lexer reads a float literal.
@@ -27,19 +27,19 @@ i64 same32(f32 lit, for string text) uses console, alloc {
     return 1
 }
 
-void main() {
-    var bad: i64 = 0
-    var n: i64 = 0
 HEAD
   cat "$@" | awk -F '\t' '
+    function close_part() { if (calls > 0) print "    return bad\n}\n"; calls = 0 }
     $0 ~ /^#/ || $4 ~ /^rule/ || length($2) > 400 { next }
-    { lit = $2; if (lit !~ /[.eE]/) lit = lit ".0"
+    { if (calls == 50) close_part()
+      if (calls == 0) { parts += 1; printf "i64 part%d() uses console, alloc {\n    var bad: i64 = 0\n", parts }
+      calls += 1; n += 1
+      lit = $2; if (lit !~ /[.eE]/) lit = lit ".0"
       if ($1 == "f32") printf "    bad += same32(%sf, for: \"%s\")\n", lit, $2
-      else printf "    bad += same64(%s, for: \"%s\")\n", lit, $2
-      print "    n += 1" }'
-  cat <<'TAIL'
-    print($"literal: {bad} diffs / {n} checks")
-}
-TAIL
+      else printf "    bad += same64(%s, for: \"%s\")\n", lit, $2 }
+    END { close_part()
+      print "void main() {\n    var bad: i64 = 0"
+      for (k = 1; k <= parts; k++) printf "    bad += part%d()\n", k
+      printf "    print($\"literal: {bad} diffs / %d checks\")\n}\n", n }'
 } > "$prog"
 "${BAYAN:?set BAYAN to the bayan binary}" run "$prog"
