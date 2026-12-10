@@ -1628,6 +1628,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
     goldenWrite(dir, for: "lex/ok.tokens", as: tokens)
     let refused: List<List<string>> = [
         ["--coverage"],
+        ["--nightly"],
         ["--cpu", "native"],
         ["--changed"],
         ["--base", "HEAD"],
@@ -1640,7 +1641,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let named: List<string> = ["--coverage", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let named: List<string> = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {
