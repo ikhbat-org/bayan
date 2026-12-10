@@ -1288,3 +1288,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Q1330, renumbered from Q1328 in review (`saturatingFrom` on a non-float is BYN2206) and Q1329 (a float literal that cannot fit traps at run time; a compile-time BYN2203 was tried and dropped because frozen corpus inputs hold `u8(300.0)`; the trap message is the narrowing one).
 - Tests: run/ 611 passed after the update (17 new cases), diag/ 1272, the 41 updated selectors 1986 passed; unit tests src/semantics 458, src/emitter 574. `cli/` had 62 failures before and after the change (zig targets, cache, doctor: environment), `out/dist` likewise. `lex/` not run (untouched). Break-checks: 7 rules, each failed its case and was restored.
 - Left for part 2: `dec` (D1 and every `dec` row, BYN2206 on `dec(f64)` with its fix-its, `dec.fromF64`, `dec.tryParse`).
+
+## 2026-12-10 (cloud: review of rev 0024 conversions, `review/rev0024-conversions`)
+
+- Merged `feat/rev0024-conversions` into the review branch (conflicts: CHANGELOG and progress log kept both; `emit/run-c.sha256` regenerated, FREEZE rewritten). 2 MEDIUM fixed: folded integer → `f32` rounded twice through `f64` (58abb258b, case `run/int-to-f32-fold-once`); `tools/llm-eval.byn` `wholeMember` trapped on a count beyond `i64` now that `I(x)` traps (70e7e7464). The branch's Q1328 collided with `bayan mcp`'s and is Q1330 now. 6 LOWs to `work/todo.md`; two stale todo lines removed. Result: `docs/handoffs/2026-12-10-1724-ccc-review-rev0024-conversions-result.md`.

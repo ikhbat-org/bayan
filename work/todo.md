@@ -52,8 +52,6 @@ Small, clear, and could be picked up without a design decision.
 - `docs/export/BAYAN-DIAGNOSTICS.md` and `BAYAN-GRAMMAR.md` still say BYN5014 is "not a known verb or noun"; regenerate the export snapshot.
 - `#line`: function signatures and prologues map to `main.c`, so a debugger breakpoint on a function names generated code until its first statement; mapping the signature to the declaration line would fix it.
 - `CliToolchainTests.GeneratedCTheCCompilerRejectsIsAnInternalCompilerError` uses a `/bin/sh` fake compiler and returns early on Windows.
-- Float-to-int conversion saturates in `bayan-rt.h` (`byn_f2i`) instead of trapping as SPEC §6.2 says.
-- `i64.tryFrom` of exactly -2^63 as a float gives `null`; the float range check is `(min-1, max+1)` in `f64`, which rounds at that edge.
 - `let e: u8[0] = []` is BYN4001: the C compiler rejects the emitted "initializer for aggregate with no elements".
 - A generic instantiated once and called from several places reports its instance BYN7012 (Q342) only at the first call; the instance is cached per type arguments.
 - `docs/bayan-milestones.md:218` says `--ci github` will run `bayan fmt --check` and `bayan fmt --check-prose`; the command is `bayan format`, and the CI template does not run it yet.
@@ -1705,6 +1703,12 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW scripts/test.sh:364: the docs part's unfiltered `script-tests.sh docs` runs the `dev` check and exits 2 on a clone without local dev, though no docs test needs pinned-bayan (owner: D020-2, `docs no-repo`?). review 2026-12-10 020-t13b
 - LOW scripts/selfhost/result-cache.tsv:101: the `never docs` reason names .git and Q1306 (d); the bar comes from Q1292 (b), the docs tests keep off .git. review 2026-12-10 020-t13b
 - LOW scripts/test.sh:344: `--only scripts` with docs stores its pass (docs tests in) under the key a default run reuses, so that run's reused line overcounts tests. review 2026-12-10 020-t13b
+- LOW src/semantics/fold.byn:260: `const k: u8 = u8(300.0)` and `const j: i64 = i64(0.0 / 0.0)` report BYN2219 (not a compile-time constant), which does not say the value is out of range or `nan`; name the cause (Q1329 (1)). review 2026-12-10 rev0024-conversions
+- LOW src/semantics/express.byn:185, src/emitter/cprint/data.byn:124: an integer literal typed `f32` (`let a: f32 = 18014399583223809`) rounds through `f64` and gives 2^54 where `f32(n)` at run time gives 2^54 + 2^31; use `bigToF32` (revision 0024 item 7). review 2026-12-10 rev0024-conversions
+- LOW tests/cases/cli/SelfhostDriverT5Tests/RunAsCliAppOnEveryRunInput-2 (and 7 more cases over the frozen old `run/arithmetic` input): the input's `u8(300.0)` now traps at line 14, so the last 6 lines of that program are no longer checked through the CLI path; rewrite at generation as Q1321 (a) once Q1329 (1) is answered. review 2026-12-10 rev0024-conversions
+- LOW tools/selfhost/result-cache.byn:1445: `entryNumber` turns a JSON number into `i64(v)`, which now traps on a damaged entry beyond `i64` (it used to saturate); `i64.tryFrom(v) ?? -1` keeps the documented -1. review 2026-12-10 rev0024-conversions
+- LOW tools/coverage-gate.byn:387, tools/stryker-to-quality.byn:114: `i64(value)` on a report number now traps beyond `i64` instead of failing with the tool's own error (`GateError`, `ConvertError`). review 2026-12-10 rev0024-conversions
+- LOW docs/bayan-questions.md:257,480: Q1323 has two entries (on the base already); nothing checks question numbers are unique, which let both `bayan mcp` and rev 0024 take Q1328 (the latter renumbered to Q1330). review 2026-12-10 rev0024-conversions
 - LOW docs/bayan-milestones.md:378: still lists T13b as deferred. review 2026-12-10 020-t13b
 - 020 deferred at close (owner 2026-12-01, 020 finishes at "works"): T2 parallel golden prebuild (speed on cache misses only), T16 wp1 offload pass cache (wp1 full runs stay full length); task text in docs/specs/020-test-result-cache/020-tasks.md.
 - L043 failing (2026-12-01, law branch docs/020-q1291-laws, untouched by it): replay differs from the frozen compiler on tests/cases/emit/run-c.sha256 line for run/format-spec-struct.byn (new 9d0787bf…, frozen 9b5e1010…); check dev alone, then DIVERGENCES row or fix. Nightly laws run owns it (owner 2026-12-01: touched laws at merge).
