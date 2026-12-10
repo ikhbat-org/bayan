@@ -15,6 +15,9 @@
 - Lexer, parser and language server review LOWs (fix/lows-parser-lsp): diagnostic prose keeps backticked code on one line when it wraps (Q505); `extensible error union` is BYN1044 with a fix, as `extensible union error` was; a bare `#:io` reads "`#:io` is not an `Io` choice" (BYN1083). bayan-lsp offers `extensible` in completion and indexes `union error extensible type { … }` as `type`. It no longer reloads a buffer dropped as too large when a watcher event spells its URI differently or a folder walk reaches it. It indexes `bin`, `dist` and `tmp` below the top level, as `format` and `audit` do, and names modules from the package root's `src`. A full-sync change keeps no copy in the message arena, and a read error on stdin exits 1.
 - Test result cache tools (`tools/selfhost/`): `lookup` keeps an entry it cannot read and deletes only a corrupt one; the store refuses a symlinked `v1/tmp` and a path behind a prefix it cannot resolve; `shadow` reports an entry it could not remove; the R13 guard reads `.yaml` workflows and wants the off export before a gate script's first command; the verifier judges a `..` after a link anywhere in the checkout by where it lands, keys files made through a scratch link as their reads are keyed, swaps made-ness on a `RENAME_EXCHANGE` and excuses UNC-shaped probes; `result-record` refuses a symlinked `tmp/result-record` and gives the untraced rerun only what the traced run left of the part's 3 h bound.
 
+### Changed
+- `cstr` is now a built-in type name (spec §18, the C string type of `c"…"` literals). A type declared as `cstr` already failed BYN2008 (type names are PascalCase); its help now says the name is reserved for the built-in type.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
@@ -26,6 +29,7 @@
 - `if let name = expr { … } else { … }` (spec §7.2): binds a `T?` result for the hit branch, with `else if` and `else`. `if let` on a value that is not `T?` is BYN2246, a second condition or binding is BYN1086, and `unless let` is BYN1087.
 - `bayan test --jobs N` runs test blocks on a pool of worker processes, with a progress line naming every running block and a report in source order (spec 029). `@serial because "…"` on a test block runs it alone after the parallel ones (BYN2837 elsewhere). `Test.tempDir()` gives each block its own directory, and the std tests use it.
 - `scripts/hardening/filc.sh --compiler` runs the Fil-C release gate on the compiler built from source (decision 020).
+
 
 ### Changed
 - Breaking (spec 027): `sleep(for:)` is now `Fiber.sleep(for: Duration)`, a suspend point with the `suspend` effect; the wall-clock `sleep(until:)` stays in `std.time`.
@@ -59,6 +63,7 @@
 - Concurrency syntax from revision 0027 is parsed: `scope`, `shield`, `spawn` and `defer canceling`. `async` and `await` get BYN1081 pointing to `scope`/`spawn`. The `#:io` file directive is read: `#:io threaded` is BYN1082 (not built yet), an unknown choice is BYN1083, and `#:io` outside the entry file is BYN1084. `bayan new --script` writes no `#:io` line.
 - Build-cache keys use the compiler's identity, its version plus the running executable's sha256, so a rebuilt compiler of the same version does not reuse stale outputs (plan 026, Q1148).
 
+
 ### Changed
 - A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
 - A `BAYAN_CC` whose first word is a relative path with a directory part (`./cc`, `scripts/cc-wrap.sh`) is refused by `build`, `run`, `test` and `doctor` with exit 4: it broke builds started from another directory and its changes did not invalidate the program cache. Give an absolute path or a command name found on PATH; the C# compiler accepted it. A compiler found through a relative `PATH` entry (`.`, `bin`) is now an absolute path.
@@ -81,6 +86,7 @@
 - `std.time.Uptime`: `Uptime.now()` reads a monotonic clock that counts suspend time (`CLOCK_BOOTTIME`, `mach_continuous_time`, `QueryInterruptTimePrecise`) under `uses clock`; `Uptime ± Duration` and `Uptime - Uptime` are typed, `Uptime + Uptime` is refused.
 - `t += d` and `t -= d` on an `Uptime` place, with `d` a `Duration` or a coarser time unit (spec 028 R15, Q1307); the place is evaluated once. `t += start` stays BYN2208.
 - Law L051 (unit erasure) is enacted and proven.
+
 
 ### Changed
 - `IoError` is extensible (revision 0025, breaking): a `switch` or `catch switch` over it needs a fallback arm, even when it names every case, else BYN2412. Add `_ => …` or `IoError e => …`. A later case added to `IoError` then reaches that arm and breaks no program. `union error extensible Name { … }` marks a user set the same way.
@@ -106,6 +112,7 @@ All five 0.4.0 audit HIGHs left open in 0.4.1 are fixed, each with a regression 
 - `bayan --help` prints a short help grouped by task, and `bayan help <command>` (or `<command> --help`) prints that command's options.
 - `bayan parse <file>` without `--ast` checks syntax: diagnostics on stderr, exit 1 if any. `bayan lex --json <file>` prints the lexer's JSON.
 - Laws L031 (no exit code on a failed wait) and L038 (format is idempotent and meaning-preserving) are enacted.
+
 
 ### Changed
 - A writable `Span` argument must be a writable place (Q1289, breaking). A function result or a map value passed as `Span<T>` is BYN2106 (`fill(make())`, `fill(m["a"])`); before, a temporary was accepted.
@@ -180,6 +187,7 @@ The C# compiler is removed from the tree; its last state is the tag `csharp-fina
 - Release archives hold `bayan-lsp` (`bayan-lsp.exe` on Windows) beside `bayan`, the Bayān language server built by that release's own `bayan` (spec 019 R37); `scripts/dist.sh` builds it too and records it in `BUILD-INFO`.
 - sabk phase 1 (spec 024), not yet reachable from the command line: an arm64 encoder checked against the reference assembler, a Mach-O object writer, a linear-scan register allocator and an independent soundness checker under `src/sabk/`. Laws L046 (encoder output equals the assembler's) and L047 (allocation is sound) hold.
 
+
 ### Changed
 - Revision 0024, numeric conversions and `dec`, is applied to the spec text; the compiler does not implement it yet.
 - Directory links are followed by their real path.
@@ -215,6 +223,7 @@ bayan.run publishes this release's docs, the roadmap and the manifesto, built by
 - `scripts/ci/pre-push.sh`, run by the git pre-push hook for pushes to `dev` or `main`, runs the ci script tests on the pushed commit in a throwaway checkout.
 - `scripts/cleanup/run-all.sh` runs every cleanup script with grouped flags (dry run by default).
 
+
 ### Changed
 - README: "A taste of the language" is now four small iftar programs: errors with a payload (the iftar keeps its own seat count, so a caller only asks for seats), effects in a signature (`uses fs, alloc`, with the BYN6002 message), typestate (`states`, `becomes`, with the BYN7001 message) and an arena with `provide`. Each was run on the dev compiler.
 - Roadmap: 019 is split into 019a and 019b, 023 (spec catch-up) is added, sabk follows 019a, and the roadmap is checked and updated at every release.
@@ -239,6 +248,7 @@ bayan.run publishes this release's docs, the roadmap and the manifesto, built by
 - `docs/bayan-feature-history.md`: where each SPEC section came from, each revision that changed it and why, the release that built it, and the features not built with reasons. A new revision adds its row in the same commit.
 - `scripts/docs/check.sh` guards: (a) covers every release doc, (c) the spec index, (h) record and snapshot headers and a doc of no kind, (i) every revision cited in the feature history and every SPEC section with a row (`scripts/docs/check-history.sh`).
 - `bayan-X.Y.Z-docs.tar.gz` ships every release doc, CHANGELOG, the spec index and the feature history.
+
 
 ### Changed
 - Repository layout (plan 017): the C# compiler moved from `src/` to `csharp/`, the Bayān compiler from `selfhost/` to `src/`, the runtime from `src/runtime/` to `runtime/` (its C tests from `tests/native/` to `runtime/tests/`). Tests sit beside their code: `csharp/tests/Bayan.Tests/`, with the Bayān compiler's `Selfhost*` classes in `src/tests/` built into the same assembly; shared golden cases and parity fixtures stay in `tests/`. Moves are their own commits, so `git log --follow` crosses them; the mapping is in `docs/bayan-contributing.md`.
@@ -272,6 +282,7 @@ The released `bayan` is now the self-hosted compiler: stage 2, built from `selfh
 - Lint BYN5103: a line starting with a joining token (`.`, `?.`, `??`, `&&`, `||`, `and`, `or`, `catch`, `fails`, …) must be indented deeper than its statement's first line; `bayan format` applies the fix.
 - Versioned docs (`docs/RELEASING.md`). `VERSION` holds the version and `scripts/release/set-version.sh` sets its mirrors and the `Version:` header of SPEC, GRAMMAR, STYLE, DIAGNOSTICS and STATUS. The generated `docs/DIAGNOSTICS.md` (every code: live, plan, reserved, retired) and `docs/STATUS.md` (hand-kept feature rows, generated keyword and stdlib rows) come from `scripts/docs/gen-diagnostics.sh` and `gen-status.sh`. `scripts/docs/check.sh` (in CI) fails on a stale header, revision range, generated doc or mirror. `cut.sh` and `next-dev.sh` prepare a release and the next `-dev`. Every release archive carries the six docs under `share/doc/bayan/`, and the release adds `bayan-X.Y.Z-docs.tar.gz`.
 - Docs reorganized: `docs/bayan-handoff.md` is split into `docs/bayan-milestones.md`, `docs/bayan-questions.md` (open questions), `docs/bayan-progress-log.md`, `docs/bayan-contributing.md` and dated answered-question decisions under `docs/decisions/`. New: `docs/bayan-roadmap.md` (what comes next, pending specs and when), `docs/bayan-not-planned.md` (rejected items and why) and `docs/bayan-nice-to-have.md`. 0.x GitHub releases are marked prereleases.
+
 
 ### Changed
 - Builds compile the runtime once per toolchain and flag set and link it; the program cache key now includes the C compiler's identity (its version output and its path and last write time), so the first build after upgrading or touching the C compiler is cold. A remembered script compiles again once after the C compiler changes.
@@ -332,6 +343,7 @@ builds itself again, with byte-identical C at every stage. The released binary i
   2 (L028). `bootstrap/bayan.c` and its README build a compiler with only a C compiler, no Zig and no .NET.
 
 - Spec 014: `Path.combine` (two strings or a `span<string>`), `Path.directoryName` (`string?`, null for a root), `Path.fullPath` and the existing `Path.isRooted`, `Path.relative` and `Path.fileName` agree with .NET's `Path.*` on each OS (Law L026, `StdPathLawTests`); the self-hosted checker calls them, so `tests/windows-known-failures.txt` is empty. Questions 900–1006
+
 
 ### Changed
 

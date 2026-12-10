@@ -1,0 +1,16 @@
+#!/bin/sh
+# Builds the runtime object (an empty file), then prints the link arguments of the program's compile and fails it.
+out=; compile=; prev=
+for a in "$@"; do
+    [ "$prev" = -o ] && out=$a
+    [ "$a" = -c ] && compile=1
+    prev=$a
+done
+if [ -n "$compile" ]; then : > "$out"; exit 0; fi
+links=; prev=
+for a in "$@"; do
+    case "$a" in -l*) links="$links $a" ;; esac
+    [ "$prev" = -framework ] && links="$links -framework $a"
+    prev=$a
+done
+echo "LINK$links" >&2; exit 1

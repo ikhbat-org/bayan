@@ -60,6 +60,15 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
         setSyntaxFlags(ref c, for: n, to: flags)
         return n
     }
+    if t19CTypeOperand(ref b, through: ref c, for: t19UnaryText(u.op), as: t, at: u.span) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: u.span }),
+            at: syntaxOfUnary(ref c, from: in u),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
     if kindOf(t) == .typeParam {
         let n = recordSyntaxNode(
             ref c,
@@ -144,6 +153,20 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
         }
     }
     return result
+}
+
+/// BYN2856 when `t` is a C type (`c_int`, `c_double`, …): no operator applies to one until spec §18 says how (Q17).
+bool t19CTypeOperand(ref Binder b, through ref Ctx c, for string op, as Type t, at TextSpan span) {
+    return false unless isCType(t)
+    report(
+        ref b,
+        through: ref c,
+        for: .cTypeOperator,
+        at: span,
+        by: (op, typeDisplay(ref c, by: t), "", "", ""),
+        help: "convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`",
+    )
+    return true
 }
 
 string t19UnaryText(parser.UnaryOp op) {
@@ -314,6 +337,17 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         }
     }
     if isError(exprType(in c, for: left)) || isError(exprType(in c, for: right)) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
+    // Spec §18 leaves C-type arithmetic open (Q17): until it is specified, an operand of a C type is an error.
+    if t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: left), at: e.span)
+            || t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: right), at: e.span) {
         let n = recordSyntaxNode(
             ref c,
             for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
@@ -776,7 +810,7 @@ bool t19IsEquatable(ref Ctx c, for Type t, by ref List<i64> seen) {
     switch kindOf(t) {
         case .primitive:
             let k = primKindOf(i)
-            return k != .void && k != .neverKind
+            return k != .void && k != .neverKind && k != .cstr
         case .optional: return t19IsEquatable(ref c, for: c.optionalTypes[i], by: ref seen)
         case .result:
             return t19IsEquatable(ref c, for: c.resultTypes[i].value, by: ref seen)
@@ -1228,6 +1262,19 @@ BExpr t21BindConversion(
         at: syntax,
     )
     if (exprConstant(in c, for: operand) is { } k) {
+        if k.kind == .integer && (target == prim(.cLong) || target == prim(.cUlong))
+                && !fits(k.integer, for: primKindOf(typeIndex(target))) {
+            // A constant `c_long`/`c_ulong` keeps to 32 bits on every target, which a run-time check here would not.
+            report(
+                ref b,
+                through: ref c,
+                for: .literalOutOfRange,
+                at: span,
+                by: (bigText(k.integer), $"`{typeDisplay(ref c, by: target)}`", "", "", ""),
+                help: t17RangeHelp(primKindOf(typeIndex(target))),
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+        }
         if (foldCast(ref c, for: in k, from: ot, to: target) is { } folded) {
             setConstant(ref c, for: conv, to: folded)
             return conv

@@ -1,0 +1,7 @@
+// Spec §18: `bitcast<T>(x)` keeps the bits, so both sides have the same size (BYN2853).
+void main() {
+    unsafe because "reinterpret the bits" {
+        let narrow = bitcast<u32>(1.5)
+        let wide = bitcast<u64>(f32(1.5))
+    }
+}

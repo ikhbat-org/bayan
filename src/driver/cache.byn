@@ -386,6 +386,8 @@ T9Built t9BuildCached(
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random fails IoError {
     sweepOnce(ref d)
+    let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource), for: target)
+    return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
     let cross = target != targetHost()
     let compiler = t5FindCompiler()
     let refusal = ccRefusal(in compiler, for: target)
@@ -685,6 +687,39 @@ void t9DiscardLeft(string work, through ref DCtx d) uses alloc, clock, env, fs, 
     }
 }
 
+/// Spec §18: a framework is a macOS library; elsewhere no `-framework` exists to pass. The refusal for the first framework
+/// of `linkArgs` (`t9LinkArguments`) when `target` (null: the host) is not macOS, else "".
+string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc {
+    return "" if (target ?? Target.os).startsWith("macos")
+    for i in 0..linkArgs.length {
+        if linkArgs[i] == "-framework" {
+            return $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? Target.os}"
+        }
+    }
+    return ""
+}
+
+/// The `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
+/// `-lm`, `/* bayan-link-framework: AppKit */` lines `-framework AppKit` (spec §18, Q15). They follow the first line.
+List<string> t9LinkArguments(string cSource) uses alloc {
+    var args = List<string>()
+    var at = (cSource.position("\n") ?? cSource.length) + 1
+    while at < cSource.length {
+        let end = cSource.position("\n", from: at) ?? cSource.length
+        let line = cSource[at..end]
+        if line.startsWith("/* bayan-link: ") && line.endsWith(" */") {
+            args.append($"-l{line[15..line.length - 3]}")
+        } else if line.startsWith("/* bayan-link-framework: ") && line.endsWith(" */") {
+            args.append("-framework")
+            args.append(line[25..line.length - 3])
+        } else {
+            return args
+        }
+        at = end + 1
+    }
+    return args
+}
+
 /// The `try` body of `Compile` (Toolchain.cs:429-465) in `work`, linking the prebuilt `runtime`. `Io.run` has no working directory
 /// (Q1009): the files are named by absolute path. The compile is killed after `t9CompileTimeout`, as the C# `Exec` with `limit`.
 NativeBuild t9CompileIn(
@@ -718,6 +753,9 @@ NativeBuild t9CompileIn(
     args.append(exe)
     // `CommandLineToArgvW` (program arguments) is in shell32.
     args.append(windows ? "-lshell32" : "-lm")
+    for a in t9LinkArguments(cSource) {
+        args.append(a)
+    }
     let limit = t9CompileTimeout() / 1000000
     let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:486-497.

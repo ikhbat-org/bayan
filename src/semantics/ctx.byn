@@ -436,6 +436,8 @@ public struct Ctx {
     public List<StateData>        stateTypes      = []
     public List<ErrorUnionData>   errorUnionTypes = []
     public List<HandleData>       handleTypes     = []
+    /// `T*` / `readonly T*`: the pointee and whether C may not write through it.
+    public List<SpanData>         pointerTypes    = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
     public Map<string, i64> optionalIntern   = []
@@ -453,6 +455,7 @@ public struct Ctx {
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
     public Map<string, i64> handleIntern     = []
+    public Map<string, i64> pointerIntern    = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -645,6 +648,10 @@ public struct Ctx {
     public List<AliasId>            aliasOrder      = []
     /// C# `_testCases`: the accepted cases of each test with `@cases`, by `declKey(file, declIndex)`.
     public Map<i64, TestCases>      testCases       = []
+    /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
+    public Map<i64, string>         externCNames    = []
+    /// The `@link` of every `extern c` block, deduplicated in declaration order: `m`, or `framework:AppKit`.
+    public List<string>             cLinks          = []
     /// C# `_wheres` and `_associatedTypes` (key `"<owner> <name>"`).
     public List<Work>               wheres          = []
     public Map<string, TypeParamId> associatedTypes = []
@@ -852,6 +859,8 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>            targets
     public i64                         deferDepth     = 0
+    /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
+    public i64                         unsafeDepth    = 0
     /// The `scope` blocks the statement being bound sits inside.
     public i64                         scopeDepth     = 0
     /// Whether the innermost `scope` block has `policy: .collectAll`.

@@ -1,0 +1,22 @@
+// Spec §18 (Q17): no operator applies to a C type until the spec says how; convert to a Bayān type first. BYN2854
+// for arithmetic, comparison, bitwise and unary operators and compound assignment, on either side.
+extern c {
+    c_int abs(c_int x)
+    c_double sin(c_double x)
+    c_size strlen(cstr s)
+}
+
+void main() {
+    unsafe because "libc" {
+        let a = abs(c_int(-5)) + abs(c_int(3))
+        let lt = sin(1.0) < sin(2.0)
+        let eq = 1 == i64(abs(c_int(1))) && strlen(c"x") == strlen(c"y")
+        let neg = -abs(c_int(2))
+        var n = abs(c_int(4))
+        n += abs(c_int(1))
+        let mask = abs(c_int(7)) & abs(c_int(3))
+        let ok = i64(abs(c_int(-5))) + i64(abs(c_int(3)))
+        let fine = f64(sin(1.0)) < 2.0
+        let literal = c_int(-5)
+    }
+}

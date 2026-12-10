@@ -1,0 +1,36 @@
+// Spec §18: `@link` goes on the `extern c` block, `@blocking` and `@cName` on a function in it, `@exportC` on a
+// function outside it, `@cLayout` on a struct outside it; elsewhere, or with the wrong arguments, BYN1016.
+@link("m")
+extern c {
+    @link("m") c_int one(c_int x)
+    @cLayout struct Opaque
+    @blocking(1) c_int two(c_int x)
+    @cName(1) c_int three(c_int x)
+}
+
+@link(lib: "x")
+extern c {
+    c_int four(c_int x)
+}
+
+@blocking
+void f() {}
+
+@cName("g")
+void g() {}
+
+@exportC("s")
+@link("m")
+struct S {
+    i64 x
+}
+
+@cLayout(1)
+struct T {
+    i64 x
+}
+
+@exportC(name)
+c_int h(c_int x) => x
+
+void main() {}

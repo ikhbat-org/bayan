@@ -1,0 +1,7 @@
+// A struct in `extern c` is opaque: a body is reported and skipped.
+extern c {
+    struct Foo {
+        i64 x
+    }
+    f64 sqrt(f64 x)
+}

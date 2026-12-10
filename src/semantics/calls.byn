@@ -37,6 +37,17 @@ BExpr bindCall(
             help: "explain the bypass in a `because` clause",
         )
     }
+    if (calleeName is { } bc) && bc == "bitcast" && t15Lookup(ref b, for: "bitcast") == -1
+            && !c.modules[c.files[b.file].module].functions.contains("bitcast") {
+        switch call.callee {
+            case .nameExpr(let ne):
+                if ne.value.typeArgs.length == 1 && call.args.length == 1 {
+                    return bindBitcast(ref b, through: ref c, for: in call, by: in ne.value.typeArgs[0], from: syntax)
+                }
+            default:
+                break
+        }
+    }
     switch call.callee {
         case .memberExpr(let me):
             if !me.value.nullConditional {
@@ -376,6 +387,77 @@ bool t20HasArgument(Ctx c, from FileId f, for parser.CallExpr call, by string na
     for a in call.args {
         return true if (a.name is { } n) && t15Text(in c, from: f, at: n) == name
     }
+    return false
+}
+
+/// The byte size `bitcast` compares: a number, a C type or a pointer (64-bit targets); -1 for anything else.
+i64 bitcastSize(Type t) {
+    return 8 if kindOf(t) == .pointer
+    return primitiveBits(primKindOf(typeIndex(t))) / 8 if isNumeric(t)
+    return -1
+}
+
+/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN2855).
+BExpr bindBitcast(ref Binder b, through ref Ctx c, for in parser.CallExpr call, by in parser.TypeSyntax target, from parser.Expr syntax) {
+    unsafeOperation(ref b, through: ref c, at: call.span, by: "`bitcast`")
+    let dest = resolveType(ref b, through: ref c, for: in target)
+    let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let source = exprType(in c, for: value)
+    var ok = !isError(dest) && !isError(source)
+    if ok {
+        ok = bitcastOperand(ref b, through: ref c, for: source, at: parser.exprSpan(in call.args[0].value))
+            && bitcastOperand(ref b, through: ref c, for: dest, at: typeSyntaxSpan(in target))
+    }
+    // C `long` is 32 bits on Windows and 64 elsewhere, so a `bitcast` through it has no single size (Q1330).
+    let targetSized = source == prim(.cLong) || source == prim(.cUlong) ? source : dest
+    if ok && (targetSized == prim(.cLong) || targetSized == prim(.cUlong)) {
+        let name = typeDisplay(ref c, by: targetSized)
+        report(
+            ref b,
+            through: ref c,
+            for: .bitcastTargetSize,
+            at: call.span,
+            by: (name, "", "", "", ""),
+            help: $"use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or from `{name}` outside it",
+        )
+        ok = false
+    }
+    if ok && bitcastSize(source) != bitcastSize(dest) {
+        report(
+            ref b,
+            through: ref c,
+            for: .bitcastSizeMismatch,
+            at: call.span,
+            by: (
+                typeDisplay(ref c, by: source),
+                $"{bitcastSize(source)}",
+                typeDisplay(ref c, by: dest),
+                $"{bitcastSize(dest)}",
+                ""
+            ),
+            help: "pick a target type of the same size, or convert the value instead",
+        )
+        ok = false
+    }
+    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }), from: in syntax) if !ok
+    return recordSyntax(
+        ref c,
+        for: addConversion(ref c, from: BConversion { span: call.span, operand: value, type: dest, kind: .bitcast }),
+        from: in syntax,
+    )
+}
+
+/// Whether `t` may be a side of a `bitcast`; BYN2854 when it may not.
+bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan span) {
+    return true if bitcastSize(t) >= 0
+    report(
+        ref b,
+        through: ref c,
+        for: .notCType,
+        at: span,
+        by: (typeDisplay(ref c, by: t), "a `bitcast`", "", "", ""),
+        help: "give `bitcast` a number, a C type or a pointer",
+    )
     return false
 }
 
@@ -805,6 +887,9 @@ BExpr bindFunctionCall(
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }), from: in syntax)
         }
         target = instance
+    }
+    if isExternModifier(c.functions[target].modifiers) {
+        unsafeOperation(ref b, through: ref c, at: call.span, by: $"calling the extern function `{c.functions[target].name}`")
     }
     let outer = b.printArgument
     let outerSink = b.sinkArgument

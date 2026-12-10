@@ -34,6 +34,9 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
     var payloads = List<Type>()
     switch semantics.kindOf(t) {
         case .structType:
+            // An opaque `struct Name` of `extern c` stays incomplete: C reaches it only through a pointer (spec §18, Q2).
+            return if semantics.isOpaqueStruct(in c, for: t)
+            // A `@cLayout` struct needs nothing more: its fields go out in declared order, which is C's layout.
             var fields = List<semantics.FieldId>()
             for f in c.structs[i].fields {
                 fields.append(f)

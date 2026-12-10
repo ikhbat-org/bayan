@@ -114,6 +114,19 @@ Type resolve(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax synt
         report(ref c, for: .voidValue, from: r.file, at: t8TypeSpan(in syntax), by: ("", "", "", "", ""))
         return errorType()
     }
+    if t == prim(.cVoid) || isOpaqueStruct(in c, for: t) {
+        let name = typeDisplay(ref c, by: t)
+        report(
+            ref c,
+            for: .cTypeNotPointer,
+            from: r.file,
+            at: t8TypeSpan(in syntax),
+            by: (name, "", "", "", ""),
+            label: "not behind a pointer",
+            help: allowVoid && t == prim(.cVoid) ? "write `void` for a function that returns nothing" : $"write `{name}*`",
+        )
+        return errorType()
+    }
     if kindOf(t) == .interfaceType {
         let name = interfaceDisplayName(ref c, by: typeIndex(t))
         report(
@@ -265,10 +278,29 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
         case .refinedType(let rt):
             let inner = resolve(ref c, through: in r, for: in rt.value.inner)
             return resolveStates(ref c, through: in r, for: inner, by: in rt.value.states)
+        case .pointerType(let ptr):
+            // `c_void` and an opaque `struct Name` are usable here only (spec §18, Q2).
+            let pointee = resolveCore(ref c, through: in r, for: in ptr.value.pointee)
+            return pointee if isError(pointee)
+            if isVoid(pointee) {
+                report(
+                    ref c,
+                    for: .notCType,
+                    from: r.file,
+                    at: t8TypeSpan(in ptr.value.pointee),
+                    by: ("void", "a pointer", "", "", ""),
+                    help: "write `c_void*` for C's `void*`",
+                )
+                return errorType()
+            }
+            return internPointer(ref c, by: pointee, readOnly: ptr.value.readOnly)
         default:
             return errorType()
     }
 }
+
+/// An opaque `struct Name` of an `extern c` block (Q2): usable only behind a pointer.
+public bool isOpaqueStruct(in Ctx c, for Type t) => kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
 
 Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType n) {
     let name = n.path[n.path.length - 1]

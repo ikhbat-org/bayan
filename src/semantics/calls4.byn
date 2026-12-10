@@ -465,6 +465,13 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     }
     let _ = checkWritable(ref b, through: ref c, for: target, at: targetSpan, by: "")
     let targetType = exprType(in c, for: target)
+    // A compound assignment is its operator (Q17): none applies to a C type yet.
+    if (op is { } cop) {
+        if t19CTypeOperand(ref b, through: ref c, for: $"{binaryText(cop)}=", as: targetType, at: a.span) {
+            let _ = bindExpr(ref b, through: ref c, for: in a.value)
+            return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
+        }
+    }
     if op is null {
         let assigned = bindExpr(ref b, through: ref c, for: in a.value, to: targetType)
         let _ = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)

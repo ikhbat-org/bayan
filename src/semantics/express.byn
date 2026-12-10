@@ -197,7 +197,14 @@ BExpr convert(
         for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: f64(f32(kReal.real)) }),
         from: value,
     ) if (exprConstant(in c, for: value) is { } kReal) && kReal.kind == .real
-        && target == prim(.f32)
+        && (target == prim(.f32) || target == prim(.cFloat))
+        && hasSyntax(in c, for: value, by: syntaxLiteral)
+    return t17SameSyntax(
+        ref c,
+        for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: kDouble.real }),
+        from: value,
+    ) if (exprConstant(in c, for: value) is { } kDouble) && kDouble.kind == .real
+        && target == prim(.cDouble)
         && hasSyntax(in c, for: value, by: syntaxLiteral)
 
     return t17SameSyntax(
@@ -741,12 +748,13 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
 }
 
 string t17RangeHelp(PrimitiveKind k) {
-    let r = range(k)
-    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range of `{primitiveName(k)}`"
+    let r = constantRange(k)
+    let whose = k is .cLong or .cUlong ? $"`{primitiveName(k)}` has on every target" : $"of `{primitiveName(k)}`"
+    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}"
 }
 
 bool fits(Big n, for PrimitiveKind t) {
-    let r = range(t)
+    let r = constantRange(t)
     return bigCmp(n, as: r.min) >= 0 && bigCmp(n, as: r.max) <= 0
 }
 
@@ -1120,6 +1128,17 @@ BExpr bindLiteral(
                 from: in l,
             ) if suffixText == "f"
                 || (suffixText == "" && target != -1 && target == prim(.f32))
+            // Spec §18: an unsuffixed literal takes a C float type from its target (`sin(1.0)`).
+            return t17FromLiteral(
+                ref c,
+                for: literal(
+                    ref c,
+                    at: l.span,
+                    as: target,
+                    by: Constant { kind: .real, real: target == prim(.cFloat) ? f64(f32(value)) : value },
+                ),
+                from: in l,
+            ) if suffixText == "" && target != -1 && (target == prim(.cFloat) || target == prim(.cDouble))
             if (l.suffix is { } s) {
                 if (unitBySymbol(ref c, from: b.file, for: suffixText) is { } unit) {
                     let name = c.units[typeIndex(unit)].name
@@ -1224,9 +1243,29 @@ BExpr bindLiteral(
                 ),
                 from: in l,
             )
+        case .cString:
+            // C reads up to the first NUL, so a `\0` inside would silently shorten the string.
+            for i in 0..l.text.bytes.length {
+                if l.text.bytes[i] == 0 {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .literalOutOfRange,
+                        at: l.span,
+                        by: ("a `c\"…\"` literal holding `\\0`", "`cstr`", "", "", ""),
+                        help: "remove the `\\0` or pass the bytes another way; C would stop at it",
+                    )
+                    break
+                }
+            }
+            return t17FromLiteral(
+                ref c,
+                for: literal(ref c, at: l.span, as: prim(.cstr), by: Constant { kind: .cText, text: l.text }),
+                from: in l,
+            )
         default:
-            let name = l.kind == .cString ? "C string literals" : "UTF-16 string literals"
-            report(ref b, through: ref c, for: .unsupported, at: l.span, by: (name, "", "", "", ""))
+            // `u16"…"` has no type yet (spec §18 names none).
+            report(ref b, through: ref c, for: .unsupported, at: l.span, by: ("UTF-16 string literals", "", "", "", ""))
             return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
     }
 }
@@ -1247,7 +1286,7 @@ BExpr t17CheckedIntegerLiteral(
     as PrimitiveKind typeKind,
     Type unit = -1
 ) {
-    let r = range(typeKind)
+    let r = constantRange(typeKind)
     if bigCmp(value, as: r.min) < 0 || bigCmp(value, as: r.max) > 0 {
         // Above 2^127-1 `value` is a truncated prefix; the text gives the exact digits (C# BigInteger).
         let text = bigParse(
