@@ -2077,3 +2077,9 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 2026-12-10 callbacks-task6): a caught panic between enter and exit leaves depth above 0; the task 7 trampoline must make sure no recover can cross it.
 - LOW (review 2026-12-10 callbacks-task6): no test for a stale release after a drain that began inside a call, nor for a stale key on a tombstone (Q1360 (2)).
 - LOW (review 2026-12-10 callbacks-task6): a foreign-thread call on a tombstone frees the slot before the thread check, so it can race the owner (task 7/11).
+
+- Path deps (Lawh smoke test 2026-12-10, feat/path-deps af096caab8): a dependency's files are linted with the consumer's `grammar`, not the dependency's own `package.byn` (109 BYN5014 in the consumer, 0 in Lawh; §5.2 project dictionary). Lint each dependency with its own grammar. Fixing task: follow-up ccc branch after feat/path-deps-land is on dev.
+- An entry directory that holds its own `package.byn` (`demo/window/{package.byn,main.byn}`) fails BYN1012 at `package.byn:1:1`, because the manifest is parsed as a module source. The layout (§21.4) wants `src/app/`; the error should name that rule instead of a parse error. Reported by Lawh 2026-12-10. Fixing task: none yet.
+- FFI (Lawh AppKit probe, 2026-12-10, f63bce8dcd): an `@exportC` function cannot take pointer parameters (BYN1067), and gets the naming checks BYN5004/BYN5006 that `extern` declarations are exempt from. Needed for C-called entry points. Fixing task: FFI follow-up after landing.
+- FFI (Lawh, 2026-12-10): `~` and the all-ones literal are rejected on `c_ulong` (NSUInteger masks). Fixing task: FFI follow-up after landing.
+- Callbacks task 5 acceptance case (Lawh, 2026-12-10): NSView `drawRect:` IMP `void (*)(id self, SEL _cmd, NSRect dirty)` set with `class_addMethod`, main thread only, no per-view state; Lawh needs it only for redraw during live resize.
