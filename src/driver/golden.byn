@@ -772,6 +772,17 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
 /// ManifestTests.cs:16: the manifest's diagnostics rendered, or the fields it read when there are none. Those fields are `name`, `version`, `edition`, `kind`,
 /// `targets`, `mode`, `booleans` and `primitives`.
 string goldenManifest(string input) uses alloc, fs {
+    if Path.fileName(input).startsWith("local-") {
+        let local = semantics.localRead(input) catch return "unreadable package.local.byn"
+        if local.diagnostics.length == 0 {
+            var lines = StrBuf()
+            for d in local.deps {
+                lines.append($"dep {d.name} {d.path}\n")
+            }
+            return lines.finish()
+        }
+        return goldenManifestDiags(input, by: in local.diagnostics)
+    }
     let m = semantics.manifestRead(input) catch return "unreadable manifest"
     var targets = ""
     for t in m.distTargets {
@@ -781,8 +792,17 @@ string goldenManifest(string input) uses alloc, fs {
         let kind = m.kind == .lib ? "Lib" : "App"
         let booleans = m.booleans == .words ? "Words" : "Symbols"
         let primitives = m.primitives == .csharp ? "Csharp" : "Sized"
-        return $"name {m.name}\nversion {m.version}\nedition {m.edition}\nkind {kind}\ntargets {targets}\nmode {m.distMode}\nbooleans {booleans}\nprimitives {primitives}\n"
+        var deps = StrBuf()
+        for d in m.deps {
+            deps.append($"dep {d.name} {d.path} {d.rev ?? "-"}\n")
+        }
+        return $"name {m.name}\nversion {m.version}\nedition {m.edition}\nkind {kind}\ntargets {targets}\nmode {m.distMode}\nbooleans {booleans}\nprimitives {primitives}\n{deps.finish()}"
     }
+    return goldenManifestDiags(input, by: in m.diagnostics)
+}
+
+/// The manifest diagnostics `diags` of the file `input`, rendered against its text as `package.byn`.
+string goldenManifestDiags(string input, by in List<semantics.Diag> diags) uses alloc, fs {
     var c = GoldenCtx {
         files: List<semantics.SourceFile>(),
         modules: List<semantics.Mod>(),
@@ -807,7 +827,7 @@ string goldenManifest(string input) uses alloc, fs {
         },
     )
     var shown = List<GoldenDiag>()
-    for d in m.diagnostics {
+    for d in diags {
         var copy = goldenCopyDiag(in d)
         copy.file = 0
         shown.append(move copy)

@@ -51,6 +51,27 @@ struct Grammar {
     Map<string, string> forms       = []
 }
 
+/// A `Dep { name, path, rev }` of `deps` (spec §19.2): `span` is the `Dep { … }` value, where the cross-package rules report.
+public struct ManifestDep {
+    public string   name
+    public string   path
+    public string?  rev  = null
+    public TextSpan span
+}
+
+/// An entry of `package.local.byn`'s `deps` map (spec §19.2): `span` is the entry's path value.
+public struct LocalDep {
+    public string   name
+    public string   path
+    public TextSpan span
+}
+
+/// `package.local.byn`, checked against `LocalPackage` (spec §19.2); its diagnostics have no file, as a manifest's.
+public struct LocalManifest {
+    public List<LocalDep> deps        = []
+    public List<Diag>     diagnostics = []
+}
+
 // The C# `Manifest`; `capabilities` is null when the package lists none.
 public struct Manifest {
     public string                    name           = ""
@@ -74,6 +95,10 @@ public struct Manifest {
     public PrimitiveStyle            primitives     = .sized
     Grammar                          grammar        = {}
     public List<Diag>                diagnostics    = []
+    /// The path dependencies of `deps`, in order, each `name` once.
+    public List<ManifestDep>         deps           = []
+    /// The `edition` written when it is an integer this toolchain does not support (spec §19.2: an error at a `Dep` naming it).
+    public i64?                      editionWritten = null
 }
 
 // ── Values (the C# `Value` records) ──────────────────────────────────────────
@@ -202,6 +227,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
         if r.values[edition].kind == .intValue && r.values[edition].number == 2027 {
             m.edition = 2027
         } else {
+            if r.values[edition].kind == .intValue {
+                m.editionWritten = r.values[edition].number
+            }
             t10Invalid(ref m, from: in r, at: edition, for: "edition", as: "`2027`, the only edition so far")
         }
     }
@@ -245,6 +273,212 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     if fields.contains("dist") {
         t10BindDist(ref m, from: in r, at: fields["dist"])
     }
+    if fields.contains("deps") {
+        t10BindDeps(ref m, from: in r, at: fields["deps"])
+    }
+}
+
+const t10DepsExpected: string = "a list of `Dep { name: …, path: …, rev: … }`, e.g. `[Dep { name: \"local/lawh\", path: \"../lawh\" }]`"
+const t10DepPathExpected: string = "a relative path with `/` separators, e.g. `\"../lawh\"`"
+const t10DepRevExpected: string = "a tag name or a full commit sha (40 or 64 hex digits), e.g. `\"v0.4.0\"`"
+
+/// The `deps` part of `Bind` (spec §19.2): each item a `Dep { name, path, rev }`; shape errors are BYN3101, BYN3102 and BYN3103.
+void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
+    if r.values[deps].kind != .listValue {
+        t10Invalid(ref m, from: in r, at: deps, for: "deps", as: t10DepsExpected)
+        return
+    }
+    for item in r.values[deps].items {
+        if r.values[item].kind != .objectValue || r.values[item].text != "Dep" {
+            t10Invalid(ref m, from: in r, at: item, for: "deps", as: t10DepsExpected)
+            continue
+        }
+        let fields = t10Fields(ref m, from: in r, at: item, by: t10DepFields(), for: [], reserved: "as")
+        var ok = true
+        var name = ""
+        if fields.contains("name") {
+            let at = fields["name"]
+            if r.values[at].kind == .stringValue && t10IsPackageName(r.values[at].text) {
+                name = r.values[at].text
+                var twice = false
+                for d in m.deps {
+                    twice = twice || d.name == name
+                }
+                if twice {
+                    t10Invalid(
+                        ref m,
+                        from: in r,
+                        at: at,
+                        for: "deps.name",
+                        as: $"a package listed once in `deps`; `{name}` is there twice",
+                    )
+                    ok = false
+                }
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.name", as: t10NameExpected)
+                ok = false
+            }
+        } else {
+            t10Report(ref m, for: .manifestMissingField, at: t10TypeSpan(in r, at: item), by: t10Args("name` in `Dep", by: ""))
+            ok = false
+        }
+        var path = ""
+        if fields.contains("path") {
+            let at = fields["path"]
+            if r.values[at].kind == .stringValue && t10IsRelativePath(r.values[at].text) {
+                path = r.values[at].text
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.path", as: t10DepPathExpected)
+                ok = false
+            }
+        } else {
+            t10Report(ref m, for: .manifestMissingField, at: t10TypeSpan(in r, at: item), by: t10Args("path` in `Dep", by: ""))
+            ok = false
+        }
+        var rev: string? = null
+        if fields.contains("rev") {
+            let at = fields["rev"]
+            if r.values[at].kind == .stringValue && (t10IsFullSha(r.values[at].text) || t10IsTagName(r.values[at].text)) {
+                rev = r.values[at].text
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.rev", as: t10DepRevExpected)
+                ok = false
+            }
+        }
+        if ok {
+            m.deps.append(ManifestDep { name: name, path: path, rev: rev, span: r.values[item].span })
+        }
+    }
+}
+
+List<string> t10DepFields() => ["name", "path", "rev"]
+
+/// The span of an object value's type name (`Dep` of `Dep { … }`), where BYN3103 points.
+TextSpan t10TypeSpan(in T10Reader r, at i64 obj) =>
+    TextSpan { start: r.values[obj].span.start, length: r.values[obj].text.length }
+
+/// A `path` of `Dep`: not empty, no `\\`, and not rooted (`/…`, or a drive `c:` on any host).
+public bool t10IsRelativePath(string text) {
+    let t = text.bytes
+    return false if t.length == 0 || t[0] == 0x2F
+    for c in t {
+        return false if c == 0x5C
+    }
+    return false if t.length >= 2 && t[1] == 0x3A
+    return true
+}
+
+/// A full commit sha: 40 or 64 hex digits.
+public bool t10IsFullSha(string text) {
+    let t = text.bytes
+    return false if t.length != 40 && t.length != 64
+    for c in t {
+        return false unless c is 0x30..=0x39 or 0x61..=0x66 or 0x41..=0x46
+    }
+    return true
+}
+
+/// A tag name git accepts (`git check-ref-format`, as the last part of `refs/tags/<rev>`): printable ASCII without space,
+/// `~ ^ : ? * [ \\`, no `..`, `@{`, `//`, no part starting with `.` or ending with `.lock`, not `@`, not starting with `-` or `/`,
+/// not ending with `/` or `.`.
+public bool t10IsTagName(string text) {
+    let t = text.bytes
+    return false if t.length == 0 || text == "@" || t[0] == 0x2D || t[0] == 0x2F
+    return false if t[t.length - 1] == 0x2F || t[t.length - 1] == 0x2E
+    for i in 0..t.length {
+        let c = t[i]
+        return false if c <= 0x20 || c >= 0x7F
+        return false if c is 0x7E or 0x5E or 0x3A or 0x3F or 0x2A or 0x5B or 0x5C
+        if i > 0 {
+            let p = t[i - 1]
+            return false if p == 0x2E && c == 0x2E
+            return false if p == 0x40 && c == 0x7B
+            return false if p == 0x2F && c == 0x2F
+            return false if p == 0x2F && c == 0x2E
+        }
+    }
+    return false if t[0] == 0x2E
+    for part in text.parts(by: "/") {
+        return false if part.endsWith(".lock")
+    }
+    return true
+}
+
+/// Reads `package.local.byn` (spec §19.2), checked against `LocalPackage { deps: [name: path] }`. Fails as `manifestRead` does.
+public LocalManifest localRead(string path) uses alloc, fs fails IoError {
+    let bytes = try Io.readFile(path)
+    return localParse(lexer.SourceText.create("package.local.byn", from: move bytes))
+}
+
+/// `package.local.byn` from its text: a `LocalPackage { … }` whose one field, `deps`, maps a package name to a path.
+public LocalManifest localParse(move lexer.SourceText source) uses alloc {
+    var m = Manifest {}
+    var local = LocalManifest {}
+    var lexed = lexer.lex(move source, by: lexer.Keywords.build())
+    for d in lexed.diagnostics {
+        local.diagnostics.append(t10FromLexer(in d))
+    }
+    return local if local.diagnostics.length > 0
+    var bytes = List<u8>()
+    for b in lexed.source.bytes {
+        bytes.append(b)
+    }
+    var tokens = List<lexer.Token>()
+    for t in lexed.tokens {
+        tokens.append(t)
+    }
+    var r = T10Reader { bytes: move bytes, tokens: move tokens }
+    var diags = List<Diag>()
+    let root = t10ReadValue(ref r, to: ref diags)
+    if root >= 0 && !t10AtEnd(in r) {
+        t10Fail(in r, for: "the end of the file after `LocalPackage { … }`", to: ref diags)
+    }
+    for d in diags {
+        m.diagnostics.append(t10CopyDiag(in d))
+    }
+    if manifestErrorCount(in m) == 0 {
+        if r.values[root].kind != .objectValue || r.values[root].text != "LocalPackage" {
+            t10Report(ref m, for: .manifestNotData, at: r.values[root].span, by: t10Args("`LocalPackage { … }`", by: ""))
+        } else {
+            let fields = t10Fields(ref m, from: in r, at: root, by: ["deps"], for: [])
+            if fields.contains("deps") {
+                let deps = fields["deps"]
+                if t10IsStringMap(in r, at: deps) {
+                    for i in 0..r.values[deps].keys.length {
+                        let key = r.values[deps].keys[i]
+                        let value = r.values[deps].items[i]
+                        if !t10IsPackageName(r.values[key].text) {
+                            t10Invalid(ref m, from: in r, at: key, for: "deps", as: $"keyed by package names; {t10NameExpected}")
+                        } else if r.values[value].text == "" || r.values[value].text.contains("\\") {
+                            t10Invalid(
+                                ref m,
+                                from: in r,
+                                at: value,
+                                for: "deps",
+                                as: "a map to absolute paths or paths relative to this file, with `/` separators",
+                            )
+                        } else {
+                            local.deps.append(
+                                LocalDep { name: r.values[key].text, path: r.values[value].text, span: r.values[value].span },
+                            )
+                        }
+                    }
+                } else if r.values[deps].kind != .listValue || r.values[deps].items.length != 0 {
+                    t10Invalid(
+                        ref m,
+                        from: in r,
+                        at: deps,
+                        for: "deps",
+                        as: "a map from a package name to a path, e.g. `[\"local/lawh\": \"../../lawh\"]`",
+                    )
+                }
+            }
+        }
+    }
+    for d in m.diagnostics {
+        local.diagnostics.append(t10CopyDiag(in d))
+    }
+    return local
 }
 
 /// The `test` part of `Bind` (Manifest.cs:157-163): `lines`, `branches`, `errorPaths`, `mutation` and `summary`.
@@ -567,11 +801,20 @@ Map<string, i64> t10Fields(
     from in T10Reader r,
     at i64 obj,
     by in List<string> known,
-    for in List<string> removed
+    for in List<string> removed,
+    string reserved = ""
 ) {
     var fields: Map<string, i64> = []
     for f in r.values[obj].fields {
-        if !t10Contains(in known, for: f.name) && !t10Contains(in removed, for: f.name) {
+        if reserved != "" && f.name == reserved {
+            t10Report(
+                ref m,
+                for: .manifestUnknownField,
+                at: f.nameSpan,
+                by: t10Args(f.name, by: r.values[obj].text),
+                help: $"`{reserved}` is reserved for a prefix alias",
+            )
+        } else if !t10Contains(in known, for: f.name) && !t10Contains(in removed, for: f.name) {
             var help = StrBuf()
             help.append("use one of the fields ")
             for i in 0..known.length {
