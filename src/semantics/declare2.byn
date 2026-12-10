@@ -758,6 +758,13 @@ bool isExternValueType(in Ctx c, for Type t) {
     return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
 }
 
+/// `T*` or `cstr` when `t` is `T*?` or `cstr?`, C's nullable pointer (spec §18, Q1341); else null.
+public Type? nullablePointee(in Ctx c, for Type t) {
+    return null if kindOf(t) != .optional
+    let inner = c.optionalTypes[typeIndex(t)]
+    return kindOf(inner) == .pointer || inner == prim(.cstr) ? inner : null
+}
+
 /// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
 bool isExternPointee(in Ctx c, for Type t) {
     return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
@@ -805,9 +812,11 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
 }
 
 void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
-    var bad = !isExternValueType(in c, for: t)
-    if kindOf(t) == .pointer {
-        bad = !isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+    // Spec §18 (Q1341): `T*?` and `cstr?` are C's nullable pointer; C NULL crosses as `null`.
+    let inner = nullablePointee(in c, for: t) ?? t
+    var bad = !isExternValueType(in c, for: inner)
+    if kindOf(inner) == .pointer {
+        bad = !isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
     }
     return if !bad
     let callback = kindOf(t) == .function

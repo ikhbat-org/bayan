@@ -165,8 +165,17 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         if c.externCNames.contains(key) && !semantics.t11CIdentifier(symbol) {
             panic($"`@cName` symbol is not a C identifier: {c.functions[fn].name}")
         }
-        var ps = StrBuf()
         let parameters = t9Copy(c.functions[fn].parameters)
+        let returns = c.functions[fn].returnType
+        // Spec §18 (Q1341): a pointer from C is checked, so a wrapper converts it when the signature has one.
+        var wrapped = t6NullablePointee(in c, for: returns) is not null || t6PlainPointer(in c, for: returns)
+        for p in parameters {
+            let t = c.locals[p].type
+            wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
+                || semantics.paramIsByRef(ref c, by: p) && t6PlainPointer(in c, for: t)
+        }
+        let name = functionName(ref cc, from: ref c, for: fn)
+        var ps = StrBuf()
         if parameters.length == 0 {
             ps.append("void")
         }
@@ -175,11 +184,96 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
                 ps.append(", ")
             }
             let p = parameters[i]
-            ps.append($"{cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""}")
+            let t = t6NullablePointee(in c, for: c.locals[p].type) ?? c.locals[p].type
+            ps.append($"{cType(ref cc, from: ref c, for: t)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""}")
         }
-        let result = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-        protos.append($"{result} {functionName(ref cc, from: ref c, for: fn)}({ps.finish()}) __asm__(BYN_CSYM(\"{symbol}\"));\n")
+        let rawResult = cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: returns) ?? returns)
+        let rawName = wrapped ? $"{name}__c" : name
+        protos.append($"{rawResult} {rawName}({ps.finish()}) __asm__(BYN_CSYM(\"{symbol}\"));\n")
+        if wrapped {
+            protos.append(t6ExternWrapper(ref cc, from: ref c, for: fn, as: rawName))
+        }
     }
+}
+
+/// `t` is `T*` or `cstr`, a pointer C must not pass as NULL (spec §18, Q1341).
+bool t6PlainPointer(in Ctx c, for semantics.Type t) => semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr)
+
+/// `T*` or `cstr` when `t` is `T*?` or `cstr?` (`semantics.nullablePointee`).
+semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.nullablePointee(in c, for: t)
+
+/// Spec §18 (Q1341): the Bayān-side function of extern `fn`, calling the C symbol `raw`. A `T*?` or `cstr?` argument
+/// passes NULL for `null`; a NULL from C becomes `null` in a `T*?`/`cstr?` result or `out`, and traps in a plain
+/// `T*`/`cstr` one, in every build mode.
+string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string raw) uses alloc {
+    let parameters = t9Copy(c.functions[fn].parameters)
+    let returns = c.functions[fn].returnType
+    let fname = c.functions[fn].name
+    var site = "NULL, 0"
+    let file = c.functions[fn].file
+    if file != -1 {
+        var line: i64 = 1
+        for k in 0..c.functions[fn].span.start {
+            if c.files[file].text[k] == 10 {
+                line += 1
+            }
+        }
+        site = $"{fileName(ref cc, from: ref c, for: fn)}, {line}"
+    }
+    var ps = StrBuf()
+    var before = StrBuf()
+    var args = StrBuf()
+    var after = StrBuf()
+    if parameters.length == 0 {
+        ps.append("void")
+    }
+    for i in 0..parameters.length {
+        if i > 0 {
+            ps.append(", ")
+            args.append(", ")
+        }
+        let p = parameters[i]
+        let t = c.locals[p].type
+        let byRef = semantics.paramIsByRef(ref c, by: p)
+        ps.append($"{cType(ref cc, from: ref c, for: t)}{byRef ? "*" : ""} a{i}")
+        let nullable = t6NullablePointee(in c, for: t)
+        if byRef && (nullable is not null || t6PlainPointer(in c, for: t)) {
+            before.append($"    {cType(ref cc, from: ref c, for: nullable ?? t)} t{i} = NULL;\n")
+            args.append($"&t{i}")
+            if nullable is not null {
+                after.append($"    a{i}->has = t{i} != NULL;\n    a{i}->value = t{i};\n")
+            } else {
+                let message = $"`{fname}` wrote C NULL into `out {semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
+                after.append($"    if (BYN_UNLIKELY(t{i} == NULL)) byn_panic({cString(message)}, {site});\n    *a{i} = t{i};\n")
+            }
+        } else if nullable is not null {
+            args.append($"(a{i}.has ? a{i}.value : NULL)")
+        } else {
+            args.append($"a{i}")
+        }
+    }
+    let result = cType(ref cc, from: ref c, for: returns)
+    var sb = StrBuf()
+    sb.append($"static inline {result} {functionName(ref cc, from: ref c, for: fn)}({ps.finish()}) {{\n")
+    sb.append(before.finish())
+    if semantics.isVoid(returns) {
+        sb.append($"    {raw}({args.finish()});\n")
+        sb.append(after.finish())
+    } else {
+        let nullable = t6NullablePointee(in c, for: returns)
+        sb.append($"    {cType(ref cc, from: ref c, for: nullable ?? returns)} r = {raw}({args.finish()});\n")
+        sb.append(after.finish())
+        if nullable is not null {
+            sb.append($"    return ({result}){{r != NULL, r}};\n")
+        } else if t6PlainPointer(in c, for: returns) {
+            let message = $"`{fname}` returned C NULL into `{semantics.typeDisplay(ref c, by: returns)}`; declare it `{semantics.typeDisplay(ref c, by: returns)}?`"
+            sb.append($"    if (BYN_UNLIKELY(r == NULL)) byn_panic({cString(message)}, {site});\n    return r;\n")
+        } else {
+            sb.append("    return r;\n")
+        }
+    }
+    sb.append("}\n")
+    return sb.finish()
 }
 
 /// CEmitter.cs:69-73: `new FunctionEmitter(this, f)`, its signature as a prototype and its body.

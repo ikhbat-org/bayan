@@ -794,7 +794,8 @@ bool operatorApplies(ref Ctx c, for parser.BinaryOp op, as Type t) {
             || t == prim(.char)
             || isString(t)
             || t == builtinType(.symbol)
-        case .eq or .ne: return isEquatable(ref c, for: t)
+        // Spec §18 (Q1341): two pointers of one type compare by address; nothing else takes a pointer.
+        case .eq or .ne: return isEquatable(ref c, for: t) || kindOf(t) == .pointer
         default: return false
     }
 }
