@@ -1,0 +1,3 @@
+CI=1
+BAYAN_CC=scripts/hardening/cc-wrap.sh
+BAYAN_CACHE=<repo>/tmp/cc-relative/cache

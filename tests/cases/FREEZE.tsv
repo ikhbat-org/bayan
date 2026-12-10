@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4494
+cases	cli	4495
 cases	diag	1271
 cases	diag-json	2
 cases	emit	3
@@ -14,6 +14,9 @@ cases	run	598
 cases	sem	6350
 cases	style	22
 cases	typed	18
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.exitcode
+file	9a3aa38c9d9153ba984dbd9e7fba06824f83263b	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/DiagnosticRendererTests/AsciiSymbolsReplaceTheGutter/expected.exitcode
 file	fbe0f8d0612da507e5ce3e5c5c44aee9e63bfee4	tests/cases/cli/DiagnosticRendererTests/AsciiSymbolsReplaceTheGutter/expected.stderr
 file	8a09061795e57744f7b3a860cfc092f74ba170b1	tests/cases/cli/DiagnosticRendererTests/AsciiSymbolsReplaceTheGutter/expected.stdout
