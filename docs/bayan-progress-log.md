@@ -1635,7 +1635,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `diag/not-sendable-generic-marked`, `diag/sendable-because-generic`.
 - Break-check: with both source changes reverted the four cases fail (the run case times out). Selectors on a compiler
   built from the branch: `diag/sendable` 5 + 1 pending, `diag/not-sendable` 5, `run/sendable` 1, `run/cancel-panic` 1,
-  `run/panic` 7, `diag/atomic` 1, `manifest/workers` 2; `sendable t278` test blocks 16. Runtime `run.sh` 77 ok,
-  2 failed, both failing on the branch's HEAD too (`bayan-rt.c-unused-function` on `byn_atomic_add_relaxed`,
-  `child-table-signal.c` exit 142). Eight LOWs to `work/todo.md`.
+  `run/panic` 7, `diag/atomic` 1, `manifest/workers` 2; `sendable t278` test blocks 16. Runtime `run.sh` 79 ok,
+  0 failed after the gate round: `byn_atomic_add_relaxed` now sits under `BYN_ALLOC_STATS` (it was unused otherwise)
+  and the child signal mask is set with `pthread_sigmask`. Eight LOWs to `work/todo.md`.
 
