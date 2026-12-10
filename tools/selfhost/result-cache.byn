@@ -1170,12 +1170,16 @@ string storeDir() uses env, alloc {
 /// with one, never committed, never wiped by a checkout). `dir` is judged twice, both through `physicalPath`: as
 /// written, the way `open` walks it, and with its `..` removed as text first, the way `Io.createDirectory`,
 /// `Fs.fileExists` and `Io.remove` take it before the OS walks the rest; either one inside is inside. A root or working
-/// directory that cannot be resolved counts as inside: the guard refuses on error.
+/// directory that cannot be resolved, or a prefix of `dir` that exists but cannot be (`physicalWalk`), counts as inside:
+/// the guard refuses on error.
 bool insideCheckout(string root, for string dir) uses fs, alloc {
     let top = Fs.realPath(root) catch { return true }
     let cwd = Fs.realPath(".") catch { return true }
     let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
-    return within(physicalPath(raw), at: top) || within(physicalPath(Path.fullPath(dir)), at: top)
+    var blocked = false
+    let walked = within(physicalWalk(raw, to: ref blocked), at: top) || within(physicalWalk(Path.fullPath(dir), to: ref blocked), at: top)
+    // a prefix that exists but cannot be resolved (EACCES, ELOOP) may lead anywhere: refused, as an unresolved root is
+    return walked || blocked
 }
 
 /// Whether `path` is a symlink: its real path is not its folder's real path and its name (the builtins have no
@@ -1207,6 +1211,14 @@ string linkedStore(string root, for string dir) uses alloc, fs {
 /// on, the rest appended as written until a `..` climbs back out of it, so a not-yet-made directory is placed where it
 /// would be made.
 string physicalPath(string path) uses fs, alloc {
+    var blocked = false
+    return physicalWalk(path, to: ref blocked)
+}
+
+/// `physicalPath`, with `blocked` set when a prefix exists but cannot be resolved (no search permission, a link loop):
+/// only a missing segment (or a file where a directory is walked) is walked on as text, so a caller that must not
+/// guess, the R21 guard, can refuse instead of judging the rest by its text.
+string physicalWalk(string path, to ref bool blocked) uses fs, alloc {
     var stack = List<string>()
     var missingAt = -1
     for segment in path.parts(by: "/") {
@@ -1218,9 +1230,16 @@ string physicalPath(string path) uses fs, alloc {
         }
         stack.append($"{segment}")
         continue if missingAt >= 0
-        let found = Fs.realPath(rootedPath(stack)) catch {
-            missingAt = stack.length
-            continue
+        let found = Fs.realPath(rootedPath(stack)) catch switch {
+            IoError.notFound or IoError.notADirectory => {
+                missingAt = stack.length
+                continue
+            },
+            IoError e => {
+                blocked = true
+                missingAt = stack.length
+                continue
+            },
         }
         stack = List<string>()
         for part in found.parts(by: "/") {
@@ -4842,6 +4861,15 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     assert(insideCheckout(repo, for: $"{base}/x/out/../store"))
     assert(!insideCheckout(repo, for: Path.combine(base, "store")))
     assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
+    // a prefix that exists but cannot be resolved (a link loop, ELOOP, as an unsearchable one, EACCES) may lead into the
+    // checkout: refused, not judged by its text (review 3ac717de5..ca36bfb6d)
+    let loopA: List<string> = ["-s", Path.combine(base, "loopB"), Path.combine(base, "loopA")]
+    let _ = output("ln", by: loopA, at: base, from: "", to: ref why)
+    assert(why == "")
+    let loopB: List<string> = ["-s", Path.combine(base, "loopA"), Path.combine(base, "loopB")]
+    let _ = output("ln", by: loopB, at: base, from: "", to: ref why)
+    assert(why == "")
+    assert(insideCheckout(repo, for: Path.combine(Path.combine(base, "loopA"), "store")))
 }
 
 test "the same tree at two absolute paths stores and hits one entry" {
