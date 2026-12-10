@@ -13,16 +13,35 @@ test "callbacks task 1: `ref` and `out` are part of a function type" {
 
         type Reset = (out i64) -> void
 
-        void main() {}
+        void add(ref App app, by i64 n) {
+            app.total += n
+        }
+
+        void plainAdd(App app, by i64 n) {
+            let _ = app.total + n
+        }
+
+        void main() {
+            let clicked: Clicked = add
+            let plain: Plain = plainAdd
+            let reset: Reset = (out n) => {
+                n = 1
+            }
+            var app = App { total: 0 }
+            var k: i64 = 0
+            clicked(ref app, 1)
+            plain(app, 1)
+            reset(out k)
+        }
         """
     var c = t29s1Compile(text)
     assert t29s1Diags(in c) == ""
-    let clicked = t29s1Type(in c, for: "Clicked")
-    let plain = t29s1Type(in c, for: "Plain")
+    let clicked = t028LocalType(in c, for: "clicked")
+    let plain = t028LocalType(in c, for: "plain")
     assert clicked != plain
     assert typeDisplay(ref c, by: clicked) == "(ref App, i64) -> void"
     assert typeDisplay(ref c, by: plain) == "(App, i64) -> void"
-    assert typeDisplay(ref c, by: t29s1Type(in c, for: "Reset")) == "(out i64) -> void"
+    assert typeDisplay(ref c, by: t028LocalType(in c, for: "reset")) == "(out i64) -> void"
     assert functionTypeModifier(ref c, for: clicked, at: 0) == .refKeyword
     assert functionTypeModifier(ref c, for: clicked, at: 1) == .none
     assert functionTypeModifier(ref c, for: plain, at: 0) == .none

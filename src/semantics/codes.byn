@@ -260,8 +260,8 @@ enum SemaCode {
     unknownMutationOperator
     usedWhileFiberBorrows // target: 3xxx borrows
     channelItemNotRelocatable
-    capturingLambdaStored
     importNameCollision
+    capturingLambdaStored
     manifestNotData
     manifestUnknownField
     manifestInvalidValue

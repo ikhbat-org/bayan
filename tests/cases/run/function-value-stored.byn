@@ -17,7 +17,7 @@ void main() {
     var rows = List<Row>()
     rows.append(Row { label: "twice", step: twice })
     rows.append(Row { label: "square", step: n => n * n })
-    rows.append(pick(false))
+    rows.append(pick(big: false))
     for row in rows {
         print($"{row.label}: {row.step(5)}")
     }
