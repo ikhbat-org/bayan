@@ -282,7 +282,7 @@ Stmt parseLocal(ref Parser p, from i64 start) {
         name = expectName(ref p, "a variable name")
         let _ = p.advance()
         type = parseType(ref p, fatArrow: true, lists: true)
-        reportNameFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name)
+        reportNameFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name, by: type is .functionTypeSyntax(_))
         type = parseRefinement(ref p, from: move type)
     } else if isTypeThenName(ref p, at: p.pos) {
         type = parseType(ref p, lists: true)
@@ -293,7 +293,7 @@ Stmt parseLocal(ref Parser p, from i64 start) {
                 kind = p.kind() != .equals
                     || isWrittenLater(ref p, for: name) ? BindingKind.varKeyword : BindingKind.letKeyword
             }
-            reportTypeFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name)
+            reportTypeFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name, by: type is .functionTypeSyntax(_))
         }
         type = parseRefinement(ref p, from: move type, name: name)
     } else {
@@ -335,40 +335,50 @@ string bindingWord(BindingKind kind) => kind switch {
     _             => "var",
 }
 
+/// A type as a fix writes it before a name: a function type gets parentheses, `(i32 -> bool) f`, since `->` in a
+/// declaration needs them (§3.10).
+string typeBeforeName(ref Parser p, from TextSpan type, by bool functionType) {
+    let text = p.lexed.source.getText(type)
+    return $"({text})" if functionType && !text.startsWith("(")
+    return text
+}
+
 /// The input form `let x: T` of a local binding (BYN1043); the fix writes `let T x`, keeping the keyword written.
-void reportNameFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name) {
+void reportNameFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name, by bool functionType) {
     let span = TextSpan.fromBounds(name.start, until: type.end)
     let typeText = p.lexed.source.getText(type)
+    let written = typeBeforeName(ref p, from: type, by: functionType)
     let nameText = p.lexed.source.getText(name)
     let word = bindingWord(kind)
     let _ = p.reportFix(
         .typeNameOrder,
         at: span,
         through: span,
-        by: $"{typeText} {nameText}",
+        by: $"{written} {nameText}",
         arg0: $"{word} {nameText}: {typeText}",
-        arg1: $"{word} {typeText} {nameText}",
+        arg1: $"{word} {written} {nameText}",
         label: "name before type",
-        help: $"write `{word} {typeText} {nameText}`; local bindings put the type first",
+        help: $"write `{word} {written} {nameText}`; local bindings put the type first",
     )
 }
 
 /// The input form `T x` of a local binding with no keyword (BYN1043); the fix writes `let T x`, or `var T x` when the
 /// binding is assigned later (`isWrittenLater`).
-void reportTypeFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name) {
+void reportTypeFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name, by bool functionType) {
     let span = TextSpan.fromBounds(type.start, until: name.end)
     let typeText = p.lexed.source.getText(type)
+    let written = typeBeforeName(ref p, from: type, by: functionType)
     let nameText = p.lexed.source.getText(name)
     let word = bindingWord(kind)
     let _ = p.reportFix(
         .typeNameOrder,
         at: span,
         through: span,
-        by: $"{word} {typeText} {nameText}",
+        by: $"{word} {written} {nameText}",
         arg0: $"{typeText} {nameText}",
-        arg1: $"{word} {typeText} {nameText}",
+        arg1: $"{word} {written} {nameText}",
         label: "add let or var",
-        help: $"write `{word} {typeText} {nameText}`; a local binding names its keyword",
+        help: $"write `{word} {written} {nameText}`; a local binding names its keyword",
     )
 }
 
@@ -1111,16 +1121,17 @@ Stmt parseFor(ref Parser p, from i64 start) {
         let typeSpanOf = typeSpan(in type)
         let span = TextSpan.fromBounds(variable.start, until: typeSpanOf.end)
         let typeText = p.lexed.source.getText(typeSpanOf)
+        let written = typeBeforeName(ref p, from: typeSpanOf, by: type is .functionTypeSyntax(_))
         let variableText = p.lexed.source.getText(variable)
         let _ = p.reportFix(
             .typeNameOrder,
             at: span,
             through: span,
-            by: $"{typeText} {variableText}",
+            by: $"{written} {variableText}",
             arg0: $"for {variableText}: {typeText}",
-            arg1: $"for {typeText} {variableText}",
+            arg1: $"for {written} {variableText}",
             label: "name before type",
-            help: $"write `for {typeText} {variableText}`; loop variables put the type first",
+            help: $"write `for {written} {variableText}`; loop variables put the type first",
         )
     } else if isTypeThenName(ref p, at: p.pos) {
         type = parseType(ref p)
