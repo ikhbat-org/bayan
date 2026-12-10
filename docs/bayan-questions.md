@@ -67,6 +67,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1330 | §20 `@pairwise` and `@nightly`: the corners §20 does not settle | see the entry | `bool` and enum parameters only (BYN2851), not with `@cases` (BYN2852), test blocks only (BYN2837), `bayan test --nightly` | the user (designer) |
 | Q1334 | §3.16 `dyn (A -> B)` (design `docs/design/2026-12-10-closures-on-owned-dyn.md`): how the type is spelled beside `Owned<dyn I>`, and whether a `move` lambda consumes a captured plain `var` | `dyn (A -> B)` or `Owned<dyn (A -> B)>`; consume the `var` or keep it readable with its old value | nothing built (closures not in 0.5); the design picks `dyn (A -> B)` and consuming the `var` | the user (designer) |
 | Q1340 | §18 `c_long`/`c_ulong`: C `long` is 32 bits on Windows (LLP64) and 64 elsewhere; one checker serves every target | see the entry | `bitcast` with a `c_long`/`c_ulong` side is BYN2886; a constant converted to them must fit 32 bits (BYN2203); a run-time conversion checks the target's range | the user (designer) |
+| Q1341 | §18 C NULL at the boundary: how a NULL pointer crosses into Bayān | (a), answered 2026-12-10 | `T*?`/`cstr?` take NULL as `null`; a NULL into plain `T*`/`cstr` traps; same-type pointers compare by address | the owner (answered) |
 
 ### Q1329
 
@@ -78,6 +79,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1332 | Revision 0028 item 6: a float → integer conversion of a literal that cannot fit, and the trap's message | see the entry | the run-time trap with the narrowing message, no BYN2203 | the user (designer) |
 | Q1333 | Revision 0028 item 6: what `I.saturatingFrom(x)` accepts besides a float | see the entry | `f32` or `f64` only; any other operand is BYN2206 | the user (designer) |
 | Q1331 | Callbacks tasks 1–3 (2026-12-10): corners the owner decisions and rule 22 leave open | see the entry | stored function values only in fields, list and array elements and map values; BYN3223 for any capturing lambda in a container; `trySend(value)` without `move`; only an `Owned<dyn I>` local releases its box | the user (designer) |
+
+### Q1341
+
+1341. **§18 C NULL at the boundary (FFI landing, 2026-12-10).** `T*` and `cstr` had no way to say "may be NULL": `isExternValueType` accepted any pointer, the emitter did not check pointers from C, and `getenv` of an unset variable gave a `cstr` holding NULL. *Options:* (a) `T*` is non-null, `T*?`/`cstr?` are C's nullable pointer, NULL into a plain one traps; (b) every pointer may be NULL and the user checks. *Answer (owner, 2026-12-10):* (a): "A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address." The same rule covers `cstr`/`cstr?`. Built on `fix/023-ffi-b2` for extern functions (results, arguments, `out`) through a wrapper per extern function; `p == null` stays BYN2027 (`is null`). Not built yet: `@cLayout` fields of `T*?` and the trap on a `@cLayout` field read (`work/todo.md`). Cases: `run/extern-c-null`, `run/extern-c-null-trap`, `diag/extern-c-pointer-equality`. Status: answered (a).
 
 ### Q1340
 
