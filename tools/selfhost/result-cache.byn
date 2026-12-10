@@ -3330,6 +3330,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     }
     if name == "rename" || name == "renameat" || name == "renameat2" {
         observed(ref judge, for: "write", at: path, by: true) if path != ""
+        // a bare O_CREAT file at the source keeps its made-ness through a RENAME_EXCHANGE (swapped below)
+        let pathMade = path != "" && judge.made.contains(path)
         forgetMade(ref judge, at: path)
         let toIndex = name == "rename" ? 1 : 3
         let toDirfd = name == "rename" ? -1 : 2
@@ -3360,6 +3362,21 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 // what stood inside `moved` leaves it: only `path`'s content is left there (moved in below)
                 for suffix in swappedForeign { let _ = judge.foreign.remove($"{moved}{suffix}") }
                 let _ = judge.createdDirs.remove(moved)
+                // the bare O_CREAT files at and inside the two names trade places (`made`, the created-then-read label)
+                var madeAtPath = List<string>()
+                madeAtPath.append("") if pathMade
+                var madeAtMoved = List<string>()
+                for (other, _) in judge.made {
+                    if within(other, at: path) && other != path {
+                        madeAtPath.append($"{other[path.length..other.length]}")
+                    } else if within(other, at: moved) {
+                        madeAtMoved.append($"{other[moved.length..other.length]}")
+                    }
+                }
+                for suffix in madeAtPath { let _ = judge.made.remove($"{path}{suffix}") }
+                for suffix in madeAtMoved { let _ = judge.made.remove($"{moved}{suffix}") }
+                for suffix in madeAtPath { judge.made[kept($"{moved}{suffix}")] = true }
+                for suffix in madeAtMoved { judge.made[kept($"{path}{suffix}")] = true }
             }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
@@ -7391,6 +7408,17 @@ i32 main(ReadOnlySpan<string> argv) {
     for f in failures { print(f) }
     if failures.length > 0 { return 1 }
     return 0
+}
+
+test "a RENAME_EXCHANGE swaps what the tree made at both names: a bare O_CREAT file read at its new name is created-then-read (review 2026-12-06)" {
+    let t = traceFixture("t15-exchange-made", as: "openat(AT_FDCWD, \"tmp/t15m-a\", O_WRONLY|O_CREAT, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15m-b\", O_WRONLY|O_CREAT|O_EXCL, 0644) = 3\nclose(3) = 0\nrenameat2(AT_FDCWD, \"tmp/t15m-a\", AT_FDCWD, \"tmp/t15m-b\", RENAME_EXCHANGE) = 0\nopenat(AT_FDCWD, \"tmp/t15m-a\", O_RDONLY) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"tmp/t15m-b\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = verifyAt(t, at: ".")
+    print(v.text)
+    assert(v.code == 1)
+    let lines = outLines(v.text)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNDECLARED: golden tmp/t15m-b created-then-read")
+    assert(lines[1] == "bar\tgolden\tread tmp/t15m-b (created-then-read) outside the declared inputs")
 }
 
 test "a RENAME_EXCHANGE swaps the links of both names; a hard link of a symlink the tree made keeps its target (020 T15, R3)" {
