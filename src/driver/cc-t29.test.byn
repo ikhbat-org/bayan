@@ -157,6 +157,8 @@ test "driver t29: ccPathCandidate on Windows treats a drive-relative entry as re
     // `C:bin` is relative to the drive's working directory: it goes through `Path.fullPath`, as a relative entry does
     t29Same(ccPathCandidate("C:bin", for: "cc.exe", by: "windows"), as: Path.fullPath(Path.combine("C:bin", "cc.exe")))
     assert ccPathCandidate("C:bin", for: "cc.exe", by: "windows") != Path.combine("C:bin", "cc.exe")
+}
+
 test "driver t29: ZigOrCc passes the @link libraries and refuses a framework off macOS" {
     var z = ZigOrCc {}
     let dir = t29CcDir("link")
