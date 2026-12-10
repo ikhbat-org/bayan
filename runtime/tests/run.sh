@@ -741,6 +741,68 @@ check owned-box "fixed requests 1
 ok
 "
 
+# callbacks-registry.c (callbacks task 6, §18.1 rules 6, 9, 10, 13, 14): every state transition, generation advance, stale
+# release a no-op, draining and tombstone; then the three panics of rule 13, each on stderr with nothing on stdout.
+# callbacks-key-32.c is built with BYN_CB_NARROW_KEYS (the 16 + 16 layout, §18.1 rule 12): retirement at the maximum
+# generation, and `callback registry full` past the capacity. callbacks-close-at-exit.c (rule 20): the leak report on
+# stderr, no handler run at exit. The panic cases exit non-zero with `panic: <message>` as the first stderr line.
+check callbacks-registry "reserve live idx 0 gen 1
+call 1
+begin-close 1 closing
+closing-call 1
+release free drops 1 gen 2
+stale-release free drops 1 gen 2 begin-close 0
+reuse idx 0 gen 2
+draining draining depth 1 drops 1
+handler during drain 2
+reserve-while-draining idx 1 live
+exit free drops 2
+tombstone begin 1 made 1 tombstone drops 3
+once-call -1 free
+tombstone-release free drops 4 begin-close 0
+tombstone-in-call 1 draining depth 1
+tombstone-in-call-exit free drops 5
+ok
+"
+cb_panic() { # <exe> <mode> <message>: a panic exits non-zero, prints nothing on stdout, and names the panic first on stderr
+    ("$work/$1.exe" "$2" >"$work/$1-$2.out" 2>"$work/$1-$2.err") 2>/dev/null; local rc=$?
+    local first; first=$(head -n 1 "$work/$1-$2.err" | tr -d '\r')
+    if [ $rc -ne 0 ] && [ ! -s "$work/$1-$2.out" ] && [ "$first" = "panic: $3" ]; then ok "$1 $2 panics"
+    else bad "$1 $2" "exit $rc, stdout $(head -c 80 "$work/$1-$2.out"), stderr: $first"; fi
+}
+if build callbacks-registry; then
+    cb_panic callbacks-registry stale "callback on a released registration"
+    cb_panic callbacks-registry reentered "callback re-entered"
+    if [ $windows = 1 ]; then skip "callbacks-registry foreign" "POSIX threads"
+    else
+        if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" -pthread "$here/callbacks-registry.c" \
+                "$rt/bayan-rt.c" -o "$work/callbacks-registry.exe" $lib >"$work/callbacks-registry.build" 2>&1; then
+            cb_panic callbacks-registry foreign "callback on a foreign thread"
+        else bad "callbacks-registry foreign" "build failed: $(cat "$work/callbacks-registry.build")"; fi
+    fi
+else bad callbacks-registry.c "build failed: $(cat "$work/callbacks-registry.build")"; fi
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -DBYN_CB_NARROW_KEYS -I "$rt" "$here/callbacks-key-32.c" \
+        "$rt/bayan-rt.c" -o "$work/callbacks-key-32.exe" $lib >"$work/callbacks-key-32.build" 2>&1; then
+    check_key32=$("$work/callbacks-key-32.exe" 2>&1 | tr -d '\r'); want_key32='key 1 index 0 gen 1 bits 16 fits32 1
+before-max index 0 gen 65534 drops 65533
+retired 1 drops 65534
+next index 1 gen 1
+ok'
+    [ "$check_key32" = "$want_key32" ] && ok callbacks-key-32.c || bad callbacks-key-32.c "unexpected: $check_key32"
+    cb_panic callbacks-key-32 full "callback registry full"
+else bad callbacks-key-32.c "build failed: $(cat "$work/callbacks-key-32.build")"; fi
+# The close-at-exit report: stdout is the trace, stderr the leak lines of a debug build, one per live or closing slot
+# and tombstone in slot order.
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" "$here/callbacks-close-at-exit.c" \
+        "$rt/bayan-rt.c" -o "$work/callbacks-close-at-exit.exe" $lib >"$work/callbacks-close-at-exit.build" 2>&1; then
+    "$work/callbacks-close-at-exit.exe" >"$work/cae.out" 2>"$work/cae.err"; rc=$?
+    tr -d '\r' <"$work/cae.out" >"$work/cae.lf"; tr -d '\r' <"$work/cae.err" >"$work/cae.ef"
+    printf 'before-close drops 2\nafter-close drops 2 enter 0\nok\n' >"$work/cae.want"
+    printf 'callback leak: reserved at main.byn:12\ncallback leak: reserved at main.byn:14\ncallback tombstone: reserved at main.byn:16\n' >"$work/cae.ewant"
+    if [ $rc -eq 0 ] && cmp -s "$work/cae.lf" "$work/cae.want" && cmp -s "$work/cae.ef" "$work/cae.ewant"; then ok callbacks-close-at-exit.c
+    else bad callbacks-close-at-exit.c "exit $rc: $(cat "$work/cae.lf") / $(cat "$work/cae.ef")"; fi
+else bad callbacks-close-at-exit.c "build failed: $(cat "$work/callbacks-close-at-exit.build")"; fi
+
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it
 # is checked as a range: one 1 MiB block live at a time gives at least 1 MiB and under 1 MiB + 64 KiB.
